@@ -340,3 +340,58 @@ test('board: built once per model, so check and render share it, and a new parse
   assert.notEqual(buildBoard(parse(text)), buildBoard(model));
   assert.deepEqual(buildBoard(parse(text)), buildBoard(model));
 });
+
+test('board: hides an unused read model by default and shows it with showUnused', () => {
+  const model = parse(`
+User -> placeOrder(item)
+  --[default]--> [order-placed { item }]
+readmodel Orders(item) = [order-placed]
+  => { item: order-placed.item }
+readmodel NeverRead(item) = [order-placed]
+  => { item: order-placed.item }
+User -> see(item)
+  from [Orders(item)]
+  --[default]--> [seen { item }]
+`);
+  const hidden = buildBoard(model, { showUnused: false });
+  assert.ok(byId(hidden, 'view:Orders'));
+  assert.equal(byId(hidden, 'view:NeverRead'), undefined);
+  const full = buildBoard(model, { showUnused: true });
+  assert.ok(byId(full, 'view:Orders'));
+  assert.ok(byId(full, 'view:NeverRead'));
+});
+
+test('board: a read model with @trigger stays visible', () => {
+  const model = parse(`
+readmodel PublicFeed() = [post-made]
+  => { id: post-made.id }
+@trigger(name="Feed", type=ui, route="GET /feed")
+User -> openFeed()
+  from [PublicFeed()]
+  --[default]--> [feed-opened]
+`);
+  const b = buildBoard(model, { showUnused: false });
+  assert.ok(byId(b, 'view:PublicFeed'));
+});
+
+test('board: emitted event with no consumers stays visible', () => {
+  const model = parse(`
+User -> placeOrder(item)
+  --[default]--> [order-placed { item }]
+`);
+  const b = buildBoard(model, { showUnused: false });
+  assert.ok(byId(b, 'evt:order-placed'));
+});
+
+test('board: event consumed only by unused read model stays visible', () => {
+  const model = parse(`
+User -> placeOrder(item)
+  --[default]--> [order-placed { item }]
+readmodel NeverRead(item) = [order-placed]
+  => { item: order-placed.item }
+`);
+  const b = buildBoard(model, { showUnused: false });
+  assert.equal(byId(b, 'view:NeverRead'), undefined);
+  assert.ok(byId(b, 'evt:order-placed'));
+  assert.ok(byId(b, 'cmd:placeOrder'));
+});

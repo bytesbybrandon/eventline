@@ -125,10 +125,12 @@
 .t-cm { color: #7f8aa8; font-style: italic; }
 .pg__board { min-height: 0; overflow: auto; display: grid; place-items: start; cursor: grab; overscroll-behavior: contain; }
 .pg__board.is-drag { cursor: grabbing; user-select: none; }
-.pg__board.is-fit { cursor: default; }
+.pg__board.is-fit, .pg__board.is-fit-height { cursor: default; }
 .pg__board svg { display: block; flex: none; max-width: none; }
 .pg__board.is-fit { place-items: center; }
 .pg__board.is-fit svg { width: 100%; height: auto; max-height: 100%; }
+.pg__board.is-fit-height { place-items: start; }
+.pg__board.is-fit-height svg { width: auto; max-width: none; margin: 12px; }
 .pg__board svg .nd { cursor: pointer; outline: none; }
 .pg__board svg a { cursor: pointer; }
 .pg__board svg .gp.is-flash { animation: gp-flash 1.4s var(--sc-ease-out); }

@@ -6,7 +6,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const raf = requestAnimationFrame;
 
-  const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
+  const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-show-unused', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit-width', 'pg-fit-height', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
   const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
 
   /**
@@ -297,12 +297,30 @@
     let pgLinks = false;        // whether boxes link to the same thing in another diagram
     let pgProfile = 'core';     // which checks run: core, eventmodeling or slicerm
     let pgDirty = false;        // the text was edited or came from a link, so the address must carry it
+    const SHOW_UNUSED_KEY = 'eventline.showUnused';
+    const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
+    const writeShowUnused = (on) => { try { localStorage.setItem(SHOW_UNUSED_KEY, on ? '1' : '0'); } catch { /* ignore */ } };
+    let pgShowUnused = readShowUnused();
     const KIND_FILE = { eventmodel: 'event-model', context: 'context', containers: 'containers', dataflow: 'data-flow', deployment: 'deployment', contextmap: 'context-map' };
     /* A link inside the page: #d=<diagram>&n=<box>. Addresses outside the page stay as they are. */
     const hrefFor = (t) => t.url || ('#d=' + t.diagram + (t.node ? '&n=' + encodeURIComponent(t.node) : ''));
-    const renderOpts = () => (pgLinks ? { links: true, href: hrefFor } : {});
+    const renderOpts = () => {
+      const o = { showUnused: pgShowUnused };
+      if (pgLinks) { o.links = true; o.href = hrefFor; }
+      return o;
+    };
     const kindTabs = $$('.pg__kind');
     const linksBtn = $('#pg-links');
+    const showUnusedBtn = $('#pg-show-unused');
+    if (showUnusedBtn) {
+      showUnusedBtn.checked = pgShowUnused;
+      showUnusedBtn.addEventListener('change', () => {
+        pgShowUnused = !!showUnusedBtn.checked;
+        writeShowUnused(pgShowUnused);
+        if (pgSel && pgBoard && pgBoard.tracer && !pgBoard.tracer.nodes.has(pgSel)) { pgSel = null; pgEl.trace.textContent = 'Point at a box on the board to trace its lineage.'; showLines([], false); }
+        drawBoard();
+      });
+    }
     function paintKinds() {
       kindTabs.forEach((b) => {
         const on = b.dataset.kind === pgKind;
@@ -611,19 +629,31 @@
     ['keyup', 'click', 'focus'].forEach((t) => pgEl.text.addEventListener(t, followCaret));
 
     /* zoom and pan: the board scrolls inside its panel; zoom resizes the svg around the pointer */
-    const zoom = { mode: 'fit', scale: 1 };
-    const fitBtn = $('#pg-fit');
+    const zoom = { mode: 'fit-height', scale: 1 };
+    const fitWidthBtn = $('#pg-fit-width') || $('#pg-fit');
+    const fitHeightBtn = $('#pg-fit-height');
     const zoomOut = $('#pg-zv');
     const natural = (svg) => { const vb = svg.viewBox.baseVal; return { w: vb.width, h: vb.height }; };
-    const curScale = () => (zoom.mode === 'manual' ? zoom.scale : pgBoard.svg.getBoundingClientRect().width / natural(pgBoard.svg).w);
+    const FIT_PAD = 24;
+    const curScale = () => {
+      if (!pgBoard) return 1;
+      if (zoom.mode === 'manual') return zoom.scale;
+      const n = natural(pgBoard.svg);
+      if (zoom.mode === 'fit-height') return Math.max(0, pgEl.board.clientHeight - FIT_PAD) / n.h;
+      return pgEl.board.clientWidth / n.w;
+    };
     function applyZoom() {
       if (!pgBoard) return;
       const svg = pgBoard.svg;
-      const fit = zoom.mode === 'fit';
-      pgEl.board.classList.toggle('is-fit', fit);
-      fitBtn.setAttribute('aria-pressed', String(fit));
-      if (fit) { svg.style.width = ''; svg.style.height = ''; zoomOut.textContent = Math.round(curScale() * 100) + '%'; return; }
+      const fitW = zoom.mode === 'fit-width';
+      const fitH = zoom.mode === 'fit-height';
+      pgEl.board.classList.toggle('is-fit', fitW);
+      pgEl.board.classList.toggle('is-fit-height', fitH);
+      if (fitWidthBtn) fitWidthBtn.setAttribute('aria-pressed', String(fitW));
+      if (fitHeightBtn) fitHeightBtn.setAttribute('aria-pressed', String(fitH));
       const n = natural(svg);
+      if (fitW) { svg.style.width = ''; svg.style.height = ''; zoomOut.textContent = 'Fit width ' + Math.round(curScale() * 100) + '%'; return; }
+      if (fitH) { const h = Math.max(0, pgEl.board.clientHeight - FIT_PAD); svg.style.width = 'auto'; svg.style.height = h + 'px'; zoomOut.textContent = 'Fit height ' + Math.round((h / n.h) * 100) + '%'; return; }
       svg.style.width = n.w * zoom.scale + 'px';
       svg.style.height = n.h * zoom.scale + 'px';
       zoomOut.textContent = Math.round(zoom.scale * 100) + '%';
@@ -645,28 +675,68 @@
     const boardCentre = () => { const r = pgEl.board.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
     $('#pg-zin').addEventListener('click', () => { if (pgBoard) zoomTo(curScale() * 1.25, ...boardCentre()); });
     $('#pg-zout').addEventListener('click', () => { if (pgBoard) zoomTo(curScale() / 1.25, ...boardCentre()); });
-    fitBtn.addEventListener('click', () => { zoom.mode = 'fit'; applyZoom(); });
+    if (fitWidthBtn) fitWidthBtn.addEventListener('click', () => { zoom.mode = 'fit-width'; applyZoom(); });
+    if (fitHeightBtn) fitHeightBtn.addEventListener('click', () => { zoom.mode = 'fit-height'; applyZoom(); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (zoom.mode === 'fit-width' || zoom.mode === 'fit-height') applyZoom(); }).observe(pgEl.board);
+    const wheelState = { axis: null, lastTs: 0 };
+    const normDelta = (ev) => {
+      const line = 16;
+      const pageX = pgEl.board.clientWidth || 800;
+      const pageY = pgEl.board.clientHeight || 600;
+      const mul = ev.deltaMode === 1 ? line : ev.deltaMode === 2 ? Math.max(pageX, pageY) : 1;
+      return { x: ev.deltaX * (ev.deltaMode === 2 ? pageX : mul), y: ev.deltaY * (ev.deltaMode === 2 ? pageY : mul) };
+    };
     pgEl.board.addEventListener('wheel', (ev) => {
-      if (!pgBoard || !(ev.ctrlKey || ev.metaKey)) return;
+      if (!pgBoard) return;
+      if (ev.ctrlKey || ev.metaKey) {
+        ev.preventDefault();
+        zoomTo(curScale() * Math.exp(-ev.deltaY * 0.0022), ev.clientX, ev.clientY);
+        return;
+      }
+      if (document.activeElement !== pgEl.board && !pgEl.board.contains(document.activeElement)) return;
+      const d = normDelta(ev);
+      const canX = pgEl.board.scrollWidth > pgEl.board.clientWidth + 1;
+      const canY = pgEl.board.scrollHeight > pgEl.board.clientHeight + 1;
+      const now = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+      if (now - wheelState.lastTs > 150) wheelState.axis = null;
+      wheelState.lastTs = now;
+      let axis = wheelState.axis;
+      if (!axis) {
+        if (Math.abs(d.x) > Math.abs(d.y) && canX) axis = 'x';
+        else if (canX && canY) axis = ev.shiftKey ? 'x' : 'y';
+        else if (canX) axis = 'x';
+        else if (canY) axis = 'y';
+        wheelState.axis = axis;
+      }
+      if (!axis) return;
+      if (axis === 'x' && !canX) return;
+      if (axis === 'y' && !canY) return;
       ev.preventDefault();
-      zoomTo(curScale() * Math.exp(-ev.deltaY * 0.0022), ev.clientX, ev.clientY);
+      if (axis === 'x') {
+        const delta = (Math.abs(d.x) > Math.abs(d.y) ? d.x : d.y);
+        pgEl.board.scrollLeft = Math.min(pgEl.board.scrollWidth - pgEl.board.clientWidth, Math.max(0, pgEl.board.scrollLeft + delta));
+      } else {
+        const delta = d.y;
+        pgEl.board.scrollTop = Math.min(pgEl.board.scrollHeight - pgEl.board.clientHeight, Math.max(0, pgEl.board.scrollTop + delta));
+      }
     }, { passive: false });
     pgEl.board.setAttribute('tabindex', '0');
     pgEl.board.setAttribute('role', 'region');
-    pgEl.board.setAttribute('aria-label', 'Diagram. Ctrl and scroll zoom, plus and minus zoom, zero fits, arrow keys scroll.');
+    pgEl.board.setAttribute('aria-label', 'Diagram. Ctrl and scroll zoom, plus and minus zoom, zero fits width, 9 fits height, arrow keys scroll.');
     pgEl.board.title = 'Ctrl + scroll to zoom, drag to pan';
     pgEl.board.addEventListener('keydown', (ev) => {
       if (!pgBoard || ev.target.closest('.nd') || ev.ctrlKey || ev.metaKey) return;
       if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); zoomTo(curScale() * 1.25, ...boardCentre()); }
       else if (ev.key === '-') { ev.preventDefault(); zoomTo(curScale() / 1.25, ...boardCentre()); }
-      else if (ev.key === '0') { ev.preventDefault(); zoom.mode = 'fit'; applyZoom(); }
+      else if (ev.key === '0') { ev.preventDefault(); zoom.mode = 'fit-width'; applyZoom(); }
+      else if (ev.key === '9') { ev.preventDefault(); zoom.mode = 'fit-height'; applyZoom(); }
     });
     /* a mouse drags the board; touch scrolls it natively. A drag must not count as a click on the background. */
     let pan = null;
     let panMoved = false;
     pgEl.board.addEventListener('pointerdown', (ev) => {
       panMoved = false;
-      if (ev.pointerType !== 'mouse' || ev.button !== 0 || zoom.mode === 'fit' || ev.target.closest('.nd')) return;
+      if (ev.pointerType !== 'mouse' || ev.button !== 0 || zoom.mode !== 'manual' || ev.target.closest('.nd')) return;
       pan = { x: ev.clientX, y: ev.clientY, l: pgEl.board.scrollLeft, t: pgEl.board.scrollTop, id: ev.pointerId };
     });
     pgEl.board.addEventListener('pointermove', (ev) => {
@@ -680,7 +750,7 @@
     pgEl.board.addEventListener('pointercancel', endPan);
     /* bring a box into view when the caret picks it and the board is zoomed in */
     function revealNode(el) {
-      if (zoom.mode === 'fit') return;
+      if (zoom.mode !== 'manual') return;
       const r = el.getBoundingClientRect();
       const b = pgEl.board.getBoundingClientRect();
       if (r.left < b.left || r.right > b.right) pgEl.board.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
@@ -706,7 +776,7 @@
     $('#pg-svg').addEventListener('click', (ev) => {
       if (!eventline) return;
       try {
-        const svg = eventline.render(eventline.parse(pgEl.text.value), pgKind, 'svg', theme, pgLinks ? { links: true } : {});
+        const svg = eventline.render(eventline.parse(pgEl.text.value), pgKind, 'svg', theme, renderOpts());
         download(KIND_FILE[pgKind] + '.svg', 'image/svg+xml', svg); flash(ev.currentTarget);
       } catch (err) { pgEl.status.textContent = err.message; }
     });

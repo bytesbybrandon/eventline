@@ -69,3 +69,22 @@ test('block nodes on the board carry the source lines the parser found, so a cli
     assert.equal(lines[m[2]].trim() === '' || m[2] === lines.length, true, `${id} ends at line ${m[2]}, which is not the last line of its block`);
   }
 });
+
+test('the playground and app mount with fit-height zoom by default and keep Fit width/height available', () => {
+  const html = read('site/index.html');
+  const app = read('site/app/index.html');
+  const playground = read('site/playground.js');
+  for (const page of [html, app]) {
+    assert.ok(page.includes('id="pg-zv" aria-live="polite">Fit height</output>'), 'zoom badge defaults to fit height');
+    assert.ok(page.includes('id="pg-fit-width" aria-pressed="false">Fit width</button>'), 'fit width starts unpressed');
+    assert.ok(page.includes('id="pg-fit-height" aria-pressed="true">Fit height</button>'), 'fit height starts pressed');
+    assert.match(page, /<div class="pg__board is-fit-height" id="pg-board"/, 'board starts in fit-height class');
+  }
+  assert.match(playground, /const zoom = \{ mode: 'fit-height', scale: 1 \};/);
+  assert.match(playground, /zoom\.mode = 'fit-width'/);
+  assert.match(playground, /zoom\.mode = 'fit-height'/);
+  assert.match(playground, /ev\.key === '9'/);
+  assert.match(playground, /wheelState/);
+  assert.match(playground, /deltaMode/);
+  assert.match(playground, /document\.activeElement !== pgEl\.board/);
+});
