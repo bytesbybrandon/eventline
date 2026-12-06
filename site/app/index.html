@@ -60,14 +60,16 @@
         <div class="pg__tools">
           <div class="pg__zoom" role="group" aria-label="Zoom">
             <button type="button" class="pg__z" id="pg-zout" aria-label="Zoom out">&minus;</button>
-            <output class="pg__zv" id="pg-zv" aria-live="polite">Fit</output>
+            <output class="pg__zv" id="pg-zv" aria-live="polite">Fit height</output>
             <button type="button" class="pg__z" id="pg-zin" aria-label="Zoom in">+</button>
-            <button type="button" class="pg__z pg__z--fit" id="pg-fit" aria-pressed="true">Fit</button>
+            <button type="button" class="pg__z pg__z--fit" id="pg-fit-width" aria-pressed="false">Fit width</button>
+            <button type="button" class="pg__z pg__z--fit" id="pg-fit-height" aria-pressed="true">Fit height</button>
           </div>
+          <label class="pg__toggle"><input type="checkbox" id="pg-show-unused">Show unused elements</label>
           <button type="button" class="btn btn--quiet" id="pg-links" aria-pressed="false" title="Each box that leads somewhere links to the same thing in another diagram">Links</button>
         </div>
       </div>
-      <div class="pg__board is-fit" id="pg-board" role="tabpanel"><p class="pg__empty">The board appears here.</p></div>
+      <div class="pg__board is-fit-height" id="pg-board" role="tabpanel"><p class="pg__empty">The board appears here.</p></div>
     </div>
   </div>
 </main>
