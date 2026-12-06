@@ -6,7 +6,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const raf = requestAnimationFrame;
 
-  const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
+  const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-show-unused', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit-width', 'pg-fit-height', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
   const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
 
   /**
