@@ -1,0 +1,47 @@
+# archline
+
+Deterministic architecture diagram state machine connected to eventline.
+
+## Fastest way to use it
+
+Tell your agent: use `archline`.
+
+```bash
+node bin/archline.mjs baseline
+```
+
+## Common tasks
+
+```bash
+# run tests
+node --test
+
+# generate baseline arch model
+node bin/archline.mjs baseline
+
+# import an eventline DSL into an arch draft
+node bin/archline.mjs import-eventline test/fixtures/twitter-pure.dsl
+
+# apply a requirement event
+node bin/archline.mjs apply --state state.json --event architecture-users-grown --params '{"from_rps":20,"to_rps":800}'
+
+# run local UI (serve repo root)
+npx -y serve .
+# then open /site/
+```
+
+## Manual install and configuration
+
+- Requires Node.js (tested with Node 24).
+- No hosted storage, no auth, no AI provider/key in MVP.
+- UI is static: serve repo root and open `/site/`.
+- Eventline import in CLI uses `eventline-axi` dependency (installed locally).
+
+## Reference
+
+- Architecture: `docs/architecture/README.md`
+- ADRs: `docs/adr/README.md`
+- Design: `docs/design/DESIGN.md`
+- Event model: `docs/design/EVENT-MODEL.md`
+- Requirements: `docs/spec/REQUIREMENTS.md`
+- Work records/state: `STATE.md`, `docs/project/`, `docs/spec/`

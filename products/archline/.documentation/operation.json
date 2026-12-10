@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "plan_hash": "3951a3f20eaa35729ad0884df30b2fab9f2f31d7c702d60eafbd7fc92320a4c5",
+  "source_fingerprint": "58dcd8dbd0969e5c6f367175ea8ab924b7e4ffb4deb8e0a811a7f9fbe07d35cb",
+  "checkpoint_hash": null,
+  "status": "verified",
+  "operations": [
+    {
+      "id": "OP-001",
+      "type": "edit",
+      "path": "README.md",
+      "status": "completed",
+      "output_hash": "b4edf434997b4064279e359930e428be55a34414f0f89c580bd520d825aa7d19"
+    },
+    {
+      "id": "OP-002",
+      "type": "create",
+      "path": "docs/architecture/README.md",
+      "status": "completed",
+      "output_hash": "205ba3fa37fd03925c7ba8983c76b95035ee3d3ec1a107f7522816bdf5a44bd5"
+    },
+    {
+      "id": "OP-003",
+      "type": "create",
+      "path": "docs/adr/README.md",
+      "status": "completed",
+      "output_hash": "e35436e1e52352d0a4790eb969bd07296c314adf4290f89ebf84c857df5fcc59"
+    }
+  ]
+}
