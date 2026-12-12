@@ -27,3 +27,21 @@ test('imports rate-limiter and payment-webhook examples', () => {
     assert(state.sources.length === 1);
   }
 });
+
+test('maps declared services, merges same-name worker, keeps non-orphan', () => {
+  const state = importEventlineDsl(ex('service-worker.dsl'), { name: 'svc', parse });
+  // issue 1: declared internal service is a service node, not actor/client
+  const svc = state.nodes.find((n) => n.id === 'svc-usercreator');
+  assert(svc);
+  assert.equal(svc.kind, 'service');
+  assert(!state.nodes.find((n) => n.id === 'actor-usercreator'));
+  // issue 3: policy worker with same name merged into service node
+  assert(!state.nodes.find((n) => n.id === 'policy-usercreator'));
+  assert(svc.sourceRefs.includes('UserCreator'));
+  // issue 2: worker/service is connected (not orphan)
+  assert(state.edges.some((e) => e.to === 'svc-usercreator' || e.from === 'svc-usercreator'));
+  // actor remains external client
+  const user = state.nodes.find((n) => n.id === 'actor-user');
+  assert(user);
+  assert.equal(user.kind, 'client');
+});
