@@ -3,6 +3,7 @@
   "system": null,
   "contexts": [],
   "actors": [],
+  "services": [],
   "boundaries": [],
   "views": [],
   "commands": [

@@ -24,3 +24,4 @@ coverage/
 /frontstage/
 /.reactive/
 /.lavish/
+.playwright-mcp/

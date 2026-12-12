@@ -353,6 +353,18 @@ function parseActor(sc, model) {
   model.actors.push({ name, attributes, line });
 }
 
+function parseService(sc, model) {
+  const line = sc.lineAt();
+  const name = sc.ident('a service name');
+  const attributes = {};
+  for (const part of splitTop(sc.balanced())) {
+    const colon = part.indexOf(':');
+    if (colon > 0) attributes[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
+    else attributes[part] = true;
+  }
+  model.services.push({ name, attributes, line });
+}
+
 function parseBoundary(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a boundary name');
@@ -537,7 +549,7 @@ function parseScenario(sc, target, line) {
 }
 
 function parseStatement(sc, model, ctx) {
-  const before = { actors: model.actors.length, boundaries: model.boundaries.length, views: model.views.length, commands: model.commands.length, policies: model.policies.length };
+  const before = { actors: model.actors.length, services: model.services.length, boundaries: model.boundaries.length, views: model.views.length, commands: model.commands.length, policies: model.policies.length };
   sc.prev = sc.last;
   sc.last = null;
   parseOne(sc, model, ctx);
@@ -624,6 +636,7 @@ const FORMS = [
   }, parse: (sc, model, ctx, line, m) => parseEventDeclaration(sc, model, ctx, line, m) },
   { match: (w, rest) => w === 'scenario' && /^\s*"/.test(rest), parse: (sc, model, ctx, line) => parseScenario(sc, sc.prev, line) },
   { match: (w, rest) => w === 'actor' && /^\s*[A-Za-z_][\w-]*\s*\{/.test(rest), parse: (sc, model) => parseActor(sc, model) },
+  { match: (w, rest) => w === 'service' && /^\s*[A-Za-z_][\w-]*\s*\{/.test(rest), parse: (sc, model) => parseService(sc, model) },
   { match: (w, rest) => w === 'boundary' && NAMED.test(rest), parse: (sc, model) => parseBoundary(sc, model) },
   // readmodel from [...] is a policy on an event called readmodel, as it was before readmodel became a keyword
   { match: (w, rest) => (w === 'view' || w === 'readmodel') && NAMED.test(rest) && !(w === 'readmodel' && /^\s*from\s*\[/.test(rest)), parse: (sc, model) => parseView(sc, model) },
@@ -642,7 +655,7 @@ function parseOne(sc, model, ctx) {
     const m = form.match(word, rest, sc);
     if (m) return form.parse(sc, model, ctx, line, m, word, rest);
   }
-  throw new ParseError(`Unexpected "${word}". A statement starts with system, context, actor, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", or "event name { fields }"`, line);
+  throw new ParseError(`Unexpected "${word}". A statement starts with system, context, actor, service, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", or "event name { fields }"`, line);
 }
 
 /* The first line that records or reads an event that nothing declares. */
@@ -688,6 +701,7 @@ class Model {
     this.system = null;
     this.contexts = [];
     this.actors = [];
+    this.services = [];
     this.boundaries = [];
     this.views = [];
     this.commands = [];
@@ -736,12 +750,13 @@ class Model {
     }
   }
 
-  /* 'actor' (declared), 'external' (a system.external, or a name such as
-     stripe-webhook that starts with one), or 'unknown'. Case-insensitive,
-     because commands write `user` for `actor User`. */
+  /* 'actor' (declared), 'service' (declared internal service), 'external'
+     (a system.external, or a name such as stripe-webhook that starts with one),
+     or 'unknown'. Case-insensitive, because commands write `user` for `actor User`. */
   actorKind(name) {
     const n = name.toLowerCase();
     if (this.actors.some((a) => a.name.toLowerCase() === n)) return 'actor';
+    if ((this.services || []).some((a) => a.name.toLowerCase() === n)) return 'service';
     const ext = (this.system ? this.system.externals : []).map((e) => e.name.toLowerCase());
     if (ext.some((e) => n === e || n.startsWith(e + '-'))) return 'external';
     return 'unknown';
@@ -757,6 +772,7 @@ class Model {
       system: this.system,
       contexts: this.contexts,
       actors: this.actors,
+      services: this.services,
       boundaries: this.boundaries,
       views: this.views,
       commands: this.commands,
@@ -1904,7 +1920,7 @@ function subtitle(model) {
   return [s.slo.length ? `slo ${s.slo.join(', ')}` : '', s.regions.length ? `regions ${s.regions.join(', ')}` : '', s.dataClassification.length ? `data ${s.dataClassification.join(', ')}` : ''].filter(Boolean).join('   ·   ');
 }
 
-/* Declared actors, outside systems, and undeclared command issuers, each with the commands they use. */
+/* Declared actors, services, outside systems, and undeclared command issuers, each with the commands they use. */
 function people(model) {
   const actors = new Map();
   const externals = new Map();
@@ -1912,6 +1928,7 @@ function people(model) {
   const extFor = (name) => sysExternals.find((e) => name.toLowerCase() === e.name.toLowerCase() || name.toLowerCase().startsWith(e.name.toLowerCase() + '-'));
 
   for (const a of model.actors) actors.set(a.name.toLowerCase(), { id: `actor:${slug(a.name)}`, label: a.name, sub: a.attributes.auth ? `auth ${a.attributes.auth}` : 'actor', kind: 'actor', commands: [] });
+  for (const a of (model.services || [])) actors.set(a.name.toLowerCase(), { id: `service:${slug(a.name)}`, label: a.name, sub: 'service', kind: 'service', commands: [] });
   for (const e of sysExternals) externals.set(e.name.toLowerCase(), { id: `ext:${slug(e.name)}`, label: e.name, sub: e.role || 'external system', kind: 'external', inbound: [] });
 
   for (const cmd of model.commands) {
@@ -1921,7 +1938,7 @@ function people(model) {
       externals.get(e.name.toLowerCase()).inbound.push(cmd.name);
     } else {
       const k = cmd.actor.toLowerCase();
-      if (!actors.has(k)) actors.set(k, { id: `actor:${slug(cmd.actor)}`, label: cmd.actor, sub: 'not declared', kind: 'actor', commands: [] });
+      if (!actors.has(k)) actors.set(k, { id: `actor:${slug(cmd.actor)}`, label: cmd.actor, sub: 'not declared', kind: kind === 'service' ? 'service' : 'actor', commands: [] });
       actors.get(k).commands.push(cmd.name);
     }
   }
@@ -1990,10 +2007,12 @@ function containers(model) {
     if (model.commands.some((cmd) => cmd.from.some((f) => f.name === v.name))) edges.push({ from: id, to: 'api', label: 'read', style: 'dashed', weak: true });
   }
   for (const [name, w] of workersOf(model)) {
-    const id = `worker:${name}`;
-    nodes.push({ id, label: name, sub: w.schedules.length ? `runs ${w.schedules[0]}` : 'async worker', kind: 'worker' });
+    const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
+    const id = svc ? `service:${slug(name)}` : `worker:${name}`;
+    nodes.push({ id, label: name, sub: w.schedules.length ? `runs ${w.schedules[0]}` : (svc ? 'service' : 'async worker'), kind: svc ? 'service' : 'worker' });
     inside.push(id);
     if (w.triggers.length) edges.push({ from: 'store', to: id, label: short(w.triggers, 2) });
+    else if (w.commands.length || w.emits.length) edges.push({ from: 'api', to: id, label: 'invoke', style: 'dashed', weak: true });
     for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
     if (w.commands.length) edges.push({ from: id, to: 'api', label: short(w.commands, 2), weak: true });
     if (w.emits.length) edges.push({ from: id, to: 'store', label: short(w.emits, 2), weak: true });
@@ -2037,14 +2056,16 @@ function dataflow(model) {
     edges.push({ from: 'log', to: `view:${v.name}`, label: short(v.sources.map((s) => s.name), 2) });
   }
   for (const [name, w] of workersOf(model)) {
-    nodes.push({ id: `worker:${name}`, label: name, sub: w.schedules.length ? `process, ${w.schedules[0]}` : 'process, async', kind: 'worker' });
-    if (w.triggers.length) edges.push({ from: 'log', to: `worker:${name}`, label: short(w.triggers, 2) });
-    for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: `worker:${name}`, label: 'read', style: 'dashed', weak: true });
+    const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
+    const id = svc ? `service:${slug(name)}` : `worker:${name}`;
+    if (!nodes.find((n) => n.id === id)) nodes.push({ id, label: name, sub: w.schedules.length ? `process, ${w.schedules[0]}` : (svc ? 'service' : 'process, async'), kind: svc ? 'service' : 'worker' });
+    if (w.triggers.length) edges.push({ from: 'log', to: id, label: short(w.triggers, 2) });
+    for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
     for (const c of [...new Set(w.commands)]) {
       if (!seen.has(c)) { seen.add(c); nodes.push({ id: `cmd:${c}`, label: `${c}()`, sub: 'command, not modeled', kind: 'process', declared: false }); }
-      edges.push({ from: `worker:${name}`, to: `cmd:${c}`, label: 'issues', weak: true });
+      edges.push({ from: id, to: `cmd:${c}`, label: 'issues', weak: true });
     }
-    if (w.emits.length) edges.push({ from: `worker:${name}`, to: 'log', label: short(w.emits, 2), weak: true });
+    if (w.emits.length) edges.push({ from: id, to: 'log', label: short(w.emits, 2), weak: true });
   }
   const known = new Set(nodes.map((n) => n.id));
   const flows = edges.filter((e) => known.has(e.from) && known.has(e.to));
