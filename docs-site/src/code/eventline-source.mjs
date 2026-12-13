@@ -10,6 +10,7 @@ const SHAPES = [
   /^\s*[A-Za-z_]\w*\s*->\s*\w+\(/m, // user -> postTweet(...)
   /--?\[[^\]]*\]--?>/, // a guard edge
   /^\s*(system|actor|boundary|view|readmodel|context|scenario)\s+[A-Za-z_"]/m,
+  /^\s*service\s+[A-Za-z_][\w-]*\s*\{/m, // a service declaration
   /^\s*policy\s+[A-Za-z_]\w*\s*=/m, // a named policy
   /^\s*event[ \t]+[A-Za-z_][\w-]*[ \t]*(\{|$)/m, // an event declaration
   /^\s*[a-z][a-z0-9]*(-[a-z0-9]+)+\*?\s*\{/m, // a policy trigger: event { ... }
