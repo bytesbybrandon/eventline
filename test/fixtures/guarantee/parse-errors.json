@@ -36,7 +36,7 @@
  },
  {
   "text": "foo bar",
-  "error": "Unexpected \"foo\". A statement starts with system, context, actor, boundary, view or readmodel, \"actor -> command(...)\", \"event { ... }\", \"from [ReadModel] -> worker -> command()\", \"every 5 minutes\", \"policy Name = ...\", or \"event name { fields }\" (line 1)",
+  "error": "Unexpected \"foo\". A statement starts with system, context, actor, service, boundary, view or readmodel, \"actor -> command(...)\", \"event { ... }\", \"from [ReadModel] -> worker -> command()\", \"every 5 minutes\", \"policy Name = ...\", or \"event name { fields }\" (line 1)",
   "line": 1
  },
  {
@@ -51,7 +51,7 @@
  },
  {
   "text": "every 5 fortnights -> w -> go()",
-  "error": "Unexpected \"every\". A statement starts with system, context, actor, boundary, view or readmodel, \"actor -> command(...)\", \"event { ... }\", \"from [ReadModel] -> worker -> command()\", \"every 5 minutes\", \"policy Name = ...\", or \"event name { fields }\" (line 1)",
+  "error": "Unexpected \"every\". A statement starts with system, context, actor, service, boundary, view or readmodel, \"actor -> command(...)\", \"event { ... }\", \"from [ReadModel] -> worker -> command()\", \"every 5 minutes\", \"policy Name = ...\", or \"event name { fields }\" (line 1)",
   "line": 1
  },
  {

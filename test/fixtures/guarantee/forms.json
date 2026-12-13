@@ -48,6 +48,7 @@
     "line": 6
    }
   ],
+  "services": [],
   "boundaries": [
    {
     "name": "Cart",
@@ -3132,6 +3133,13 @@
      "weak": true
     },
     {
+     "from": "api",
+     "to": "worker:packer",
+     "label": "invoke",
+     "style": "dashed",
+     "weak": true
+    },
+    {
      "from": "view:OrdersToShip",
      "to": "worker:packer",
      "label": "read",
@@ -3167,6 +3175,13 @@
      "weak": true
     },
     {
+     "from": "api",
+     "to": "worker:sweeper",
+     "label": "invoke",
+     "style": "dashed",
+     "weak": true
+    },
+    {
      "from": "view:CartView",
      "to": "worker:sweeper",
      "label": "read",
@@ -3177,6 +3192,13 @@
      "from": "worker:sweeper",
      "to": "store",
      "label": "cart-abandoned",
+     "weak": true
+    },
+    {
+     "from": "api",
+     "to": "worker:reporter",
+     "label": "invoke",
+     "style": "dashed",
      "weak": true
     },
     {

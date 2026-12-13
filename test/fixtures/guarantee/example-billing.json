@@ -59,6 +59,7 @@
     "line": 11
    }
   ],
+  "services": [],
   "boundaries": [
    {
     "name": "Invoice",
@@ -1389,6 +1390,13 @@
      "from": "store",
      "to": "view:OverdueInvoices",
      "label": "invoice-opened"
+    },
+    {
+     "from": "api",
+     "to": "worker:reminder-sender",
+     "label": "invoke",
+     "style": "dashed",
+     "weak": true
     },
     {
      "from": "view:OverdueInvoices",
