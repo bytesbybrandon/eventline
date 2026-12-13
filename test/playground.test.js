@@ -77,3 +77,9 @@ test('the highlighter treats event as a keyword only before an event name', () =
   assert.equal(HEAD.exec('event { id } -> w -> go(id)'), null);
   assert.equal(HEAD.exec('event from [Todo] -> w -> go(id)'), null);
 });
+
+test('the highlighter treats service as a keyword only before a name and {', () => {
+  const HEAD = new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
+  assert.equal(HEAD.exec('service Billing { kind: internal }')[2], 'service');
+  assert.equal(HEAD.exec('service -> go(id)'), null);
+});

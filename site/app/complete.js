@@ -13,6 +13,7 @@
   var SNIPPETS = [
     snip('system', 'system  {\n  slo: 99.9% uptime\n}', 7),
     snip('actor', 'actor  { auth: session }', 6),
+    snip('service', 'service  { kind: internal }', 8),
     snip('boundary', 'boundary (id) @partition(shardKey="id")', 9),
     snip('readmodel', 'readmodel (id) = [event-name*(id)] => {\n  total: count(event-name*(id))\n}', 10),
     snip('view', 'view (id) = [event-name*(id)] => {\n  total: count(event-name*(id))\n}', 5),
@@ -44,7 +45,7 @@
       out.push({ label: label, kind: kind });
     }
     if (model.events) model.events.forEach(function (_, name) { add(name, 'event'); });
-    [['commands', 'command'], ['views', 'read model'], ['boundaries', 'boundary'], ['actors', 'actor']].forEach(function (p) {
+    [['commands', 'command'], ['views', 'read model'], ['boundaries', 'boundary'], ['actors', 'actor'], ['services', 'service']].forEach(function (p) {
       (model[p[0]] || []).forEach(function (x) { add(x.name, p[1]); });
     });
     return out;
