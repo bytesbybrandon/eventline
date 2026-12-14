@@ -1,9 +1,9 @@
-# Tasks: Document services and keep editor keywords in step with the language
+# Tasks: Document services, one rule per keyword, and docs examples that work
 
 **Input**: design documents in `specs/005-service-docs-keyword-source/`
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/keywords.md, quickstart.md
 
-**Tests**: requested by the spec (FR-004, FR-006, SC-002, SC-004).
+**Tests**: requested by the spec (FR-006, FR-009, FR-010, SC-002, SC-004).
 
 ## Phase 1: Setup
 
@@ -11,54 +11,67 @@
 
 ## Phase 2: Foundational
 
-No shared prerequisites: User Story 1 touches only docs and User Story 2 only code, so each starts directly.
+- [ ] T002 Create `lib/keywords.js` with the 13 words and their `after`, `sample`, `declares` and `asName` fields from the spec Keyword rules table and research.md R4 (data-model.md `StatementKeyword.word`, `StatementKeyword.after`, `StatementKeyword.sample`, `StatementKeyword.declares`, `StatementKeyword.asName`; contracts/keywords.md), and export `KEYWORDS` from `lib/index.js`
 
-## Phase 3: User Story 1 - Learn the service declaration from the docs (Priority: P1)
+US1 docs use the brace-less form, and US3 needs the parser to agree with the docs, so T002 and the parser change in US2 come before the docs are finalized.
 
-**Goal**: a reader finds the `service` form, an example, choice guidance and its effects from the actor page and the language reference.
+## Phase 3: User Story 2 - One rule per keyword everywhere (Priority: P2, built first because US1 and US3 depend on the parser change)
 
-**Independent Test**: every `service` example in the docs parses, and a command issued by a documented service raises no `unknown-actor` finding.
+**Goal**: the parser and all four editor features follow `KEYWORDS`.
 
-- [ ] T002 [US1] Add a test in `test/docs-site.test.js` that extracts every fenced example containing a `service Name {` line from `docs/ACTORS.md` and `docs/LANGUAGE.md`, parses each with `lib/index.js`, and asserts no parse error and no `unknown-actor` finding for commands issued by a declared service (FR-004, SC-002)
-- [ ] T003 [US1] Add a "Services" section to `docs/ACTORS.md` after "Examples": the `service Name { key: value }` form, attributes as free-form key-value pairs with no defined meaning, one example with a service issuing a command and one naming a policy worker, a rule for choosing `service` (internal software the system runs) versus `actor` (people and outside callers), and the three effects listed in research.md R6 (FR-001, FR-003, FR-009)
-- [ ] T004 [US1] Add one sentence naming `service` with a link to the new section in `docs/LANGUAGE.md` section 6 (FR-002, SC-001)
-- [ ] T005 [US1] Run `npm test` and confirm T002 passes
+**Independent Test**: quickstart.md steps 2 and 3.
 
-## Phase 4: User Story 2 - New keywords reach every editor at once (Priority: P2)
+- [ ] T003 [US2] Write `test/keywords.test.js`: word set equals `FORMS` words in `lib/parser.js`; each `sample` parses and adds to `declares`; each `asName` parses as a command issued by the word; each `sample` starts with the keyword and each `asName` does not on the playground `HEAD` (from `site/playground.js` source), the grammar `declaration` or `eventDeclaration` rule (`docs-site/src/code/eventline.tmLanguage.json`), the docs recognizer (`looksLikeEventline`) and completion (a snippet labelled with the word exists); messages name keyword and feature; run it and record the failures
+- [ ] T004 [US2] In `lib/parser.js`, make the `actor` and `service` `FORMS` guards accept a name without `{`, and read attributes in `parseActor` and `parseService` only when `{` follows (FR-004, research.md R3); update the parse error message's list of statement starts
+- [ ] T005 [P] [US2] In `site/app/complete.js`, read `KEYWORDS` (`require('../../lib/keywords.js')` in Node, `root.eventline.KEYWORDS` in the browser), add a plain snippet for each keyword without a custom one, and change the `service` snippet to `service ` (FR-007, research.md R5); update `test/app-complete.test.js` for the new snippet
+- [ ] T006 [P] [US2] In `site/playground.js`, rewrite `HEAD` to the list's shapes (research.md R4)
+- [ ] T007 [P] [US2] In `docs-site/src/code/eventline.tmLanguage.json`, rewrite `declaration` and `eventDeclaration` to the list's shapes, keeping `event` in its own rule
+- [ ] T008 [P] [US2] In `docs-site/src/code/eventline-source.mjs`, replace the declaration, named-policy and event-declaration shapes with one shape built from `lib.KEYWORDS`
+- [ ] T009 [US2] Update existing tests in `test/playground.test.js` and `test/docs-site.test.js` only where a Keyword rules change requires it (SC-005)
+- [ ] T010 [US2] Run `node scripts/build-site.js`, then `npm test`
 
-**Goal**: one keyword list in `lib/keywords.js`; completion and the docs code recognizer build from it; the playground highlighter, the docs grammar and the parser are checked against it.
+## Phase 4: User Story 1 - Learn services and when to use them (Priority: P1)
 
-**Independent Test**: quickstart.md steps 2 and 3 make the suite fail with the keyword and the feature named.
+**Goal**: the actor page and language reference document `service` and the decision rule.
 
-- [ ] T006 [US2] Write `test/keywords.test.js` first: (a) words in `KEYWORDS` equal the `w === '<word>'` words in `FORMS` of `lib/parser.js` minus `every`, `cron`, `from`; (b) for each keyword, `sample` starts with the keyword on all four features and `notKeyword`, when set, does not, with failure messages naming keyword and feature (data-model.md `StatementKeyword.sample`, `StatementKeyword.notKeyword`, FR-006, FR-007); run it and record that it fails because `lib/keywords.js` does not exist
-- [ ] T007 [US2] Create `lib/keywords.js`: a frozen array of the 10 keywords with `word`, `after`, `sample`, `notKeyword`, with `after` mirroring the parser guards in research.md R4 (data-model.md `StatementKeyword.word`, `StatementKeyword.after`; contracts/keywords.md)
-- [ ] T008 [US2] Export `KEYWORDS` from `lib/index.js`
-- [ ] T009 [P] [US2] In `site/app/complete.js`, read `KEYWORDS` (`require('../../lib/keywords.js')` in Node, `root.eventline.KEYWORDS` in the browser) and, once at load, append `snip(word, word + ' ', word.length + 1)` for each keyword with no custom snippet; update the budget block if CC changes (research.md R5)
-- [ ] T010 [P] [US2] In `docs-site/src/code/eventline-source.mjs`, replace the hand-written declaration, named-policy and event-declaration shapes with one shape built from `lib.KEYWORDS` (`^\s*(word(?=after)|...)` per keyword), keeping the other shapes unchanged
-- [ ] T011 [US2] Run `node scripts/build-site.js` to rebuild `site/eventline.js`
-- [ ] T012 [US2] Run `npm test`: `test/keywords.test.js` and all PR #80 regression tests pass (FR-008, SC-005)
+**Independent Test**: the US3 docs test passes for both pages, and a documented service raises no `unknown-actor` finding.
 
-## Phase 5: Polish
+- [ ] T011 [US1] In `docs/ACTORS.md`, reword the introduction, replace or remove the internal-component actor examples, and add a "Services" section with the form with and without attributes, free-form attributes, an example issuing a command, an example named as a policy worker, the decision rule, and the FR-003 effects (FR-001, FR-002, FR-003)
+- [ ] T012 [US1] In `docs/LANGUAGE.md` section 6, state the actor, service and external rule in one sentence each with a link to the Services section (FR-002, SC-001)
 
-- [ ] T013 Run quickstart.md steps 2 and 3 by hand and restore the files (SC-004)
-- [ ] T014 Run `node scripts/bench.js` and compare with T001; check `site/eventline.js` gzip size stays at or under 60 kB
-- [ ] T015 Run the `docs-steward` skill in maintain mode to refresh `.documentation/project.json` (AGENTS.md)
+## Phase 5: User Story 3 - Docs examples that follow the guidelines (Priority: P3)
+
+**Goal**: every complete docs example parses, fragments are marked, and every page follows the writing rules.
+
+**Independent Test**: quickstart.md step 4.
+
+- [ ] T013 [US3] Write `test/docs-examples.test.js`: for each block in `docs/*.md` that `tagEventline` would tag (data-model.md `DocsExample.kind`), skip `// fragment` and `// counterexample` blocks, otherwise require parse and no `error` findings with file and line in the message; fail on any em dash and on prose lines matching `[.!?] [A-Z]` outside code and tables, with an abbreviation allowlist (FR-009, FR-010, research.md R7 and R8); run it and record the failures
+- [ ] T014 [US3] Fix each flagged example in `docs/*.md` by correcting it or adding the marker, keeping each page's teaching intent
+- [ ] T015 [US3] Fix each flagged em dash and two-sentence line in `docs/*.md`
+- [ ] T016 [US3] Run `npm test`
+
+## Phase 6: Polish
+
+- [ ] T017 Run quickstart.md steps 2 to 4 by hand and restore the files (SC-004)
+- [ ] T018 Run `node scripts/bench.js`, compare with T001, and check `site/eventline.js` gzip stays at or under 60 kB
+- [ ] T019 Run the `docs-steward` skill in maintain mode to refresh `.documentation/project.json` (AGENTS.md)
 
 ## Dependencies
 
-- T001 before T009.
-- US1 (T002 to T005) and US2 (T006 to T012) are independent.
-- T006 before T007; T007 before T008; T008 before T009 and T010; T009 and T010 before T011; T011 before T012.
-- Polish after both stories.
+- T001 before T004 and T005.
+- T002 before T003; T003 before T004 to T008; T004 to T008 before T009; T009 before T010.
+- US1 (T011, T012) after T004, because the docs use brace-less declarations.
+- T013 after T010; T014 and T015 after T013, and T014 after T011 and T012 so the new docs are checked too; T016 last in US3.
+- Polish after all stories.
 
 ## Parallel Examples
 
-- US1 and US2 can run side by side.
-- Within US2, T009 and T010 touch different files and both wait only on T008.
+- T005, T006, T007 and T008 touch different files and wait only on T003.
+- T011 and T012 can run alongside T013.
 
 ## Implementation Strategy
 
-MVP is User Story 1: the docs close the gap readers hit today.
-User Story 2 follows as its own increment in the same pull request.
+Build order is US2, then US1, then US3, because the docs depend on the parser change.
+MVP for readers is US1; it ships in the same pull request.
 
-Totals: 15 tasks; US1 4, US2 7, setup and polish 4; parallel pair T009 and T010.
+Totals: 19 tasks; US2 8, US1 2, US3 4, setup, foundational and polish 5; parallel group T005 to T008.
