@@ -132,8 +132,8 @@ npx eventline-axi actors examples/twitter-pure.dsl -f json
 
 `actors` lists every actor, then every declared service, one row each.
 `kind` is `actor` or `service`.
-A service leaves `auth`, `tier`, `mfa` and `scope` blank and shows its attributes in `attributes`, as `team: payments, critical: true`.
-`parse` counts services after actors and prints a `services` table with `name` and `attributes` after the actors table.
+A service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `team`, and its other attributes in `attributes`, as `critical: true`.
+`parse` counts services after actors and prints a `services` table with `name`, `team` and `attributes` after the actors table.
 
 ## Design Principles
 
