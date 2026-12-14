@@ -6,8 +6,9 @@
 
 A new core rule `lagging-guard` (warn) in `lib/rules/core.js`, beside `freshness` in `factIssues`.
 For each `from [...]` read that resolves to a declared read model and is not `@strong`, it collects the command's guards that use the read (alias as a whole word, or the read model name when there is no alias).
-If at least one guard uses it and none of those guards names, as a whole word, an event the command reads in `on [...]`, the rule fires once on the command's line, naming the first such guard; `freshness` is then skipped for that read.
-The webhook example is rewritten to decide from events, and everything that shows or tests it follows.
+If any guard that uses it names no event the command reads in `on [...]` (by name or alias, whole word with `-` as a word character), the rule fires once on the command's line, naming the first such guard; `freshness` is then skipped for that read. Policies are out of scope.
+The webhook example is rewritten to decide from `payment-captured*` facts aliased `sameDelivery` and `forInvoice`, its fallback variant and dedup read model are removed, and everything that shows or tests it follows.
+The docs stop contradicting the rule: the rate-limiter guards name `count(request-logged)`, the `from [Existing(id) @optional]` advice points to Absence checks, and the bare-word limit is stated. Version 1.10.0 with a release note, as new warnings can appear on existing models.
 
 ## Technical Context
 
@@ -54,7 +55,9 @@ specs/008-lagging-guard/
 lib/rules/core.js            # lagging-guard beside freshness in factIssues
 lib/rules/catalogue.js       # lagging-guard entry
 docs/RULES.md                # regenerated
-docs/LANGUAGE.md             # freshness text mentions lagging-guard and the * pattern
+docs/LANGUAGE.md             # freshness text mentions lagging-guard; duplicate-check advice; bare-word limit
+docs/GLOSSARY.md, docs/INTERVIEW_SIMULATION.md  # count(request-logged) in rate-limiter guards
+package.json                 # 1.10.0 (release note in the PR)
 examples/payment-webhook.dsl # decides from events; dedup read model and dedup-down variant removed
 docs/EXAMPLES.md             # the same model
 site/app/prompts.json        # payment-webhook requirements follow the model

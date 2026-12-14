@@ -67,7 +67,8 @@ When `lagging-guard` fires for a read, the info-level `freshness` hint does not 
 - Several guards use the same read: one warning for the read, naming the first such guard.
 - A `--[default]-->` branch has no condition and never counts as using a read.
 - An `always` edge is not a guard and never counts.
-- A read model name that is a prefix of another word in a guard does not count; only a whole word or the alias followed by `.` counts.
+- A read model name or alias inside a longer word, such as `request` inside `request-logged`, does not count.
+- One guard that uses two reads counts for each.
 
 ## Clarifications
 
@@ -79,24 +80,24 @@ When `lagging-guard` fires for a read, the info-level `freshness` hint does not 
 
 ### Functional Requirements
 
-- **FR-001**: A new core rule `lagging-guard` (warn) MUST fire once per read in `from [...]` when a guard uses that read, no guard that uses it also names an event read in the command's `on [...]`, and the read is not `@strong`.
-- **FR-002**: A guard MUST count as using a read when it contains the read's alias as a whole word, or the read model's name as a whole word when there is no alias.
-- **FR-003**: The finding MUST name the command, the read model and the first guard that uses it, and MUST suggest reading the events with a `*` fact in `on [...]` and branching on `count(...)`, or marking the read `@strong` when the read model is updated in the same write.
+- **FR-001**: A new core rule `lagging-guard` (warn) MUST fire once per command `from [...]` read when at least one guard uses that read, at least one of those guards names no event read in the command's `on [...]`, and the read is not `@strong`. `default` branches and the `always` edge are not guards. Policies are out of scope, as for `freshness`.
+- **FR-002**: A guard MUST count as using a read when it contains the read's alias, or the read model's name when there is no alias, as a whole word, where letters, digits, `_` and `-` are word characters. A guard names an event the same way, by the event's name or its alias in `on [...]`.
+- **FR-003**: The finding MUST be reported on the command's line, MUST name the command, the read model and the first guard that uses the read and names no event, and MUST suggest reading the events with a `*` fact in `on [...]` and branching on `count(...)`, or marking the read `@strong` when the read model is updated in the same write.
 - **FR-004**: `@accept(rule="lagging-guard", reason="...")` MUST accept the finding like any other rule.
 - **FR-005**: `freshness` MUST NOT fire for a read that triggers `lagging-guard`, and MUST behave as today otherwise.
-- **FR-006**: The rule MUST be in `lib/rules/catalogue.js`, with `docs/RULES.md` regenerated, and the language reference's freshness text MUST mention it.
-- **FR-007**: `examples/payment-webhook.dsl` MUST decide duplicates and "already captured" by reading events in `on [...]` with `*` facts and branching on their counts, so it raises no `lagging-guard` warning; every page or golden that shows it MUST match.
+- **FR-006**: The rule MUST be in `lib/rules/catalogue.js`, with `docs/RULES.md` regenerated. The language reference MUST mention it where it describes freshness, MUST replace the advice to mark a duplicate check `from [Existing(id) @optional]` with a pointer to Absence checks, and MUST state that a guard that does not name the read, such as a bare `shortUrlExists`, is not caught. The rate-limiter guards in `docs/GLOSSARY.md` and `docs/INTERVIEW_SIMULATION.md` that write `count` or `request-count` MUST name the event, as `count(request-logged)`.
+- **FR-007**: `examples/payment-webhook.dsl` MUST decide duplicates and "already captured" by reading `payment-captured*` facts in `on [...]` and branching on their counts, and its "dedup unavailable" fallback command and `WebhookDedupView` MUST be removed. `docs/EXAMPLES.md`, the practice prompt in `site/app/prompts.json` (which drops its "dedup-down" requirement), the tests that use the example and its golden MUST follow.
 
 ### Key Entities
 
 - **Guarded read**: a `from [...]` read that at least one guard uses.
-- **Reference read**: a guarded read whose every using guard also names an event read in `on [...]`, or a read no guard uses.
+- **Reference read**: a read whose every using guard also names an event read in `on [...]`, or a read no guard uses.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: The username and dedup models in the tests each produce exactly one `lagging-guard` warning, and none of the shipped examples produces any.
+- **SC-001**: In `test/lagging-guard.test.js`, a username model and a webhook dedup model each produce exactly one `lagging-guard` warning, and none of the shipped examples or the docs code blocks produces any.
 - **SC-002**: Adding `@strong` to the risky read removes the warning, and adding `@accept` with a reason accepts it.
 - **SC-003**: All existing tests pass, with only goldens that gain the new finding regenerated and reviewed.
 - **SC-004**: Check time stays within the P0 budget, measured before and after.
@@ -105,4 +106,5 @@ When `lagging-guard` fires for a read, the info-level `freshness` hint does not 
 
 - `lagging-guard` sits in the core rule set, because a stale uniqueness check is a correctness problem in every profile.
 - "Names an event read in `on [...]`" means the guard contains the event's name as a whole word, as in `count(request-logged)`.
+- Existing models that rest a rule on a lagging read model gain a warning; the release note says so.
 - The rule cannot see whether a read model is updated in the same write as the events; `@strong` is how the model says so.
