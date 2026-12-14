@@ -5,63 +5,63 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the baseline with `node scripts/bench.js` into the scratch notes for the PR (no repository file)
+- [X] T001 Record the baseline with `node scripts/bench.js` into the scratch notes for the PR (no repository file)
 
 ## Phase 2: Foundational
 
-- [ ] T002 Add `always: null` to the command object and parse an edge whose guard is `always` into `data-model.md` Command.always (`{ emits, line }`) in `lib/parser.js` parseCommand, keeping it out of `branches`
-- [ ] T003 Add `Model.recordings(cmd)` per `data-model.md` Recording in `lib/model.js`, and use it for emittedBy with branch `'always'`
+- [X] T002 Add `always: null` to the command object and parse an edge whose guard is `always` into `data-model.md` Command.always (`{ emits, line }`) in `lib/parser.js` parseCommand, keeping it out of `branches`
+- [X] T003 Add `Model.recordings(cmd)` per `data-model.md` Recording in `lib/model.js`, and use it for emittedBy with branch `'always'`
 
 ## Phase 3: User Story 1 - Write an event that every outcome records (P1)
 
 **Goal**: long form, short form and any position parse to one always group.
 **Independent test**: the navigation model parses with one always group and three branches.
 
-- [ ] T004 [US1] Test the navigation model, the short form, and the always edge placed last, in `test/always.test.js`
+- [X] T004 [US1] Test the navigation model, the short form, and the always edge placed last, in `test/always.test.js`
 
 ## Phase 4: User Story 2 - Clear errors for misuse (P1)
 
 **Goal**: every FR-003 misuse fails on its line.
 **Independent test**: six parse errors on the expected lines.
 
-- [ ] T005 [US2] Raise parse errors for a second always edge, `reject` after always, empty `[]` after always, `always` combined with other conditions, and a command whose only edge is always, per `data-model.md` Command validation, in `lib/parser.js` parseCommand
-- [ ] T006 [US2] Raise a parse error for a policy guard equal to or containing `always`, per `data-model.md` Policy rule, in `lib/parser.js` parsePolicy
-- [ ] T007 [US2] Test all six errors and their lines in `test/always.test.js`
+- [X] T005 [US2] Raise parse errors for a second always edge, `reject` after always, empty `[]` after always, `always` combined with other conditions, and a command whose only edge is always, per `data-model.md` Command validation, in `lib/parser.js` parseCommand
+- [X] T006 [US2] Raise a parse error for a policy guard equal to or containing `always`, per `data-model.md` Policy rule, in `lib/parser.js` parsePolicy
+- [X] T007 [US2] Test all six errors and their lines in `test/always.test.js`
 
 ## Phase 5: User Story 3 - Checks treat always events as recorded (P2)
 
 **Goal**: findings match the repeated-event equivalent; refusing-only commands warn.
 **Independent test**: compare check output of the navigation model and its repeated-event copy.
 
-- [ ] T008 [P] [US3] Switch `eventFields`, scenario emits, `knownPayload`, `unsourced-event-field` and the event contract to `Model.recordings` in `lib/rules/profile.js`, leaving `many-events` and `rejection-uncovered` on `branches`
-- [ ] T009 [P] [US3] Give `no-events` the message for a command whose branches all refuse while it has an always edge in `lib/rules/core.js`
-- [ ] T010 [US3] Test equal findings, `unsourced-event-field` on the always line, the refusing-only warning, unchanged `missing-default`, and `many-events` ignoring always, in `test/always.test.js`
+- [X] T008 [P] [US3] Switch `eventFields`, scenario emits, `knownPayload`, `unsourced-event-field` and the event contract to `Model.recordings` in `lib/rules/profile.js`, leaving `many-events` and `rejection-uncovered` on `branches`
+- [X] T009 [P] [US3] Give `no-events` the message for a command whose branches all refuse while it has an always edge in `lib/rules/core.js`
+- [X] T010 [US3] Test equal findings, `unsourced-event-field` on the always line, the refusing-only warning, unchanged `missing-default`, and `many-events` ignoring always, in `test/always.test.js`
 
 ## Phase 6: User Story 4 - Board, diagrams, outputs and editors (P2)
 
 **Goal**: always events are drawn and colored.
 **Independent test**: the board shows `navigation-attempted` once, marked `always`.
 
-- [ ] T011 [P] [US4] Merge always groups when commands are grouped, and use `Model.recordings` in emittedBy and hangEvents with `data-model.md` Board event node sub and edge label, in `lib/diagram/board.js`
-- [ ] T012 [P] [US4] Use `Model.recordings` in `eventsOf` in `lib/diagram/system.js`
-- [ ] T013 [P] [US4] Use `Model.recordings` in `lib/commands/commands.js` and `lib/commands/deps.js`
-- [ ] T014 [P] [US4] Color `always` like `default` in the `TOKEN` pattern in `site/playground.js` and the `clause` rule in `docs-site/src/code/eventline.tmLanguage.json`
-- [ ] T015 [US4] Test the board node and label, a system diagram, the `commands` output and both editor patterns in `test/always.test.js`
+- [X] T011 [P] [US4] Merge always groups when commands are grouped, and use `Model.recordings` in emittedBy and hangEvents with `data-model.md` Board event node sub and edge label, in `lib/diagram/board.js`
+- [X] T012 [P] [US4] Use `Model.recordings` in `eventsOf` in `lib/diagram/system.js`
+- [X] T013 [P] [US4] Use `Model.recordings` in `lib/commands/commands.js` and `lib/commands/deps.js`
+- [X] T014 [P] [US4] Color `always` like `default` in the `TOKEN` pattern in `site/playground.js` and the `clause` rule in `docs-site/src/code/eventline.tmLanguage.json`
+- [X] T015 [US4] Test the board node and label, a system diagram, the `commands` output and both editor patterns in `test/always.test.js`
 
 ## Phase 7: User Story 5 - Docs (P3)
 
 **Goal**: `always` is documented with a working example.
 **Independent test**: the docs examples check passes on the new section.
 
-- [ ] T016 [US5] Document `always` under Guard Rules in `docs/LANGUAGE.md`: meaning, one-edge limit, refusal rule, short form, commands only, reserved word, with the navigation example
+- [X] T016 [US5] Document `always` under Guard Rules in `docs/LANGUAGE.md`: meaning, one-edge limit, refusal rule, short form, commands only, reserved word, with the navigation example
 
 ## Phase 8: Polish
 
-- [ ] T017 Regenerate guarantee goldens with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js` and confirm the only diff is `"always": null` on commands, per `contracts/parse-output.md`, in `test/fixtures/guarantee/`
-- [ ] T018 Bump `package.json` (and `package-lock.json`) to 1.9.0
-- [ ] T019 Run `node scripts/build-site.js` and `node scripts/build-rules-doc.js`, then `npm test`
-- [ ] T020 Run `node scripts/bench.js` and compare with T001
-- [ ] T021 Run the quickstart steps in `specs/006-always-edge/quickstart.md`
+- [X] T017 Regenerate guarantee goldens with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js` and confirm the only diff is `"always": null` on commands, per `contracts/parse-output.md`, in `test/fixtures/guarantee/`
+- [X] T018 Bump `package.json` (and `package-lock.json`) to 1.9.0
+- [X] T019 Run `node scripts/build-site.js` and `node scripts/build-rules-doc.js`, then `npm test`
+- [X] T020 Run `node scripts/bench.js` and compare with T001
+- [X] T021 Run the quickstart steps in `specs/006-always-edge/quickstart.md`
 
 ## Dependencies
 
