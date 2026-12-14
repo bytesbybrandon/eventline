@@ -4,9 +4,10 @@
 
 ## Summary
 
-Add an "Absence checks" part to Primitive 1 in `docs/LANGUAGE.md`, after its example and before Primitive 2, with a username claim example.
-Reword the `optional-on` catalogue entry and its finding message in `lib/rules/core.js` so the message names the fact and suggests its `*` form with a `count(...)` guard.
-Regenerate `docs/RULES.md` and the site bundle, and update the one test that quotes the old wording.
+Add an `#### Absence checks` heading at the end of Primitive 1 in `docs/LANGUAGE.md`, before Primitive 2.
+It defines a plain fact (an `on [...]` fact without `*`, which needs at least one matching event), says a `*` fact without a window reads every matching event and may read none, and shows a full username claim model that is not a fragment.
+Reword the `optional-on` catalogue entry, and make `lib/rules/core.js` raise one finding per marked fact: a plain fact gets its `*` form with the same arguments and a `count(...)` guard; a `*` fact is told it can already be empty and to drop `@optional`.
+Regenerate `docs/RULES.md` and the site bundle; no existing test quotes the old wording, so none needs updating.
 
 ## Technical Context
 
@@ -54,8 +55,7 @@ docs/LANGUAGE.md          # Absence checks part under Primitive 1
 lib/rules/catalogue.js    # optional-on description and fix
 lib/rules/core.js         # optional-on message names the fact and its * form
 docs/RULES.md             # regenerated
-test/syntax.test.js       # the test that matches the old message
-test/absence.test.js      # new: example checks clean under every profile; message content
+test/absence.test.js      # new: the docs example has no errors or warnings under core, workshop, eventmodeling and slicerm; message content for plain, argument-free and * facts
 site/eventline.js         # rebuilt
 ```
 
