@@ -30,7 +30,8 @@ The parsed model holds each tag's name, its value expression and the fields the 
 1. **Given** `event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)`, **When** the model is parsed, **Then** the event has the tags `pair` and `swiper`, in that order, each with its expression and the fields it reads.
 2. **Given** an event declaration with no `@tags`, **When** the model is parsed, **Then** the event has no tags and every output is the same as today.
 3. **Given** a declaration that names the same tag twice, **When** the model is parsed, **Then** parsing fails on that line, saying a tag is named once per event.
-4. **Given** a tag value that uses an expression outside the allowed set, **When** the model is parsed, **Then** parsing fails on that line, naming the allowed forms. [NEEDS CLARIFICATION: Q2, which expressions a tag value may use.]
+4. **Given** a tag value that is neither one field nor `sorted(...)` of fields, such as `concat(a, b)`, **When** the model is parsed, **Then** parsing fails on that line, naming the allowed forms.
+5. **Given** `@tags(swiperId)`, **When** the model is parsed, **Then** the event has the tag `swiperId` with the value `swiperId`.
 
 ---
 
@@ -45,9 +46,10 @@ A modeler writes a tag whose value reads a name the event does not carry, such a
 
 **Acceptance Scenarios**:
 
-1. **Given** a tag value reading a name that is not one of the event's declared fields, **When** the model is validated, **Then** one finding names the tag, the event and the missing name, on the declaration's line. [NEEDS CLARIFICATION: Q5, the rule's id, profile and severity.]
+1. **Given** a tag value reading a name that is not one of the event's declared fields, **When** the model is validated, **Then** one finding names the tag, the event and the missing name, on the declaration's line.
+   The rule is `unsourced-tag-value`, in the core profile at warn.
 2. **Given** tags whose values read only declared fields, **When** the model is validated, **Then** no tag finding appears.
-3. **Given** a declaration with tags and no field list, such as `event cart-abandoned @tags(cart: cartId)`, **When** the model is parsed or validated, **Then** the outcome follows Q4. [NEEDS CLARIFICATION: Q4, tags on a declaration with no field list.]
+3. **Given** a declaration with tags and no field list, such as `event cart-abandoned @tags(cart: cartId)`, **When** the model is parsed or validated, **Then** parsing fails on that line, saying tags need the event's field list.
 
 ---
 
@@ -63,11 +65,28 @@ An agent or modeler runs `eventline-axi parse` or `eventline-axi events` and see
 
 1. **Given** the dating model, **When** `parse -f json` runs, **Then** each declared event's tags appear with name, expression and fields read.
 2. **Given** the dating model, **When** `events` runs, **Then** a `tags` column shows `pair: sorted(swiperId, targetId), swiper: swiperId` for `swiped-right` and is blank for an untagged event.
-3. **Given** the board and the other diagrams, **When** they are drawn, **Then** tags appear as Q7 decides. [NEEDS CLARIFICATION: Q7, how tags appear in the outputs, the board and the diagrams.]
+3. **Given** `parse` in TOON or text, **When** it runs on the dating model, **Then** a `tags` table with columns `event, tags` lists each tagged event, after the boundaries table; a model with no tags prints no `tags` table.
+4. **Given** the board and the other diagrams, **When** they are drawn for the dating model, **Then** they are the same as for the model without tags.
 
 ---
 
-### User Story 4 - Read about tags in the docs (Priority: P3)
+### User Story 4 - Be told to move tags written on a recording (Priority: P2)
+
+A modeler writes `[swiped-right { swiperId, targetId } @tags(swiper: swiperId)]` on a recording.
+The model still parses, and `validate` warns that tags belong on the event's declaration.
+
+**Why this priority**: Such a model parses today, and must keep parsing, but its tags are not read.
+
+**Independent Test**: Validate a model with `@tags` on a recording and confirm one warning on the recording's line.
+
+**Acceptance Scenarios**:
+
+1. **Given** a recording with `@tags(...)`, **When** the model is validated, **Then** one warning on the recording's line says to move the tags to the event's declaration, and the recording's tags are not added to the event.
+2. **Given** a recording with `@tags(...)` of an event that is not declared, **When** the model is validated, **Then** the warning says to declare the event with the tags.
+
+---
+
+### User Story 5 - Read about tags in the docs (Priority: P3)
 
 `docs/LANGUAGE.md` documents `@tags` beside predefined events, `docs/GLOSSARY.md` defines a tag, and `docs/EVENT-MODELING.md` explains how tags relate to `in Boundary(key)`.
 
@@ -85,96 +104,38 @@ An agent or modeler runs `eventline-axi parse` or `eventline-axi events` and see
 
 - A tag value is one field, such as `swiper: swiperId`.
 - A tag value combines fields regardless of order, such as `pair: sorted(swiperId, targetId)`, so the pair (a, b) and the pair (b, a) carry the same tag value.
-- A tag named like one of the event's fields, such as `@tags(swiperId: swiperId)`. [NEEDS CLARIFICATION: Q1, whether a bare-name shorthand `@tags(swiperId)` exists and whether a tag may share a field's name.]
+- A tag named like one of the event's fields, such as `@tags(swiperId: swiperId)`, is allowed, and `@tags(swiperId)` is its shorthand.
 - A tag named `window`, which #84 already uses as a fact argument in `swiped-right*(swiper: swiperId, window: 1d)`: parsing fails, saying `window` is reserved.
-- An event that is recorded but never declared, and a recording written with `@tags(...)`. [NEEDS CLARIFICATION: Q3, where tags may be written.]
+- An event that is recorded but never declared has no tags; a `@tags` on its recording gets the User Story 4 warning.
 - Today a recording such as `[swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))]` already parses, because a recording accepts any annotation; the tags are kept as unread text. A declaration with `@tags` is a parse error today, so declaring tags changes no model that parses now.
 - A model with no tags anywhere: every parse, validate, board and diagram output is byte for byte the same as before.
 
 ## Clarifications
 
-Open questions for the owner. Each lists options with the recommendation first.
+### Session 2026-12-14
 
-### Q1. Tag syntax on a declaration
-
-[NEEDS CLARIFICATION: how tags are written on `event name { fields }`.]
-
-- **A (recommended)**: `@tags(name: value, ...)` with colons, as in the issue, plus a bare-name shorthand `@tags(swiperId)` meaning `swiperId: swiperId`, as a bare payload field means itself. Colons match field syntax (`addedAt: clock.wall()`) and #84's query `swiped-right*(pair: ...)`. The parser reads `@tags` with the field parser, not the `key=value` annotation parser.
-  `event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)`
-- **B**: Colons as in A, with no shorthand; every tag is `name: value`.
-  `event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiperId: swiperId)`
-- **C**: `name=value`, like every other annotation (`@partition(shardKey="userId")`), and #84 queries would then read `swiped-right*(pair=...)`.
-  `event swiped-right { swiperId, targetId } @tags(pair=sorted(swiperId, targetId), swiper=swiperId)`
-
-### Q2. Which expressions a tag value may use
-
-[NEEDS CLARIFICATION: the allowed forms of a tag value.]
-
-- **A (recommended)**: A closed set: one field, or `sorted(field, field, ...)`. Anything else is a parse error. A closed set lets #84 check mechanically that a decision computes the same value from the command's inputs.
-  `@tags(pair: sorted(swiperId, targetId), swiper: swiperId)`
-- **B**: A plus concatenation of fields and quoted text, such as `concat(tenantId, ":", userId)`.
-  `@tags(tenantUser: concat(tenantId, ":", userId))`
-- **C**: Any expression; the check only looks at the field names it reads.
-  `@tags(day: window.floor(swipedAt, 1d))`
-
-### Q3. Where tags may be written
-
-[NEEDS CLARIFICATION: declaration only, or also where an event is recorded.]
-
-- **A (recommended)**: On the declaration only. A tag is part of the event's contract, stated once. To tag an event that is only recorded, declare it. A `@tags` on a recording becomes a parse error that says to move it to the declaration; such a model parses today and would stop parsing, which the release notes call out.
-  `event swiped-right { swiperId, targetId } @tags(swiper: swiperId)`
-- **B**: As A, but a `@tags` on a recording is a `validate` warning instead of a parse error, so no model that parses today stops parsing.
-- **C**: On the declaration or on a recording; tags on recordings of the same event must agree, and a check reports a mismatch.
-  `--[default]--> [swiped-right { swiperId, targetId } @tags(swiper: swiperId)]`
-
-### Q4. Tags on a declaration with no field list
-
-[NEEDS CLARIFICATION: what `event cart-abandoned @tags(cart: cartId)` means.]
-
-- **A (recommended)**: A parse error saying tags need the event's field list, because without one there is nothing to check a tag against.
-- **B**: Allowed, and the tag check skips the event, as the contract check skips a declaration with no field list.
-- **C**: Allowed, and every field a tag reads joins the event's declared fields.
-
-### Q5. What `validate` checks, and at which level
-
-[NEEDS CLARIFICATION: the rule's id, profile and severity, and whether it is new or part of `unsourced-event-field`.]
-
-- **A (recommended)**: A new rule `unsourced-tag-value` in the core profile at warn, so every profile runs it: tags are opt-in, and a model that writes them wants them checked. The tag value must read only fields in the declaration's field list; a computed field that only a recording adds does not count.
-  Finding: `Tag "pair" on event "swiped-right" reads "matchId", which the event does not carry. Add it to the event's fields or change the tag.`
-- **B**: The same new rule in the `eventmodeling` profile at warn, beside `unsourced-event-field`.
-- **C**: Part of `unsourced-event-field`, with a different message, so no new rule id appears.
-
-### Q6. How tags relate to boundaries
-
-[NEEDS CLARIFICATION: whether #83 ties tags to `boundary` or `in Name(key)`.]
-
-- **A (recommended)**: Not in #83. Tags stand alone on events; #84 asks whether a boundary can name its tag query, and decides it there. `in Name(key)` behaves as today.
-- **B**: A boundary may list the tags it covers now, such as `boundary Pair(pair) @tags(pair)`, with a check that some event carries a tag of that name.
-- **C**: A boundary's key implies a tag of the same name on every event its commands record, with no new syntax.
-
-### Q7. How tags appear in the outputs, the board and the diagrams
-
-[NEEDS CLARIFICATION: where tags are shown in #83.]
-
-- **A (recommended)**: `parse -f json` carries the tags on each declaration and event; `parse` text and TOON and `events` gain a `tags` column. The board and the diagrams draw nothing new in #83, and gain tags with #84, where a decision's tag queries give the bracket something to draw.
-  `events`: `swiped-right  swipeRight  ...  tags: pair: sorted(swiperId, targetId), swiper: swiperId`
-- **B**: As A, plus the board writes the tag names under a declared event's name, such as `#pair #swiper`.
-- **C**: As A, plus the board's details for an event, where the playground shows them, list the tags with their values.
+- Q: How are tags written on a declaration? → A: `@tags(name: value, ...)` with colons, as in the issue, plus a bare-name shorthand `@tags(swiperId)` meaning `swiperId: swiperId`; the parser reads `@tags` with the field parser, not the `key=value` annotation parser.
+- Q: Which expressions may a tag value use? → A: A closed set: one field, or `sorted(field, field, ...)`; anything else is a parse error.
+- Q: Where may tags be written? → A: On the declaration only; a `@tags` on a recording is a `validate` warning, not a parse error, so no model that parses today stops parsing, and the warning says to move the tags to the declaration.
+- Q: What does a declaration with tags and no field list mean? → A: A parse error saying tags need the event's field list.
+- Q: What does `validate` check, and at which level? → A: A new rule `unsourced-tag-value` in the core profile at warn, so every profile runs it; a tag value must read only fields in the declaration's field list, and a computed field that only a recording adds does not count.
+- Q: How do tags relate to boundaries? → A: Not in #83; tags stand alone on events, `in Name(key)` behaves as today, and #84 decides whether a boundary can name a tag query.
+- Q: Where are tags shown? → A: `parse -f json` carries the tags on each declaration and event, and `parse` and `events` gain a `tags` column in TOON and text; the board and the diagrams draw nothing new until #84.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The notation MUST accept an optional tag list on an event declaration, after its field list, in the syntax Q1 decides.
+- **FR-001**: The notation MUST accept an optional tag list `@tags(name: value, ...)` on an event declaration, after its field list, and a bare name `n` in the list MUST mean `n: n`.
 - **FR-002**: Each tag MUST have a name that is an identifier, unique within its event, because #85 refers to tags by name, as in `@append(pair)`. A repeated tag name is a parse error naming the line.
 - **FR-003**: The tag name `window` MUST be a parse error, because #84 uses `window:` as a fact argument.
-- **FR-004**: A tag value MUST be one of the forms Q2 allows; any other form is a parse error naming the line and the allowed forms.
+- **FR-004**: A tag value MUST be one name or `sorted(name, name, ...)` of two or more names, where `unsourced-tag-value` checks each name against the field list; any other form is a parse error naming the line and the allowed forms.
 - **FR-005**: `sorted(...)` MUST mean the listed values in a fixed order, so the value does not depend on the order of its arguments.
-- **FR-006**: Tags MUST be accepted only where Q3 decides, and the outcome for tags written elsewhere MUST follow Q3.
-- **FR-007**: A declaration with tags and no field list MUST be handled as Q4 decides.
-- **FR-008**: `validate` MUST report a tag value that reads a name not in the event's declared fields, on the declaration's line, with the rule Q5 decides, and the rule MUST be in `lib/rules/catalogue.js` with `docs/RULES.md` regenerated.
+- **FR-006**: Tags MUST be read only from the declaration. A `@tags` on a recording MUST still parse, MUST NOT add tags to the event, and MUST get a `validate` warning on the recording's line that says to move the tags to the declaration.
+- **FR-007**: A declaration with tags and no field list MUST be a parse error naming the line and saying tags need the event's field list.
+- **FR-008**: `validate` MUST report a tag value that reads a name not in the declaration's field list, on the declaration's line, with the new rule `unsourced-tag-value` in the core profile at warn. The rule and the FR-006 warning MUST be in `lib/rules/catalogue.js`, with `docs/RULES.md` regenerated.
 - **FR-009**: The parsed model MUST hold, for each tagged event, its tags in written order as `{ name, expr, fields }`, where `fields` are the field names the value reads.
-- **FR-010**: `parse` and `events` MUST show tags as Q7 decides, in TOON, text and JSON. The board and the diagrams MUST follow Q7 and the "One rule" in `docs/ARCHITECTURE.md`.
+- **FR-010**: `parse -f json` MUST carry the tags on each declaration and event. `events` MUST show a `tags` column in TOON, text and JSON, written as `name: value` pairs joined by `, ` and blank for an untagged event. `parse` in TOON and text has no events table today, so it MUST print a `tags` table with columns `event, tags` after the boundaries table when any event has tags, and no table otherwise. The board and the diagrams MUST NOT change in #83.
 - **FR-011**: An event with no tags MUST behave as today in every output and check.
 - **FR-012**: `docs/LANGUAGE.md`, `docs/GLOSSARY.md` and `docs/EVENT-MODELING.md` MUST document tags with examples that pass the docs examples check, and the Normative Extension Grammar MUST show the tag list. Docs stay one sentence per line with no em dashes.
 - **FR-013**: The playground highlighter, the modeling app editor and the docs site grammar MUST color `@tags` the way they color other annotations, if they do not already.
@@ -198,4 +159,7 @@ Open questions for the owner. Each lists options with the recommendation first.
 - #84 (tag queries in `on [...]`) and #85 (append conditions) are out of scope; this spec only keeps tag names and values in a shape they can refer to.
 - Tag values are computed by the store from the event's payload when the event is appended; the model states how, not what the store does.
 - An event's tags are the same for every recording of it, so a tag is part of the event type, not of one recording.
+- The rule id of the FR-006 warning is chosen in the plan; it sits in the core profile at warn, beside `unsourced-tag-value`.
+- The `parse` text answer ("a `tags` column") is met by a `tags` table, because `parse` prints no events table; it appears only when a model has tags, as the services table does in `specs/009-services-in-outputs`.
+- Tags stand alone in #83; `in Name(key)` and `boundary` are unchanged.
 - The version is set at merge, and the release note goes in the PR body.
