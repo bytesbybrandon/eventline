@@ -131,6 +131,9 @@ User -> claimUsername(username, userId) in Username(username)
 
 The decision reads the events, not a read model, because a read model can lag behind them.
 Marking a plain fact `@optional` does not make it absence-safe; `validate` warns and suggests the `*` form.
+A guard that decides from a read model value alone, read without `@strong`, gets a `lagging-guard` warning, because two requests can both pass before the read model catches up.
+A guard that also counts events the command reads, such as `count(request-logged) >= tier.limit`, uses the read model as reference data and stays quiet.
+The check sees a read model only through its alias or name, so a guard written as a bare word such as `shortUrlExists` is not caught.
 
 ---
 
@@ -569,7 +572,8 @@ readmodel Totals(accountId: id) = [invoice-opened*(accountId)] => { sum: number 
 `@projection` marks a read model that other parts of the model read and no screen ever shows.
 `validate` warns when a `@projection` read model has a `@trigger`, or a `@query` has another `returns` value.
 
-A read that can find nothing the first time, such as a duplicate check before the first record, is marked `from [Existing(id) @optional]`.
+A read that can find nothing the first time is marked `@optional`, as in `from [Existing(id) @optional]`.
+A duplicate check should read the events instead; see [Absence checks](#absence-checks).
 `@optional` only belongs in `from`, never in `on`.
 
 ### Scenarios

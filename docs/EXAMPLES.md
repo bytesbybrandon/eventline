@@ -122,17 +122,18 @@ boundary InvoicePayment(invoiceId)
   @cost(regions=2, writeRpsPeak=5000)
   @ops(owner="billing-platform", slo="99.95%", alert="payment-webhook-delay")
 
-// 2. Translation slice: external webhook -> command
+// 2. Translation slice: external webhook -> command.
+// It decides from events, not read models, because a read model can lag and let a repeat through.
 stripe-webhook -> ingestCharge(invoiceId, stripeEventId, amount) in InvoicePayment(invoiceId)
-on [invoice-issued(invoiceId)]
-from [
-  PaymentStatusView(invoiceId) @fresh<10s> as paymentStatus,
-  WebhookDedupView(stripeEventId) @fresh<24h> as dedup
+on [
+  invoice-issued(invoiceId),
+  payment-captured*(stripeEventId) as sameDelivery,
+  payment-captured*(invoiceId) as forInvoice
 ]
-  --[dedup.seen == true]--> [
+  --[count(sameDelivery) > 0]--> [
     webhook-duplicate-ignored { invoiceId, stripeEventId, receivedAt: clock.wall() }
   ]
-  --[paymentStatus.state == "captured"]--> [
+  --[count(forInvoice) > 0]--> [
     payment-already-captured { invoiceId, stripeEventId, receivedAt: clock.wall() }
   ]
   --[default]--> [
@@ -143,24 +144,6 @@ from [
       capturedAt: clock.wall()
     }
   ]
-
-// 3. Fallback path with explicit confidence
-stripe-webhook -> ingestCharge(invoiceId, stripeEventId, amount) in InvoicePayment(invoiceId)
-on [invoice-issued(invoiceId)]
-from [WebhookDedupView(stripeEventId) @eventual as dedup]
-  --[dedup.unavailable]--> [
-    payment-captured {
-      invoiceId,
-      stripeEventId,
-      amount,
-      capturedAt: clock.wall()
-    } @confidence(level="low", reason="dedup_unavailable", asOf=clock.wall())
-  ]
-
-// 3b. Dedup read model: has this webhook event already been captured?
-readmodel WebhookDedupView(stripeEventId) = [payment-captured(invoiceId)] => {
-  seen
-} @bergcache(key="dedup:{stripeEventId}", ttl=24h)
 
 // 4. Read model
 readmodel PaymentStatusView(invoiceId) = [

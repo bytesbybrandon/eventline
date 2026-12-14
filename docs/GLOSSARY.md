@@ -135,8 +135,8 @@ on [
 from [
   UserTierCache(userId) as tier
 ]
-  --[count < tier.limit]--> [ request-logged {...} ]
-  --[count >= tier.limit]--> [ rate-limit-exceeded {...} ]
+  --[count(request-logged) < tier.limit]--> [ request-logged {...} ]
+  --[count(request-logged) >= tier.limit]--> [ rate-limit-exceeded {...} ]
 ```
 
 ---

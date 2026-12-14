@@ -58,7 +58,7 @@ on [
 from [
   UserTierCache(userId) @fresh<24h> as tier
 ]
-  --[request-count < tier.limit]--> [
+  --[count(request-logged) < tier.limit]--> [
     request-logged {
       userId,
       resourceId,
@@ -66,7 +66,7 @@ from [
       requestMinute: window.floor(clock.wall(), 1m)
     }
   ]
-  --[request-count >= tier.limit]--> [
+  --[count(request-logged) >= tier.limit]--> [
     rate-limit-exceeded { userId, resourceId, retryAfter: 60s }
   ]
 ```
@@ -526,7 +526,7 @@ on [
 from [
   UserTierCache(userId) @fresh<24h> as tier
 ]
-  --[count < tier.limit]--> [
+  --[count(request-logged) < tier.limit]--> [
     request-logged {
       userId,
       resourceId,
@@ -534,7 +534,7 @@ from [
       requestAt: clock.wall()
     }
   ]
-  --[count >= tier.limit]--> [
+  --[count(request-logged) >= tier.limit]--> [
     rate-limit-exceeded {
       userId,
       resourceId,
