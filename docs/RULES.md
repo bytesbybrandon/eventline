@@ -151,10 +151,12 @@ How to fix it: Write --[guard]--> reject CODE when nothing is recorded.
 Severity: warn.
 Category: references.
 
-Only from [...] reads can come back empty.
-A fact in on [...] must have happened.
+A plain fact in on [...], written without *, must have happened.
+A * fact reads every matching event and may read none, so it needs no @optional either.
 
-How to fix it: Move it to from [...] or drop @optional.
+How to fix it: To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->.
+Or read a read model with from [...].
+On a * fact, drop @optional.
 
 ### command-inputs
 
