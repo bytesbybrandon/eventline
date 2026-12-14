@@ -27,7 +27,9 @@ A short map of the code, for people changing it.
 A diagram draws only what the model states.
 
 - A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event and so gives it a box.
-- The board draws two things the model does not write: an implied read model, drawn dashed, and an unnamed `automation` processor for a rule with no worker.
+- The board draws an unnamed `automation` processor for a rule with no worker, which the model does not write.
+- Under the `workshop`, `eventmodeling` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
+  Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - The model does not say which container calls an outside service, so no arrow is drawn into one.
 - The deployment view stops with a message when the system has no `region:`, instead of guessing.
@@ -54,14 +56,18 @@ The board graph is internal and is not public API; the library API and the outpu
   Every rule hangs off that box, and each result edge carries its rule's guard.
   In the containers and data flow diagrams it links to each of its workers' boxes (`worker:<w>`), as `pol:<w>` does.
 - A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.
-- When an event starts a policy and no `from [...]` read model reads that event, the board draws an implied read model with the id `implied:<event>`.
+- `buildBoard(model, { profile })` and `render(..., { profile })` take the rule set, `core` by default, and throw on an unknown one.
+  The board cache keys on the rule set and `showUnused`.
+- When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
+  The arrow carries the rule's guard for an unnamed policy and no label for a named one.
+- Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor.
   There is one per triggering event, shared by every policy that event triggers.
   It takes the source lines of those policies and has no links.
 - A policy that starts on `from [...]` has no event and no implied read model.
   Its processor sits right of the latest read model it reads.
 - A declared event (`event item-added { ... }`) is drawn only when something uses it.
   When nothing records it and it starts a policy, its box is filled with a dashed outline and has the sub-label `declared` instead of `assumed`.
-- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; no edge runs from an event into a processor.
+- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that `core` draws in place of an implied read model.
   The command's `checks ...` note keeps only the facts that have no box.
   Command ordering still uses them.
 

@@ -311,7 +311,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"x-done\" starts straight from the event. Write a read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
+    "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
     "line": 7,
     "endLine": 7,
     "subject": {
@@ -410,7 +410,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"x-done\" starts straight from the event. Write a read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
+    "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
     "line": 7,
     "endLine": 7,
     "subject": {
@@ -509,7 +509,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"x-done\" starts straight from the event. Write a read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
+    "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
     "line": 7,
     "endLine": 7,
     "subject": {
@@ -581,7 +581,7 @@
      "id": "view:V",
      "lane": "command",
      "label": "V(id)",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -597,26 +597,10 @@
      "notes": []
     },
     {
-     "id": "implied:x-done",
-     "lane": "command",
-     "label": "x-done",
-     "col": 1,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       7,
-       7
-      ]
-     ]
-    },
-    {
      "id": "pol:w",
      "lane": "actor",
      "label": "w",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -635,7 +619,7 @@
      "id": "cmd:other",
      "lane": "command",
      "label": "other()",
-     "col": 3,
+     "col": 2,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -663,14 +647,8 @@
     },
     {
      "from": "evt:x-done",
-     "to": "implied:x-done",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:x-done",
      "to": "pol:w",
-     "kind": "reads",
+     "kind": "triggers",
      "label": ""
     },
     {
@@ -694,7 +672,6 @@
      "name": "w",
      "nodes": [
       "evt:x-done",
-      "implied:x-done",
       "pol:w",
       "cmd:other"
      ]
@@ -710,7 +687,7 @@
     }
    ],
    "groups": [],
-   "cols": 4
+   "cols": 3
   },
   "context": {
    "title": "Plain · system context",

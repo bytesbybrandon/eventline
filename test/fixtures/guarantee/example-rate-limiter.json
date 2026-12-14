@@ -821,7 +821,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"rate-limit-reached\" starts straight from the event. Write a read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
+    "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
     "line": 74,
     "endLine": 75,
     "subject": {
@@ -838,7 +838,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. Write a read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
+    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
     "line": 78,
     "endLine": 85,
     "subject": {
@@ -920,7 +920,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"rate-limit-reached\" starts straight from the event. Write a read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
+    "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
     "line": 74,
     "endLine": 75,
     "subject": {
@@ -937,7 +937,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. Write a read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
+    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
     "line": 78,
     "endLine": 85,
     "subject": {
@@ -1019,7 +1019,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"rate-limit-reached\" starts straight from the event. Write a read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
+    "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
     "line": 74,
     "endLine": 75,
     "subject": {
@@ -1036,7 +1036,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. Write a read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
+    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
     "line": 78,
     "endLine": 85,
     "subject": {
@@ -1190,7 +1190,7 @@
      "id": "view:TierLimit",
      "lane": "command",
      "label": "TierLimit(tierId)",
-     "col": 5,
+     "col": 4,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1211,7 +1211,7 @@
      "id": "view:UserQuota",
      "lane": "command",
      "label": "UserQuota(userId)",
-     "col": 3,
+     "col": 2,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1227,26 +1227,10 @@
      "notes": []
     },
     {
-     "id": "implied:rate-limit-reached",
-     "lane": "command",
-     "label": "rate-limit-reached",
-     "col": 2,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       74,
-       75
-      ]
-     ]
-    },
-    {
      "id": "pol:waf-bot",
      "lane": "actor",
      "label": "waf-bot",
-     "col": 3,
+     "col": 2,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -1265,7 +1249,7 @@
      "id": "cmd:applyTemporaryBan",
      "lane": "command",
      "label": "applyTemporaryBan()",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -1275,33 +1259,17 @@
      "id": "evt:unavailable-shard-request-received",
      "lane": "event",
      "label": "unavailable-shard-request-received",
-     "col": 6,
+     "col": 5,
      "row": 0,
      "kind": "event",
      "assumed": true,
      "sub": "assumed"
     },
     {
-     "id": "implied:unavailable-shard-request-received",
-     "lane": "command",
-     "label": "unavailable-shard-request-received",
-     "col": 7,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       78,
-       85
-      ]
-     ]
-    },
-    {
      "id": "auto:78:0",
      "lane": "actor",
      "label": "automation",
-     "col": 8,
+     "col": 6,
      "row": 0,
      "kind": "policy",
      "sub": "unnamed processor",
@@ -1380,14 +1348,8 @@
     },
     {
      "from": "evt:rate-limit-reached",
-     "to": "implied:rate-limit-reached",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:rate-limit-reached",
      "to": "pol:waf-bot",
-     "kind": "reads",
+     "kind": "triggers",
      "label": "violationsLastHour > 50"
     },
     {
@@ -1398,14 +1360,8 @@
     },
     {
      "from": "evt:unavailable-shard-request-received",
-     "to": "implied:unavailable-shard-request-received",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:unavailable-shard-request-received",
      "to": "auto:78:0",
-     "kind": "reads",
+     "kind": "triggers",
      "label": "staleCacheExists"
     },
     {
@@ -1449,7 +1405,6 @@
      "name": "waf-bot",
      "nodes": [
       "evt:rate-limit-reached",
-      "implied:rate-limit-reached",
       "pol:waf-bot",
       "cmd:applyTemporaryBan"
      ]
@@ -1459,7 +1414,6 @@
      "name": "unavailable-shard-request-received",
      "nodes": [
       "evt:unavailable-shard-request-received",
-      "implied:unavailable-shard-request-received",
       "auto:78:0",
       "evt:request-logged"
      ]
@@ -1500,7 +1454,7 @@
      "sub": "shard by userId"
     }
    ],
-   "cols": 9
+   "cols": 7
   },
   "context": {
    "title": "RateLimiterAPI · system context",

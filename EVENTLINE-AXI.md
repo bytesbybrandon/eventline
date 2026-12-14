@@ -83,6 +83,7 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 
 Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.
+`-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it.
 
 `--links` makes the diagrams navigable: each box that leads somewhere links to the same thing in another diagram, as `<diagram>.<ext>#<box>` beside the file.
 `diagrams <file> --links` writes the whole set so the links resolve, and `--link-base` puts a prefix in front of every link, such as a site path.
@@ -93,7 +94,8 @@ Links in an SVG work when it is opened directly or inlined in a page, not inside
 Order on the board comes from causality, because a model has no clock.
 A command sits after the commands whose events or read models it reads.
 A read model sits right of the events that feed it, and a processor right of the read model it reads, or of the timer that starts it.
-When a policy starts on an event with no read model, the board draws an implied read model between them.
+When a policy starts on an event with no read model, the board draws the event's arrow straight into the processor.
+`--profile eventmodeling`, `slicerm` or `workshop` draws an implied to-do read model between them instead, as Event Modeling does.
 
 The diagrams only draw what the model says.
 Facts nobody emits show as a note under the command.

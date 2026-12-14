@@ -1066,7 +1066,7 @@ const RULES = [
   R('dependency-cycle', 'eventmodeling', 'warn', 'order', 'Commands depend on each other in a loop', 'Commands wait for events that others record. If they wait on each other in a loop, no order of work can start. A command that reads events it records itself is fine: that is how a decision checks what already happened.', 'Break the loop with an event that does not depend on the others, or mark one fact as coming from outside.'),
   R('slice-multiple-commands', 'eventmodeling', 'warn', 'slices', 'One slice holds several commands', 'A write slice has one command. A command can record several events. Two commands are two slices.', 'Give each command its own @slice name.'),
   R('slice-multiple-views', 'eventmodeling', 'info', 'slices', 'One slice defines several read models', 'A slice owns one query. Several read models in one slice invite several queries where one shaped for the reader would do. Reading read models that other slices define is always fine.', 'Fold them into one read model shaped for how it is read, or give each its own @slice.', { slicerm: 'warn' }),
-  R('automation-reads-event', 'eventmodeling', 'info', 'slices', 'An automation starts straight from an event', 'An event reaches an automation through a read model: the read model holds what the automation needs, and the automation starts from it. Here the automation reads the event itself, with no read model fed by that event.', 'Write a read model fed by the event and read it: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.', { slicerm: 'warn',
+  R('automation-reads-event', 'eventmodeling', 'info', 'slices', 'An automation starts straight from an event', 'Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart. Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.', 'Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.', { slicerm: 'warn',
     example: { bad: 'user -> start(id)\n  --[default]--> [x-happened { id }]\nx-happened { id } -> w -> go(id)', good: 'user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)' } }),
   R('slice-no-scenario', 'eventmodeling', 'info', 'scenarios', 'Commands and read models have no scenario', 'A slice is specified with a given, when, then example. This counts the commands and read models that have none. Models that keep scenarios elsewhere can ignore it.', 'Add scenario "name" { ... } under the command or read model.'),
   R('translation-no-dedupe', 'eventmodeling', 'info', 'fields', 'An outside fact has no deduplication key', 'A command issued by an outside system is a fact someone else recorded. It can be delivered twice, so the model says which field tells a repeat from a new one. @dedupe names it, and @correlate names the field that ties the fact to something here. Both count as supplying that field to the events and read models that carry it.', 'Add @dedupe(eventId) to the command, read model or policy that consumes the fact.',
@@ -1639,8 +1639,9 @@ function (module, exports, __r) {
  *   - each command owns a column; its actor sits above it
  *   - the events it emits hang beneath it as a small tree
  *   - a read model sits right of the latest event that feeds it
- *   - an event never wakes a processor directly: it feeds a read model the processor
- *     reads, either one the policy reads with from [...] or an implied one
+ *   - an event wakes a processor through a read model the policy reads with from [...]
+ *     when one is fed by it; otherwise, under core, straight, and under workshop,
+ *     eventmodeling and slicerm through an implied to-do read model
  *   - a processor sits right of what it reads, and the command or events it
  *     produces sit right of the processor
  *   - a command's decision model (its on [...] facts) is a note, not arrows
@@ -1650,6 +1651,7 @@ function (module, exports, __r) {
  */
 
 const Model = __r(2);
+const { PROFILES } = __r(4);
 
 const LANES = ['actor', 'command', 'event'];
 const LANE_LABELS = { actor: 'ACTOR', command: 'COMMAND · READ MODEL', event: 'EVENT' };
@@ -1659,7 +1661,8 @@ const clip = (s, n = 34) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const triggerLabel = (t) => `${t.name || 'unnamed'}${t.part ? ` > ${t.part}` : ''}`;
 
 /* An event-triggered policy needs an implied read model unless it already reads, with
-   from [...], a read model fed by its trigger event. The automation-reads-event rule agrees. */
+   from [...], a read model fed by its trigger event. The automation-reads-event rule agrees,
+   and the board draws one only under the rule sets that teach the to-do read model. */
 const needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => {
   const v = model.views.find((x) => x.name === f.name);
   return v && v.sources.some((s) => s.name === pol.trigger.event);
@@ -1880,7 +1883,16 @@ function triggerEvent(g, h, name) {
   return eid;
 }
 
-function gateOf(model, g, h, pol, reads, ranges) {
+/* The implied to-do read model of a trigger event, right of it; shared by every policy that event triggers. */
+function impliedReadModel(g, event, eid, ranges) {
+  const id = `implied:${event}`;
+  const gate = g.nodes.get(id) || g.put(id, 'command', event, g.next('command', g.colOf.get(eid)), { kind: 'view', implied: true, sub: 'implied read model', ranges: [] });
+  gate.ranges.push(...ranges);
+  g.bump(gate.col);
+  return gate;
+}
+
+function gateOf(model, g, h, pol, reads, ranges, todo) {
   if (pol.trigger.schedule) {
     const id = `timer:${pol.trigger.schedule}`;
     const timer = g.nodes.get(id) || g.put(id, 'actor', pol.trigger.schedule, g.free('actor', g.end), { kind: 'timer' });
@@ -1890,13 +1902,8 @@ function gateOf(model, g, h, pol, reads, ranges) {
   if (!pol.trigger.event) return undefined;
   const eid = triggerEvent(g, h, pol.trigger.event);
   const fed = reads.find((r, k) => !needsImpliedReadModel(model, { ...pol, from: [pol.from[k]] }));
-  let gate = fed && fed.node;
-  if (!gate) {
-    const id = `implied:${pol.trigger.event}`;
-    gate = g.nodes.get(id) || g.put(id, 'command', pol.trigger.event, g.next('command', g.colOf.get(eid)), { kind: 'view', implied: true, sub: 'implied read model', ranges: [] });
-    gate.ranges.push(...ranges);
-    g.bump(gate.col);
-  }
+  if (!fed && !todo) return g.nodes.get(eid); // core: the model states no read model, so the event starts the processor itself
+  const gate = fed ? fed.node : impliedReadModel(g, pol.trigger.event, eid, ranges);
   g.addEdge(eid, gate.id, 'projects');
   return gate;
 }
@@ -1929,7 +1936,7 @@ function placeProcessor(g, r) {
 /* The arrows into a processor: from each read model it reads, and from its gate when it does not read that. */
 function wireInputs(g, w, reads, gate, guard) {
   for (const x of reads) g.addEdge(x.node.id, w.id, 'reads', [x.label, x.node === gate ? guard : ''].filter(Boolean).join(', '));
-  if (gate && !reads.some((x) => x.node === gate)) g.addEdge(gate.id, w.id, gate.kind === 'timer' ? 'triggers' : 'reads', guard);
+  if (gate && !reads.some((x) => x.node === gate)) g.addEdge(gate.id, w.id, gate.kind === 'view' ? 'reads' : 'triggers', guard);
 }
 
 /* The command a rule invokes, right of the processor; drawn as not modeled when nothing declares it. A named policy labels it with the rule's guard, else with its arguments. */
@@ -1972,12 +1979,12 @@ function placeRule(model, g, r) {
   g.slices.push({ type: 'automation', name: sliceName(pol, rule), nodes: [...new Set(r.members)] });
 }
 
-function placePolicies(model, g, h) {
+function placePolicies(model, g, h, todo) {
   const siblings = new Map();
   for (const pol of model.policies) {
     const ranges = [[pol.line, pol.endLine]];
     const reads = pol.from.map((f) => ({ node: readModel(g, h, f.name), label: f.freshness ? `fresh ${f.freshness}` : '' }));
-    const gate = gateOf(model, g, h, pol, reads, ranges);
+    const gate = gateOf(model, g, h, pol, reads, ranges, todo);
     const sibKey = gate ? gate.id : reads.map((x) => x.node.id).join(',');
     if (!siblings.has(sibKey)) siblings.set(sibKey, []);
     const placed = siblings.get(sibKey); // earlier processors on this trigger and their results
@@ -2008,7 +2015,7 @@ function boundaryGroups(g, h, cmds, membersOf) {
   return [...byBoundary.values()].map((grp) => ({ ...grp, members: [...grp.members] }));
 }
 
-function layoutBoard(model) {
+function layoutBoard(model, todo) {
   const g = grid();
   const h = lookups(model);
   const cmds = orderCommands(model, commandGroups(model));
@@ -2016,7 +2023,7 @@ function layoutBoard(model) {
   const membersOf = hangEvents(g, cmds);
   placeViews(model, g, h);
   placeReads(g, h, cmds);
-  placePolicies(model, g, h);
+  placePolicies(model, g, h, todo);
   placeDecides(g, h, cmds);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
@@ -2049,19 +2056,22 @@ function pruneBoard(board, model) {
   return { ...board, nodes, edges, groups, slices, cols };
 }
 
-/* One board per parsed model. A model is not changed after parse, and nothing changes a board, so check and render can share it. */
+/* One board per parsed model, rule set and showUnused. A model is not changed after parse, and nothing changes a board, so check and render can share it. */
 const boards = new WeakMap();
-const boardsFiltered = new WeakMap();
 
 function buildBoard(model, opts = {}) {
+  const profile = opts.profile || 'core';
+  if (!PROFILES.includes(profile)) throw new Error(`Unknown profile "${profile}". Choose one of: ${PROFILES.join(', ')}`);
   const showUnused = opts.showUnused !== false;
-  const cache = showUnused ? boards : boardsFiltered;
-  if (!cache.has(model)) {
-    const full = boards.has(model) ? boards.get(model) : layoutBoard(model);
-    if (!boards.has(model)) boards.set(model, full);
-    cache.set(model, showUnused ? full : pruneBoard(full, model));
+  if (!boards.has(model)) boards.set(model, new Map());
+  const cache = boards.get(model);
+  const key = `${profile}|${showUnused}`;
+  if (!cache.has(key)) {
+    const fullKey = `${profile}|true`;
+    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, profile !== 'core')); // workshop, eventmodeling and slicerm teach the to-do read model
+    if (!showUnused) cache.set(key, pruneBoard(cache.get(fullKey), model));
   }
-  return cache.get(model);
+  return cache.get(key);
 }
 
 /* The generic graph form, for the Mermaid and DOT exporters. */
@@ -2895,7 +2905,7 @@ function routeDuplicates(model) {
   return out;
 }
 
-/* An event reaches an automation through a read model. Same test the board uses to draw an implied one. */
+/* Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable. Same test the board uses to draw an implied one under those rule sets. */
 const pascal = (n) => String(n).split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const automationReadsEvent = (model) => model.policies.filter((p) => needsImpliedReadModel(model, p)).map((p) => {
   const ev = p.trigger.event;
@@ -2903,7 +2913,7 @@ const automationReadsEvent = (model) => model.policies.filter((p) => needsImplie
   const rm = `Pending${pascal(p.name || worker || ev)}`;
   const head = p.name ? `policy ${p.name} = ` : '';
   const who = p.name ? `Automation ${Model.policyName(p)} on "${ev}"` : `Automation on "${ev}"`;
-  return issue('automation-reads-event', `${who} starts straight from the event. Write a read model such as ${rm}(...) fed by ${ev}, and start from it: "${head}${ev} from [${rm}] -> ..." or "${head}from [${rm}] -> ..."`, p.line);
+  return issue('automation-reads-event', `${who} starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as ${rm}(...) fed by ${ev}, and start from it: "${head}${ev} from [${rm}] -> ..." or "${head}from [${rm}] -> ..."`, p.line);
 });
 
 module.exports = {
@@ -2941,7 +2951,7 @@ function resolveLinks(model, kind, format, opts) {
 function render(model, kind, format = 'svg', theme = 'light', opts = {}) {
   if (!KINDS.includes(kind)) throw new Error(`Unknown diagram "${kind}". Choose one of: ${KINDS.join(', ')}`);
   if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Choose one of: ${Object.keys(FORMATS).join(', ')}`);
-  const diagram = kind === 'eventmodel' ? buildBoard(model, { showUnused: opts.showUnused !== false }) : BUILDERS[kind](model);
+  const diagram = kind === 'eventmodel' ? buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile }) : BUILDERS[kind](model);
   const links = opts.links ? resolveLinks(model, kind, format, opts) : null;
   if (format === 'svg') return (kind === 'eventmodel' ? renderBoard : renderGraph)(diagram, { theme, links, ranges: kind === 'eventmodel' ? null : sourceRanges(model, kind) });
   const graph = kind === 'eventmodel' ? boardToGraph(diagram) : diagram;
@@ -3134,6 +3144,21 @@ function boardEdge(e, a, b, fromCol, toCol, t, nextBump) {
   return edgeSvg({ label: e.label, style }, edgePath(a, b, back, back ? nextBump() : 0), t);
 }
 
+/* The legend's boxes and arrow notes; the conditional ones only when the board has them. */
+function legendItems(board) {
+  const has = (f) => board.nodes.some(f);
+  const legend = [
+    ['command', 'command'], ['event', 'event'], ['view', 'read model'], ...(has((n) => n.implied) ? [['implied', 'implied read model']] : []), ['policy', 'processor'], ['assumed', 'assumed event (nothing records it)'],
+    ...(has((n) => n.kind === 'event' && n.declared) ? [['declared', 'declared event (nothing records it yet)']] : []),
+  ];
+  const arrows = [
+    'dashed arrow = read model read',
+    ...(board.edges.some((e) => e.kind === 'decides') ? ['dotted arrow = decides from (on [...])'] : []),
+    ...(board.edges.some((e) => e.kind === 'triggers' && e.from.startsWith('evt:')) ? ['solid arrow from an event = starts an automation'] : []),
+  ];
+  return { legend, arrows };
+}
+
 function renderBoard(board, opts = {}) {
   const t = THEMES[opts.theme] || THEMES.light;
   const M = 28;
@@ -3201,10 +3226,7 @@ function renderBoard(board, opts = {}) {
   }
 
   const ly = ty + 26;
-  const legend = [
-    ['command', 'command'], ['event', 'event'], ['view', 'read model'], ['implied', 'implied read model'], ['policy', 'processor'], ['assumed', 'assumed event (nothing records it)'],
-    ...(board.nodes.some((n) => n.kind === 'event' && n.declared) ? [['declared', 'declared event (nothing records it yet)']] : []),
-  ];
+  const { legend, arrows } = legendItems(board);
   let lx = M;
   for (const [kind, text] of legend) {
     const n = kind === 'assumed' ? { kind: 'event', assumed: true, label: '' } : kind === 'implied' ? { kind: 'view', implied: true, label: '' } : kind === 'declared' ? { kind: 'event', declared: true, label: '' } : { kind, label: '' };
@@ -3212,7 +3234,6 @@ function renderBoard(board, opts = {}) {
     inner += `<text x="${lx + 34}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">${esc(text)}</text>`;
     lx += 34 + textW(text, 11) * 0.88 + 26;
   }
-  const arrows = ['dashed arrow = read model read', ...(board.edges.some((e) => e.kind === 'decides') ? ['dotted arrow = decides from (on [...])'] : [])];
   arrows.forEach((text, i) => {
     if (i) lx += textW(arrows[i - 1], 11) * 0.88 + 26;
     inner += `<text x="${lx}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">${esc(text)}</text>`;

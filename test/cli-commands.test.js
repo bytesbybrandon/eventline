@@ -175,3 +175,22 @@ test('diagrams writes every kind in every format, and skips a kind the model has
   assert.ok(!written.some((f) => f.startsWith('deployment.')));
   assert.match(r.stdout, new RegExp(`wrote ${written.length} files to `));
 });
+
+test('diagram and diagrams take a rule set: the to-do read model only under the Event Modeling ones', () => {
+  const f = path.join(dir, 'todo.dsl');
+  fs.writeFileSync(f, 'user -> start(id)\n  --[default]--> [x-happened { id }]\nx-happened { id } -> w -> go(id)\n');
+  const core = run('diagram', 'eventmodel', f);
+  assert.equal(core.status, 0, core.stderr);
+  assert.doesNotMatch(core.stdout, /implied:x-happened/);
+  const em = run('diagram', 'eventmodel', f, '-p', 'eventmodeling');
+  assert.equal(em.status, 0, em.stderr);
+  assert.match(em.stdout, /implied:x-happened/);
+  const out = path.join(dir, 'todo-diagrams');
+  assert.equal(run('diagrams', f, '-o', out, '--profile', 'slicerm').status, 0);
+  assert.match(fs.readFileSync(path.join(out, 'eventmodel.mmd'), 'utf8'), /implied/);
+  for (const args of [['diagram', 'eventmodel', f, '-p', 'nope'], ['diagrams', f, '-o', out, '-p', 'nope']]) {
+    const bad = run(...args);
+    assert.equal(bad.status, 1, args.join(' '));
+    assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Choose one of: core, workshop, eventmodeling, slicerm');
+  }
+});

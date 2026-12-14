@@ -765,10 +765,10 @@ How to fix it: Fold them into one read model shaped for how it is read, or give 
 Severity: info, warn with `--profile slicerm`.
 Category: slices.
 
-An event reaches an automation through a read model: the read model holds what the automation needs, and the automation starts from it.
-Here the automation reads the event itself, with no read model fed by that event.
+Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart.
+Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.
 
-How to fix it: Write a read model fed by the event and read it: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.
+How to fix it: Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.
 
 Instead of:
 

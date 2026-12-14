@@ -231,10 +231,11 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
   The read model must be fed by that event, as `OrdersToShip` is fed by `order-placed`.
 - The second form starts on the read model alone, meaning "whenever these read models change".
   Guards and every rule shape work as for other policies, such as `from [OrdersToShip] --[guard]--> worker -> command()`.
-- The shorthand `order-placed { cartId } -> fulfilment-worker -> shipOrder(cartId)` is still legal.
-  It means "read through a read model that folds this event", and the board draws that implied read model.
-- The stricter profiles expect a read model.
-  `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`).
+- The shorthand `order-placed { cartId } -> fulfilment-worker -> shipOrder(cartId)` is legal and valid.
+  The automation reacts to the event, and the command it calls checks consistency against events.
+  The board draws an arrow from the event straight into the processor.
+- Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
+  `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`), and under those rule sets and `workshop` the board draws the implied to-do read model.
   The second form satisfies it, and so does the first when the read model it reads is fed by the trigger event.
 
 ---

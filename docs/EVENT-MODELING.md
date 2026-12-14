@@ -47,9 +47,10 @@ The [eventline language](./LANGUAGE.md) writes an Event Modeling board as text.
 | `COMMAND · READ MODEL` | Commands and read models, side by side in time |
 | `EVENT` | Events |
 
-- An event never feeds an automation or a command directly on the board.
-  An automation reads through a read model, so the board draws one between the event and the processor when the model does not name one.
+- Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
+  Drawn with `--profile eventmodeling`, `slicerm` or `workshop`, the board puts one between the event and the processor when the model does not name one.
   That read model is dashed and labelled `implied read model`.
+  Under the default `core` rule set the event's arrow runs straight into the processor, because the model states no read model.
 - A command's `on [...]` facts are written on the command as a `checks ...` note, such as `checks item-added*`, and not as arrows.
   A fact nothing in the model records reads `checks cart-opened (assumed)`.
 - The dashed arrow means "read model read".

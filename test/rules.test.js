@@ -322,9 +322,9 @@ test('automation-reads-event keeps a named policy in its message and suggested r
   const rec = 'user -> like(tweetId)\n  --[default]--> [tweet-liked { tweetId }]\n';
   const msg = (t) => found(rec + t, 'eventmodeling').find((i) => i.rule === 'automation-reads-event').message;
   assert.equal(msg('policy NotifyLiker = tweet-liked { tweetId } -> notifier -> notify(tweetId)'),
-    'Automation policy NotifyLiker on "tweet-liked" starts straight from the event. Write a read model such as PendingNotifyLiker(...) fed by tweet-liked, and start from it: "policy NotifyLiker = tweet-liked from [PendingNotifyLiker] -> ..." or "policy NotifyLiker = from [PendingNotifyLiker] -> ..."');
+    'Automation policy NotifyLiker on "tweet-liked" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifyLiker(...) fed by tweet-liked, and start from it: "policy NotifyLiker = tweet-liked from [PendingNotifyLiker] -> ..." or "policy NotifyLiker = from [PendingNotifyLiker] -> ..."');
   assert.equal(msg('tweet-liked { tweetId } -> notifier -> notify(tweetId)'),
-    'Automation on "tweet-liked" starts straight from the event. Write a read model such as PendingNotifier(...) fed by tweet-liked, and start from it: "tweet-liked from [PendingNotifier] -> ..." or "from [PendingNotifier] -> ..."');
+    'Automation on "tweet-liked" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifier(...) fed by tweet-liked, and start from it: "tweet-liked from [PendingNotifier] -> ..." or "from [PendingNotifier] -> ..."');
 });
 
 test('triggers, scenarios and read model rules each report once, on the statement they belong to', () => {
