@@ -1,16 +1,23 @@
-# Data Model: statement keywords
+# Data Model
 
 ## StatementKeyword
 
 | Field | Type | Rule |
 |---|---|---|
-| `word` | string | lowercase, unique in the list |
-| `after` | string | regular-expression source for a lookahead on the text after the word; empty means a word boundary only |
-| `sample` | string | a line every editor feature must treat as starting with this keyword |
-| `notKeyword` | string or null | a line using the word as an ordinary name, which no editor feature may treat as the keyword |
+| `word` | string | lowercase, unique |
+| `after` | string | regular-expression source for a lookahead on the text after the word |
+| `sample` | string | a complete statement the parser accepts as this keyword's declaration, and every editor feature treats as starting with the keyword |
+| `declares` | string | the model collection the sample adds to (`actors`, `services`, `views`, `policies`, ...) |
+| `asName` | string | a statement using the word as an ordinary name, parsed as a command issued by that word, and treated as a keyword by no editor feature |
 
-Words: `system`, `actor`, `service`, `context`, `boundary`, `view`, `readmodel`, `scenario`, `policy`, `event`.
+Words: `system`, `context`, `actor`, `service`, `boundary`, `view`, `readmodel`, `scenario`, `policy`, `event`, `every`, `cron`, `from`.
 
-Validation: the set of `word` values equals the parser's statement words minus `every`, `cron` and `from`.
+Validation: the words equal the `FORMS` statement words in `lib/parser.js`.
 
-No state transitions; the list is static data.
+## DocsExample
+
+| Field | Rule |
+|---|---|
+| `file`, `line` | location in `docs/` |
+| `kind` | `fragment` or `counterexample` when the first line is that marker comment, else `complete` |
+| pass | `complete` blocks parse and have no `error` findings |
