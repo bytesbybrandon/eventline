@@ -95,6 +95,16 @@ test('errors say what was expected and on which line', () => {
   assert.throws(() => parse('a-b { x } \n'), (e) => /needs a rule/.test(e.message));
 });
 
+test('a policy step with an empty event list is an error on that step\'s line', () => {
+  const head = 'event a { id }\n\na { id }\n';
+  const message = 'Policy on "a" needs a command or at least one event after -> (line 4)';
+  for (const step of ['  -> []', '  -> w -> []']) {
+    assert.throws(() => parse(head + step), (e) => e instanceof ParseError && e.line === 4 && e.message === message, step);
+  }
+  assert.equal(parse(head + '  -> w -> go(id)').policies[0].rules[0].command.name, 'go');
+  assert.equal(parse(head + '  -> [b { id }]').policies[0].rules[0].emits.length, 1);
+});
+
 test('commands, views and policies know where their block ends, without the comments after it', () => {
   const m = parse(['view A(id) = [a-done*(id)] => {', '  n', '}', '', '// next block', 'user -> go(id)', 'on [a-done(id)]', '  --[default]--> [', '    went { id }', '  ]', '', '// trailing note', ''].join('\n'));
   assert.deepEqual([m.views[0].line, m.views[0].endLine], [1, 3]);

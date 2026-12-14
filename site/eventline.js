@@ -438,7 +438,7 @@ function parsePolicy(sc, model, trigger, line) {
   const policy = { name: null, trigger, annotations, notes: notesFrom(annotations), from: [], rules: [], line, endLine: 0 };
   if (sc.keywordBracket('from')) { sc.i += 4; policy.from = parseFactList(sc.balanced(), line); }
   if (trigger.readModels && !policy.from.length) throw new ParseError('An automation that starts from read models names at least one: from [ReadModel] -> worker -> command()', line);
-    const what = trigger.event ? `on "${trigger.event}"` : trigger.readModels ? 'from read models' : `on "${trigger.schedule}"`;
+  const what = trigger.event ? `on "${trigger.event}"` : trigger.readModels ? 'from read models' : `on "${trigger.schedule}"`;
   while (atGuard(sc) || sc.peek('->')) {
     const rline = sc.lineAt();
     const rule = { guard: null, worker: null, command: null, emits: [], line: rline };
