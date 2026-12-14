@@ -77,8 +77,10 @@ test('board: an event reaches an automation only through a read model', () => {
   assert.equal(imp.implied, true); assert.equal(imp.sub, 'implied read model');
   assert.ok(b.edges.some((e) => e.from === 'evt:tweet-liked' && e.to === imp.id && e.kind === 'projects'));
   assert.ok(b.edges.some((e) => e.from === imp.id && e.to === 'pol:notification-worker' && e.kind === 'reads'));
-  const into = (id) => id.startsWith('pol:') || id.startsWith('auto:') || id.startsWith('cmd:');
+  const into = (id) => id.startsWith('pol:') || id.startsWith('auto:') || id.startsWith('policy:');
   for (const e of b.edges) assert.ok(!(e.from.startsWith('evt:') && into(e.to)), `${e.from} -> ${e.to}`);
+  // into a command, only the decides-from arrows of on [...]
+  for (const e of b.edges) if (e.from.startsWith('evt:') && e.to.startsWith('cmd:')) assert.equal(e.kind, 'decides', `${e.from} -> ${e.to}`);
 });
 
 test('board: two policies on one event share an implied read model; reading a read model fed by the trigger needs none', () => {
@@ -306,7 +308,9 @@ test('board: a used declared event is styled declared; an unused one is absent',
   const ev = b.nodes.find((n) => n.id === 'evt:cart-opened');
   assert.equal(ev.sub, 'declared'); assert.ok(!ev.assumed);
   assert.equal(b.nodes.some((n) => n.id === 'evt:ghost-seen'), false);
-  assert.match(b.nodes.find((n) => n.id === 'cmd:add').notes.join(' '), /checks cart-opened \(declared\)/);
+  // a policy starts on it, so it has a box: the command decides from it with an arrow, not a note
+  assert.ok(b.edges.some((e) => e.from === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
+  assert.ok(!b.nodes.find((n) => n.id === 'cmd:add').notes.some((x) => x.startsWith('checks')));
 });
 test('board: a declared event shows its declaring context, and a read model notes a declared source', () => {
   const b = buildBoard(parse('context Shop {\n  event cart-opened { cartId }\n}\ncart-opened { cartId } -> w -> go(cartId)\nreadmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }'));
@@ -439,4 +443,150 @@ test('service team: the board, deployment and context map do not change with a t
   assert.deepEqual(BUILDERS.deployment(team), BUILDERS.deployment(plain));
   const inContext = (attrs) => parse(`context Pay {\n${TEAM_MODEL(attrs).split('\n').slice(1).join('\n')}}\n`);
   assert.deepEqual(BUILDERS.contextmap(inContext(' { team: payments }')), BUILDERS.contextmap(inContext('')));
+});
+
+/* #103: a command decides from the events in on [...], drawn as dotted arrows. */
+const CART = [
+  'actor User',
+  'User -> openCart(cartId)',
+  '  --[default]--> [cart-opened { cartId }]',
+  'User -> addItem(cartId, sku)',
+  '  on [cart-opened(cartId), item-added*(cartId, window: 1h) as recent, item-added* as again, stock-reserved(sku)]',
+  '  --[default]--> [item-added { cartId, sku }]',
+  'User -> closeCart(cartId)',
+  '  on [item-added(cartId)]',
+  '  --[default]--> [cart-closed { cartId }]',
+].join('\n');
+const decides = (b) => b.edges.filter((e) => e.kind === 'decides');
+const decide = (b, from, to) => b.edges.find((e) => e.kind === 'decides' && e.from === `evt:${from}` && e.to === `cmd:${to}`);
+
+test('decides: the label mirrors the source and leaves freshness and @optional out', () => {
+  const { decideLabel } = require('../lib/diagram/board');
+  const fact = (src) => parse(`user -> go(id)\non [${src}]\n  --[default]--> [done]`).commands[0].on[0];
+  assert.equal(decideLabel(fact('a-done(id)')), '');
+  assert.equal(decideLabel(fact('a-done*(id)')), '*');
+  assert.equal(decideLabel(fact('a-done*(id, window: 1h)')), '*, window 1h');
+  assert.equal(decideLabel(fact('a-done(id, window: currentMinute)')), 'window currentMinute');
+  assert.equal(decideLabel(fact('a-done(id) as recent')), 'as recent');
+  assert.equal(decideLabel(fact('a-done*(id, window: 1h) as recent')), '*, window 1h, as recent');
+  assert.equal(decideLabel(fact('a-done(id) @fresh<10s> @optional')), '');
+  assert.equal(decideLabel(fact('a-done(id) @strong')), '');
+});
+
+test('decides: an edge runs from each event box a command reads, one per event, labels joined with "; "', () => {
+  const b = buildBoard(parse(CART));
+  assert.ok(decide(b, 'cart-opened', 'addItem'));
+  assert.equal(decide(b, 'cart-opened', 'addItem').label, '');
+  assert.equal(b.edges.filter((e) => e.kind === 'decides' && e.from === 'evt:item-added' && e.to === 'cmd:addItem').length, 1);
+  assert.equal(decide(b, 'item-added', 'addItem').label, '*, window 1h, as recent; *, as again');
+  assert.ok(decide(b, 'item-added', 'closeCart'));
+  assert.equal(decide(b, 'stock-reserved', 'addItem'), undefined);
+});
+
+test('decides: the checks note and n.checks keep only the facts with no box, and go when every fact has one', () => {
+  const b = buildBoard(parse(CART));
+  assert.deepEqual(byId(b, 'cmd:addItem').checks, ['stock-reserved (assumed)']);
+  assert.deepEqual(byId(b, 'cmd:addItem').notes, ['checks stock-reserved (assumed)']);
+  assert.deepEqual(byId(b, 'cmd:closeCart').checks, []);
+  assert.ok(!byId(b, 'cmd:closeCart').notes.some((x) => x.startsWith('checks')));
+});
+
+test('decides: an event box a policy starts on gets an edge; no edge runs into a processor', () => {
+  const b = buildBoard(parse('user -> add(cartId)\non [cart-opened(cartId)]\n  --[default]--> [item-added { cartId }]\ncart-opened { cartId } -> w -> go(cartId)'));
+  assert.ok(decide(b, 'cart-opened', 'add'));
+  assert.ok(b.edges.every((e) => e.kind !== 'decides' || e.to.startsWith('cmd:')));
+});
+
+test('decides: the examples draw what their commands decide from', () => {
+  const tw = buildBoard(load('twitter-pure.dsl'));
+  assert.match(byId(tw, 'cmd:likeTweet').notes.join(' '), /checks .*tweet-exists \(assumed\)/);
+  assert.ok(decide(tw, 'tweet-created', 'deleteTweet'));
+  assert.ok(!byId(tw, 'cmd:deleteTweet').checks.some((c) => c.startsWith('tweet-created')));
+  const rl = buildBoard(load('rate-limiter.dsl'));
+  assert.ok(decide(rl, 'user-auth-succeeded', 'makeRequest'));
+  assert.equal(decide(rl, 'request-logged', 'makeRequest').label, '*, window currentMinute');
+});
+
+test('decides: edges survive showUnused: false', () => {
+  assert.equal(decides(buildBoard(parse(CART), { showUnused: false })).length, decides(buildBoard(parse(CART))).length);
+});
+
+test('decides svg: dotted, routed by column, with a legend entry only when present', () => {
+  const svg = render(parse(CART), 'eventmodel', 'svg', 'dark');
+  const seg = (from, to) => svg.match(new RegExp(`<g class="ed" data-from="evt:${from}" data-to="cmd:${to}">(.*?)</g>`))[1];
+  assert.match(seg('cart-opened', 'addItem'), /stroke-dasharray="1\.5 3"/);
+  assert.match(seg('item-added', 'closeCart'), /stroke-dasharray="1\.5 3"/);
+  assert.match(seg('item-added', 'addItem'), /\*, window 1h, as recent; \*, as again/);
+  // closeCart sits left of addItem, so item-added is to its right: the back loop (a curve below the boxes)
+  assert.match(seg('item-added', 'closeCart'), /d="M[\d.]+ [\d.]+ C/);
+  // addItem's own event hangs under it: a return arrow of straight runs up the right side
+  assert.match(seg('item-added', 'addItem'), /d="M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+ H[\d.]+"/);
+  assert.match(svg, /dotted arrow = decides from \(on \[\.\.\.\]\)/);
+  const reads = render(load('rate-limiter.dsl'), 'eventmodel', 'svg', 'dark');
+  assert.match(reads.match(/<g class="ed" data-from="view:TierLimit" data-to="cmd:makeRequest">(.*?)<\/g>/)[1], /stroke-dasharray="5 4"/);
+  const none = render(parse('A -> go(id)\n--[default]--> [done]'), 'eventmodel', 'svg', 'dark');
+  assert.doesNotMatch(none, /dotted arrow/);
+  const w = (s) => +s.match(/viewBox="0 0 (\d+)/)[1];
+  const legendEnd = svg.lastIndexOf('dotted arrow');
+  assert.ok(w(svg) > 0 && legendEnd > 0);
+  const x = +svg.slice(0, legendEnd).match(/<text x="([\d.]+)"[^>]*>$/)[1];
+  assert.ok(w(svg) >= x + 200, 'the svg is wide enough for the second legend entry');
+});
+
+test('decides svg: the description counts the new links', () => {
+  const desc = (t) => render(parse(t), 'eventmodel', 'svg', 'dark').match(/<desc[^>]*>([^<]*)/)[1];
+  const b = buildBoard(parse(CART));
+  assert.match(desc(CART), new RegExp(`; ${b.edges.length} links`));
+  assert.ok(decides(b).length > 0);
+});
+
+test('decides exports: dotted in the graph, DOT and Mermaid; reads stay dashed without linkStyle', () => {
+  const g = boardToGraph(buildBoard(load('rate-limiter.dsl')));
+  assert.equal(g.edges.find((e) => e.from === 'evt:user-auth-succeeded' && e.to === 'cmd:makeRequest').style, 'dotted');
+  assert.equal(g.edges.find((e) => e.from === 'view:TierLimit').style, 'dashed');
+  const dot = render(load('rate-limiter.dsl'), 'eventmodel', 'dot');
+  assert.match(dot, /style=dotted/);
+  assert.match(dot, /style=dashed/);
+  const mm = render(load('rate-limiter.dsl'), 'eventmodel', 'mermaid');
+  const edgeLines = mm.split('\n').filter((l) => /^\s+n\d+ (-->|-\.->)/.test(l));
+  const ls = mm.match(/^\s+linkStyle ([\d,]+) stroke-dasharray:1\.5 3$/m);
+  assert.ok(ls, 'one linkStyle line for the dotted edges');
+  assert.equal(mm.match(/linkStyle/g).length, 1);
+  const idx = ls[1].split(',').map(Number);
+  const ids = new Map(g.nodes.map((n, i) => [n.id, `n${i}`]));
+  const want = g.edges.filter((e) => ids.has(e.from) && ids.has(e.to)).map((e, i) => (e.style === 'dotted' ? i : -1)).filter((i) => i >= 0);
+  assert.deepEqual(idx, want);
+  for (const i of idx) assert.match(edgeLines[i], /-\.->/);
+  assert.ok(edgeLines.some((l, i) => /-\.->/.test(l) && !idx.includes(i)), 'reads stay -.-> and are not in linkStyle');
+  assert.doesNotMatch(render(parse('A -> go(id)\n--[default]--> [done]'), 'eventmodel', 'mermaid'), /linkStyle/);
+});
+
+test('decides: the data flow labels the log to command edge with the events read; containers unchanged', () => {
+  const df = BUILDERS.dataflow(parse(CART));
+  assert.equal(df.edges.find((e) => e.from === 'log' && e.to === 'cmd:addItem').label, 'cart-opened, item-added +1');
+  assert.equal(df.edges.find((e) => e.from === 'log' && e.to === 'cmd:closeCart').label, 'item-added');
+  assert.ok(!BUILDERS.containers(parse(CART)).edges.some((e) => /decides/.test(e.label || '')));
+});
+
+test('decides: playground tracing follows the arrows and lists the event under Fed by', () => {
+  const svgText = render(parse(CART), 'eventmodel', 'svg', 'dark');
+  const mk = (attrs) => {
+    const cls = new Set();
+    return { dataset: attrs, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) }, addEventListener() {}, setAttribute() {}, querySelectorAll: () => [] };
+  };
+  const nodes = [...svgText.matchAll(/<g class="nd"[^>]*data-id="([^"]+)" data-kind="([^"]+)" data-label="([^"]+)"/g)].map((m) => mk({ id: m[1], kind: m[2], label: m[3] }));
+  const edges = [...svgText.matchAll(/<g class="ed" data-from="([^"]+)" data-to="([^"]+)"/g)].map((m) => mk({ from: m[1], to: m[2] }));
+  const listeners = {};
+  const svg = { classList: mk({}).classList, addEventListener: (t, f) => { listeners[t] = f; }, setAttribute() {}, querySelectorAll: (s) => (s === '.nd' ? nodes : s === '.ed' ? edges : []) };
+  let text = '';
+  const readout = { replaceChildren() { text = ''; }, append(...xs) { text += xs.map((x) => (typeof x === 'string' ? x : x.textContent)).join(''); }, set textContent(v) { text = v; } };
+  const sandbox = { window: {}, requestAnimationFrame() {}, document: { createElement: () => ({ textContent: '' }) } };
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'playground.js'), 'utf8'), sandbox);
+  sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle');
+  const target = nodes.find((n) => n.dataset.id === 'cmd:closeCart');
+  listeners.pointerover({ target: { closest: () => target }, pointerType: 'mouse' });
+  const lit = (id) => nodes.find((n) => n.dataset.id === id).classList.contains('is-on');
+  assert.ok(lit('evt:item-added'), 'the event it decides from lights');
+  assert.ok(lit('cmd:addItem'), 'the command that recorded it lights');
+  assert.match(text, /Fed by [^.]*item-added/);
 });

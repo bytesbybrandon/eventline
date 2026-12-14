@@ -1705,6 +1705,9 @@ const commandNotes = (cmd, checks, rejects) => [
   ...(rejects.length ? [`rejects ${clip(rejects.join(', '), 40)}`] : []),
 ];
 
+/* The codes a command rejects with, once each. */
+const rejectsOf = (cmd) => [...new Set(cmd.branches.map((b) => b.reject).filter(Boolean))];
+
 /* A checked fact as the note shows it: wildcard, and whether it is assumed or only declared. */
 const checkLabel = (h, f) => `${f.name}${f.wildcard ? '*' : ''}${h.assumed(f.name) ? (h.declaredEv(f.name) ? ' (declared)' : ' (assumed)') : ''}`;
 
@@ -1716,11 +1719,9 @@ function placeCommands(model, g, h, cmds) {
     const kind = model.actorKind(cmd.actor);
     const declared = h.actors.get(cmd.actor.toLowerCase());
     const actor = g.put(`actor:${cmd.name}`, 'actor', declared ? declared.name : cmd.actor, col, { kind: kind === 'external' ? 'external' : 'actor', ranges: cmd.ranges.map(([from]) => [from, from]) });
-    const checks = [...new Set(cmd.on.map((f) => checkLabel(h, f)))];
-    const rejects = [...new Set(cmd.branches.map((b) => b.reject).filter(Boolean))];
     const planned = !!cmd.annotations.planned;
     const slice = kind === 'external' ? 'translation' : 'state change';
-    const c = g.put(`cmd:${cmd.name}`, 'command', `${cmd.name}(${cmd.params.join(', ')})`, col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, checks, rejects), fullNotes: cmd.notes, checks });
+    const c = g.put(`cmd:${cmd.name}`, 'command', `${cmd.name}(${cmd.params.join(', ')})`, col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, [], rejectsOf(cmd)), fullNotes: cmd.notes, checks: [] }); // placeDecides sets checks once every event box is placed
     g.addEdge(actor.id, c.id, 'triggers', triggerArrow(cmd));
     g.bump(col);
   });
@@ -1782,6 +1783,23 @@ const readLabel = (f) => [f.freshness ? `fresh ${f.freshness}` : '', f.optional 
 /* A command reads a read model (it may sit to its right: the arrow loops back). */
 function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) g.addEdge(readModel(g, h, f.name).id, `cmd:${cmd.name}`, 'reads', readLabel(f));
+}
+
+/* An on [...] fact as its decides-from arrow shows it: *, its window and its alias. Freshness and @optional are not shown. */
+const decideLabel = (f) => {
+  const w = /(?:^|,)\s*window:\s*([^,]+)/.exec(f.args || '');
+  return [f.wildcard ? '*' : '', w ? `window ${w[1].trim()}` : '', f.alias ? `as ${f.alias}` : ''].filter(Boolean).join(', ');
+};
+
+function placeDecides(g, h, cmds) {
+  for (const cmd of cmds) {
+    const c = g.nodes.get(`cmd:${cmd.name}`);
+    const byEvent = new Map();
+    for (const f of cmd.on) (byEvent.get(f.name) || byEvent.set(f.name, []).get(f.name)).push(decideLabel(f));
+    for (const [name, labels] of byEvent) if (g.nodes.has(`evt:${name}`)) g.addEdge(`evt:${name}`, c.id, 'decides', [...new Set(labels.filter(Boolean))].join('; '));
+    c.checks = [...new Set(cmd.on.filter((f) => !g.nodes.has(`evt:${f.name}`)).map((f) => checkLabel(h, f)))];
+    c.notes = commandNotes(cmd, c.checks, rejectsOf(cmd));
+  }
 }
 
 /* The event box a policy starts on, drawn as declared or assumed when no command records it. */
@@ -1931,6 +1949,7 @@ function layoutBoard(model) {
   placeViews(model, g, h);
   placeReads(g, h, cmds);
   placePolicies(model, g, h);
+  placeDecides(g, h, cmds);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(...list.map((n) => n.col)) + 1;
@@ -1983,12 +2002,12 @@ function boardToGraph(board) {
     title: `${board.title} event model`,
     direction: 'LR',
     nodes: board.nodes.map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '' })),
-    edges: board.edges.map((e) => ({ from: e.from, to: e.to, label: e.label || '', style: e.kind === 'reads' ? 'dashed' : 'solid' })),
+    edges: board.edges.map((e) => ({ from: e.from, to: e.to, label: e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),
     groups: board.groups.map((g) => ({ id: g.id, label: g.label, members: g.members })),
   };
 }
 
-module.exports = { buildBoard, boardToGraph, needsImpliedReadModel, LANES, LANE_LABELS };
+module.exports = { buildBoard, boardToGraph, decideLabel, needsImpliedReadModel, LANES, LANE_LABELS };
 
 },
 function (module, exports, __r) {
@@ -2170,7 +2189,7 @@ function dataflow(model) {
     const who = kind === 'external' ? externals.find((e) => cmd.actor.toLowerCase().startsWith(e.label.toLowerCase())) : actors.find((a) => a.label.toLowerCase() === cmd.actor.toLowerCase());
     if (who) edges.push({ from: who.id, to: `cmd:${cmd.name}`, label: cmd.params.join(', ') });
     edges.push({ from: `cmd:${cmd.name}`, to: 'log', label: short(eventsOf(cmd), 2) });
-    if (cmd.on.length) edges.push({ from: 'log', to: `cmd:${cmd.name}`, label: '', style: 'dashed', weak: true });
+    if (cmd.on.length) edges.push({ from: 'log', to: `cmd:${cmd.name}`, label: short(cmd.on.map((f) => f.name), 2), style: 'dashed', weak: true });
     for (const f of cmd.from) edges.push({ from: `view:${f.name}`, to: `cmd:${cmd.name}`, label: 'read', style: 'dashed', weak: true });
   }
   for (const v of model.views) {
@@ -2929,6 +2948,14 @@ function defs(t) {
   return `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${t.line}"/></marker></defs>`;
 }
 
+/* A command's own event, hung under it: a return arrow up the right side, clear of the emit line on the left. */
+function returnPath(a, b) {
+  const rx = Math.max(a.x + a.w, b.x + b.w) + 10;
+  const ay = a.y + a.h / 2;
+  const by = b.y + b.h / 2;
+  return { d: `M${n1(a.x + a.w)} ${n1(ay)} H${n1(rx)} V${n1(by)} H${n1(b.x + b.w)}`, mx: rx, my: (ay + by) / 2 };
+}
+
 function edgePath(a, b, back, bump = 0) {
   if (back) {
     const sx = a.x + a.w / 2;
@@ -2956,7 +2983,7 @@ function edgePath(a, b, back, bump = 0) {
 }
 
 function edgeSvg(e, p, t) {
-  const dash = e.style === 'dashed' ? ' stroke-dasharray="5 4"' : '';
+  const dash = e.style === 'dashed' ? ' stroke-dasharray="5 4"' : e.style === 'dotted' ? ' stroke-dasharray="1.5 3"' : '';
   const path = `<path d="${p.d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#arr)"/>`;
   const label = e.label
     ? `<text x="${n1(p.mx)}" y="${n1(p.my - 4)}" text-anchor="middle" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>`
@@ -2972,6 +2999,27 @@ ${defs(t)}
 ${inner}
 </svg>
 `;
+}
+
+/* One board arrow: the tree line to an owned event, a read model read's elbow, a command's own-event
+   return arrow, or a curve that loops back when it runs left. nextBump spreads stacked back loops apart. */
+function boardEdge(e, a, b, fromCol, toCol, t, nextBump) {
+  if (e.kind === 'tree') return `<path d="M${n1(a.x + 12)} ${n1(a.y + a.h)} V${n1(b.y + b.h / 2)} H${n1(b.x)}" fill="none" stroke="${t.line}" stroke-width="1.4" marker-end="url(#arr)"/>`;
+  const label = (x, y) => (e.label ? `<text x="${n1(x)}" y="${n1(y)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>` : '');
+  if (e.kind === 'reads') {
+    const ex = a.x + a.w / 2 < b.x ? b.x : b.x + b.w;
+    const ey = b.y + b.h / 2;
+    const vx = a.x + a.w / 2;
+    return `<path d="M${n1(vx)} ${n1(a.y)} V${n1(ey)} H${n1(ex)}" fill="none" stroke="${t.line}" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr)"/>${label(vx + 4, ey - 5)}`;
+  }
+  const style = e.kind === 'decides' ? 'dotted' : 'solid';
+  if (e.kind === 'decides' && toCol === fromCol) {
+    // the return arrow runs in the narrow gap beside its column, so its label starts there and reads rightwards
+    const p = returnPath(a, b);
+    return edgeSvg({ label: '', style }, p, t) + label(p.mx + 4, p.my + 3);
+  }
+  const back = toCol < fromCol;
+  return edgeSvg({ label: e.label, style }, edgePath(a, b, back, back ? nextBump() : 0), t);
 }
 
 function renderBoard(board, opts = {}) {
@@ -3029,23 +3077,7 @@ function renderBoard(board, opts = {}) {
   let bump = 0;
   const byId = new Map(board.nodes.map((n) => [n.id, n]));
   for (const e of board.edges) {
-    const a = geo.get(e.from);
-    const b = geo.get(e.to);
-    let seg;
-    if (e.kind === 'tree') {
-      const sx = a.x + 12;
-      seg = `<path d="M${n1(sx)} ${n1(a.y + a.h)} V${n1(b.y + b.h / 2)} H${n1(b.x)}" fill="none" stroke="${t.line}" stroke-width="1.4" marker-end="url(#arr)"/>`;
-    } else if (e.kind === 'reads') {
-      const toLeft = a.x + a.w / 2 < b.x;
-      const ex = toLeft ? b.x : b.x + b.w;
-      const ey = b.y + b.h / 2;
-      const vx = a.x + a.w / 2;
-      seg = `<path d="M${n1(vx)} ${n1(a.y)} V${n1(ey)} H${n1(ex)}" fill="none" stroke="${t.line}" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr)"/>`;
-      if (e.label) seg += `<text x="${n1(vx + 4)}" y="${n1(ey - 5)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>`;
-    } else {
-      const back = byId.get(e.to).col < byId.get(e.from).col;
-      seg = edgeSvg({ label: e.label, style: e.kind === 'given' || e.kind === 'reads' ? 'dashed' : 'solid' }, edgePath(a, b, back, back ? (bump += 6) : 0), t);
-    }
+    const seg = boardEdge(e, geo.get(e.from), geo.get(e.to), byId.get(e.from).col, byId.get(e.to).col, t, () => (bump += 6));
     inner += `<g class="ed" data-from="${esc(e.from)}" data-to="${esc(e.to)}">${seg}</g>`;
   }
   for (const n of board.nodes) {
@@ -3068,7 +3100,11 @@ function renderBoard(board, opts = {}) {
     inner += `<text x="${lx + 34}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">${esc(text)}</text>`;
     lx += 34 + textW(text, 11) * 0.88 + 26;
   }
-  inner += `<text x="${lx}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">dashed arrow = read model read</text>`;
+  const arrows = ['dashed arrow = read model read', ...(board.edges.some((e) => e.kind === 'decides') ? ['dotted arrow = decides from (on [...])'] : [])];
+  arrows.forEach((text, i) => {
+    if (i) lx += textW(arrows[i - 1], 11) * 0.88 + 26;
+    inner += `<text x="${lx}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">${esc(text)}</text>`;
+  });
 
   const plural = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const count = (f, one) => plural(board.nodes.filter(f).length, one);
@@ -3298,11 +3334,16 @@ function toMermaid(graph, links) {
     for (const m of g.members) { const n = graph.nodes.find((x) => x.id === m); if (n) lines.push(decl(n, '    ')); }
     lines.push('  end');
   });
+  const dotted = []; // positions among the edges written: Mermaid styles a link by its index
+  let written = 0;
   for (const e of graph.edges) {
     if (!id.has(e.from) || !id.has(e.to)) continue;
-    const arrow = e.style === 'dashed' ? '-.->' : '-->';
+    if (e.style === 'dotted') dotted.push(written);
+    written++;
+    const arrow = e.style === 'dashed' || e.style === 'dotted' ? '-.->' : '-->';
     lines.push(`  ${id.get(e.from)} ${arrow}${e.label ? `|"${q(e.label)}"|` : ''} ${id.get(e.to)}`);
   }
+  if (dotted.length) lines.push(`  linkStyle ${dotted.join(',')} stroke-dasharray:1.5 3`);
   if (links) for (const n of graph.nodes) { const t = links.get(n.id); if (t && t.length) lines.push(`  click ${id.get(n.id)} href "${q(t[0].href)}" "${q(t[0].title)}"`); }
   const kinds = [...new Set(graph.nodes.map((n) => n.kind))];
   for (const k of kinds) {
@@ -3333,7 +3374,7 @@ function toDot(graph, links) {
   });
   for (const e of graph.edges) {
     if (!id.has(e.from) || !id.has(e.to)) continue;
-    const attrs = [e.label ? `label="${esc(e.label)}"` : '', e.style === 'dashed' ? 'style=dashed' : ''].filter(Boolean).join(' ');
+    const attrs = [e.label ? `label="${esc(e.label)}"` : '', e.style === 'dashed' || e.style === 'dotted' ? `style=${e.style}` : ''].filter(Boolean).join(' ');
     lines.push(`  ${id.get(e.from)} -> ${id.get(e.to)}${attrs ? ` [${attrs}]` : ''};`);
   }
   lines.push('}');

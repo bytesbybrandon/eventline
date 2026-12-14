@@ -2256,13 +2256,10 @@
       ]
      ],
      "notes": [
-      "checks item-added",
       "rejects CART_EMPTY"
      ],
      "fullNotes": [],
-     "checks": [
-      "item-added"
-     ]
+     "checks": []
     },
     {
      "id": "actor:capture",
@@ -2294,13 +2291,9 @@
        37
       ]
      ],
-     "notes": [
-      "checks order-placed"
-     ],
+     "notes": [],
      "fullNotes": [],
-     "checks": [
-      "order-placed"
-     ]
+     "checks": []
     },
     {
      "id": "evt:item-added",
@@ -2866,6 +2859,18 @@
      "to": "cmd:list",
      "kind": "invokes",
      "label": "cartId"
+    },
+    {
+     "from": "evt:item-added",
+     "to": "cmd:placeOrder",
+     "kind": "decides",
+     "label": ""
+    },
+    {
+     "from": "evt:order-placed",
+     "to": "cmd:capture",
+     "kind": "decides",
+     "label": ""
     }
    ],
    "slices": [
@@ -3484,7 +3489,7 @@
     {
      "from": "log",
      "to": "cmd:placeOrder",
-     "label": "",
+     "label": "item-added",
      "style": "dashed",
      "weak": true
     },
@@ -3508,7 +3513,7 @@
     {
      "from": "log",
      "to": "cmd:capture",
-     "label": "",
+     "label": "order-placed",
      "style": "dashed",
      "weak": true
     },

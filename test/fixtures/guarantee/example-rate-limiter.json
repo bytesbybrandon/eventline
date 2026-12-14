@@ -1127,14 +1127,9 @@
        62
       ]
      ],
-     "notes": [
-      "checks user-auth-succeeded, request-logged*"
-     ],
+     "notes": [],
      "fullNotes": [],
-     "checks": [
-      "user-auth-succeeded",
-      "request-logged*"
-     ]
+     "checks": []
     },
     {
      "id": "evt:user-auth-failed",
@@ -1418,6 +1413,18 @@
      "to": "evt:request-logged",
      "kind": "emits",
      "label": ""
+    },
+    {
+     "from": "evt:user-auth-succeeded",
+     "to": "cmd:makeRequest",
+     "kind": "decides",
+     "label": ""
+    },
+    {
+     "from": "evt:request-logged",
+     "to": "cmd:makeRequest",
+     "kind": "decides",
+     "label": "*, window currentMinute"
     }
    ],
    "slices": [
@@ -1757,7 +1764,7 @@
     {
      "from": "log",
      "to": "cmd:authenticate",
-     "label": "",
+     "label": "user-created",
      "style": "dashed",
      "weak": true
     },
@@ -1774,7 +1781,7 @@
     {
      "from": "log",
      "to": "cmd:makeRequest",
-     "label": "",
+     "label": "user-auth-succeeded, request-logged",
      "style": "dashed",
      "weak": true
     },
