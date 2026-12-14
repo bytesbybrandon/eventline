@@ -5,7 +5,7 @@
    Expected: in each region one `Billing` box with `api, team payments` and one `Nightly` box with `scheduler, runs every 1 days`, both drawn as the service (an ellipse in DOT), and a dashed `sweeper` box with `async worker`.
 3. Add a policy with worker `BILLING` on the same event.
    Expected: still one `Billing` box per region.
-4. Run `node bin/eventline-axi diagrams <file> --links` into a folder and open `deployment.svg`.
+4. Run `node bin/eventline-axi diagrams <file> -o out --links` and open `deployment.svg`.
    Expected: the Billing box links to `containers.svg#service:billing`, and that box links to context and dataflow and to the board policy.
 5. Add `@link(url="https://example.com/runbook")` to the billing policy and redraw.
    Expected: the runbook link shows on the Billing boxes in containers, dataflow and every region.

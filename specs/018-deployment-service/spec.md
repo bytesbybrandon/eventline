@@ -30,7 +30,7 @@ In the deployment diagram each region shows a Billing box that reads as the decl
 
 ### User Story 2 - Read the same picture in Mermaid and DOT (Priority: P2)
 
-A modeler exports the deployment diagram with `eventline-axi diagram -k deployment -f mermaid` or `-f dot`.
+A modeler exports the deployment diagram with `eventline-axi diagram deployment <file> -f mermaid` or `-f dot`.
 The service box carries the same label and line as in the SVG.
 
 **Why this priority**: the exports are built from the same graph, so they follow without extra work, but a test pins it.
