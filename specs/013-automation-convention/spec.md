@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #104 (https://github.com/bytesbybrandon/eventline/issues/104): `automation-reads-event` says an event reaches an automation through a read model, and the board draws an implied read model for every event-triggered policy. An automation is a reactor between the read and write sides: the command it calls makes the consistency check against events, so a policy that reacts straight to an event is not wrong. Starting from a to-do read model is an Event Modeling convention that makes pending work visible and resumable. Reword `automation-reads-event` (eventmodeling, slicerm) so the reason is visible, resumable pending work, not consistency; it stays out of core. Draw the implied read model only when the board is drawn under the eventmodeling or slicerm rule sets; under core, draw the event straight into the processor, since the model never stated a read model. Decide in the spec how the board learns the rule set, the edge from event to processor under core and its legend entry, and the docs/ARCHITECTURE.md and glossary wording. Accept when both rule sets draw as above, the rule text is regenerated in docs/RULES.md, and goldens are regenerated on purpose."
 
@@ -25,7 +25,7 @@ An arrow runs from the `x-happened` box straight into the `w` processor, and no 
 2. **Given** an event-triggered policy whose `from [...]` read model is not fed by the trigger event, **When** the board is drawn under core, **Then** the event arrow runs straight into the processor and the read model arrow stays a dashed read.
 3. **Given** an event-triggered policy whose `from [...]` read model is fed by the trigger event, **When** the board is drawn under any rule set, **Then** the board is unchanged from today: the event feeds the read model and the read model feeds the processor.
 4. **Given** a policy that starts on a timer or on `from [...]` alone, **When** the board is drawn under any rule set, **Then** it is unchanged from today.
-5. **Given** a core board with at least one event-to-processor edge, **When** it renders as SVG, **Then** the legend names that edge and does not list "implied read model". [NEEDS CLARIFICATION: edge style and legend, Q2 and Q3]
+5. **Given** a core board with at least one event-to-processor edge, **When** it renders as SVG, **Then** the legend names that edge ("solid arrow from an event = starts an automation"), and lists "implied read model" only when the board has one.
 6. **Given** a core board, **When** it is exported to Mermaid or DOT, **Then** the export has the same nodes and edges as the SVG.
 
 ---
@@ -42,9 +42,9 @@ The board draws the implied read model between the event and the processor, as i
 **Acceptance Scenarios**:
 
 1. **Given** an event-triggered policy with no `from [...]`, **When** the board is drawn under eventmodeling or slicerm, **Then** it matches today's board: an `implied:<event>` node, labelled `implied read model`, fed by the event and read by the processor.
-2. **Given** the CLI, **When** `eventline-axi diagram eventmodel <file>` or `diagrams <file>` runs with a rule set option, **Then** the board is drawn under that rule set. [NEEDS CLARIFICATION: how the board learns the rule set, Q1]
+2. **Given** the CLI, **When** `eventline-axi diagram eventmodel <file>` or `diagrams <file>` runs with `-p, --profile <name>`, **Then** the board is drawn under that rule set; without it, under core.
 3. **Given** the playground, **When** the rule set selector changes, **Then** the board redraws under the chosen rule set, and a shared link with that rule set opens the same board.
-4. **Given** the workshop rule set, **When** the board is drawn, **Then** it draws [NEEDS CLARIFICATION: as core or as eventmodeling, Q4].
+4. **Given** the workshop rule set, **When** the board is drawn, **Then** it draws the implied read model, as eventmodeling does.
 
 ---
 
@@ -59,7 +59,7 @@ The `automation-reads-event` hint explains that a to-do read model makes pending
 
 **Acceptance Scenarios**:
 
-1. **Given** the catalogue, **When** `rules` runs, **Then** `automation-reads-event` stays in eventmodeling (info) and slicerm (warn) and not in core, and its reason names visible, resumable pending work. [NEEDS CLARIFICATION: exact wording, Q5]
+1. **Given** the catalogue, **When** `rules` runs, **Then** `automation-reads-event` stays in eventmodeling (info) and slicerm (warn) and not in core, and its reason names visible, resumable pending work.
 2. **Given** a model that triggers the rule, **When** `validate --profile eventmodeling` runs, **Then** the issue message says the same thing in one line.
 3. **Given** the catalogue change, **When** `node scripts/build-rules-doc.js` runs, **Then** `docs/RULES.md` shows the new text.
 
@@ -77,19 +77,24 @@ The `automation-reads-event` hint explains that a to-do read model makes pending
 
 ### Session 2026-12-14
 
-Open; see the questions in the report.
+- Q: How does the board learn the rule set? → A: A `profile` option on `render` and `buildBoard`, defaulting to core; `-p, --profile` on the CLI `diagram` and `diagrams` commands; the playground passes its selector value.
+- Q: What edge runs from the event to the processor under core? → A: The existing `triggers` kind, the solid arrow a timer uses, labelled with the rule's guard.
+- Q: What does the legend show? → A: A conditional entry "solid arrow from an event = starts an automation" when such an edge exists, and "implied read model" only when the board has one.
+- Q: Does workshop draw the implied read model? → A: Yes, like eventmodeling.
+- Q: What wording do the rule and docs use? → A: The draft: the rule reason says Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and resumable after a failure or restart; starting straight from the event is valid because the command checks consistency against events, but the pending work is then visible nowhere. The title stays. ARCHITECTURE, LANGUAGE and a new GLOSSARY "To-do read model" entry follow; final text is reviewed in the PR.
+- Q: What do callers that pass no rule set get? → A: Core everywhere, including the site home page board; goldens record core only; the PR release note marks the drawing change.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The board builder MUST draw an implied read model for an event-triggered policy only when the board is drawn under a rule set that teaches the to-do read model (eventmodeling and slicerm; workshop per Q4). Under core it MUST NOT add an `implied:` node.
-- **FR-002**: Under core, wherever the board would have drawn `event -> implied read model -> processor`, it MUST draw one edge from the event box to the processor box, labelled with the rule's guard. [NEEDS CLARIFICATION: edge kind and style, Q2]
-- **FR-003**: The SVG legend MUST describe every arrow and box style the board uses, and MUST NOT list a style the board does not use. [NEEDS CLARIFICATION: legend wording and whether "implied read model" becomes conditional, Q3]
-- **FR-004**: The rule set MUST reach the board through the library `render` call, the CLI `diagram` and `diagrams` commands, and the playground; the default MUST be core, the same default `validate` uses. [NEEDS CLARIFICATION: mechanism, Q1]
+- **FR-001**: The board builder MUST draw an implied read model for an event-triggered policy only when the board is drawn under a rule set that teaches the to-do read model (workshop, eventmodeling and slicerm). Under core it MUST NOT add an `implied:` node.
+- **FR-002**: Under core, wherever the board would have drawn `event -> implied read model -> processor`, it MUST draw one edge from the event box to the processor box, of the existing `triggers` kind (the solid arrow a timer uses to wake its processor), labelled with the rule's guard.
+- **FR-003**: The SVG legend MUST describe every arrow and box style the board uses, and MUST NOT list a style the board does not use: "solid arrow from an event = starts an automation" appears only when the board has an event-to-processor `triggers` edge, and "implied read model" only when the board has an implied node.
+- **FR-004**: The rule set MUST reach the board through the library `render` call, the CLI `diagram` and `diagrams` commands, and the playground; the default MUST be core, the same default `validate` uses. The library takes `opts.profile` on `render(model, kind, format, theme, opts)` and `buildBoard(model, { profile })`; the CLI `diagram` and `diagrams` commands take `-p, --profile <name>` with the values `validate` takes, and reject an unknown one; the playground passes its rule set selector value in its render options. An unknown profile passed to `render` MUST throw, as `check` does.
 - **FR-005**: The Mermaid and DOT exports MUST follow the same rule set as the SVG.
 - **FR-006**: `automation-reads-event` MUST keep its id, profiles and severities (eventmodeling info, slicerm warn, absent from core); its reason, fix and issue message MUST say that a to-do read model makes pending work visible and resumable, and MUST NOT say the automation needs it for consistency. `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js`.
-- **FR-007**: `docs/ARCHITECTURE.md` ("One rule" and the board placement notes), `docs/LANGUAGE.md` (policy shorthand), `docs/EVENT-MODELING.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md` (new CLI option) and the header comment of `lib/diagram/board.js` MUST describe the new behaviour, one sentence per line, no em dashes. [NEEDS CLARIFICATION: wording, Q5]
+- **FR-007**: `docs/ARCHITECTURE.md` ("One rule" and the board placement notes), `docs/LANGUAGE.md` (policy shorthand), `docs/EVENT-MODELING.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md` (new CLI option) and the header comment of `lib/diagram/board.js` MUST describe the new behaviour, one sentence per line, no em dashes. `docs/GLOSSARY.md` gains a "To-do read model" entry naming it as the Event Modeling convention. `docs/LANGUAGE.md` no longer says the shorthand means reading through a read model: the automation reacts to the event, and the command it calls checks against events.
 - **FR-008**: The guarantee goldens MUST be regenerated on purpose with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js`, and the PR MUST name each changed golden and why it changed.
 - **FR-009**: `lib/index.js` and everything it reaches MUST stay pure; only the CLI side reads the rule set option from the command line.
 - **FR-010**: The functions this changes that are P0 (`gateOf`, `render`, `buildBoard`) MUST keep their budgets, and the PR MUST carry `node scripts/bench.js` tables from before and after.
