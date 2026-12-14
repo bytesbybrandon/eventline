@@ -26,6 +26,12 @@ The braces are optional.
 | `scope` | comma-separated list | What data/actions the actor can touch |
 | `rateLimit` | `X/min`, `X/hr` | Implicit rate limit on this actor's commands |
 
+**Service attributes** (all optional):
+
+| Attribute | Values | Meaning |
+|---|---|---|
+| `team` | any name | The team that owns the service |
+
 ---
 
 ## Actor, service or external
@@ -37,7 +43,9 @@ Pick one declaration for each thing that issues commands or reacts to events.
 - List a system you depend on, or one that pushes events into yours (such as a payment provider's webhook), in the `system` block's `external:` list; see [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
 
 A `service` is always internal.
-The language has no external service declaration, and service attributes have no defined meaning: write whatever helps a reader, such as the owning team.
+The language has no external service declaration.
+A service's `team` is the team that owns it; a bare `team` or an empty `team:` counts as no team.
+Any other service attribute is free text that nothing reads.
 
 ---
 
@@ -78,9 +86,9 @@ order-placed { orderId }
 Declaring a service has four effects:
 
 - A command it issues is attributed to the service, so the checks do not report it as an unknown actor.
-- It appears as a service in the context, containers and dataflow diagrams.
-- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker.
-- It is listed by `eventline-axi actors` with the kind `service` and its attributes, and counted and listed by `eventline-axi parse`.
+- It appears as a service in the context, containers and dataflow diagrams, with `team <team>` under its name, or `service` when it has no team.
+- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker, in one box that adds its schedule, such as `team payments, runs every 1 days`.
+- It is listed by `eventline-axi actors` with the kind `service`, its team and its other attributes, and counted and listed by `eventline-axi parse`.
 
 A name that issues commands but is declared nowhere, such as `mailer` without `service Mailer`, is still reported as an unknown actor.
 Declare it.

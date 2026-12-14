@@ -61,29 +61,36 @@ const json = (...args) => {
   return JSON.parse(r.stdout);
 };
 
-test('actors lists every actor, then every service with its attributes, with blanks for what a row does not set', () => {
+test('actors lists every actor, then every service with its team and other attributes, with blanks for what a row does not set', () => {
   assert.deepEqual(json('actors', file), [
-    { kind: 'actor', name: 'Customer', auth: 'session', tier: 'pro', mfa: 'required', scope: 'carts', attributes: '' },
-    { kind: 'actor', name: 'Guest', auth: '', tier: '', mfa: '', scope: 'browse', attributes: '' },
-    { kind: 'service', name: 'Billing', auth: '', tier: '', mfa: '', scope: '', attributes: 'team: payments, critical: true' },
-    { kind: 'service', name: 'Mailer', auth: '', tier: '', mfa: '', scope: '', attributes: '' },
+    { kind: 'actor', name: 'Customer', auth: 'session', tier: 'pro', mfa: 'required', scope: 'carts', team: '', attributes: '' },
+    { kind: 'actor', name: 'Guest', auth: '', tier: '', mfa: '', scope: 'browse', team: '', attributes: '' },
+    { kind: 'service', name: 'Billing', auth: '', tier: '', mfa: '', scope: '', team: 'payments', attributes: 'critical: true' },
+    { kind: 'service', name: 'Mailer', auth: '', tier: '', mfa: '', scope: '', team: '', attributes: '' },
   ]);
   const toon = run('actors', file);
   assert.equal(toon.status, 0, toon.stderr);
-  assert.ok(toon.stdout.includes('actors[4]{kind,name,auth,tier,mfa,scope,attributes}:'), toon.stdout);
-  assert.ok(toon.stdout.includes('service,Billing,,,,,"team: payments, critical: true"'), toon.stdout);
+  assert.ok(toon.stdout.includes('actors[4]{kind,name,auth,tier,mfa,scope,team,attributes}:'), toon.stdout);
+  assert.ok(toon.stdout.includes('service,Billing,,,,,payments,critical: true'), toon.stdout);
   assert.match(run('actors', file, '-f', 'text').stdout, /Billing/);
 });
 
 test('actors lists services when a model has no actors, and prints its empty result when it has neither', () => {
   const only = path.join(dir, 'only-services.dsl');
   fs.writeFileSync(only, 'service Billing { team: payments }\nbilling -> bill(id)\n  --[default]--> [billed { id }]\n');
-  assert.deepEqual(json('actors', only).map((r) => [r.kind, r.name, r.attributes]), [['service', 'Billing', 'team: payments']]);
+  assert.deepEqual(json('actors', only).map((r) => [r.kind, r.name, r.team, r.attributes]), [['service', 'Billing', 'payments', '']]);
   const none = path.join(dir, 'no-actors.dsl');
   fs.writeFileSync(none, 'event thing-happened { id }\n');
   assert.deepEqual(json('actors', none), []);
   assert.equal(run('actors', none).stdout, 'actors: 0 results\n\n');
   assert.match(run('actors', none, '-f', 'text').stdout, /^actors: \(empty\)/);
+});
+
+test('a bare or empty team counts as no team and never shows in attributes', () => {
+  const f = path.join(dir, 'bare-team.dsl');
+  fs.writeFileSync(f, 'service Billing { team, critical }\nservice Mailer { team: }\n');
+  assert.deepEqual(json('actors', f).map((r) => [r.name, r.team, r.attributes]), [['Billing', '', 'critical: true'], ['Mailer', '', '']]);
+  assert.ok(run('parse', f).stdout.includes('services[2]{name,team,attributes}:\n  Billing,,critical: true\n  Mailer,,\n'));
 });
 
 test('triggers lists command and read model triggers, with blanks for a bare @trigger', () => {
@@ -110,7 +117,7 @@ test('parse prints the system, counts and a table per kind of statement', () => 
   const r = run('parse', file);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, new RegExp(`^file: ${file.replace(/[\\.]/g, '\\$&')}\n`));
-  for (const t of ['counts[7]:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,attributes}:\n  Billing,"team: payments, critical: true"\n  Mailer,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
+  for (const t of ['counts[7]:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,team,attributes}:\n  Billing,payments,critical: true\n  Mailer,,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
   assert.match(r.stdout, /system:\n  name: Shop\n  external: stripe \(payments\), mailer\n  slo: p99 < 200ms\n  data-classification: pii\n  constraint: carts expire after 30 days\n/);
   assert.match(r.stdout, /Guest,checkout,cartId/);
   const bare = path.join(dir, 'bare.dsl');

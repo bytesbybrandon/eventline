@@ -395,3 +395,48 @@ readmodel NeverRead(item) = [order-placed]
   assert.ok(byId(b, 'evt:order-placed'));
   assert.ok(byId(b, 'cmd:placeOrder'));
 });
+
+const TEAM_MODEL = (billing) => `system S { region: a }
+service Billing${billing}
+service Mailer
+billing -> charge(id) --[default]--> [charged { id }]
+mailer -> send(id) --[default]--> [sent { id }]
+policy Nightly = every 1 days -> billing -> charge(id)
+policy Sweep = every 1 hours -> sweeper -> sweep(id)
+`;
+const subs = (g, prefix) => g.nodes.filter((n) => n.id.startsWith(prefix)).map((n) => [n.id, n.sub]);
+
+test('service team: context shows the team under a service, or service without one', () => {
+  assert.deepEqual(subs(BUILDERS.context(parse(TEAM_MODEL(' { team: payments }'))), 'service:'), [['service:billing', 'team payments'], ['service:mailer', 'service']]);
+});
+
+test('service team: a service that issues commands and runs a scheduled policy is one box in containers and dataflow', () => {
+  const m = parse(TEAM_MODEL(' { team: payments }'));
+  const c = BUILDERS.containers(m);
+  assert.deepEqual(subs(c, 'service:'), [['service:billing', 'team payments, runs every 1 days'], ['service:mailer', 'service']]);
+  assert.ok(c.groups[0].members.includes('service:billing'), 'the service box is inside the system');
+  assert.equal(c.groups[0].members.filter((id) => id === 'service:billing').length, 1);
+  assert.deepEqual(subs(c, 'worker:'), [['worker:sweeper', 'runs every 1 hours']]);
+  assert.equal(c.edges.filter((e) => e.from === 'service:billing' && e.to === 'api').length, 1, 'one charge arrow, not one per role');
+  const d = BUILDERS.dataflow(m);
+  assert.deepEqual(subs(d, 'service:'), [['service:billing', 'team payments, runs every 1 days'], ['service:mailer', 'service']]);
+  assert.deepEqual(subs(d, 'worker:'), [['worker:sweeper', 'process, every 1 hours']]);
+});
+
+test('service team: a bare or empty team counts as no team', () => {
+  for (const attrs of ['', ' { team }', ' { team: }']) {
+    const m = parse(TEAM_MODEL(attrs));
+    assert.equal(subs(BUILDERS.context(m), 'service:billing')[0][1], 'service', attrs);
+    assert.equal(subs(BUILDERS.containers(m), 'service:billing')[0][1], 'service, runs every 1 days', attrs);
+    assert.equal(subs(BUILDERS.dataflow(m), 'service:billing')[0][1], 'service, runs every 1 days', attrs);
+  }
+});
+
+test('service team: the board, deployment and context map do not change with a team', () => {
+  const plain = parse(TEAM_MODEL(''));
+  const team = parse(TEAM_MODEL(' { team: payments }'));
+  assert.deepEqual(buildBoard(team).nodes, buildBoard(plain).nodes);
+  assert.deepEqual(BUILDERS.deployment(team), BUILDERS.deployment(plain));
+  const inContext = (attrs) => parse(`context Pay {\n${TEAM_MODEL(attrs).split('\n').slice(1).join('\n')}}\n`);
+  assert.deepEqual(BUILDERS.contextmap(inContext(' { team: payments }')), BUILDERS.contextmap(inContext('')));
+});
