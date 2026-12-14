@@ -13,17 +13,17 @@
 ### User Story 1 - Get told when a service kind is not one of the allowed values (Priority: P1)
 
 A modeler writes `service Billing { kind: api }` and later mistypes another as `service Mailer { kind: wroker }`.
-`eventline-axi check` warns about the mistyped one and names the allowed values, the way it warns about an unknown `@trigger` type.
+`eventline-axi validate` warns about the mistyped one and names the allowed values, the way it warns about an unknown `@trigger` type.
 
 **Why this priority**: a fixed set of values is only worth having if a wrong value is caught; without the check `kind` stays the free text the issue says nothing reads.
 
-**Independent Test**: Run `check` on a model with one service of each allowed kind, one with an unknown kind, one with `kind: internal`, one with `kind: API`, one with a bare and one with an empty `kind`, and one with no kind.
+**Independent Test**: Run `validate` on a model with one service of each allowed kind, one with an unknown kind, one with `kind: internal`, one with `kind: API`, one with a bare and one with an empty `kind`, and one with no kind.
 
 **Acceptance Scenarios**:
 
-1. **Given** a service whose `kind` is `api`, `worker`, `scheduler` or `gateway`, **When** `check` runs, **Then** it reports nothing about that service's kind.
-2. **Given** a service whose `kind` is any other non-empty value, including `internal` and `API`, **When** `check` runs, **Then** it reports one `service-kind` warning on the service's line that names the service, quotes the value as written, and lists `api, worker, scheduler, gateway`.
-3. **Given** a service with no `kind`, a bare `{ kind }` or an empty `{ kind: }`, **When** `check` runs, **Then** it reports nothing about that service's kind.
+1. **Given** a service whose `kind` is `api`, `worker`, `scheduler` or `gateway`, **When** `validate` runs, **Then** it reports nothing about that service's kind.
+2. **Given** a service whose `kind` is any other non-empty value, including `internal` and `API`, **When** `validate` runs, **Then** it reports one `service-kind` warning on the service's line that names the service, quotes the value as written, and lists `api, worker, scheduler, gateway`.
+3. **Given** a service with no `kind`, a bare `{ kind }` or an empty `{ kind: }`, **When** `validate` runs, **Then** it reports nothing about that service's kind.
 
 ---
 
@@ -59,7 +59,7 @@ An agent runs `eventline-axi actors` or `eventline-axi parse` on the same model 
 1. **Given** services with and without a valid kind, **When** `actors` runs, **Then** the columns are `kind, name, auth, tier, mfa, scope, team, component, attributes`, each service row shows its kind in `component` as written, valid or not, and an actor or a service with no kind, a bare `{ kind }` or an empty `{ kind: }` leaves `component` blank.
 2. **Given** the same model, **When** `parse` runs, **Then** the services table has the columns `name, team, component, attributes`, filled the same way.
 3. **Given** any service with a `kind` attribute, valid or not, **When** `actors` or `parse` runs, **Then** `kind` does not appear in its `attributes` cell.
-4. **Given** `service Old { kind: internal }`, **When** `actors` or `parse` runs, **Then** its `component` cell shows `internal`, and `check` still reports its `service-kind` warning.
+4. **Given** `service Old { kind: internal }`, **When** `actors` or `parse` runs, **Then** its `component` cell shows `internal`, and `validate` still reports its `service-kind` warning.
 
 ---
 
@@ -144,7 +144,7 @@ The editor offers `api`, `gateway`, `scheduler` and `worker`.
 
 ### Measurable Outcomes
 
-- **SC-001**: For a model with `service Billing { kind: api, team: payments }`, `service Mailer { kind: worker }`, `service Ledger { team: finance }` and `service Old { kind: internal }`, where each issues one command and Billing is also the worker of a policy that runs `every 1 days`: `check` reports exactly one `service-kind` warning, on Old, listing `api, worker, scheduler, gateway`.
+- **SC-001**: For a model with `service Billing { kind: api, team: payments }`, `service Mailer { kind: worker }`, `service Ledger { team: finance }` and `service Old { kind: internal }`, where each issues one command and Billing is also the worker of a policy that runs `every 1 days`: `validate` reports exactly one `service-kind` warning, on Old, listing `api, worker, scheduler, gateway`.
 - **SC-002**: For the same model, the context diagram shows `api, team payments` on Billing, `worker` on Mailer, `team finance` on Ledger and `service` on Old; the containers and dataflow diagrams show the same, except Billing is one box with `api, team payments, runs every 1 days`.
 - **SC-003**: For the same model, `actors` in every format and the `parse` TOON and text services table show `api` for Billing, `worker` for Mailer, `internal` for Old and a blank `component` for Ledger, and no `attributes` cell contains `kind`.
 - **SC-004**: Forced completion after `kind: ` inside a service offers exactly `api`, `gateway`, `scheduler`, `worker`; unforced completion after `kind: s` offers exactly `scheduler`; completion after `kind: ` inside an actor offers none of them.

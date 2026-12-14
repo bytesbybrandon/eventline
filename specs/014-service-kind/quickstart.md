@@ -1,7 +1,7 @@
 # Quickstart: service kind
 
 1. Write a model with `actor Customer { auth: session }`, `service Billing { kind: api, team: payments }`, `service Mailer { kind: worker }`, `service Ledger { team: finance }` and `service Old { kind: internal }`, a command issued by each service, and a policy that runs `every 1 days` with worker `billing`.
-2. Run `node bin/eventline-axi check <file>`.
+2. Run `node bin/eventline-axi validate <file>`.
    Expected: one `service-kind` warning, on Old's line, listing `api, worker, scheduler, gateway`.
 3. Run `node bin/eventline-axi actors <file>`, then with `-f text` and `-f json`.
    Expected: a `component` column after `team`; Billing `api`, Mailer `worker`, Old `internal`, Ledger and Customer blank; no `kind` in any `attributes` cell.
