@@ -219,7 +219,10 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 
 Before modeling commands, declare your actors and system context.
 
-**Actors** are the people, services, and systems that interact with your domain. See [ACTORS.md](./ACTORS.md).
+**Actors** are the people, and the outside programs acting like people, that issue commands: `actor User { auth: session }`.
+**Services** are components inside your own system that issue commands or run policies: `service Billing`.
+**Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
+See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
 
 **System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification. See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
 

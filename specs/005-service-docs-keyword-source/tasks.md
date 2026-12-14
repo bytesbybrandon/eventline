@@ -36,8 +36,8 @@ US1 docs use the brace-less form, and US3 needs the parser to agree with the doc
 
 **Independent Test**: the US3 docs test passes for both pages, and a documented service raises no `unknown-actor` finding.
 
-- [ ] T011 [US1] In `docs/ACTORS.md`, reword the introduction, replace or remove the internal-component actor examples, and add a "Services" section with the form with and without attributes, free-form attributes, an example issuing a command, an example named as a policy worker, the decision rule, and the FR-003 effects (FR-001, FR-002, FR-003)
-- [ ] T012 [US1] In `docs/LANGUAGE.md` section 6, state the actor, service and external rule in one sentence each with a link to the Services section (FR-002, SC-001)
+- [X] T011 [US1] In `docs/ACTORS.md`, reword the introduction, replace or remove the internal-component actor examples, and add a "Services" section with the form with and without attributes, free-form attributes, an example issuing a command, an example named as a policy worker, the decision rule, and the FR-003 effects (FR-001, FR-002, FR-003)
+- [X] T012 [US1] In `docs/LANGUAGE.md` section 6, state the actor, service and external rule in one sentence each with a link to the Services section (FR-002, SC-001)
 
 ## Phase 5: User Story 3 - Docs examples that follow the guidelines (Priority: P3)
 
