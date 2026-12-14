@@ -445,6 +445,36 @@ test('service team: the board, deployment and context map do not change with a t
   assert.deepEqual(BUILDERS.contextmap(inContext(' { team: payments }')), BUILDERS.contextmap(inContext('')));
 });
 
+const KIND_MODEL = `system S { region: a }
+service Billing { kind: api, team: payments }
+service Mailer { kind: worker }
+service Ledger { team: finance }
+service Old { kind: internal }
+billing -> charge(id) --[default]--> [charged { id }]
+mailer -> send(id) --[default]--> [sent { id }]
+ledger -> post(id) --[default]--> [posted { id }]
+old -> keep(id) --[default]--> [kept { id }]
+policy Nightly = every 1 days -> billing -> charge(id)
+`;
+
+test('service kind: context shows an allowed kind first, and hides a kind that is not allowed', () => {
+  assert.deepEqual(subs(BUILDERS.context(parse(KIND_MODEL)), 'service:'), [['service:billing', 'api, team payments'], ['service:mailer', 'worker'], ['service:ledger', 'team finance'], ['service:old', 'service']]);
+});
+
+test('service kind: containers and dataflow show the kind in the one box of a scheduled service', () => {
+  const m = parse(KIND_MODEL);
+  for (const g of [BUILDERS.containers(m), BUILDERS.dataflow(m)]) {
+    assert.deepEqual(subs(g, 'service:'), [['service:billing', 'api, team payments, runs every 1 days'], ['service:mailer', 'worker'], ['service:ledger', 'team finance'], ['service:old', 'service']]);
+  }
+  const n = parse('system S { region: a }\nservice Nightly { kind: scheduler }\npolicy Run = every 1 days -> nightly -> sweep(id)\n');
+  assert.deepEqual(subs(BUILDERS.containers(n), 'service:'), [['service:nightly', 'scheduler, runs every 1 days']]);
+  assert.deepEqual(subs(BUILDERS.dataflow(n), 'service:'), [['service:nightly', 'scheduler, runs every 1 days']]);
+});
+
+test('service kind: a bare, empty or wrong-case kind counts as no kind in the diagrams', () => {
+  for (const attrs of [' { kind }', ' { kind: }', ' { kind: API }']) assert.equal(subs(BUILDERS.context(parse(TEAM_MODEL(attrs))), 'service:billing')[0][1], 'service', attrs);
+});
+
 /* #103: a command decides from the events in on [...], drawn as dotted arrows. */
 const CART = [
   'actor User',

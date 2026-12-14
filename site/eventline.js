@@ -8,11 +8,11 @@ function (module, exports, __r) {
 /* Public API: parse a model, check it, draw it. Pure functions, no I/O, safe to bundle for a browser. */
 const { parse, ParseError } = __r(1);
 const { check, RULES } = __r(3);
-const { render, KINDS } = __r(12);
+const { render, KINDS } = __r(13);
 const { linkMap } = __r(6);
-const { KEYWORDS } = __r(16);
+const { KEYWORDS, SERVICE_KINDS } = __r(11);
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS };
 
 },
 function (module, exports, __r) {
@@ -888,7 +888,7 @@ function (module, exports, __r) {
 const Model = __r(2);
 const { RULES, BY_ID, CATEGORIES, PROFILES } = __r(4);
 const { coreIssues } = __r(5);
-const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmodelingIssues, slicermIssues, sliceOf } = __r(11);
+const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmodelingIssues, slicermIssues, sliceOf } = __r(12);
 
 const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
 
@@ -995,6 +995,7 @@ const CATEGORIES = {
   triggers: 'What a person or system uses to reach a command or read model',
   links: 'Links between diagrams',
   slices: 'What belongs together in one unit of delivery',
+  attributes: 'What an actor or service attribute says',
   hints: 'Allowed, but often worth a second look',
 };
 
@@ -1027,6 +1028,7 @@ const RULES = [
   R('source-system', 'core', 'warn', 'structure', '@source has no system', 'A translation says where it comes from.', 'Add system="Name" to @source.'),
   R('command-trigger', 'core', 'info', 'triggers', 'A command does not say what is used to reach it', 'Other commands in the model say. This one does not, and no policy calls it.', 'Add @trigger(type=ui, name="...").'),
   R('trigger-name', 'core', 'warn', 'triggers', 'A trigger has no name', 'A @trigger names the screen, endpoint, command or agent.', 'Add name="..."'),
+  R('service-kind', 'core', 'warn', 'attributes', 'A service kind is not one of the allowed values', 'A service kind says what sort of component it is, and only api, worker, scheduler and gateway are defined, so the diagrams cannot show any other value.', 'Use one of api, worker, scheduler or gateway, or remove kind.'),
   R('trigger-type', 'core', 'warn', 'triggers', 'A trigger has an unknown type', 'Types are ui, endpoint, cli and agent.', 'Use one of them.'),
   R('trigger-route', 'core', 'warn', 'routes', 'A trigger route is not METHOD /path', 'Only ui and endpoint triggers have a route, written as METHOD /path.', 'Write route="POST /audits/{id}/fail", or drop it.'),
   R('scenario-name', 'core', 'warn', 'scenarios', 'A scenario has no name', 'Names make scenarios findable.', 'Name it: scenario "name" {'),
@@ -1090,7 +1092,9 @@ function (module, exports, __r) {
 
 const Model = __r(2);
 const { linkIssues } = __r(6);
-const { names: argNames, keys: sourceKeys } = __r(11);
+const { names: argNames, keys: sourceKeys } = __r(12);
+const { SERVICE_KINDS } = __r(11);
+const { serviceKind } = __r(10);
 
 const NAMING = {
   kebab: { re: /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, hint: '{aggregate}-{verb}' },
@@ -1289,6 +1293,13 @@ function contextIssues(model) {
   return out;
 }
 
+function serviceIssues(model) {
+  return model.services.flatMap((s) => {
+    const kind = serviceKind(s);
+    return !kind || SERVICE_KINDS.includes(kind) ? [] : [finding('warn', 'service-kind', `Service ${s.name} has kind "${kind}". Use ${SERVICE_KINDS.join(', ')}.`, s.line)];
+  });
+}
+
 /* assumed-events, boundaries and the @link rules. */
 function modelIssues(model) {
   const assumed = model.assumedEvents();
@@ -1341,7 +1352,7 @@ function factTagIssues(model, cmd, f, inputs) {
 
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...serviceIssues(model)];
 }
 
 module.exports = { coreIssues: check };
@@ -2071,7 +2082,8 @@ function (module, exports, __r) {
 'use strict';
 
 const Model = __r(2);
-const { serviceTeam } = __r(10);
+const { serviceTeam, serviceKind } = __r(10);
+const { SERVICE_KINDS } = __r(11);
 
 /*
  * System diagrams inferred from a model. Nothing here is invented: every box and
@@ -2101,10 +2113,11 @@ function subtitle(model) {
   return [s.slo.length ? `slo ${s.slo.join(', ')}` : '', s.regions.length ? `regions ${s.regions.join(', ')}` : '', s.dataClassification.length ? `data ${s.dataClassification.join(', ')}` : ''].filter(Boolean).join('   ·   ');
 }
 
-/* The line under a declared service: its team or `service`, then its schedule when it runs one. */
 function serviceSub(service, schedule) {
+  const kind = serviceKind(service);
   const team = serviceTeam(service);
-  return `${team ? `team ${team}` : 'service'}${schedule ? `, runs ${schedule}` : ''}`;
+  const what = [SERVICE_KINDS.includes(kind) ? kind : '', team ? `team ${team}` : ''].filter(Boolean).join(', ') || 'service';
+  return `${what}${schedule ? `, runs ${schedule}` : ''}`;
 }
 
 /* Declared actors, services, outside systems, and undeclared command issuers, each with the commands they use. */
@@ -2443,12 +2456,52 @@ function serviceTeam(service) {
   return typeof t === 'string' ? t.trim() : '';
 }
 
-/* A service's other attributes as one cell: key: value pairs in order, a bare attribute as key: true; team has its own column. */
-function serviceAttributes(service) {
-  return Object.entries(service.attributes).filter(([k]) => k !== 'team').map(([k, v]) => `${k}: ${v}`).join(', ');
+/* A service's kind as written, or '' when it is missing, bare or empty; whether it is allowed is the caller's question. */
+function serviceKind(service) {
+  const k = service.attributes.kind;
+  return typeof k === 'string' ? k.trim() : '';
 }
 
-module.exports = { summarize, systemLines, countLines, serviceTeam, serviceAttributes };
+/* A service's other attributes as one cell: key: value pairs in order, a bare attribute as key: true; team and kind have their own columns. */
+function serviceAttributes(service) {
+  return Object.entries(service.attributes).filter(([k]) => k !== 'team' && k !== 'kind').map(([k, v]) => `${k}: ${v}`).join(', ');
+}
+
+module.exports = { summarize, systemLines, countLines, serviceTeam, serviceKind, serviceAttributes };
+
+},
+function (module, exports, __r) {
+'use strict';
+
+/* The words that start a top-level statement, and the text that must follow each for it to be a keyword.
+   Anywhere else the word is an ordinary name, as in `service -> go()`.
+   `after` is a regular-expression source used as a lookahead right after the word.
+   The parser, editor completion, the playground highlighter and the docs grammar all follow these shapes;
+   test/keywords.test.js fails when one of them disagrees. */
+const NAME = String.raw`\s+[A-Za-z_]`;
+const CMD = (w) => `${w} -> go()\n  --[default]--> [x-done { id }]`;
+const VIEW = (w, name) => `${w} ${name}(id) = [x-done*(id)] => {\n  n: count(x-done*(id))\n}`;
+
+const KEYWORDS = Object.freeze([
+  { word: 'system', after: NAME, sample: 'system Shop {\n  slo: 99.9% uptime\n}', declares: 'system' },
+  { word: 'context', after: NAME, sample: 'context Billing {\n}', declares: 'contexts' },
+  { word: 'actor', after: NAME, sample: 'actor User { auth: session }', declares: 'actors' },
+  { word: 'service', after: NAME, sample: 'service Mailer', declares: 'services' },
+  { word: 'boundary', after: NAME, sample: 'boundary Cart(cartId)', declares: 'boundaries' },
+  { word: 'view', after: NAME, sample: VIEW('view', 'Totals'), declares: 'views' },
+  { word: 'readmodel', after: String.raw`\s+(?!from\s*\[)[A-Za-z_]`, sample: VIEW('readmodel', 'Totals'), declares: 'views' },
+  { word: 'scenario', after: String.raw`\s*"`, setup: CMD('user'), sample: 'scenario "checkout" {\n}', declares: 'commands.0.scenarios' },
+  { word: 'policy', after: String.raw`\s+[A-Za-z_][\w-]*\s*=(?![=>])`, sample: 'policy Fan = x-done { id }\n  -> w -> go(id)', declares: 'policies' },
+  { word: 'event', after: String.raw`[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\n|$)`, sample: 'event item-added { id }', declares: 'events' },
+  { word: 'every', after: String.raw`\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b`, sample: 'every 5 minutes\n  -> w -> go()', declares: 'policies' },
+  { word: 'cron', after: String.raw`\s*"`, sample: 'cron "0 * * * *"\n  -> w -> go()', declares: 'policies' },
+  { word: 'from', after: String.raw`\s*\[`, setup: VIEW('view', 'Cart'), sample: 'from [Cart] -> w -> go()', declares: 'policies' },
+].map((k) => Object.freeze({ setup: '', asName: CMD(k.word), ...k })));
+
+/* The values a service's `kind` may take: the check, the diagrams and editor completion all read this list. */
+const SERVICE_KINDS = Object.freeze(['api', 'worker', 'scheduler', 'gateway']);
+
+module.exports = { KEYWORDS, SERVICE_KINDS };
 
 },
 function (module, exports, __r) {
@@ -2867,8 +2920,8 @@ function (module, exports, __r) {
 'use strict';
 
 const { buildBoard, boardToGraph } = __r(8);
-const { renderBoard, renderGraph } = __r(13);
-const { toMermaid, toDot } = __r(15);
+const { renderBoard, renderGraph } = __r(14);
+const { toMermaid, toDot } = __r(16);
 const { BUILDERS } = __r(9);
 const { KINDS, FORMATS } = __r(7);
 const { linkMap, sourceRanges } = __r(6);
@@ -2901,7 +2954,7 @@ module.exports = { KINDS, FORMATS, render };
 function (module, exports, __r) {
 'use strict';
 
-const { layering } = __r(14);
+const { layering } = __r(15);
 const { LANES, LANE_LABELS } = __r(8);
 
 /*
@@ -3443,37 +3496,6 @@ function toDot(graph, links) {
 }
 
 module.exports = { toMermaid, toDot };
-
-},
-function (module, exports, __r) {
-'use strict';
-
-/* The words that start a top-level statement, and the text that must follow each for it to be a keyword.
-   Anywhere else the word is an ordinary name, as in `service -> go()`.
-   `after` is a regular-expression source used as a lookahead right after the word.
-   The parser, editor completion, the playground highlighter and the docs grammar all follow these shapes;
-   test/keywords.test.js fails when one of them disagrees. */
-const NAME = String.raw`\s+[A-Za-z_]`;
-const CMD = (w) => `${w} -> go()\n  --[default]--> [x-done { id }]`;
-const VIEW = (w, name) => `${w} ${name}(id) = [x-done*(id)] => {\n  n: count(x-done*(id))\n}`;
-
-const KEYWORDS = Object.freeze([
-  { word: 'system', after: NAME, sample: 'system Shop {\n  slo: 99.9% uptime\n}', declares: 'system' },
-  { word: 'context', after: NAME, sample: 'context Billing {\n}', declares: 'contexts' },
-  { word: 'actor', after: NAME, sample: 'actor User { auth: session }', declares: 'actors' },
-  { word: 'service', after: NAME, sample: 'service Mailer', declares: 'services' },
-  { word: 'boundary', after: NAME, sample: 'boundary Cart(cartId)', declares: 'boundaries' },
-  { word: 'view', after: NAME, sample: VIEW('view', 'Totals'), declares: 'views' },
-  { word: 'readmodel', after: String.raw`\s+(?!from\s*\[)[A-Za-z_]`, sample: VIEW('readmodel', 'Totals'), declares: 'views' },
-  { word: 'scenario', after: String.raw`\s*"`, setup: CMD('user'), sample: 'scenario "checkout" {\n}', declares: 'commands.0.scenarios' },
-  { word: 'policy', after: String.raw`\s+[A-Za-z_][\w-]*\s*=(?![=>])`, sample: 'policy Fan = x-done { id }\n  -> w -> go(id)', declares: 'policies' },
-  { word: 'event', after: String.raw`[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\n|$)`, sample: 'event item-added { id }', declares: 'events' },
-  { word: 'every', after: String.raw`\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b`, sample: 'every 5 minutes\n  -> w -> go()', declares: 'policies' },
-  { word: 'cron', after: String.raw`\s*"`, sample: 'cron "0 * * * *"\n  -> w -> go()', declares: 'policies' },
-  { word: 'from', after: String.raw`\s*\[`, setup: VIEW('view', 'Cart'), sample: 'from [Cart] -> w -> go()', declares: 'policies' },
-].map((k) => Object.freeze({ setup: '', asName: CMD(k.word), ...k })));
-
-module.exports = { KEYWORDS };
 
 }
 ];

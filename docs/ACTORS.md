@@ -30,6 +30,7 @@ The braces are optional.
 
 | Attribute | Values | Meaning |
 |---|---|---|
+| `kind` | `api`, `worker`, `scheduler`, `gateway` | The sort of component the service is |
 | `team` | any name | The team that owns the service |
 
 ---
@@ -45,6 +46,8 @@ Pick one declaration for each thing that issues commands or reacts to events.
 A `service` is always internal.
 The language has no external service declaration.
 A service's `team` is the team that owns it; a bare `team` or an empty `team:` counts as no team.
+A service's `kind` is the sort of component it is: `api`, `worker`, `scheduler` or `gateway`.
+Any other `kind` value gets a `service-kind` warning, and a bare `kind` or an empty `kind:` counts as no kind.
 Any other service attribute is free text that nothing reads.
 
 ---
@@ -56,7 +59,7 @@ actor User { auth: session, tier: free|pro }
 actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
 actor PartnerApp { auth: api-key, scope: read }
-service Billing { team: payments }
+service Billing { kind: api, team: payments }
 ```
 
 ---
@@ -66,7 +69,7 @@ service Billing { team: payments }
 A service is a component of your own system that issues commands or runs a policy.
 
 ```text
-service Billing { team: payments }
+service Billing { kind: api, team: payments }
 boundary Invoice(invoiceId)
 
 billing -> issueInvoice(invoiceId) in Invoice(invoiceId)
@@ -83,12 +86,13 @@ order-placed { orderId }
   -> mailer -> sendReceipt(orderId)
 ```
 
-Declaring a service has four effects:
+Declaring a service has five effects:
 
 - A command it issues is attributed to the service, so the checks do not report it as an unknown actor.
-- It appears as a service in the context, containers and dataflow diagrams, with `team <team>` under its name, or `service` when it has no team.
-- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker, in one box that adds its schedule, such as `team payments, runs every 1 days`.
-- It is listed by `eventline-axi actors` with the kind `service`, its team and its other attributes, and counted and listed by `eventline-axi parse`.
+- It appears as a service in the context, containers and dataflow diagrams, with its kind and team under its name, such as `api, team payments`, or `service` when it has neither; a kind that is not allowed is not drawn.
+- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker, in one box that adds its schedule, such as `api, team payments, runs every 1 days`.
+- Its `kind` is checked, and a value other than `api`, `worker`, `scheduler` or `gateway` gets a `service-kind` warning.
+- It is listed by `eventline-axi actors` with the kind `service`, its team, its `kind` in the `component` column as written, and its other attributes, and counted and listed by `eventline-axi parse`.
 
 A name that issues commands but is declared nowhere, such as `mailer` without `service Mailer`, is still reported as an unknown actor.
 Declare it.
@@ -184,7 +188,7 @@ actor User { auth: session }
 actor User { auth: session, tier: free|pro }
 actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
-service Payments { team: payments }
+service Payments { kind: api, team: payments }
 ```
 
 ---

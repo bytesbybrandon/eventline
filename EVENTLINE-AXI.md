@@ -21,7 +21,7 @@ npx eventline-axi examples/twitter-pure.dsl
 npx eventline-axi parse examples/twitter-pure.dsl
 
 # List entities
-npx eventline-axi actors <file>      # actors, then services: kind,name,auth,tier,mfa,scope,attributes
+npx eventline-axi actors <file>      # actors, then services: kind,name,auth,tier,mfa,scope,team,component,attributes
 npx eventline-axi commands <file>
 npx eventline-axi events <file>      # declared events say "not used" or "not recorded"; a tags column when any event has @tags
 npx eventline-axi readmodels <file>   # `views` still works
@@ -132,8 +132,8 @@ npx eventline-axi actors examples/twitter-pure.dsl -f json
 
 `actors` lists every actor, then every declared service, one row each.
 `kind` is `actor` or `service`.
-A service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `team`, and its other attributes in `attributes`, as `critical: true`.
-`parse` counts services after actors and prints a `services` table with `name`, `team` and `attributes` after the actors table.
+A service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `team`, its `kind` as written in `component`, and its other attributes in `attributes`, as `critical: true`.
+`parse` counts services after actors and prints a `services` table with `name`, `team`, `component` and `attributes` after the actors table.
 
 ## Design Principles
 
