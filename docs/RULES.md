@@ -497,6 +497,61 @@ A request says what must change with concerns="...".
 
 How to fix it: Write @hotspot("Does the guest lose the deposit?", kind=assumption, category=rule).
 
+### unsourced-tag-value
+
+**A tag reads a name the event does not carry.**
+Severity: warn.
+Category: fields.
+
+A store computes an event's tags from its payload when the event is appended, so a tag value can only read the fields the declaration lists.
+A field only a recording computes does not count.
+
+How to fix it: Add the name to the event's field list, or change the tag.
+
+Instead of:
+
+```text
+event swiped-right { swiperId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId, targetId)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### tags-on-recording
+
+**Tags written where an event is recorded.**
+Severity: warn.
+Category: fields.
+
+Tags belong to the event, so they are read only from its declaration. @tags on a recording is kept as written and means nothing.
+
+How to fix it: Move the tags to the event's declaration, or declare the event with them: event name { fields } @tags(...).
+
+Instead of:
+
+```text
+user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId } @tags(swiper: swiperId)]
+```
+
+write:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId }]
+```
+
 ## Event Modeling rules
 
 These apply the Event Modeling guidelines.

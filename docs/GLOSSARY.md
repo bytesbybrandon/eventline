@@ -233,6 +233,13 @@ It stays off the board until something uses it, and is marked `declared` rather 
 Its field list is the contract its recordings are checked against.
 See [Predefined events](./LANGUAGE.md#predefined-events).
 
+### Tag
+
+`@tags(pair: sorted(swiperId, targetId), swiper: swiperId)` on an event declaration: a name and a value computed from the event's fields, which a dynamic consistency boundary store uses to find the events a decision needs.
+One event can carry several tags, so it can matter to several decisions.
+Boundaries and `in Boundary(key)` do not use tags yet.
+See [Tags](./LANGUAGE.md#tags).
+
 ### Trigger
 
 `@trigger(type, name, part, route)` on a command or read model: the screen, endpoint, command line tool or agent an actor uses to reach it, the part of it (a button, a toggled read model), and the route it calls.
