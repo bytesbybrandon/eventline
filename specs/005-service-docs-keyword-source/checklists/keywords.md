@@ -39,3 +39,12 @@
 ## Dependencies and Assumptions
 
 - [x] CHK015 Is the dependency on PR #80 being merged stated as a precondition? [Assumption] (Pass: Assumptions state the work starts from main after PR #80 merges or a branch that includes it)
+
+## Revision 2026-12-13
+
+- [ ] CHK016 Does every keyword have exactly one shape, a keyword example and a name example? [Spec §Keyword rules]
+- [ ] CHK017 Are all intended behavior changes from today listed, so FR-008 parity is checkable? [Spec §Keyword rules, §FR-008]
+- [ ] CHK018 Is the inclusion of `every`, `cron` and `from` stated with a reason? [Spec §Clarifications, §Keyword rules]
+- [ ] CHK019 Is guard drift (a shape change in one place) required to fail the suite, not only word-set drift? [Spec §FR-006, §SC-004]
+- [ ] CHK020 Does the spec state the two-of-four deviation in the requirement itself rather than only in the plan? [Spec §FR-005, §SC-003]
+- [ ] CHK021 Is the parser change for brace-less `actor` and `service` specified with its effect on existing models? [Spec §FR-004, §Edge Cases]

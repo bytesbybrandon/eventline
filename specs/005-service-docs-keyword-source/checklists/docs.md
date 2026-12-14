@@ -35,3 +35,10 @@
 
 - [x] CHK013 Are the project doc rules (one sentence per line, no em dashes) stated as a requirement on all new text? [Spec §FR-009] (Pass: FR-009 requires one sentence per line and no em dashes on all docs changes)
 - [x] CHK014 Is it specified that no new docs page is added, so no docs-site page entry is needed? [Assumption] (Pass: Assumptions put the service docs in the existing actor page so no docs-site page entry is needed; plan Constitution Check V repeats it)
+
+## Revision 2026-12-13
+
+- [ ] CHK015 Is the decision rule between `actor`, `service` and a system external stated in the spec with a test a reader can apply? [Spec §Actor, service and system external]
+- [ ] CHK016 Are the actor page's introduction and its `actor PaymentService` style examples required to be reconciled with that rule? [Spec §FR-002]
+- [ ] CHK017 Does FR-003 name only diagrams that actually draw a matching policy worker as a service? [Spec §FR-003, §Assumptions]
+- [ ] CHK018 Is it stated how an outside program that calls the system's commands should be modeled? [Spec §Actor, service and system external]
