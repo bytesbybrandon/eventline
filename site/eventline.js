@@ -318,6 +318,18 @@ function parseGuard(sc) {
   return guard;
 }
 
+/* A guard that uses the word always beside other text, such as "always, x > 1" or "!always". */
+const ALWAYS_WORD = /(^|[^\w-])always(?![\w-])/;
+
+/* --[always]--> [events]: recorded with whichever branch runs; one per command, never a refusal or empty. */
+function parseAlways(sc, cmd, rej, line) {
+  if (cmd.always) throw new ParseError(`Command "${cmd.name}" has a second always edge; a command has at most one`, line);
+  if (rej) throw new ParseError('An always edge records events and cannot refuse; write the refusal as its own --[guard]--> reject CODE branch', line);
+  const emits = parseEmissions(sc);
+  if (!emits.length) throw new ParseError('An always edge needs at least one event: --[always]--> [event-name { id }]', line);
+  return { emits, line };
+}
+
 function parseSystem(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a system name');
@@ -391,7 +403,7 @@ function parseView(sc, model) {
 function parseCommand(sc, model, actor, line) {
   const name = sc.ident('a command name');
   const paramDefs = parseParams(sc.balanced());
-  const cmd = { actor, name, params: paramNames(paramDefs), paramDefs, boundary: null, on: [], from: [], branches: [], annotations: {}, notes: [], scenarios: [], line, endLine: 0 };
+  const cmd = { actor, name, params: paramNames(paramDefs), paramDefs, boundary: null, on: [], from: [], branches: [], always: null, annotations: {}, notes: [], scenarios: [], line, endLine: 0 };
   sc.ws();
   const inClause = /^in\s+([A-Za-z_][\w-]*)\s*\(/.exec(sc.s.slice(sc.i, sc.i + 120));
   if (inClause) {
@@ -418,9 +430,12 @@ function parseCommand(sc, model, actor, line) {
     let reject = null;
     sc.ws();
     const rej = /^reject\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(sc.s.slice(sc.i, sc.i + 80));
+    if (guard === 'always') { cmd.always = parseAlways(sc, cmd, rej, bline); continue; }
+    if (ALWAYS_WORD.test(guard)) throw new ParseError('always stands alone in its guard: --[always]--> [events]', bline);
     if (rej) { sc.i += rej[0].length; reject = rej[1]; } else emits = parseEmissions(sc);
     cmd.branches.push({ guard: guard === 'default' ? null : guard, default: guard === 'default', emits, reject, line: bline });
   }
+  if (!cmd.branches.length && cmd.always) throw new ParseError(`Command "${name}" has only an always edge; always events accompany an outcome, so add at least one --[guard]--> branch`, line);
   if (!cmd.branches.length) throw new ParseError(`Command "${name}" needs at least one --[guard]--> [events] or --[guard]--> reject CODE branch (or the short form -[guard]->)`, line);
   cmd.endLine = sc.endLine();
   model.commands.push(cmd);
@@ -444,6 +459,7 @@ function parsePolicy(sc, model, trigger, line) {
     const rule = { guard: null, worker: null, command: null, emits: [], line: rline };
     if (atGuard(sc)) rule.guard = parseGuard(sc);
     else sc.expect('->');
+    if (rule.guard && ALWAYS_WORD.test(rule.guard)) throw new ParseError('always applies to commands; a policy runs one rule at a time, so list the event in that rule', rline);
     if (rule.guard === 'default') rule.guard = null;
     if (sc.peek('[')) {
       rule.emits = parseEmissions(sc);
@@ -726,7 +742,7 @@ class Model {
 
     for (const cmd of this.commands) {
       for (const fact of cmd.on) ev(fact.name).consumedBy.push({ kind: 'command', name: cmd.name, context: cmd.context });
-      for (const br of cmd.branches) {
+      for (const br of Model.recordings(cmd)) {
         for (const em of br.emits) emitted(em, { kind: 'command', name: cmd.name, branch: br.default ? 'default' : br.guard, context: cmd.context });
       }
     }
@@ -785,6 +801,9 @@ class Model {
 }
 
 /* How a policy's trigger reads: its event, its timer, or from [ReadModel, ...]. */
+/* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */
+Model.recordings = (cmd) => (cmd.always ? cmd.branches.concat({ guard: 'always', default: false, always: true, emits: cmd.always.emits, reject: null, line: cmd.always.line }) : cmd.branches);
+
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
 /* How messages and listings name a policy: policy <Name>, or its trigger when it has no name. */
@@ -1061,7 +1080,7 @@ function namingIssues(model) {
 function inputIssues(cmd, id) {
   const out = [];
   if (!cmd.on.length && !cmd.from.length) out.push(finding('info', 'command-inputs', `Command "${id}" lists no facts it needs (fine for a command that creates something)`, cmd.line));
-  if (!cmd.branches.some((b) => b.emits.length)) out.push(finding('warn', 'no-events', `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
+  if (!cmd.branches.some((b) => b.emits.length)) out.push(finding('warn', 'no-events', cmd.always ? `Command "${id}" never records an event: every branch refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
   return out;
 }
 
@@ -1508,7 +1527,7 @@ function commandGroups(model) {
     g.ranges.push([cmd.line, cmd.endLine]);
     g.on.push(...cmd.on);
     g.from.push(...cmd.from);
-    g.branches.push(...cmd.branches);
+    g.branches.push(...Model.recordings(cmd));
     g.notes.push(...(cmd.notes || []));
     g.triggers.push(...(cmd.triggers || []));
     if (!g.source && cmd.source) g.source = cmd.source;
@@ -1641,9 +1660,9 @@ function hangEvents(g, cmds) {
 function hangBranch(g, c, br) {
   return br.emits.map((em) => {
     const id = `evt:${em.event}`;
-    if (!g.nodes.has(id)) g.put(id, 'event', em.event, c.col, { kind: 'event', indent: 26, sub: br.default ? '' : `if ${clip(br.guard, 30)}`, owner: c.id });
+    if (!g.nodes.has(id)) g.put(id, 'event', em.event, c.col, { kind: 'event', indent: 26, sub: br.default ? '' : br.always ? 'always' : `if ${clip(br.guard, 30)}`, owner: c.id });
     const own = g.nodes.get(id).owner === c.id;
-    g.addEdge(c.id, id, own ? 'tree' : 'emits', own || br.default ? '' : clip(br.guard, 24));
+    g.addEdge(c.id, id, own ? 'tree' : 'emits', own || br.default ? '' : br.always ? 'always' : clip(br.guard, 24));
     return id;
   });
 }
@@ -1894,6 +1913,8 @@ module.exports = { buildBoard, boardToGraph, needsImpliedReadModel, LANES, LANE_
 function (module, exports, __r) {
 'use strict';
 
+const Model = __r(2);
+
 /*
  * System diagrams inferred from a model. Nothing here is invented: every box and
  * arrow traces to a statement in the file. Where the model is silent (topology,
@@ -1913,7 +1934,7 @@ const cacheOf = (view) => {
   const key = Object.keys(view.annotations).find((k) => /cache/i.test(k));
   return key ? view.annotations[key] : null;
 };
-const eventsOf = (cmd) => cmd.branches.flatMap((b) => b.emits.map((e) => e.event));
+const eventsOf = (cmd) => Model.recordings(cmd).flatMap((b) => b.emits.map((e) => e.event));
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 function subtitle(model) {
@@ -2242,7 +2263,7 @@ function eventFields(model) {
     if (!out.has(event)) out.set(event, new Set());
     for (const f of fields) out.get(event).add(f.name);
   };
-  for (const c of model.commands) for (const b of c.branches) for (const e of b.emits) add(e.event, e.fields);
+  for (const c of model.commands) for (const b of Model.recordings(c)) for (const e of b.emits) add(e.event, e.fields);
   for (const p of model.policies) {
     if (p.trigger.event) add(p.trigger.event, p.trigger.fields || []);
     for (const r of p.rules) for (const e of r.emits) add(e.event, e.fields);
@@ -2300,7 +2321,7 @@ function scenarioStepIssues(model) {
       for (const g of st.given) if (!known(g.event)) out.push(issue('scenario-unknown-event', `Scenario "${sc.name}" gives "${g.event}", which no command or policy records or reads`, g.line));
       if (st.then && st.when && st.when.name === owner.name) {
         const same = model.commands.filter((c) => c.name === owner.name && c.actor === owner.actor);
-        const emits = new Set(same.flatMap((c) => c.branches.flatMap((b) => b.emits.map((e) => e.event))));
+        const emits = new Set(same.flatMap((c) => Model.recordings(c).flatMap((b) => b.emits.map((e) => e.event))));
         const rejects = new Set(same.flatMap((c) => c.branches.map((b) => b.reject).filter(Boolean)));
         if (st.then.reject) { if (!rejects.has(st.then.reject)) out.push(issue('scenario-then-mismatch', `Scenario "${sc.name}" expects rejection ${st.then.reject}, which "${owner.name}" does not have`, st.then.line)); }
         else for (const e of st.then.events) {
@@ -2320,7 +2341,7 @@ function knownPayload(model) {
   const fieldsOf = eventFields(model);
   const computed = new Map();
   const add = (e) => { if (!computed.has(e.event)) computed.set(e.event, new Set()); e.fields.filter((f) => !carried(f)).forEach((f) => computed.get(e.event).add(f.name)); };
-  for (const c of model.commands) for (const b of c.branches) b.emits.forEach(add);
+  for (const c of model.commands) for (const b of Model.recordings(c)) b.emits.forEach(add);
   for (const p of model.policies) for (const r of p.rules) r.emits.forEach(add);
   return (event) => {
     const e = model.events.get(event);
@@ -2345,7 +2366,7 @@ function unsourcedEventFields(model) {
     const supplied = new Set([...cmd.params.map(bare), ...names(cmd.boundary && cmd.boundary.args), ...keys(cmd.annotations)]);
     for (const f of cmd.on) { names(f.args).forEach((n) => supplied.add(n)); if (f.alias) supplied.add(f.alias); known(f.name).forEach((n) => supplied.add(n)); }
     for (const f of cmd.from) { names(f.args).forEach((n) => supplied.add(n)); if (f.alias) supplied.add(f.alias); (shape.get(f.name) || []).forEach((n) => supplied.add(n)); }
-    for (const b of cmd.branches) {
+    for (const b of Model.recordings(cmd)) {
       for (const e of b.emits) {
         const missing = e.fields.filter((f) => carried(f) && !supplied.has(f.name)).map((f) => f.name);
         if (missing.length) out.push(issue('unsourced-event-field', `Event "${e.event}" carries ${quote(missing)}, which command "${cmd.name}" does not supply. Add ${missing.length === 1 ? 'it' : 'them'} to the command or a fact it needs, or compute ${missing.length === 1 ? 'it' : 'them'} (name: expression)`, b.line));
@@ -2382,7 +2403,7 @@ function eventContract(model) {
       out.push(issue('event-contract-mismatch', `Event "${e.event}" is recorded here and ${parts.join('; ')}. Make the recording and the declaration (line ${decl.line}) agree`, line));
     }
   };
-  for (const c of model.commands) for (const b of c.branches) for (const e of b.emits) check(e, b.line);
+  for (const c of model.commands) for (const b of Model.recordings(c)) for (const e of b.emits) check(e, b.line);
   for (const p of model.policies) for (const r of p.rules) for (const e of r.emits) check(e, r.line);
   return out;
 }

@@ -70,6 +70,24 @@ Examples:
 - **Multi-Condition Guards:** Use comma-separated conditions inside the guard: `--[count > limit, $tenant_id:xyz]-->`.
 - **Short Form:** `-[guard]->` means exactly what `--[guard]-->` means, wherever a guard is written: `-[default]-> [account-created { email }]`.
   Open and close a guard with the same form; `--[guard]->` and `-[guard]-->` are errors.
+- **Always:** `--[always]--> [events]` lists events recorded together with whichever branch runs, in the same write.
+  It is not a branch and not a guard: `default` is still needed when the other guards do not cover every case, and the short form `-[always]->` works too.
+  A command has at most one `always` edge, the edge cannot refuse, and a command cannot have an `always` edge alone.
+  When the branch that runs refuses with `reject CODE`, nothing is recorded, including the `always` events.
+  `always` is a reserved guard word that stands alone in its guard, and it applies to commands, not policies.
+
+```text
+actor UnauthenticatedUser
+boundary Navigator(key)
+readmodel ShortUrls(key) = [short-url-created*(key)] => { target }
+
+UnauthenticatedUser -> navigateTo(key) in Navigator(key)
+  from [ShortUrls(key)]
+  --[always]--> [navigation-attempted { key }]
+  --[rateLimited]--> [navigation-blocked { key }]
+  --[shortUrlExists]--> [navigation-succeeded { key }]
+  --[default]--> [navigation-failed { key }]
+```
 
 **Example:**
 
