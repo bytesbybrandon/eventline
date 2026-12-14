@@ -45,15 +45,15 @@ US1 docs use the brace-less form, and US3 needs the parser to agree with the doc
 
 **Independent Test**: quickstart.md step 4.
 
-- [ ] T013 [US3] Write `test/docs-examples.test.js`: for each block in `docs/*.md` that `tagEventline` would tag (data-model.md `DocsExample.kind`), skip `// fragment` and `// counterexample` blocks, otherwise require parse and no `error` findings with file and line in the message; fail on any em dash and on prose lines matching `[.!?] [A-Z]` outside code and tables, with an abbreviation allowlist (FR-009, FR-010, research.md R7 and R8); run it and record the failures
-- [ ] T014 [US3] Fix each flagged example in `docs/*.md` by correcting it or adding the marker, keeping each page's teaching intent
-- [ ] T015 [US3] Fix each flagged em dash and two-sentence line in `docs/*.md`
-- [ ] T016 [US3] Run `npm test`
+- [X] T013 [US3] Write `test/docs-examples.test.js`: for each block in `docs/*.md` that `tagEventline` would tag (data-model.md `DocsExample.kind`), skip `// fragment` and `// counterexample` blocks, otherwise require parse and no `error` findings with file and line in the message; fail on any em dash and on prose lines matching `[.!?] [A-Z]` outside code and tables, with an abbreviation allowlist (FR-009, FR-010, research.md R7 and R8); run it and record the failures
+- [X] T014 [US3] Fix each flagged example in `docs/*.md` by correcting it or adding the marker, keeping each page's teaching intent
+- [X] T015 [US3] Fix each flagged em dash and two-sentence line in `docs/*.md`
+- [X] T016 [US3] Run `npm test`
 
 ## Phase 6: Polish
 
-- [ ] T017 Run quickstart.md steps 2 to 4 by hand and restore the files (SC-004)
-- [ ] T018 Run `node scripts/bench.js`, compare with T001, and check `site/eventline.js` gzip stays at or under 60 kB
+- [X] T017 Run quickstart.md steps 2 to 4 by hand and restore the files (SC-004)
+- [X] T018 Run `node scripts/bench.js`, compare with T001, and check `site/eventline.js` gzip stays at or under 60 kB
 - [ ] T019 Run the `docs-steward` skill in maintain mode to refresh `.documentation/project.json` (AGENTS.md)
 
 ## Dependencies

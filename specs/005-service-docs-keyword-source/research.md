@@ -35,5 +35,5 @@
 - Non-eventline blocks such as the grammar listing are out of scope because the docs site does not treat them as eventline; if `looksLikeEventline` flags one, it gets a marker or a different fence language.
 
 ## R8. Writing rules check
-- Decision: the same test fails on any `—` in `docs/*.md`, and on a prose line (outside code fences and tables) that contains a sentence end followed by a capital letter (`[.!?] [A-Z]`), with an allowlist for abbreviations such as `e.g.` and `i.e.`.
+- Decision: the same test fails on any em dash (U+2014) in `docs/*.md`, and on a prose line (outside code fences and tables) that contains a sentence end followed by a capital letter (`[.!?] [A-Z]`), with an allowlist for abbreviations such as `e.g.` and `i.e.`.
 - Rationale: a cheap, deterministic proxy for one sentence per line.

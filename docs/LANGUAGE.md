@@ -39,6 +39,7 @@ A pure decider queries past domain facts within a consistency boundary, checks i
 Use `--[default]-->` for the final happy-path branch.
 
 ```text
+// fragment: placeholders
 Actor -> Command(Args) in Boundary(key)
 on [Given Events(filter)]
 from [Given ReadModels(key) as alias]
@@ -64,7 +65,8 @@ Examples:
 **Guard Rules:**
 
 - **Guard as Transition:** Put the predicate on the edge, not as a detached statement block (`--[count > limit]-->`).
-- **Explicit Fallback:** Use `--[default]-->` for the final happy path. Never leave a branch implicit.
+- **Explicit Fallback:** Use `--[default]-->` for the final happy path.
+  Never leave a branch implicit.
 - **Multi-Condition Guards:** Use comma-separated conditions inside the guard: `--[count > limit, $tenant_id:xyz]-->`.
 - **Short Form:** `-[guard]->` means exactly what `--[guard]-->` means, wherever a guard is written: `-[default]-> [account-created { email }]`.
   Open and close a guard with the same form; `--[guard]->` and `-[guard]-->` are errors.
@@ -100,6 +102,7 @@ Annotated with storage engine, partition key, and cache TTL.
 `view` is the short form of `readmodel` and means the same.
 
 ```text
+// fragment: placeholders
 readmodel ReadModelName(Key) = [Source Events(Key)] => { State Shape } @StorageAnnotation
 ```
 
@@ -120,9 +123,11 @@ readmodel UserQuota(userId) = [user-authenticated(userId), request-logged*(userI
 An event-driven trigger.
 When a domain event occurs, an asynchronous worker or service reacts by evaluating a guard and then emitting the next step in the event flow.
 
-A policy may emit either a command or a domain event. In most operational workflows, the policy resolves to a command, which then becomes the next decider input.
+A policy may emit either a command or a domain event.
+In most operational workflows, the policy resolves to a command, which then becomes the next decider input.
 
 ```text
+// fragment: placeholders
 event-name { payload }
 --[Guard]--> Worker/Service -> NextCommand()
 ```
@@ -130,6 +135,7 @@ event-name { payload }
 The DSL also supports explicit model and confidence semantics in event metadata:
 
 ```text
+// fragment: placeholders
 event-name { payload } @confidence(level="low", reason="stale_read")
 event-name { payload } --[scoreBy("model-v1", key) > 0.8]--> [next-event]
 ```
@@ -224,7 +230,8 @@ Before modeling commands, declare your actors and system context.
 **Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
 See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
 
-**System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification. See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
+**System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification.
+See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
 
 These declarations make the "who can do what" and "what happens if X fails" questions impossible to ignore.
 
@@ -253,7 +260,7 @@ Use this quick pass before you call a model complete.
 
 Use this section as parser-level reference for extension syntax.
 
-```text
+```plaintext
 // Core
 command = actor "->" verb "(" params ")"
           [ "in" boundary_name "(" key ")" ]
@@ -322,6 +329,8 @@ A model without them still parses and means what it did before.
 ### Contexts
 
 ```text
+boundary Invoice(invoiceId)
+
 context Billing {
   description: Invoices and refunds
   role: core
@@ -475,6 +484,7 @@ It adds an info note for a command with no trigger once any other command has on
 
 ```text
 user -> postTweet(content: text) @note("the retry is safe because the id is a client token") @planned
+  --[default]--> [tweet-created { tweetId, content }]
 ```
 
 `@note("...")` attaches free text to a command, read model, policy or boundary.
@@ -560,7 +570,8 @@ user -> pay(id) in Account(id)
 - `given [...]` lists events that already happened, and may repeat.
 - `when command(...)` is exactly one command, the one the scenario sits under.
 - `then [...]` lists the events it records, or `then reject CODE` names a rejection of that command.
-- A scenario with a line shaped like that is read as steps. Anything else, such as `Given a user`, stays prose, kept exactly as written.
+- A scenario with a line shaped like that is read as steps.
+  Anything else, such as `Given a user`, stays prose, kept exactly as written.
   Mixing the two in one scenario is an error.
 - `validate` warns when a step scenario lacks `when` or `then`, runs a different command, names an event nobody records or reads, or expects an event or rejection the command does not have.
 - A rejection covered by a `then reject CODE` step needs no word match in prose for `--profile slicerm`.
