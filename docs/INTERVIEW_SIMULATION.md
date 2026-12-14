@@ -6,7 +6,8 @@ A live walkthrough showing how the DSL guides a complete interview, from functio
 
 ## Setup
 
-**Interviewer:** "Design a rate limiter for our API platform. Here's the context:
+**Interviewer:** "Design a rate limiter for our API platform.
+Here's the context:
 
 - 50,000 RPS at peak
 - 10,000 concurrent users
@@ -74,27 +75,38 @@ from [
 
 ### Interviewer
 
-> "Good start. Two things:
+> "Good start.
+> Two things:
 >
-> 1. You're checking `request-logged*` as a given fact — that means you're querying all requests in the 1m window to count them. How do you handle the fact that requests might still be coming in while you're reading? Race condition?"
+> 1) You're checking `request-logged*` as a given fact, which means you're querying all requests in the 1m window to count them.
+>    How do you handle the fact that requests might still be coming in while you're reading?
+>    Race condition?"
 
 ### Interviewee
 
-> "Oh, right. The `*` means zero or more, so I'm loading all historical requests in this window. But you're right — if two requests come in simultaneously, they might both read count=0 and both slip through.
+> "Oh, right.
+> The `*` means zero or more, so I'm loading all historical requests in this window.
+> But you're right: if two requests come in simultaneously, they might both read count=0 and both slip through.
 >
-> That's why I need to bind this to a consistency boundary. Let me add that in Step 2. For now, assume the count is accurate within the boundary."
+> That's why I need to bind this to a consistency boundary.
+> Let me add that in Step 2.
+> For now, assume the count is accurate within the boundary."
 
 ### Interviewer
 
 > "OK, makes sense. Second thing: what if the user is *exactly* at the limit? On request N, count is N-1, so they pass. But what about request N+1 one millisecond later?"
 >
-> Also: you put `UserTierCache` in `from [...]`, separate from `on [...]`. Why? Isn't it just another precondition?"
+> Also: you put `UserTierCache` in `from [...]`, separate from `on [...]`.
+> Why?
+> Isn't it just another precondition?"
 
 ### Interviewee
 
-> "Ah, I see the edge case. The second request would see count=N (because the first one was logged), so it gets rejected. So the limit is `<`, not `<=`. That's correct — they get exactly N requests per window, then get rejected on N+1."
+> "Ah, I see the edge case. The second request would see count=N (because the first one was logged), so it gets rejected. So the limit is `<`, not `<=`. That's correct: they get exactly N requests per window, then get rejected on N+1."
 >
-> And for `UserTierCache`: that's not an event. It's a read model - a cached projection from tier assignment events. I keep it in `from [...]` because it is a read-model lookup, not causal history."
+> And for `UserTierCache`: that's not an event.
+> It's a read model - a cached projection from tier assignment events.
+> I keep it in `from [...]` because it is a read-model lookup, not causal history."
 
 ### Interviewer
 
@@ -102,7 +114,7 @@ from [
 
 ### Interviewee
 
-> "Yes. If I reject them, I don't count it against their quota — they can retry. The `rate-limit-exceeded` event is just a signal that this request was denied. I only count *accepted* requests."
+> "Yes. If I reject them, I don't count it against their quota, so they can retry. The `rate-limit-exceeded` event is just a signal that this request was denied. I only count *accepted* requests."
 
 ### Interviewer
 
@@ -143,11 +155,17 @@ from [
 ### Interviewee
 
 > *(pauses)*
-> "Oh. Then all 10k of their requests hit the same shard, and that shard becomes a bottleneck. That's a problem.
+> "Oh.
+> Then all 10k of their requests hit the same shard, and that shard becomes a bottleneck.
+> That's a problem.
 >
-> I could add a second dimension to the partition: maybe `userId` + `IP` + `window`? But then I'm partitioning by IP, which users can spoof or rotate through proxies.
+> I could add a second dimension to the partition: maybe `userId` + `IP` + `window`?
+> But then I'm partitioning by IP, which users can spoof or rotate through proxies.
 >
-> Or... I could just accept that a single power user hits a single shard and that shard needs to be fast. The shard handles 10k RPS locally. Can it?"
+> Or...
+> I could just accept that a single power user hits a single shard and that shard needs to be fast.
+> The shard handles 10k RPS locally.
+> Can it?"
 
 ### Interviewer
 
@@ -171,7 +189,9 @@ from [
 >   @leader("primary-region")
 > ```
 >
-> Each shard handles one user for one minute window. The fanout is 100k to avoid hot spots. And for now, I'm saying the leader shard is in the primary region — so all writes go there."
+> Each shard handles one user for one minute window.
+> The fanout is 100k to avoid hot spots.
+> And for now, I'm saying the leader shard is in the primary region, so all writes go there."
 
 ### Interviewer
 
@@ -181,11 +201,16 @@ from [
 
 > *(thinks)*
 >
-> "Hmm. If I replicate synchronously (wait for US + EU to confirm), I add latency — probably violates the 2ms SLA.
+> "Hmm.
+> If I replicate synchronously (wait for US + EU to confirm), I add latency, which probably violates the 2ms SLA.
 >
 > If I replicate asynchronously, then a user in EU might get stale count data and slip more requests through than they should.
 >
-> Or... I could let each region maintain its own independent quota. User A in EU gets 100/min EU-local, plus 100/min US. So 200/min total across regions. But that's confusing and breaks the SLA model."
+> Or...
+> I could let each region maintain its own independent quota.
+> User A in EU gets 100/min EU-local, plus 100/min US.
+> So 200/min total across regions.
+> But that's confusing and breaks the SLA model."
 
 ### Interviewer
 
@@ -193,7 +218,9 @@ from [
 
 ### Interviewee
 
-> "For now: async replication with a write-through cache. Requests go to the primary shard, update happens, then we replicate to secondary regions. If primary fails, clients in secondary regions might double-count for a few seconds, but we prioritize latency < 2ms over perfect consistency.
+> "For now: async replication with a write-through cache.
+> Requests go to the primary shard, update happens, then we replicate to secondary regions.
+> If primary fails, clients in secondary regions might double-count for a few seconds, but we prioritize latency < 2ms over perfect consistency.
 >
 > In the policy layer, I can add abuse detection to catch egregious over-counts."
 
@@ -207,12 +234,13 @@ from [
 
 ### Interviewer
 
-> "P99 latency < 2ms. Your decider needs to:
+> "P99 latency < 2ms.
+> Your decider needs to:
 >
-> 1. Fetch user-tier info
-> 2. Fetch all requests in the 1m window (to count them)
-> 3. Append the new request event
-> 4. Return the result
+> 1) Fetch user-tier info
+> 2) Fetch all requests in the 1m window (to count them)
+> 3) Append the new request event
+> 4) Return the result
 >
 > How do you stay under 2ms?"
 
@@ -220,9 +248,11 @@ from [
 
 > *(thinks)*
 >
-> "Network latency alone is ~1ms to a database in the same region. So I can't go to disk.
+> "Network latency alone is ~1ms to a database in the same region.
+> So I can't go to disk.
 >
-> User-tier probably changes rarely (daily at most), so I cache it. For request counts, I need a fast in-memory data structure."
+> User-tier probably changes rarely (daily at most), so I cache it.
+> For request counts, I need a fast in-memory data structure."
 
 ### Interviewer
 
@@ -230,18 +260,24 @@ from [
 
 ### Interviewee
 
-> "A sliding-window counter in memory. For each user+minute, keep a counter. Increment on each request. When the window rolls, reset.
+> "A sliding-window counter in memory.
+> For each user+minute, keep a counter.
+> Increment on each request.
+> When the window rolls, reset.
 >
-> Actually, wait. If I'm partitioning by userId, then each shard stores its own counter. So shard-1 has all counters for user-1 across all their windows.
+> Actually, wait.
+> If I'm partitioning by userId, then each shard stores its own counter.
+> So shard-1 has all counters for user-1 across all their windows.
 >
 > On each request, I:
 >
-> 1. Hash userId to shard
-> 2. Look up the counter for (userId, currentMinute) in that shard (O(1) dict lookup)
-> 3. Increment it
-> 4. Return the new count
+> 1) Hash userId to shard
+> 2) Look up the counter for (userId, currentMinute) in that shard (O(1) dict lookup)
+> 3) Increment it
+> 4) Return the new count
 >
-> All in RAM, no I/O. Should be sub-millisecond."
+> All in RAM, no I/O.
+> Should be sub-millisecond."
 
 ### Interviewer
 
@@ -283,9 +319,12 @@ from [
 >   @cost(memory="~6MB/region", cpu="O(1) per hit")
 > ```
 >
-> "Each (user, minute) pair gets its own cache entry. Entries expire after 60s (one window duration). So 10:00's entry expires at 10:01:00, and 10:01's entry is fresh.
+> "Each (user, minute) pair gets its own cache entry.
+> Entries expire after 60s (one window duration).
+> So 10:00's entry expires at 10:01:00, and 10:01's entry is fresh.
 >
-> This read model is what we read in the `from [...]` clause of the command. It's derived from events, not an event itself."
+> This read model is what we read in the `from [...]` clause of the command.
+> It's derived from events, not an event itself."
 
 ### Interviewer
 
@@ -293,12 +332,17 @@ from [
 
 ### Interviewee
 
-> "Each entry is ~200 bytes. 50k RPS × 60s = 3M requests per window. If each request adds a new (userId, minute) entry...
+> "Each entry is ~200 bytes.
+> 50k RPS × 60s = 3M requests per window.
+> If each request adds a new (userId, minute) entry...
 >
-> Actually, no. Multiple requests from the same user in the same minute reuse the same read model entry. So unique (userId, minute) pairs = unique users × # of windows we keep.
+> Actually, no.
+> Multiple requests from the same user in the same minute reuse the same read model entry.
+> So unique (userId, minute) pairs = unique users × # of windows we keep.
 >
 > 10k concurrent users × (maybe 2-3 windows in flight, since requests span windows) = ~30k entries.
-> 30k × 200 bytes = 6MB. Very manageable."
+> 30k × 200 bytes = 6MB.
+> Very manageable."
 
 ### Interviewer
 
@@ -339,17 +383,22 @@ from [
 
 ### Interviewer
 
-> "Now: 99.99% uptime. Four nines. That's ~44 seconds of downtime per month.
+> "Now: 99.99% uptime.
+> Four nines.
+> That's ~44 seconds of downtime per month.
 >
-> What happens if your rate-limit shard goes down? Do all requests from that user get rejected? Get through unchecked?"
+> What happens if your rate-limit shard goes down?
+> Do all requests from that user get rejected?
+> Get through unchecked?"
 
 ### Interviewee
 
-> "If the shard is down, I can't check the quota. Options:
+> "If the shard is down, I can't check the quota.
+> Options:
 >
-> 1. Fail-safe (assume they're under quota, let them through) — risk of abuse
-> 2. Fail-closed (reject everything) — broken user experience
-> 3. Use a fallback (last-known quota cached upstream) — tricky
+> 1) Fail-safe (assume they're under quota, let them through): risk of abuse
+> 2) Fail-closed (reject everything): broken user experience
+> 3) Use a fallback (last-known quota cached upstream): tricky
 >
 > For 99.99% uptime, I need the shard itself to be highly available."
 
@@ -367,9 +416,12 @@ from [
 
 ### Interviewee
 
-> "Depends on detection and failover automation. Ideally < 30 seconds. But during that window, the shard is unavailable.
+> "Depends on detection and failover automation.
+> Ideally < 30 seconds.
+> But during that window, the shard is unavailable.
 >
-> During failover, I could have a policy: if the shard is unreachable, use a cached quota value from the last 5 minutes. So user gets a slightly stale count, but keeps functioning."
+> During failover, I could have a policy: if the shard is unreachable, use a cached quota value from the last 5 minutes.
+> So user gets a slightly stale count, but keeps functioning."
 
 ### Interviewer
 
@@ -445,6 +497,11 @@ boundary UserRateLimit(userId, currentMinute)
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
   @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
   @ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
+  @ops(
+    runbook="runbooks/rate-limit-failover.md",
+    alerts=["rate-limit-shard-unavailable", "quota-anomaly-spike"],
+    traces=["makeRequest", "quota-anomaly-detected"]
+  )
 
 
 // 2. COMMANDS & EVENTS (Step 1: Functional Reqs)
@@ -565,12 +622,6 @@ quota-anomaly-detected { userId, score, model }
 // Analytics: tail call
 request-logged { userId }
   -> analytics-worker -> incrementDailyMetrics(userId, minute: currentMinute)
-
-@ops(
-  runbook="runbooks/rate-limit-failover.md",
-  alerts=["rate-limit-shard-unavailable", "quota-anomaly-spike"],
-  traces=["makeRequest", "quota-anomaly-detected"]
-)
 ```
 
 ---
@@ -582,6 +633,7 @@ During this walkthrough, the team identified a critical ambiguity: **the origina
 ### The Problem
 
 ```text
+// counterexample
 // Old (ambiguous):
 user -> makeRequest(resourceId) on [
   user-authenticated(userId),  ← is this an event or a projection?
@@ -596,11 +648,13 @@ This conflates:
 - **Current facts** (projections and cached values)
 - **Temporal windows** (historical aggregation)
 
-All in one list with no way for a reader to distinguish them. A command looks authoritative even when it's reading stale cache.
+All in one list with no way for a reader to distinguish them.
+A command looks authoritative even when it's reading stale cache.
 
 ### The Solution: Separate Clauses
 
 ```text
+// fragment: part of a command
 // New (explicit):
 user -> makeRequest(resourceId)
 on [
@@ -614,8 +668,10 @@ from [
 
 **Semantics:**
 
-- `on [...]`: events only. Causal history, must-have-happened facts, event windows.
-- `from [...]`: read models only. Read-model lookups, projections, cached values with stated freshness.
+- `on [...]`: events only.
+  Causal history, must-have-happened facts, event windows.
+- `from [...]`: read models only.
+  Read-model lookups, projections, cached values with stated freshness.
 
 **Why this matters:**
 
@@ -662,11 +718,15 @@ Examples:
 ### ✅ What Worked Well
 
 - **Step 0 (Actors & System Context):** Naming actors and external dependencies upfront forced auth, permissions, and failure-mode questions that would have been missed otherwise.
-- **Step 1 (Commands):** Easy to express the core logic. The `--[guard]-->` format made branch decisions clear.
-- **Step 2 (Boundaries):** Partitioning strategy was obvious once scale math came up. The DSL forced the question "what's your shard key?"
-- **Step 3 (Caching):** Separating reads (read models) from writes (commands) made storage strategy explicit. The `@bergcache` annotation tied latency SLA to storage choice.
+- **Step 1 (Commands):** Easy to express the core logic.
+  The `--[guard]-->` format made branch decisions clear.
+- **Step 2 (Boundaries):** Partitioning strategy was obvious once scale math came up.
+  The DSL forced the question "what's your shard key?"
+- **Step 3 (Caching):** Separating reads (read models) from writes (commands) made storage strategy explicit.
+  The `@bergcache` annotation tied latency SLA to storage choice.
 - **Step 4 (Policies):** Failover and abuse detection were naturally policy-shaped (event-driven reactions).
-- **on vs from separation:** Mixing events and read models was the single biggest source of confusion. Splitting them eliminated all ambiguity in command preconditions.
+- **on vs from separation:** Mixing events and read models was the single biggest source of confusion.
+  Splitting them eliminated all ambiguity in command preconditions.
 
 ### Resolved Awkwardness
 
@@ -680,7 +740,8 @@ Examples:
 1. **Consistency quantification:** We still do not force explicit worst-case math for async replication (for example over-quota leak bounds during failover windows).
 2. **Policy calibration process:** Confidence thresholds and model cutoffs are represented, but environment-specific calibration workflow is not formalized in DSL yet.
 3. **Operational maturity depth:** `@ops(...)` captures ownership and runbooks, but rollout strategy and change-management policies remain conventions rather than first-class grammar.
-4. **Actor-to-boundary mapping:** Actors are declared, but the DSL doesn't enforce which actors can touch which boundaries. This is a convention, not a grammar rule.
+4. **Actor-to-boundary mapping:** Actors are declared, but the DSL doesn't enforce which actors can touch which boundaries.
+   This is a convention, not a grammar rule.
 
 ---
 

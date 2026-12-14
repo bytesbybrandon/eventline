@@ -513,6 +513,8 @@ How to fix it: Add the field to the command, to a fact it needs, or compute it w
 Instead of:
 
 ```text
+boundary Cart(cartId)
+
 user -> addItem(cartId) in Cart(cartId)
   --[default]--> [item-added { cartId, sku }]
 ```
@@ -520,6 +522,8 @@ user -> addItem(cartId) in Cart(cartId)
 write:
 
 ```text
+boundary Cart(cartId)
+
 user -> addItem(cartId, sku) in Cart(cartId)
   --[default]--> [item-added { cartId, sku }]
 ```

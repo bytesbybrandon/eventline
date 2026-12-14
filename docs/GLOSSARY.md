@@ -10,7 +10,9 @@ This glossary captures the precise definitions that emerged from grilling and do
 
 A **Fact** is a typed precondition input to a command decider.
 
-Facts are resolved at command handling time and bind to guard evaluation. Every fact has a declared source (Event or Read model) and consistency contract. Facts are never raw data; they are assertions bound to a specific command execution within a boundary.
+Facts are resolved at command handling time and bind to guard evaluation.
+Every fact has a declared source (Event or Read model) and consistency contract.
+Facts are never raw data; they are assertions bound to a specific command execution within a boundary.
 
 A fact can be one of two kinds:
 - **Event Fact**: resolved from event history; represents what must have happened.
@@ -18,6 +20,7 @@ A fact can be one of two kinds:
 
 **Example:**
 ```text
+// fragment: a fact clause
 on [ user-authenticated(userId) ]              ← Event Fact
 from [ UserTierCache(userId) as tier ]         ← Read model fact
 ```
@@ -44,15 +47,16 @@ Events are the single source of truth for:
 - Replay (projections recompute from events)
 - Audit (events form an immutable ledger)
 
-Events can be queried in commands via `on [...]` clauses. Temporal operators (e.g., `*` for "zero or more in window") apply only to events, not read models.
+Events can be queried in commands via `on [...]` clauses.
+Temporal operators (e.g., `*` for "zero or more in window") apply only to events, not read models.
 
 **Key property:** Events are never mutated; they are only appended.
 
 **Example:**
 ```text
-user-authenticated { userId, email, tier, authenticatedAt }
-request-logged { userId, resourceId, timestamp, count }
-rate-limit-exceeded { userId, resourceId, retryAfter }
+event user-authenticated { userId, email, tier, authenticatedAt }
+event request-logged { userId, resourceId, timestamp, count }
+event rate-limit-exceeded { userId, resourceId, retryAfter }
 ```
 
 ---
@@ -68,7 +72,8 @@ Read models are:
 - **Optimized for queries:** May use caching, denormalization, or other performance tricks.
 - **Materialized or computed:** Can be eagerly cached (Bergcache) or computed on-demand.
 
-Read models are read in commands via `from [...]` clauses. Freshness policy must be declared or inferred (default: eventual consistency).
+Read models are read in commands via `from [...]` clauses.
+Freshness policy must be declared or inferred (default: eventual consistency).
 
 **Key property:** Read models can be reconstructed from events; they are not primary domain state.
 
@@ -117,7 +122,8 @@ Commands:
 - Apply guards to Facts to make decisions.
 - Emit zero or more Events atomically within a Boundary.
 
-Commands are **pure:** they do not mutate Read models directly. Read models are updated asynchronously by projection workers after events commit.
+Commands are **pure:** they do not mutate Read models directly.
+Read models are updated asynchronously by projection workers after events commit.
 
 **Example:**
 ```text
@@ -144,7 +150,8 @@ Boundaries:
 - Ensure that all reads and writes within one command execution are consistent with the same version of event history.
 - Allow concurrent commands on *different* partitions; serialize commands on the *same* partition.
 
-**Key property:** All Facts resolved in `on` are read from the same consistent snapshot of events. Read models in `from` may be stale (subject to freshness policy).
+**Key property:** All Facts resolved in `on` are read from the same consistent snapshot of events.
+Read models in `from` may be stale (subject to freshness policy).
 
 **Example:**
 ```text
@@ -157,7 +164,10 @@ boundary UserRateLimit(userId, currentMinute)
 **Stating the boundary on a command:** a command names the boundary it decides in with `in BoundaryName(key)` after its parameters.
 
 ```text
+boundary UserTimeline(userId)
+
 user -> postTweet(content, media?) in UserTimeline(userId)
+  --[default]--> [tweet-created { tweetId, userId, content }]
 ```
 
 Tools use the clause to bracket the command and its events on an Event Modeling board.
@@ -175,7 +185,8 @@ Policies:
 - May emit a command or another domain event.
 - Are eventually consistent (may observe events out-of-order or with delay).
 
-In most operational workflows, the policy resolves to a command, which then becomes the next step in the same event-driven chain. Policies are the primary mechanism for resilience, monitoring, and cross-boundary coordination.
+In most operational workflows, the policy resolves to a command, which then becomes the next step in the same event-driven chain.
+Policies are the primary mechanism for resilience, monitoring, and cross-boundary coordination.
 
 **Example:**
 ```text
@@ -240,11 +251,14 @@ Without it, `diagrams --links` derives links between the diagrams of one model.
 
 ### Deduplication key
 
-`@dedupe(field)`: the field of an outside fact that tells a repeat delivery from a new one. `@correlate(field)` is the field that ties it to something in the system. See [Outside facts](./LANGUAGE.md#outside-facts-deduplication-and-correlation-keys).
+`@dedupe(field)`: the field of an outside fact that tells a repeat delivery from a new one.
+`@correlate(field)` is the field that ties it to something in the system.
+See [Outside facts](./LANGUAGE.md#outside-facts-deduplication-and-correlation-keys).
 
 ### Hotspot
 
-`@hotspot("question")`: something the model does not answer yet, kept in the model instead of a side note. See [Accepting a finding, and open questions](./LANGUAGE.md#accepting-a-finding-and-open-questions).
+`@hotspot("question")`: something the model does not answer yet, kept in the model instead of a side note.
+See [Accepting a finding, and open questions](./LANGUAGE.md#accepting-a-finding-and-open-questions).
 
 ### Accepted finding
 
@@ -315,6 +329,7 @@ Options:
 
 **Example:**
 ```text
+// fragment: a fact clause
 from [
   UserTierCache(userId) @eventual,       ← tier changes daily, staleness OK
   request-count(userId, minute) @fresh<1s> ← quota must be recent
@@ -331,6 +346,7 @@ Use `@confidence(...)` on the event emission instead of creating duplicate event
 
 **Example:**
 ```text
+// fragment: an emitted event
 request-logged { userId, requestMinute, requestAt }
   @confidence(level="low", reason="stale_quota", asOf=cache.timestamp)
 ```
@@ -363,6 +379,7 @@ Use it on boundaries, read models, and heavy policies to make trade-offs reviewa
 
 **Example:**
 ```text
+// fragment: annotations
 @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
 @cost(memory="~6MB/region", readRpsPeak=50000)
 ```
@@ -377,6 +394,7 @@ Common fields: `owner`, `slo`, `alerts`, `dashboard`, `runbook`, `traces`.
 
 **Example:**
 ```text
+// fragment: annotations
 @ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
 @ops(runbook="runbooks/rate-limit-failover.md", traces=["makeRequest"])
 ```
@@ -441,6 +459,7 @@ Use event facts when:
 
 **Example:**
 ```text
+// fragment: a fact clause
 on [ user-authenticated(userId), tier-assigned(userId, tier) ]
 ```
 
@@ -454,6 +473,7 @@ Use read model facts when:
 
 **Example:**
 ```text
+// fragment: a fact clause
 from [
   UserTierCache(userId) @eventual,
   user-quota-window(userId, minute) @fresh<1s>
@@ -481,6 +501,7 @@ quota-anomaly-detected { userId, excessCount }
 
 **Bad:**
 ```text
+// counterexample
 on [
   user-authenticated(userId),  ← event
   user-tier(userId),           ← read model (ambiguous!)
@@ -490,6 +511,7 @@ on [
 
 **Good:**
 ```text
+// fragment: fact clauses
 on [ user-authenticated(userId), request-logged*(userId, min) ]
 from [ UserTierCache(userId) ]
 ```
@@ -502,12 +524,14 @@ from [ UserTierCache(userId) ]
 
 **Bad:**
 ```text
+// counterexample
 from [ UserTierCache(userId) ]  ← no staleness bound; might be 24h old!
   --[tier == "premium"]--> [ charge-premium-rate { ... } ]
 ```
 
 **Good:**
 ```text
+// fragment: part of a command
 from [ UserTierCache(userId) @fresh<1h> ]  ← explicit staleness bound
   --[tier == "premium"]--> [ charge-premium-rate { ... } ]
 ```
@@ -520,11 +544,13 @@ from [ UserTierCache(userId) @fresh<1h> ]  ← explicit staleness bound
 
 **Bad:**
 ```text
+// counterexample
 from [ user-requests(userId)* over 1m ]  ← wrong; temporal is for events
 ```
 
 **Good:**
 ```text
+// fragment: a fact clause
 on [ request-logged*(userId, window: 1m) ]
 ```
 
@@ -542,6 +568,7 @@ user-tier.limit := 200  ← NO! Read models are read-only.
 
 **Good:**
 ```text
+// fragment: part of a command and a policy
 // Command emits event:
   --[new_plan == "pro"]--> [ user-upgraded-to-pro { userId } ]
 
@@ -573,7 +600,8 @@ user-upgraded-to-pro { userId }
 
 ### Actor
 
-An **Actor** is a person, service, or system that interacts with the domain. Actors are declared explicitly and used in commands to model who can do what.
+An **Actor** is a person, service, or system that interacts with the domain.
+Actors are declared explicitly and used in commands to model who can do what.
 
 Actors have attributes: `auth` (authentication method), `tier` (access level), `scope` (permissions), and `rateLimit` (implicit limits).
 
@@ -584,7 +612,8 @@ actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
 ```
 
-Actors make the "who can do what" question impossible to ignore. Without explicit actors, commands like `user -> makeRequest()` hide authentication, authorization, and abuse patterns.
+Actors make the "who can do what" question impossible to ignore.
+Without explicit actors, commands like `user -> makeRequest()` hide authentication, authorization, and abuse patterns.
 
 ---
 
@@ -602,7 +631,8 @@ system RateLimiterAPI {
 }
 ```
 
-System context grounds the numbers in the model (`@cost`, `@ops`, `@slo`) in real constraints. It also makes external dependencies and failure modes visible.
+System context grounds the numbers in the model (`@cost`, `@ops`, `@slo`) in real constraints.
+It also makes external dependencies and failure modes visible.
 
 ---
 

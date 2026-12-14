@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const lib = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'lib', 'index.js'));
 
+/* A line that starts a statement with a keyword, in the shape lib/keywords.js gives it. */
+export const DECLARATION = new RegExp(`^\\s*(${lib.KEYWORDS.map((k) => `${k.word}(?=${k.after})`).join('|')})`, 'm');
+
 const SHAPES = [
   /^\s*[A-Za-z_]\w*\s*->\s*\w+\(/m, // user -> postTweet(...)
   /--?\[[^\]]*\]--?>/, // a guard edge
-  /^\s*(system|actor|boundary|view|readmodel|context|scenario)\s+[A-Za-z_"]/m,
-  /^\s*service\s+[A-Za-z_][\w-]*\s*\{/m, // a service declaration
-  /^\s*policy\s+[A-Za-z_]\w*\s*=/m, // a named policy
-  /^\s*event[ \t]+[A-Za-z_][\w-]*[ \t]*(\{|$)/m, // an event declaration
+  DECLARATION,
   /^\s*[a-z][a-z0-9]*(-[a-z0-9]+)+\*?\s*\{/m, // a policy trigger: event { ... }
   /^\s*(on|from)\s*\[/m, // the facts a command needs, or a policy that starts from a read model
   /@[a-z]+\(/, // an annotation

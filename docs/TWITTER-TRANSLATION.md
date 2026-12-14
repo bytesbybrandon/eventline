@@ -1,6 +1,7 @@
 # Design Twitter: DSL → Architecture Translation
 
-This document shows how each DSL primitive maps to real infrastructure components. Use this as a reference when translating an event model into a system design diagram.
+This document shows how each DSL primitive maps to real infrastructure components.
+Use this as a reference when translating an event model into a system design diagram.
 
 ---
 
@@ -12,7 +13,8 @@ This document shows how each DSL primitive maps to real infrastructure component
 4. **Read models → Caches**: How we serve reads
 5. **Policies → Async Workers / Message Queues**: What happens in the background
 
-`eventline-axi diagrams <file>` draws these views from a model. This page explains what each one means and why it has the shape it has.
+`eventline-axi diagrams <file>` draws these views from a model.
+This page explains what each one means and why it has the shape it has.
 
 ---
 
@@ -28,7 +30,7 @@ actor Visitor { auth: none }
 
 ### Architecture
 
-```
+```plaintext
 ┌─────────────┐     ┌─────────────┐
 │   Mobile    │     │    Web      │
 │   Client    │     │   Client    │
@@ -80,7 +82,7 @@ on [user-authenticated(userId), user-exists(targetUserId)]
 
 ### Architecture
 
-```
+```plaintext
 ┌─────────────────────────────────────────┐
 │           API Gateway                   │
 │  ┌─────────────┐  ┌─────────────────┐  │
@@ -125,7 +127,7 @@ boundary UserTimeline(userId)
 
 ### Architecture
 
-```
+```plaintext
 ┌───────────────────────────────────────────┐
 │          Tweet Service                    │
 │  ┌─────────────────────────────────────┐  │
@@ -178,7 +180,7 @@ readmodel UserTimeline(userId) = [
 
 ### Architecture
 
-```
+```plaintext
 ┌─────────────────────────────────────────┐
 │          Timeline Service                │
 │  ┌─────────────────────────────────────┐ │
@@ -231,7 +233,7 @@ tweet-liked { userId, tweetId }
 
 ### Architecture
 
-```
+```plaintext
 ┌───────────────────────────────────────────┐
 │          Event Stream                     │
 │  ┌─────────────────────────────────────┐  │
@@ -286,10 +288,15 @@ actor Visitor { auth: none }
 
 // Commands
 user -> postTweet(content, media?)
+  --[default]--> [tweet-created { tweetId, content }]
 user -> followUser(targetUserId)
+  --[default]--> [user-followed { targetUserId }]
 user -> likeTweet(tweetId)
+  --[default]--> [tweet-liked { tweetId }]
 user -> retweet(tweetId)
+  --[default]--> [tweet-retweeted { tweetId }]
 user -> deleteTweet(tweetId)
+  --[default]--> [tweet-deleted { tweetId }]
 
 // Boundaries
 boundary TweetFeed(tweetId) @partition(shardKey="tweetId")
@@ -297,9 +304,9 @@ boundary UserTimeline(userId) @partition(shardKey="userId")
 boundary UserFollows(userId) @partition(shardKey="userId")
 
 // Read models
-readmodel UserTimeline(userId) @bergcache(key="timeline:{userId}", ttl=5m)
-readmodel TweetDetails(tweetId) @bergcache(key="tweet:{tweetId}", ttl=1h)
-readmodel UserProfile(userId) @bergcache(key="profile:{userId}", ttl=24h)
+readmodel UserTimeline(userId) = [user-followed*(userId, targetUserId), tweet-created*(targetUserId), tweet-retweeted*(targetUserId)] => { tweetId, userId, content, createdAt } @bergcache(key="timeline:{userId}", ttl=5m)
+readmodel TweetDetails(tweetId) = [tweet-created(tweetId), tweet-liked*(tweetId)] => { tweetId, content, likes: count(tweet-liked*(tweetId)) } @bergcache(key="tweet:{tweetId}", ttl=1h)
+readmodel UserProfile(userId) = [user-followed*(userId)] => { userId, following: count(user-followed*(userId)) } @bergcache(key="profile:{userId}", ttl=24h)
 
 // Policies
 tweet-created -> trending-analyzer -> calculateTrending()
@@ -309,7 +316,7 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 
 ### Full Architecture Diagram
 
-```
+```plaintext
 ┌─────────────┐     ┌─────────────┐
 │   Mobile    │     │    Web      │
 │   Client    │     │   Client    │
@@ -395,9 +402,11 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 
 2. **Boundaries dictate data stores.** `@partition(shardKey="tweetId")` + `@cost(readRpsPeak=100000)` immediately suggests Cassandra over PostgreSQL.
 
-3. **Read models are caches.** Every `@bergcache` annotation is a Redis (or similar) cache. The TTL and memory estimates tell you the cache strategy.
+3. **Read models are caches.** Every `@bergcache` annotation is a Redis (or similar) cache.
+   The TTL and memory estimates tell you the cache strategy.
 
-4. **Policies are async.** Every `event -> worker -> command()` is a Kafka consumer group or similar async processor. This keeps the write path fast.
+4. **Policies are async.** Every `event -> worker -> command()` is a Kafka consumer group or similar async processor.
+   This keeps the write path fast.
 
 5. **System context drives global decisions.** `@slo(p99 < 100ms)` + `region: multi-region` implies CDN, load balancer, and geo-routed DNS before you even draw a box.
 
@@ -405,7 +414,13 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 
 ## Exercises
 
-1. Add a `user -> blockUser(targetUserId)` command. What new boundary/read model/policy does this require?
-2. Add media upload support. How does `postTweet` change? What storage does media imply?
-3. Add DMs (direct messages). How is this different from public tweets in terms of boundaries and read models?
-4. Add search. Where does search fit in the event model? Is it a read model, a policy, or something else?
+1. Add a `user -> blockUser(targetUserId)` command.
+   What new boundary/read model/policy does this require?
+2. Add media upload support.
+   How does `postTweet` change?
+   What storage does media imply?
+3. Add DMs (direct messages).
+   How is this different from public tweets in terms of boundaries and read models?
+4. Add search.
+   Where does search fit in the event model?
+   Is it a read model, a policy, or something else?

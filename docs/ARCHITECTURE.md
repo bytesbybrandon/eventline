@@ -116,7 +116,8 @@ The build fails on a broken link between pages.
 `.github/workflows/pages.yml` builds the docs next to the landing page and deploys both as one Pages artifact.
 
 To preview locally, run `npm ci && npm run build` in `docs-site/` and serve `dist/` under `/eventline/docs/`.
-A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`. `test/docs-site.test.js` fails if either is missing.
+A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.
+`test/docs-site.test.js` fails if either is missing.
 
 ## Tests
 

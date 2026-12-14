@@ -1,16 +1,23 @@
-# Actors
+# Actors and services
 
-Declare the people, services, and systems that interact with your domain. Actors make the "who can do what" question impossible to ignore.
+Declare who uses your domain and which of your own components act in it.
+Actors make the "who can do what" question impossible to ignore.
 
 ---
 
 ## Syntax
 
 ```text
+// fragment
+actor Name
 actor Name { attribute: value, ... }
+service Name
+service Name { attribute: value, ... }
 ```
 
-**Attributes** (all optional):
+The braces are optional.
+
+**Actor attributes** (all optional):
 
 | Attribute | Values | Meaning |
 |---|---|---|
@@ -21,35 +28,83 @@ actor Name { attribute: value, ... }
 
 ---
 
+## Actor, service or external
+
+Pick one declaration for each thing that issues commands or reacts to events.
+
+- Use `actor` for a person, or for an outside program that uses your system the way a person would, by calling its commands with its own credentials (a partner integration with an API key, for example).
+- Use `service` for a component inside the system you are modeling, such as an internal service that issues commands or a worker that runs a policy.
+- List a system you depend on, or one that pushes events into yours (such as a payment provider's webhook), in the `system` block's `external:` list; see [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
+
+A `service` is always internal.
+The language has no external service declaration, and service attributes have no defined meaning: write whatever helps a reader, such as the owning team.
+
+---
+
 ## Examples
 
 ```text
 actor User { auth: session, tier: free|pro }
 actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
-actor Service { auth: api-key, scope: read }
-actor System { auth: m2m, tier: trusted }
+actor PartnerApp { auth: api-key, scope: read }
+service Billing { team: payments }
 ```
 
 ---
 
-## Why This Matters
+## Services
 
-Actors are the entry point for every non-functional concern:
+A service is a component of your own system that issues commands or runs a policy.
 
-- **Authentication**: Who is this? How do you prove it?
-- **Authorization**: What can this actor do? What can't they?
-- **Rate limiting**: Does this actor have different limits than others?
-- **Data isolation**: Does `admin` see all users' data, or only their own?
-- **Abuse patterns**: What does a malicious `visitor` look like vs. a legitimate `user`?
+```text
+service Billing { team: payments }
+boundary Invoice(invoiceId)
 
-Without actor declarations, commands like `user -> makeRequest()` hide these questions. With actors, they're visible.
+billing -> issueInvoice(invoiceId) in Invoice(invoiceId)
+  --[default]--> [invoice-issued { invoiceId }]
+```
+
+A service can also be the worker a policy names:
+
+```text
+service Mailer
+event order-placed { orderId }
+
+order-placed { orderId }
+  -> mailer -> sendReceipt(orderId)
+```
+
+Declaring a service has three effects:
+
+- A command it issues is attributed to the service, so the checks do not report it as an unknown actor.
+- It appears as a service in the context, containers and dataflow diagrams.
+- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker.
+
+A name that issues commands but is declared nowhere, such as `mailer` without `service Mailer`, is still reported as an unknown actor.
+Declare it.
 
 ---
 
-## Actors and Commands
+## Why this matters
 
-Every command has an implicit actor. Declaring actors explicitly means you can:
+Actors are the entry point for every non-functional concern:
+
+- **Authentication**: who is this, and how do they prove it?
+- **Authorization**: what can this actor do, and what can't they?
+- **Rate limiting**: does this actor have different limits than others?
+- **Data isolation**: does `admin` see all users' data, or only their own?
+- **Abuse patterns**: what does a malicious `visitor` look like next to a legitimate `user`?
+
+Without actor declarations, commands like `user -> makeRequest()` hide these questions.
+With actors, they are visible.
+
+---
+
+## Actors and commands
+
+Every command has an implicit actor.
+Declaring actors explicitly means you can:
 
 1. **Audit coverage**: "Which actors can call `makeRequest`? Is it only `User`, or can `Admin` and `Visitor` too?"
 2. **Spot missing auth**: "`Visitor -> viewPublicPage()` has no auth guard. Is that intentional?"
@@ -60,19 +115,22 @@ actor User { auth: session, tier: free|pro }
 actor Admin { auth: oauth, mfa: required }
 
 user -> makeRequest(resourceId)
-  --[count < tier.limit]--> [request-logged { ... }]
+  --[count < tier.limit]--> [request-logged { resourceId }]
+  --[default]--> reject RATE_LIMITED
 
 admin -> makeRequest(resourceId)
-  --[default]--> [request-logged { ... }]
+  --[default]--> [request-logged { resourceId }]
 ```
 
-Notice: `admin` has no rate limit. That's a design decision worth naming.
+Notice that `admin` has no rate limit.
+That is a design decision worth naming.
 
 ---
 
-## Actors and Boundaries
+## Actors and boundaries
 
-Boundaries partition by keys. Actors determine *who* operates within those partitions.
+Boundaries partition by keys.
+Actors determine *who* operates within those partitions.
 
 ```text
 boundary UserRateLimit(userId, currentMinute)
@@ -87,42 +145,45 @@ Different actors, different boundaries, different scale assumptions.
 
 ---
 
-## Anti-Patterns
+## Anti-patterns
 
-### ❌ Implicit Actors
+### ❌ Implicit actors
 
 ```text
-// Bad: who is "the caller"?
+// counterexample: who is "the caller"?
 caller -> processPayment(invoiceId)
+  --[default]--> [payment-processed { invoiceId }]
 ```
 
 ```text
 // Good: explicit actor with auth model
 actor User { auth: session, tier: pro }
+
 user -> processPayment(invoiceId)
+  --[default]--> [payment-processed { invoiceId }]
 ```
 
-### ❌ One Actor to Rule Them All
+### ❌ One actor to rule them all
 
 ```text
-// Bad: everything is "user" — admin, visitor, service, all the same
+// counterexample: everything is "user", whether admin, visitor or an internal service
 actor User { auth: session }
 ```
 
 ```text
-// Good: distinct actors with distinct capabilities
+// Good: distinct actors with distinct capabilities, and internal components as services
 actor User { auth: session, tier: free|pro }
 actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
-actor PaymentService { auth: m2m, scope: payment }
+service Payments { team: payments }
 ```
 
 ---
 
-## In Interviews
+## In interviews
 
 When you introduce actors, say:
 
 > "Before I model the commands, I want to name the actors. This system has three: `User` (authenticated, tiered), `Admin` (MFA required), and `Visitor` (no auth). Each has different capabilities and rate limits."
 
-This signals to the interviewer that you're thinking about auth, authorization, and abuse patterns from the start.
+This signals to the interviewer that you are thinking about auth, authorization, and abuse patterns from the start.
