@@ -20,6 +20,8 @@ const MODEL = `system Shop {
 
 actor Customer { auth: session, tier: pro, mfa: required, scope: carts }
 actor Guest { scope: browse }
+service Billing { team: payments, critical }
+service Mailer
 
 boundary Cart(cartId)
 
@@ -59,11 +61,29 @@ const json = (...args) => {
   return JSON.parse(r.stdout);
 };
 
-test('actors lists every actor, with a blank for an attribute it does not set', () => {
+test('actors lists every actor, then every service with its attributes, with blanks for what a row does not set', () => {
   assert.deepEqual(json('actors', file), [
-    { name: 'Customer', auth: 'session', tier: 'pro', mfa: 'required', scope: 'carts' },
-    { name: 'Guest', auth: '', tier: '', mfa: '', scope: 'browse' },
+    { kind: 'actor', name: 'Customer', auth: 'session', tier: 'pro', mfa: 'required', scope: 'carts', attributes: '' },
+    { kind: 'actor', name: 'Guest', auth: '', tier: '', mfa: '', scope: 'browse', attributes: '' },
+    { kind: 'service', name: 'Billing', auth: '', tier: '', mfa: '', scope: '', attributes: 'team: payments, critical: true' },
+    { kind: 'service', name: 'Mailer', auth: '', tier: '', mfa: '', scope: '', attributes: '' },
   ]);
+  const toon = run('actors', file);
+  assert.equal(toon.status, 0, toon.stderr);
+  assert.ok(toon.stdout.includes('actors[4]{kind,name,auth,tier,mfa,scope,attributes}:'), toon.stdout);
+  assert.ok(toon.stdout.includes('service,Billing,,,,,"team: payments, critical: true"'), toon.stdout);
+  assert.match(run('actors', file, '-f', 'text').stdout, /Billing/);
+});
+
+test('actors lists services when a model has no actors, and prints its empty result when it has neither', () => {
+  const only = path.join(dir, 'only-services.dsl');
+  fs.writeFileSync(only, 'service Billing { team: payments }\nbilling -> bill(id)\n  --[default]--> [billed { id }]\n');
+  assert.deepEqual(json('actors', only).map((r) => [r.kind, r.name, r.attributes]), [['service', 'Billing', 'team: payments']]);
+  const none = path.join(dir, 'no-actors.dsl');
+  fs.writeFileSync(none, 'event thing-happened { id }\n');
+  assert.deepEqual(json('actors', none), []);
+  assert.equal(run('actors', none).stdout, 'actors: 0 results\n\n');
+  assert.match(run('actors', none, '-f', 'text').stdout, /^actors: \(empty\)/);
 });
 
 test('triggers lists command and read model triggers, with blanks for a bare @trigger', () => {
@@ -90,14 +110,16 @@ test('parse prints the system, counts and a table per kind of statement', () => 
   const r = run('parse', file);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, new RegExp(`^file: ${file.replace(/[\\.]/g, '\\$&')}\n`));
-  for (const t of ['actors[2]{name,auth,tier}:', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
+  for (const t of ['counts[7]:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,attributes}:\n  Billing,"team: payments, critical: true"\n  Mailer,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
   assert.match(r.stdout, /system:\n  name: Shop\n  external: stripe \(payments\), mailer\n  slo: p99 < 200ms\n  data-classification: pii\n  constraint: carts expire after 30 days\n/);
   assert.match(r.stdout, /Guest,checkout,cartId/);
   const bare = path.join(dir, 'bare.dsl');
   fs.writeFileSync(bare, 'event thing-happened { id }\n');
   const b = run('parse', bare);
   assert.equal(b.status, 0, b.stderr);
-  assert.doesNotMatch(b.stdout, /actors\[|commands\[|views\[|boundaries\[|policies\[/);
+  assert.doesNotMatch(b.stdout, /actors\[|services\[|commands\[|views\[|boundaries\[|policies\[/);
+  assert.match(b.stdout, /counts\[7\]:\n  actors: 0\n  services: 0\n/);
+  assert.ok(r.stdout.indexOf('services[2]') > r.stdout.indexOf('actors[2]') && r.stdout.indexOf('services[2]') < r.stdout.indexOf('commands[2]'), 'services after actors, before commands');
 });
 
 test('rules prints the catalogue, one profile of it, or an error for an unknown profile', () => {
