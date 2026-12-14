@@ -199,6 +199,18 @@ The actor is neither a declared actor nor a system external.
 
 How to fix it: Declare it with actor Name { ... } or list it under external in the system block.
 
+### lagging-guard
+
+**A rule guarded by a read model that may lag.**
+Severity: warn.
+Category: references.
+
+A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events.
+A guard that also counts events the command reads in on [...] is reference data and stays quiet.
+
+How to fix it: Read the events with a * fact in on [...] and branch on count(...), as in Absence checks.
+Or mark the read @strong if the read model is updated in the same write.
+
 ### freshness
 
 **A read model is read without a freshness stance.**

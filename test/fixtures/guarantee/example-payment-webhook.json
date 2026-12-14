@@ -53,43 +53,6 @@
   ],
   "views": [
    {
-    "name": "WebhookDedupView",
-    "params": [
-     "stripeEventId"
-    ],
-    "paramDefs": [
-     {
-      "name": "stripeEventId",
-      "optional": false,
-      "type": null
-     }
-    ],
-    "sources": [
-     {
-      "name": "payment-captured",
-      "wildcard": false,
-      "args": "invoiceId"
-     }
-    ],
-    "shape": [
-     {
-      "name": "seen"
-     }
-    ],
-    "annotations": {
-     "bergcache": {
-      "key": "dedup:{stripeEventId}",
-      "ttl": "24h"
-     }
-    },
-    "notes": [],
-    "triggers": [],
-    "query": null,
-    "scenarios": [],
-    "line": 50,
-    "endLine": 52
-   },
-   {
     "name": "PaymentStatusView",
     "params": [
      "invoiceId"
@@ -145,8 +108,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 55,
-    "endLine": 65
+    "line": 38,
+    "endLine": 48
    }
   ],
   "commands": [
@@ -184,27 +147,24 @@
       "name": "invoice-issued",
       "wildcard": false,
       "args": "invoiceId"
-     }
-    ],
-    "from": [
-     {
-      "name": "PaymentStatusView",
-      "wildcard": false,
-      "args": "invoiceId",
-      "freshness": "10s",
-      "alias": "paymentStatus"
      },
      {
-      "name": "WebhookDedupView",
-      "wildcard": false,
+      "name": "payment-captured",
+      "wildcard": true,
       "args": "stripeEventId",
-      "freshness": "24h",
-      "alias": "dedup"
+      "alias": "sameDelivery"
+     },
+     {
+      "name": "payment-captured",
+      "wildcard": true,
+      "args": "invoiceId",
+      "alias": "forInvoice"
      }
     ],
+    "from": [],
     "branches": [
      {
-      "guard": "dedup.seen == true",
+      "guard": "count(sameDelivery) > 0",
       "default": false,
       "emits": [
        {
@@ -225,10 +185,10 @@
        }
       ],
       "reject": null,
-      "line": 21
+      "line": 22
      },
      {
-      "guard": "paymentStatus.state == \"captured\"",
+      "guard": "count(forInvoice) > 0",
       "default": false,
       "emits": [
        {
@@ -249,7 +209,7 @@
        }
       ],
       "reject": null,
-      "line": 24
+      "line": 25
      },
      {
       "guard": null,
@@ -276,105 +236,15 @@
        }
       ],
       "reject": null,
-      "line": 27
+      "line": 28
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 15,
-    "endLine": 34,
-    "triggers": [],
-    "source": null
-   },
-   {
-    "actor": "stripe-webhook",
-    "name": "ingestCharge",
-    "params": [
-     "invoiceId",
-     "stripeEventId",
-     "amount"
-    ],
-    "paramDefs": [
-     {
-      "name": "invoiceId",
-      "optional": false,
-      "type": null
-     },
-     {
-      "name": "stripeEventId",
-      "optional": false,
-      "type": null
-     },
-     {
-      "name": "amount",
-      "optional": false,
-      "type": null
-     }
-    ],
-    "boundary": {
-     "name": "InvoicePayment",
-     "args": "invoiceId"
-    },
-    "on": [
-     {
-      "name": "invoice-issued",
-      "wildcard": false,
-      "args": "invoiceId"
-     }
-    ],
-    "from": [
-     {
-      "name": "WebhookDedupView",
-      "wildcard": false,
-      "args": "stripeEventId",
-      "freshness": "eventual",
-      "alias": "dedup"
-     }
-    ],
-    "branches": [
-     {
-      "guard": "dedup.unavailable",
-      "default": false,
-      "emits": [
-       {
-        "event": "payment-captured",
-        "fields": [
-         {
-          "name": "invoiceId"
-         },
-         {
-          "name": "stripeEventId"
-         },
-         {
-          "name": "amount"
-         },
-         {
-          "name": "capturedAt",
-          "expr": "clock.wall()"
-         }
-        ],
-        "payload": "invoiceId, stripeEventId, amount, capturedAt: clock.wall()",
-        "annotations": {
-         "confidence": {
-          "level": "low",
-          "reason": "dedup_unavailable",
-          "asOf": "clock.wall()"
-         }
-        }
-       }
-      ],
-      "reject": null,
-      "line": 40
-     }
-    ],
-    "always": null,
-    "annotations": {},
-    "notes": [],
-    "scenarios": [],
-    "line": 37,
-    "endLine": 47,
+    "line": 16,
+    "endLine": 35,
     "triggers": [],
     "source": null
    }
@@ -425,11 +295,11 @@
         "payload": "invoiceId, score, model: \"payment-fraud-v3\", detectedAt: clock.wall()"
        }
       ],
-      "line": 69
+      "line": 52
      }
     ],
-    "line": 68,
-    "endLine": 76
+    "line": 51,
+    "endLine": 59
    }
   ],
   "events": [
@@ -440,13 +310,53 @@
      {
       "kind": "command",
       "name": "ingestCharge"
+     }
+    ],
+    "fields": [],
+    "declared": null
+   },
+   {
+    "name": "payment-captured",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "ingestCharge",
+      "branch": "default"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "command",
+      "name": "ingestCharge"
      },
      {
       "kind": "command",
       "name": "ingestCharge"
+     },
+     {
+      "kind": "view",
+      "name": "PaymentStatusView"
+     },
+     {
+      "kind": "policy",
+      "name": "payment-captured"
      }
     ],
-    "fields": [],
+    "fields": [
+     {
+      "name": "invoiceId"
+     },
+     {
+      "name": "stripeEventId"
+     },
+     {
+      "name": "amount"
+     },
+     {
+      "name": "capturedAt",
+      "expr": "clock.wall()"
+     }
+    ],
     "declared": null
    },
    {
@@ -455,7 +365,7 @@
      {
       "kind": "command",
       "name": "ingestCharge",
-      "branch": "dedup.seen == true"
+      "branch": "count(sameDelivery) > 0"
      }
     ],
     "consumedBy": [],
@@ -479,7 +389,7 @@
      {
       "kind": "command",
       "name": "ingestCharge",
-      "branch": "paymentStatus.state == \"captured\""
+      "branch": "count(forInvoice) > 0"
      }
     ],
     "consumedBy": [],
@@ -492,51 +402,6 @@
      },
      {
       "name": "receivedAt",
-      "expr": "clock.wall()"
-     }
-    ],
-    "declared": null
-   },
-   {
-    "name": "payment-captured",
-    "emittedBy": [
-     {
-      "kind": "command",
-      "name": "ingestCharge",
-      "branch": "default"
-     },
-     {
-      "kind": "command",
-      "name": "ingestCharge",
-      "branch": "dedup.unavailable"
-     }
-    ],
-    "consumedBy": [
-     {
-      "kind": "view",
-      "name": "WebhookDedupView"
-     },
-     {
-      "kind": "view",
-      "name": "PaymentStatusView"
-     },
-     {
-      "kind": "policy",
-      "name": "payment-captured"
-     }
-    ],
-    "fields": [
-     {
-      "name": "invoiceId"
-     },
-     {
-      "name": "stripeEventId"
-     },
-     {
-      "name": "amount"
-     },
-     {
-      "name": "capturedAt",
       "expr": "clock.wall()"
      }
     ],
@@ -615,34 +480,17 @@
    },
    {
     "severity": "info",
-    "rule": "unsourced-view-field",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Read model \"WebhookDedupView\" shows \"seen\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 50,
-    "endLine": 52,
-    "subject": {
-     "kind": "view",
-     "name": "WebhookDedupView",
-     "line": 50,
-     "endLine": 52
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
-   },
-   {
-    "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "eventmodeling",
-    "message": "3 of 3 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 15,
-    "endLine": 34,
+    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
+    "line": 16,
+    "endLine": 35,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 15,
-     "endLine": 34
+     "line": 16,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
@@ -653,30 +501,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 15,
-    "endLine": 34,
+    "line": 16,
+    "endLine": 35,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 15,
-     "endLine": 34
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 37,
-    "endLine": 47,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 37,
-     "endLine": 47
+     "line": 16,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe"
@@ -687,13 +518,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. Write a read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 68,
-    "endLine": 76,
+    "line": 51,
+    "endLine": 59,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 68,
-     "endLine": 76
+     "line": 51,
+     "endLine": 59
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
@@ -713,35 +544,18 @@
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events"
    },
    {
-    "severity": "warn",
-    "rule": "unsourced-view-field",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Read model \"WebhookDedupView\" shows \"seen\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 50,
-    "endLine": 52,
-    "subject": {
-     "kind": "view",
-     "name": "WebhookDedupView",
-     "line": 50,
-     "endLine": 52
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
-   },
-   {
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "eventmodeling",
-    "message": "3 of 3 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 15,
-    "endLine": 34,
+    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
+    "line": 16,
+    "endLine": 35,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 15,
-     "endLine": 34
+     "line": 16,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
@@ -752,30 +566,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 15,
-    "endLine": 34,
+    "line": 16,
+    "endLine": 35,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 15,
-     "endLine": 34
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 37,
-    "endLine": 47,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 37,
-     "endLine": 47
+     "line": 16,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe"
@@ -786,13 +583,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. Write a read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 68,
-    "endLine": 76,
+    "line": 51,
+    "endLine": 59,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 68,
-     "endLine": 76
+     "line": 51,
+     "endLine": 59
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
@@ -812,35 +609,18 @@
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events"
    },
    {
-    "severity": "warn",
-    "rule": "unsourced-view-field",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Read model \"WebhookDedupView\" shows \"seen\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 50,
-    "endLine": 52,
-    "subject": {
-     "kind": "view",
-     "name": "WebhookDedupView",
-     "line": 50,
-     "endLine": 52
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
-   },
-   {
     "severity": "info",
     "rule": "slice-no-scenario",
     "category": "scenarios",
     "profile": "eventmodeling",
-    "message": "3 of 3 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 15,
-    "endLine": 34,
+    "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
+    "line": 16,
+    "endLine": 35,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 15,
-     "endLine": 34
+     "line": 16,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
@@ -851,30 +631,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 15,
-    "endLine": 34,
+    "line": 16,
+    "endLine": 35,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 15,
-     "endLine": 34
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe"
-   },
-   {
-    "severity": "info",
-    "rule": "translation-no-dedupe",
-    "category": "fields",
-    "profile": "eventmodeling",
-    "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 37,
-    "endLine": 47,
-    "subject": {
-     "kind": "command",
-     "name": "ingestCharge",
-     "line": 37,
-     "endLine": 47
+     "line": 16,
+     "endLine": 35
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe"
@@ -885,13 +648,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. Write a read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 68,
-    "endLine": 76,
+    "line": 51,
+    "endLine": 59,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 68,
-     "endLine": 76
+     "line": 51,
+     "endLine": 59
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
@@ -916,12 +679,8 @@
      "kind": "external",
      "ranges": [
       [
-       15,
-       15
-      ],
-      [
-       37,
-       37
+       16,
+       16
       ]
      ]
     },
@@ -937,20 +696,17 @@
      "planned": false,
      "ranges": [
       [
-       15,
-       34
-      ],
-      [
-       37,
-       47
+       16,
+       35
       ]
      ],
      "notes": [
-      "checks invoice-issued (assumed)"
+      "checks invoice-issued (assumed), payment-captured*"
      ],
      "fullNotes": [],
      "checks": [
-      "invoice-issued (assumed)"
+      "invoice-issued (assumed)",
+      "payment-captured*"
      ]
     },
     {
@@ -961,7 +717,7 @@
      "row": 0,
      "kind": "event",
      "indent": 26,
-     "sub": "if dedup.seen == true",
+     "sub": "if count(sameDelivery) > 0",
      "owner": "cmd:ingestCharge"
     },
     {
@@ -972,7 +728,7 @@
      "row": 1,
      "kind": "event",
      "indent": 26,
-     "sub": "if paymentStatus.state == \"captu…",
+     "sub": "if count(forInvoice) > 0",
      "owner": "cmd:ingestCharge"
     },
     {
@@ -987,25 +743,6 @@
      "owner": "cmd:ingestCharge"
     },
     {
-     "id": "view:WebhookDedupView",
-     "lane": "command",
-     "label": "WebhookDedupView(stripeEventId)",
-     "col": 3,
-     "row": 0,
-     "kind": "view",
-     "sub": "state view",
-     "slice": "state view",
-     "planned": false,
-     "ranges": [
-      [
-       50,
-       52
-      ]
-     ],
-     "fullNotes": [],
-     "notes": []
-    },
-    {
      "id": "view:PaymentStatusView",
      "lane": "command",
      "label": "PaymentStatusView(invoiceId)",
@@ -1017,8 +754,8 @@
      "planned": false,
      "ranges": [
       [
-       55,
-       65
+       38,
+       48
       ]
      ],
      "fullNotes": [],
@@ -1037,8 +774,8 @@
      "sub": "implied read model",
      "ranges": [
       [
-       68,
-       76
+       51,
+       59
       ]
      ]
     },
@@ -1056,8 +793,8 @@
      "notes": [],
      "ranges": [
       [
-       68,
-       76
+       51,
+       59
       ]
      ]
     },
@@ -1097,33 +834,9 @@
     },
     {
      "from": "evt:payment-captured",
-     "to": "view:WebhookDedupView",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "evt:payment-captured",
      "to": "view:PaymentStatusView",
      "kind": "projects",
      "label": ""
-    },
-    {
-     "from": "view:PaymentStatusView",
-     "to": "cmd:ingestCharge",
-     "kind": "reads",
-     "label": "fresh 10s"
-    },
-    {
-     "from": "view:WebhookDedupView",
-     "to": "cmd:ingestCharge",
-     "kind": "reads",
-     "label": "fresh 24h"
-    },
-    {
-     "from": "view:WebhookDedupView",
-     "to": "cmd:ingestCharge",
-     "kind": "reads",
-     "label": "fresh eventual"
     },
     {
      "from": "evt:payment-captured",
@@ -1145,14 +858,6 @@
     }
    ],
    "slices": [
-    {
-     "type": "state view",
-     "name": "WebhookDedupView",
-     "nodes": [
-      "view:WebhookDedupView",
-      "evt:payment-captured"
-     ]
-    },
     {
      "type": "state view",
      "name": "PaymentStatusView",
@@ -1244,12 +949,6 @@
      "kind": "store"
     },
     {
-     "id": "view:WebhookDedupView",
-     "label": "WebhookDedupView",
-     "sub": "read model, cache ttl 24h",
-     "kind": "cache"
-    },
-    {
      "id": "view:PaymentStatusView",
      "label": "PaymentStatusView",
      "sub": "read model, cache ttl 24h",
@@ -1276,27 +975,8 @@
     },
     {
      "from": "store",
-     "to": "view:WebhookDedupView",
-     "label": "payment-captured"
-    },
-    {
-     "from": "view:WebhookDedupView",
-     "to": "api",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "store",
      "to": "view:PaymentStatusView",
      "label": "payment-captured, payment-refunded"
-    },
-    {
-     "from": "view:PaymentStatusView",
-     "to": "api",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
     },
     {
      "from": "store",
@@ -1322,7 +1002,6 @@
      "members": [
       "api",
       "store",
-      "view:WebhookDedupView",
       "view:PaymentStatusView",
       "worker:fraud-worker"
      ]
@@ -1351,12 +1030,6 @@
      "label": "ingestCharge()",
      "sub": "command",
      "kind": "process"
-    },
-    {
-     "id": "view:WebhookDedupView",
-     "label": "WebhookDedupView",
-     "sub": "data store, read model",
-     "kind": "view"
     },
     {
      "id": "view:PaymentStatusView",
@@ -1388,49 +1061,6 @@
      "label": "",
      "style": "dashed",
      "weak": true
-    },
-    {
-     "from": "view:PaymentStatusView",
-     "to": "cmd:ingestCharge",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "view:WebhookDedupView",
-     "to": "cmd:ingestCharge",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "ext:stripe",
-     "to": "cmd:ingestCharge",
-     "label": "invoiceId, stripeEventId, amount"
-    },
-    {
-     "from": "cmd:ingestCharge",
-     "to": "log",
-     "label": "payment-captured"
-    },
-    {
-     "from": "log",
-     "to": "cmd:ingestCharge",
-     "label": "",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "view:WebhookDedupView",
-     "to": "cmd:ingestCharge",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "log",
-     "to": "view:WebhookDedupView",
-     "label": "payment-captured"
     },
     {
      "from": "log",
@@ -1470,12 +1100,6 @@
      "kind": "store"
     },
     {
-     "id": "us-east:view:WebhookDedupView",
-     "label": "WebhookDedupView",
-     "sub": "cache ttl 24h",
-     "kind": "cache"
-    },
-    {
      "id": "us-east:view:PaymentStatusView",
      "label": "PaymentStatusView",
      "sub": "cache ttl 24h",
@@ -1500,12 +1124,6 @@
      "kind": "store"
     },
     {
-     "id": "eu-west:view:WebhookDedupView",
-     "label": "WebhookDedupView",
-     "sub": "cache ttl 24h",
-     "kind": "cache"
-    },
-    {
      "id": "eu-west:view:PaymentStatusView",
      "label": "PaymentStatusView",
      "sub": "cache ttl 24h",
@@ -1526,11 +1144,6 @@
     },
     {
      "from": "us-east:shard:InvoicePayment",
-     "to": "us-east:view:WebhookDedupView",
-     "label": ""
-    },
-    {
-     "from": "us-east:shard:InvoicePayment",
      "to": "us-east:view:PaymentStatusView",
      "label": ""
     },
@@ -1543,11 +1156,6 @@
      "from": "eu-west:api",
      "to": "eu-west:shard:InvoicePayment",
      "label": "ingestCharge"
-    },
-    {
-     "from": "eu-west:shard:InvoicePayment",
-     "to": "eu-west:view:WebhookDedupView",
-     "label": ""
     },
     {
      "from": "eu-west:shard:InvoicePayment",
@@ -1567,7 +1175,6 @@
      "members": [
       "us-east:api",
       "us-east:shard:InvoicePayment",
-      "us-east:view:WebhookDedupView",
       "us-east:view:PaymentStatusView",
       "us-east:worker:fraud-worker"
      ]
@@ -1578,7 +1185,6 @@
      "members": [
       "eu-west:api",
       "eu-west:shard:InvoicePayment",
-      "eu-west:view:WebhookDedupView",
       "eu-west:view:PaymentStatusView",
       "eu-west:worker:fraud-worker"
      ]
@@ -1620,20 +1226,6 @@
      "diagram": "containers",
      "node": "store",
      "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "view:WebhookDedupView": [
-    {
-     "diagram": "containers",
-     "node": "view:WebhookDedupView",
-     "label": "containers: WebhookDedupView",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:WebhookDedupView",
-     "label": "data flow: WebhookDedupView",
      "url": null
     }
    ],
@@ -1711,20 +1303,6 @@
      "url": null
     }
    ],
-   "view:WebhookDedupView": [
-    {
-     "diagram": "dataflow",
-     "node": "view:WebhookDedupView",
-     "label": "data flow: WebhookDedupView",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:WebhookDedupView",
-     "label": "event model: WebhookDedupView(stripeEventId)",
-     "url": null
-    }
-   ],
    "view:PaymentStatusView": [
     {
      "diagram": "dataflow",
@@ -1795,20 +1373,6 @@
      "url": null
     }
    ],
-   "view:WebhookDedupView": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:WebhookDedupView",
-     "label": "event model: WebhookDedupView(stripeEventId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:WebhookDedupView",
-     "label": "containers: WebhookDedupView",
-     "url": null
-    }
-   ],
    "view:PaymentStatusView": [
     {
      "diagram": "eventmodel",
@@ -1855,14 +1419,6 @@
      "url": null
     }
    ],
-   "us-east:view:WebhookDedupView": [
-    {
-     "diagram": "containers",
-     "node": "view:WebhookDedupView",
-     "label": "containers: WebhookDedupView",
-     "url": null
-    }
-   ],
    "us-east:view:PaymentStatusView": [
     {
      "diagram": "containers",
@@ -1892,14 +1448,6 @@
      "diagram": "eventmodel",
      "node": "bnd:InvoicePayment",
      "label": "event model: InvoicePayment(invoiceId)",
-     "url": null
-    }
-   ],
-   "eu-west:view:WebhookDedupView": [
-    {
-     "diagram": "containers",
-     "node": "view:WebhookDedupView",
-     "label": "containers: WebhookDedupView",
      "url": null
     }
    ],
@@ -1941,30 +1489,20 @@
   "eventmodel": {
    "cmd:ingestCharge": [
     [
-     15,
-     34
-    ],
-    [
-     37,
-     47
-    ]
-   ],
-   "view:WebhookDedupView": [
-    [
-     50,
-     52
+     16,
+     35
     ]
    ],
    "view:PaymentStatusView": [
     [
-     55,
-     65
+     38,
+     48
     ]
    ],
    "pol:fraud-worker": [
     [
-     68,
-     76
+     51,
+     59
     ]
    ],
    "bnd:InvoicePayment": [
@@ -1976,90 +1514,62 @@
   },
   "context": {},
   "containers": {
-   "view:WebhookDedupView": [
-    [
-     50,
-     52
-    ]
-   ],
    "view:PaymentStatusView": [
     [
-     55,
-     65
+     38,
+     48
     ]
    ],
    "worker:fraud-worker": [
     [
-     68,
-     76
+     51,
+     59
     ]
    ]
   },
   "dataflow": {
    "cmd:ingestCharge": [
     [
-     15,
-     34
-    ],
-    [
-     37,
-     47
-    ]
-   ],
-   "view:WebhookDedupView": [
-    [
-     50,
-     52
+     16,
+     35
     ]
    ],
    "view:PaymentStatusView": [
     [
-     55,
-     65
+     38,
+     48
     ]
    ],
    "worker:fraud-worker": [
     [
-     68,
-     76
+     51,
+     59
     ]
    ]
   },
   "deployment": {
-   "us-east:view:WebhookDedupView": [
-    [
-     50,
-     52
-    ]
-   ],
-   "eu-west:view:WebhookDedupView": [
-    [
-     50,
-     52
-    ]
-   ],
    "us-east:view:PaymentStatusView": [
     [
-     55,
-     65
+     38,
+     48
     ]
    ],
    "eu-west:view:PaymentStatusView": [
     [
-     55,
-     65
+     38,
+     48
     ]
    ],
    "us-east:worker:fraud-worker": [
     [
-     68,
-     76
+     51,
+     59
     ]
    ],
    "eu-west:worker:fraud-worker": [
     [
-     68,
-     76
+     51,
+     59
     ]
    ],
    "us-east:shard:InvoicePayment": [

@@ -952,6 +952,7 @@ const RULES = [
   R('command-boundary', 'core', 'info', 'boundary', 'A command does not say which boundary it is in', 'When the model has boundaries, each command should say which one its decision is scoped to.', 'Add in BoundaryName(key).'),
   R('boundaries', 'core', 'info', 'boundary', 'No boundary declared', 'Commands have no stated consistency scope.', 'Add boundary Name(key) and put commands in it.'),
   R('unknown-actor', 'core', 'info', 'references', 'A command actor is not declared', 'The actor is neither a declared actor nor a system external.', 'Declare it with actor Name { ... } or list it under external in the system block.'),
+  R('lagging-guard', 'core', 'warn', 'references', 'A rule guarded by a read model that may lag', 'A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events. A guard that also counts events the command reads in on [...] is reference data and stays quiet.', 'Read the events with a * fact in on [...] and branch on count(...), as in Absence checks. Or mark the read @strong if the read model is updated in the same write.'),
   R('freshness', 'core', 'info', 'references', 'A read model is read without a freshness stance', 'A command that reads a read model decides on something that may be stale.', 'Add @fresh<10s>, @eventual or @strong to the fact.'),
   R('policy-guard', 'core', 'info', 'structure', 'A policy rule has no guard', 'An event-triggered rule with no guard runs on every occurrence.', 'Add --[condition]--> or leave it if that is intended.'),
   R('unpublished-event', 'core', 'warn', 'boundary', 'An event crosses a context without being published', 'A context reads an event another context records but does not list in publishes.', 'Add the event to publishes of the context that records it, or stop reading it.'),
@@ -1100,14 +1101,28 @@ function branchIssues(cmd, id, f) {
 /* on-facts, from-facts and freshness. */
 function factIssues(cmd, id, f) {
   const out = [];
+  let lag;
   for (const x of cmd.on) {
     if (f.viewNames.has(x.name)) out.push(finding('error', 'on-facts', `Command "${id}" lists read model "${x.name}" in on [...]; on takes events, from takes read models`, cmd.line));
   }
   for (const x of cmd.from) {
     if (!f.viewNames.has(x.name)) out.push(finding('warn', 'from-facts', `Command "${id}" reads "${x.name}" in from [...], but no such read model is declared`, cmd.line));
+    else if ((lag = laggingGuard(cmd, x))) out.push(finding('warn', 'lagging-guard', `Command "${id}" decides "${lag}" from read model "${x.name}", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if ${x.name} is updated in the same write`, cmd.line));
     else if (!x.freshness) out.push(finding('info', 'freshness', `Command "${id}" reads read model "${x.name}" without @fresh<>, @eventual or @strong`, cmd.line));
   }
   return out;
+}
+
+/* A whole word in a guard; - counts as a word character, so request does not match inside request-logged. */
+const names = (guard, word) => new RegExp(`(^|[^\\w-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(guard);
+
+/* lagging-guard: the first guard that uses a non-@strong read and names no event the command reads in on [...], or null. */
+function laggingGuard(cmd, read) {
+  if (read.freshness === 'strong') return null;
+  const key = read.alias || read.name;
+  const events = cmd.on.flatMap((o) => [o.name, o.alias].filter(Boolean));
+  const g = cmd.branches.find((b) => b.guard && names(b.guard, key) && !events.some((e) => names(b.guard, e)));
+  return g ? g.guard : null;
 }
 
 /* unknown-actor, unknown-boundary and command-boundary. */

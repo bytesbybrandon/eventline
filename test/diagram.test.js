@@ -168,9 +168,9 @@ test('board: boundaries bracket the commands that state them, and only those', (
 });
 
 test('command variants merge into one column', () => {
-  const b = buildBoard(load('payment-webhook.dsl'));
-  assert.equal(b.nodes.filter((n) => n.id === 'cmd:ingestCharge').length, 1);
-  assert.ok(byId(b, 'evt:payment-captured'));
+  const b = buildBoard(parse('hook -> ingest(id)\n  --[default]--> [paid { id }]\nhook -> ingest(id)\n  --[default]--> [paid-late { id }]\n'));
+  assert.equal(b.nodes.filter((n) => n.id === 'cmd:ingest').length, 1);
+  assert.ok(byId(b, 'evt:paid') && byId(b, 'evt:paid-late'));
 });
 
 test('every kind and format renders, with every edge landing on a drawn node', () => {

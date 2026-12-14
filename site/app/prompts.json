@@ -24,10 +24,9 @@
     "requirements": [
       { "id": "ingest", "text": "A payment notice from the provider is turned into a charge against the right invoice.", "covers": ["ingestCharge", "invoice-issued"] },
       { "id": "capture", "text": "A valid, first-time payment is recorded as captured.", "covers": ["payment-captured"] },
-      { "id": "duplicate", "text": "A notice the system has already seen is ignored and the duplicate is recorded.", "covers": ["webhook-duplicate-ignored", "WebhookDedupView"] },
+      { "id": "duplicate", "text": "A notice the system has already seen is ignored and the duplicate is recorded.", "covers": ["webhook-duplicate-ignored"] },
       { "id": "already-paid", "text": "A notice for an invoice that is already paid is recorded without charging again.", "covers": ["payment-already-captured"] },
       { "id": "status-view", "text": "Anyone can look up an invoice and see whether it is paid, and how much was paid and refunded.", "covers": ["PaymentStatusView", "payment-refunded"] },
-      { "id": "dedup-down", "text": "When the duplicate check cannot be reached, the payment is still accepted and marked as low confidence.", "covers": ["payment-captured", "WebhookDedupView"] },
       { "id": "fraud", "text": "A payment that a fraud score rates as very likely fraudulent is flagged.", "covers": ["payment-fraud-detected"] }
     ],
     "reference": "payment-webhook.dsl"

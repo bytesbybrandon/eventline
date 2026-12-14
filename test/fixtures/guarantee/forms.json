@@ -918,6 +918,23 @@
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
    },
    {
+    "severity": "warn",
+    "rule": "lagging-guard",
+    "category": "references",
+    "profile": "core",
+    "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
+    "line": 27,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 27,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard"
+   },
+   {
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
@@ -1129,6 +1146,23 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+   },
+   {
+    "severity": "warn",
+    "rule": "lagging-guard",
+    "category": "references",
+    "profile": "core",
+    "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
+    "line": 27,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 27,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard"
    },
    {
     "severity": "info",
@@ -1463,6 +1497,23 @@
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
    },
    {
+    "severity": "warn",
+    "rule": "lagging-guard",
+    "category": "references",
+    "profile": "core",
+    "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
+    "line": 27,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 27,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard"
+   },
+   {
     "severity": "info",
     "rule": "command-trigger",
     "category": "triggers",
@@ -1793,6 +1844,23 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+   },
+   {
+    "severity": "warn",
+    "rule": "lagging-guard",
+    "category": "references",
+    "profile": "core",
+    "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
+    "line": 27,
+    "endLine": 31,
+    "subject": {
+     "kind": "command",
+     "name": "placeOrder",
+     "line": 27,
+     "endLine": 31
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard"
    },
    {
     "severity": "info",
