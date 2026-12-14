@@ -1938,12 +1938,11 @@
       ]
      ],
      "notes": [
-      "checks user-authenticated (assumed), tweet-created"
+      "checks user-authenticated (assumed)"
      ],
      "fullNotes": [],
      "checks": [
-      "user-authenticated (assumed)",
-      "tweet-created"
+      "user-authenticated (assumed)"
      ]
     },
     {
@@ -2354,6 +2353,12 @@
      "to": "cmd:sendLikeNotification",
      "kind": "invokes",
      "label": "tweetId, userId"
+    },
+    {
+     "from": "evt:tweet-created",
+     "to": "cmd:deleteTweet",
+     "kind": "decides",
+     "label": ""
     }
    ],
    "slices": [
@@ -2829,7 +2834,7 @@
     {
      "from": "log",
      "to": "cmd:postTweet",
-     "label": "",
+     "label": "user-authenticated",
      "style": "dashed",
      "weak": true
     },
@@ -2846,7 +2851,7 @@
     {
      "from": "log",
      "to": "cmd:followUser",
-     "label": "",
+     "label": "user-authenticated, user-exists",
      "style": "dashed",
      "weak": true
     },
@@ -2863,7 +2868,7 @@
     {
      "from": "log",
      "to": "cmd:likeTweet",
-     "label": "",
+     "label": "user-authenticated, tweet-exists",
      "style": "dashed",
      "weak": true
     },
@@ -2880,7 +2885,7 @@
     {
      "from": "log",
      "to": "cmd:retweet",
-     "label": "",
+     "label": "user-authenticated, tweet-exists",
      "style": "dashed",
      "weak": true
     },
@@ -2897,7 +2902,7 @@
     {
      "from": "log",
      "to": "cmd:deleteTweet",
-     "label": "",
+     "label": "user-authenticated, tweet-created",
      "style": "dashed",
      "weak": true
     },

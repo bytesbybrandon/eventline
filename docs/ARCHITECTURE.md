@@ -26,7 +26,7 @@ A short map of the code, for people changing it.
 
 A diagram draws only what the model states.
 
-- Facts nobody emits show as `(assumed)`, or `(declared)` when the model declares them, in the command's `checks` note, not as nodes.
+- A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event and so gives it a box.
 - The board draws two things the model does not write: an implied read model, drawn dashed, and an unnamed `automation` processor for a rule with no worker.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - The model does not say which container calls an outside service, so no arrow is drawn into one.
@@ -61,8 +61,8 @@ The board graph is internal and is not public API; the library API and the outpu
   Its processor sits right of the latest read model it reads.
 - A declared event (`event item-added { ... }`) is drawn only when something uses it.
   When nothing records it and it starts a policy, its box is filled with a dashed outline and has the sub-label `declared` instead of `assumed`.
-- No edge runs from an event into a command or a processor.
-  A command's `on [...]` facts are a `checks ...` note.
+- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; no edge runs from an event into a processor.
+  The command's `checks ...` note keeps only the facts that have no box.
   Command ordering still uses them.
 
 ## The site

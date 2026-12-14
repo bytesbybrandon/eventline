@@ -701,12 +701,11 @@
       ]
      ],
      "notes": [
-      "checks invoice-issued (assumed), payment-captured*"
+      "checks invoice-issued (assumed)"
      ],
      "fullNotes": [],
      "checks": [
-      "invoice-issued (assumed)",
-      "payment-captured*"
+      "invoice-issued (assumed)"
      ]
     },
     {
@@ -855,6 +854,12 @@
      "to": "evt:payment-fraud-detected",
      "kind": "emits",
      "label": ""
+    },
+    {
+     "from": "evt:payment-captured",
+     "to": "cmd:ingestCharge",
+     "kind": "decides",
+     "label": "*, as sameDelivery; *, as forInvoice"
     }
    ],
    "slices": [
@@ -1058,7 +1063,7 @@
     {
      "from": "log",
      "to": "cmd:ingestCharge",
-     "label": "",
+     "label": "invoice-issued, payment-captured",
      "style": "dashed",
      "weak": true
     },

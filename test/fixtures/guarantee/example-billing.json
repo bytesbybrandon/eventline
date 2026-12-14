@@ -954,13 +954,10 @@
       ]
      ],
      "notes": [
-      "checks invoice-opened",
       "rejects ALREADY_REFUNDED"
      ],
      "fullNotes": [],
-     "checks": [
-      "invoice-opened"
-     ]
+     "checks": []
     },
     {
      "id": "evt:invoice-opened",
@@ -1183,6 +1180,12 @@
      "to": "cmd:sendInvoiceEmail",
      "kind": "invokes",
      "label": "invoiceId"
+    },
+    {
+     "from": "evt:invoice-opened",
+     "to": "cmd:refundInvoice",
+     "kind": "decides",
+     "label": ""
     }
    ],
    "slices": [
@@ -1538,7 +1541,7 @@
     {
      "from": "log",
      "to": "cmd:refundInvoice",
-     "label": "",
+     "label": "invoice-opened",
      "style": "dashed",
      "weak": true
     },
