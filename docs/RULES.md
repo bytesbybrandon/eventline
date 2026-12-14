@@ -44,6 +44,7 @@ npx -y eventline-axi rules --profile slicerm
 | `triggers` | What a person or system uses to reach a command or read model |
 | `links` | Links between diagrams |
 | `slices` | What belongs together in one unit of delivery |
+| `attributes` | What an actor or service attribute says |
 | `hints` | Allowed, but often worth a second look |
 
 ## Core rules
@@ -312,6 +313,16 @@ Category: triggers.
 A @trigger names the screen, endpoint, command or agent.
 
 How to fix it: Add name="..."
+
+### service-kind
+
+**A service kind is not one of the allowed values.**
+Severity: warn.
+Category: attributes.
+
+A service kind says what sort of component it is, and only api, worker, scheduler and gateway are defined, so the diagrams cannot show any other value.
+
+How to fix it: Use one of api, worker, scheduler or gateway, or remove kind.
 
 ### trigger-type
 

@@ -300,7 +300,8 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 Before modeling commands, declare your actors and system context.
 
 **Actors** are the people, and the outside programs acting like people, that issue commands: `actor User { auth: session }`.
-**Services** are components inside your own system that issue commands or run policies: `service Billing`.
+**Services** are components inside your own system that issue commands or run policies: `service Billing { kind: api }`.
+A service's `kind` is one of the [service kinds](./ACTORS.md#syntax): `api`, `worker`, `scheduler` or `gateway`.
 **Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
 See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
 

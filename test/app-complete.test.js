@@ -68,3 +68,26 @@ test('service has a snippet and declared services are offered as names', () => {
   assert.equal(suggest({ text: 'serv', caret: 4, names: [], forced: false }).items[0].label, 'service');
   assert.deepEqual(namesFrom({ services: [{ name: 'Billing' }] }), [{ label: 'Billing', kind: 'service' }]);
 });
+
+test('service kind: after kind: inside a service only the allowed values are offered, from one character', () => {
+  const at = (text, forced) => suggest({ text, caret: text.length, names: [{ label: 'Billing', kind: 'service' }], forced });
+  const labels = (r) => r && r.items.map((i) => [i.label, i.kind]);
+  assert.deepEqual(labels(at('service Billing { kind: ', true)), [['api', 'service kind'], ['gateway', 'service kind'], ['scheduler', 'service kind'], ['worker', 'service kind']]);
+  assert.equal(at('service Billing { kind: ', false), null, 'nothing unforced with no prefix');
+  const s = at('service Billing { team: payments, kind: s', false);
+  assert.deepEqual(labels(s), [['scheduler', 'service kind']], 'one character is enough, and no names or snippets');
+  assert.deepEqual([s.from, s.to, s.items[0].insert, s.items[0].caretOffset], [40, 41, 'scheduler', 9]);
+  assert.equal(at('service Billing { kind: x', false), null);
+  for (const text of ['actor User { kind: ', 'kind: ', 'service Billing { kind: api } kind: ']) {
+    const r = at(text, true);
+    assert.ok(!r || !r.items.some((i) => i.kind === 'service kind'), text);
+  }
+});
+
+test('service kind: the values come from lib/keywords.js, not a copy', () => {
+  const { SERVICE_KINDS } = require('../lib/keywords.js');
+  assert.deepEqual(SERVICE_KINDS, ['api', 'worker', 'scheduler', 'gateway']);
+  assert.equal(require('../lib').SERVICE_KINDS, SERVICE_KINDS);
+  assert.deepEqual(suggest({ text: 'service B { kind: ', caret: 18, names: [], forced: true }).items.map((i) => i.label), [...SERVICE_KINDS].sort());
+});
+

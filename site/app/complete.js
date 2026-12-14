@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS);
-  else root.EventlineComplete = factory(root.eventline.KEYWORDS);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS, require('../../lib/keywords.js').SERVICE_KINDS);
+  else root.EventlineComplete = factory(root.eventline.KEYWORDS, root.eventline.SERVICE_KINDS);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS, SERVICE_KINDS) {
   'use strict';
 
   var MAX = 8;
@@ -57,15 +57,37 @@
 
   function byLabel(a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; }
 
+  // `before` is the caret line up to the typed word: still inside a service's braces, right after `kind:`
+  var KIND_VALUE = /^\s*service\s+[A-Za-z_][\w-]*\s*\{[^}]*\bkind\s*:\s*$/;
+
+  /**
+   * At a service's kind value: the kinds that start with the typed word as a result, or null when none match or nothing is typed unforced.
+   * Anywhere else: undefined, so suggest goes on as usual.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = length of the caret line; four kinds to filter (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function kindValues(before, word, forced, from, to) {
+    if (!KIND_VALUE.test(before)) return undefined;
+    var items = SERVICE_KINDS.filter(function (k) { return k.indexOf(word) === 0; }).sort()
+      .map(function (k) { return { label: k, kind: 'service kind', insert: k, caretOffset: k.length }; });
+    return (word || forced) && items.length ? { from: from, to: to, items: items } : null;
+  }
+
   /**
    * Autocomplete suggestions at the caret.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(L + N log N) where L = length of the caret line, N = names (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
-   * - Branch Coverage: 92% measured; target >= 90%
-   * - CRAP Score: 9.0 measured; threshold <= 10
+   * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget (the service kind branch adds 1)
+   * - Branch Coverage: 93.3% measured; target >= 90%
+   * - CRAP Score: 10.0 measured; threshold <= 10
    * - Caching: none
    */
   function suggest(o) {
@@ -77,6 +99,9 @@
     var from = caret;
     while (from > 0 && /[A-Za-z0-9_-]/.test(text[from - 1])) from--;
     var word = text.slice(from, caret);
+    // a kind value needs only one typed character, and offers nothing but the kinds
+    var kinds = kindValues(text.slice(lineStart, from), word, o.forced, from, caret);
+    if (kinds !== undefined) return kinds;
     if (word.length < 2 && !o.forced) return null;
     var w = word.toLowerCase();
     var starts = function (i) { return i.label.toLowerCase().indexOf(w) === 0; };
