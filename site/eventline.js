@@ -8,9 +8,9 @@ function (module, exports, __r) {
 /* Public API: parse a model, check it, draw it. Pure functions, no I/O, safe to bundle for a browser. */
 const { parse, ParseError } = __r(1);
 const { check, RULES } = __r(3);
-const { render, KINDS } = __r(11);
+const { render, KINDS } = __r(12);
 const { linkMap } = __r(6);
-const { KEYWORDS } = __r(15);
+const { KEYWORDS } = __r(16);
 
 module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS };
 
@@ -859,7 +859,7 @@ function (module, exports, __r) {
 const Model = __r(2);
 const { RULES, BY_ID, CATEGORIES, PROFILES } = __r(4);
 const { coreIssues } = __r(5);
-const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmodelingIssues, slicermIssues, sliceOf } = __r(10);
+const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmodelingIssues, slicermIssues, sliceOf } = __r(11);
 
 const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
 
@@ -1995,6 +1995,7 @@ function (module, exports, __r) {
 'use strict';
 
 const Model = __r(2);
+const { serviceTeam } = __r(10);
 
 /*
  * System diagrams inferred from a model. Nothing here is invented: every box and
@@ -2024,6 +2025,12 @@ function subtitle(model) {
   return [s.slo.length ? `slo ${s.slo.join(', ')}` : '', s.regions.length ? `regions ${s.regions.join(', ')}` : '', s.dataClassification.length ? `data ${s.dataClassification.join(', ')}` : ''].filter(Boolean).join('   ·   ');
 }
 
+/* The line under a declared service: its team or `service`, then its schedule when it runs one. */
+function serviceSub(service, schedule) {
+  const team = serviceTeam(service);
+  return `${team ? `team ${team}` : 'service'}${schedule ? `, runs ${schedule}` : ''}`;
+}
+
 /* Declared actors, services, outside systems, and undeclared command issuers, each with the commands they use. */
 function people(model) {
   const actors = new Map();
@@ -2032,7 +2039,7 @@ function people(model) {
   const extFor = (name) => sysExternals.find((e) => name.toLowerCase() === e.name.toLowerCase() || name.toLowerCase().startsWith(e.name.toLowerCase() + '-'));
 
   for (const a of model.actors) actors.set(a.name.toLowerCase(), { id: `actor:${slug(a.name)}`, label: a.name, sub: a.attributes.auth ? `auth ${a.attributes.auth}` : 'actor', kind: 'actor', commands: [] });
-  for (const a of (model.services || [])) actors.set(a.name.toLowerCase(), { id: `service:${slug(a.name)}`, label: a.name, sub: 'service', kind: 'service', commands: [] });
+  for (const a of (model.services || [])) actors.set(a.name.toLowerCase(), { id: `service:${slug(a.name)}`, label: a.name, sub: serviceSub(a), kind: 'service', commands: [] });
   for (const e of sysExternals) externals.set(e.name.toLowerCase(), { id: `ext:${slug(e.name)}`, label: e.name, sub: e.role || 'external system', kind: 'external', inbound: [] });
 
   for (const cmd of model.commands) {
@@ -2092,8 +2099,11 @@ function containers(model) {
   const inside = [];
   const keys = model.boundaries.map((b) => b.annotations.partition && b.annotations.partition.shardKey).filter(Boolean);
 
+  const boxes = new Map();
   for (const a of actors) {
-    nodes.push({ id: a.id, label: a.label, sub: a.sub, kind: 'actor' });
+    const box = { id: a.id, label: a.label, sub: a.sub, kind: 'actor' };
+    nodes.push(box);
+    boxes.set(a.id, box);
     if (a.commands.length) edges.push({ from: a.id, to: 'api', label: short(a.commands, 3) });
   }
   const nCmd = new Set(model.commands.map((c) => c.name)).size;
@@ -2113,12 +2123,15 @@ function containers(model) {
   for (const [name, w] of workersOf(model)) {
     const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
     const id = svc ? `service:${slug(name)}` : `worker:${name}`;
-    nodes.push({ id, label: name, sub: w.schedules.length ? `runs ${w.schedules[0]}` : (svc ? 'service' : 'async worker'), kind: svc ? 'service' : 'worker' });
+    // a declared service already has its box from people(): give it the schedule instead of drawing it twice
+    if (svc) boxes.get(id).sub = serviceSub(svc, w.schedules[0]);
+    else nodes.push({ id, label: name, sub: w.schedules.length ? `runs ${w.schedules[0]}` : 'async worker', kind: 'worker' });
     inside.push(id);
     if (w.triggers.length) edges.push({ from: 'store', to: id, label: short(w.triggers, 2) });
     else if (w.commands.length || w.emits.length) edges.push({ from: 'api', to: id, label: 'invoke', style: 'dashed', weak: true });
     for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
-    if (w.commands.length) edges.push({ from: id, to: 'api', label: short(w.commands, 2), weak: true });
+    // a service that also issues the same commands directly already has this arrow
+    if (w.commands.length && !(svc && edges.some((e) => e.from === id && e.to === 'api' && e.label === short(w.commands, 2)))) edges.push({ from: id, to: 'api', label: short(w.commands, 2), weak: true });
     if (w.emits.length) edges.push({ from: id, to: 'store', label: short(w.emits, 2), weak: true });
   }
   for (const e of externals) {
@@ -2138,7 +2151,12 @@ function dataflow(model) {
   const { actors, externals } = people(model);
   const nodes = [];
   const edges = [];
-  for (const a of actors) nodes.push({ id: a.id, label: a.label, sub: a.sub, kind: 'actor' });
+  const boxes = new Map();
+  for (const a of actors) {
+    const box = { id: a.id, label: a.label, sub: a.sub, kind: 'actor' };
+    nodes.push(box);
+    boxes.set(a.id, box);
+  }
   for (const e of externals) nodes.push({ id: e.id, label: e.label, sub: e.sub, kind: 'external' });
   nodes.push({ id: 'log', label: 'Event log', sub: 'data store, append only', kind: 'store' });
 
@@ -2162,7 +2180,8 @@ function dataflow(model) {
   for (const [name, w] of workersOf(model)) {
     const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
     const id = svc ? `service:${slug(name)}` : `worker:${name}`;
-    if (!nodes.find((n) => n.id === id)) nodes.push({ id, label: name, sub: w.schedules.length ? `process, ${w.schedules[0]}` : (svc ? 'service' : 'process, async'), kind: svc ? 'service' : 'worker' });
+    if (svc) boxes.get(id).sub = serviceSub(svc, w.schedules[0]);
+    else nodes.push({ id, label: name, sub: w.schedules.length ? `process, ${w.schedules[0]}` : 'process, async', kind: 'worker' });
     if (w.triggers.length) edges.push({ from: 'log', to: id, label: short(w.triggers, 2) });
     for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
     for (const c of [...new Set(w.commands)]) {
@@ -2303,6 +2322,57 @@ function contextMap(model) {
 const BUILDERS = { context, containers, dataflow, deployment, contextmap: contextMap };
 
 module.exports = { BUILDERS, context, containers, dataflow, deployment, contextMap };
+
+},
+function (module, exports, __r) {
+'use strict';
+
+/* The overview shown by the home page and by `parse`. One place, so the counts agree. */
+function summarize(model) {
+  return {
+    system: model.system ? model.system.name : null,
+    counts: {
+      actors: model.actors.length,
+      services: (model.services || []).length,
+      commands: model.commands.length,
+      events: model.events.size,
+      views: model.views.length,
+      boundaries: model.boundaries.length,
+      policies: model.policies.length
+    }
+  };
+}
+
+function systemLines(model) {
+  const s = model.system;
+  if (!s) return [];
+  const lines = ['system:', `  name: ${s.name}`];
+  if (s.externals.length) lines.push(`  external: ${s.externals.map((e) => (e.role ? `${e.name} (${e.role})` : e.name)).join(', ')}`);
+  if (s.slo.length) lines.push(`  slo: ${s.slo.join(', ')}`);
+  if (s.regions.length) lines.push(`  region: ${s.regions.join(', ')}`);
+  if (s.dataClassification.length) lines.push(`  data-classification: ${s.dataClassification.join(', ')}`);
+  for (const c of s.constraints) lines.push(`  constraint: ${c}`);
+  return lines;
+}
+
+function countLines(model) {
+  const { counts } = summarize(model);
+  const rows = Object.entries(counts);
+  return [`counts[${rows.length}]:`, ...rows.map(([k, v]) => `  ${k}: ${v}`)];
+}
+
+/* The team that owns a service, or '' when it has none; a bare `team` or an empty `team:` is none. */
+function serviceTeam(service) {
+  const t = service.attributes.team;
+  return typeof t === 'string' ? t.trim() : '';
+}
+
+/* A service's other attributes as one cell: key: value pairs in order, a bare attribute as key: true; team has its own column. */
+function serviceAttributes(service) {
+  return Object.entries(service.attributes).filter(([k]) => k !== 'team').map(([k, v]) => `${k}: ${v}`).join(', ');
+}
+
+module.exports = { summarize, systemLines, countLines, serviceTeam, serviceAttributes };
 
 },
 function (module, exports, __r) {
@@ -2719,8 +2789,8 @@ function (module, exports, __r) {
 'use strict';
 
 const { buildBoard, boardToGraph } = __r(8);
-const { renderBoard, renderGraph } = __r(12);
-const { toMermaid, toDot } = __r(14);
+const { renderBoard, renderGraph } = __r(13);
+const { toMermaid, toDot } = __r(15);
 const { BUILDERS } = __r(9);
 const { KINDS, FORMATS } = __r(7);
 const { linkMap, sourceRanges } = __r(6);
@@ -2753,7 +2823,7 @@ module.exports = { KINDS, FORMATS, render };
 function (module, exports, __r) {
 'use strict';
 
-const { layering } = __r(13);
+const { layering } = __r(14);
 const { LANES, LANE_LABELS } = __r(8);
 
 /*
