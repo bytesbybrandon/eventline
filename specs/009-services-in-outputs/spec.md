@@ -46,7 +46,7 @@ The output lists Billing as a service with its attributes, beside the actors.
 ### Edge Cases
 
 - A service with no `{ ... }` block lists with blank attributes.
-- A service attribute written without a value (`{ critical }`) lists as `true`.
+- A service attribute written without a value (`{ critical }`) lists as `critical: true`.
 - Two services with different attribute keys.
 
 ## Clarifications
@@ -61,10 +61,13 @@ The output lists Billing as a service with its attributes, beside the actors.
 ### Functional Requirements
 
 - **FR-001**: `actors` MUST list actors and services in one table with columns `kind, name, auth, tier, mfa, scope, attributes`, in TOON, text and JSON. `kind` is `actor` or `service`. Actors come first, then services, each in declaration order. A service leaves `auth`, `tier`, `mfa` and `scope` blank and shows its attributes in `attributes`; an actor leaves `attributes` blank. JSON stays a list of row objects.
-- **FR-002**: `parse` MUST print a `services` table, listed after actors, when the model declares any, with each service's name and attributes.
-- **FR-003**: The model summary counts MUST include `services`, right after `actors`. A model with services and no actors needs no other wording: the counts and the services table say it.
-- **FR-004**: Service attributes MUST be shown as written, since a service's attributes are free-form; `team` gets its own column later, in #91.
-- **FR-005**: `EVENTLINE-AXI.md` MUST describe the new output, and the docs MUST stay one sentence per line with no em dashes.
+- **FR-002**: `parse` MUST print a `services` table with columns `name, attributes` when the model declares any, right after the actors table (or first, when there is none) and before commands. The `parse` actors table keeps its columns `name, auth, tier`.
+- **FR-003**: The model summary counts MUST include `services`, right after `actors`, and the header MUST read `counts[7]`, derived from the number of counts rather than written as a literal. The home page's abridged output in `site/index.html` MUST show the same `counts[7]` block with a `services` line. A model with services and no actors needs no other wording.
+- **FR-004**: The `attributes` value MUST be the service's attributes in declaration order as `key: value` pairs joined by `, `, with a bare attribute shown as `key: true`; it is a string in every format, quoted in TOON as any other cell with a comma. `team` gets its own column later, in #91.
+- **FR-005**: `EVENTLINE-AXI.md` MUST show the new `actors` columns and the `parse` services table, `docs/ACTORS.md` MUST say that services appear in `actors` and `parse`, and the docs MUST stay one sentence per line with no em dashes.
+
+- **FR-006**: With no actors and no services, `actors` MUST print its empty result as today (`actors: 0 results` in TOON, `actors: (empty)` in text, `[]` in JSON); the table stays named `actors`.
+- **FR-007**: The change to `actors -f json` only adds rows and fields, so it ships as minor version 1.11.0 with a release note naming the new rows and the `kind` and `attributes` fields.
 
 ### Key Entities
 
@@ -74,11 +77,10 @@ The output lists Billing as a service with its attributes, beside the actors.
 
 ### Measurable Outcomes
 
-- **SC-001**: For the test model, `actors` and `parse` show every declared service with its attributes in every output format.
-- **SC-002**: For a model with no services, `actors` differs from today only by the `kind` and `attributes` columns, and `parse` only by the `services: 0` count.
-- **SC-003**: All existing tests pass, with only the `actors` row, count-line and golden changes this feature causes.
+- **SC-001**: For the shop model in `test/cli-commands.test.js`, extended with two services, `actors` and `parse` show every declared service with its attributes in every output format.
+- **SC-002**: For a model with no services, `actors` differs from today only by the `kind` and `attributes` columns, and `parse` only by the `counts[7]` header and the `services: 0` line.
+- **SC-003**: All existing tests pass. The only expected changes are the `actors` rows test and the `parse` test in `test/cli-commands.test.js`, the home page counts checked by `test/site.test.js`, and any golden that records counts.
 
 ## Assumptions
 
 - "The model summary" is the counts block that `parse` prints (`lib/summary.js`).
-- Attributes are shown as `key: value` pairs joined by `, `.
