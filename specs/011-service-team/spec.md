@@ -21,9 +21,9 @@ The Billing box shows the team under its name, the way an actor's box shows its 
 
 **Acceptance Scenarios**:
 
-1. **Given** `service Billing { team: payments }` that issues a command, **When** the context, containers or dataflow diagram is drawn, **Then** the Billing box shows the team under its name [NEEDS CLARIFICATION: Q3, the wording of that line].
-2. **Given** `service Mailer` with no team, **When** the same diagrams are drawn, **Then** the Mailer box shows [NEEDS CLARIFICATION: Q2, `service` as today or nothing].
-3. **Given** a service with a team that is also a scheduled policy worker, **When** the containers or dataflow diagram is drawn, **Then** the box shows [NEEDS CLARIFICATION: Q6, team, schedule, or both].
+1. **Given** `service Billing { team: payments }` that issues a command, **When** the context, containers or dataflow diagram is drawn, **Then** the Billing box shows `team payments` under its name.
+2. **Given** `service Mailer` with no team, **When** the same diagrams are drawn, **Then** the Mailer box shows `service` under its name, as today.
+3. **Given** a service with a team that is also a scheduled policy worker, **When** the containers or dataflow diagram is drawn, **Then** the box shows the team then the schedule: `team payments, runs <schedule>` in containers and `team payments, process, <schedule>` in dataflow.
 
 ---
 
@@ -37,8 +37,8 @@ An agent runs `eventline-axi actors` or `eventline-axi parse` on the same model 
 
 **Acceptance Scenarios**:
 
-1. **Given** services with and without a team, **When** `actors` runs, **Then** each service row shows its team, and a service with no team shows a blank team.
-2. **Given** the same model, **When** `parse` runs, **Then** the services table shows each service's team.
+1. **Given** services with and without a team, **When** `actors` runs, **Then** each service row shows its team in the `team` column, a service with no team shows a blank team, and `team` is not repeated in `attributes`.
+2. **Given** the same model, **When** `parse` runs, **Then** the services table has columns `name, team, attributes` and shows each service's team.
 3. **Given** actors only, **When** `actors` runs, **Then** each actor row has a blank team.
 
 ---
@@ -61,7 +61,7 @@ The editor inserts `service  { team: name }` with the caret on the service name,
 ### Edge Cases
 
 - A service with no `{ ... }` block behaves as today in every diagram and output.
-- A service written as `{ team }` with no value: [NEEDS CLARIFICATION: Q5].
+- A service written as `{ team }` with no value counts as having no team: the diagrams show `service`, the `team` cell is blank, and `team` does not appear in `attributes`.
 - A service with `team` and other attributes: the other attributes stay free text that nothing reads, and still list in `attributes`.
 - An undeclared command issuer keeps its `not declared` line; it has no team.
 
@@ -69,19 +69,25 @@ The editor inserts `service  { team: name }` with the caret on the service name,
 
 ### Session 2026-12-14
 
-Open questions are listed in this section once answered.
+- Q: How do the outputs show the team? → A: A separate `team` column, in `actors` after `scope` and in `parse` services after `name`; `team` leaves the `attributes` cell.
+- Q: What do the diagrams show for a service with no team? → A: `service`, as today.
+- Q: How is the team worded under the name? → A: `team payments`, matching an actor's `auth session`.
+- Q: Do the board and deployment views show the team? → A: No; both stay as today.
+- Q: Is `team` checked? → A: No check; a bare `{ team }` counts as no team.
+- Q: What does a service that is also a scheduled policy worker show? → A: The team, then the schedule.
+- Q: What is the completion template? → A: `service  { team: name }`, caret after `service `.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The context, containers and dataflow diagrams MUST show a service's team under its name when the service declares one. [NEEDS CLARIFICATION: Q3, the line's wording.]
-- **FR-002**: A service with no team MUST show [NEEDS CLARIFICATION: Q2] under its name in those diagrams.
-- **FR-003**: The board (event model) and deployment views MUST [NEEDS CLARIFICATION: Q4, show the team or stay as today].
-- **FR-004**: `actors` MUST show each service's team, in TOON, text and JSON. [NEEDS CLARIFICATION: Q1, a `team` column and whether `team` then leaves `attributes`.]
-- **FR-005**: `parse` MUST show each service's team in its services table. [NEEDS CLARIFICATION: Q1, same choice as FR-004.]
-- **FR-006**: Completing `service` in the app editor MUST insert `service ` with the caret on the name, followed by ` { team: name }`, like the `actor` template. [NEEDS CLARIFICATION: Q7, placeholder text.]
-- **FR-007**: `team` MUST be [NEEDS CLARIFICATION: Q5, free text with no check, or checked]. Every other service attribute stays free text that nothing reads.
+- **FR-001**: The context, containers and dataflow diagrams MUST show `team <team>` under a service's name when the service declares a team. In containers and dataflow, a service that is also a scheduled policy worker MUST show the team then its schedule line, joined by `, ` (`team payments, runs <schedule>`; `team payments, process, <schedule>`).
+- **FR-002**: A service with no team MUST show what it shows today under its name in those diagrams (`service`, or its schedule line when it is a scheduled worker).
+- **FR-003**: The board (event model) and deployment views MUST stay as today.
+- **FR-004**: `actors` MUST have the columns `kind, name, auth, tier, mfa, scope, team, attributes` in TOON, text and JSON. A service shows its team in `team`; an actor and a service with no team leave it blank (an empty string in JSON). `team` MUST NOT appear in the `attributes` cell, which keeps the other attributes in declaration order.
+- **FR-005**: The `parse` services table MUST have the columns `name, team, attributes`, with `team` and `attributes` filled as in FR-004. `parse -f json` keeps the parsed model as today.
+- **FR-006**: Completing `service` in the app editor MUST insert `service ` with the caret on the name, followed by ` { team: name }`, like the `actor` template: the insert is `service  { team: name }` with the caret at offset 8.
+- **FR-007**: `team` MUST NOT be checked: any value is accepted, and a bare `{ team }` (no value) counts as no team everywhere. No rule is added. Every other service attribute stays free text that nothing reads.
 - **FR-008**: `docs/ACTORS.md` MUST replace "service attributes have no defined meaning" with a definition of `team`, list `team` beside the actor attributes table, and say where the team shows. `EVENTLINE-AXI.md` MUST show any changed `actors` and `parse` columns. Docs stay one sentence per line with no em dashes.
 - **FR-009**: A service without `team` MUST behave as today in every diagram, output and check, apart from a blank team cell where a column is added.
 - **FR-010**: Any change to `actors -f json` or `parse` only adds fields, so it ships as a minor version with a release note in the PR body; the version is set at merge.
@@ -102,42 +108,5 @@ Open questions are listed in this section once answered.
 ## Assumptions
 
 - "The editors" means the one completion source, `site/app/complete.js`, used by the app editor; the home page playground has no completion.
-- Actor attributes are not checked today, so `team` follows the same rule unless Q5 decides otherwise.
+- Actor attributes are not checked today, and `team` follows the same rule.
 - Service `kind` (#92) is out of scope.
-
-## Open Questions
-
-Each question lists options with the recommendation first.
-
-**Q1. How do the outputs show the team?**
-- A (recommended): `team` gets its own column, in `actors` after `scope` (`kind, name, auth, tier, mfa, scope, team, attributes`) and in `parse` services (`name, team, attributes`), and `team` leaves the `attributes` cell so it is not shown twice.
-- B: its own column, and it also stays in `attributes`, so `attributes` remains the full declared list.
-- C: no new column; `team` stays only inside `attributes`.
-
-**Q2. What do the diagrams show for a service with no team?**
-- A (recommended): `service`, as today, like an actor with no `auth` shows `actor`.
-- B: nothing under the name.
-
-**Q3. How is the team worded under the name?**
-- A (recommended): `team payments`, matching an actor's `auth session`.
-- B: `payments` alone.
-- C: `service, team payments`, keeping the kind visible.
-
-**Q4. Do the board and deployment views show the team?**
-- A (recommended): neither. The board does not show an actor's `auth` either, and the deployment view does not draw services at all today (a worker there is always `async worker`).
-- B: the board shows the team on a service's actor card; deployment stays as today.
-- C: both, which in deployment also means teaching it to recognise services.
-
-**Q5. Is `team` checked?**
-- A (recommended): no check; any value is accepted, like an actor's `auth`. A bare `{ team }` has no team name, so it is treated as no team.
-- B: no check, and a bare `{ team }` shows as `team true` like any bare attribute.
-- C: a new warn-level rule for a bare or empty `team`.
-
-**Q6. What does a service that is also a scheduled policy worker show in the containers and dataflow diagrams?**
-- A (recommended): both, team then schedule (`team payments, runs <schedule>` in containers; `team payments, process, <schedule>` in dataflow).
-- B: the schedule, as today; the team shows only when there is no schedule.
-- C: the team only.
-
-**Q7. What is the completion template's placeholder?**
-- A (recommended): `service  { team: name }`, the issue's text, caret after `service `.
-- B: `service  { team: team-name }`, matching the `event-name` and `worker-name` placeholders in other templates.
