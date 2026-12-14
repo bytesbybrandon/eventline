@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #103 (https://github.com/bytesbybrandon/eventline/issues/103): a command's `on [...]` events are what it decides from, but the event model board does not draw them; they only appear as a `checks ...` note under the command, because docs/ARCHITECTURE.md says no edge runs from an event into a command. Draw an edge from each event a command reads in `on [...]` to the command, in its own "decides from" style, distinct from the dashed read model read."
 
@@ -39,15 +39,15 @@ The edge for that fact says it reads every matching event, over the last 60 seco
 
 **Acceptance Scenarios**:
 
-1. **Given** a plain fact, **When** the board is drawn, **Then** its edge label is as decided in FR-004.
-2. **Given** a `*` fact, a windowed fact and an aliased fact, **When** the board is drawn, **Then** each edge label is as decided in FR-004.
+1. **Given** a plain fact, **When** the board is drawn, **Then** its edge has no label.
+2. **Given** a `*` fact, a windowed fact and an aliased fact, **When** the board is drawn, **Then** the labels read `*`, `*, window 60s` and `as recent` as written, joined with ", " when combined.
 
 ---
 
 ### User Story 3 - See the same reads in Mermaid, DOT and the system diagrams (Priority: P3)
 
 A modeler exports the event model as Mermaid or DOT, or opens the data flow and containers diagrams.
-The reads of `on [...]` show there as decided in FR-007.
+Mermaid and DOT carry the dotted edges, and the data flow names the events each command reads.
 
 **Why this priority**: today Mermaid and DOT drop the `checks` note entirely, so an exported event model loses what commands decide from.
 
@@ -61,9 +61,9 @@ The reads of `on [...]` show there as decided in FR-007.
 
 ### Edge Cases
 
-- A fact nobody records (`(assumed)` or `(declared)`) has no event box today; see FR-003.
-- A command reads an event it records itself, such as `username-claimed*` under `claimUsername`: the event box hangs directly under the command; see FR-005.
-- A command reads an event that a later command or a policy records, so the event box sits right of the command; see FR-005.
+- A fact nobody records (`(assumed)` or `(declared)`) has no event box today; it stays in the `checks` note (FR-003).
+- A command reads an event it records itself, such as `username-claimed*` under `claimUsername`: the event box hangs directly under the command and gets a return arrow (FR-005).
+- A command reads an event that a later command or a policy records, so the event box sits right of the command and the edge loops back (FR-005).
 - The same event appears twice in one `on [...]` list, or with and without `*`: one edge per event and command pair, as `addEdge` already dedupes by key.
 - A command that a policy calls but nobody declared (`not modeled`) has no `on [...]` and gets no edges.
 - `showUnused: false` drops unused read models; it never drops events a command reads, because reading counts as using.
@@ -73,19 +73,23 @@ The reads of `on [...]` show there as decided in FR-007.
 
 ### Session 2026-12-14
 
-[NEEDS CLARIFICATION: Q1 to Q5 below are open for the owner.]
+- Q: Which style and legend entry does the edge get? → A: A dotted line with a solid arrowhead; the SVG legend adds "dotted arrow = decides from (on [...])" after "dashed arrow = read model read".
+- Q: Does the `checks ...` note stay, shorten or go? → A: It lists only the facts that have no event box, such as `checks stock-reserved (assumed)`, and is dropped when every fact has an edge.
+- Q: How are `*`, windowed and aliased facts labelled? → A: The label mirrors the source, joined with ", ": a plain fact has no label, then `*`, `window <duration>` and `as <alias>`, for example `*, window 60s, as recent`.
+- Q: What happens when the event sits right of the command, or under it? → A: Every edge is drawn; an event to the right loops back as a `from [...]` read does, and a command's own event gets a short return arrow on the box's right side.
+- Q: How do the other diagrams and exports show it? → A: Mermaid and DOT event model exports get the edges (DOT `style=dotted`, Mermaid `-.->` with a `linkStyle` dash pattern unlike a read); the data flow `Event log -> command` edge is labelled with the events; containers are unchanged.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: The board MUST add one edge from `evt:<name>` to `cmd:<command>` for each distinct event a command names in `on [...]` that has an event box, with a new edge kind (working name `decides`), so the board graph, the SVG and `data-from` / `data-to` all carry it.
-- **FR-002**: The edge MUST be drawn in a style distinct from the dashed read model read and from the solid trigger and emit arrows, and the SVG legend MUST name it. [NEEDS CLARIFICATION: Q1 which style and legend text.]
-- **FR-003**: [NEEDS CLARIFICATION: Q2 whether the `checks ...` note stays, shortens to the facts that have no box, or goes, and how facts nobody records are shown.]
-- **FR-004**: Each edge MUST carry a label that tells a `*` fact, a windowed fact and an aliased fact apart from a plain fact. [NEEDS CLARIFICATION: Q3 the label wording.]
-- **FR-005**: An event that sits right of its command, or directly under it because the command records it, MUST be handled as decided. [NEEDS CLARIFICATION: Q4 loop back, skip, or keep in the note.]
+- **FR-002**: The edge MUST be a dotted line (for example `stroke-dasharray="1.5 3"`) with a solid arrowhead, distinct from the dashed read model read and the solid trigger and emit arrows. The SVG legend MUST add "dotted arrow = decides from (on [...])" after "dashed arrow = read model read" when the board has at least one such edge.
+- **FR-003**: The `checks ...` note MUST list only the facts that have no event box, keeping today's `*`, `(assumed)` and `(declared)` marks, and MUST be absent when every fact has an edge. Facts nobody records stay a note, not a node.
+- **FR-004**: Each edge label MUST mirror the source, joined with ", ": nothing for a plain fact, `*` for a wildcard fact, `window <value>` when the fact's args hold `window: <value>` (a duration or a name such as `currentMinute`), and `as <alias>` for an alias. A fact with `*`, a 60s window and alias `recent` reads `*, window 60s, as recent`. When one command reads the same event twice, the one edge takes the first fact's label.
+- **FR-005**: Every fact with an event box MUST get an edge. An event right of its command MUST loop back, as a `from [...]` read of a read model on the right already does. A command's own event, hung under it, MUST get a short return arrow on the command box's right side, apart from the emit line on its left.
 - **FR-006**: `docs/ARCHITECTURE.md` MUST replace "No edge runs from an event into a command or a processor" with the new rule; processors still get no edge from an event, since #104 covers automations and implied read models.
-- **FR-007**: [NEEDS CLARIFICATION: Q5 how the Mermaid and DOT event model exports, the data flow diagram and the containers diagram show these reads.]
+- **FR-007**: The Mermaid and DOT event model exports MUST include the edges with their labels: DOT as `style=dotted`, Mermaid as `-.->` plus a `linkStyle` with a dash pattern that differs from a read. The data flow diagram's `Event log -> command` edge MUST be labelled with the events the command reads, shortened as the log to read model edge is. The containers diagram is unchanged.
 - **FR-008**: The guarantee goldens MUST be regenerated on purpose with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js`, and the PR MUST explain each changed golden.
 - **FR-009**: `node scripts/build-site.js` MUST be rerun so the site board image and bundle match, and the docs MUST stay one sentence per line with no em dashes.
 - **FR-010**: Any change to a P0 function (`placeCommands`, `toMermaid`, `toDot`, `renderBoard` edge drawing) MUST record `node scripts/bench.js` before and after in the PR.
@@ -105,8 +109,8 @@ The reads of `on [...]` show there as decided in FR-007.
 
 ### Measurable Outcomes
 
-- **SC-001**: For `examples/rate-limiter.dsl`, the board has a "decides from" edge from `user-auth-succeeded` to `makeRequest` and one handled per FR-005 for `request-logged`.
-- **SC-002**: For the twitter example, `likeTweet` keeps showing that `tweet-exists` is assumed, per FR-003.
+- **SC-001**: For `examples/rate-limiter.dsl`, the board has a "decides from" edge from `user-auth-succeeded` to `makeRequest` and a return arrow from `request-logged`, labelled `*, window currentMinute`.
+- **SC-002**: For the twitter example, `likeTweet` keeps `checks tweet-exists (assumed)` in its note, and facts with boxes leave the note.
 - **SC-003**: All existing tests pass after the intended updates to `test/diagram.test.js` checks-note assertions and the regenerated guarantee goldens.
 - **SC-004**: Board build time for the 30 kB bench model stays inside the P0 budget (< 50 ms for parse + check + board).
 
@@ -114,35 +118,3 @@ The reads of `on [...]` show there as decided in FR-007.
 
 - The old `given` edge kind removed in b412cd2 is not revived by name; `svg.js` still tests for `given`, and that dead branch can go with this change.
 - The playground's lineage lighting picks up the new edges with no code change.
-
-## Open questions for the owner
-
-### Q1. Edge style and legend
-
-- **A (recommended)**: dotted line (`stroke-dasharray="1.5 3"`), solid arrowhead; legend text "dotted arrow = decides from (on [...])" after the existing "dashed arrow = read model read". Dotted vs dashed is the closest visual cousin to a read while staying distinct, and DOT has `style=dotted` natively.
-- **B**: solid line in the accent colour (the event yellow), so the arrow reads as "comes from an event".
-- **C**: dashed like a read model read, told apart only by a "decides from" label on each edge.
-
-### Q2. The `checks ...` note
-
-- **A (recommended)**: shorten it to the facts that have no event box, `checks stock-reserved (assumed)`, and drop it when every fact has an edge. Keeps the One rule bullet that facts nobody emits are a note, not a node.
-- **B**: drop the note and draw every unrecorded fact as an assumed or declared event box, as a policy trigger already is. One mechanism, but more boxes, and the One rule bullet changes.
-- **C**: keep the note as it is, beside the edges. No information lost, but every fact is shown twice.
-
-### Q3. Labels for `*`, windowed and aliased facts
-
-- **A (recommended)**: mirror the source, joined with ", ": plain fact no label; `*`; `*, window 60s`; alias adds `as recent`. Example: `*, window 60s, as recent`. Matches the `*` the note shows today and what the modeler typed.
-- **B**: words, like the read model label's "may be empty": plain no label; `*` as `all, may be none`; window as `last 60s`; alias as `as recent`.
-- **C**: label only the window and alias; mark a `*` fact by style instead (for example a hollow arrowhead).
-
-### Q4. An event right of the command, or under it
-
-- **A (recommended)**: draw every edge. One to the right loops back, as a `from [...]` read to a read model on the right already does; the command's own event under it gets a short return arrow on the box's right side. The own-event case is the absence-check pattern #82 and #89 teach, so hiding it hides the point.
-- **B**: draw only edges from events to the left; events to the right or owned by the command stay in the `checks` note. Old `given` edges skipped owned events this way.
-- **C**: draw left and right edges, skip only the command's own events and keep those in the note.
-
-### Q5. Other diagrams and Mermaid / DOT
-
-- **A (recommended)**: Mermaid and DOT event model exports get the edges; DOT as `style=dotted`, Mermaid as `-.->` with a `linkStyle` dash pattern so it differs from reads (Mermaid has one dotted arrow kind). Data flow already draws an unlabelled dashed `Event log -> command` edge for any `on [...]`; label it with the events (as the log to read model edge is). Containers unchanged.
-- **B**: as A, and containers also draw `Event store -> Command API` labelled "decides from" when any command reads events.
-- **C**: board only; exports and system diagrams in a follow-up.
