@@ -94,6 +94,14 @@ readmodel UserTierCache(userId) = [
 
 ---
 
+### To-do read model
+
+An Event Modeling convention: an automation starts from a read model that lists the work still pending, so the work is visible and the automation can resume it after a failure or a restart.
+It is not needed for consistency, because the command the automation calls checks against events.
+The `eventmodeling` and `slicerm` rule sets suggest one (rule `automation-reads-event`), and the board draws an implied one under those rule sets and `workshop`.
+
+---
+
 ### View
 
 The short form of `readmodel`, and an older name for a [read model](#read-model).

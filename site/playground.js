@@ -305,7 +305,7 @@
     /* A link inside the page: #d=<diagram>&n=<box>. Addresses outside the page stay as they are. */
     const hrefFor = (t) => t.url || ('#d=' + t.diagram + (t.node ? '&n=' + encodeURIComponent(t.node) : ''));
     const renderOpts = () => {
-      const o = { showUnused: pgShowUnused };
+      const o = { showUnused: pgShowUnused, profile: pgProfile };
       if (pgLinks) { o.links = true; o.href = hrefFor; }
       return o;
     };
@@ -444,7 +444,7 @@
       moreBtn.hidden = allIssues.length <= limit;
       moreBtn.textContent = showAll ? 'Show fewer' : 'Show all ' + allIssues.length;
     }
-    /* The smaller line range wins; on a tie the processor beats the implied read model that shares its lines. */
+    /* The smaller line range wins; on a tie the processor beats the implied read model that shares its lines (drawn under the Event Modeling rule sets). */
     const closer = (el, len, size) => len < size || (len === size && el.dataset.kind === 'policy');
     /* A finding on the first line of a statement is about all of it. Its box, if the diagram has one, lights up too. */
     function focusIssue(it) {

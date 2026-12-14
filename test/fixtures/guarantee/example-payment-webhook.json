@@ -517,7 +517,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"payment-captured\" starts straight from the event. Write a read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
+    "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
     "line": 51,
     "endLine": 59,
     "subject": {
@@ -582,7 +582,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"payment-captured\" starts straight from the event. Write a read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
+    "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
     "line": 51,
     "endLine": 59,
     "subject": {
@@ -647,7 +647,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"payment-captured\" starts straight from the event. Write a read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
+    "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
     "line": 51,
     "endLine": 59,
     "subject": {
@@ -745,7 +745,7 @@
      "id": "view:PaymentStatusView",
      "lane": "command",
      "label": "PaymentStatusView(invoiceId)",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -763,26 +763,10 @@
      ]
     },
     {
-     "id": "implied:payment-captured",
-     "lane": "command",
-     "label": "payment-captured",
-     "col": 1,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       51,
-       59
-      ]
-     ]
-    },
-    {
      "id": "pol:fraud-worker",
      "lane": "actor",
      "label": "fraud-worker",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -801,7 +785,7 @@
      "id": "evt:payment-fraud-detected",
      "lane": "event",
      "label": "payment-fraud-detected",
-     "col": 3,
+     "col": 2,
      "row": 0,
      "kind": "event"
     }
@@ -839,14 +823,8 @@
     },
     {
      "from": "evt:payment-captured",
-     "to": "implied:payment-captured",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:payment-captured",
      "to": "pol:fraud-worker",
-     "kind": "reads",
+     "kind": "triggers",
      "label": "scoreBy(\"payment-fraud-…"
     },
     {
@@ -876,7 +854,6 @@
      "name": "fraud-worker",
      "nodes": [
       "evt:payment-captured",
-      "implied:payment-captured",
       "pol:fraud-worker",
       "evt:payment-fraud-detected"
      ]
@@ -907,7 +884,7 @@
      "sub": "shard by invoiceId"
     }
    ],
-   "cols": 4
+   "cols": 3
   },
   "context": {
    "title": "PaymentProcessor · system context",

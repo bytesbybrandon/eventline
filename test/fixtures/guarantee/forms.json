@@ -1402,7 +1402,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"order-placed\" starts straight from the event. Write a read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
+    "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
     "line": 44,
     "endLine": 44,
     "subject": {
@@ -1419,7 +1419,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"item-added\" starts straight from the event. Write a read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
+    "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
     "line": 47,
     "endLine": 48,
     "subject": {
@@ -1436,7 +1436,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. Write a read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
+    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
     "line": 49,
     "endLine": 50,
     "subject": {
@@ -1453,7 +1453,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. Write a read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
+    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
     "line": 56,
     "endLine": 56,
     "subject": {
@@ -1751,7 +1751,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"order-placed\" starts straight from the event. Write a read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
+    "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
     "line": 44,
     "endLine": 44,
     "subject": {
@@ -1768,7 +1768,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"item-added\" starts straight from the event. Write a read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
+    "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
     "line": 47,
     "endLine": 48,
     "subject": {
@@ -1785,7 +1785,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. Write a read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
+    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
     "line": 49,
     "endLine": 50,
     "subject": {
@@ -1802,7 +1802,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. Write a read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
+    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
     "line": 56,
     "endLine": 56,
     "subject": {
@@ -2100,7 +2100,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"order-placed\" starts straight from the event. Write a read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
+    "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
     "line": 44,
     "endLine": 44,
     "subject": {
@@ -2117,7 +2117,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"item-added\" starts straight from the event. Write a read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
+    "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
     "line": 47,
     "endLine": 48,
     "subject": {
@@ -2134,7 +2134,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. Write a read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
+    "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
     "line": 49,
     "endLine": 50,
     "subject": {
@@ -2151,7 +2151,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. Write a read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
+    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
     "line": 56,
     "endLine": 56,
     "subject": {
@@ -2229,7 +2229,7 @@
      "id": "actor:placeOrder",
      "lane": "actor",
      "label": "User",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "actor",
      "ranges": [
@@ -2243,7 +2243,7 @@
      "id": "cmd:placeOrder",
      "lane": "command",
      "label": "placeOrder(cartId, orderId)",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "command",
      "sub": "state change",
@@ -2265,7 +2265,7 @@
      "id": "actor:capture",
      "lane": "actor",
      "label": "stripe-webhook",
-     "col": 10,
+     "col": 8,
      "row": 0,
      "kind": "external",
      "ranges": [
@@ -2279,7 +2279,7 @@
      "id": "cmd:capture",
      "lane": "command",
      "label": "capture(orderId, amount)",
-     "col": 10,
+     "col": 8,
      "row": 0,
      "kind": "command",
      "sub": "translation",
@@ -2310,7 +2310,7 @@
      "id": "evt:order-placed",
      "lane": "event",
      "label": "order-placed",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -2321,7 +2321,7 @@
      "id": "evt:payment-captured",
      "lane": "event",
      "label": "payment-captured",
-     "col": 10,
+     "col": 8,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -2332,7 +2332,7 @@
      "id": "view:CartView",
      "lane": "command",
      "label": "CartView(cartId)",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -2351,7 +2351,7 @@
      "id": "view:OrdersToShip",
      "lane": "command",
      "label": "OrdersToShip(orderId)",
-     "col": 11,
+     "col": 9,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -2370,7 +2370,7 @@
      "id": "view:Activity",
      "lane": "command",
      "label": "Activity(cartId)",
-     "col": 6,
+     "col": 4,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -2386,30 +2386,10 @@
      "notes": []
     },
     {
-     "id": "implied:order-placed",
-     "lane": "command",
-     "label": "order-placed",
-     "col": 5,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       44,
-       44
-      ],
-      [
-       49,
-       50
-      ]
-     ]
-    },
-    {
      "id": "pol:fulfilment-worker",
      "lane": "actor",
      "label": "fulfilment-worker",
-     "col": 6,
+     "col": 4,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2432,7 +2412,7 @@
      "id": "cmd:ship",
      "lane": "command",
      "label": "ship()",
-     "col": 7,
+     "col": 5,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -2442,7 +2422,7 @@
      "id": "pol:packer",
      "lane": "actor",
      "label": "packer",
-     "col": 12,
+     "col": 10,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2461,33 +2441,17 @@
      "id": "cmd:pack",
      "lane": "command",
      "label": "pack()",
-     "col": 13,
+     "col": 11,
      "row": 0,
      "kind": "command",
      "declared": false,
      "sub": "not modeled"
     },
     {
-     "id": "implied:item-added",
-     "lane": "command",
-     "label": "item-added",
-     "col": 1,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       47,
-       48
-      ]
-     ]
-    },
-    {
      "id": "pol:gift-worker",
      "lane": "actor",
      "label": "gift-worker",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "policy",
      "sub": "planned",
@@ -2506,7 +2470,7 @@
      "id": "evt:gift-wrapped",
      "lane": "event",
      "label": "gift-wrapped",
-     "col": 3,
+     "col": 2,
      "row": 0,
      "kind": "event"
     },
@@ -2514,7 +2478,7 @@
      "id": "policy:Notify",
      "lane": "actor",
      "label": "Notify",
-     "col": 8,
+     "col": 6,
      "row": 0,
      "kind": "policy",
      "sub": "notifier",
@@ -2533,7 +2497,7 @@
      "id": "cmd:notify",
      "lane": "command",
      "label": "notify()",
-     "col": 9,
+     "col": 7,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -2543,7 +2507,7 @@
      "id": "timer:every 5 minutes",
      "lane": "actor",
      "label": "every 5 minutes",
-     "col": 14,
+     "col": 12,
      "row": 0,
      "kind": "timer"
     },
@@ -2551,7 +2515,7 @@
      "id": "pol:sweeper",
      "lane": "actor",
      "label": "sweeper",
-     "col": 15,
+     "col": 13,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2570,7 +2534,7 @@
      "id": "evt:cart-abandoned",
      "lane": "event",
      "label": "cart-abandoned",
-     "col": 16,
+     "col": 14,
      "row": 0,
      "kind": "event"
     },
@@ -2578,7 +2542,7 @@
      "id": "timer:cron \"0 * * * *\"",
      "lane": "actor",
      "label": "cron \"0 * * * *\"",
-     "col": 17,
+     "col": 15,
      "row": 0,
      "kind": "timer"
     },
@@ -2586,7 +2550,7 @@
      "id": "pol:reporter",
      "lane": "actor",
      "label": "reporter",
-     "col": 18,
+     "col": 16,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2605,7 +2569,7 @@
      "id": "cmd:report",
      "lane": "command",
      "label": "report()",
-     "col": 19,
+     "col": 17,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -2615,33 +2579,17 @@
      "id": "evt:readmodel",
      "lane": "event",
      "label": "readmodel",
-     "col": 20,
+     "col": 18,
      "row": 0,
      "kind": "event",
      "assumed": true,
      "sub": "assumed"
     },
     {
-     "id": "implied:readmodel",
-     "lane": "command",
-     "label": "readmodel",
-     "col": 21,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       56,
-       56
-      ]
-     ]
-    },
-    {
      "id": "pol:lister",
      "lane": "actor",
      "label": "lister",
-     "col": 22,
+     "col": 19,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2660,7 +2608,7 @@
      "id": "cmd:list",
      "lane": "command",
      "label": "list()",
-     "col": 23,
+     "col": 20,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -2742,14 +2690,8 @@
     },
     {
      "from": "evt:order-placed",
-     "to": "implied:order-placed",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:order-placed",
      "to": "pol:fulfilment-worker",
-     "kind": "reads",
+     "kind": "triggers",
      "label": ""
     },
     {
@@ -2778,14 +2720,8 @@
     },
     {
      "from": "evt:item-added",
-     "to": "implied:item-added",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:item-added",
      "to": "pol:gift-worker",
-     "kind": "reads",
+     "kind": "triggers",
      "label": "sku == \"gift\""
     },
     {
@@ -2795,9 +2731,9 @@
      "label": ""
     },
     {
-     "from": "implied:order-placed",
+     "from": "evt:order-placed",
      "to": "policy:Notify",
-     "kind": "reads",
+     "kind": "triggers",
      "label": ""
     },
     {
@@ -2837,21 +2773,15 @@
      "label": ""
     },
     {
-     "from": "evt:readmodel",
-     "to": "implied:readmodel",
-     "kind": "projects",
-     "label": ""
-    },
-    {
      "from": "view:CartView",
      "to": "pol:lister",
      "kind": "reads",
      "label": ""
     },
     {
-     "from": "implied:readmodel",
+     "from": "evt:readmodel",
      "to": "pol:lister",
-     "kind": "reads",
+     "kind": "triggers",
      "label": ""
     },
     {
@@ -2905,7 +2835,6 @@
      "name": "fulfilment-worker",
      "nodes": [
       "evt:order-placed",
-      "implied:order-placed",
       "pol:fulfilment-worker",
       "cmd:ship"
      ]
@@ -2933,7 +2862,6 @@
      "name": "gift-worker",
      "nodes": [
       "evt:item-added",
-      "implied:item-added",
       "pol:gift-worker",
       "evt:gift-wrapped"
      ]
@@ -2943,7 +2871,6 @@
      "name": "Notify",
      "nodes": [
       "evt:order-placed",
-      "implied:order-placed",
       "policy:Notify",
       "cmd:notify"
      ]
@@ -2971,7 +2898,6 @@
      "name": "lister",
      "nodes": [
       "evt:readmodel",
-      "implied:readmodel",
       "pol:lister",
       "cmd:list"
      ]
@@ -3027,7 +2953,7 @@
      ]
     }
    ],
-   "cols": 24
+   "cols": 21
   },
   "context": {
    "title": "Shop · system context",

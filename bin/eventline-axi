@@ -116,6 +116,7 @@ program
   .option('-f, --format <fmt>', 'svg | mermaid | dot', 'svg')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <path>', 'Write to a file instead of stdout')
+  .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm. All but core draw the to-do read model an event-started automation implies.')
   .option('--links', 'Link each box to the same thing in another diagram (<diagram>.<ext>#<box>, beside this file)')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a folder or a site path')
   .action((kind, file, opts) => {
@@ -129,6 +130,7 @@ program
   .description('Write every diagram (svg, mermaid, dot) into a folder')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <dir>', 'Output folder', 'diagrams')
+  .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm. All but core draw the to-do read model an event-started automation implies.')
   .option('--links', 'Link each box to the same thing in another diagram of the folder')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a site path')
   .action((file, opts) => {

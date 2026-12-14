@@ -12,6 +12,7 @@ const { check } = require('../lib/commands/validate');
 
 const load = (name) => parse(fs.readFileSync(path.join(__dirname, '..', 'examples', name), 'utf8'));
 const byId = (board, id) => board.nodes.find((n) => n.id === id);
+const EM = { profile: 'eventmodeling' };
 
 test('board: each command owns a column, its actor above it and its events beneath it', () => {
   const b = buildBoard(load('twitter-pure.dsl'));
@@ -46,7 +47,7 @@ test('board: order follows causality, so a command comes after the command whose
 });
 
 test('board: a read model sits right of the events that feed it; a worker right of the implied read model', () => {
-  const b = buildBoard(load('twitter-pure.dsl'));
+  const b = buildBoard(load('twitter-pure.dsl'), EM);
   const details = byId(b, 'view:TweetDetails');
   assert.ok(details.col > byId(b, 'evt:tweet-created').col);
   assert.ok(byId(b, 'implied:tweet-created').col > byId(b, 'evt:tweet-created').col);
@@ -71,8 +72,8 @@ test('board: three rows, with read models beside commands and processors beside 
   assert.equal(byId(b, 'pol:notification-worker').lane, 'actor');
 });
 
-test('board: an event reaches an automation only through a read model', () => {
-  const b = buildBoard(load('twitter-pure.dsl'));
+test('board (eventmodeling): an event reaches an automation only through a read model', () => {
+  const b = buildBoard(load('twitter-pure.dsl'), EM);
   const imp = byId(b, 'implied:tweet-liked');
   assert.equal(imp.implied, true); assert.equal(imp.sub, 'implied read model');
   assert.ok(b.edges.some((e) => e.from === 'evt:tweet-liked' && e.to === imp.id && e.kind === 'projects'));
@@ -83,16 +84,16 @@ test('board: an event reaches an automation only through a read model', () => {
   for (const e of b.edges) if (e.from.startsWith('evt:') && e.to.startsWith('cmd:')) assert.equal(e.kind, 'decides', `${e.from} -> ${e.to}`);
 });
 
-test('board: two policies on one event share an implied read model; reading a read model fed by the trigger needs none', () => {
-  const two = buildBoard(parse('x-happened { id } -> a-worker -> goA(id)\nx-happened { id } -> b-worker -> goB(id)'));
+test('board (eventmodeling): two policies on one event share an implied read model; reading a read model fed by the trigger needs none', () => {
+  const two = buildBoard(parse('x-happened { id } -> a-worker -> goA(id)\nx-happened { id } -> b-worker -> goB(id)'), EM);
   assert.equal(two.nodes.filter((n) => n.id.startsWith('implied:')).length, 1);
   const read = buildBoard(parse('user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)'));
   assert.equal(read.nodes.some((n) => n.id.startsWith('implied:')), false);
   assert.ok(read.edges.some((e) => e.from === 'view:Todo' && e.to === 'pol:w'));
 });
 
-test('board: an event nobody records still reaches its automation through an implied read model', () => {
-  const b = buildBoard(parse('ghost-seen { id } -> w -> go(id)'));
+test('board (eventmodeling): an event nobody records still reaches its automation through an implied read model', () => {
+  const b = buildBoard(parse('ghost-seen { id } -> w -> go(id)'), EM);
   assert.equal(byId(b, 'evt:ghost-seen').assumed, true);
   assert.ok(byId(b, 'implied:ghost-seen'));
 });
@@ -135,7 +136,7 @@ test('board: a read model sits between the command that feeds it and the next co
     'Customer -> checkout(cartId) in Cart(cartId)', 'on [item-added*(cartId)]', '  --[default]--> [order-placed { cartId }]',
     'readmodel CartSummary(cartId) = [item-added*(cartId)] => { items: count(item-added*(cartId)) }',
     'order-placed { cartId }', '  -> fulfilment-worker -> shipOrder(cartId)',
-  ].join('\n')));
+  ].join('\n')), EM);
   const col = (id) => byId(b, id).col;
   assert.ok(col('cmd:addItem') < col('view:CartSummary') && col('view:CartSummary') < col('cmd:checkout'));
   assert.ok(col('evt:order-placed') < col('implied:order-placed') && col('implied:order-placed') < col('pol:fulfilment-worker') && col('pol:fulfilment-worker') < col('cmd:shipOrder'));
@@ -249,7 +250,7 @@ test('boardToGraph keeps every node and edge for the exporters', () => {
 });
 
 test('board svg: row labels, implied read models drawn dashed, and source lines on new nodes', () => {
-  const svg = render(load('twitter-pure.dsl'), 'eventmodel', 'svg', 'dark');
+  const svg = render(load('twitter-pure.dsl'), 'eventmodel', 'svg', 'dark', EM);
   for (const l of ['ACTOR', 'COMMAND · READ MODEL', 'EVENT']) assert.ok(svg.includes(`>${l}<`), l);
   assert.ok(!/>POLICY<|>VIEW</.test(svg));
   const imp = svg.slice(svg.indexOf('data-id="implied:tweet-liked"'), svg.indexOf('data-id="implied:tweet-liked"') + 400);
@@ -276,7 +277,7 @@ test('board svg: the description pluralises its counts', () => {
 
 const FAN = 'user -> go(id)\n  --[default]--> [x-done { id }]\npolicy Fan = x-done { id }\n  --[a]--> w1 -> one(id)\n  --[b]--> w2 -> two(id)';
 test('board: a named policy is one processor box listing its workers', () => {
-  const b = buildBoard(parse(FAN));
+  const b = buildBoard(parse(FAN), EM);
   const p = b.nodes.find((n) => n.id === 'policy:Fan');
   assert.equal(p.lane, 'actor'); assert.equal(p.kind, 'policy'); assert.equal(p.label, 'Fan'); assert.equal(p.sub, 'w1, w2');
   assert.equal(b.nodes.some((n) => n.id === 'pol:w1' || n.id === 'pol:w2'), false);
@@ -619,4 +620,98 @@ test('decides: playground tracing follows the arrows and lists the event under F
   assert.ok(lit('evt:item-added'), 'the event it decides from lights');
   assert.ok(lit('cmd:addItem'), 'the command that recorded it lights');
   assert.match(text, /Fed by [^.]*item-added/);
+});
+
+/* #104: the to-do read model is an Event Modeling convention, drawn only under those rule sets. */
+const edge = (b, from, to, kind) => b.edges.find((e) => e.from === from && e.to === to && (!kind || e.kind === kind));
+const implied = (b) => b.nodes.filter((n) => n.id.startsWith('implied:'));
+
+test('core board: an event goes straight into its processor, in the next column', () => {
+  const b = buildBoard(load('twitter-pure.dsl'));
+  assert.equal(implied(b).length, 0);
+  assert.ok(edge(b, 'evt:tweet-liked', 'pol:notification-worker', 'triggers'));
+  assert.equal(byId(b, 'pol:notification-worker').col, byId(b, 'evt:tweet-liked').col + 1);
+  assert.ok(!b.edges.some((e) => e.kind === 'projects' && e.to.startsWith('implied:')));
+});
+
+test('core board: two policies on one event each get their own arrow from it', () => {
+  const b = buildBoard(parse('x-happened { id } -> a-worker -> goA(id)\nx-happened { id } -> b-worker -> goB(id)'));
+  assert.equal(implied(b).length, 0);
+  assert.ok(edge(b, 'evt:x-happened', 'pol:a-worker', 'triggers') && edge(b, 'evt:x-happened', 'pol:b-worker', 'triggers'));
+});
+
+test('core board: an assumed trigger event still has a box, and the arrow starts from it', () => {
+  const b = buildBoard(parse('ghost-seen { id } -> w -> go(id)'));
+  assert.equal(byId(b, 'evt:ghost-seen').assumed, true);
+  assert.ok(edge(b, 'evt:ghost-seen', 'pol:w', 'triggers'));
+  assert.equal(implied(b).length, 0);
+});
+
+test('core board: a guard labels the event arrow; a read model not fed by the trigger stays a dashed read', () => {
+  const b = buildBoard(parse('user -> start(id)\n  --[default]--> [x-happened { id }, y-happened { id }]\nreadmodel Other(id) = [y-happened*(id)] => { id }\nx-happened from [Other] --[ready]--> w -> go(id)'));
+  assert.equal(edge(b, 'evt:x-happened', 'pol:w', 'triggers').label, 'ready');
+  assert.ok(edge(b, 'view:Other', 'pol:w', 'reads'));
+  assert.equal(implied(b).length, 0);
+});
+
+test('core board: a named policy has one unlabelled input arrow, from the event', () => {
+  const b = buildBoard(parse(FAN));
+  const ins = b.edges.filter((e) => e.to === 'policy:Fan');
+  assert.deepEqual(ins.map((e) => [e.from, e.kind, e.label || '']), [['evt:x-done', 'triggers', '']]);
+});
+
+test('a fed read model, a timer and a from-only policy draw the same under every rule set', () => {
+  const texts = [
+    'user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)',
+    'user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nfrom [Todo] -> w -> go(id)',
+    'every 5 minutes -> sweeper -> sweep()',
+  ];
+  const shape = (b) => JSON.stringify([b.nodes.map((n) => [n.id, n.col]), b.edges.map((e) => [e.from, e.to, e.kind, e.label])]);
+  for (const t of texts) for (const profile of ['eventmodeling', 'slicerm', 'workshop']) assert.equal(shape(buildBoard(parse(t), { profile })), shape(buildBoard(parse(t))), `${profile}: ${t}`);
+});
+
+test('eventmodeling, slicerm and workshop draw the implied read model between the event and the processor', () => {
+  for (const profile of ['eventmodeling', 'slicerm', 'workshop']) {
+    const b = buildBoard(load('twitter-pure.dsl'), { profile });
+    const imp = byId(b, 'implied:tweet-liked');
+    assert.ok(imp && imp.implied && imp.sub === 'implied read model', profile);
+    assert.ok(edge(b, 'evt:tweet-liked', imp.id, 'projects') && edge(b, imp.id, 'pol:notification-worker', 'reads'), profile);
+    assert.ok(!edge(b, 'evt:tweet-liked', 'pol:notification-worker'), profile);
+    assert.ok(byId(b, 'pol:notification-worker').col > imp.col, profile);
+    assert.match(render(load('twitter-pure.dsl'), 'eventmodel', 'svg', 'light', { profile }), /data-id="implied:tweet-liked"/);
+  }
+});
+
+test('the board rejects an unknown rule set, and caches one board per rule set and showUnused', () => {
+  const m = load('twitter-pure.dsl');
+  assert.throws(() => buildBoard(m, { profile: 'nope' }), /Unknown profile "nope"/);
+  assert.throws(() => render(m, 'eventmodel', 'svg', 'light', { profile: 'nope' }), /Unknown profile "nope"/);
+  const core = buildBoard(m); const em = buildBoard(m, EM);
+  assert.notEqual(core, em);
+  assert.equal(buildBoard(m), core); assert.equal(buildBoard(m, { profile: 'core' }), core); assert.equal(buildBoard(m, EM), em);
+  const emPruned = buildBoard(m, { profile: 'eventmodeling', showUnused: false });
+  assert.equal(buildBoard(m, { profile: 'eventmodeling', showUnused: false }), emPruned);
+  assert.ok(implied(emPruned).length > 0);
+  assert.equal(implied(buildBoard(m, { showUnused: false })).length, 0);
+});
+
+test('legend: "implied read model" only when drawn; the event arrow entry only when one exists', () => {
+  const m = load('twitter-pure.dsl');
+  const core = render(m, 'eventmodel', 'svg', 'light');
+  const em = render(m, 'eventmodel', 'svg', 'light', EM);
+  assert.doesNotMatch(core, /implied read model/); assert.match(core, /solid arrow from an event = starts an automation/);
+  assert.match(em, /implied read model/); assert.doesNotMatch(em, /solid arrow from an event/);
+  const plain = render(parse('user -> start(id)\n  --[default]--> [x-happened { id }]'), 'eventmodel', 'svg', 'light');
+  assert.doesNotMatch(plain, /implied read model|solid arrow from an event/);
+});
+
+test('mermaid and dot follow the rule set', () => {
+  const m = load('twitter-pure.dsl');
+  for (const f of ['mermaid', 'dot']) {
+    const core = render(m, 'eventmodel', f); const em = render(m, 'eventmodel', f, 'light', EM);
+    assert.doesNotMatch(core, /implied/, f); assert.match(em, /implied/, f);
+  }
+  const g = boardToGraph(buildBoard(m));
+  const e = g.edges.find((x) => x.from === 'evt:tweet-liked' && x.to === 'pol:notification-worker');
+  assert.equal(e.style, 'solid');
 });
