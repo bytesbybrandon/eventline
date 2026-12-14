@@ -947,7 +947,7 @@ const RULES = [
   R('missing-default', 'core', 'warn', 'structure', 'A command has no default branch', 'The default branch is the happy path. Without it a reader cannot tell what success looks like.', 'Add --[default]--> [ ... ] as the last branch.'),
   R('default-rejects', 'core', 'warn', 'structure', 'The default branch refuses', 'The default branch should record events. A refusal belongs on a guarded branch.', 'Put the refusal on a --[guard]--> reject CODE branch.'),
   R('rejection-as-event', 'core', 'info', 'structure', 'A rejection written as an event', 'An event named ...-rejected usually means nothing was recorded, and then it is a refusal, not an event.', 'Write --[guard]--> reject CODE when nothing is recorded.'),
-  R('optional-on', 'core', 'warn', 'references', 'An on fact marked optional', 'Only from [...] reads can come back empty. A fact in on [...] must have happened.', 'Move it to from [...] or drop @optional.'),
+  R('optional-on', 'core', 'warn', 'references', 'An on fact marked optional', 'A plain fact in on [...], written without *, must have happened. A * fact reads every matching event and may read none, so it needs no @optional either.', 'To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->. Or read a read model with from [...]. On a * fact, drop @optional.'),
   R('command-inputs', 'core', 'info', 'structure', 'A command lists no facts it needs', 'Fine for a command that starts something. Worth a look for one that should depend on what happened before.', 'Add on [...] or from [...], or leave it if the command creates something.'),
   R('command-boundary', 'core', 'info', 'boundary', 'A command does not say which boundary it is in', 'When the model has boundaries, each command should say which one its decision is scoped to.', 'Add in BoundaryName(key).'),
   R('boundaries', 'core', 'info', 'boundary', 'No boundary declared', 'Commands have no stated consistency scope.', 'Add boundary Name(key) and put commands in it.'),
@@ -1120,11 +1120,18 @@ function placementIssues(model, cmd, id) {
   return out;
 }
 
+/* An @optional on fact: a plain fact must have happened, so point to its * form; a * fact can already be empty. */
+function optionalOnMessage(id, f) {
+  if (f.wildcard) return `Command "${id}" marks on [...] fact "${f.name}*" @optional; a * fact can already be empty, so drop @optional`;
+  const star = `${f.name}*${f.args ? `(${f.args})` : ''}`;
+  return `Command "${id}" marks on [...] fact "${f.name}" @optional; a plain on fact must have happened. To decide on something that may not have happened, read ${star} and branch on count(${f.name}), or read a read model with from [...]`;
+}
+
 /* source-system and optional-on. */
 function sourceIssues(cmd, id) {
   const out = [];
   if (cmd.source && !cmd.source.system) out.push(finding('warn', 'source-system', `Command "${id}" has a @source with no system`, cmd.line));
-  if (cmd.on.some((x) => x.optional)) out.push(finding('warn', 'optional-on', `Command "${id}" marks an on [...] fact @optional; only from [...] reads can be empty`, cmd.line));
+  for (const f of cmd.on.filter((x) => x.optional)) out.push(finding('warn', 'optional-on', optionalOnMessage(id, f), cmd.line));
   return out;
 }
 

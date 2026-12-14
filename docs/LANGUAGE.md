@@ -111,6 +111,27 @@ from [UserTierCache(userId) as tier]
   ]
 ```
 
+#### Absence checks
+
+A plain fact in `on [...]` is one written without `*`, such as `user-authenticated(userId)`.
+The decision needs at least one matching event to have happened.
+A `*` fact, such as `username-claimed*(username)`, reads every matching event, and it may read none.
+A window narrows it: `request-logged*(userId, window: 60s)` reads only the last minute.
+To decide on something that may not have happened yet, read it as a `*` fact and branch on its count:
+
+```text
+actor User
+boundary Username(username)
+
+User -> claimUsername(username, userId) in Username(username)
+  on [username-claimed*(username)]
+  --[count(username-claimed) > 0]--> reject TAKEN
+  --[default]--> [username-claimed { username, userId }]
+```
+
+The decision reads the events, not a read model, because a read model can lag behind them.
+Marking a plain fact `@optional` does not make it absence-safe; `validate` warns and suggests the `*` form.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
