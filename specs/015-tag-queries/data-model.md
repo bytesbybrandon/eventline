@@ -28,7 +28,7 @@ Facts in read model sources and in `from [...]` never have `tags`.
 | Rule | Profile | Severity | Line | Fires when |
 |---|---|---|---|---|
 | `unknown-tag-query` | core | warn | command | a queried tag is not in the event's declared tags (once per tag), or the event is not declared (once per fact) |
-| `unsourced-tag-query` | core | warn | command | a tag query's `fields` holds a name that is not a parameter, an `in` boundary argument or an annotation key; once per tag and name |
+| `unsourced-tag-query` | core | warn | command | a tag query's `fields` holds a name that is not a parameter, an `in` boundary argument or a `@dedupe` or `@correlate` key; once per tag and name |
 | `command-boundary` | core | info | command | the model has boundaries and the command has neither `in Name(key)` nor a tag query |
 | `boundaries` | core | info | none | the model has commands, no boundary, and no command with a tag query |
 

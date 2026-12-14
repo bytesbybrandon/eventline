@@ -28,7 +28,7 @@ The reworded messages change `validate` output for four guarantee fixtures; they
 
 ## R5: Command inputs for `unsourced-tag-query`
 
-Inputs are the command's parameters without `?`, `names()` of its `in` boundary arguments, and its annotation keys, the same sources `unsourced-event-field` uses before it adds fact and read model names.
+Inputs are the command's parameters without `?`, `names()` of its `in` boundary arguments, and its `@dedupe` and `@correlate` keys (`keys()` in `lib/rules/profile.js`), the same sources `unsourced-event-field` uses before it adds fact and read model names.
 Names from `on` and `from` are left out because the query is computed before anything is read.
 
 ## R6: Board label and Mermaid

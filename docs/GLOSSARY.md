@@ -171,7 +171,8 @@ user -> postTweet(content, media?) in UserTimeline(userId)
 ```
 
 Tools use the clause to bracket the command and its events on an Event Modeling board.
-Without it a model still parses, and `eventline-axi validate` notes that the command does not say which boundary it is in.
+Without it a model still parses, and `eventline-axi validate` notes that the command does not state a boundary or a tag query.
+A [tag query](#tag-query) also states a decision's boundary, because in a dynamic consistency boundary the boundary is the query a decision reads.
 
 ---
 
@@ -237,8 +238,14 @@ See [Predefined events](./LANGUAGE.md#predefined-events).
 
 `@tags(pair: sorted(swiperId, targetId), swiper: swiperId)` on an event declaration: a name and a value computed from the event's fields, which a dynamic consistency boundary store uses to find the events a decision needs.
 One event can carry several tags, so it can matter to several decisions.
-Boundaries and `in Boundary(key)` do not use tags yet.
+A command reads events by tag with a [tag query](#tag-query).
 See [Tags](./LANGUAGE.md#tags).
+
+### Tag query
+
+`#swiper: swiperId` in a command's `on [...]` fact: reads the events whose tag `swiper` has the value the command computes from its own inputs.
+The tag queries a decision reads are its consistency boundary in a dynamic consistency boundary store.
+See [Tag queries](./LANGUAGE.md#tag-queries).
 
 ### Trigger
 
