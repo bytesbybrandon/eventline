@@ -63,7 +63,7 @@ test('event snippet declares an event', () => {
 });
 test('service has a snippet and declared services are offered as names', () => {
   const s = SNIPPETS.find((i) => i.label === 'service');
-  assert.equal(s.insert.slice(0, s.caretOffset), 'service ');
+  assert.equal(s.insert, 'service ', 'the service snippet suggests no attribute with no meaning');
   assert.equal(suggest({ text: 'serv', caret: 4, names: [], forced: false }).items[0].label, 'service');
   assert.deepEqual(namesFrom({ services: [{ name: 'Billing' }] }), [{ label: 'Billing', kind: 'service' }]);
 });

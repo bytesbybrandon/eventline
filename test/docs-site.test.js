@@ -171,7 +171,7 @@ test('sync writes a page per doc, the splash home, the 404 page, the fonts and t
 test('docs grammar and code-shape check know a service declaration', async () => {
   const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('service Billing { kind: internal }'));
-  assert.ok(!looksLikeEventline('service is down'));
+  assert.ok(looksLikeEventline('service Billing'), 'braces are optional');
   const grammar = JSON.parse(fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'eventline.tmLanguage.json'), 'utf8'));
   const decl = new RegExp(grammar.repository.declaration.match);
   assert.deepEqual([...decl.exec('service Billing { kind: internal }')].slice(2), ['service', 'Billing']);

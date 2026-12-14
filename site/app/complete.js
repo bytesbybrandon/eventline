@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.EventlineComplete = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS);
+  else root.EventlineComplete = factory(root.eventline.KEYWORDS);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS) {
   'use strict';
 
   var MAX = 8;
@@ -13,7 +13,6 @@
   var SNIPPETS = [
     snip('system', 'system  {\n  slo: 99.9% uptime\n}', 7),
     snip('actor', 'actor  { auth: session }', 6),
-    snip('service', 'service  { kind: internal }', 8),
     snip('boundary', 'boundary (id) @partition(shardKey="id")', 9),
     snip('readmodel', 'readmodel (id) = [event-name*(id)] => {\n  total: count(event-name*(id))\n}', 10),
     snip('view', 'view (id) = [event-name*(id)] => {\n  total: count(event-name*(id))\n}', 5),
@@ -23,6 +22,10 @@
     snip('policy', 'policy Name = event-name { id }\n  -> worker-name -> nextCommand(id)', 7),
     snip('event', 'event event-name { id }', 6),
   ];
+  // any keyword without a template above gets a plain one, so a new keyword is offered without an edit here
+  KEYWORDS.forEach(function (k) {
+    if (!SNIPPETS.some(function (s) { return s.label === k.word; })) SNIPPETS.push(snip(k.word, k.word + ' ', k.word.length + 1));
+  });
 
   /**
    * Names worth suggesting from a parsed model.

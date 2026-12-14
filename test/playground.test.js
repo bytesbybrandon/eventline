@@ -49,7 +49,8 @@ test('click-to-source prefers the processor when it shares lines with an implied
 });
 
 test('the highlighter knows readmodel', () => {
-  assert.match(read('site/playground.js'), /\|readmodel\|/);
+  const HEAD = new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
+  assert.equal(HEAD.exec('readmodel Totals(id) = [x-done*(id)] => {')[2], 'readmodel');
 });
 
 test('the homepage explains read models and screens, and never mentions a policy lane', () => {

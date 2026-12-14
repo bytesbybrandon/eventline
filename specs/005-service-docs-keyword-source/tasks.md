@@ -7,11 +7,11 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record a baseline with `node scripts/bench.js` and keep the table for the pull request (plan Constitution Check IV)
+- [X] T001 Record a baseline with `node scripts/bench.js` and keep the table for the pull request (plan Constitution Check IV)
 
 ## Phase 2: Foundational
 
-- [ ] T002 Create `lib/keywords.js` with the 13 words and their `after`, `sample`, `declares` and `asName` fields from the spec Keyword rules table and research.md R4 (data-model.md `StatementKeyword.word`, `StatementKeyword.after`, `StatementKeyword.sample`, `StatementKeyword.declares`, `StatementKeyword.asName`; contracts/keywords.md), and export `KEYWORDS` from `lib/index.js`
+- [X] T002 Create `lib/keywords.js` with the 13 words and their `after`, `sample`, `declares` and `asName` fields from the spec Keyword rules table and research.md R4 (data-model.md `StatementKeyword.word`, `StatementKeyword.after`, `StatementKeyword.sample`, `StatementKeyword.declares`, `StatementKeyword.asName`; contracts/keywords.md), and export `KEYWORDS` from `lib/index.js`
 
 US1 docs use the brace-less form, and US3 needs the parser to agree with the docs, so T002 and the parser change in US2 come before the docs are finalized.
 
@@ -21,14 +21,14 @@ US1 docs use the brace-less form, and US3 needs the parser to agree with the doc
 
 **Independent Test**: quickstart.md steps 2 and 3.
 
-- [ ] T003 [US2] Write `test/keywords.test.js`: word set equals `FORMS` words in `lib/parser.js`; each `sample` parses and adds to `declares`; each `asName` parses as a command issued by the word; each `sample` starts with the keyword and each `asName` does not on the playground `HEAD` (from `site/playground.js` source), the grammar `declaration` or `eventDeclaration` rule (`docs-site/src/code/eventline.tmLanguage.json`), the docs recognizer (`looksLikeEventline`) and completion (a snippet labelled with the word exists); messages name keyword and feature; run it and record the failures
-- [ ] T004 [US2] In `lib/parser.js`, make the `actor` and `service` `FORMS` guards accept a name without `{`, and read attributes in `parseActor` and `parseService` only when `{` follows (FR-004, research.md R3); update the parse error message's list of statement starts
-- [ ] T005 [P] [US2] In `site/app/complete.js`, read `KEYWORDS` (`require('../../lib/keywords.js')` in Node, `root.eventline.KEYWORDS` in the browser), add a plain snippet for each keyword without a custom one, and change the `service` snippet to `service ` (FR-007, research.md R5); update `test/app-complete.test.js` for the new snippet
-- [ ] T006 [P] [US2] In `site/playground.js`, rewrite `HEAD` to the list's shapes (research.md R4)
-- [ ] T007 [P] [US2] In `docs-site/src/code/eventline.tmLanguage.json`, rewrite `declaration` and `eventDeclaration` to the list's shapes, keeping `event` in its own rule
-- [ ] T008 [P] [US2] In `docs-site/src/code/eventline-source.mjs`, replace the declaration, named-policy and event-declaration shapes with one shape built from `lib.KEYWORDS`
-- [ ] T009 [US2] Update existing tests in `test/playground.test.js` and `test/docs-site.test.js` only where a Keyword rules change requires it (SC-005)
-- [ ] T010 [US2] Run `node scripts/build-site.js`, then `npm test`
+- [X] T003 [US2] Write `test/keywords.test.js`: word set equals `FORMS` words in `lib/parser.js`; each `sample` parses and adds to `declares`; each `asName` parses as a command issued by the word; each `sample` starts with the keyword and each `asName` does not on the playground `HEAD` (from `site/playground.js` source), the grammar `declaration` or `eventDeclaration` rule (`docs-site/src/code/eventline.tmLanguage.json`), the docs recognizer (`looksLikeEventline`) and completion (a snippet labelled with the word exists); messages name keyword and feature; run it and record the failures
+- [X] T004 [US2] In `lib/parser.js`, make the `actor` and `service` `FORMS` guards accept a name without `{`, and read attributes in `parseActor` and `parseService` only when `{` follows (FR-004, research.md R3); update the parse error message's list of statement starts
+- [X] T005 [P] [US2] In `site/app/complete.js`, read `KEYWORDS` (`require('../../lib/keywords.js')` in Node, `root.eventline.KEYWORDS` in the browser), add a plain snippet for each keyword without a custom one, and change the `service` snippet to `service ` (FR-007, research.md R5); update `test/app-complete.test.js` for the new snippet
+- [X] T006 [P] [US2] In `site/playground.js`, rewrite `HEAD` to the list's shapes (research.md R4)
+- [X] T007 [P] [US2] In `docs-site/src/code/eventline.tmLanguage.json`, rewrite `declaration` and `eventDeclaration` to the list's shapes, keeping `event` in its own rule
+- [X] T008 [P] [US2] In `docs-site/src/code/eventline-source.mjs`, replace the declaration, named-policy and event-declaration shapes with one shape built from `lib.KEYWORDS`
+- [X] T009 [US2] Update existing tests in `test/playground.test.js` and `test/docs-site.test.js` only where a Keyword rules change requires it (SC-005)
+- [X] T010 [US2] Run `node scripts/build-site.js`, then `npm test`
 
 ## Phase 4: User Story 1 - Learn services and when to use them (Priority: P1)
 

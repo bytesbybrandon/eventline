@@ -10,8 +10,9 @@ const { parse, ParseError } = __r(1);
 const { check, RULES } = __r(3);
 const { render, KINDS } = __r(11);
 const { linkMap } = __r(6);
+const { KEYWORDS } = __r(15);
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS };
 
 },
 function (module, exports, __r) {
@@ -345,7 +346,7 @@ function parseActor(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('an actor name');
   const attributes = {};
-  for (const part of splitTop(sc.balanced())) {
+  for (const part of sc.peek('{') ? splitTop(sc.balanced()) : []) {
     const colon = part.indexOf(':');
     if (colon > 0) attributes[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
     else attributes[part] = true;
@@ -357,7 +358,7 @@ function parseService(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a service name');
   const attributes = {};
-  for (const part of splitTop(sc.balanced())) {
+  for (const part of sc.peek('{') ? splitTop(sc.balanced()) : []) {
     const colon = part.indexOf(':');
     if (colon > 0) attributes[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
     else attributes[part] = true;
@@ -636,8 +637,8 @@ const FORMS = [
     return decl && decl[1] !== 'from' ? decl : null;
   }, parse: (sc, model, ctx, line, m) => parseEventDeclaration(sc, model, ctx, line, m) },
   { match: (w, rest) => w === 'scenario' && /^\s*"/.test(rest), parse: (sc, model, ctx, line) => parseScenario(sc, sc.prev, line) },
-  { match: (w, rest) => w === 'actor' && /^\s*[A-Za-z_][\w-]*\s*\{/.test(rest), parse: (sc, model) => parseActor(sc, model) },
-  { match: (w, rest) => w === 'service' && /^\s*[A-Za-z_][\w-]*\s*\{/.test(rest), parse: (sc, model) => parseService(sc, model) },
+  { match: (w, rest) => w === 'actor' && NAMED.test(rest), parse: (sc, model) => parseActor(sc, model) },
+  { match: (w, rest) => w === 'service' && NAMED.test(rest), parse: (sc, model) => parseService(sc, model) },
   { match: (w, rest) => w === 'boundary' && NAMED.test(rest), parse: (sc, model) => parseBoundary(sc, model) },
   // readmodel from [...] is a policy on an event called readmodel, as it was before readmodel became a keyword
   { match: (w, rest) => (w === 'view' || w === 'readmodel') && NAMED.test(rest) && !(w === 'readmodel' && /^\s*from\s*\[/.test(rest)), parse: (sc, model) => parseView(sc, model) },
@@ -3168,6 +3169,37 @@ function toDot(graph, links) {
 }
 
 module.exports = { toMermaid, toDot };
+
+},
+function (module, exports, __r) {
+'use strict';
+
+/* The words that start a top-level statement, and the text that must follow each for it to be a keyword.
+   Anywhere else the word is an ordinary name, as in `service -> go()`.
+   `after` is a regular-expression source used as a lookahead right after the word.
+   The parser, editor completion, the playground highlighter and the docs grammar all follow these shapes;
+   test/keywords.test.js fails when one of them disagrees. */
+const NAME = String.raw`\s+[A-Za-z_]`;
+const CMD = (w) => `${w} -> go()\n  --[default]--> [x-done { id }]`;
+const VIEW = (w, name) => `${w} ${name}(id) = [x-done*(id)] => {\n  n: count(x-done*(id))\n}`;
+
+const KEYWORDS = Object.freeze([
+  { word: 'system', after: NAME, sample: 'system Shop {\n  slo: 99.9% uptime\n}', declares: 'system' },
+  { word: 'context', after: NAME, sample: 'context Billing {\n}', declares: 'contexts' },
+  { word: 'actor', after: NAME, sample: 'actor User { auth: session }', declares: 'actors' },
+  { word: 'service', after: NAME, sample: 'service Mailer', declares: 'services' },
+  { word: 'boundary', after: NAME, sample: 'boundary Cart(cartId)', declares: 'boundaries' },
+  { word: 'view', after: NAME, sample: VIEW('view', 'Totals'), declares: 'views' },
+  { word: 'readmodel', after: String.raw`\s+(?!from\s*\[)[A-Za-z_]`, sample: VIEW('readmodel', 'Totals'), declares: 'views' },
+  { word: 'scenario', after: String.raw`\s*"`, setup: CMD('user'), sample: 'scenario "checkout" {\n}', declares: 'commands.0.scenarios' },
+  { word: 'policy', after: String.raw`\s+[A-Za-z_][\w-]*\s*=(?![=>])`, sample: 'policy Fan = x-done { id }\n  -> w -> go(id)', declares: 'policies' },
+  { word: 'event', after: String.raw`[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\n|$)`, sample: 'event item-added { id }', declares: 'events' },
+  { word: 'every', after: String.raw`\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b`, sample: 'every 5 minutes\n  -> w -> go()', declares: 'policies' },
+  { word: 'cron', after: String.raw`\s*"`, sample: 'cron "0 * * * *"\n  -> w -> go()', declares: 'policies' },
+  { word: 'from', after: String.raw`\s*\[`, setup: VIEW('view', 'Cart'), sample: 'from [Cart] -> w -> go()', declares: 'policies' },
+].map((k) => Object.freeze({ setup: '', asName: CMD(k.word), ...k })));
+
+module.exports = { KEYWORDS };
 
 }
 ];
