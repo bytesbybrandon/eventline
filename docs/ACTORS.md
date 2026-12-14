@@ -75,11 +75,12 @@ order-placed { orderId }
   -> mailer -> sendReceipt(orderId)
 ```
 
-Declaring a service has three effects:
+Declaring a service has four effects:
 
 - A command it issues is attributed to the service, so the checks do not report it as an unknown actor.
 - It appears as a service in the context, containers and dataflow diagrams.
 - A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker.
+- It is listed by `eventline-axi actors` with the kind `service` and its attributes, and counted and listed by `eventline-axi parse`.
 
 A name that issues commands but is declared nowhere, such as `mailer` without `service Mailer`, is still reported as an unknown actor.
 Declare it.
