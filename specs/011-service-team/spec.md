@@ -23,7 +23,8 @@ The Billing box shows the team under its name, the way an actor's box shows its 
 
 1. **Given** `service Billing { team: payments }` that issues a command, **When** the context, containers or dataflow diagram is drawn, **Then** the Billing box shows `team payments` under its name.
 2. **Given** `service Mailer` with no team, **When** the same diagrams are drawn, **Then** the Mailer box shows `service` under its name, as today.
-3. **Given** a service with a team that is also a scheduled policy worker, **When** the containers or dataflow diagram is drawn, **Then** the box shows the team then the schedule: `team payments, runs <schedule>` in containers and `team payments, process, <schedule>` in dataflow.
+3. **Given** `service Billing { team: payments }` that issues a command and is also the worker of a policy that runs `every 1 days`, **When** the containers or dataflow diagram is drawn, **Then** Billing is one box showing `team payments, runs every 1 days`.
+4. **Given** the same service with no team, **When** the containers or dataflow diagram is drawn, **Then** Billing is one box showing `service, runs every 1 days`.
 
 ---
 
@@ -61,7 +62,7 @@ The editor inserts `service  { team: name }` with the caret on the service name,
 ### Edge Cases
 
 - A service with no `{ ... }` block behaves as today in every diagram and output.
-- A service written as `{ team }` with no value counts as having no team: the diagrams show `service`, the `team` cell is blank, and `team` does not appear in `attributes`.
+- A service written as `{ team }` with no value, or `{ team: }` with an empty value, counts as having no team: the diagrams show `service`, or `service, runs <schedule>` when it is a scheduled policy worker; the `team` cell is blank; and `team` does not appear in `attributes`.
 - A service with `team` and other attributes: the other attributes stay free text that nothing reads, and still list in `attributes`.
 - An undeclared command issuer keeps its `not declared` line; it has no team.
 
@@ -76,21 +77,30 @@ The editor inserts `service  { team: name }` with the caret on the service name,
 - Q: Is `team` checked? → A: No check; a bare `{ team }` counts as no team.
 - Q: What does a service that is also a scheduled policy worker show? → A: The team, then the schedule.
 - Q: What is the completion template? → A: `service  { team: name }`, caret after `service `.
+- Q: A service that both issues commands and is a scheduled policy worker is drawn twice in containers today and without its schedule in dataflow; what should it be? → A: One box in both, showing `team payments, runs every 1 days`, or `service, runs every 1 days` without a team.
+- Q: Since `team` leaves `attributes`, is the change still minor? → A: Yes; the release note says plainly that `team` moved from `attributes` to the `team` column.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The context, containers and dataflow diagrams MUST show `team <team>` under a service's name when the service declares a team. In containers and dataflow, a service that is also a scheduled policy worker MUST show the team then its schedule line, joined by `, ` (`team payments, runs <schedule>`; `team payments, process, <schedule>`).
-- **FR-002**: A service with no team MUST show what it shows today under its name in those diagrams (`service`, or its schedule line when it is a scheduled worker).
-- **FR-003**: The board (event model) and deployment views MUST stay as today.
+- **FR-001**: The context, containers and dataflow diagrams MUST show `team <team>` under a service's name when the service declares a team. In containers and dataflow, a declared service that is also a scheduled policy worker MUST show `team <team>, runs <schedule>`, with the schedule as the policy writes it (`runs every 1 days`).
+- **FR-002**: A service with no team MUST show `service` under its name in those diagrams, or `service, runs <schedule>` when it is a scheduled policy worker in containers or dataflow.
+- **FR-003**: The board (event model), deployment and context map views MUST stay as today.
+- **FR-011**: In containers and dataflow, a declared service that issues commands and is also a policy worker MUST be one box, carrying both its command arrows and its worker arrows. This fixes today's second `service:<name>` box in containers and the missing schedule in dataflow. A policy worker that is not a declared service keeps today's box and line (`runs <schedule>` or `async worker` in containers; `process, <schedule>` or `process, async` in dataflow).
 - **FR-004**: `actors` MUST have the columns `kind, name, auth, tier, mfa, scope, team, attributes` in TOON, text and JSON. A service shows its team in `team`; an actor and a service with no team leave it blank (an empty string in JSON). `team` MUST NOT appear in the `attributes` cell, which keeps the other attributes in declaration order.
 - **FR-005**: The `parse` services table MUST have the columns `name, team, attributes`, with `team` and `attributes` filled as in FR-004. `parse -f json` keeps the parsed model as today.
 - **FR-006**: Completing `service` in the app editor MUST insert `service ` with the caret on the name, followed by ` { team: name }`, like the `actor` template: the insert is `service  { team: name }` with the caret at offset 8.
-- **FR-007**: `team` MUST NOT be checked: any value is accepted, and a bare `{ team }` (no value) counts as no team everywhere. No rule is added. Every other service attribute stays free text that nothing reads.
-- **FR-008**: `docs/ACTORS.md` MUST replace "service attributes have no defined meaning" with a definition of `team`, list `team` beside the actor attributes table, and say where the team shows. `EVENTLINE-AXI.md` MUST show any changed `actors` and `parse` columns. Docs stay one sentence per line with no em dashes.
+- **FR-007**: `team` MUST NOT be checked: any value is accepted as written, and a bare `{ team }` or an empty `{ team: }` counts as no team everywhere. No rule is added. Every other service attribute stays free text that nothing reads.
+- **FR-008**: The docs MUST change in exactly these places, one sentence per line with no em dashes:
+  - `docs/ACTORS.md` line 40: "service attributes have no defined meaning: write whatever helps a reader, such as the owning team" becomes a sentence that defines `team` as the team that owns the service, with other attributes free text that nothing reads.
+  - `docs/ACTORS.md` after the actor attributes table: a **Service attributes** table with one row, `team` | any name | The team that owns the service.
+  - `docs/ACTORS.md` line 81 ("It appears as a service in the context, containers and dataflow diagrams.") says the box shows `team <team>`, or `service` without one.
+  - `docs/ACTORS.md` line 83 ("with the kind `service` and its attributes") says it is listed with its team and its other attributes.
+  - `EVENTLINE-AXI.md` line 135: the service row example becomes: a service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `team`, and its other attributes in `attributes`, as `critical: true`.
+  - `EVENTLINE-AXI.md` line 136: the `parse` services table has `name`, `team` and `attributes`.
 - **FR-009**: A service without `team` MUST behave as today in every diagram, output and check, apart from a blank team cell where a column is added.
-- **FR-010**: Any change to `actors -f json` or `parse` only adds fields, so it ships as a minor version with a release note in the PR body; the version is set at merge.
+- **FR-010**: The change ships as a minor version, set at merge, with a release note in the PR body that says: `actors` gains a `team` column; `parse` services gain a `team` column; and `actors -f json` and `parse` no longer carry `team` inside `attributes`, because it moved to the `team` column.
 
 ### Key Entities
 
@@ -100,10 +110,10 @@ The editor inserts `service  { team: name }` with the caret on the service name,
 
 ### Measurable Outcomes
 
-- **SC-001**: For a model with `service Billing { team: payments }` and `service Mailer`, the context, containers and dataflow diagrams show `payments` on Billing and today's line on Mailer.
+- **SC-001**: For a model with `service Billing { team: payments }` and `service Mailer`, where each issues one command and Billing is also the worker of a policy that runs `every 1 days`: the context diagram shows `team payments` on Billing and `service` on Mailer; the containers and dataflow diagrams each show one Billing box with `team payments, runs every 1 days` and one Mailer box with `service`.
 - **SC-002**: For the same model, `actors` and `parse` show `payments` for Billing and a blank team for Mailer in every output format.
 - **SC-003**: Completing `service` in the app editor inserts the FR-006 template with the caret on the name.
-- **SC-004**: All existing tests pass. The only expected changes are the `actors` and `parse` tests in `test/cli-commands.test.js`, the service snippet test in `test/app-complete.test.js`, the diagram tests that assert a service's line, and any golden that records a service box or an `actors` row, each named in the PR.
+- **SC-004**: All existing tests pass, and `node scripts/build-site.js` leaves the site tests passing. The only existing assertions that change are in `test/cli-commands.test.js` (the `actors` rows at lines 64 to 70, the TOON header and Billing row at lines 73 and 74, the `attributes` read at line 81, and the `parse` services table at line 113) and the service snippet in `test/app-complete.test.js` line 66. New tests in `test/diagram.test.js` cover SC-001 in context, containers and dataflow, a bare and an empty `team`, and a scheduled service without a team. No guarantee golden or example declares a service today, so no golden changes.
 
 ## Assumptions
 
