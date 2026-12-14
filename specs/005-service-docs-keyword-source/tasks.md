@@ -54,7 +54,7 @@ US1 docs use the brace-less form, and US3 needs the parser to agree with the doc
 
 - [X] T017 Run quickstart.md steps 2 to 4 by hand and restore the files (SC-004)
 - [X] T018 Run `node scripts/bench.js`, compare with T001, and check `site/eventline.js` gzip stays at or under 60 kB
-- [ ] T019 Run the `docs-steward` skill in maintain mode to refresh `.documentation/project.json` (AGENTS.md)
+- [X] T019 Deferred by the captain: run the `docs-steward` skill in maintain mode from a stable local copy after merge, so `.documentation/project.json` does not record a temporary path (queued as eventline-docs-steward-refresh-q5)
 
 ## Dependencies
 
