@@ -135,6 +135,34 @@ A guard that decides from a read model value alone, read without `@strong`, gets
 A guard that also counts events the command reads, such as `count(request-logged) >= tier.limit`, uses the read model as reference data and stays quiet.
 The check sees a read model only through its alias or name, so a guard written as a bare word such as `shortUrlExists` is not caught.
 
+#### Tag queries
+
+A fact in `on [...]` can read events by the tags their declaration states (see [Tags](#tags)).
+Write each tag as `#name: value`, with no space after `#`, anywhere among the fact's arguments:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId)
+  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+The `#` marks a tag, so a tag and a plain argument of the same name stay apart.
+A value is one name or `sorted(name, name, ...)`, as on a declaration, and the tag name `window` is reserved.
+Each fact is one query: an event matches it when it carries every tag the fact names.
+The facts of one `on [...]` are separate queries of the same decision, and an event matches the decision when it matches any of them.
+To query several event types, repeat the fact: `on [swiped-right*(#pair: p), swiped-left*(#pair: p)]`.
+Plain arguments and `window:` may sit beside the tags and keep their meaning.
+A tag query is written only in a command's `on [...]`; in a read model's sources or a `from [...]` it is a parse error.
+
+`unknown-tag-query` warns when the event does not declare the queried tag, or is not declared at all.
+`unsourced-tag-query` warns when a value reads a name the command does not have.
+A query is computed before the decision reads anything, so only the command's parameters, its `in` boundary arguments and its `@dedupe` or `@correlate` keys count.
+The board adds each queried tag to the decides-from arrow, such as `*, #swiper, window 1d, as today`.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
@@ -215,6 +243,10 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 
 Defines the dynamic consistency boundary and partition strategy without rigid aggregate roots.
 A command states the boundary it decides in with `in BoundaryName(key)` after its parameters, which is what lets tools bracket it on a diagram.
+In a dynamic consistency boundary there are no fixed streams: a decision's boundary is the query it reads, its event types and tags, checked when it writes by an append condition over that same query.
+So a [tag query](#tag-queries) in `on [...]` is also a stated boundary, and `validate` accepts either.
+A command may state both, and then reads the boundary's events and its tag queries.
+A model states the query a decision reads; the append condition that guards its write is not yet part of the notation.
 
 ```text
 boundary BoundaryName(userId, window) @partition(shardKey="userId")
@@ -321,8 +353,11 @@ event_declaration = "event" event_name [ "{" fields "}" [ tags ] ]
 tags              = "@tags(" tag { "," tag } ")"
 tag               = tag_name [ ":" ( field | "sorted(" field "," field { "," field } ")" ) ]
 
-event_fact = event_name "(" params ")"
-           | event_name "*" "(" params ")"
+event_fact = event_name "(" fact_args ")"
+           | event_name "*" "(" fact_args ")"
+fact_args  = fact_arg { "," fact_arg }
+fact_arg   = param | tag_query
+tag_query  = "#" tag_name ":" ( field | "sorted(" field "," field { "," field } ")" )
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -513,7 +548,7 @@ Any other value, an empty `@tags()`, a second `@tags` and tags on a declaration 
 A tag value may read only the fields the declaration lists, and `unsourced-tag-value` warns about any other name.
 Tags are read only from the declaration: `@tags` written where an event is recorded still parses, and `tags-on-recording` warns that it belongs on the declaration.
 `eventline-axi events` and `eventline-axi parse` show the tags when a model has any.
-The board and the diagrams do not draw tags yet, and commands do not query them yet.
+A command reads events by tag with a [tag query](#tag-queries); the board shows the queried tags on its decides-from arrows and does not draw a declaration's tags.
 
 ### Triggers
 

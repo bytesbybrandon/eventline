@@ -171,23 +171,23 @@ How to fix it: Add on [...] or from [...], or leave it if the command creates so
 
 ### command-boundary
 
-**A command does not say which boundary it is in.**
+**A command states no boundary or tag query.**
 Severity: info.
 Category: boundary.
 
-When the model has boundaries, each command should say which one its decision is scoped to.
+When the model has boundaries, each command should state the consistency scope of its decision: a boundary, or a tag query, which in a dynamic consistency boundary is the decision's boundary.
 
-How to fix it: Add in BoundaryName(key).
+How to fix it: Add in BoundaryName(key), or query the events it decides from by tag: on [event*(#tag: value)].
 
 ### boundaries
 
-**No boundary declared.**
+**No boundary or tag query declared.**
 Severity: info.
 Category: boundary.
 
-Commands have no stated consistency scope.
+Commands have no stated consistency scope: no boundary is declared and no command queries events by tag.
 
-How to fix it: Add boundary Name(key) and put commands in it.
+How to fix it: Add boundary Name(key) and put commands in it, or query the events a decision reads by tag: on [event*(#tag: value)].
 
 ### unknown-actor
 
@@ -549,6 +549,66 @@ write:
 event swiped-right { swiperId } @tags(swiper: swiperId)
 
 user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId }]
+```
+
+### unknown-tag-query
+
+**A decision queries a tag the event does not declare.**
+Severity: warn.
+Category: fields.
+
+A store finds events by the tags their declaration states, so a query on any other tag, or on an event with no declaration, reads nothing.
+
+How to fix it: Query a tag the event declares, or add it to the declaration: event name { fields } @tags(...).
+
+Instead of:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#pair: swiperId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#swiper: swiperId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+### unsourced-tag-query
+
+**A tag query reads a name the command does not have.**
+Severity: warn.
+Category: fields.
+
+A decision computes its query before it reads anything, so a query value can only read the command's parameters, its in boundary arguments and its @dedupe or @correlate keys.
+
+How to fix it: Add the name to the command's parameters, or compute the query from what it has.
+
+Instead of:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#swiper: userId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#swiper: swiperId)]
   --[default]--> [swiped-right { swiperId }]
 ```
 

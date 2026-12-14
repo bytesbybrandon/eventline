@@ -266,8 +266,24 @@ function parseFields(inner) {
   });
 }
 
-/* name  name*  name(args)  name*(args)  [@fresh<10s> | @eventual | @strong]  [as alias] */
-function parseFact(text, line) {
+function readTagQueries(fact, line, queries) {
+  if (!fact.args.includes('#')) return;
+  const parts = splitTop(fact.args);
+  const isTag = (p) => p.startsWith('#');
+  if (!parts.some(isTag)) return;
+  const bad = (msg) => { throw new ParseError(msg, line); };
+  if (!queries) bad(`"${fact.name}" queries a tag; tags are queried only in a command's on [...]`);
+  const seen = new Set();
+  fact.tags = parts.filter(isTag).map((p) => {
+    const colon = p.indexOf(':');
+    if (colon < 0) bad(`Tag query ${p} has no value; write ${p}: value`);
+    return tagEntry(p.slice(1, colon).trimEnd(), squash(p.slice(colon + 1)), seen, (n) => `Tag ${n} is queried twice in "${fact.name}"; a tag is queried once per fact`, bad);
+  });
+  fact.args = parts.filter((p) => !isTag(p)).join(', ');
+}
+
+/* name  name*  name(args)  name*(args)  [@fresh<10s> | @eventual | @strong]  [as alias]; queries allows #tag: value args */
+function parseFact(text, line, queries) {
   const sc = new Scanner(text, line - 1);
   const name = sc.ident('an event or read model name');
   const wildcard = sc.s[sc.i] === '*';
@@ -275,6 +291,7 @@ function parseFact(text, line) {
   const args = sc.s[sc.i] === '(' ? squash(sc.balanced()) : '';
   const ann = parseAnnotations(sc);
   const fact = { name, wildcard, args };
+  readTagQueries(fact, line, queries);
   const fresh = ann.fresh || (ann.eventual && 'eventual') || (ann.strong && 'strong') || null;
   if (fresh) fact.freshness = fresh === true ? null : fresh;
   if (ann.optional) fact.optional = true;
@@ -283,8 +300,8 @@ function parseFact(text, line) {
   return fact;
 }
 
-function parseFactList(inner, line) {
-  return splitTop(inner).map((p) => parseFact(p, line));
+function parseFactList(inner, line, queries) {
+  return splitTop(inner).map((p) => parseFact(p, line, queries));
 }
 
 /* [ event { payload } @annotations , ... ] -- cursor sits on the opening bracket */
@@ -417,7 +434,7 @@ function parseCommand(sc, model, actor, line) {
   for (;;) {
     if (sc.keywordBracket('on')) {
       sc.i += 2;
-      cmd.on.push(...parseFactList(sc.balanced(), line));
+      cmd.on.push(...parseFactList(sc.balanced(), line, true));
     } else if (sc.keywordBracket('from')) {
       sc.i += 4;
       cmd.from.push(...parseFactList(sc.balanced(), line));
@@ -591,6 +608,25 @@ function parseNamedPolicy(sc, model, ctx, line) {
 const TAG_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const TAG_VALUE = /^(?:([A-Za-z_][A-Za-z0-9_]*)|sorted\((.*)\))$/;
 
+/* One tag, on a declaration or in a query: the name rule, reserved window, once per list. */
+function tagName(name, seen, twice, bad) {
+  if (!TAG_NAME.test(name)) bad(`"${name}" is not a tag name; use letters, digits and _`);
+  if (name === 'window') bad('The tag name window is reserved, because a fact uses window: for its time window');
+  if (seen.has(name)) bad(twice(name));
+  seen.add(name);
+}
+
+/* One tag as { name, expr, fields }: its value is one name or sorted(name, name, ...). */
+function tagEntry(name, value, seen, twice, bad) {
+  tagName(name, seen, twice, bad);
+  const wrong = () => bad(`Tag ${name} has the value "${value}"; a tag value is one field or sorted(field, field, ...)`);
+  const m = TAG_VALUE.exec(value) || wrong();
+  if (m[1]) return { name, expr: value, fields: [m[1]] };
+  const args = splitTop(m[2]);
+  if (args.length < 2 || !args.every((a) => TAG_NAME.test(a))) wrong();
+  return { name, expr: `sorted(${args.join(', ')})`, fields: [...new Set(args)] };
+}
+
 function parseTags(ann, line) {
   const bad = (msg) => { throw new ParseError(msg, line); };
   if (Array.isArray(ann)) bad('@tags is written once per event; list every tag in it');
@@ -602,14 +638,7 @@ function parseTags(ann, line) {
     const colon = entry.indexOf(':');
     const name = (colon < 0 ? entry : entry.slice(0, colon)).trim();
     const value = squash(colon < 0 ? entry : entry.slice(colon + 1));
-    if (!TAG_NAME.test(name)) bad(`"${name}" is not a tag name; use letters, digits and _`);
-    if (name === 'window') bad('The tag name window is reserved, because a fact uses window: for its time window');
-    if (seen.has(name)) bad(`Tag ${name} is named twice; a tag is named once per event`);
-    seen.add(name);
-    const m = TAG_VALUE.exec(value);
-    const args = m && (m[1] ? [m[1]] : splitTop(m[2]));
-    if (!args || (!m[1] && (args.length < 2 || !args.every((a) => TAG_NAME.test(a))))) bad(`Tag ${name} has the value "${value}"; a tag value is one field or sorted(field, field, ...)`);
-    return { name, expr: m[1] ? value : `sorted(${args.join(', ')})`, fields: [...new Set(args)] };
+    return tagEntry(name, value, seen, (n) => `Tag ${n} is named twice; a tag is named once per event`, bad);
   });
 }
 
@@ -984,8 +1013,8 @@ const RULES = [
   R('rejection-as-event', 'core', 'info', 'structure', 'A rejection written as an event', 'An event named ...-rejected usually means nothing was recorded, and then it is a refusal, not an event.', 'Write --[guard]--> reject CODE when nothing is recorded.'),
   R('optional-on', 'core', 'warn', 'references', 'An on fact marked optional', 'A plain fact in on [...], written without *, must have happened. A * fact reads every matching event and may read none, so it needs no @optional either.', 'To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->. Or read a read model with from [...]. On a * fact, drop @optional.'),
   R('command-inputs', 'core', 'info', 'structure', 'A command lists no facts it needs', 'Fine for a command that starts something. Worth a look for one that should depend on what happened before.', 'Add on [...] or from [...], or leave it if the command creates something.'),
-  R('command-boundary', 'core', 'info', 'boundary', 'A command does not say which boundary it is in', 'When the model has boundaries, each command should say which one its decision is scoped to.', 'Add in BoundaryName(key).'),
-  R('boundaries', 'core', 'info', 'boundary', 'No boundary declared', 'Commands have no stated consistency scope.', 'Add boundary Name(key) and put commands in it.'),
+  R('command-boundary', 'core', 'info', 'boundary', 'A command states no boundary or tag query', 'When the model has boundaries, each command should state the consistency scope of its decision: a boundary, or a tag query, which in a dynamic consistency boundary is the decision\'s boundary.', 'Add in BoundaryName(key), or query the events it decides from by tag: on [event*(#tag: value)].'),
+  R('boundaries', 'core', 'info', 'boundary', 'No boundary or tag query declared', 'Commands have no stated consistency scope: no boundary is declared and no command queries events by tag.', 'Add boundary Name(key) and put commands in it, or query the events a decision reads by tag: on [event*(#tag: value)].'),
   R('unknown-actor', 'core', 'info', 'references', 'A command actor is not declared', 'The actor is neither a declared actor nor a system external.', 'Declare it with actor Name { ... } or list it under external in the system block.'),
   R('lagging-guard', 'core', 'warn', 'references', 'A rule guarded by a read model that may lag', 'A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events. A guard that also counts events the command reads in on [...] is reference data and stays quiet.', 'Read the events with a * fact in on [...] and branch on count(...), as in Absence checks. Or mark the read @strong if the read model is updated in the same write.'),
   R('freshness', 'core', 'info', 'references', 'A read model is read without a freshness stance', 'A command that reads a read model decides on something that may be stale.', 'Add @fresh<10s>, @eventual or @strong to the fact.'),
@@ -1021,6 +1050,10 @@ const RULES = [
     { example: { bad: 'event swiped-right { swiperId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId)\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
   R('tags-on-recording', 'core', 'warn', 'fields', 'Tags written where an event is recorded', 'Tags belong to the event, so they are read only from its declaration. @tags on a recording is kept as written and means nothing.', 'Move the tags to the event\'s declaration, or declare the event with them: event name { fields } @tags(...).',
     { example: { bad: 'user -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId } @tags(swiper: swiperId)]', good: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId }]' } }),
+  R('unknown-tag-query', 'core', 'warn', 'fields', 'A decision queries a tag the event does not declare', 'A store finds events by the tags their declaration states, so a query on any other tag, or on an event with no declaration, reads nothing.', 'Query a tag the event declares, or add it to the declaration: event name { fields } @tags(...).',
+    { example: { bad: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#pair: swiperId)]\n  --[default]--> [swiped-right { swiperId }]', good: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: swiperId)]\n  --[default]--> [swiped-right { swiperId }]' } }),
+  R('unsourced-tag-query', 'core', 'warn', 'fields', 'A tag query reads a name the command does not have', 'A decision computes its query before it reads anything, so a query value can only read the command\'s parameters, its in boundary arguments and its @dedupe or @correlate keys.', 'Add the name to the command\'s parameters, or compute the query from what it has.',
+    { example: { bad: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: userId)]\n  --[default]--> [swiped-right { swiperId }]', good: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: swiperId)]\n  --[default]--> [swiped-right { swiperId }]' } }),
   // ---- eventmodeling: the guidelines ----
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
@@ -1057,6 +1090,7 @@ function (module, exports, __r) {
 
 const Model = __r(2);
 const { linkIssues } = __r(6);
+const { names: argNames, keys: sourceKeys } = __r(11);
 
 const NAMING = {
   kebab: { re: /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, hint: '{aggregate}-{verb}' },
@@ -1067,6 +1101,8 @@ const TRIGGER_TYPES = ['ui', 'endpoint', 'cli', 'agent'];
 const ROUTE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/\S*$/;
 
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line: line || '' });
+/* In DCB a decision's consistency boundary is the query it reads, so a tag query states one, as in Name(key) does. */
+const hasTagQuery = (cmd) => cmd.on.some((f) => f.tags);
 
 /* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, and which commands have a default branch. */
 function facts(model) {
@@ -1170,14 +1206,15 @@ function placementIssues(model, cmd, id) {
   if (model.actorKind(cmd.actor) === 'unknown') out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
   if (cmd.boundary) {
     if (!model.boundaries.some((b) => b.name === cmd.boundary.name)) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
-  } else if (model.boundaries.length) out.push(finding('info', 'command-boundary', `Command "${id}" does not say which boundary it is in (add: in BoundaryName(key))`, cmd.line));
+  } else if (model.boundaries.length && !hasTagQuery(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary or a tag query (add: in BoundaryName(key), or a #tag: value query in on [...])`, cmd.line));
   return out;
 }
 
 /* An @optional on fact: a plain fact must have happened, so point to its * form; a * fact can already be empty. */
 function optionalOnMessage(id, f) {
   if (f.wildcard) return `Command "${id}" marks on [...] fact "${f.name}*" @optional; a * fact can already be empty, so drop @optional`;
-  const star = `${f.name}*${f.args ? `(${f.args})` : ''}`;
+  const args = [...(f.tags || []).map((t) => `#${t.name}: ${t.expr}`), ...(f.args ? [f.args] : [])].join(', ');
+  const star = `${f.name}*${args ? `(${args})` : ''}`;
   return `Command "${id}" marks on [...] fact "${f.name}" @optional; a plain on fact must have happened. To decide on something that may not have happened, read ${star} and branch on count(${f.name}), or read a read model with from [...]`;
 }
 
@@ -1257,7 +1294,7 @@ function modelIssues(model) {
   const assumed = model.assumedEvents();
   return [
     ...(assumed.length ? [finding('info', 'assumed-events', `No command or policy emits: ${assumed.join(', ')}. The model assumes these facts.`)] : []),
-    ...(model.boundaries.length === 0 && model.commands.length ? [finding('info', 'boundaries', 'No boundary declared; commands have no stated consistency scope')] : []),
+    ...(model.boundaries.length === 0 && model.commands.length && !model.commands.some(hasTagQuery) ? [finding('info', 'boundaries', 'No boundary declared and no command queries events by tag; state a boundary or a tag query to give commands a consistency scope')] : []),
     ...linkIssues(model).map((i) => finding(i.severity, i.rule, i.message, i.line)),
   ];
 }
@@ -1282,9 +1319,29 @@ function tagIssues(model) {
   return out;
 }
 
+function tagQueryIssues(model) {
+  const out = [];
+  for (const cmd of model.commands.filter(hasTagQuery)) {
+    const inputs = new Set([...cmd.params.map((p) => p.replace(/\?$/, '')), ...argNames(cmd.boundary && cmd.boundary.args), ...sourceKeys(cmd.annotations)]);
+    for (const f of cmd.on.filter((x) => x.tags)) out.push(...factTagIssues(model, cmd, f, inputs));
+  }
+  return out;
+}
+
+/* One tag-querying fact: unknown-tag-query for each tag its event does not declare (once when the event is not declared), then unsourced-tag-query. */
+function factTagIssues(model, cmd, f, inputs) {
+  const decl = model.events.get(f.name).declared; // every on fact's event is in model.events
+  const declared = ((decl && decl.tags) || []).map((t) => t.name);
+  const unknown = decl
+    ? f.tags.filter((t) => !declared.includes(t.name)).map((t) => finding('warn', 'unknown-tag-query', `Command "${cmd.name}" queries tag "${t.name}" of event "${f.name}", which declares ${declared.length ? `the tags ${declared.join(', ')}` : 'no tags'}. Add it to the declaration's @tags or query a declared tag.`, cmd.line))
+    : [finding('warn', 'unknown-tag-query', `Command "${cmd.name}" queries tags of event "${f.name}", which is not declared. Declare it with its tags: event ${f.name} { ... } @tags(...).`, cmd.line)];
+  const unsourced = f.tags.flatMap((t) => t.fields.filter((n) => !inputs.has(n)).map((n) => finding('warn', 'unsourced-tag-query', `Tag query "${t.name}" on event "${f.name}" in command "${cmd.name}" reads "${n}", which is not a command input. Add it to the parameters or compute the query from them.`, cmd.line)));
+  return [...unknown, ...unsourced];
+}
+
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model)];
 }
 
 module.exports = { coreIssues: check };
@@ -1785,10 +1842,10 @@ function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) g.addEdge(readModel(g, h, f.name).id, `cmd:${cmd.name}`, 'reads', readLabel(f));
 }
 
-/* An on [...] fact as its decides-from arrow shows it: *, its window and its alias. Freshness and @optional are not shown. */
+/* An on [...] fact as its decides-from arrow shows it: *, the tags it queries, its window and its alias. Freshness and @optional are not shown. */
 const decideLabel = (f) => {
   const w = /(?:^|,)\s*window:\s*([^,]+)/.exec(f.args || '');
-  return [f.wildcard ? '*' : '', w ? `window ${w[1].trim()}` : '', f.alias ? `as ${f.alias}` : ''].filter(Boolean).join(', ');
+  return [f.wildcard ? '*' : '', ...(f.tags || []).map((t) => `#${t.name}`), w ? `window ${w[1].trim()}` : '', f.alias ? `as ${f.alias}` : ''].filter(Boolean).join(', ');
 };
 
 function placeDecides(g, h, cmds) {
@@ -2797,6 +2854,8 @@ const automationReadsEvent = (model) => model.policies.filter((p) => needsImplie
 });
 
 module.exports = {
+  names,
+  keys,
   scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues,
   eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...hints(model)],
   slicermIssues: (model) => [...rejectionCoverage(model), ...routeDuplicates(model)],
@@ -3321,16 +3380,18 @@ const SHAPES = {
 
 const ids = (graph) => new Map(graph.nodes.map((n, i) => [n.id, `n${i}`]));
 const q = (s) => String(s).replace(/"/g, '#quot;');
+/* A label: Mermaid reads #name; as an entity, so # is written #35; first. Click hrefs keep q alone. */
+const ql = (s) => q(String(s).replace(/#/g, '#35;'));
 
 /* links: the Map from diagram/index.js, boxId -> [{ href, title }]. Mermaid and DOT can link a box once, so the first target is used. */
 function toMermaid(graph, links) {
   const id = ids(graph);
   const lines = [`flowchart ${graph.direction || 'LR'}`];
   const inGroup = new Set((graph.groups || []).flatMap((g) => g.members));
-  const decl = (n, pad) => `${pad}${id.get(n.id)}["${q(n.label)}${n.sub ? `<br/><i>${q(n.sub)}</i>` : ''}"]`;
+  const decl = (n, pad) => `${pad}${id.get(n.id)}["${ql(n.label)}${n.sub ? `<br/><i>${ql(n.sub)}</i>` : ''}"]`;
   for (const n of graph.nodes) if (!inGroup.has(n.id)) lines.push(decl(n, '  '));
   (graph.groups || []).forEach((g, i) => {
-    lines.push(`  subgraph g${i}["${q(g.label)}"]`);
+    lines.push(`  subgraph g${i}["${ql(g.label)}"]`);
     for (const m of g.members) { const n = graph.nodes.find((x) => x.id === m); if (n) lines.push(decl(n, '    ')); }
     lines.push('  end');
   });
@@ -3341,7 +3402,7 @@ function toMermaid(graph, links) {
     if (e.style === 'dotted') dotted.push(written);
     written++;
     const arrow = e.style === 'dashed' || e.style === 'dotted' ? '-.->' : '-->';
-    lines.push(`  ${id.get(e.from)} ${arrow}${e.label ? `|"${q(e.label)}"|` : ''} ${id.get(e.to)}`);
+    lines.push(`  ${id.get(e.from)} ${arrow}${e.label ? `|"${ql(e.label)}"|` : ''} ${id.get(e.to)}`);
   }
   if (dotted.length) lines.push(`  linkStyle ${dotted.join(',')} stroke-dasharray:1.5 3`);
   if (links) for (const n of graph.nodes) { const t = links.get(n.id); if (t && t.length) lines.push(`  click ${id.get(n.id)} href "${q(t[0].href)}" "${q(t[0].title)}"`); }

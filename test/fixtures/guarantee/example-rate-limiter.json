@@ -727,7 +727,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary or a tag query (add: in BoundaryName(key), or a #tag: value query in on [...])",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -758,7 +758,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary or a tag query (add: in BoundaryName(key), or a #tag: value query in on [...])",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -857,7 +857,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary or a tag query (add: in BoundaryName(key), or a #tag: value query in on [...])",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -956,7 +956,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary or a tag query (add: in BoundaryName(key), or a #tag: value query in on [...])",
     "line": 21,
     "endLine": 28,
     "subject": {

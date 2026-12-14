@@ -89,3 +89,9 @@ test('the highlighter colors @tags as an annotation', () => {
   const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
   assert.equal('event swiped-right { a } @tags(swiper: a)'.match(TOKEN).find((t) => t.startsWith('@')), '@tags');
 });
+
+test('the highlighter colors a #tag query like an annotation', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  assert.deepEqual('on [swiped-right*(#pair: sorted(a, b)) as t]'.match(TOKEN).filter((t) => /^[@#]/.test(t)), ['#pair']);
+  assert.ok(read('docs-site/src/code/eventline.tmLanguage.json').includes('"match": "[@#][A-Za-z_][\\\\w]*"'));
+});
