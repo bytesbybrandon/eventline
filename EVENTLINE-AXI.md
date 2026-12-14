@@ -17,13 +17,13 @@ npm install
 # Home view (overview)
 npx eventline-axi examples/twitter-pure.dsl
 
-# Parse structure
+# Parse structure (a tags{event,tags} table after boundaries when any event has @tags)
 npx eventline-axi parse examples/twitter-pure.dsl
 
 # List entities
 npx eventline-axi actors <file>      # actors, then services: kind,name,auth,tier,mfa,scope,attributes
 npx eventline-axi commands <file>
-npx eventline-axi events <file>      # declared events say "not used" or "not recorded"
+npx eventline-axi events <file>      # declared events say "not used" or "not recorded"; a tags column when any event has @tags
 npx eventline-axi readmodels <file>   # `views` still works
 npx eventline-axi boundaries <file>
 npx eventline-axi policies <file>    # a named policy shows its name in the name column

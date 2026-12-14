@@ -317,7 +317,9 @@ param  = name [ "?" ] [ ":" type ]
 branch = ( "--[" guard "]-->" | "-[" guard "]->" ) ( "[" emitted_events "]" | "reject" CODE )
 
 named_policy      = "policy" PolicyName "=" policy
-event_declaration = "event" event_name [ "{" fields "}" ]
+event_declaration = "event" event_name [ "{" fields "}" [ tags ] ]
+tags              = "@tags(" tag { "," tag } ")"
+tag               = tag_name [ ":" ( field | "sorted(" field "," field { "," field } ")" ) ]
 
 event_fact = event_name "(" params ")"
            | event_name "*" "(" params ")"
@@ -488,6 +490,30 @@ A recording written with no payload, such as `[item-added]`, is not checked eith
 
 Only `event` followed by an event name is a declaration.
 `event { id } -> worker -> go(id)` is still a policy on an event named `event`.
+
+#### Tags
+
+In a dynamic consistency boundary store an event belongs to no single stream.
+It carries tags, and each decision reads the tags it needs.
+A declaration states its tags with `@tags(...)` after its field list, on the same line or the next one:
+
+```eventline
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+One `swiped-right` matters to two decisions: the pair's swipes decide a match, and the swiper's swipes count toward a daily limit.
+Each tag is `name: value`, and a bare name such as `@tags(swiperId)` means `swiperId: swiperId`, so a tag may share a field's name.
+A tag name is letters, digits and `_`, is named once per event, and may not be `window`, which a fact uses for its time window.
+A value is one field, or `sorted(field, field, ...)` of two or more fields, which gives the same value whatever the order of its fields.
+Any other value, an empty `@tags()`, a second `@tags` and tags on a declaration with no field list are parse errors.
+
+A tag value may read only the fields the declaration lists, and `unsourced-tag-value` warns about any other name.
+Tags are read only from the declaration: `@tags` written where an event is recorded still parses, and `tags-on-recording` warns that it belongs on the declaration.
+`eventline-axi events` and `eventline-axi parse` show the tags when a model has any.
+The board and the diagrams do not draw tags yet, and commands do not query them yet.
 
 ### Triggers
 

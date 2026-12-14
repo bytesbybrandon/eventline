@@ -29,7 +29,7 @@ function (module, exports, __r) {
  *   view Name(params) = [ event facts ] => { shape } @annotation(...) ...
  *   actor -> command(params) [on [ event facts ]] [from [ view facts ]] branch+
  *   event { payload } rule+                      (a policy)
- *   event event-name { fields }                  (a declaration; the field list is optional)
+ *   event event-name { fields } @tags(...)       (a declaration; the field list and tags are optional)
  *
  * Comments run from // to the end of the line.
  * Errors carry a line number and the text that confused the parser.
@@ -588,14 +588,45 @@ function parseNamedPolicy(sc, model, ctx, line) {
   p.name = name;
 }
 
-/* event item-added { fields }: declared once across the model. */
+const TAG_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const TAG_VALUE = /^(?:([A-Za-z_][A-Za-z0-9_]*)|sorted\((.*)\))$/;
+
+function parseTags(ann, line) {
+  const bad = (msg) => { throw new ParseError(msg, line); };
+  if (Array.isArray(ann)) bad('@tags is written once per event; list every tag in it');
+  const entries = (ann && ann._) || [];
+  if (ann && Object.keys(ann).some((k) => k !== '_')) bad('Write each tag as name: value, not name=value');
+  if (!entries.length) bad('@tags is empty; list at least one tag, such as @tags(swiper: swiperId)');
+  const seen = new Set();
+  return entries.map((entry) => {
+    const colon = entry.indexOf(':');
+    const name = (colon < 0 ? entry : entry.slice(0, colon)).trim();
+    const value = squash(colon < 0 ? entry : entry.slice(colon + 1));
+    if (!TAG_NAME.test(name)) bad(`"${name}" is not a tag name; use letters, digits and _`);
+    if (name === 'window') bad('The tag name window is reserved, because a fact uses window: for its time window');
+    if (seen.has(name)) bad(`Tag ${name} is named twice; a tag is named once per event`);
+    seen.add(name);
+    const m = TAG_VALUE.exec(value);
+    const args = m && (m[1] ? [m[1]] : splitTop(m[2]));
+    if (!args || (!m[1] && (args.length < 2 || !args.every((a) => TAG_NAME.test(a))))) bad(`Tag ${name} has the value "${value}"; a tag value is one field or sorted(field, field, ...)`);
+    return { name, expr: m[1] ? value : `sorted(${args.join(', ')})`, fields: [...new Set(args)] };
+  });
+}
+
 function parseEventDeclaration(sc, model, ctx, line, decl) {
   const name = decl[1];
   sc.i += decl[0].length;
   const fields = sc.peek('{') ? parseFields(sc.balanced()) : null;
+  const annotations = parseAnnotations(sc);
   const twice = sc.declared.get(name);
   if (twice) throw new ParseError(`event ${name} is declared twice (first on line ${twice.line}); an event is declared once across the model`, line);
   const d = { name, fields, line, context: ctx || null };
+  if ('tags' in annotations) {
+    if (!fields) throw new ParseError(`Tags need the event's field list; write event ${name} { fields } @tags(...)`, line);
+    d.tags = parseTags(annotations.tags, line);
+    delete annotations.tags;
+  }
+  if (Object.keys(annotations).length) d.annotations = annotations;
   sc.declared.set(name, d);
   model.declarations.push(d);
 }
@@ -649,7 +680,7 @@ const FORMS = [
   { match: (w, rest) => w === 'policy' && /^\s*[A-Za-z_][\w-]*\s*=(?![=>])/.test(rest), parse: (sc, model, ctx, line) => parseNamedPolicy(sc, model, ctx, line) },
   // "event" followed by anything but a declaration keeps its old meaning
   { match: (w, rest) => {
-    const decl = w === 'event' && /^[ \t]+([A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*)[ \t]*(?=\{|\/\/|\n|$)/.exec(rest);
+    const decl = w === 'event' && /^[ \t]+([A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*)[ \t]*(?=\{|\/\/|\n|$|@tags\b)/.exec(rest);
     return decl && decl[1] !== 'from' ? decl : null;
   }, parse: (sc, model, ctx, line, m) => parseEventDeclaration(sc, model, ctx, line, m) },
   { match: (w, rest) => w === 'scenario' && /^\s*"/.test(rest), parse: (sc, model, ctx, line) => parseScenario(sc, sc.prev, line) },
@@ -764,6 +795,7 @@ class Model {
     for (const d of this.declarations) {
       const e = ev(d.name);
       e.declared = { fields: d.fields && d.fields.map((f) => f.name), line: d.line, context: d.context };
+      if (d.tags) e.declared.tags = d.tags;
       if (d.fields) e.fields = d.fields;
     }
   }
@@ -799,6 +831,9 @@ class Model {
     };
   }
 }
+
+/* An event's tags as one line, name: expr joined by ", "; blank when it has none. */
+Model.tagText = (e) => (e.declared && e.declared.tags ? e.declared.tags.map((t) => `${t.name}: ${t.expr}`).join(', ') : '');
 
 /* How a policy's trigger reads: its event, its timer, or from [ReadModel, ...]. */
 /* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */
@@ -982,6 +1017,10 @@ const RULES = [
   R('hotspot-invalid', 'core', 'warn', 'structure', 'A @hotspot that cannot work', 'A hotspot is an open question: @hotspot("text") with an optional kind (question, assumption, request), category (`action`, `data`, `next`, `rule`, `example`, `view`, `who`, `time`) and status (open, resolved). A request says what must change with concerns="...".', 'Write @hotspot("Does the guest lose the deposit?", kind=assumption, category=rule).'),
   R('hotspot-open', 'eventmodeling', 'info', 'hints', 'A hotspot is still open', 'Someone wrote down something the model does not answer yet.', 'Answer it in the model, then set status=resolved, or keep it as a known gap.'),
 
+  R('unsourced-tag-value', 'core', 'warn', 'fields', 'A tag reads a name the event does not carry', 'A store computes an event\'s tags from its payload when the event is appended, so a tag value can only read the fields the declaration lists. A field only a recording computes does not count.', 'Add the name to the event\'s field list, or change the tag.',
+    { example: { bad: 'event swiped-right { swiperId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId)\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
+  R('tags-on-recording', 'core', 'warn', 'fields', 'Tags written where an event is recorded', 'Tags belong to the event, so they are read only from its declaration. @tags on a recording is kept as written and means nothing.', 'Move the tags to the event\'s declaration, or declare the event with them: event name { fields } @tags(...).',
+    { example: { bad: 'user -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId } @tags(swiper: swiperId)]', good: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId }]' } }),
   // ---- eventmodeling: the guidelines ----
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
@@ -1223,9 +1262,29 @@ function modelIssues(model) {
   ];
 }
 
+function tagIssues(model) {
+  const out = [];
+  for (const d of model.declarations) {
+    if (!d.tags) continue;
+    const fields = new Set(d.fields.map((x) => x.name));
+    for (const t of d.tags) {
+      for (const n of t.fields.filter((x) => !fields.has(x))) out.push(finding('warn', 'unsourced-tag-value', `Tag "${t.name}" on event "${d.name}" reads "${n}", which the event's field list does not have. Add it to the fields or change the tag.`, d.line));
+    }
+  }
+  const recorded = (emits, line) => emits.filter((e) => e.annotations && 'tags' in e.annotations).forEach((e) => {
+    const decl = model.events.get(e.event).declared;
+    out.push(finding('warn', 'tags-on-recording', decl
+      ? `Event "${e.event}" has @tags where it is recorded; tags are read only from the declaration. Move them to "event ${e.event}" (line ${decl.line}).`
+      : `Event "${e.event}" has @tags where it is recorded; tags are read only from a declaration. Declare it: event ${e.event} { ... } @tags(...).`, line));
+  });
+  for (const cmd of model.commands) for (const b of Model.recordings(cmd)) recorded(b.emits, b.line);
+  for (const pol of model.policies) for (const r of pol.rules) recorded(r.emits, r.line);
+  return out;
+}
+
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model)];
 }
 
 module.exports = { coreIssues: check };

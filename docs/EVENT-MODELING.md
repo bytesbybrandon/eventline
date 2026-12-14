@@ -80,6 +80,7 @@ It checks that nothing relevant to that key has changed, and it records its own 
 Two commands for different keys never contend, and one command can use facts from more than one kind of entity without a fixed aggregate in the way.
 
 In eventline, a command states its boundary with `in Boundary(key)`.
+An event declaration can state the tags a DCB store keeps for it, such as `@tags(pair: sorted(swiperId, targetId))`, and commands will query those tags in a later version.
 The board draws a bracket around the command and its events.
 See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistency-boundary).
 

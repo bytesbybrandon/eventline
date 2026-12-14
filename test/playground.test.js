@@ -84,3 +84,8 @@ test('the highlighter treats service as a keyword only before a name and {', () 
   assert.equal(HEAD.exec('service Billing { kind: internal }')[2], 'service');
   assert.equal(HEAD.exec('service -> go(id)'), null);
 });
+
+test('the highlighter colors @tags as an annotation', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  assert.equal('event swiped-right { a } @tags(swiper: a)'.match(TOKEN).find((t) => t.startsWith('@')), '@tags');
+});
