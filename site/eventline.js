@@ -381,8 +381,10 @@ function parseView(sc, model) {
   sc.expect('=>', '"=>" before the read model shape');
   const shape = parseFields(sc.balanced());
   const annotations = parseAnnotations(sc);
+  const update = updateFrom(annotations, line);
   const view = { name, params: paramNames(paramDefs), paramDefs, sources, shape, annotations, notes: notesFrom(annotations), triggers: triggersFrom(annotations), query: queryFrom(annotations), scenarios: [], line, endLine: 0 };
   view.endLine = sc.endLine();
+  Object.assign(view, update);
   model.views.push(view);
   sc.last = view;
 }
@@ -487,6 +489,16 @@ function returnsAlternative(alt, line) {
   const twice = fields.find((f, i) => fields.indexOf(f) !== i);
   if (twice) throw new ParseError(`${RETURNS_FORM}; shape ${m[1]} lists "${twice}" twice`, line);
   return { shape: m[1], fields, event: m[3] };
+}
+
+const UPDATE_FORM = 'Write the update mode once as @update(inline) or @update(async)';
+
+function updateFrom(ann, line) {
+  const u = takeOnce(ann, 'update', UPDATE_FORM, line);
+  if (u === undefined) return {};
+  const raw = u && typeof u === 'object' && typeof u.raw === 'string' ? u.raw.trim() : '';
+  if (raw !== 'inline' && raw !== 'async') throw new ParseError(UPDATE_FORM, line);
+  return { update: raw };
 }
 
 function parsePolicy(sc, model, trigger, line) {
@@ -1026,7 +1038,7 @@ const RULES = [
   R('command-boundary', 'core', 'info', 'boundary', 'A command states no boundary, tag query or append condition', 'When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision\'s boundary, or an append condition.', 'Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...).'),
   R('boundaries', 'core', 'info', 'boundary', 'No boundary, tag query or append condition declared', 'Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.', 'Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...).'),
   R('unknown-actor', 'core', 'info', 'references', 'A command actor is not declared', 'The actor is neither a declared actor nor a system external.', 'Declare it with actor Name { ... } or list it under external in the system block.'),
-  R('lagging-guard', 'core', 'warn', 'references', 'A rule guarded by a read model that may lag', 'A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events. A guard that also counts events the command reads in on [...] is reference data and stays quiet.', 'Read the events with a * fact in on [...] and branch on count(...), as in Absence checks. Or mark the read @strong if the read model is updated in the same write.'),
+  R('lagging-guard', 'core', 'warn', 'references', 'A rule guarded by a read model that may lag', 'A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events. A guard that also counts events the command reads in on [...] is reference data and stays quiet.', 'Read the events with a * fact in on [...] and branch on count(...), as in Absence checks. Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong.'),
   R('freshness', 'core', 'info', 'references', 'A read model is read without a freshness stance', 'A command that reads a read model decides on something that may be stale.', 'Add @fresh<10s>, @eventual or @strong to the fact.'),
   R('policy-guard', 'core', 'info', 'structure', 'A policy rule has no guard', 'An event-triggered rule with no guard runs on every occurrence.', 'Add --[condition]--> or leave it if that is intended.'),
   R('unpublished-event', 'core', 'warn', 'boundary', 'An event crosses a context without being published', 'A context reads an event another context records but does not list in publishes.', 'Add the event to publishes of the context that records it, or stop reading it.'),
@@ -1073,6 +1085,10 @@ const RULES = [
     { example: { bad: '// counterexample\nuser -> swipeRight(swiperId, targetId) @returns(match-created)\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'user -> swipeRight(swiperId, targetId) @returns(swiped-right)\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
   R('unsourced-return-field', 'core', 'warn', 'fields', 'A returned shape has a field its recording lacks', 'A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.', 'Record the field on every branch that returns the shape, or drop it from the shape.',
     { example: { bad: '// counterexample\nuser -> swipeRight(swiperId, targetId) @returns(Match { matchId } from pair-matched)\n  --[default]--> [pair-matched { swiperId, targetId }]', good: 'user -> swipeRight(swiperId, targetId) @returns(Match { swiperId, targetId } from pair-matched)\n  --[default]--> [pair-matched { swiperId, targetId }]' } }),
+  R('inline-foreign-event', 'core', 'warn', 'references', 'An inline read model folds an event from another store', 'An inline read model is updated in the same transaction as the write that records its events, so every event it folds must be recorded in its own store: its context, or the model outside any context. An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so no write could update the read model in the same transaction.', 'Declare the read model @update(async), or fold only events its own context records.',
+    { example: { bad: '// counterexample\ncontext Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(inline)\n}', good: 'context Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(async)\n}' } }),
+  R('strong-async-read', 'core', 'warn', 'references', 'A @strong read of an async read model', '@strong asks for data current up to every committed write, which only an inline read model provides. An async read model is updated by a projector after the write commits, so it can lag, and waiting for a position gives read-your-own-writes, not @strong.', 'Declare the read model @update(inline) if it is updated in the same write, or read it @eventual or @fresh<...> and decide from events in on [...].',
+    { example: { bad: '// counterexample\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)', good: 'user -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)' } }),
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('unsourced-view-field', 'eventmodeling', 'warn', 'fields', 'A read model shows a field no event carries', 'A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.', 'Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).',
@@ -1126,6 +1142,7 @@ const statesScope = (cmd) => hasTagQuery(cmd) || Boolean(cmd.append);
 function facts(model) {
   return {
     viewNames: new Set(model.views.map((v) => v.name)),
+    views: new Map(model.views.map((v) => [v.name, v])),
     anyTrigger: model.commands.some((c) => c.triggers.length) || model.views.some((v) => v.triggers.length),
     invoked: new Set(model.policies.flatMap((p) => p.rules.map((r) => r.command && r.command.name).filter(Boolean))),
     withDefault: new Set(model.commands.filter((c) => c.branches.some((b) => b.default)).map((c) => `${c.actor}>${c.name}`)),
@@ -1186,16 +1203,21 @@ function branchIssues(cmd, id, f) {
 
 function factIssues(cmd, id, f) {
   const out = [];
-  let lag;
   for (const x of cmd.on) {
     if (f.viewNames.has(x.name)) out.push(finding('error', 'on-facts', `Command "${id}" lists read model "${x.name}" in on [...]; on takes events, from takes read models`, cmd.line));
   }
   for (const x of cmd.from) {
     if (!f.viewNames.has(x.name)) out.push(finding('warn', 'from-facts', `Command "${id}" reads "${x.name}" in from [...], but no such read model is declared`, cmd.line));
-    else if ((lag = laggingGuard(cmd, x))) out.push(finding('warn', 'lagging-guard', `Command "${id}" decides "${lag}" from read model "${x.name}", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if ${x.name} is updated in the same write`, cmd.line));
-    else if (!x.freshness) out.push(finding('info', 'freshness', `Command "${id}" reads read model "${x.name}" without @fresh<>, @eventual or @strong`, cmd.line));
+    else out.push(...readIssue(cmd, id, x, f.views.get(x.name)));
   }
   return out;
+}
+
+function readIssue(cmd, id, x, view) {
+  if (x.freshness === 'strong' && view.update === 'async') return [finding('warn', 'strong-async-read', `Command "${id}" reads read model "${x.name}" @strong, but ${x.name} is @update(async), so it can lag the write`, cmd.line)];
+  const lag = view.update === 'inline' ? null : laggingGuard(cmd, x);
+  if (lag) return [finding('warn', 'lagging-guard', `Command "${id}" decides "${lag}" from read model "${x.name}", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if ${x.name} is updated in the same write`, cmd.line)];
+  return x.freshness ? [] : [finding('info', 'freshness', `Command "${id}" reads read model "${x.name}" without @fresh<>, @eventual or @strong`, cmd.line)];
 }
 
 const names = (guard, word) => new RegExp(`(^|[^\\w-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(guard);
@@ -1257,7 +1279,26 @@ function viewIssues(model, f) {
     ...queryIssues(view),
     ...scenarioIssues(view.scenarios, `Read model "${view.name}"`),
     ...view.sources.filter((s) => f.viewNames.has(s.name)).map((s) => finding('error', 'view-from-view', `Read model "${view.name}" projects from read model "${s.name}"; read models project from events`, view.line)),
+    ...(view.update === 'inline' ? inlineIssues(model, view) : []),
   ]);
+}
+
+function recordedWhere(model, contexts) {
+  const named = model.contexts.map((c) => c.name).filter((n) => contexts.has(n));
+  const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+  const parts = [named.length ? `in ${named.length > 1 ? 'contexts' : 'context'} ${list(named)}` : '', contexts.has(undefined) ? 'outside any context' : ''].filter(Boolean);
+  return `is recorded only ${parts.join(' and ')}`;
+}
+
+function inlineIssues(model, view) {
+  const out = [];
+  for (const name of new Set(view.sources.map((s) => s.name))) {
+    const contexts = new Set(model.events.get(name).emittedBy.map((by) => by.context));
+    if (contexts.has(view.context)) continue;
+    const where = contexts.size ? recordedWhere(model, contexts) : 'nothing in the model records';
+    out.push(finding('warn', 'inline-foreign-event', `Read model "${view.name}" is @update(inline) but folds "${name}", which ${where}, so no write in its store updates it in the same transaction`, view.line));
+  }
+  return out;
 }
 
 const policyWho = (pol) => (pol.name ? pol.name : pol.trigger.readModels ? Model.policyLabel(pol) : `on "${Model.policyLabel(pol)}"`);
@@ -2170,6 +2211,8 @@ const cacheOf = (view) => {
 };
 const eventsOf = (cmd) => Model.recordings(cmd).flatMap((b) => b.emits.map((e) => e.event));
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const modeOf = (view) => (view.update === 'inline' ? 'inline' : view.update === 'async' ? 'async projector' : '');
+const cacheText = (c) => (c ? `cache ttl ${c.ttl || '?'}` : '');
 
 function subtitle(model) {
   const s = model.system;
@@ -2261,14 +2304,15 @@ function containers(model) {
   nodes.push({ id: 'api', label: 'Command API', sub: `${nCmd} command${nCmd === 1 ? '' : 's'}`, kind: 'process' });
   nodes.push({ id: 'store', label: 'Event store', sub: keys.length ? `partitioned by ${short(keys, 3)}` : 'append only', kind: 'store' });
   inside.push('api', 'store');
-  edges.push({ from: 'api', to: 'store', label: `append ${new Set(model.commands.flatMap(eventsOf)).size} event types` });
+  const appended = new Set(model.commands.flatMap(eventsOf));
+  edges.push({ from: 'api', to: 'store', label: `append ${appended.size} event types` });
 
   for (const v of model.views) {
-    const c = cacheOf(v);
     const id = `view:${v.name}`;
-    nodes.push({ id, label: v.name, sub: c ? `read model, cache ttl ${c.ttl || '?'}` : 'read model', kind: 'cache' });
+    nodes.push({ id, label: v.name, sub: ['read model', modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', '), kind: 'cache' });
     inside.push(id);
-    edges.push({ from: 'store', to: id, label: short(v.sources.map((s) => s.name), 2) });
+    const inline = v.update === 'inline' ? v.sources.map((s) => s.name).filter((e) => appended.has(e)) : [];
+    edges.push(inline.length ? { from: 'api', to: id, label: `inline: ${short(inline, 2)}` } : { from: 'store', to: id, label: short(v.sources.map((s) => s.name), 2) });
     if (model.commands.some((cmd) => cmd.from.some((f) => f.name === v.name))) edges.push({ from: id, to: 'api', label: 'read', style: 'dashed', weak: true });
   }
   for (const [name, w] of workersOf(model)) {
@@ -2291,6 +2335,32 @@ function containers(model) {
   }
   const regions = model.system && model.system.regions.length ? ` (${model.system.regions.join(', ')})` : '';
   return { title: `${sysName} · containers`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [{ id: 'sys', label: `${sysName}${regions}`, members: inside }] };
+}
+
+const workerBox = (model, name) => (model.services.some((s) => s.name.toLowerCase() === name.toLowerCase()) ? `service:${slug(name)}` : `worker:${name}`);
+
+function recorderIndex(model, workers) {
+  const index = new Map();
+  const put = (event, id) => {
+    if (!index.has(event)) index.set(event, new Set());
+    index.get(event).add(id);
+  };
+  for (const cmd of model.commands) for (const e of eventsOf(cmd)) put(e, `cmd:${cmd.name}`);
+  for (const [name, w] of workers) for (const e of w.emits) put(e, workerBox(model, name));
+  return index;
+}
+
+function inlineFeeds(v, recorders) {
+  const from = new Map();
+  const rest = [];
+  for (const e of new Set(v.sources.map((s) => s.name))) {
+    const ids = recorders.get(e);
+    if (!ids) { rest.push(e); continue; }
+    for (const id of ids) from.set(id, [...(from.get(id) || []), e]);
+  }
+  const edges = [...from].map(([id, events]) => ({ from: id, to: `view:${v.name}`, label: short(events, 2) }));
+  if (rest.length) edges.push({ from: 'log', to: `view:${v.name}`, label: short(rest, 2) });
+  return edges;
 }
 
 function dataflow(model) {
@@ -2320,11 +2390,14 @@ function dataflow(model) {
     if (cmd.on.length) edges.push({ from: 'log', to: `cmd:${cmd.name}`, label: short(cmd.on.map((f) => f.name), 2), style: 'dashed', weak: true });
     for (const f of cmd.from) edges.push({ from: `view:${f.name}`, to: `cmd:${cmd.name}`, label: 'read', style: 'dashed', weak: true });
   }
+  const workers = workersOf(model);
+  const recorders = model.views.some((v) => v.update === 'inline') ? recorderIndex(model, workers) : null;
   for (const v of model.views) {
-    nodes.push({ id: `view:${v.name}`, label: v.name, sub: 'data store, read model', kind: 'view' });
-    edges.push({ from: 'log', to: `view:${v.name}`, label: short(v.sources.map((s) => s.name), 2) });
+    nodes.push({ id: `view:${v.name}`, label: v.name, sub: ['data store, read model', modeOf(v)].filter(Boolean).join(', '), kind: 'view' });
+    if (v.update === 'inline') edges.push(...inlineFeeds(v, recorders));
+    else edges.push({ from: 'log', to: `view:${v.name}`, label: short(v.sources.map((s) => s.name), 2) });
   }
-  for (const [name, w] of workersOf(model)) {
+  for (const [name, w] of workers) {
     const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
     const id = svc ? `service:${slug(name)}` : `worker:${name}`;
     if (svc) boxes.get(id).sub = serviceSub(svc, w.schedules[0]);
@@ -2391,8 +2464,8 @@ const feedEdges = (ctx, r, id, from) => {
 
 function regionReaders(ctx, r) {
   for (const v of ctx.model.views) {
-    const c = cacheOf(v);
-    ctx.add({ id: `view:${v.name}`, label: v.name, sub: c ? `cache ttl ${c.ttl || '?'}` : 'read model', kind: 'cache' });
+    const sub = [modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', ');
+    ctx.add({ id: `view:${v.name}`, label: v.name, sub: sub || 'read model', kind: 'cache' });
     feedEdges(ctx, r, `view:${v.name}`, feeders(ctx, v.sources.map((s) => s.name)));
   }
   for (const w of ctx.workers) {

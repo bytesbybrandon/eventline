@@ -210,7 +210,7 @@ A guard that decides from a read model value alone, read without @strong, can le
 A guard that also counts events the command reads in on [...] is reference data and stays quiet.
 
 How to fix it: Read the events with a * fact in on [...] and branch on count(...), as in Absence checks.
-Or mark the read @strong if the read model is updated in the same write.
+Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong.
 
 ### freshness
 
@@ -738,6 +738,74 @@ write:
 ```text
 user -> swipeRight(swiperId, targetId) @returns(Match { swiperId, targetId } from pair-matched)
   --[default]--> [pair-matched { swiperId, targetId }]
+```
+
+### inline-foreign-event
+
+**An inline read model folds an event from another store.**
+Severity: warn.
+Category: references.
+
+An inline read model is updated in the same transaction as the write that records its events, so every event it folds must be recorded in its own store: its context, or the model outside any context.
+An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so no write could update the read model in the same transaction.
+
+How to fix it: Declare the read model @update(async), or fold only events its own context records.
+
+Instead of:
+
+```text
+// counterexample
+context Billing {
+  user -> openInvoice(invoiceId)
+    --[default]--> [invoice-opened { invoiceId }]
+}
+context Shipping {
+  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(inline)
+}
+```
+
+write:
+
+```text
+context Billing {
+  user -> openInvoice(invoiceId)
+    --[default]--> [invoice-opened { invoiceId }]
+}
+context Shipping {
+  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(async)
+}
+```
+
+### strong-async-read
+
+**A @strong read of an async read model.**
+Severity: warn.
+Category: references.
+
+@strong asks for data current up to every committed write, which only an inline read model provides.
+An async read model is updated by a projector after the write commits, so it can lag, and waiting for a position gives read-your-own-writes, not @strong.
+
+How to fix it: Declare the read model @update(inline) if it is updated in the same write, or read it @eventual or @fresh<...> and decide from events in on [...].
+
+Instead of:
+
+```text
+// counterexample
+user -> report(key)
+  from [ClickStats(key) @strong as stats]
+  --[stats.clicks > 1000]--> reject TOO_POPULAR
+  --[default]--> [short-url-reported { key }]
+readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)
+```
+
+write:
+
+```text
+user -> report(key)
+  from [ClickStats(key) @strong as stats]
+  --[stats.clicks > 1000]--> reject TOO_POPULAR
+  --[default]--> [short-url-reported { key }]
+readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)
 ```
 
 ## Event Modeling rules

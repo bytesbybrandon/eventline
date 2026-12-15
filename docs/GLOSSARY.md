@@ -130,8 +130,8 @@ Commands:
 - Apply guards to Facts to make decisions.
 - Emit zero or more Events atomically within a Boundary.
 
-Commands are **pure:** they do not mutate Read models directly.
-Read models are updated asynchronously by projection workers after events commit.
+Commands are **pure:** they do not write Read models themselves; an inline Read model is updated in the same transaction as the events a command records.
+Read models are updated asynchronously by projection workers after events commit, unless they state `@update(inline)`; a read model with no `@update` leaves its mode unstated.
 
 **Example:**
 ```text
@@ -261,6 +261,12 @@ See [Tag queries](./LANGUAGE.md#tag-queries).
 The check a store makes when a decision writes: the write fails when an event matching the condition was appended after the decision read.
 A command with a tag query or `in Name(key)` has one by default over everything it reads; `@append(#pair)` narrows it, and `@conflict(retry=3)` or `@conflict(fail)` says what happens when it fails.
 See [Append conditions](./LANGUAGE.md#append-conditions).
+
+### Update mode
+
+How a read model keeps up with its events: `@update(inline)`, in the same transaction as the write that records them, or `@update(async)`, by a projector after the write commits, so it can lag.
+Only an inline read model gives what `@strong` asks for; with no `@update` the mode is not stated.
+See [Update modes](./LANGUAGE.md#update-modes).
 
 ### Response
 
