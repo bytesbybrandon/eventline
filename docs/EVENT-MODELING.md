@@ -84,6 +84,7 @@ In eventline, a command states its boundary with `in Boundary(key)`, or with tag
 An event declaration can state the tags a DCB store keeps for it, such as `@tags(pair: sorted(swiperId, targetId))`, and a command reads events by those tags in `on [...]`, such as `swiped-right*(#pair: sorted(swiperId, targetId))`.
 The tag queries a decision reads are its boundary.
 The append condition checks the write against that read, so two decisions on the same pair cannot both succeed on stale facts; a command states it with `@append(#pair)` and what it does on a conflict with `@conflict(retry=3)`.
+The write also knows its result at once, so a command can return it to its caller with `@returns(...)`, such as the match, without waiting for a read model.
 The board draws a bracket around a command that states `in Boundary(key)` and its events.
 See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistency-boundary).
 

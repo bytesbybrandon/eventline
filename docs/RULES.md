@@ -688,6 +688,58 @@ user -> swipeRight(swiperId, targetId) @append(#pair, today)
   --[default]--> [swiped-right { swiperId, targetId }]
 ```
 
+### unknown-return
+
+**A command returns an event it never records.**
+Severity: error.
+Category: references.
+
+A command returns what its write recorded, so its caller learns the result without waiting for a read model.
+An alternative in @returns whose event no branch of the command records can never be returned.
+A refusing branch records nothing, so its always events do not count.
+
+How to fix it: Return an event a branch of the command records, or record the event on the branch that should return it.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId) @returns(match-created)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @returns(swiped-right)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### unsourced-return-field
+
+**A returned shape has a field its recording lacks.**
+Severity: warn.
+Category: fields.
+
+A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.
+
+How to fix it: Record the field on every branch that returns the shape, or drop it from the shape.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId) @returns(Match { matchId } from pair-matched)
+  --[default]--> [pair-matched { swiperId, targetId }]
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @returns(Match { swiperId, targetId } from pair-matched)
+  --[default]--> [pair-matched { swiperId, targetId }]
+```
+
 ## Event Modeling rules
 
 These apply the Event Modeling guidelines.

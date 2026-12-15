@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #87 (https://github.com/bytesbybrandon/eventline/issues/87): Declare what a command returns to its caller."
 The write side knows its result at once: which branch fired and which events it recorded.
