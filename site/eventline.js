@@ -431,10 +431,7 @@ function parseCommand(sc, model, actor, line) {
   cmd.notes = notesFrom(cmd.annotations);
   cmd.triggers = triggersFrom(cmd.annotations);
   cmd.source = sourceFrom(cmd.annotations);
-  const append = appendFrom(cmd.annotations, line);
-  if (append) cmd.append = append;
-  const conflict = conflictFrom(cmd.annotations, line);
-  if (conflict) cmd.conflict = conflict;
+  Object.assign(cmd, appendFrom(cmd.annotations, line), conflictFrom(cmd.annotations, line));
   for (;;) {
     if (sc.keywordBracket('on')) {
       sc.i += 2;
@@ -465,29 +462,37 @@ function parseCommand(sc, model, actor, line) {
 
 const APPEND_NAME = /^#?[A-Za-z_][\w-]*$/;
 
-/* @append(#tag, alias, Event, Boundary): the names as written, taken out of the annotations; null when not written. */
-function appendFrom(ann, line) {
-  if (!('append' in ann)) return null;
-  const a = ann.append;
-  delete ann.append;
-  const form = 'Write the append condition once as @append(name, ...): #tag, an alias, an event or the boundary';
-  if (Array.isArray(a)) throw new ParseError(`${form}; @append is written more than once`, line);
-  if (!a || typeof a !== 'object' || Object.keys(a).some((k) => k !== '_') || !a._ || !a._.length) throw new ParseError(form, line);
-  const bad = a._.find((n) => !APPEND_NAME.test(n));
-  if (bad !== undefined) throw new ParseError(`${form}; "${bad}" is not one`, line);
-  return a._;
+/* Takes a command annotation out of the annotations: undefined when not written, a parse error when written twice. */
+function takeOnce(ann, name, form, line) {
+  const v = ann[name];
+  delete ann[name];
+  if (Array.isArray(v)) throw new ParseError(`${form}; @${name} is written more than once`, line);
+  return v;
 }
 
-/* @conflict(retry=N) or @conflict(fail), taken out of the annotations; null when not written. */
+/* Only positional values, such as the names of @append(#pair, today), or null. */
+const positional = (v) => (v && typeof v === 'object' && Object.keys(v).join() === '_' ? v._ : null);
+
+/* @append(#tag, alias, Event, Boundary): { append: names as written }, or {} when not written. */
+function appendFrom(ann, line) {
+  const form = 'Write the append condition once as @append(name, ...): #tag, an alias, an event or the boundary';
+  const a = takeOnce(ann, 'append', form, line);
+  if (a === undefined) return {};
+  const names = positional(a);
+  if (!names) throw new ParseError(form, line);
+  const bad = names.find((n) => !APPEND_NAME.test(n));
+  if (bad !== undefined) throw new ParseError(`${form}; "${bad}" is not one`, line);
+  return { append: names };
+}
+
+/* @conflict(retry=N) or @conflict(fail): { conflict }, or {} when not written. */
 function conflictFrom(ann, line) {
-  if (!('conflict' in ann)) return null;
-  const c = ann.conflict;
-  delete ann.conflict;
   const form = 'Write conflict handling once as @conflict(retry=N), with N a positive whole number, or @conflict(fail)';
-  if (Array.isArray(c)) throw new ParseError(`${form}; @conflict is written more than once`, line);
-  const keys = c && typeof c === 'object' ? Object.keys(c) : [];
-  if (keys.length === 1 && keys[0] === '_' && c._.length === 1 && c._[0] === 'fail') return { action: 'fail' };
-  if (keys.length === 1 && keys[0] === 'retry' && /^[1-9]\d*$/.test(c.retry)) return { action: 'retry', limit: Number(c.retry) };
+  const c = takeOnce(ann, 'conflict', form, line);
+  if (c === undefined) return {};
+  if (String(positional(c)) === 'fail') return { conflict: { action: 'fail' } };
+  const retry = c && typeof c === 'object' && Object.keys(c).join() === 'retry' && /^[1-9]\d*$/.test(c.retry);
+  if (retry) return { conflict: { action: 'retry', limit: Number(c.retry) } };
   throw new ParseError(form, line);
 }
 
@@ -913,23 +918,26 @@ Model.boundaryEvents = (model) => {
 
 Model.appendCoverage = (cmd, boundaryEvents) => {
   if (!cmd.append) return null;
-  const covered = new Set();
-  const unknown = [];
-  const shared = [];
+  const out = { covered: new Set(), unknown: [], shared: [] };
   for (const name of cmd.append) {
-    let sel;
-    if (name.startsWith('#')) sel = cmd.on.filter((f) => f.tags && f.tags.some((t) => t.name === name.slice(1)));
-    else if (cmd.boundary && cmd.boundary.name === name) sel = cmd.on.filter((f) => (boundaryEvents.get(name) || new Set()).has(f.name));
-    else {
-      const aliased = cmd.on.filter((f) => f.alias === name);
-      if (aliased.length > 1) { shared.push(name); continue; }
-      sel = aliased.length ? aliased : cmd.on.filter((f) => f.name === name);
-    }
-    if (!sel.length && !(cmd.boundary && cmd.boundary.name === name)) unknown.push(name);
-    for (const f of sel) covered.add(f);
+    const sel = appendSelect(cmd, name, boundaryEvents);
+    if (sel === 'shared') out.shared.push(name);
+    else if (sel === 'none') out.unknown.push(name);
+    else for (const f of sel) out.covered.add(f);
   }
-  return { covered, unknown, shared };
+  return out;
 };
+
+/* The on facts one @append name selects; 'shared' for an alias several facts hold, 'none' when it names nothing the command reads. */
+function appendSelect(cmd, name, boundaryEvents) {
+  if (name.startsWith('#')) return orNone(cmd.on.filter((f) => (f.tags || []).some((t) => t.name === name.slice(1))));
+  if (cmd.boundary && cmd.boundary.name === name) return cmd.on.filter((f) => (boundaryEvents.get(name) || new Set()).has(f.name));
+  const aliased = cmd.on.filter((f) => f.alias === name);
+  if (aliased.length > 1) return 'shared';
+  return orNone(aliased.length ? aliased : cmd.on.filter((f) => f.name === name));
+}
+
+const orNone = (facts) => (facts.length ? facts : 'none');
 
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
@@ -1423,25 +1431,29 @@ function appendIssues(model) {
   const cmds = model.commands.filter((c) => c.append || c.conflict);
   if (!cmds.length) return [];
   const bEvents = Model.boundaryEvents(model);
-  const out = [];
-  for (const cmd of cmds) {
-    const err = (msg) => out.push(finding('error', 'unknown-append-item', msg, cmd.line));
-    if (!cmd.on.length && !cmd.boundary) { err(`Command "${cmd.name}" states ${cmd.append ? '@append' : '@conflict'} but reads nothing to protect. Read the events it decides from in on [...] or state in BoundaryName(key).`); continue; }
-    if (cmd.conflict && !cmd.append && !cmd.boundary && !hasTagQuery(cmd)) err(`Command "${cmd.name}" states @conflict but has no append condition to handle a conflict on. Add @append(...), a tag query or in BoundaryName(key).`);
-    const cov = Model.appendCoverage(cmd, bEvents);
-    if (!cov) continue;
-    const can = appendNames(cmd);
-    for (const n of cov.unknown) err(`Command "${cmd.name}" names "${n}" in @append, which selects nothing it reads. It can name ${can}.`);
-    for (const n of cov.shared) err(`Command "${cmd.name}" names alias "${n}" in @append, which several facts in on [...] share. Give each fact its own alias. It can name ${can}.`);
-    out.push(...guardsOutside(cmd, cov.covered));
-  }
-  return out;
+  return cmds.flatMap((cmd) => commandAppendIssues(cmd, bEvents));
+}
+
+/* One command's append findings: reads nothing, then @conflict with no condition, then each bad name, then guards. */
+function commandAppendIssues(cmd, bEvents) {
+  const err = (msg) => finding('error', 'unknown-append-item', msg, cmd.line);
+  if (!cmd.on.length && !cmd.boundary) return [err(`Command "${cmd.name}" states ${cmd.append ? '@append' : '@conflict'} but reads nothing to protect. Read the events it decides from in on [...] or state in BoundaryName(key).`)];
+  const out = cmd.append || cmd.boundary || hasTagQuery(cmd) ? [] : [err(`Command "${cmd.name}" states @conflict but has no append condition to handle a conflict on. Add @append(...), a tag query or in BoundaryName(key).`)];
+  const cov = Model.appendCoverage(cmd, bEvents);
+  if (!cov) return out;
+  const can = appendNames(cmd);
+  return [
+    ...out,
+    ...cov.unknown.map((n) => err(`Command "${cmd.name}" names "${n}" in @append, which selects nothing it reads. It can name ${can}.`)),
+    ...cov.shared.map((n) => err(`Command "${cmd.name}" names alias "${n}" in @append, which several facts in on [...] share. Give each fact its own alias. It can name ${can}.`)),
+    ...guardsOutside(cmd, cov.covered),
+  ];
 }
 
 /* What an @append may name on this command: its tags as #name, aliases, events and boundary. */
 function appendNames(cmd) {
   const all = [...cmd.on.flatMap((f) => (f.tags || []).map((t) => `#${t.name}`)), ...cmd.on.map((f) => f.alias).filter(Boolean), ...cmd.on.map((f) => f.name), ...(cmd.boundary ? [cmd.boundary.name] : [])];
-  return [...new Set(all)].join(', ') || 'nothing';
+  return [...new Set(all)].join(', ');
 }
 
 /* guard-outside-append: once per guard and left-out item, by the item's alias or event name. */
@@ -1804,7 +1816,7 @@ const needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.s
    (for example a fallback path) and contributes more facts and branches. */
 function commandGroups(model) {
   const groups = new Map();
-  const bEvents = model.commands.some((c) => c.append) ? Model.boundaryEvents(model) : null;
+  const bEvents = Model.boundaryEvents(model);
   for (const cmd of model.commands) {
     const key = `${cmd.actor.toLowerCase()}>${cmd.name}`;
     if (!groups.has(key)) groups.set(key, { ranges: [], actor: cmd.actor, name: cmd.name, params: cmd.params, boundary: cmd.boundary, on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [] });
@@ -1913,13 +1925,14 @@ const commandNotes = (cmd, checks, rejects) => [
 
 /* One line's written @append and @conflict: the facts it leaves out, and its note (append names; retry N or fail), once per distinct note. */
 function appendOf(g, cmd, bEvents) {
-  if (!cmd.append && !cmd.conflict) return;
   const cov = Model.appendCoverage(cmd, bEvents);
   if (cov) for (const f of cmd.on) if (!cov.covered.has(f)) g.outside.add(f);
-  const c = cmd.conflict;
-  const note = [cmd.append ? `append ${cmd.append.join(', ')}` : '', c ? (c.action === 'retry' ? `retry ${c.limit}` : 'fail') : ''].filter(Boolean).join('; ');
-  if (!g.appendNotes.includes(note)) g.appendNotes.push(note);
+  const note = appendNote(cmd);
+  if (note && !g.appendNotes.includes(note)) g.appendNotes.push(note);
 }
+
+/* The command note, such as append #pair; retry 3: the written @append names and @conflict handling, or '' when neither is written. */
+const appendNote = (cmd) => [cmd.append && `append ${cmd.append.join(', ')}`, cmd.conflict && (cmd.conflict.action === 'retry' ? `retry ${cmd.conflict.limit}` : 'fail')].filter(Boolean).join('; ');
 
 /* The codes a command rejects with, once each. */
 const rejectsOf = (cmd) => [...new Set(cmd.branches.map((b) => b.reject).filter(Boolean))];
