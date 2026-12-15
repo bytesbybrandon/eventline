@@ -232,6 +232,45 @@ The swiper sees "It's a match" from the write itself.
 `unsourced-return-field` warns when a shape field is missing from the recording that builds it on a branch that returns it.
 The board notes the response on the command, such as `returns Match | swiped-right`, and the `triggers` and `commands` listings gain a `returns` column when some command has one.
 
+#### Read your own writes
+
+A read model updated by a projector, after the write, can lag behind it, so a caller that writes and then reads may not see its own write.
+`@position` on a command says its write returns the store's position, and `@awaits(...)` on a read model says a query may carry a position from the named commands and waits until the projection has reached it:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right) @position
+  @trigger(type=endpoint, name="SwipeApi", route="POST /swipes")
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list)
+  @awaits(swipeRight)
+  @trigger(type=endpoint, name="MatchesApi", route="GET /matches")
+```
+
+The swiper gets the match and a position from `POST /swipes`, passes the position to `GET /matches`, and sees the match in the list.
+
+- Every branch that records an event returns the position with its response; a refusal, a branch that records nothing and a failed write return none.
+- `@position` does not need `@returns`; without it the caller receives the position alone.
+- `@awaits` names commands, separated by `,`, and a name covers every line of that command.
+- How the position is encoded, how the caller passes it and how long a query waits are not modeled.
+
+`@strong` on a read keeps meaning "current up to every write committed before the read", and only a read model updated inline, in the write's transaction, provides it.
+A position wait does not: it makes the read current up to the caller's own write, not other callers' writes.
+It is how a caller reads its own write from a read model updated after the write.
+
+`unknown-await` is an error for an awaited name that is no command, or whose command does not state `@position` or never records.
+`unrelated-await` warns when the read model folds none of the events that command records, because the projection never moves for that write.
+The board notes `+ position` on the command's response, such as `returns Match | swiped-right + position`, and `awaits swipeRight` on the read model; the `triggers` listing gains an `awaits` column when some read model has one.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
@@ -451,7 +490,7 @@ Use this section as parser-level reference for extension syntax.
 // Core
 command = actor "->" verb "(" params ")"
           [ "in" boundary_name "(" key ")" ]
-          [ append ] [ conflict ] [ returns ]
+          [ append ] [ conflict ] [ returns ] [ position ]
           [ annotations ]
           [ "on" "[" event_facts "]" ]
           [ "from" "[" read_model_facts "]" ]
@@ -478,6 +517,8 @@ append_item = "#" tag_name | alias | event_name | boundary_name
 conflict = "@conflict(retry=" positive_integer ")" | "@conflict(fail)"
 returns  = "@returns(" response { "|" response } ")"
 response = event_name | shape_name "{" field { "," field } "}" "from" event_name
+position = "@position"
+awaits   = "@awaits(" command_name { "," command_name } ")"   // on a read model
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -719,6 +760,7 @@ Use it for what the notation does not model, such as which screen or endpoint st
 `@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
 `@returns(...)` on a command says what its caller receives; see [Responses](#responses).
 `@update(inline)` or `@update(async)` on a read model says how it keeps up with its events; see [Update modes](#update-modes).
+`@position` on a command and `@awaits(...)` on a read model describe read-your-own-writes; see [Read your own writes](#read-your-own-writes).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.

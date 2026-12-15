@@ -274,6 +274,12 @@ What a command's caller receives from its write: the first `@returns` alternativ
 It comes from the write itself, so it never lags behind like a read model can.
 See [Responses](./LANGUAGE.md#responses).
 
+### Position
+
+Where the event store stands after a write, returned to the caller of a command with `@position`.
+The caller passes it to a query of a read model with `@awaits(...)`, which waits until the projection reaches it, so the caller reads its own write.
+See [Read your own writes](./LANGUAGE.md#read-your-own-writes).
+
 ### Trigger
 
 `@trigger(type, name, part, route)` on a command or read model: the screen, endpoint, command line tool or agent an actor uses to reach it, the part of it (a button, a toggled read model), and the route it calls.
@@ -367,6 +373,9 @@ Options:
 - `@strong`: Read model must reflect all prior events (expensive; rarely needed).
 
 **Default:** `@eventual` (no staleness bound).
+
+`@strong` means current up to every write committed before the read, and only a read model updated inline, in the write's transaction, provides it.
+A position wait (`@awaits`) does not: it makes a read current up to the caller's own write only.
 
 **Example:**
 ```text

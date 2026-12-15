@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #88 (https://github.com/bytesbybrandon/eventline/issues/88): Describe read-your-own-writes with positions."
 When a read model is updated after the write, by a projector, a caller that writes and then reads can see data from before its own write.

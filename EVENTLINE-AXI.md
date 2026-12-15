@@ -55,7 +55,8 @@ npx eventline-axi diagrams <file> -o diagrams
 
 ## What a command returns
 
-When some command in the model declares `@returns(...)`, `commands` and `triggers` add a last `returns` column, such as `Match | swiped-right`.
+When some command in the model declares `@returns(...)` or `@position`, `commands` and `triggers` add a `returns` column, such as `Match | swiped-right + position`.
+When some read model declares `@awaits(...)`, `triggers` adds a last `awaits` column, which lists the awaited commands on that read model's rows.
 It is blank for read models and for commands with no response, and absent when no command declares one, so other models list as before.
 
 ## A model in several files

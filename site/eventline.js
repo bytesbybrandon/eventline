@@ -382,7 +382,8 @@ function parseView(sc, model) {
   const shape = parseFields(sc.balanced());
   const annotations = parseAnnotations(sc);
   const update = updateFrom(annotations, line);
-  const view = { name, params: paramNames(paramDefs), paramDefs, sources, shape, annotations, notes: notesFrom(annotations), triggers: triggersFrom(annotations), query: queryFrom(annotations), scenarios: [], line, endLine: 0 };
+  const awaits = awaitsFrom(annotations, line);
+  const view = { name, params: paramNames(paramDefs), paramDefs, sources, shape, annotations, notes: notesFrom(annotations), triggers: triggersFrom(annotations), query: queryFrom(annotations), ...awaits, scenarios: [], line, endLine: 0 };
   view.endLine = sc.endLine();
   Object.assign(view, update);
   model.views.push(view);
@@ -403,7 +404,7 @@ function parseCommand(sc, model, actor, line) {
   cmd.notes = notesFrom(cmd.annotations);
   cmd.triggers = triggersFrom(cmd.annotations);
   cmd.source = sourceFrom(cmd.annotations);
-  Object.assign(cmd, appendFrom(cmd.annotations, line), conflictFrom(cmd.annotations, line), returnsFrom(cmd.annotations, line));
+  Object.assign(cmd, appendFrom(cmd.annotations, line), conflictFrom(cmd.annotations, line), returnsFrom(cmd.annotations, line), positionFrom(cmd.annotations, line));
   for (;;) {
     if (sc.keywordBracket('on')) {
       sc.i += 2;
@@ -476,6 +477,36 @@ function returnsFrom(ann, line) {
   if (splitTop(raw).length > 1) throw new ParseError(`${RETURNS_FORM}; separate alternatives with |, not ,`, line);
   if (/^[^{]*=/.test(raw)) throw new ParseError(`${RETURNS_FORM}; @returns takes no key=value`, line);
   return { returns: raw.split('|').map((alt) => returnsAlternative(alt.trim(), line)) };
+}
+
+const POSITION_FORM = 'Write @position once, with no arguments, to return the position of the write';
+
+function positionFrom(ann, line) {
+  const p = takeOnce(ann, 'position', POSITION_FORM, line);
+  if (p === undefined) return {};
+  if (p !== true) throw new ParseError(`${POSITION_FORM}; @position takes no arguments`, line);
+  return { position: true };
+}
+
+const AWAITS_FORM = 'Write the wait once as @awaits(command, ...), plain command names separated by ,';
+
+const rawOf = (v) => (v && typeof v === 'object' && typeof v.raw === 'string' ? v.raw.trim() : '');
+
+function awaitsFrom(ann, line) {
+  const a = takeOnce(ann, 'awaits', AWAITS_FORM, line);
+  return a === undefined ? {} : { awaits: awaitsNames(rawOf(a), line) };
+}
+
+function awaitsNames(raw, line) {
+  if (!raw) throw new ParseError(`${AWAITS_FORM}; name at least one command`, line);
+  if (raw.includes('"')) throw new ParseError(`${AWAITS_FORM}; write names without quotes`, line);
+  if (raw.includes('=')) throw new ParseError(`${AWAITS_FORM}; @awaits takes no key=value`, line);
+  const names = raw.split(',').map((n) => n.trim());
+  const bad = names.find((n) => !RETURN_NAME.test(n));
+  if (bad !== undefined) throw new ParseError(`${AWAITS_FORM}; ${bad ? `"${bad}" is not a plain name` : 'a name is empty'}`, line);
+  const twice = names.find((n, i) => names.indexOf(n) !== i);
+  if (twice) throw new ParseError(`${AWAITS_FORM}; "${twice}" is named twice`, line);
+  return names;
 }
 
 function returnsAlternative(alt, line) {
@@ -898,17 +929,34 @@ function appendSelect(cmd, name, boundaryEvents) {
 
 const orNone = (facts) => (facts.length ? facts : 'none');
 
+const positionPart = (cmd, branch, always) => (cmd.position && (branch.emits.length > 0 || always.length > 0) ? { position: true } : null);
+
 Model.responseOf = (cmd, branch) => {
   if (branch.reject) return { reject: branch.reject };
   const always = cmd.always ? cmd.always.emits : [];
+  const pos = positionPart(cmd, branch, always);
   for (const alternative of cmd.returns || []) {
     const emission = branch.emits.find((e) => e.event === alternative.event) || always.find((e) => e.event === alternative.event);
-    if (emission) return { alternative, emission };
+    if (emission) return { alternative, emission, ...pos };
   }
-  return null;
+  return pos;
 };
 
 Model.returnsText = (cmd) => (cmd.returns ? cmd.returns.map((a) => a.shape || a.event).join(' | ') : '');
+
+Model.responseText = (cmd, alternatives = Model.returnsText(cmd)) => {
+  if (!cmd.position) return alternatives;
+  return alternatives ? `${alternatives} + position` : 'position';
+};
+
+Model.showsReturns = (model) => model.commands.some((c) => c.returns || c.position);
+
+Model.recordedEvents = (cmd) => {
+  const live = cmd.branches.filter((b) => !b.reject);
+  return new Set([...live, ...(live.length && cmd.always ? [cmd.always] : [])].flatMap((b) => b.emits.map((e) => e.event)));
+};
+
+Model.returnsPosition = (cmd) => !!cmd.position && Model.recordedEvents(cmd).size > 0;
 
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
@@ -1089,6 +1137,10 @@ const RULES = [
     { example: { bad: '// counterexample\ncontext Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(inline)\n}', good: 'context Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(async)\n}' } }),
   R('strong-async-read', 'core', 'warn', 'references', 'A @strong read of an async read model', '@strong asks for data current up to every committed write, which only an inline read model provides. An async read model is updated by a projector after the write commits, so it can lag, and waiting for a position gives read-your-own-writes, not @strong.', 'Declare the read model @update(inline) if it is updated in the same write, or read it @eventual or @fresh<...> and decide from events in on [...].',
     { example: { bad: '// counterexample\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)', good: 'user -> follow(key)\n  --[default]--> [short-url-followed { key }]\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)' } }),
+  R('unknown-await', 'core', 'error', 'references', 'A read model awaits a command that returns no position', 'A read model with @awaits lets a query carry the position a named command returned and wait until the projection reaches it. A name that is no command, or a command that does not state @position or never records, gives the caller no position to pass.', 'Name a command that states @position and records an event, or add @position to the command.',
+    { example: { bad: '// counterexample\nuser -> swipeRight(swiperId, targetId)\n  --[default]--> [pair-matched { swiperId, targetId }]\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)', good: 'user -> swipeRight(swiperId, targetId) @position\n  --[default]--> [pair-matched { swiperId, targetId }]\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)' } }),
+  R('unrelated-await', 'core', 'warn', 'references', 'A read model awaits a command whose events it does not fold', 'A position wait ends when the projection reaches the write. A read model that folds none of the events the named command records never moves for that write, so the wait tells the caller nothing about its own write.', 'Name a command whose events the read model folds, or fold the event the command records.',
+    { example: { bad: '// counterexample\nuser -> swipeRight(swiperId, targetId) @position\n  --[default]--> [swiped-right { swiperId, targetId }]\nreadmodel Views(swiperId) = [profile-viewed*(swiperId)] => { targetId } @awaits(swipeRight)', good: 'user -> swipeRight(swiperId, targetId) @position\n  --[default]--> [swiped-right { swiperId, targetId }]\nreadmodel Swipes(swiperId) = [swiped-right*(swiperId)] => { targetId } @awaits(swipeRight)' } }),
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('unsourced-view-field', 'eventmodeling', 'warn', 'fields', 'A read model shows a field no event carries', 'A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.', 'Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).',
@@ -1425,8 +1477,7 @@ function returnIssues(model) {
 }
 
 function unknownReturns(cmd) {
-  const live = cmd.branches.filter((b) => !b.reject);
-  const recorded = new Set([...live, ...(live.length && cmd.always ? [cmd.always] : [])].flatMap((b) => b.emits.map((e) => e.event)));
+  const recorded = Model.recordedEvents(cmd);
   const has = recorded.size ? `records ${[...recorded].join(', ')}` : 'records nothing, because every branch refuses';
   return cmd.returns.filter((a) => !recorded.has(a.event)).map((a) => finding('error', 'unknown-return', `Command "${cmd.name}" returns "${a.event}", which it never records; it ${has}. Return an event the command records, or record it.`, cmd.line));
 }
@@ -1452,9 +1503,30 @@ function carriedFields(model, emission) {
   return new Set(declared || []);
 }
 
+function awaitIssues(model) {
+  const views = model.views.filter((v) => v.awaits);
+  if (!views.length) return [];
+  const byName = new Map();
+  for (const c of model.commands) byName.set(c.name, [...(byName.get(c.name) || []), c]);
+  return views.flatMap((v) => v.awaits.map((name) => awaitFinding(v, name, byName.get(name) || [])).filter(Boolean));
+}
+
+function awaitFinding(view, name, lines) {
+  const who = `Read model "${view.name}" awaits "${name}"`;
+  if (!lines.length) return finding('error', 'unknown-await', `${who}, but no command is named "${name}". Name a command that states @position.`, view.line);
+  if (!lines.some(Model.returnsPosition)) {
+    const why = lines.some((c) => c.position) ? 'returns no position, because it never records' : 'returns no position';
+    return finding('error', 'unknown-await', `${who}, which ${why}. Add @position to "${name}", or name a command that records.`, view.line);
+  }
+  const recorded = new Set(lines.flatMap((c) => [...Model.recordedEvents(c)]));
+  const sources = [...new Set(view.sources.map((s) => s.name))];
+  if (sources.some((e) => recorded.has(e))) return null;
+  return finding('warn', 'unrelated-await', `${who}, but it folds ${sources.join(', ') || 'nothing'} and "${name}" records ${[...recorded].join(', ')}, so the projection never moves for that write. Name a command whose events the read model folds.`, view.line);
+}
+
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...serviceIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model)];
 }
 
 module.exports = { coreIssues: check };
@@ -1752,8 +1824,8 @@ function commandGroups(model) {
     g.ranges.push([cmd.line, cmd.endLine]);
     g.on.push(...cmd.on);
     appendOf(g, cmd, bEvents);
-    const ret = cmd.returns ? `returns ${clip(Model.returnsText(cmd), 40)}` : '';
-    if (ret && !g.returnsNotes.includes(ret)) g.returnsNotes.push(ret);
+    const ret = `returns ${Model.responseText(cmd, clip(Model.returnsText(cmd), 40))}`;
+    if (ret !== 'returns ' && !g.returnsNotes.includes(ret)) g.returnsNotes.push(ret);
     g.from.push(...cmd.from);
     g.branches.push(...Model.recordings(cmd));
     g.notes.push(...(cmd.notes || []));
@@ -1903,6 +1975,7 @@ function viewNotes(h, view) {
   const unemitted = [...new Set(view.sources.map((s) => s.name).filter(h.assumed))].map((n) => (h.declaredEv(n) ? `${n} (declared)` : n));
   if (unemitted.length) notes.push(`from ${clip(unemitted.join(', '), 40)}`);
   if (view.triggers.length) notes.push(`read in ${clip(view.triggers.map(triggerLabel).join(', '), 36)}`);
+  if (view.awaits) notes.push(`awaits ${clip(view.awaits.join(', '), 40)}`);
   return notes;
 }
 
