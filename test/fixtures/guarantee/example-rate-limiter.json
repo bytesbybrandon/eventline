@@ -1101,7 +1101,7 @@
      "id": "actor:makeRequest",
      "lane": "actor",
      "label": "User",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "actor",
      "ranges": [
@@ -1115,7 +1115,7 @@
      "id": "cmd:makeRequest",
      "lane": "command",
      "label": "makeRequest(resourceId)",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "command",
      "sub": "state change",
@@ -1157,7 +1157,7 @@
      "id": "evt:request-failed",
      "lane": "event",
      "label": "request-failed",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -1168,7 +1168,7 @@
      "id": "evt:rate-limit-reached",
      "lane": "event",
      "label": "rate-limit-reached",
-     "col": 1,
+     "col": 2,
      "row": 1,
      "kind": "event",
      "indent": 26,
@@ -1179,7 +1179,7 @@
      "id": "evt:request-logged",
      "lane": "event",
      "label": "request-logged",
-     "col": 1,
+     "col": 2,
      "row": 2,
      "kind": "event",
      "indent": 26,
@@ -1190,7 +1190,7 @@
      "id": "view:TierLimit",
      "lane": "command",
      "label": "TierLimit(tierId)",
-     "col": 4,
+     "col": 5,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1211,7 +1211,7 @@
      "id": "view:UserQuota",
      "lane": "command",
      "label": "UserQuota(userId)",
-     "col": 2,
+     "col": 3,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1230,7 +1230,7 @@
      "id": "pol:waf-bot",
      "lane": "actor",
      "label": "waf-bot",
-     "col": 2,
+     "col": 3,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -1249,7 +1249,7 @@
      "id": "cmd:applyTemporaryBan",
      "lane": "command",
      "label": "applyTemporaryBan()",
-     "col": 3,
+     "col": 4,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -1259,7 +1259,7 @@
      "id": "evt:unavailable-shard-request-received",
      "lane": "event",
      "label": "unavailable-shard-request-received",
-     "col": 5,
+     "col": 6,
      "row": 0,
      "kind": "event",
      "assumed": true,
@@ -1269,7 +1269,7 @@
      "id": "auto:78:0",
      "lane": "actor",
      "label": "automation",
-     "col": 6,
+     "col": 7,
      "row": 0,
      "kind": "policy",
      "sub": "unnamed processor",
@@ -1283,6 +1283,26 @@
        85
       ]
      ]
+    },
+    {
+     "id": "rep:0:view:TierLimit",
+     "lane": "command",
+     "label": "TierLimit(tierId)",
+     "col": 1,
+     "row": 0,
+     "kind": "view",
+     "repeatOf": "view:TierLimit",
+     "sub": "repeat"
+    },
+    {
+     "id": "rep:1:evt:request-logged",
+     "lane": "event",
+     "label": "request-logged",
+     "col": 8,
+     "row": 0,
+     "kind": "event",
+     "repeatOf": "evt:request-logged",
+     "sub": "repeat"
     }
    ],
    "edges": [
@@ -1341,7 +1361,7 @@
      "label": ""
     },
     {
-     "from": "view:TierLimit",
+     "from": "rep:0:view:TierLimit",
      "to": "cmd:makeRequest",
      "kind": "reads",
      "label": "fresh 24h"
@@ -1366,7 +1386,7 @@
     },
     {
      "from": "auto:78:0",
-     "to": "evt:request-logged",
+     "to": "rep:1:evt:request-logged",
      "kind": "emits",
      "label": ""
     },
@@ -1454,7 +1474,7 @@
      "sub": "shard by userId"
     }
    ],
-   "cols": 7
+   "cols": 9
   },
   "context": {
    "title": "RateLimiterAPI · system context",

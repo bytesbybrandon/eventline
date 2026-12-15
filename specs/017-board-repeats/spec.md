@@ -142,9 +142,9 @@ None of them change because of repeats.
   - Add a bullet to the board section: "An arrow that would run from a later column to an earlier one is drawn from or to a repeat instead: the source is repeated just left of a command or read model it feeds, and the target just right of the processor or command that produces it, or under the second command that records an event; a command's own event keeps its short return arrow."
   - The board section's text is otherwise unchanged; it has no loop-back text today.
   In `EVENTLINE-AXI.md`, "Order on the board" MUST gain one sentence saying a box used before or after its place is drawn again there as a repeat marked `↻`. The comments on `placeReads` ("the arrow loops back"), `boardEdge` ("a curve that loops back when it runs left") and the board header MUST say repeats.
-- **FR-011**: `pruneBoard` MUST drop a repeat when it drops every arrow the repeat had.
+- **FR-011**: `pruneBoard` MUST NOT leave a repeat without arrows. Built: this cannot happen, because an unused read model has no reads and so no repeats, and every read model sits right of the events that feed it except one a policy reads, which is used; `pruneBoard` is unchanged, and the no-backward test runs with `showUnused: false` too.
 - **FR-012**: The guarantee goldens MUST be regenerated on purpose with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js`. Only `example-rate-limiter.json` (a `TierLimit` repeat and a `request-logged` repeat) and `forms.json` (a `fulfilment-worker` repeat for the backward `reads` from `OrdersToShip`) change, because the goldens hold the `core` board; the PR MUST explain both.
-- **FR-013**: Tests in `test/diagram.test.js` that assert today's back loop change on purpose: "decides svg: dotted, routed by column, with a legend entry only when present" asserts the `item-added` to `closeCart` back loop and the `view:TierLimit` to `cmd:makeRequest` arrow; both move to the repeat's id. The `boardToGraph` assertion on the `view:TierLimit` edge's style stays, because FR-007 maps repeats back.
+- **FR-013**: Tests in `test/diagram.test.js` that assert today's back loop change on purpose: "decides svg: dotted, routed by column, with a legend entry only when present" asserts the `item-added` to `closeCart` back loop and the `view:TierLimit` to `cmd:makeRequest` arrow; the `view:TierLimit` arrow moves to the repeat's id. Built: `closeCart` in fact sits right of `addItem`, so its arrow was already a forward curve and only the test's comment was wrong. The `boardToGraph` assertion on the `view:TierLimit` edge's style stays, because FR-007 maps repeats back.
 - **FR-014**: `node scripts/build-site.js` MUST be rerun; its board image is `twitter-pure.dsl`, which has no repeats, so only the bundle changes. The docs MUST stay one sentence per line with no em dashes, and the `docs-steward` skill MUST be run in maintain mode after the doc changes.
 - **FR-015**: Any change to a P0 function (`layoutBoard` and its new phase, `pruneBoard`, `boardToGraph`, `renderBoard`, `boardEdge`, `legendItems`, `entryOf` and `traceBoard`) MUST record `node scripts/bench.js` before and after in the PR, and the new phase MUST carry a Performance & Risk Budget block.
 
@@ -184,7 +184,8 @@ Measured on main with a throwaway prototype that inserts one column per repeat a
 | `twitter-pure.dsl` | both | 0 | unchanged | unchanged |
 
 The legend entry adds no width to `rate-limiter.dsl`, whose board is already wider than its legend.
-The prototype did not draw the `↻` mark, which adds no width.
+The prototype did not draw the `↻` mark.
+Built: a repeat's box is 24 px wider when its sub-label sets its width, so the centred sub-label clears the mark; `rate-limiter.dsl` is 2352 px under `core` (+380, +19%) and 2885 px under `workshop` (+380, +15%).
 
 ## Assumptions
 

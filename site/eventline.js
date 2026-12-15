@@ -1507,7 +1507,8 @@ const SKIPPED = new Set(['NO_REGIONS', 'NO_CONTEXTS']);
 function entryOf(model, kind) {
   try {
     const g = kind === 'eventmodel' ? buildBoard(model) : BUILDERS[kind](model);
-    return { labels: new Map([...g.nodes, ...(g.groups || [])].map((n) => [n.id, n.label])), kinds: new Map(g.nodes.map((n) => [n.id, n.kind])) };
+    const nodes = g.nodes.filter((n) => !n.repeatOf); // a board repeat is not an element to link to
+    return { labels: new Map([...nodes, ...(g.groups || [])].map((n) => [n.id, n.label])), kinds: new Map(nodes.map((n) => [n.id, n.kind])) };
   } catch (err) {
     if (!SKIPPED.has(err.code)) throw err;
     return null;
@@ -1788,7 +1789,9 @@ function (module, exports, __r) {
  *     eventmodeling and slicerm through an implied to-do read model
  *   - a processor sits right of what it reads, and the command or events it
  *     produces sit right of the processor
- *   - a command's decision model (its on [...] facts) is a note, not arrows
+ *   - a command decides from the events in its on [...] with dotted arrows; facts with no box are a note
+ *   - an arrow never runs back in time: a box used left of its place is drawn again there as a repeat,
+ *     and a box produced right of its place is repeated just right of what produces it
  *
  * Slices follow the four Event Modeling patterns the README maps one to one:
  *   state change, state view, automation, translation.
@@ -1882,17 +1885,18 @@ function grid() {
     return n;
   };
   g.bump = (c) => { g.end = Math.max(g.end, c + 1); };
-  /* The column right after `col` in `lane`: used as is when free there, otherwise a new
-     column is inserted at that point and every later column shifts right, so time still
-     reads left to right. */
-  g.next = (lane, col) => {
-    const at = col + 1;
-    if (!g.occupied.has(`${lane}:${at}`)) return at;
+  /* A new empty column at `at`: every box and taken cell from there on shifts right, so time still reads left to right. */
+  g.insert = (at) => {
     for (const n of g.nodes.values()) if (n.col >= at) { n.col++; g.colOf.set(n.id, n.col); }
     for (const k of [...g.occupied.keys()].filter((k) => +k.split(':')[1] >= at).sort((x, y) => y.split(':')[1] - x.split(':')[1])) {
       const [l, c] = k.split(':'); g.occupied.set(`${l}:${+c + 1}`, g.occupied.get(k)); g.occupied.delete(k);
     }
     if (at < g.end) g.end++;
+  };
+  /* The column right after `col` in `lane`: used as is when free there, otherwise a new column is inserted there. */
+  g.next = (lane, col) => {
+    const at = col + 1;
+    if (g.occupied.has(`${lane}:${at}`)) g.insert(at);
     return at;
   };
   return g;
@@ -2009,7 +2013,7 @@ const readModel = (g, h, name) => {
 /* A read is the label of a from [...] fact: its freshness, and whether it may be empty. */
 const readLabel = (f) => [f.freshness ? `fresh ${f.freshness}` : '', f.optional ? 'may be empty' : ''].filter(Boolean).join(', ');
 
-/* A command reads a read model (it may sit to its right: the arrow loops back). */
+/* A command reads a read model (when it sits to its right, placeRepeats draws a repeat of it left of the command). */
 function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) g.addEdge(readModel(g, h, f.name).id, `cmd:${cmd.name}`, 'reads', readLabel(f));
 }
@@ -2151,6 +2155,44 @@ function placePolicies(model, g, h, todo) {
   }
 }
 
+/* A repeat's sub-label: "repeat", plus the original's when that is what draws the box dashed (assumed, planned, not modeled...). */
+const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat · ${o.sub}` : 'repeat');
+
+/* The flags that draw a box dashed, copied onto its repeats. */
+const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
+
+/* Which end of a backward arrow is the shared one to repeat: what a processor or command produces, and a shared processor, are targets. */
+const repeatsTarget = (e, to) => e.kind === 'invokes' || e.kind === 'emits' || to.kind === 'policy';
+
+function placeRepeats(g) {
+  const col = (id) => g.nodes.get(id).col;
+  const groups = new Map(); // the box the repeats sit beside -> its backward arrows
+  for (const e of g.edges.filter((x) => col(x.from) > col(x.to))) {
+    const out = repeatsTarget(e, g.nodes.get(e.to));
+    const hang = e.kind === 'emits' && g.nodes.get(e.from).kind === 'command';
+    const key = `${hang ? 'hang' : out ? 'out' : 'in'}>${out ? e.from : e.to}`;
+    (groups.get(key) || groups.set(key, []).get(key)).push({ e, out, hang });
+  }
+  let n = 0;
+  for (const list of groups.values()) {
+    const { e: first, out, hang } = list[0];
+    const anchor = g.nodes.get(out ? first.from : first.to);
+    const at = out && !hang ? anchor.col + 1 : anchor.col; // read live: earlier inserts shift columns
+    if (!hang) g.insert(at);
+    const made = new Map();
+    for (const { e } of list) {
+      const end = out ? 'to' : 'from';
+      const o = g.nodes.get(e[end]);
+      if (!made.has(o.id)) made.set(o.id, g.put(`rep:${n++}:${o.id}`, o.lane, o.label, at, { kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) }));
+      e[end] = made.get(o.id).id;
+    }
+    g.bump(at);
+  }
+}
+
+/* The element a box stands for: a repeat's original, else the box itself. */
+const originalId = (id) => (id.startsWith('rep:') ? id.replace(/^rep:\d+:/, '') : id);
+
 /* "shard by userId" when the boundary declares a shard key. */
 const shardNote = (h, name) => {
   const b = h.boundaries.get(name);
@@ -2184,6 +2226,7 @@ function layoutBoard(model, todo) {
   placeReads(g, h, cmds);
   placePolicies(model, g, h, todo);
   placeDecides(g, h, cmds);
+  placeRepeats(g);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(...list.map((n) => n.col)) + 1;
@@ -2238,13 +2281,13 @@ function boardToGraph(board) {
   return {
     title: `${board.title} event model`,
     direction: 'LR',
-    nodes: board.nodes.map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '' })),
-    edges: board.edges.map((e) => ({ from: e.from, to: e.to, label: e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),
+    nodes: board.nodes.filter((n) => !n.repeatOf).map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '' })), // Mermaid and DOT lay out without a time axis: one node per element
+    edges: board.edges.map((e) => ({ from: originalId(e.from), to: originalId(e.to), label: e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),
     groups: board.groups.map((g) => ({ id: g.id, label: g.label, members: g.members })),
   };
 }
 
-module.exports = { buildBoard, boardToGraph, decideLabel, needsImpliedReadModel, LANES, LANE_LABELS };
+module.exports = { buildBoard, boardToGraph, decideLabel, originalId, needsImpliedReadModel, LANES, LANE_LABELS };
 
 },
 function (module, exports, __r) {
@@ -3176,7 +3219,7 @@ function noteLines(n) {
 }
 
 function nodeSize(n, minW = 96) {
-  const w = Math.max(minW, textW(n.label) + 28, n.sub ? textW(n.sub, 10) * 0.9 + 28 : 0);
+  const w = Math.max(minW, textW(n.label) + 28, n.sub ? textW(n.sub, 10) * 0.9 + (n.repeatOf ? 52 : 28) : 0); // a repeat's centred sub-label clears its corner mark
   return { w: Math.ceil(w), h: n.sub ? 50 : 40 };
 }
 
@@ -3297,8 +3340,8 @@ ${inner}
 }
 
 /* One board arrow: the tree line to an owned event, a read model read's elbow, a command's own-event
-   return arrow, or a curve that loops back when it runs left. nextBump spreads stacked back loops apart. */
-function boardEdge(e, a, b, fromCol, toCol, t, nextBump) {
+   return arrow, or a forward curve. No arrow runs left: the board draws a repeat instead (placeRepeats). */
+function boardEdge(e, a, b, fromCol, toCol, t) {
   if (e.kind === 'tree') return `<path d="M${n1(a.x + 12)} ${n1(a.y + a.h)} V${n1(b.y + b.h / 2)} H${n1(b.x)}" fill="none" stroke="${t.line}" stroke-width="1.4" marker-end="url(#arr)"/>`;
   const label = (x, y) => (e.label ? `<text x="${n1(x)}" y="${n1(y)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>` : '');
   if (e.kind === 'reads') {
@@ -3313,9 +3356,11 @@ function boardEdge(e, a, b, fromCol, toCol, t, nextBump) {
     const p = returnPath(a, b);
     return edgeSvg({ label: '', style }, p, t) + label(p.mx + 4, p.my + 3);
   }
-  const back = toCol < fromCol;
-  return edgeSvg({ label: e.label, style }, edgePath(a, b, back, back ? nextBump() : 0), t);
+  return edgeSvg({ label: e.label, style }, edgePath(a, b, false), t);
 }
+
+/* A repeat's mark, inside its bottom-right corner, clear of the link badges (top right) and the playground's issue badge (top left). */
+const repeatMark = (n, g, t) => (n.repeatOf ? `<text x="${n1(g.x + g.w - 9)}" y="${n1(g.y + g.h - 8)}" text-anchor="middle" font-family="${SANS}" font-size="11" fill="${n.kind === 'event' && !n.assumed ? t.accentInk : t.soft}">↻</text>` : ''); // above a read model's underline; ink like the sub-label
 
 /* The legend's boxes and arrow notes; the conditional ones only when the board has them. */
 function legendItems(board) {
@@ -3328,6 +3373,7 @@ function legendItems(board) {
     'dashed arrow = read model read',
     ...(board.edges.some((e) => e.kind === 'decides') ? ['dotted arrow = decides from (on [...])'] : []),
     ...(board.edges.some((e) => e.kind === 'triggers' && e.from.startsWith('evt:')) ? ['solid arrow from an event = starts an automation'] : []),
+    ...(has((n) => n.repeatOf) ? ['↻ = repeat of an element drawn elsewhere'] : []),
   ];
   return { legend, arrows };
 }
@@ -3384,17 +3430,16 @@ function renderBoard(board, opts = {}) {
     inner += `<g class="gp"${idAttr(opts, g.id)} data-id="${esc(g.id)}">${gs}${badges(gt, { x: x1, y: y1 + 9, w: x2 - x1 }, t)}</g>`;
   });
 
-  let bump = 0;
   const byId = new Map(board.nodes.map((n) => [n.id, n]));
   for (const e of board.edges) {
-    const seg = boardEdge(e, geo.get(e.from), geo.get(e.to), byId.get(e.from).col, byId.get(e.to).col, t, () => (bump += 6));
+    const seg = boardEdge(e, geo.get(e.from), geo.get(e.to), byId.get(e.from).col, byId.get(e.to).col, t);
     inner += `<g class="ed" data-from="${esc(e.from)}" data-to="${esc(e.to)}">${seg}</g>`;
   }
   for (const n of board.nodes) {
     const g = geo.get(n.id);
     const tip = n.fullNotes && n.fullNotes.length ? `<title>${esc(n.fullNotes.join(' | '))}</title>` : '';
-    const nt = opts.links && opts.links.get(n.id);
-    inner += `<g class="nd"${idAttr(opts, n.id)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${n.ranges && n.ranges.length ? ` data-lines="${n.ranges.map(([a, b]) => `${a}-${b}`).join(',')}"` : ''}>${tip}${anchored(shape(n, g, t), nt)}${badges(nt, g, t)}</g>`;
+    const nt = opts.links && opts.links.get(n.repeatOf || n.id); // a repeat leads where its original leads
+    inner += `<g class="nd"${n.repeatOf ? ` data-of="${esc(n.repeatOf)}"` : idAttr(opts, n.id)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${n.ranges && n.ranges.length ? ` data-lines="${n.ranges.map(([a, b]) => `${a}-${b}`).join(',')}"` : ''}>${tip}${anchored(shape(n, g, t) + repeatMark(n, g, t), nt)}${badges(nt, g, t)}</g>`;
     noteLines(n).forEach((line, i) => { inner += `<text x="${n1(g.x)}" y="${n1(g.y + g.h + 12 + i * 11)}" font-family="${SANS}" font-size="9.5" fill="${t.soft}">${esc(line)}</text>`; });
   }
 
@@ -3413,7 +3458,7 @@ function renderBoard(board, opts = {}) {
   });
 
   const plural = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
-  const count = (f, one) => plural(board.nodes.filter(f).length, one);
+  const count = (f, one) => plural(board.nodes.filter((n) => !n.repeatOf && f(n)).length, one); // a repeat is not a new element
   const counts = [count((n) => n.kind === 'command', 'command'), count((n) => n.kind === 'event', 'event'), count((n) => n.kind === 'view', 'read model'), count((n) => n.kind === 'policy', 'processor')].join(', ');
   return wrap(Math.max(width, lx + 330), height, `${board.title} event model`, `Event Modeling board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
 }

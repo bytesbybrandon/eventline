@@ -69,8 +69,13 @@
    * - Caching: none
    */
   function traceBoard(svg, readout, idle, opts = {}) {
-    const nodes = new Map($$('.nd', svg).map((n) => [n.dataset.id, n]));
-    const edges = $$('.ed', svg).map((e) => ({ el: e, from: e.dataset.from, to: e.dataset.to }));
+    const boxes = $$('.nd', svg);
+    const nodes = new Map(boxes.filter((n) => !n.dataset.of).map((n) => [n.dataset.id, n])); // originals only, so selection is keyed on the element
+    const copies = new Map(); // original id -> its repeats (#106): every copy acts as the element
+    for (const n of boxes) if (n.dataset.of) (copies.get(n.dataset.of) || copies.set(n.dataset.of, []).get(n.dataset.of)).push(n);
+    const idOf = (el) => el.dataset.of || el.dataset.id;
+    const orig = new Map(boxes.filter((n) => n.dataset.of).map((n) => [n.dataset.id, n.dataset.of]));
+    const edges = $$('.ed', svg).map((e) => ({ el: e, from: orig.get(e.dataset.from) || e.dataset.from, to: orig.get(e.dataset.to) || e.dataset.to }));
     const up = new Map(); const down = new Map();
     for (const e of edges) {
       (down.get(e.from) || down.set(e.from, []).get(e.from)).push(e);
@@ -85,13 +90,13 @@
     let base = null; // the selected box: it stays lit until something else is selected
     const paint = (id) => {
       if (id) show(id); else clear();
-      for (const [nid, el] of nodes) el.classList.toggle('is-sel', nid === base);
+      for (const el of boxes) el.classList.toggle('is-sel', idOf(el) === base);
     };
     const select = (id) => { base = id; paint(base); if (opts.onSelect) opts.onSelect(base, base ? nodes.get(base) : null); };
-    function show(id) {
+    function show(id, repeat = false) {
       const u = walk(id, up, 'from'); const d = walk(id, down, 'to');
       svg.classList.add('is-tracing');
-      for (const [nid, el] of nodes) el.classList.toggle('is-on', u.seen.has(nid) || d.seen.has(nid));
+      for (const el of boxes) el.classList.toggle('is-on', u.seen.has(idOf(el)) || d.seen.has(idOf(el)));
       for (const e of edges) e.el.classList.toggle('is-on', u.used.has(e) || d.used.has(e));
       const names = (list, key) => [...new Set(list.map((e) => label(e[key])))];
       const by = names(up.get(id) || [], 'from'); const to = names(down.get(id) || [], 'to');
@@ -99,7 +104,7 @@
       readout.replaceChildren();
       const strong = document.createElement('b'); strong.textContent = node.dataset.label;
       const kind = node.dataset.kind === 'view' ? 'read model' : node.dataset.kind; // data-kind is library output and keeps its name
-      readout.append(strong, ` is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}.`);
+      readout.append(strong, ` is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}${repeat ? ' (repeat)' : ''}.`);
       if (by.length) readout.append(` Fed by ${by.join(', ')}.`);
       if (to.length) readout.append(` Read by ${to.join(', ')}.`);
       if (!by.length && !to.length) readout.append(' Nothing links to it in this model.');
@@ -110,31 +115,32 @@
       readout.textContent = idle;
     }
     const nodeOf = (t) => t.closest && t.closest('.nd');
-    svg.addEventListener('pointerover', (ev) => { const n = nodeOf(ev.target); if (n && ev.pointerType !== 'touch') show(n.dataset.id); });
+    svg.addEventListener('pointerover', (ev) => { const n = nodeOf(ev.target); if (n && ev.pointerType !== 'touch') show(idOf(n), !!n.dataset.of); });
     svg.addEventListener('pointerout', (ev) => { if (ev.pointerType !== 'touch' && nodeOf(ev.target)) paint(base); });
     svg.addEventListener('click', (ev) => {
       if (opts.suppressClick && opts.suppressClick()) return;
       const n = nodeOf(ev.target);
       if (!n) select(null);
-      else select(base === n.dataset.id ? null : n.dataset.id);
+      else select(base === idOf(n) ? null : idOf(n));
     });
     if (opts.focusable) {
       svg.setAttribute('role', 'group'); // an image cannot hold buttons
-      for (const [nid, el] of nodes) {
+      for (const el of boxes) {
+        const nid = idOf(el);
         el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
         // The name repeats the visible text, so voice control can target what is on screen.
         const lines = [...el.querySelectorAll('text')];
         lines.slice(1).forEach((t) => t.before(' ')); // without it, assistive tech reads "sku)state change"
         const shown = lines.map((t) => t.textContent).join(' ');
-        el.setAttribute('aria-label', `${el.dataset.kind} ${shown}. Press Enter to find its lines in the editor.`);
-        el.addEventListener('focus', () => show(nid));
+        el.setAttribute('aria-label', `${el.dataset.of ? 'repeat of ' : ''}${el.dataset.kind} ${shown}. Press Enter to find its lines in the editor.`);
+        el.addEventListener('focus', () => show(nid, !!el.dataset.of));
         el.addEventListener('blur', () => paint(base));
         el.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(nid); }
         });
       }
     }
-    return { nodes, setBase(id) { base = id && nodes.has(id) ? id : null; paint(base); }, get base() { return base; } };
+    return { nodes, copies, setBase(id) { base = id && nodes.has(id) ? id : null; paint(base); }, get base() { return base; } };
   }
 
   /* One copy of the parser per page, however many boards ask for it. A failed load can be tried again. */
@@ -487,17 +493,19 @@
     function paintBadges() {
       if (!pgBoard) return;
       const ns = 'http://www.w3.org/2000/svg';
-      for (const [, el] of pgBoard.tracer.nodes) {
-        if (!el.dataset.lines) continue;
-        const mine = allIssues.filter((it) => it.severity !== 'info' && Number.isInteger(it.line) && rangesOf(el).some(([from, to]) => it.line >= from && it.line <= to));
+      for (const [nid, orig] of pgBoard.tracer.nodes) {
+        if (!orig.dataset.lines) continue;
+        const mine = allIssues.filter((it) => it.severity !== 'info' && Number.isInteger(it.line) && rangesOf(orig).some(([from, to]) => it.line >= from && it.line <= to));
         if (!mine.length) continue;
-        const box = el.firstElementChild && el.firstElementChild.getBBox ? el.firstElementChild.getBBox() : null;
-        if (!box) continue;
-        const g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'issue-badge');
-        const title = document.createElementNS(ns, 'title'); title.textContent = mine.map((m) => m.message).join('\n');
-        const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', box.x + 2); c.setAttribute('cy', box.y + 2); c.setAttribute('r', 8); c.setAttribute('fill', '#0a0e1a'); c.setAttribute('stroke', '#ffd400'); c.setAttribute('stroke-width', 1.6);
-        const t = document.createElementNS(ns, 'text'); t.setAttribute('x', box.x + 2); t.setAttribute('y', box.y + 5.5); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 10); t.setAttribute('font-weight', 700); t.setAttribute('fill', '#ffd400'); t.textContent = mine.length > 9 ? '9+' : String(mine.length);
-        g.append(title, c, t); el.append(g);
+        for (const el of [orig, ...(pgBoard.tracer.copies.get(nid) || [])]) { // a repeat shows its element's findings too
+          const box = el.firstElementChild && el.firstElementChild.getBBox ? el.firstElementChild.getBBox() : null;
+          if (!box) continue;
+          const g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'issue-badge');
+          const title = document.createElementNS(ns, 'title'); title.textContent = mine.map((m) => m.message).join('\n');
+          const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', box.x + 2); c.setAttribute('cy', box.y + 2); c.setAttribute('r', 8); c.setAttribute('fill', '#0a0e1a'); c.setAttribute('stroke', '#ffd400'); c.setAttribute('stroke-width', 1.6);
+          const t = document.createElementNS(ns, 'text'); t.setAttribute('x', box.x + 2); t.setAttribute('y', box.y + 5.5); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 10); t.setAttribute('font-weight', 700); t.setAttribute('fill', '#ffd400'); t.textContent = mine.length > 9 ? '9+' : String(mine.length);
+          g.append(title, c, t); el.append(g);
+        }
       }
     }
     function setText(text, fromUser) {

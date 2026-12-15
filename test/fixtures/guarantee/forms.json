@@ -2422,7 +2422,7 @@
      "id": "pol:packer",
      "lane": "actor",
      "label": "packer",
-     "col": 10,
+     "col": 11,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2441,7 +2441,7 @@
      "id": "cmd:pack",
      "lane": "command",
      "label": "pack()",
-     "col": 11,
+     "col": 12,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -2507,7 +2507,7 @@
      "id": "timer:every 5 minutes",
      "lane": "actor",
      "label": "every 5 minutes",
-     "col": 12,
+     "col": 13,
      "row": 0,
      "kind": "timer"
     },
@@ -2515,7 +2515,7 @@
      "id": "pol:sweeper",
      "lane": "actor",
      "label": "sweeper",
-     "col": 13,
+     "col": 14,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2534,7 +2534,7 @@
      "id": "evt:cart-abandoned",
      "lane": "event",
      "label": "cart-abandoned",
-     "col": 14,
+     "col": 15,
      "row": 0,
      "kind": "event"
     },
@@ -2542,7 +2542,7 @@
      "id": "timer:cron \"0 * * * *\"",
      "lane": "actor",
      "label": "cron \"0 * * * *\"",
-     "col": 15,
+     "col": 16,
      "row": 0,
      "kind": "timer"
     },
@@ -2550,7 +2550,7 @@
      "id": "pol:reporter",
      "lane": "actor",
      "label": "reporter",
-     "col": 16,
+     "col": 17,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2569,7 +2569,7 @@
      "id": "cmd:report",
      "lane": "command",
      "label": "report()",
-     "col": 17,
+     "col": 18,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -2579,7 +2579,7 @@
      "id": "evt:readmodel",
      "lane": "event",
      "label": "readmodel",
-     "col": 18,
+     "col": 19,
      "row": 0,
      "kind": "event",
      "assumed": true,
@@ -2589,7 +2589,7 @@
      "id": "pol:lister",
      "lane": "actor",
      "label": "lister",
-     "col": 19,
+     "col": 20,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -2608,11 +2608,21 @@
      "id": "cmd:list",
      "lane": "command",
      "label": "list()",
-     "col": 20,
+     "col": 21,
      "row": 0,
      "kind": "command",
      "declared": false,
      "sub": "not modeled"
+    },
+    {
+     "id": "rep:0:pol:fulfilment-worker",
+     "lane": "actor",
+     "label": "fulfilment-worker",
+     "col": 10,
+     "row": 0,
+     "kind": "policy",
+     "repeatOf": "pol:fulfilment-worker",
+     "sub": "repeat"
     }
    ],
    "edges": [
@@ -2702,7 +2712,7 @@
     },
     {
      "from": "view:OrdersToShip",
-     "to": "pol:fulfilment-worker",
+     "to": "rep:0:pol:fulfilment-worker",
      "kind": "reads",
      "label": ""
     },
@@ -2953,7 +2963,7 @@
      ]
     }
    ],
-   "cols": 21
+   "cols": 22
   },
   "context": {
    "title": "Shop · system context",

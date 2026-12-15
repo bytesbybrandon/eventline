@@ -31,6 +31,7 @@ A diagram draws only what the model states.
 - Under the `workshop`, `eventmodeling` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
   Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
+- A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
 - The model does not say which container calls an outside service, so no arrow is drawn into one.
 - The deployment view stops with a message when the system has no `region:`, instead of guessing.
 
@@ -70,6 +71,8 @@ The board graph is internal and is not public API; the library API and the outpu
 - A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that `core` draws in place of an implied read model.
   The command's `checks ...` note keeps only the facts that have no box.
   Command ordering still uses them.
+- An arrow that would run from a later column to an earlier one is drawn from or to a repeat instead: the source is repeated just left of a command or read model it feeds, and the target just right of the processor or command that produces it, or under the second command that records an event; a command's own event keeps its short return arrow.
+  A repeat has the id `rep:<n>:<original id>`, keeps its original's look, is marked `↻` and `repeat`, leads where its original leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
 
 ## The site
 
