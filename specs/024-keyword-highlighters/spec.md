@@ -17,7 +17,7 @@ The playground and the docs color it as a keyword without anyone editing the hig
 
 **Why this priority**: this is the whole issue; today the two copies of the pattern drift unless the keyword test catches them.
 
-**Independent Test**: Add a throwaway keyword entry to the list in a test, build the playground pattern and the docs grammar pattern from it, and check both color the sample and leave the name form alone.
+**Independent Test**: In a test, pass the builder a list with a fake keyword added, and check that the pattern it builds colors the fake sample and leaves its name form alone; no real keyword is added to the language.
 
 **Acceptance Scenarios**:
 
@@ -45,8 +45,9 @@ A reader of the playground or the docs sees the same colors as before the change
 
 ### Edge Cases
 
-- `readmodel from [Cart]`, `event from [...]` and `policy x == y` are not declarations; their lookaheads come from the list, so they stay uncolored.
-- A keyword whose `after` source contains characters special inside a JSON string (`"`, `\`) still builds a valid grammar.
+- `readmodel from [Cart]` and `event from [...]` are not declarations: in both highlighters the leading `readmodel` or `event` is not colored as a keyword, and `from` keeps its clause color as today. `policy x == y` is not a declaration, so `policy` is not colored as a keyword. The lookaheads come from the list.
+- A keyword whose `after` source contains characters special inside a JSON string (`"`, `\`) still builds a valid grammar, because the docs pattern is built in memory and never written to JSON.
+- A keyword whose `after` source contains an unescaped `/` or a line terminator still yields a valid committed `HEAD` regex literal (FR-002).
 - The playground before the library has loaded colors keywords, because `HEAD` is committed (FR-002).
 
 ## Clarifications
@@ -56,16 +57,18 @@ A reader of the playground or the docs sees the same colors as before the change
 - Q: How does the playground get the keyword pattern before the lazily loaded library arrives? → A: `node scripts/build-site.js` rewrites the one `const HEAD = /.../;` line in `site/playground.js` from the keyword list; the line is committed, so keywords are colored from first paint.
 - Q: How much of the docs grammar is built from the list? → A: Only the `declaration` and `eventDeclaration` patterns, built by a small module that both `docs-site/ec.config.mjs` and the test import; the rest of `eventline.tmLanguage.json` stays hand-written.
 - Q: Are the generated patterns committed or built? → A: Mixed: the playground `HEAD` line is committed and a test fails when it is stale; the docs patterns are built in memory at docs build, never committed, and their `match` values leave the JSON file.
+- Q: Where does the pattern-building code live? → A: One small pure builder in `lib/keywords.js`, with no file system access, so `lib/index.js` stays pure. The site build, the docs grammar module and the docs code recognizer all use it, and it accepts an injected list so tests can add a fake keyword.
+- Q: Is it acceptable that the committed grammar JSON is not usable on its own? → A: Yes: without its two `match` values the file is only complete when loaded through the grammar module.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The playground highlighter's keyword pattern MUST be built from `lib/keywords.js`, as `^(\s*)(word(?=after)|...)`, in list order, so adding a keyword to the list needs no hand edit to `site/playground.js`.
-- **FR-002**: `node scripts/build-site.js` MUST rewrite the single `const HEAD = /.../;` line in `site/playground.js` from the keyword list and leave the rest of the file byte for byte unchanged, so the playground colors keywords from first paint, before the library loads. The line is committed. Running the build twice in a row MUST leave the file unchanged.
+- **FR-001**: `lib/keywords.js` MUST export one small pure builder, with no file system or network access, that returns the declaration pattern source `^(\s*)(word(?=after)|...)` in list order. It takes an optional list, defaulting to `KEYWORDS`, so a test can pass a list with a fake keyword. `scripts/build-site.js` (the playground `HEAD` line), `docs-site/src/code/eventline-grammar.mjs` and the `DECLARATION` pattern in `docs-site/src/code/eventline-source.mjs` MUST all build from it, so adding a keyword to the list needs no hand edit to any of them.
+- **FR-002**: `node scripts/build-site.js` MUST rewrite the single `const HEAD = /.../;` line in `site/playground.js` from the keyword list and leave the rest of the file byte for byte unchanged, so the playground colors keywords from first paint, before the library loads. The line is committed. Running the build twice in a row MUST leave the file unchanged. When writing the regex literal, the build MUST escape any unescaped `/` and any line terminator in the pattern source, so the literal parses and matches the same strings as `new RegExp(source)`.
 - **FR-003**: A small module, `docs-site/src/code/eventline-grammar.mjs`, MUST build the docs grammar from `eventline.tmLanguage.json` and `lib/keywords.js`: the `declaration` pattern from every keyword but `event`, with its optional declared-name capture as today, and the `eventDeclaration` pattern from `event` alone with no name capture, so event names keep their event color. `docs-site/ec.config.mjs` MUST load the grammar through this module. Every other rule in the JSON file stays hand-written and unchanged.
-- **FR-004**: The docs patterns MUST be built in memory at docs build and never committed: the `match` values of `declaration` and `eventDeclaration` MUST be removed from `eventline.tmLanguage.json`, so the file cannot hold a stale copy. A test MUST fail when the committed playground `HEAD` line differs from the one the list builds.
-- **FR-005**: `test/keywords.test.js` MUST keep one check per editor feature (parser, playground highlighter, docs grammar, docs code recognizer, completion) against every keyword's sample and name form, reading the pattern the feature actually uses: the committed `HEAD` line for the playground and the grammar the module builds for the docs.
+- **FR-004**: The docs patterns MUST be built in memory at docs build and never committed: the `match` values of `declaration` and `eventDeclaration` MUST be removed from `eventline.tmLanguage.json`, so the file cannot hold a stale copy. The committed JSON is then not usable on its own; it is complete only when loaded through the grammar module, which is accepted. A test MUST fail when the committed playground `HEAD` line differs from the one the list builds.
+- **FR-005**: `test/keywords.test.js` MUST keep one check per editor feature (parser, playground highlighter, docs grammar, docs code recognizer, completion) against every keyword's sample and name form, reading the pattern the feature actually uses: the committed `HEAD` line for the playground and the grammar the module builds for the docs. The grammar checks in `test/docs-site.test.js` that read the raw JSON `match` values (the `readmodel`, named policy, event declaration and service declaration tests) MUST read the grammar from `eventline-grammar.mjs` instead.
 - **FR-006**: The browser bundle `site/eventline.js` MUST stay under its 60 kB gzip budget, and `lib/index.js` MUST stay pure.
 - **FR-007**: The change MUST touch `docs-site/**` or `lib/**` so the required "build" check in `.github/workflows/pages.yml` runs on the pull request; FR-003 already touches `docs-site/`.
 - **FR-008**: `CONTRIBUTING.md` MUST say that a new keyword goes in `lib/keywords.js` only, and which build step carries it to the playground and docs; docs stay one sentence per line with no em dashes.
@@ -74,12 +77,12 @@ A reader of the playground or the docs sees the same colors as before the change
 ### Key Entities
 
 - **Keyword**: `{ word, after }` from `lib/keywords.js`, where `after` is a regular-expression source used as a lookahead right after the word.
-- **Highlighter pattern**: `^(\s*)(word(?=after)|...)`, the shape `docs-site/src/code/eventline-source.mjs` already builds for the docs code recognizer.
+- **Highlighter pattern**: `^(\s*)(word(?=after)|...)`, built by the one pure builder in `lib/keywords.js`; the docs code recognizer builds the same shape today.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Adding a keyword to `lib/keywords.js` (with its parser support) and running the documented build steps leaves `site/playground.js` and the grammar needing no hand edit, and `npm test` passes.
+- **SC-001**: A test passes the builder a list with a fake keyword and checks that the built pattern colors its sample and not its name form; and with the real list, `npm test` passes after `node scripts/build-site.js` with no hand edit to `site/playground.js` or the grammar.
 - **SC-002**: The highlighted output of the playground starter model and of every docs code block is unchanged.
 - **SC-003**: `site/eventline.js` stays under 60 kB gzip.
