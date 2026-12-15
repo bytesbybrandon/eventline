@@ -67,3 +67,16 @@ test('unterminated input throws an error naming the position', () => {
 test('input containing a NUL character throws', () => {
   assert.throws(() => stripComments('a\0b'), /NUL/);
 });
+
+test('indent: true drops indentation outside literals and keeps it inside template literals and strings', () => {
+  const src = 'function f(a) {\n  if (a) {\n\t\treturn `x\n    kept ${a}\n  too`;\n  }\n  return \'  s\';\n}\n';
+  assert.equal(stripComments(src, { indent: true }), 'function f(a) {\nif (a) {\nreturn `x\n    kept ${a}\n  too`;\n}\nreturn \'  s\';\n}\n');
+  assert.equal(stripComments(src), src);
+});
+
+test('indent: true removes no line that comment stripping alone keeps', () => {
+  const src = '  const a = 1; // one\n    /* two\n       lines */\n  const b = /  x/;\n';
+  const out = stripComments(src, { indent: true });
+  assert.equal(out, 'const a = 1;\nconst b = /  x/;\n');
+  assert.equal(stripComments(src).split('\n').length, out.split('\n').length);
+});

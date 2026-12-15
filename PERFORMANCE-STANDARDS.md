@@ -91,7 +91,7 @@ A function you add or change gets one too; trivial accessors, generated code and
 
 Keep targets apart from measurements: write "measured" only for a value a tool produced, and give the target beside it.
 CC comes from ESLint's `complexity` rule and branch coverage from V8 block coverage over `npm test`, counted as c8 counts it; `node scripts/measure.js` produces both, and a value no tool produced is a target.
-`scripts/build-site.js` strips all comments, these blocks included, from `site/eventline.js` (through `scripts/strip-comments.js`), so they never grow the bundle.
+`scripts/build-site.js` strips all comments, these blocks included, and the indentation outside literals from `site/eventline.js` (through `scripts/strip-comments.js`), so they never grow the bundle.
 
 ## Red flags in review
 

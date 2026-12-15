@@ -810,6 +810,62 @@ user -> report(key)
 readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)
 ```
 
+### unknown-await
+
+**A read model awaits a command that returns no position.**
+Severity: error.
+Category: references.
+
+A read model with @awaits lets a query carry the position a named command returned and wait until the projection reaches it.
+A name that is no command, or a command that does not state @position or never records, gives the caller no position to pass.
+
+How to fix it: Name a command that states @position and records an event, or add @position to the command.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId)
+  --[default]--> [pair-matched { swiperId, targetId }]
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [pair-matched { swiperId, targetId }]
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
+### unrelated-await
+
+**A read model awaits a command whose events it does not fold.**
+Severity: warn.
+Category: references.
+
+A position wait ends when the projection reaches the write.
+A read model that folds none of the events the named command records never moves for that write, so the wait tells the caller nothing about its own write.
+
+How to fix it: Name a command whose events the read model folds, or fold the event the command records.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [swiped-right { swiperId, targetId }]
+readmodel Views(swiperId) = [profile-viewed*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [swiped-right { swiperId, targetId }]
+readmodel Swipes(swiperId) = [swiped-right*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
 ## Event Modeling rules
 
 These apply the Event Modeling guidelines.

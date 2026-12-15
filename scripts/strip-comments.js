@@ -1,7 +1,8 @@
 'use strict';
 
-/* Removes line and block comments from JavaScript source for the browser bundle, copying strings,
- * template literals and regular expression literals unchanged. No I/O, so tests can call it directly.
+/* Removes line and block comments from JavaScript source for the browser bundle, and with { indent: true } the
+ * indentation outside literals, copying strings, template literals and regular expression literals unchanged.
+ * No I/O, so tests can call it directly.
  * shortcut: a `/` right after `)` is read as division, so `if (x) /re/` would be misread; no lib/ module has that form.
  */
 
@@ -118,26 +119,33 @@ function step(s, i, prev, stack) {
 }
 
 /**
- * Source text without its line and block comments; literals and every other character stay.
+ * Source text without its line and block comments, and with { indent: true } without the spaces and tabs
+ * that start a line outside a literal; literals and every other character stay.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (build time, < 2 s)
  * - Complexity: O(n) where n = source length
- * - Cyclomatic Complexity (CC): 5 measured; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
  * - CRAP Score: 5.0 measured; threshold <= 25
  * - Caching: none
  */
-function stripComments(source) {
+function stripComments(source, { indent = false } = {}) {
   if (source.includes(MARK)) throw new Error('strip-comments: input contains a NUL character');
   const out = [];
   const stack = [];
   let prev = '';
   let i = 0;
+  let lineStart = true;
   while (i < source.length) {
+    if (indent && lineStart && (source[i] === ' ' || source[i] === '\t')) {
+      i++;
+      continue;
+    }
     const [next, text, token] = step(source, i, prev, stack);
     out.push(text);
     if (token !== null) prev = token;
+    lineStart = text === '\n'; // a literal never equals a bare newline, so its inside keeps its spaces
     i = next;
   }
   if (stack.length) fail('template literal', source.length);

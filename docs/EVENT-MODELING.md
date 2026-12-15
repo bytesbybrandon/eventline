@@ -85,6 +85,7 @@ An event declaration can state the tags a DCB store keeps for it, such as `@tags
 The tag queries a decision reads are its boundary.
 The append condition checks the write against that read, so two decisions on the same pair cannot both succeed on stale facts; a command states it with `@append(#pair)` and what it does on a conflict with `@conflict(retry=3)`.
 The write also knows its result at once, so a command can return it to its caller with `@returns(...)`, such as the match, without waiting for a read model.
+A command can also return its position with `@position`, and a read model with `@awaits(...)` lets the caller's next query wait for it, so the caller reads its own write.
 The board draws a bracket around a command that states `in Boundary(key)` and its events.
 See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistency-boundary).
 

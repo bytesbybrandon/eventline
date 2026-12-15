@@ -32,7 +32,7 @@ function bundle(entry) {
     ids.set(file, id);
     bodies[id] = null;
     // Comments are for contributors; the browser bundle leaves them out to stay in its 60 kB gzip budget.
-    const src = stripComments(fs.readFileSync(file, 'utf8')).replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
+    const src = stripComments(fs.readFileSync(file, 'utf8'), { indent: true }).replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
     bodies[id] = `function (module, exports, __r) {\n${src}\n}`;
     return id;
   };
