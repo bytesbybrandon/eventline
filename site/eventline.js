@@ -9,10 +9,10 @@ const { parse, ParseError } = __r(1);
 const { check, RULES } = __r(3);
 const { render, KINDS } = __r(13);
 const { linkMap } = __r(6);
-const { KEYWORDS, SERVICE_KINDS } = __r(11);
+const { KEYWORDS, SERVICE_KINDS, declarationPattern } = __r(11);
 const { responseOf } = __r(2);
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, responseOf };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, declarationPattern, responseOf };
 
 },
 function (module, exports, __r) {
@@ -2558,7 +2558,9 @@ const KEYWORDS = Object.freeze([
 
 const SERVICE_KINDS = Object.freeze(['api', 'worker', 'scheduler', 'gateway']);
 
-module.exports = { KEYWORDS, SERVICE_KINDS };
+const declarationPattern = (list = KEYWORDS) => `^(\\s*)(${list.map((k) => `${k.word}(?=${k.after})`).join('|')})`;
+
+module.exports = { KEYWORDS, SERVICE_KINDS, declarationPattern };
 
 },
 function (module, exports, __r) {

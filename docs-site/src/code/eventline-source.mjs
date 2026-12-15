@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const lib = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'lib', 'index.js'));
 
-/* A line that starts a statement with a keyword, in the shape lib/keywords.js gives it. */
-export const DECLARATION = new RegExp(`^\\s*(${lib.KEYWORDS.map((k) => `${k.word}(?=${k.after})`).join('|')})`, 'm');
+/* A line that starts a statement with a keyword, in the shape lib/keywords.js gives it; group 2 is the keyword. */
+export const DECLARATION = new RegExp(lib.declarationPattern(), 'm');
 
 const SHAPES = [
   /^\s*[A-Za-z_]\w*\s*->\s*\w+\(/m, // user -> postTweet(...)

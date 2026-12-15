@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { parse, KEYWORDS } = require('../lib/index.js');
+const { parse, KEYWORDS, declarationPattern } = require('../lib/index.js');
 const { SNIPPETS } = require('../site/app/complete.js');
 
 const root = path.join(__dirname, '..');
@@ -29,8 +29,36 @@ for (const k of KEYWORDS) {
   });
 }
 
+const grammar = async () => (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar.repository;
+const playgroundHead = () => new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
+
+test('declarationPattern builds from an injected list, so a new keyword needs no hand edit', () => {
+  const fake = { word: 'saga', after: String.raw`\s+[A-Za-z_]`, sample: 'saga Checkout', asName: 'saga -> go()' };
+  const re = new RegExp(declarationPattern([...KEYWORDS, fake]));
+  assert.equal(re.exec(fake.sample)[2], 'saga');
+  assert.equal(re.exec(fake.asName), null);
+  assert.equal(new RegExp(declarationPattern()).exec(fake.sample), null);
+});
+
+test('the committed playground HEAD line is the one the keyword list builds (run node scripts/build-site.js)', () => {
+  assert.equal(playgroundHead().source, new RegExp(declarationPattern()).source);
+});
+
+test('a leading word before from [ is not a keyword, and from keeps its clause color', async () => {
+  const g = await grammar();
+  const clause = new RegExp(g.clause.match);
+  const pgToken = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  for (const line of ['readmodel from [Cart] -> w -> go()', 'event from [Cart] -> w -> go()']) {
+    assert.equal(playgroundHead().exec(line), null, `playground: ${line}`);
+    assert.equal(new RegExp(g.declaration.match).exec(line), null, `docs grammar: ${line}`);
+    assert.equal(new RegExp(g.eventDeclaration.match).exec(line), null, `docs grammar: ${line}`);
+    assert.equal(clause.exec(line)[0], 'from', `docs grammar clause: ${line}`);
+    assert.ok([...line.matchAll(pgToken)].some((m) => m[6] === 'from'), `playground clause: ${line}`);
+  }
+});
+
 test('playground highlighter follows the keyword list', () => {
-  const HEAD = new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
+  const HEAD = playgroundHead();
   for (const k of KEYWORDS) {
     const m = HEAD.exec(firstLine(k.sample));
     assert.equal(m && m[2], k.word, `playground highlighter: "${firstLine(k.sample)}" should start with keyword ${k.word}`);
@@ -38,8 +66,8 @@ test('playground highlighter follows the keyword list', () => {
   }
 });
 
-test('docs grammar follows the keyword list', () => {
-  const g = JSON.parse(read('docs-site/src/code/eventline.tmLanguage.json')).repository;
+test('docs grammar follows the keyword list', async () => {
+  const g = await grammar();
   const rules = [new RegExp(g.declaration.match), new RegExp(g.eventDeclaration.match)];
   const kw = (line) => rules.map((r) => r.exec(line)).find(Boolean);
   for (const k of KEYWORDS) {
@@ -53,7 +81,7 @@ test('docs code recognizer follows the keyword list', async () => {
   const { DECLARATION } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   for (const k of KEYWORDS) {
     const m = DECLARATION.exec(firstLine(k.sample));
-    assert.equal(m && m[1], k.word, `docs code recognizer: "${firstLine(k.sample)}" should start with keyword ${k.word}`);
+    assert.equal(m && m[2], k.word, `docs code recognizer: "${firstLine(k.sample)}" should start with keyword ${k.word}`);
     assert.equal(DECLARATION.exec(firstLine(k.asName)), null, `docs code recognizer: "${firstLine(k.asName)}" should not be keyword ${k.word}`);
   }
 });
