@@ -179,8 +179,9 @@ user -> postTweet(content, media?) in UserTimeline(userId)
 ```
 
 Tools use the clause to bracket the command and its events on an Event Modeling board.
-Without it a model still parses, and `eventline-axi validate` notes that the command does not state a boundary or a tag query.
+Without it a model still parses, and `eventline-axi validate` notes that the command does not state a boundary, a tag query or an append condition.
 A [tag query](#tag-query) also states a decision's boundary, because in a dynamic consistency boundary the boundary is the query a decision reads.
+The decision's [append condition](#append-condition) checks its write against that read.
 
 ---
 
@@ -252,8 +253,14 @@ See [Tags](./LANGUAGE.md#tags).
 ### Tag query
 
 `#swiper: swiperId` in a command's `on [...]` fact: reads the events whose tag `swiper` has the value the command computes from its own inputs.
-The tag queries a decision reads are its consistency boundary in a dynamic consistency boundary store.
+The tag queries a decision reads are its consistency boundary in a dynamic consistency boundary store, and its default [append condition](#append-condition) covers them.
 See [Tag queries](./LANGUAGE.md#tag-queries).
+
+### Append condition
+
+The check a store makes when a decision writes: the write fails when an event matching the condition was appended after the decision read.
+A command with a tag query or `in Name(key)` has one by default over everything it reads; `@append(#pair)` narrows it, and `@conflict(retry=3)` or `@conflict(fail)` says what happens when it fails.
+See [Append conditions](./LANGUAGE.md#append-conditions).
 
 ### Trigger
 

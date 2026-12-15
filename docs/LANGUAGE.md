@@ -163,6 +163,42 @@ A tag query is written only in a command's `on [...]`; in a read model's sources
 A query is computed before the decision reads anything, so only the command's parameters, its `in` boundary arguments and its `@dedupe` or `@correlate` keys count.
 The board adds each queried tag to the decides-from arrow, such as `*, #swiper, window 1d, as today`.
 
+#### Append conditions
+
+A store keeps a decision consistent with its append condition: the write fails when an event matching the condition was appended after the decision read.
+A command that states a tag query or `in Name(key)` has one by default, covering every fact in its `on [...]` and, with `in Name(key)`, the boundary's events for that key, which is an expected-version check on the stream.
+A command that states neither has no append condition.
+`@append(...)` narrows the condition to the items it names, and `@conflict(...)` says what the command does when its write fails:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+When two people swipe on each other at the same moment, one write fails, retries, sees the other swipe, and records the match exactly once.
+The swiper's swipes on other people do not make the write fail, because `today` is left out.
+
+- `#name` selects every fact that queries that tag, so a tag shared by several facts covers all of them.
+- A bare name is the command's boundary when it matches the boundary's name, else the fact with that alias, else every fact of that event.
+- Naming the boundary covers its events for that key and the facts in `on [...]` of those events; a boundary's events are the ones the commands in it record.
+- A condition names only what the command reads; to widen it, read the extra item in `on [...]`.
+- `@conflict(retry=3)` re-runs the whole decision up to three times, and `@conflict(fail)` returns the conflict to the caller.
+  Either annotation may be written without the other.
+- A written `@append` also states the command's consistency scope.
+
+`guard-outside-append` warns when a guard names, by alias or event name, a fact the condition leaves out, because two concurrent requests can both pass it.
+When the overshoot is acceptable, say why with `@accept`, as above.
+`unknown-append-item` is an error for a name that selects nothing or names an alias several facts share, for `@append` or `@conflict` on a command that reads nothing, and for `@conflict` on a command with no append condition.
+The board notes a written condition on the command, such as `append #pair; retry 3`, and ends the decides-from label of each fact it leaves out with `not in append`.
+The default condition is not drawn.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
@@ -247,7 +283,7 @@ A command states the boundary it decides in with `in BoundaryName(key)` after it
 In a dynamic consistency boundary there are no fixed streams: a decision's boundary is the query it reads, its event types and tags, checked when it writes by an append condition over that same query.
 So a [tag query](#tag-queries) in `on [...]` is also a stated boundary, and `validate` accepts either.
 A command may state both, and then reads the boundary's events and its tag queries.
-A model states the query a decision reads; the append condition that guards its write is not yet part of the notation.
+The default [append condition](#append-conditions) checks the write against that same read, and `@append(...)` can narrow it.
 
 ```text
 boundary BoundaryName(userId, window) @partition(shardKey="userId")
@@ -340,6 +376,7 @@ Use this section as parser-level reference for extension syntax.
 // Core
 command = actor "->" verb "(" params ")"
           [ "in" boundary_name "(" key ")" ]
+          [ append ] [ conflict ]
           [ annotations ]
           [ "on" "[" event_facts "]" ]
           [ "from" "[" read_model_facts "]" ]
@@ -360,6 +397,10 @@ event_fact = event_name "(" fact_args ")"
 fact_args  = fact_arg { "," fact_arg }
 fact_arg   = param | tag_query
 tag_query  = "#" tag_name ":" ( field | "sorted(" field "," field { "," field } ")" )
+
+append   = "@append(" append_item { "," append_item } ")"
+append_item = "#" tag_name | alias | event_name | boundary_name
+conflict = "@conflict(retry=" positive_integer ")" | "@conflict(fail)"
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -594,6 +635,7 @@ user -> postTweet(content: text) @note("the retry is safe because the id is a cl
 
 `@note("...")` attaches free text to a command, read model, policy or boundary.
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
+`@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.

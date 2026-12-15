@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Approved
+**Status**: Implemented
 
 **Input**: User description: "Issue #85 (https://github.com/bytesbybrandon/eventline/issues/85): State a command's append condition and what happens on a conflict."
 The DCB guarantee comes from the append condition: the write fails if an event matching the decision's query was appended after the decision read.

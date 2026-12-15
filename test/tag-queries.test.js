@@ -58,7 +58,7 @@ test('US1: a tag query outside a command on [...] is a parse error on its statem
 test('US2: a tag query is a stated consistency boundary', () => {
   assert.deepEqual(found(DATING, 'boundaries'), []);
   assert.equal(found(UNTAGGED, 'boundaries').length, 1);
-  assert.match(found(UNTAGGED, 'boundaries')[0].message, /a boundary or a tag query/);
+  assert.match(found(UNTAGGED, 'boundaries')[0].message, /a boundary, a tag query or an append condition/);
   const withB = (on, head) => `actor user\nboundary Swiper(swiperId)\n${DECL}\n${CMD(on, head)}\n`;
   assert.deepEqual(found(withB(ON), 'command-boundary'), []);
   const plain = found(withB('swiped-right*(swiperId) as today'), 'command-boundary');

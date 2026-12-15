@@ -83,6 +83,7 @@ Two commands for different keys never contend, and one command can use facts fro
 In eventline, a command states its boundary with `in Boundary(key)`, or with tag queries.
 An event declaration can state the tags a DCB store keeps for it, such as `@tags(pair: sorted(swiperId, targetId))`, and a command reads events by those tags in `on [...]`, such as `swiped-right*(#pair: sorted(swiperId, targetId))`.
 The tag queries a decision reads are its boundary.
+The append condition checks the write against that read, so two decisions on the same pair cannot both succeed on stale facts; a command states it with `@append(#pair)` and what it does on a conflict with `@conflict(retry=3)`.
 The board draws a bracket around a command that states `in Boundary(key)` and its events.
 See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistency-boundary).
 
@@ -92,7 +93,7 @@ See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistenc
 | :--- | :--- | :--- |
 | Event storming | A shared view of the domain | The events and commands you find become the first lines of a model |
 | Event Modeling | A blueprint you can build from | Commands, events, read models and policies, drawn as a board by `eventline-axi diagram eventmodel` |
-| DCB | A decision scoped by what it reads | `in Boundary(key)` on a command, bracketed on the board, or tag queries in `on [...]`, shown on its decides-from arrows; both checked by `validate` |
+| DCB | A decision scoped by what it reads | `in Boundary(key)` on a command, bracketed on the board, or tag queries in `on [...]`, shown on its decides-from arrows; the append condition from `@append(...)` and `@conflict(...)`, noted on the command; all checked by `validate` |
 | System design | A design you can explain and defend | The same model, plus context, containers, data flow and deployment diagrams derived from it |
 
 eventline is a notation and a command line tool.
