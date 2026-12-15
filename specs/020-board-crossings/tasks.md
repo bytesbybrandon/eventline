@@ -39,7 +39,7 @@
 - [X] T014 `docs/ARCHITECTURE.md` board section: arrows run in gaps and channels, labels sit above their runs, notes and brackets are avoided; one sentence per line, no em dashes (FR-010)
 - [X] T015 Run `npm test` (Mermaid, DOT, `<desc>` counts and `check()` unchanged, FR-006), `node --test test/guarantee.test.js` with no golden change (FR-007), `node scripts/build-site.js` (FR-009), `node scripts/bench.js` (FR-008, SC-005) and the probe after the change
 - [X] T016 Look at the twitter-pure, rate-limiter and issue-model boards in a browser and save screenshots to the scratchpad
-- [ ] T017 Open the PR to main: release note, both bench tables, crossing counts before and after, each example's size before and after, no version bump, no co-author
+- [X] T017 Open the PR to main: release note, both bench tables, crossing counts before and after, each example's size before and after, no version bump, no co-author
 
 ## Dependencies
 
