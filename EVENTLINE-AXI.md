@@ -79,7 +79,7 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | `context` | The system, who uses it, and what it depends on | `actor`, `system { external }`, commands per actor |
 | `containers` | Command API, event store, read models, workers, outside systems | commands, `@partition`, read models and `@cache`, policy workers |
 | `dataflow` | Commands and workers as processes, the event log and read models as stores | the same, drawn as flows |
-| `deployment` | Each region with its shards, read models and workers | `system { region }`, boundaries, `@cost(regions=n)` |
+| `deployment` | Each region with its shards, read models and workers; a worker that is a declared service is drawn as that service | `system { region }`, boundaries, `@cost(regions=n)`, policy workers, `service` |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 
 Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.

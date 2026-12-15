@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #96 (https://github.com/bytesbybrandon/eventline/issues/96): PR #79 made the containers and dataflow diagrams draw a policy worker whose name matches a declared service as that service. The deployment diagram still draws it as an anonymous async worker (`lib/diagram/system.js`, the loop over workers). Draw it as the service in the deployment diagram too, and add the deployment diagram to the list of service effects in `docs/ACTORS.md`. This is diagram code, so rebuild the site and include `node scripts/bench.js` before and after in the PR."
 
