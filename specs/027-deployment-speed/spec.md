@@ -96,7 +96,9 @@ A contributor runs `node scripts/bench.js` before and after a diagram change and
   - kinds: every kind `render` draws through `renderGraph` and so `layoutLayered`: `context`, `containers`, `dataflow`, `deployment`, `contextmap` (`eventmodel` uses `renderBoard`, which this change does not touch);
   - format: `svg` only, because `mermaid` and `dot` (`lib/diagram/export.js`) never call `layoutLayered`;
   - themes: `light` and `dark`;
-  - inputs: every `.dsl` file under `examples/`, `site/examples/`, `site/` and `test/fixtures/`, the 1x, 10x and 50x bench models of FR-004, the `50x-shared` model of FR-005, and every model the test suite draws a system diagram from, captured by recording each `renderGraph` call during one `npm test` run on each side and comparing the recordings in order.
+  - inputs: every `.dsl` file under `examples/`, `site/examples/`, `site/` and `test/fixtures/`; the inline guarantee models `unscoped` and `stray` from `test/guarantee.test.js` (both declare regions); the 1x, 10x and 50x bench models of FR-004; the `50x-shared` model of FR-005; and every model the test suite draws a system diagram from. The inline guarantee model `undrawable` is excluded: it declares no system block, so no system diagram draws from it.
+  - test recording: `node --test` runs each test file in its own child process, so the recording hook is loaded in every child through `NODE_OPTIONS=--require <hook>`; it records each `renderGraph` call (input graph, theme and SVG) per test file, and the recordings are grouped and compared per test file, in call order, between one `npm test` run on each side.
+  - bundle path: tests that draw through `site/eventline.js` (`test/site.test.js`, `test/playground.test.js`) bypass `lib/`'s `renderGraph` and so the hook; the script covers that path by building the bundle on each side with `node scripts/build-site.js` and drawing every input above through `site/eventline.js` as well, comparing those SVGs too.
   The guarantee goldens are not SVG coverage and are not cited as such.
 - **FR-003**: `node scripts/build-site.js` MUST change no built file other than `site/eventline.js`.
 - **FR-004**: `copy(i)` in `scripts/bench.js` MUST, in addition to today's renames, append `X<i>` to every whole-word occurrence of each boundary name the example declares (`TweetFeed`, `UserTimeline`, `UserFollows`), which also renames the `UserTimeline` read model that shares a name. The resulting model sizes are 2,646 bytes at 1x, 26,019 at 10x and 132,419 at 50x (today 2,646, 25,857 and 131,177).
@@ -125,7 +127,7 @@ A contributor runs `node scripts/bench.js` before and after a diagram change and
 ### Measurable Outcomes
 
 - **SC-001**: `node scripts/bench.js --write <file>` then `/usr/bin/time -f %e node bin/eventline-axi diagram deployment <file> -o <out>` takes under 0.300 s in three of three runs.
-- **SC-002**: The `50x-shared` row's `deploy ms` is under 400 in three of three bench runs (main: about 1,800).
+- **SC-002**: The `50x-shared` row's `deploy ms` is under 400 in three of three bench runs (main: about 1,800; the trial measured 268 to 283, about 30% headroom). The PR names the machine, OS and Node version the timings come from.
 - **SC-003**: In each of three bench runs, the 50x `deploy ms` is at most 10 times the 10x `deploy ms` (today 50 times on the old model).
 - **SC-004**: The FR-002 comparison script reports 0 differing SVGs, and `npm test` passes.
 - **SC-005**: No new runtime dependency, and `site/eventline.js` grows by at most 100 bytes gzip, with `test/site.test.js` (the 60,000-byte limit) passing.
