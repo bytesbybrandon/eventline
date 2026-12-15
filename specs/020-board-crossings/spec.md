@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #102 (https://github.com/bytesbybrandon/eventline/issues/102): on the event model board, arrows are drawn through boxes that are not their ends, and a guard label sits on top of an arrow. Reproduce with the policies example from docs/LANGUAGE.md (`NotifyLiker`, `ShipOrders`, `NightlyReport`). An arrow should only touch the two boxes it joins, and a label should not sit on a line. Either route arrows around boxes in their way, or place boxes so no arrow has to pass through one. Accept when: no arrow on the board crosses a box other than its two ends, for this model and every shipped example; guard labels do not overlap arrows or boxes; a test fails if a future change brings either back."
 
@@ -42,7 +42,8 @@ After this change the label sits clear of every arrow, its own included, and of 
 **Acceptance Scenarios**:
 
 1. **Given** the issue's model, **When** the board is drawn, **Then** the label `userId != ownerId` meets no arrow and no box.
-2. **Given** any example or guarantee model under any rule set, **When** the board is drawn, **Then** no guard label meets an arrow or a box. [NEEDS CLARIFICATION: Q2 and Q4 decide whether this covers only guard labels or every arrow label.]
+2. **Given** any example or guarantee model under any rule set, **When** the board is drawn, **Then** no arrow label (guard, trigger, decides or read label) meets an arrow, a box or another arrow label.
+3. **Given** an arrow with a label, **When** the board is drawn, **Then** the label sits just above a horizontal run of that arrow.
 
 ---
 
@@ -69,33 +70,33 @@ A test fails and names the model, the rule set, the arrow and the box or label.
 - Some crossings only clip a corner: `payment-captured -> PaymentStatusView` under `core` passes about 5 px inside the bottom right corner of `ingestCharge()`. The check needs a stated tolerance so a curve grazing a corner counts the same way every time.
 - A box's drop shadow (commands) sits 3 px right and down of its outline; the check uses the outline.
 - Repeats (`↻`, #106) are boxes like any other: today 3 `reads` arrows under `core` pass through one.
-- Several arrows may need the same gap between columns or lanes; how they share it is Q5.
-- Notes under boxes (`checks ...`, `from ...`, `read in ...`) and boundary bracket labels are text too; the probe does not measure arrows through them. Q4 decides whether the test covers them.
+- Several arrows may need the same gap between columns or lanes: each gets its own track, and the gap widens when its tracks do not fit (FR-003, FR-004).
+- Arrows leaving one box, such as a named policy's results or an event feeding a read model and a command, may share their first run before they part (FR-003).
+- An arrow between neighbouring boxes in one row, with nothing between them, may stay a short straight line; it still gets a horizontal run for its label.
+- Notes under boxes (`checks ...`, `from ...`, `read in ...`) and boundary bracket labels are text too; they are not covered by this change or its test (Out of scope).
 - Arrows crossing other arrows are not in the issue and stay allowed.
 
 ## Clarifications
 
 ### Session 2026-12-14
 
-Open questions for the owner, each with options and a recommendation:
-
-- Q1: How are crossings removed? [NEEDS CLARIFICATION: route arrows around boxes, place boxes so no arrow needs to pass through one, or a mix.]
-- Q2: Where do arrow labels go, and which labels does the rule cover? [NEEDS CLARIFICATION: guard labels only, or every arrow label; on the arrow's horizontal run, at its start beside the source, or off the arrow.]
-- Q3: May the board grow wider or taller to make room? [NEEDS CLARIFICATION: grow both, width only, or no growth.]
-- Q4: What does the regression test cover? [NEEDS CLARIFICATION: models, rule sets, which labels, notes and boundary labels, tolerance.]
-- Q5: May two arrows share a stretch of line? [NEEDS CLARIFICATION: each arrow on its own track, or arrows from one box may share their first run.]
+- Q: How are crossings removed: route arrows around boxes, place boxes so no arrow needs to pass through one, or a mix? → A: Route arrows in the gaps. Lines run up and down in the gaps between columns and across in the gaps between lanes and rows, and enter their target from the side. Box placement is unchanged, so the board's columns, rows and the guarantee goldens stay as they are.
+- Q: Which arrow labels does the rule cover, and where do they go? → A: Every arrow label, not only guards: guard, trigger, decides and read labels. Each sits just above its arrow's horizontal run, clear of every arrow, its own included, every box and every other arrow label.
+- Q: May the board grow wider or taller? → A: Yes, both, only as much as the routes and labels need. Today's gaps (48 px between columns, 28 px between rows in a lane) are the minimum, so a board with nothing to avoid keeps today's size.
+- Q: What does the regression test cover? → A: The issue's model, every example and every guarantee model, under all four rule sets, with `showUnused` on and off. It checks that no arrow enters a box other than its ends, with a 2 px tolerance for corner grazes, and that no arrow label meets an arrow, a box or another label. It reads the geometry from a function `renderBoard` itself uses, not by parsing the SVG.
+- Q: May two arrows share a stretch of line? → A: No. Each arrow gets its own track a few px apart, except that arrows leaving the same box may share their first run, as a fan-out.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: On the board, every arrow's drawn path MUST stay outside every box except its two ends, for every model, under every rule set, with `showUnused` true and false. A box is its outline from `renderBoard`, shrunk by the tolerance Q4 sets.
-- **FR-002**: Every arrow label covered by Q2 MUST meet no arrow path, its own included, and no box. [NEEDS CLARIFICATION: Q2]
-- **FR-003**: Crossings MUST be removed by [NEEDS CLARIFICATION: Q1]. Whatever the answer, the `tree` line and the `decides` return arrow keep their shape.
-- **FR-004**: The board MAY grow by [NEEDS CLARIFICATION: Q3]; a board with nothing to avoid keeps today's size.
-- **FR-005**: A test MUST build and draw [NEEDS CLARIFICATION: Q4] and fail with the model, rule set, arrow and box or label when FR-001 or FR-002 is broken. It reads the geometry `renderBoard` draws, so it checks what a reader sees.
-- **FR-006**: `check()`, the parse output, the Mermaid and DOT exports and the `<desc>` counts MUST be unchanged; only the drawn SVG changes (and, if Q1 moves boxes, the board's columns and rows).
-- **FR-007**: The guarantee goldens hold the `core` board's placement. If the answer to Q1 moves boxes, they MUST be regenerated on purpose with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js` and each change explained in the PR; routing alone leaves them unchanged.
+- **FR-001**: On the board, every arrow's drawn path MUST stay outside every box except its two ends, for every model, under every rule set, with `showUnused` true and false. A box is its outline from `renderBoard`, shrunk by 2 px so a curve grazing a corner counts the same way every time.
+- **FR-002**: Every arrow label (guard, trigger, decides and read labels) MUST sit just above a horizontal run of its own arrow and MUST meet no arrow path, its own included, no box and no other arrow label. A label's text box is its computed text width by its font height.
+- **FR-003**: Crossings MUST be removed by routing, not placement. Every arrow runs only in the gaps between columns (vertical runs) and between lanes or rows (horizontal runs), leaves its source and enters its target from a side, and keeps its arrowhead at its target. Each arrow has its own track in a gap, a few px from the next; arrows leaving the same box may share their first run. Box columns and rows from `buildBoard` are unchanged. The `tree` line and the `decides` return arrow keep their shape.
+- **FR-004**: A gap between columns, lanes or rows MAY grow wider or taller, only as much as its tracks and labels need. Today's gaps are the minimum, so a board with nothing to avoid keeps today's size.
+- **FR-005**: A test MUST build and draw the issue's model, every file in `examples/` and every guarantee model in `test/guarantee.test.js`, under all four rule sets, with `showUnused` true and false, and fail with the model, rule set, arrow and box or label when FR-001 or FR-002 is broken. It reads the geometry (box outlines, arrow paths, label boxes) from a function that `renderBoard` itself uses to draw, so it checks what a reader sees without parsing the SVG.
+- **FR-006**: `check()`, the parse output, `buildBoard`'s nodes and edges, the Mermaid and DOT exports and the `<desc>` counts MUST be unchanged; only the drawn SVG changes.
+- **FR-007**: The guarantee goldens hold the `core` board's placement, which routing does not change, so they MUST NOT change.
 - **FR-008**: `renderBoard` and `boardEdge` are P0 and `renderBoard` is already over its CC budget (21). The change MUST record `node scripts/bench.js` before and after in the PR, keep the board inside the P0 budget, and put any new routing or label placement in its own function with a Performance & Risk Budget block rather than growing `renderBoard`.
 - **FR-009**: `node scripts/build-site.js` MUST be rerun; the site's board image is `twitter-pure.dsl`, which has 11 to 12 crossings today, so it changes.
 - **FR-010**: `docs/ARCHITECTURE.md`'s board section MUST say how arrows avoid boxes and where labels sit, one sentence per line, no em dashes, and the `docs-steward` skill MUST be run in maintain mode after.
@@ -103,14 +104,15 @@ Open questions for the owner, each with options and a recommendation:
 ### Out of scope
 
 - Arrows crossing other arrows.
+- Arrows passing through the notes under boxes or through boundary bracket labels.
 - Backward arrows: #106 (`specs/017-board-repeats`) already replaced them with repeats, and its Out of scope hands forward crossings to this issue.
 - The containers, data flow, context and deployment diagrams (`renderGraph`).
 - Any change to the language, the parser or the validation rules.
 
 ### Key Entities
 
-- **Board node and edge**: unchanged from `lib/diagram/board.js` unless Q1 moves boxes.
-- **Drawn geometry**: each box's outline, each arrow's path and each label's text box, as `renderBoard` draws them; FR-005's test needs them, either read back from the SVG or returned by a function `renderBoard` uses.
+- **Board node and edge**: unchanged from `lib/diagram/board.js`.
+- **Drawn geometry**: each box's outline, each arrow's path and each label's text box, as `renderBoard` draws them, returned by a function `renderBoard` uses so FR-005's test can read them.
 
 ## Success Criteria *(mandatory)*
 
@@ -118,7 +120,7 @@ Open questions for the owner, each with options and a recommendation:
 
 - **SC-001**: For the issue's model under every rule set, 0 arrows cross a box (today 1 under `core`, 2 under the others) and the guard label meets nothing (today it sits on its own arrow).
 - **SC-002**: For every example and guarantee model under every rule set, 0 arrows cross a box (today 52 under `core` and 61 under each other rule set, 232 in all).
-- **SC-003**: For the same boards, 0 covered labels meet an arrow or a box (today 73 of 84 arrow labels across the four rule sets).
+- **SC-003**: For the same boards, 0 arrow labels meet an arrow or a box (today 73 of 84 arrow labels across the four rule sets).
 - **SC-004**: A test fails on a deliberate regression of either kind.
 - **SC-005**: Parse + check + board for the 30 kB bench model stays under 50 ms.
 

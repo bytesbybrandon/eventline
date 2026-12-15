@@ -1,0 +1,32 @@
+# Requirements Checklist: board crossings
+
+**Purpose**: Test whether the requirements for #102 are complete, clear and consistent before planning.
+**Created**: 2026-12-15
+**Feature**: [spec.md](../spec.md)
+
+## Completeness
+
+- [ ] CHK001 Is it specified, for every edge kind (`triggers`, `tree`, `emits`, `projects`, `reads`, `invokes`, `decides`), how its route runs or that it keeps today's shape? [Completeness, Spec §FR-003, §Edge Cases]
+- [ ] CHK002 Is every kind of arrow label named (guard, trigger, decides, read freshness, `not in append`) as covered by the label rule? [Completeness, Spec §FR-002, §Clarifications]
+- [ ] CHK003 Is it specified which side of a box an arrow leaves and enters by, for targets above, below, left of and right of the source? [Completeness, Spec §FR-003]
+- [ ] CHK004 Is the full set of models the test draws named, with the rule sets and `showUnused` values? [Completeness, Spec §FR-005]
+- [ ] CHK005 Is the geometry the test reads (box outline, arrow path, label box) defined, and is the function that returns it named as one `renderBoard` uses? [Completeness, Spec §FR-005, §Key Entities]
+- [ ] CHK006 Are the docs, site image and performance records that must change each named? [Completeness, Spec §FR-008, §FR-009, §FR-010]
+
+## Clarity
+
+- [ ] CHK007 Is "crosses a box" defined precisely enough to test, including the 2 px tolerance and which rectangle of a command (outline, not shadow) counts? [Clarity, Spec §FR-001, §Edge Cases]
+- [ ] CHK008 Is "just above a horizontal run" defined precisely enough to test, including which run a label takes when its arrow has several? [Clarity, Spec §FR-002]
+- [ ] CHK009 Is the track spacing in a gap, and when a gap grows, stated as numbers or a rule a test can check? [Clarity, Spec §FR-003, §FR-004]
+- [ ] CHK010 Is "arrows leaving the same box may share their first run" bounded, so it is clear where shared runs must part? [Clarity, Spec §FR-003, §Clarifications]
+
+## Consistency
+
+- [ ] CHK011 Do "box placement is unchanged" (FR-003, FR-006) and "goldens MUST NOT change" (FR-007) agree with the goldens holding only `buildBoard` output? [Consistency, Spec §FR-003, §FR-006, §FR-007]
+- [ ] CHK012 Is "arrows may cross other arrows" (Out of scope) consistent with "each arrow on its own track" (FR-003)? [Consistency, Spec §FR-003, §Out of scope]
+- [ ] CHK013 Do the measured numbers in §Measurement on main match the baselines in §SC-001 to §SC-003? [Consistency, Spec §Success Criteria]
+
+## Coverage and edge cases
+
+- [ ] CHK014 Are repeats, implied read models, same-row neighbours and a read model's elbow that starts inside its own source box covered? [Coverage, Spec §Edge Cases]
+- [ ] CHK015 Is the P0 budget, with a bench before and after and a new function rather than a larger `renderBoard`, required? [Coverage, Spec §FR-008, §SC-005]
