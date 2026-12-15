@@ -26,7 +26,7 @@
 
 ## R5: The look
 
-- **Decision**: `shape()` is unchanged, so a repeat looks like its original (a command keeps its offset outline). A helper `repeatMark` draws `↻` at the box's bottom-right inside corner (x = x + w − 9, y = y + h − 5, font size 11, `t.soft`). The sub-label comes from `repeatSub(original)`: `repeat`, or `repeat · <sub>` when the original is `assumed`, `declared`, `implied`, `planned` or `declared: false`.
+- **Decision**: `shape()` is unchanged, so a repeat looks like its original (a command keeps its offset outline). A helper `repeatMark` draws `↻` at the box's bottom-right inside corner (x = x + w − 9, y = y + h − 8, clear of a read model's underline; font size 11; the accent ink on a filled event, else `t.soft`), and `nodeSize` widens a repeat by 24 px when its sub-label sets the width, as seen when rendering a probe. The sub-label comes from `repeatSub(original)`: `repeat`, or `repeat · <sub>` when the original is `assumed`, `declared`, `implied`, `planned` or `declared: false`.
 - **Rationale**: owner decision at spec review; the top corners hold the link badges (right) and the playground's issue badge (left).
 - **Width**: `nodeSize` measures the sub-label, so a long `repeat · declared · <context>` widens the box as today's sub-labels do.
 

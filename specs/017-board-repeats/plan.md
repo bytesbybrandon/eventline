@@ -19,7 +19,7 @@ Docs, comments, two goldens and two test assertions change on purpose.
 **Language/Version**: JavaScript (CommonJS), Node 22.
 **Primary Dependencies**: none new.
 **Storage**: none.
-**Testing**: `npm test` (`test/diagram.test.js`, `test/guarantee.test.js`, `test/links.test.js`, `test/site.test.js`, `test/playground.test.js` through `node:vm`).
+**Testing**: `npm test` (`test/diagram.test.js`, `test/guarantee.test.js`, `test/links.test.js`, `test/site.test.js`, the `node:vm` playground harness in `test/diagram.test.js`).
 **Target Platform**: Node CLI and the browser bundle `site/eventline.js`.
 **Project Type**: library plus CLI plus static site.
 **Performance Goals**: P0, parse + check + board under 50 ms at 30 kB; `placeRepeats` is O(E + R·N) for E edges, R inserted columns and N boxes (each insert shifts every later box, as `next()` already does).
@@ -62,9 +62,8 @@ lib/diagram/links.js        # entryOf leaves out rep: ids
 site/playground.js          # traceBoard groups copies by data-of; readout; aria-label; paintBadges paints copies
 docs/ARCHITECTURE.md        # One rule bullet and board bullet
 EVENTLINE-AXI.md            # one sentence in "Order on the board"
-test/diagram.test.js        # repeats, no-backward test, look, legend, counts, exports, prune; two updated assertions
+test/diagram.test.js        # repeats, no-backward test, look, legend, counts, exports; the node:vm playground harness (copies light together, readout, selection keyed on the original); two updated assertions
 test/links.test.js          # @link to a rep: id is unknown; linkIssues unchanged
-test/playground.test.js     # copies light together, readout, selection keyed on the original, badges on copies
 test/fixtures/guarantee/example-rate-limiter.json, forms.json   # regenerated with UPDATE_GOLDENS=1
 site/eventline.js           # rebuilt with node scripts/build-site.js
 ```

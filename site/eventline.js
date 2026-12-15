@@ -2164,30 +2164,46 @@ const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', '
 /* Which end of a backward arrow is the shared one to repeat: what a processor or command produces, and a shared processor, are targets. */
 const repeatsTarget = (e, to) => e.kind === 'invokes' || e.kind === 'emits' || to.kind === 'policy';
 
-function placeRepeats(g) {
+/* Where a backward arrow's repeat goes: under the emitting command (hang), right of the source (out), or left of the target (in). */
+const sideOf = (g, e) => {
+  if (e.kind === 'emits' && g.nodes.get(e.from).kind === 'command') return 'hang';
+  return repeatsTarget(e, g.nodes.get(e.to)) ? 'out' : 'in';
+};
+
+/* The arrows that run from a later column to an earlier one, grouped by the box their repeats sit beside. */
+function backwardGroups(g) {
   const col = (id) => g.nodes.get(id).col;
-  const groups = new Map(); // the box the repeats sit beside -> its backward arrows
+  const groups = new Map();
   for (const e of g.edges.filter((x) => col(x.from) > col(x.to))) {
-    const out = repeatsTarget(e, g.nodes.get(e.to));
-    const hang = e.kind === 'emits' && g.nodes.get(e.from).kind === 'command';
-    const key = `${hang ? 'hang' : out ? 'out' : 'in'}>${out ? e.from : e.to}`;
-    (groups.get(key) || groups.set(key, []).get(key)).push({ e, out, hang });
+    const side = sideOf(g, e);
+    const key = `${side}>${side === 'in' ? e.to : e.from}`;
+    (groups.get(key) || groups.set(key, []).get(key)).push({ e, side });
   }
+  return [...groups.values()];
+}
+
+/* A repeat box: its original's kind, label and dashed look, marked as a repeat, with no notes or lines of its own. */
+const repeatFields = (o, hang) => ({ kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) });
+
+/* One group's repeats: a new column beside its box (none when hung under a command), one repeat per original, the arrows rewired to them. */
+function placeGroup(g, list, repeatId) {
+  const { e: first, side } = list[0];
+  const anchor = g.nodes.get(side === 'in' ? first.to : first.from);
+  const at = side === 'out' ? anchor.col + 1 : anchor.col; // read live: earlier inserts shift columns
+  if (side !== 'hang') g.insert(at);
+  const end = side === 'in' ? 'from' : 'to';
+  const made = new Map();
+  for (const { e } of list) {
+    const o = g.nodes.get(e[end]);
+    if (!made.has(o.id)) made.set(o.id, g.put(repeatId(o.id), o.lane, o.label, at, repeatFields(o, side === 'hang')));
+    e[end] = made.get(o.id).id;
+  }
+  g.bump(at);
+}
+
+function placeRepeats(g) {
   let n = 0;
-  for (const list of groups.values()) {
-    const { e: first, out, hang } = list[0];
-    const anchor = g.nodes.get(out ? first.from : first.to);
-    const at = out && !hang ? anchor.col + 1 : anchor.col; // read live: earlier inserts shift columns
-    if (!hang) g.insert(at);
-    const made = new Map();
-    for (const { e } of list) {
-      const end = out ? 'to' : 'from';
-      const o = g.nodes.get(e[end]);
-      if (!made.has(o.id)) made.set(o.id, g.put(`rep:${n++}:${o.id}`, o.lane, o.label, at, { kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) }));
-      e[end] = made.get(o.id).id;
-    }
-    g.bump(at);
-  }
+  for (const list of backwardGroups(g)) placeGroup(g, list, (id) => `rep:${n++}:${id}`);
 }
 
 /* The element a box stands for: a repeat's original, else the box itself. */
@@ -3359,6 +3375,10 @@ function boardEdge(e, a, b, fromCol, toCol, t) {
   return edgeSvg({ label: e.label, style }, edgePath(a, b, false), t);
 }
 
+/* A repeat names its original and gets no DOM id, so ids stay unique; any other box gets its id when links are on. */
+const originalOf = (n) => n.repeatOf || n.id;
+const boxAttr = (opts, n) => (n.repeatOf ? ` data-of="${esc(n.repeatOf)}"` : idAttr(opts, n.id));
+
 /* A repeat's mark, inside its bottom-right corner, clear of the link badges (top right) and the playground's issue badge (top left). */
 const repeatMark = (n, g, t) => (n.repeatOf ? `<text x="${n1(g.x + g.w - 9)}" y="${n1(g.y + g.h - 8)}" text-anchor="middle" font-family="${SANS}" font-size="11" fill="${n.kind === 'event' && !n.assumed ? t.accentInk : t.soft}">↻</text>` : ''); // above a read model's underline; ink like the sub-label
 
@@ -3438,8 +3458,8 @@ function renderBoard(board, opts = {}) {
   for (const n of board.nodes) {
     const g = geo.get(n.id);
     const tip = n.fullNotes && n.fullNotes.length ? `<title>${esc(n.fullNotes.join(' | '))}</title>` : '';
-    const nt = opts.links && opts.links.get(n.repeatOf || n.id); // a repeat leads where its original leads
-    inner += `<g class="nd"${n.repeatOf ? ` data-of="${esc(n.repeatOf)}"` : idAttr(opts, n.id)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${n.ranges && n.ranges.length ? ` data-lines="${n.ranges.map(([a, b]) => `${a}-${b}`).join(',')}"` : ''}>${tip}${anchored(shape(n, g, t) + repeatMark(n, g, t), nt)}${badges(nt, g, t)}</g>`;
+    const nt = opts.links && opts.links.get(originalOf(n)); // a repeat leads where its original leads
+    inner += `<g class="nd"${boxAttr(opts, n)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${n.ranges && n.ranges.length ? ` data-lines="${n.ranges.map(([a, b]) => `${a}-${b}`).join(',')}"` : ''}>${tip}${anchored(shape(n, g, t) + repeatMark(n, g, t), nt)}${badges(nt, g, t)}</g>`;
     noteLines(n).forEach((line, i) => { inner += `<text x="${n1(g.x)}" y="${n1(g.y + g.h + 12 + i * 11)}" font-family="${SANS}" font-size="9.5" fill="${t.soft}">${esc(line)}</text>`; });
   }
 

@@ -55,6 +55,18 @@
     if (doc.querySelector('parsererror')) return null;
     return document.importNode(doc.documentElement, true);
   }
+  /* A board's boxes by element: `nodes` holds originals only, so selection is keyed on the element; `copies` holds each
+     original's repeats (#106), which act as the element; `orig` maps a repeat's id to its original's. */
+  const idOf = (el) => el.dataset.of || el.dataset.id;
+  function boxIndex(boxes) {
+    const nodes = new Map(); const copies = new Map(); const orig = new Map();
+    for (const n of boxes) {
+      if (!n.dataset.of) { nodes.set(n.dataset.id, n); continue; }
+      (copies.get(n.dataset.of) || copies.set(n.dataset.of, []).get(n.dataset.of)).push(n);
+      orig.set(n.dataset.id, n.dataset.of);
+    }
+    return { nodes, copies, orig };
+  }
   /* wires tracing onto a board svg; readout is the element that says what is lit */
   /**
    * Wires lineage tracing onto a board SVG.
@@ -62,19 +74,15 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(N + E) to wire; each hover is O(N² + E) where N = boxes, E = arrows (the walk uses Array.shift as a queue); budget O(N + E) per hover (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
    * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
    * - CRAP Score: target <= 10 (not measured: needs branch coverage)
-   * - Largest nested function: CC 13 measured (branch coverage not reported), `function show(id)`
+   * - Largest nested function: CC 15 measured (branch coverage not reported), `function show(id, repeat = false)`
    * - Caching: none
    */
   function traceBoard(svg, readout, idle, opts = {}) {
     const boxes = $$('.nd', svg);
-    const nodes = new Map(boxes.filter((n) => !n.dataset.of).map((n) => [n.dataset.id, n])); // originals only, so selection is keyed on the element
-    const copies = new Map(); // original id -> its repeats (#106): every copy acts as the element
-    for (const n of boxes) if (n.dataset.of) (copies.get(n.dataset.of) || copies.set(n.dataset.of, []).get(n.dataset.of)).push(n);
-    const idOf = (el) => el.dataset.of || el.dataset.id;
-    const orig = new Map(boxes.filter((n) => n.dataset.of).map((n) => [n.dataset.id, n.dataset.of]));
+    const { nodes, copies, orig } = boxIndex(boxes);
     const edges = $$('.ed', svg).map((e) => ({ el: e, from: orig.get(e.dataset.from) || e.dataset.from, to: orig.get(e.dataset.to) || e.dataset.to }));
     const up = new Map(); const down = new Map();
     for (const e of edges) {

@@ -926,7 +926,7 @@ test('repeats: counts, Mermaid and DOT see one element each', () => {
     const b = buildBoard(model, { profile });
     const svg = render(model, 'eventmodel', 'svg', 'dark', { profile });
     const n = (k) => b.nodes.filter((x) => x.kind === k && !x.repeatOf).length;
-    assert.match(svg, new RegExp(`${n('command')} commands?, ${n('event')} events?, `));
+    assert.match(svg, new RegExp(`${n('command')} commands?, ${n('event')} events?, ${n('view')} read models?, ${n('policy')} processors?;`));
     assert.match(svg, new RegExp(`; ${b.edges.length} links?,`));
     const graph = boardToGraph(b);
     assert.equal(graph.nodes.some((x) => x.id.startsWith('rep:')), false);
