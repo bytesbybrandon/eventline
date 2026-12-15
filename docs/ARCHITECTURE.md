@@ -17,6 +17,7 @@ A short map of the code, for people changing it.
 | Board | `lib/diagram/board.js` | Builds the Event Modeling board: lanes, columns, slices, boundary brackets. |
 | System diagrams | `lib/diagram/system.js` | Builds context, containers, data flow, deployment and the context map as one generic graph. |
 | Layout | `lib/diagram/layout.js` | Layering shared by the diagrams. Edges that close a loop are set aside, so loops never break placement. |
+| Board geometry | `lib/diagram/geometry.js` | Works out where the board's boxes, notes, brackets, arrows and labels go, in pixels. |
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
 | Folder models | `lib/folder.js` | Reads a folder of `.dsl` files as one model and maps a line back to its file. Node only. |
 | Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the Event Modeling and stricter rules, `catalogue.js` says what each rule means. |
@@ -73,6 +74,17 @@ The board graph is internal and is not public API; the library API and the outpu
   Command ordering still uses them.
 - An arrow that would run from a later column to an earlier one is drawn from or to a repeat instead: the source is repeated just left of a command or read model it feeds, and the target just right of the processor or command that produces it, or under the second command that records an event; a command's own event keeps its short return arrow.
   A repeat has the id `rep:<n>:<original id>`, keeps its original's look, is marked `↻` and `repeat`, leads where its original leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
+- `boardGeometry(board)` in `lib/diagram/geometry.js` lays the board out, and `renderBoard` only draws what it returns.
+  An arrow touches only its two ends: it never passes through another box, a note under a box, or a bracket label.
+  It crosses a bracket's outline once when exactly one of its ends is inside the bracket, and otherwise not at all.
+- Arrows are routed on a grid first and placed in pixels after.
+  An arrow leaves its source on the right, runs down the gap after the source's column, along a channel between two rows, and down the gap before its target's column into the target's left side.
+  An arrow to the next column on the same row is one straight line, and an arrow to the row below in the same column drops straight down.
+  Each run gets its own track, 8 px from its neighbours, and a gap or channel grows to fit its tracks.
+- An arrow label sits 6 px above its horizontal run, at the first place along it where it meets no line, box, note, bracket or other label.
+  A bracket's label sits above its top edge and slides right past any line it would meet.
+  When a label finds no room, the column or gap it needs grows and the layout is worked out again.
+- `test/board-crossings.test.js` checks this on the geometry for every example, the guarantee models and the model in issue #102, under every rule set, with unused read models shown and hidden.
 
 ## The site
 
