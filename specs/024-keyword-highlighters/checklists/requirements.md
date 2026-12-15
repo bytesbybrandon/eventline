@@ -27,12 +27,12 @@
 ## Acceptance Criteria Quality
 
 - [x] CHK012 Is SC-002 ("highlighted output unchanged") measurable against named inputs and outputs? [Measurability, Spec §SC-002]
-- [ ] CHK013 Is SC-001 measurable without a real keyword being added to the language? [Measurability, Spec §SC-001, §US1] (Reviewer: SC-001 needs a real keyword added to the list, and no FR requires the playground and grammar builders to accept an injected list, which the US1 Independent Test relies on; see §SC-001, §FR-002, §FR-003.)
+- [x] CHK013 Is SC-001 measurable without a real keyword being added to the language? [Measurability, Spec §SC-001, §US1]
 
 ## Scenario and Edge Case Coverage
 
-- [ ] CHK014 Are keywords whose `after` source holds characters special in JSON or in a regex literal covered? [Coverage, Spec §Edge Cases] (Reviewer: Edge Cases cover JSON string specials only; nothing says how the committed `HEAD` regex literal escapes an unescaped `/` or a line terminator in an `after` source; see §Edge Cases, §FR-002.)
-- [ ] CHK015 Are the name forms (`readmodel from [...]`, `event from [...]`, `<word> -> go()`) covered for both highlighters? [Coverage, Spec §Edge Cases, §US1] (Reviewer: Edge Cases say `readmodel from [Cart]` and `event from [...]` stay uncolored, but the clause rule in both highlighters colors `from` there; it should say the leading word is not a keyword, and it names neither highlighter; see §Edge Cases.)
+- [x] CHK014 Are keywords whose `after` source holds characters special in JSON or in a regex literal covered? [Coverage, Spec §Edge Cases]
+- [x] CHK015 Are the name forms (`readmodel from [...]`, `event from [...]`, `<word> -> go()`) covered for both highlighters? [Coverage, Spec §Edge Cases, §US1]
 
 ## Non-Functional
 
