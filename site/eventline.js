@@ -2954,7 +2954,7 @@ function (module, exports, __r) {
 
 const { buildBoard, boardToGraph } = __r(8);
 const { renderBoard, renderGraph } = __r(14);
-const { toMermaid, toDot } = __r(16);
+const { toMermaid, toDot } = __r(17);
 const { BUILDERS } = __r(9);
 const { KINDS, FORMATS } = __r(7);
 const { linkMap, sourceRanges } = __r(6);
@@ -2984,7 +2984,8 @@ function (module, exports, __r) {
 'use strict';
 
 const { layering } = __r(15);
-const { LANES, LANE_LABELS } = __r(8);
+const { LANE_LABELS } = __r(8);
+const { boardGeometry, nodeSize, textW } = __r(16);
 
 
 const THEMES = {
@@ -2993,31 +2994,8 @@ const THEMES = {
 };
 const MONO = "ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace";
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-const CW = 7.3;
-
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n1 = (n) => Math.round(n * 10) / 10;
-const textW = (s, size = 12) => s.length * CW * (size / 12);
-
-function noteLines(n) {
-  const out = [];
-  for (const note of n.notes || []) {
-    if (!n.checks || !note.startsWith('checks ')) { out.push(note); continue; }
-    let line = 'checks';
-    n.checks.forEach((c, i) => {
-      const part = c + (i < n.checks.length - 1 ? ',' : '');
-      if (line.length > 6 && line.length + 1 + part.length > 40) { out.push(line); line = '  ' + part; } else line += ' ' + part;
-    });
-    out.push(line);
-  }
-  return out;
-}
-
-function nodeSize(n, minW = 96) {
-  const w = Math.max(minW, textW(n.label) + 28, n.sub ? textW(n.sub, 10) * 0.9 + (n.repeatOf ? 52 : 28) : 0);
-  return { w: Math.ceil(w), h: n.sub ? 50 : 40 };
-}
-
 function shape(n, g, t) {
   const { x, y, w, h } = g;
   const dashed = n.declared === false || (n.kind === 'event' && n.declared) || n.assumed || n.planned || n.implied ? ' stroke-dasharray="5 3"' : '';
@@ -3078,13 +3056,6 @@ function defs(t) {
   return `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${t.line}"/></marker></defs>`;
 }
 
-function returnPath(a, b) {
-  const rx = Math.max(a.x + a.w, b.x + b.w) + 10;
-  const ay = a.y + a.h / 2;
-  const by = b.y + b.h / 2;
-  return { d: `M${n1(a.x + a.w)} ${n1(ay)} H${n1(rx)} V${n1(by)} H${n1(b.x + b.w)}`, mx: rx, my: (ay + by) / 2 };
-}
-
 function edgePath(a, b, back, bump = 0) {
   if (back) {
     const sx = a.x + a.w / 2;
@@ -3129,27 +3100,24 @@ ${inner}
 `;
 }
 
-function boardEdge(e, a, b, fromCol, toCol, t) {
-  if (e.kind === 'tree') return `<path d="M${n1(a.x + 12)} ${n1(a.y + a.h)} V${n1(b.y + b.h / 2)} H${n1(b.x)}" fill="none" stroke="${t.line}" stroke-width="1.4" marker-end="url(#arr)"/>`;
-  const label = (x, y) => (e.label ? `<text x="${n1(x)}" y="${n1(y)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>` : '');
-  if (e.kind === 'reads') {
-    const ex = a.x + a.w / 2 < b.x ? b.x : b.x + b.w;
-    const ey = b.y + b.h / 2;
-    const vx = a.x + a.w / 2;
-    return `<path d="M${n1(vx)} ${n1(a.y)} V${n1(ey)} H${n1(ex)}" fill="none" stroke="${t.line}" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr)"/>${label(vx + 4, ey - 5)}`;
-  }
-  const style = e.kind === 'decides' ? 'dotted' : 'solid';
-  if (e.kind === 'decides' && toCol === fromCol) {
-    const p = returnPath(a, b);
-    return edgeSvg({ label: '', style }, p, t) + label(p.mx + 4, p.my + 3);
-  }
-  return edgeSvg({ label: e.label, style }, edgePath(a, b, false), t);
-}
-
 const originalOf = (n) => n.repeatOf || n.id;
 const boxAttr = (opts, n) => (n.repeatOf ? ` data-of="${esc(n.repeatOf)}"` : idAttr(opts, n.id));
 
 const repeatMark = (n, g, t) => (n.repeatOf ? `<text x="${n1(g.x + g.w - 9)}" y="${n1(g.y + g.h - 8)}" text-anchor="middle" font-family="${SANS}" font-size="11" fill="${n.kind === 'event' && !n.assumed ? t.accentInk : t.soft}">↻</text>` : '');
+
+function bracketSvg(b, opts, t) {
+  const gt = opts.links && opts.links.get(b.id);
+  let gs = `<rect x="${n1(b.x)}" y="${n1(b.y)}" width="${n1(b.w)}" height="${n1(b.h)}" rx="10" fill="${t.accent}" fill-opacity="0.12" stroke="${t.ink}" stroke-width="1.3" stroke-dasharray="7 4"/>`;
+  if (b.label) gs += `<text x="${n1(b.label.bx)}" y="${n1(b.label.by)}" font-family="${MONO}" font-size="10.5" font-weight="700" fill="${t.ink}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(b.text)}</text>`;
+  return `<g class="gp"${idAttr(opts, b.id)} data-id="${esc(b.id)}">${gs}${badges(gt, { x: b.x, y: b.y + 9, w: b.w }, t)}</g>`;
+}
+
+function arrowSvg(e, t) {
+  const d = e.points.map(([x, y], i) => (i === 0 ? `M${n1(x)} ${n1(y)}` : x === e.points[i - 1][0] ? `V${n1(y)}` : y === e.points[i - 1][1] ? `H${n1(x)}` : `L${n1(x)} ${n1(y)}`)).join(' ');
+  const dash = e.edge.kind === 'reads' ? ' stroke-dasharray="5 4"' : e.edge.kind === 'decides' ? ' stroke-dasharray="1.5 3"' : '';
+  const label = e.label ? `<text x="${n1(e.label.bx)}" y="${n1(e.label.by)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label.text)}</text>` : '';
+  return `<path d="${d}" fill="none" stroke="${t.line}" stroke-width="1.4"${dash} marker-end="url(#arr)"/>${label}`;
+}
 
 function legendItems(board) {
   const has = (f) => board.nodes.some(f);
@@ -3169,66 +3137,27 @@ function legendItems(board) {
 function renderBoard(board, opts = {}) {
   const t = THEMES[opts.theme] || THEMES.light;
   const M = 28;
-  const LABEL_W = 128;
-  const GAP = 48;
-  const TOP = 56;
-  const ROW_H = 78;
-
-  const size = new Map(board.nodes.map((n) => [n.id, nodeSize(n)]));
-  const colW = Array(board.cols).fill(0);
-  for (const n of board.nodes) colW[n.col] = Math.max(colW[n.col], (n.indent || 0) + size.get(n.id).w, ...noteLines(n).map((t) => textW(t, 9.5)));
-  const colX = [];
-  let x = M + LABEL_W + 16;
-  for (let c = 0; c < board.cols; c++) { colX.push(x); x += colW[c] + GAP; }
-  const width = x - GAP + M;
-  const rowsIn = Object.fromEntries(LANES.map((l) => [l, 1]));
-  for (const n of board.nodes) rowsIn[n.lane] = Math.max(rowsIn[n.lane], n.row + 1);
-  const laneH = (l) => 30 + rowsIn[l] * ROW_H;
-  const laneTop = {};
-  let ty = TOP;
-  for (const l of LANES) { laneTop[l] = ty; ty += laneH(l); }
-  const lanesTop = (l) => laneTop[l];
-  const height = ty + 52;
-
-  const geo = new Map();
-  for (const n of board.nodes) {
-    const s = size.get(n.id);
-    geo.set(n.id, { x: colX[n.col] + (n.indent || 0), y: lanesTop(n.lane) + 14 + n.row * ROW_H, w: s.w, h: s.h });
-  }
+  const geo = boardGeometry(board);
+  const width = geo.width;
+  const ty = geo.lanesEnd;
+  const height = geo.height;
 
   let inner = '';
   inner += `<text x="${M}" y="30" font-family="${SANS}" font-size="16" font-weight="700" fill="${t.ink}">${esc(board.title)} · event model</text>`;
-  LANES.forEach((lane, i) => {
-    const y = lanesTop(lane);
-    if (i % 2 === 0) inner += `<rect x="${M}" y="${y}" width="${n1(width - 2 * M)}" height="${laneH(lane)}" fill="${t.band}"/>`;
-    inner += `<text x="${M + 10}" y="${y + laneH(lane) / 2 + 4}" font-family="${MONO}" font-size="9" letter-spacing="0.5" fill="${t.soft}">${esc(LANE_LABELS[lane])}</text>`;
+  geo.lanes.forEach(({ lane, y, h }, i) => {
+    if (i % 2 === 0) inner += `<rect x="${M}" y="${n1(y)}" width="${n1(width - 2 * M)}" height="${n1(h)}" fill="${t.band}"/>`;
+    inner += `<text x="${M + 10}" y="${n1(y + h / 2 + 4)}" font-family="${MONO}" font-size="9" letter-spacing="0.5" fill="${t.soft}">${esc(LANE_LABELS[lane])}</text>`;
   });
-
-  board.groups.forEach((g, i) => {
-    const boxes = g.members.map((id) => geo.get(id)).filter(Boolean);
-    if (!boxes.length) return;
-    const pad = 9 + i * 5;
-    const x1 = Math.min(...boxes.map((b) => b.x)) - pad;
-    const y1 = Math.min(...boxes.map((b) => b.y)) - pad;
-    const x2 = Math.max(...boxes.map((b) => b.x + b.w)) + pad;
-    const y2 = Math.max(...boxes.map((b) => b.y + b.h)) + pad;
-    const gt = opts.links && opts.links.get(g.id);
-    let gs = `<rect x="${n1(x1)}" y="${n1(y1)}" width="${n1(x2 - x1)}" height="${n1(y2 - y1)}" rx="10" fill="${t.accent}" fill-opacity="0.12" stroke="${t.ink}" stroke-width="1.3" stroke-dasharray="7 4"/>`;
-    gs += `<text x="${n1(x1 + 8)}" y="${n1(y1 - 5)}" font-family="${MONO}" font-size="10.5" font-weight="700" fill="${t.ink}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(g.label)}${g.sub ? ` · ${esc(g.sub)}` : ''}</text>`;
-    inner += `<g class="gp"${idAttr(opts, g.id)} data-id="${esc(g.id)}">${gs}${badges(gt, { x: x1, y: y1 + 9, w: x2 - x1 }, t)}</g>`;
-  });
-
-  const byId = new Map(board.nodes.map((n) => [n.id, n]));
-  for (const e of board.edges) {
-    const seg = boardEdge(e, geo.get(e.from), geo.get(e.to), byId.get(e.from).col, byId.get(e.to).col, t);
-    inner += `<g class="ed" data-from="${esc(e.from)}" data-to="${esc(e.to)}">${seg}</g>`;
-  }
+  for (const b of geo.brackets) inner += bracketSvg(b, opts, t);
+  for (const e of geo.edges) inner += `<g class="ed" data-from="${esc(e.edge.from)}" data-to="${esc(e.edge.to)}">${arrowSvg(e, t)}</g>`;
+  const notes = new Map();
+  for (const nt of geo.notes) (notes.get(nt.of) || notes.set(nt.of, []).get(nt.of)).push(nt);
   for (const n of board.nodes) {
-    const g = geo.get(n.id);
+    const g = geo.boxes.get(n.id);
     const tip = n.fullNotes && n.fullNotes.length ? `<title>${esc(n.fullNotes.join(' | '))}</title>` : '';
     const nt = opts.links && opts.links.get(originalOf(n));
-    inner += `<g class="nd"${boxAttr(opts, n)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${n.ranges && n.ranges.length ? ` data-lines="${n.ranges.map(([a, b]) => `${a}-${b}`).join(',')}"` : ''}>${tip}${anchored(shape(n, g, t) + repeatMark(n, g, t), nt)}${badges(nt, g, t)}</g>`;
-    noteLines(n).forEach((line, i) => { inner += `<text x="${n1(g.x)}" y="${n1(g.y + g.h + 12 + i * 11)}" font-family="${SANS}" font-size="9.5" fill="${t.soft}">${esc(line)}</text>`; });
+    inner += `<g class="nd"${boxAttr(opts, n)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${rangesAttr(n.ranges)}>${tip}${anchored(shape(n, g, t) + repeatMark(n, g, t), nt)}${badges(nt, g, t)}</g>`;
+    for (const line of notes.get(n.id) || []) inner += `<text x="${n1(line.bx)}" y="${n1(line.by)}" font-family="${SANS}" font-size="9.5" fill="${t.soft}">${esc(line.text)}</text>`;
   }
 
   const ly = ty + 26;
@@ -3421,6 +3350,494 @@ function layering(ids, edges) {
 }
 
 module.exports = { layering };
+
+},
+function (module, exports, __r) {
+'use strict';
+
+
+const { LANES } = __r(8);
+
+const CW = 7.3;
+const M = 28;
+const LABEL_W = 128;
+const TOP = 56;
+const BOX_H = 50;
+const DOWN_X = 24;
+const LABEL_X = 30;
+const TREE_NOTE = 20;
+const TRACK = 8;
+const EDGE = 12;
+const LABELLED = 18;
+const PAD = 9;
+const SIZE = 10;
+
+const textW = (s, size = 12) => s.length * CW * (size / 12);
+const sansW = (s, size) => [...s].reduce((n, ch) => n + (/[A-Z0-9]/.test(ch) ? 0.7 : 0.6) * size, 0);
+
+const textBox = (text, x, y, size, mono = false) => ({ text, x: x - 1.5, y: y - 0.8 * size - 1.5, w: (mono ? textW(text, size) : sansW(text, size)) + 3, h: size + 3, bx: x, by: y });
+
+function noteLines(n) {
+  const out = [];
+  for (const note of n.notes || []) {
+    if (!n.checks || !note.startsWith('checks ')) { out.push(note); continue; }
+    let line = 'checks';
+    n.checks.forEach((c, i) => {
+      const part = c + (i < n.checks.length - 1 ? ',' : '');
+      if (line.length > 6 && line.length + 1 + part.length > 40) { out.push(line); line = '  ' + part; } else line += ' ' + part;
+    });
+    out.push(line);
+  }
+  return out;
+}
+
+function nodeSize(n, minW = 96) {
+  const w = Math.max(minW, textW(n.label) + 28, n.sub ? textW(n.sub, 10) * 0.9 + (n.repeatOf ? 52 : 28) : 0);
+  return { w: Math.ceil(w), h: n.sub ? 50 : 40 };
+}
+
+const noteW = (t) => Math.max(textW(t, 9.5), sansW(t, 9.5) + 3);
+
+
+function gridOf(board) {
+  const rows = Object.fromEntries(LANES.map((l) => [l, 1]));
+  for (const n of board.nodes) rows[n.lane] = Math.max(rows[n.lane], n.row + 1);
+  const slots = [];
+  const slotOf = {};
+  for (const lane of LANES) for (let r = 0; r < rows[lane]; r++) { slotOf[`${lane}:${r}`] = slots.length; slots.push({ lane, row: r }); }
+  const at = new Map(board.nodes.map((n) => [n.id, { c: n.col, s: slotOf[`${n.lane}:${n.row}`] }]));
+  const taken = new Set([...at.values()].map((p) => `${p.c}:${p.s}`));
+  const brackets = [];
+  for (const g of board.groups) {
+    const ps = g.members.map((id) => at.get(id)).filter(Boolean);
+    if (!ps.length) continue;
+    const cs = ps.map((p) => p.c);
+    const ss = ps.map((p) => p.s);
+    brackets.push({ id: g.id, group: g, c0: Math.min(...cs), c1: Math.max(...cs), s0: Math.min(...ss), s1: Math.max(...ss) });
+  }
+  return { slots, at, taken, brackets, cols: board.cols, S: slots.length };
+}
+
+const inBracket = (b, p) => p.c >= b.c0 && p.c <= b.c1 && p.s >= b.s0 && p.s <= b.s1;
+const rectOf = (b) => ({ x1: 2 * b.c0 + 0.15, x2: 2 * b.c1 + 1.85, y1: 2 * b.s0 + 0.15, y2: 2 * b.s1 + 1.85 });
+
+function outlineCrossings(pts, r) {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const between = (v, a, b) => v > Math.min(a, b) && v < Math.max(a, b);
+    if (ax === bx) { if (ax > r.x1 && ax < r.x2) n += between(r.y1, ay, by) + between(r.y2, ay, by); } else if (ay > r.y1 && ay < r.y2) n += between(r.x1, ax, bx) + between(r.x2, ax, bx);
+  }
+  return n;
+}
+
+function candidates(grid, e, a, b) {
+  if (e.kind === 'tree') return [{ shape: 'tree', runs: [] }];
+  if (a.c === b.c) {
+    const clear = b.s > a.s && ![...Array(b.s - a.s - 1)].some((_, i) => grid.taken.has(`${a.c}:${a.s + 1 + i}`));
+    return [...(clear ? [{ shape: 'down', runs: [] }] : []), { shape: 'return', runs: [{ axis: 'v', at: a.c + 1, role: 'out' }] }];
+  }
+  const out = [];
+  if (a.s === b.s && b.c === a.c + 1) out.push({ shape: 'straight', runs: [] });
+  if (a.s !== b.s && b.c === a.c + 1 && !e.label) out.push({ shape: 'adjacent', runs: [{ axis: 'v', at: b.c, role: 'both' }] });
+  const pref = b.s < a.s ? b.s + 1 : b.s > a.s ? b.s : a.s + 1;
+  const ks = [...Array(grid.S + 1).keys()].sort((x, y) => Math.abs(x - pref) - Math.abs(y - pref) || Math.abs(x - a.s) - Math.abs(y - a.s));
+  for (const k of ks) out.push({ shape: 'channel', runs: [{ axis: 'v', at: a.c + 1, role: 'out' }, { axis: 'h', at: k, labelled: !!e.label }, { axis: 'v', at: b.c, role: 'in' }] });
+  return out;
+}
+
+function polyline(route, p) {
+  if (route.shape === 'tree') return { pts: p.tree(route), ext: [] };
+  const start = p.start(route);
+  const end = p.end(route, start);
+  const pts = [start];
+  const ext = [];
+  let [x, y] = start;
+  route.runs.forEach((r, i) => {
+    const pos = p.runPos(route, i);
+    if (r.axis === 'v') {
+      const ny = i + 1 < route.runs.length ? p.runPos(route, i + 1) : end[1];
+      pts.push([pos, y], [pos, ny]);
+      ext.push([Math.min(y, ny), Math.max(y, ny)]);
+      [x, y] = [pos, ny];
+    } else {
+      const nx = p.runPos(route, i + 1);
+      pts.push([nx, pos]);
+      ext.push([Math.min(x, nx), Math.max(x, nx)]);
+      [x, y] = [nx, pos];
+    }
+  });
+  pts.push(end);
+  return { pts: pts.filter((q, i) => !i || q[0] !== pts[i - 1][0] || q[1] !== pts[i - 1][1]), ext };
+}
+
+const indexProvider = (offs) => ({
+  start: (r) => (r.shape === 'down' ? [2 * r.a.c + 0.8, 2 * r.a.s + 1.4] : [2 * r.a.c + 1.4, 2 * r.a.s + 1]),
+  end: (r, start) => (r.shape === 'down' ? [2 * r.b.c + 0.8, 2 * r.b.s + 0.6] : r.shape === 'return' ? [2 * r.b.c + 1.4, 2 * r.b.s + 1] : [2 * r.b.c + 0.6, r.shape === 'straight' ? start[1] : 2 * r.b.s + 1]),
+  runPos: (r, i) => 2 * r.runs[i].at + offs[i],
+  tree: (r) => [[2 * r.a.c + 0.7, 2 * r.a.s + 1.4], [2 * r.a.c + 0.7, 2 * r.b.s + 1], [2 * r.b.c + 0.65, 2 * r.b.s + 1]],
+});
+
+function runOptions(grid, r) {
+  const opts = [{ off: 0, zone: 'O' }];
+  for (const b of grid.brackets) {
+    if (r.axis === 'v' && b.c0 === r.at) opts.push({ off: 0.3, zone: 'L', b });
+    if (r.axis === 'v' && b.c1 + 1 === r.at) opts.push({ off: -0.3, zone: 'R', b });
+    if (r.axis === 'h' && b.s0 === r.at) opts.push({ off: 0.3, zone: 'B', b });
+    if (r.axis === 'h' && b.s1 + 1 === r.at) opts.push({ off: -0.3, zone: 'T', b });
+  }
+  return opts;
+}
+
+function combos(lists) {
+  return lists.reduce((acc, l) => acc.flatMap((xs) => l.map((o) => [...xs, o])), [[]]);
+}
+
+function bracketExcess(grid, pts, a, b) {
+  let n = 0;
+  for (const br of grid.brackets) n += outlineCrossings(pts, rectOf(br)) - (inBracket(br, a) !== inBracket(br, b) ? 1 : 0);
+  return n;
+}
+
+function routeEdges(board, grid) {
+  return board.edges.map((e) => {
+    const a = grid.at.get(e.from);
+    const b = grid.at.get(e.to);
+    let best = null;
+    for (const c of candidates(grid, e, a, b)) {
+      for (const choice of combos(c.runs.map((r) => runOptions(grid, r)))) {
+        const excess = bracketExcess(grid, polyline({ ...c, a, b }, indexProvider(choice.map((o) => o.off))).pts, a, b);
+        if (!best || excess < best.excess) best = { e, a, b, shape: c.shape, runs: c.runs.map((r, i) => ({ ...r, zone: choice[i].zone, bracket: choice[i].b })), excess };
+        if (!excess) return best;
+      }
+    }
+    return best;
+  });
+}
+
+
+function shareTracks(runs) {
+  const tracks = [];
+  for (const r of [...runs].sort((x, y) => x.lo - y.lo)) {
+    const t = r.keep ? null : tracks.find((tr) => !tr.keep && tr.hi + 0.9 < r.lo);
+    if (t) { t.runs.push(r); t.hi = Math.max(t.hi, r.hi); t.labelled = t.labelled || !!r.labelled; } else tracks.push({ runs: [r], hi: r.hi, labelled: !!r.labelled, keep: !!r.keep });
+  }
+  return tracks;
+}
+
+function assignTracks(routes, grid) {
+  const gaps = Array.from({ length: grid.cols + 1 }, () => ({ R: [], O: [], L: [] }));
+  const chans = Array.from({ length: grid.S + 1 }, () => ({ T: [], O: [], B: [], rows: { T: [], O: [], B: [] } }));
+  for (const route of routes) {
+    const { ext } = polyline(route, indexProvider(route.runs.map(() => 0)));
+    const special = route.shape === 'channel' && route.b.c === route.a.c + 1 && !!route.e.label;
+    route.runs.forEach((r, i) => {
+      Object.assign(r, { lo: ext[i][0], hi: ext[i][1], route, keep: special && r.axis === 'v' });
+      (r.axis === 'v' ? gaps : chans)[r.at][r.zone].push(r);
+    });
+    besideRow(route, grid, chans);
+  }
+  for (const g of gaps) {
+    const out = g.O.filter((r) => r.role !== 'in');
+    const inn = g.O.filter((r) => r.role === 'in');
+    g.groups = { R: shareTracks(g.R), out: [...shareTracks(out.filter((r) => !r.keep)), ...shareTracks(out.filter((r) => r.keep))], in: [...shareTracks(inn.filter((r) => r.keep)), ...shareTracks(inn.filter((r) => !r.keep))], L: shareTracks(g.L) };
+  }
+  for (const ch of chans) ch.groups = { T: shareTracks(ch.T), O: shareTracks(ch.O), B: shareTracks(ch.B) };
+  return { gaps, chans };
+}
+
+function besideRow(route, grid, chans) {
+  if (!route.e.label || (route.shape !== 'down' && route.shape !== 'return')) return;
+  const k = route.shape === 'down' ? route.a.s + 1 : Math.min(route.a.s, route.b.s) + 1;
+  const both = grid.brackets.find((b) => inBracket(b, route.a) && inBracket(b, route.b) && (b.s0 === k || b.s1 + 1 === k));
+  const zone = !both ? 'O' : both.s0 === k ? 'B' : 'T';
+  route.besideAt = k;
+  chans[k].rows[zone].push(route);
+}
+
+
+function stack(items, from, firstGap = EDGE) {
+  let cur = from;
+  let first = true;
+  const pos = [];
+  for (const it of items) {
+    if (it.row) { const base = cur + (first ? firstGap : TRACK) + 9.5; pos.push(base); cur = base + 3.5; } else { cur += it.labelled ? Math.max(LABELLED, first ? firstGap : 0) : first ? firstGap : TRACK; pos.push(cur); }
+    first = false;
+  }
+  return { pos, end: cur, any: items.length > 0 };
+}
+
+function layoutGap(gap, start, hasR, hasL, minW, slack) {
+  const pos = new Map();
+  const place = (tracks, xs) => tracks.forEach((t, i) => t.runs.forEach((r) => pos.set(r, xs[i])));
+  const r = stack(gap.groups.R, start);
+  const rEdge = hasR ? Math.max(start + PAD, r.any ? r.end + TRACK : 0) : start;
+  const outs = stack(gap.groups.out, rEdge);
+  const lay = (extra) => {
+    const mid = (outs.any ? outs.end : rEdge) + slack + extra;
+    const ins = stack(gap.groups.in, mid, outs.any ? TRACK : EDGE);
+    const afterO = ins.any ? ins.end : mid;
+    const lEdge = afterO + (outs.any || ins.any || hasR ? EDGE : 0);
+    const l = stack(gap.groups.L, lEdge);
+    const colLeft = hasL ? Math.max(lEdge + PAD, l.any ? l.end + EDGE : 0) : afterO + (outs.any || ins.any ? EDGE : 0);
+    return { ins, lEdge, l, colLeft };
+  };
+  let out = lay(0);
+  if (out.colLeft - start < minW) out = lay(minW - (out.colLeft - start));
+  place(gap.groups.R, r.pos);
+  place(gap.groups.out, outs.pos);
+  place(gap.groups.in, out.ins.pos);
+  place(gap.groups.L, out.l.pos);
+  return { pos, rEdge, lEdge: out.lEdge, colLeft: out.colLeft, slackAt: [outs.any ? outs.end : rEdge, (outs.any ? outs.end : rEdge) + slack] };
+}
+
+const chanItems = (groups, rows) => [...groups.map((t) => ({ t, labelled: t.labelled })), ...rows.map((route) => ({ row: true, route }))];
+
+function layoutChannel(ch, start, notes, hasT, hasB, minH) {
+  const pos = new Map();
+  const rowAt = new Map();
+  const place = (items, ys) => items.forEach((it, i) => (it.row ? rowAt.set(it.route, ys[i]) : it.t.runs.forEach((r) => pos.set(r, ys[i]))));
+  const tItems = chanItems(ch.groups.T, ch.rows.T);
+  const t = stack(tItems, start + notes);
+  const tEdge = hasT ? Math.max(start + PAD, start + notes + 4, t.any ? t.end + TRACK : 0) : start + notes;
+  const oItems = chanItems(ch.groups.O, ch.rows.O);
+  const o = stack(oItems, tEdge);
+  const bItems = chanItems(ch.groups.B, ch.rows.B);
+  const lay = (extra) => {
+    const from = o.end + extra;
+    const bLabel = hasB ? from + (o.any || hasT ? EDGE : 0) + 9.5 : null;
+    const bEdge = hasB ? bLabel + 5 : from;
+    const b = stack(bItems, bEdge);
+    const end = hasB ? Math.max(bEdge + PAD, b.any ? b.end + EDGE : 0) : from + (o.any || (hasT && t.any) ? EDGE : 0);
+    return { bLabel, bEdge, b, end };
+  };
+  let out = lay(0);
+  if (out.end - start < minH) out = lay(minH - (out.end - start));
+  place(tItems, t.pos);
+  place(oItems, o.pos);
+  place(bItems, out.b.pos);
+  return { pos, rowAt, tEdge, bEdge: out.bEdge, bLabel: out.bLabel, end: out.end };
+}
+
+function minChannel(grid, k) {
+  if (k === 0) return 14;
+  if (k === grid.S) return 44;
+  return grid.slots[k].lane === grid.slots[k - 1].lane ? 28 : 58;
+}
+
+const notesBelow = (n, size, lines) => (lines ? size.h + 12 + 11 * (lines - 1) + 3.4 - BOX_H : 0);
+
+function columnWidths(board, info, colMin) {
+  const colW = Array(board.cols).fill(0);
+  for (const n of board.nodes) {
+    const { size, lines, shift } = info.get(n.id);
+    colW[n.col] = Math.max(colW[n.col], (n.indent || 0) + size.w, ...lines.map((t) => (n.indent || 0) + shift + noteW(t)));
+  }
+  return colW.map((w, c) => Math.max(w, colMin[c] || 0));
+}
+
+function toPixels(board, grid, tracks, info, widen) {
+  const colW = columnWidths(board, info, widen.col);
+  const colLeft = [];
+  const gapAt = [];
+  let x = M + LABEL_W;
+  for (let g = 0; g <= grid.cols; g++) {
+    const hasR = grid.brackets.some((b) => b.c1 + 1 === g);
+    const hasL = g < grid.cols && grid.brackets.some((b) => b.c0 === g);
+    const lay = layoutGap(tracks.gaps[g], x, hasR, hasL, g === 0 ? 16 : g === grid.cols ? 0 : 48, widen.gap[g] || 0);
+    gapAt.push(lay);
+    if (g < grid.cols) { colLeft.push(lay.colLeft); x = lay.colLeft + colW[g]; } else x = lay.colLeft;
+  }
+  const width = x + M;
+  const reach = Array(grid.S).fill(0);
+  for (const n of board.nodes) { const { size, lines } = info.get(n.id); const s = grid.at.get(n.id).s; reach[s] = Math.max(reach[s], notesBelow(n, size, lines.length)); }
+  const slotTop = [];
+  const chanAt = [];
+  let y = TOP;
+  for (let k = 0; k <= grid.S; k++) {
+    const hasT = grid.brackets.some((b) => b.s1 + 1 === k);
+    const hasB = k < grid.S && grid.brackets.some((b) => b.s0 === k);
+    const lay = layoutChannel(tracks.chans[k], y, k ? reach[k - 1] : 0, hasT, hasB, minChannel(grid, k));
+    chanAt.push(lay);
+    if (k < grid.S) { slotTop.push(lay.end); y = lay.end + BOX_H; } else y = lay.end;
+  }
+  return { colW, colLeft, gapAt, slotTop, chanAt, width, lanesEnd: y };
+}
+
+function pixelProvider(px, boxes, entries) {
+  return {
+    start: (r) => { const a = boxes.get(r.e.from); return r.shape === 'down' ? [px.colLeft[r.a.c] + DOWN_X, a.y + a.h] : [a.x + a.w, a.y + a.h / 2]; },
+    end: (r, start) => {
+      const b = boxes.get(r.e.to);
+      if (r.shape === 'down') return [px.colLeft[r.b.c] + DOWN_X, b.y];
+      if (r.shape === 'straight') return [b.x, start[1]];
+      return [r.shape === 'return' ? b.x + b.w : b.x, entries.get(r)];
+    },
+    runPos: (r, i) => { const run = r.runs[i]; return run.axis === 'v' ? px.gapAt[run.at].pos.get(run) : px.chanAt[run.at].pos.get(run); },
+    tree: (r) => { const a = boxes.get(r.e.from); const b = boxes.get(r.e.to); return [[a.x + 12, a.y + a.h], [a.x + 12, b.y + b.h / 2], [b.x, b.y + b.h / 2]]; },
+  };
+}
+
+function entryPoints(routes, boxes) {
+  const sides = new Map();
+  for (const r of routes) {
+    if (r.shape === 'down' || r.shape === 'tree' || r.shape === 'straight') continue;
+    const key = `${r.e.to}|${r.shape === 'return' ? 'r' : 'l'}`;
+    (sides.get(key) || sides.set(key, []).get(key)).push(r);
+  }
+  const at = new Map();
+  for (const [key, list] of sides) {
+    const b = boxes.get(key.split('|')[0]);
+    const arrive = (r) => { const last = r.runs[r.runs.length - 1]; const prev = r.runs[r.runs.length - 2]; return prev ? 2 * prev.at : 2 * r.a.s + 1; };
+    list.sort((p, q) => arrive(p) - arrive(q) || p.a.c - q.a.c);
+    const sp = list.length > 1 ? Math.min(TRACK, (b.h - 12) / (list.length - 1)) : 0;
+    list.forEach((r, i) => at.set(r, b.y + b.h / 2 + (i - (list.length - 1) / 2) * sp));
+  }
+  return at;
+}
+
+
+function blockers(obs, y0, y1) {
+  const out = [];
+  for (const o of obs.rects) if (o.y < y1 && o.y + o.h > y0) out.push([o.x, o.x + o.w]);
+  for (const [[ax, ay], [bx, by]] of obs.segs) if (Math.max(ay, by) + 0.7 > y0 && Math.min(ay, by) - 0.7 < y1) out.push([Math.min(ax, bx) - 0.7, Math.max(ax, bx) + 0.7]);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+function freeStart(ivs, w, xlo, xhi) {
+  let s = xlo;
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const [a, b] of ivs) {
+      if (a < s - 1.5 + w && b > s - 1.5) { s = xlo + 4 * Math.ceil((b + 1.5 + 0.01 - xlo) / 4); moved = true; }
+    }
+  }
+  return s > xhi ? null : s;
+}
+
+function placeText(obs, text, baseline, xlo, xhi, size, mono) {
+  const probe = textBox(text, 0, baseline, size, mono);
+  const s = freeStart(blockers(obs, probe.y, probe.y + probe.h), probe.w, xlo, xhi);
+  if (s === null) return null;
+  const box = textBox(text, s, baseline, size, mono);
+  obs.rects.push(box);
+  return box;
+}
+
+function labelSpot(route, pts, px, boxes) {
+  if (route.shape === 'straight') {
+    const a = boxes.get(route.e.from);
+    const b = boxes.get(route.e.to);
+    return { baseline: pts[0][1] - 6, xlo: a.x + a.w + 6, xhi: b.x - 6, grow: { gap: route.b.c } };
+  }
+  if (route.shape === 'down' || route.shape === 'return') {
+    const vx = route.shape === 'down' ? pts[0][0] : pts[1][0];
+    return { baseline: px.chanAt[route.besideAt].rowAt.get(route), xlo: vx + 4, xhi: Infinity };
+  }
+  const run = route.runs.find((r) => r.axis === 'h');
+  const y = px.chanAt[run.at].pos.get(run);
+  const xs = pts.filter((q) => q[1] === y).map((q) => q[0]);
+  const [x1, x2] = [Math.min(...xs), Math.max(...xs)];
+  const c = px.colLeft.findIndex((l, i) => l >= x1 && l + px.colW[i] <= x2);
+  return { baseline: y - 6, xlo: x1 + 6, xhi: x2 - 6, grow: c >= 0 ? { col: c } : { gap: route.a.c + 1 } };
+}
+
+function placeLabels(routes, lines, brackets, boxes, notes, px, widen) {
+  const obs = { rects: [...boxes.values(), ...notes], segs: [] };
+  for (const pts of lines.values()) for (let i = 1; i < pts.length; i++) obs.segs.push([pts[i - 1], pts[i]]);
+  for (const b of brackets) {
+    const { x, y, w, h } = b;
+    obs.segs.push([[x, y], [x + w, y]], [[x + w, y], [x + w, y + h]], [[x, y + h], [x + w, y + h]], [[x, y], [x, y + h]]);
+  }
+  let grew = false;
+  for (const b of brackets) {
+    const probe = textBox(b.text, 0, b.y - 5, 10.5, true);
+    const within = blockers(obs, probe.y, probe.y + probe.h).filter(([x0]) => x0 < b.x + b.w);
+    const over = freeStart(within, probe.w, b.x + 8, Infinity) - 1.5 + probe.w - (b.x + b.w - 8);
+    if (over > 0) grew = growFor({ col: b.c1, min: px.colW[b.c1] + over + 4 }, 0, widen) || grew;
+    b.label = placeText(obs, b.text, b.y - 5, b.x + 8, Infinity, 10.5, true);
+  }
+  const labels = new Map();
+  for (const r of routes) {
+    if (!r.e.label) continue;
+    const spot = labelSpot(r, lines.get(r), px, boxes);
+    const w = textBox(r.e.label, 0, 0, SIZE).w;
+    let box = placeText(obs, r.e.label, spot.baseline, spot.xlo, spot.xhi - w + 1.5, SIZE);
+    if (!box) {
+      grew = growFor(spot.grow, w, widen) || grew;
+      box = textBox(r.e.label, spot.xlo, spot.baseline, SIZE);
+      obs.rects.push(box);
+    }
+    labels.set(r, box);
+  }
+  return { labels, grew };
+}
+
+function growFor(grow, w, widen) {
+  if ('col' in grow) {
+    const need = grow.min || LABEL_X + w + 6;
+    if ((widen.col[grow.col] || 0) >= need) return false;
+    widen.col[grow.col] = need;
+    return true;
+  }
+  const need = (widen.gap[grow.gap] || 0) + w + 12;
+  if ((widen.gap[grow.gap] || 0) >= w + 12) return false;
+  widen.gap[grow.gap] = need;
+  return true;
+}
+
+
+function boxInfo(board) {
+  const tree = new Set(board.edges.filter((e) => e.kind === 'tree').map((e) => e.from));
+  return new Map(board.nodes.map((n) => [n.id, { size: nodeSize(n), lines: noteLines(n), shift: tree.has(n.id) ? TREE_NOTE : 0 }]));
+}
+
+function placeBoxes(board, grid, px, info) {
+  const boxes = new Map();
+  const notes = [];
+  for (const n of board.nodes) {
+    const { size, lines, shift } = info.get(n.id);
+    const p = grid.at.get(n.id);
+    const box = { x: px.colLeft[p.c] + (n.indent || 0), y: px.slotTop[p.s], w: size.w, h: size.h };
+    boxes.set(n.id, box);
+    lines.forEach((t, i) => notes.push({ of: n.id, ...textBox(t, box.x + shift, box.y + box.h + 12 + 11 * i, 9.5) }));
+  }
+  const brackets = grid.brackets.map((b) => {
+    const x = px.gapAt[b.c0].lEdge;
+    const y = px.chanAt[b.s0].bEdge;
+    return { id: b.id, group: b.group, c1: b.c1, text: `${b.group.label}${b.group.sub ? ` · ${b.group.sub}` : ''}`, x, y, w: px.gapAt[b.c1 + 1].rEdge - x, h: px.chanAt[b.s1 + 1].tEdge - y };
+  });
+  return { boxes, notes, brackets };
+}
+
+function boardGeometry(board) {
+  const grid = gridOf(board);
+  const routes = routeEdges(board, grid);
+  const tracks = assignTracks(routes, grid);
+  const info = boxInfo(board);
+  const widen = { col: [], gap: [] };
+  for (let round = 0; ; round++) {
+    const px = toPixels(board, grid, tracks, info, widen);
+    const { boxes, notes, brackets } = placeBoxes(board, grid, px, info);
+    const entries = entryPoints(routes, boxes);
+    const prov = pixelProvider(px, boxes, entries);
+    const lines = new Map(routes.map((r) => [r, polyline(r, prov).pts]));
+    const { labels, grew } = placeLabels(routes, lines, brackets, boxes, notes, px, widen);
+    if (grew && round < 4) continue;
+    const lanes = LANES.map((lane) => {
+      const first = grid.slots.findIndex((sl) => sl.lane === lane);
+      return { lane, y: first === 0 ? TOP : px.slotTop[first] - 14 };
+    }).map((l, i, all) => ({ ...l, h: (i + 1 < all.length ? all[i + 1].y : px.lanesEnd) - l.y }));
+    return {
+      width: px.width, height: px.lanesEnd + 52, lanesEnd: px.lanesEnd, lanes, boxes, notes, brackets,
+      edges: routes.map((r) => ({ edge: r.e, shape: r.shape, points: lines.get(r), label: labels.get(r) || null, excess: r.excess })),
+    };
+  }
+}
+
+module.exports = { boardGeometry, gridOf, routeEdges, assignTracks, polyline, noteLines, nodeSize, textW, sansW, textBox, noteW, outlineCrossings, inBracket, rectOf,
+  M, LABEL_W, TOP, BOX_H, DOWN_X, LABEL_X, TREE_NOTE, TRACK, EDGE, LABELLED, PAD, SIZE };
 
 },
 function (module, exports, __r) {
