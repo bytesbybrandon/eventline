@@ -80,7 +80,7 @@ A command reads an async read model with `@strong`, which asks for data the read
 
 **Why this priority**: The issue asks for this check, and it is the contradiction #88 resolves with position waits.
 
-**Independent Test**: Validate the model below and confirm exactly one finding on the command's line.
+**Independent Test**: Validate the model below and confirm exactly one finding of this rule, on the command's line.
 
 ```text
 // fragment: strong read of an async read model
@@ -131,7 +131,7 @@ The docs explain how a read model states its update mode, what each mode promise
 **Acceptance Scenarios**:
 
 1. **Given** `docs/LANGUAGE.md`, **When** the docs examples check runs, **Then** an "Update modes" part exists under Read models, its `eventline` example parses and validates with no error, and it names `@update`, `inline`, `async` and both new rules.
-2. **Given** `docs/GLOSSARY.md`, **When** it is read, **Then** the sentence "Read models are updated asynchronously by projection workers after events commit." states that this is the default reading and that a read model may be inline.
+2. **Given** `docs/GLOSSARY.md`, **When** it is read, **Then** the sentence "Read models are updated asynchronously by projection workers after events commit." is corrected to match the default Q1 decides, and says a read model may be inline.
 
 ---
 
@@ -141,11 +141,11 @@ The docs explain how a read model states its update mode, what each mode promise
 - `@update(inline)` and `@update(async)` on one read model, or `@update` written twice: a parse error on the read model's line.
 - A read model folding no events (`view-sources` already warns): no finding from the new rules.
 - A read model folding events no command or policy records, shown `(assumed)` on the board: whether these count as another store follows Q3.
-- An event recorded by a policy: a policy's write is its own transaction in the same store, so an inline read model may fold it under every Q3 option except per boundary shard, where the policy's command decides.
+- An event recorded by a policy: a policy's write is its own transaction; whether it is in the read model's store follows Q3.
 - A command written twice with the same actor and name: each line is checked on its own reads, as today's `lagging-guard` is.
 - `@fresh<10s>` on an async read model: allowed; the model states no lag bound, so the bound is not checked.
 - `@eventual` on an inline read model: allowed; it asks for less than the read model gives.
-- A read model replicated to other regions (`@replication(mode="async")` on a boundary): inline means inline in the region of the write; replication lag in other regions is out of scope.
+- A read model replicated to other regions (`@replication(mode="async")` on a boundary): what inline promises in another region follows Q3.
 - `@projection` keeps its meaning, a read model no screen shows; it says nothing about the update mode.
 - A read that waits for a position the command returned: out of scope, owned by #88.
 
@@ -169,7 +169,7 @@ The docs explain how a read model states its update mode, what each mode promise
 - **FR-007**: `lagging-guard` and `freshness` MUST behave as Q5 decides; with no update mode stated anywhere, their findings MUST be unchanged.
 - **FR-008**: The containers and deployment diagrams MUST show an inline read model and an async one as Q2 decides, drawing only what the model states. A read model with no update mode MUST be drawn as today.
 - **FR-009**: A model with no `@update` MUST produce byte for byte today's output in every command, format and guarantee golden, except the `rules` command output and `docs/RULES.md`, which gain the new rules. `site/eventline.js` is rebuilt with `node scripts/build-site.js`.
-- **FR-010**: Each new rule MUST be in `lib/rules/catalogue.js` with a title, a reason, a fix and a bad and good example, and `docs/RULES.md` MUST be regenerated. The `lagging-guard` fix text MUST name `@update(inline)` as a way to make the read current.
+- **FR-010**: Each new rule MUST be in `lib/rules/catalogue.js` with a title, a reason, a fix and a bad and good example, and `docs/RULES.md` MUST be regenerated. The `lagging-guard` fix text changes as Q5 decides.
 - **FR-011**: The docs MUST add, one sentence per line and with no em dashes: in `docs/LANGUAGE.md`, an "Update modes" part under Read models with the URL shortener example, `@update` in the Normative Extension Grammar, and a line in Notes and annotations; in `docs/GLOSSARY.md`, an "Update mode" entry and the corrected sentence of User Story 5; in `docs/EVENT-MODELING.md`, one line where read models are described saying a read model may be updated inline or async.
 - **FR-012**: The playground highlighter, the modeling app editor and the docs site grammar MUST color `@update`, if they do not already color every annotation.
 - **FR-013**: The library path from `lib/index.js` MUST stay pure, and changed P0 functions MUST stay within the performance budget, measured with `node scripts/bench.js` before and after.
@@ -199,8 +199,80 @@ The docs explain how a read model states its update mode, what each mode promise
 
 ## Open Questions for Clarification
 
-- **Q1** Annotation name, form and default.
-- **Q2** How containers and deployment (and data flow, the board) show inline versus a projector.
-- **Q3** What "same store" means: model, context, boundary shard, or a new declaration.
-- **Q4** The exact checks, names, severities and profiles.
-- **Q5** Interaction with `lagging-guard` and `freshness`, and whether policy reads are checked.
+Facts the options rest on, read from the code on main:
+- `@update` is not used anywhere in the language, docs, examples or tests, so the name is free; `@projection` already means "a read model no screen shows".
+- `view-from-view` (core, error) already forbids a read model folding another read model, so a read model depends on nothing but events.
+- `lagging-guard` (warn) and `freshness` (info) run only on command `from [...]` reads, not on policy reads; `lagging-guard` is quiet whenever the read is `@strong`.
+- The containers diagram draws one `Event store` box and an arrow from it into every read model; data flow draws an arrow from the `Event log`; deployment draws one shard box per boundary and already knows which boundaries record each event, feeding each read model from those shards or from the Command API.
+- There is no projector box in any diagram today, and `@link(node="view:Orders")` relies on the `view:<Name>` box ids staying stable.
+
+### Q1 Annotation name, form and default
+
+- **A (recommended)** `@update(inline)` / `@update(async)`; no annotation means "not stated" and neither check runs.
+  `readmodel ShortUrls(key) = [short-url-created*(key)] => { target } @update(inline)`
+  One key, a closed value list, one parse error for anything else; with "not stated" as the default every existing model keeps its output and no existing `@strong` read starts warning.
+- **B** Bare flags `@inline` / `@async`, mirroring `@strong` / `@eventual` on reads.
+  Shorter, but two flags can both be written and need a conflict error, and `@async` is a vague word on its own.
+- **C** Same as A, but the default is `async`, matching today's glossary sentence ("Read models are updated asynchronously by projection workers after events commit").
+  Then the `@strong` check fires on every existing `@strong` read, which breaks the "no change without the annotation" promise and contradicts today's `lagging-guard` advice to "mark the read @strong if the read model is updated in the same write".
+- **D** Reuse `@projection(inline|async)`.
+  Rejected unless wanted: `@projection` already means "never shown", and a shown read model would have to write `@projection(...)`.
+
+### Q2 How diagrams show inline versus a projector
+
+- **A (recommended)** Keep every box and id; change the label and the arrow source only for read models that state a mode.
+  Containers: inline gets sub `read model, inline` and its arrow comes from `Command API` labelled `inline: short-url-created`; async keeps the arrow from `Event store` and gets sub `read model, async projector`.
+  Deployment: inline is fed from the Command API of its region (or from the shards that record its events, as today), with sub `inline`; async keeps today's feeding with sub `async projector`.
+  Draws only what the model states, keeps `view:<Name>` ids, and leaves unstated read models byte for byte as today.
+- **B** Sub label only, no arrow change: `read model, inline` / `read model, async projector`.
+  Smallest change, but the picture still shows the inline read model fed from the store after the write.
+- **C** Add a projector box for each async read model, `Event store -> ClickStats projector -> ClickStats`.
+  Shows the moving part, but draws a process the model never names, which the "One rule" section of ARCHITECTURE.md argues against, and adds a box per async read model.
+- Also to decide: whether the data flow diagram follows the same choice (recommended: yes, same sub labels, inline arrow from the command that records its events) and whether the board shows the mode (recommended: no change to the board in this ticket).
+
+### Q3 What "same store" means
+
+The issue's check "an inline read model folds only events of the same store, so it cannot depend on an async one": since `view-from-view` already forbids folding a read model, the draft reads "depend on an async one" as "fold an event that reaches this store only later, asynchronously".
+
+- **A (recommended)** Store per context, plus events from outside.
+  An inline read model in context `Billing` may fold events recorded by commands or policies in `Billing` (or, outside any context, by the model's own commands and policies); it may not fold an event recorded only in another context (it arrives through `publishes`, later) or an event nobody in the model records (`(assumed)`, pushed by an external).
+  `context Shipping { readmodel Labels(id) = [invoice-opened*(id)] => { id } @update(inline) }` with `invoice-opened` recorded in `Billing`: reported.
+  Uses facts the model already has (`emittedBy[].context`); a model with no contexts gets the check only for outside events.
+- **B** One store per model, plus events from outside.
+  Matches the containers diagram's single `Event store`; only `(assumed)` or external events are reported, so the check rarely fires.
+- **C** Store per boundary shard.
+  An inline read model may fold only events recorded by commands in one boundary, since one write touches one shard; a read model fed by `Invoice` and `Customer` boundaries is reported.
+  Deployment already computes this, but commands with no `in Boundary(...)` and policy writes have no shard, so they need a rule of their own (count as "any shard", so never reported).
+- **D** A new `store` declaration (`@store(name)` on contexts or boundaries).
+  Most exact, but a new concept for one check.
+- Regions: under every option, inline means inline in the region of the write; another region sees the read model only after replication, and that lag is out of scope (recommended), or the check also reports an inline read model whose boundary declares `@replication(mode="async")` (not recommended: replication is a boundary property, not a read model one).
+
+### Q4 The checks, names, severities and profiles
+
+- **A (recommended)** Two core rules at warn.
+  `inline-foreign-event` (warn, core, category `references`): `Read model "Labels" is @update(inline) but folds "invoice-opened", recorded in context Billing, so no write updates it in the same transaction.`
+  `strong-async-read` (warn, core, category `references`): `Command "user -> report" reads read model "ClickStats" @strong, but ClickStats is @update(async), so it can lag the write.`
+  Warn because #88 will add a position wait that makes `@strong` on an async read legitimate; at warn #88 only adds an exemption, and the store reading of Q3 is a heuristic.
+- **B** Both at error, as `view-from-view` is: the model contradicts itself.
+  #88 must then relax the rule rather than add an exemption.
+- **C** Mixed: `inline-foreign-event` error, `strong-async-read` warn.
+- **D** Any of the above, but only under `--profile slicerm` or `eventmodeling`, not core.
+  Not recommended: freshness and `lagging-guard` live in core.
+
+### Q5 Interaction with lagging-guard and freshness, and policy reads
+
+Matrix of today's findings (L = `lagging-guard` when a guard decides from the read alone, F = `freshness` info) and the recommended change:
+
+| Read model mode | `@strong` | `@eventual` / `@fresh<d>` | no stance |
+|---|---|---|---|
+| not stated | quiet (today) | L (today) | L or F (today) |
+| inline | quiet | recommended: quiet for L | recommended: quiet for L, F stays |
+| async | new `strong-async-read` only | L (today) | L or F (today) |
+
+- **A (recommended)** An inline read model is current by construction: `lagging-guard` stays quiet for a read of an inline read model even without `@strong`; `freshness` stays, because it is about the read stating its stance; for async with `@strong` only the new rule fires (no `lagging-guard` too); the `lagging-guard` fix text adds "or declare the read model @update(inline)".
+- **B** No change to `lagging-guard` or `freshness`: inline still needs `@strong` to quiet `lagging-guard`.
+  Simplest, but an inline read model that a guard reads keeps warning.
+- **C** As A, and `strong-async-read` replaces `lagging-guard`'s quiet path, so `lagging-guard` also fires on async `@strong` reads.
+  Two findings for one mistake.
+- Policy reads: recommended to leave out of this ticket, since `lagging-guard` and `freshness` do not run on policy reads today; the alternative is to run `strong-async-read` on policy `from [...]` reads too.
+- For #88: `@strong` keeps meaning "must be current" (FR-004); a position wait is a second way to satisfy it on an async read model, which #88 adds as an exemption to `strong-async-read`.
