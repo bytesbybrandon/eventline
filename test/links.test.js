@@ -155,3 +155,11 @@ test('every link in a model with a service worker lands on a box that is drawn',
     }
   }
 });
+
+test('links: a board repeat is not a box to link to, and does not change the checks', () => {
+  const src = example('rate-limiter');
+  const bad = check(parse(src.replace('user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute)', 'user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute) @link(to="eventmodel", node="rep:0:view:TierLimit")')));
+  assert.ok(bad.some((i) => i.rule === 'link-target' && /rep:0:view:TierLimit/.test(i.message)));
+  assert.equal(linkMap(parse(src)).eventmodel['rep:0:view:TierLimit'], undefined);
+  assert.ok(linkMap(parse(src)).eventmodel['view:TierLimit']);
+});

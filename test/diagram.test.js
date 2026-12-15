@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('../lib/parser');
-const { buildBoard, boardToGraph, LANES, LANE_LABELS, needsImpliedReadModel } = require('../lib/diagram/board');
+const { buildBoard, boardToGraph, originalId, LANES, LANE_LABELS, needsImpliedReadModel } = require('../lib/diagram/board');
 const { BUILDERS } = require('../lib/diagram/system');
 const { render, KINDS } = require('../lib/diagram');
 const { check } = require('../lib/commands/validate');
@@ -309,8 +309,8 @@ test('board: a used declared event is styled declared; an unused one is absent',
   const ev = b.nodes.find((n) => n.id === 'evt:cart-opened');
   assert.equal(ev.sub, 'declared'); assert.ok(!ev.assumed);
   assert.equal(b.nodes.some((n) => n.id === 'evt:ghost-seen'), false);
-  // a policy starts on it, so it has a box: the command decides from it with an arrow, not a note
-  assert.ok(b.edges.some((e) => e.from === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
+  // a policy starts on it, so it has a box: the command decides from it with an arrow (from a repeat, since the box sits right of the command), not a note
+  assert.ok(b.edges.some((e) => originalId(e.from) === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
   assert.ok(!b.nodes.find((n) => n.id === 'cmd:add').notes.some((x) => x.startsWith('checks')));
 });
 test('board: a declared event shows its declaring context, and a read model notes a declared source', () => {
@@ -488,7 +488,7 @@ const CART = [
   '  --[default]--> [cart-closed { cartId }]',
 ].join('\n');
 const decides = (b) => b.edges.filter((e) => e.kind === 'decides');
-const decide = (b, from, to) => b.edges.find((e) => e.kind === 'decides' && e.from === `evt:${from}` && e.to === `cmd:${to}`);
+const decide = (b, from, to) => b.edges.find((e) => e.kind === 'decides' && originalId(e.from) === `evt:${from}` && e.to === `cmd:${to}`); // from the event or a repeat of it
 
 test('decides: the label mirrors the source and leaves freshness and @optional out', () => {
   const { decideLabel } = require('../lib/diagram/board');
@@ -546,17 +546,17 @@ test('decides: edges survive showUnused: false', () => {
 
 test('decides svg: dotted, routed by column, with a legend entry only when present', () => {
   const svg = render(parse(CART), 'eventmodel', 'svg', 'dark');
-  const seg = (from, to) => svg.match(new RegExp(`<g class="ed" data-from="evt:${from}" data-to="cmd:${to}">(.*?)</g>`))[1];
+  const seg = (from, to) => svg.match(new RegExp(`<g class="ed" data-from="(?:rep:\\d+:)?evt:${from}" data-to="cmd:${to}">(.*?)</g>`))[1];
   assert.match(seg('cart-opened', 'addItem'), /stroke-dasharray="1\.5 3"/);
   assert.match(seg('item-added', 'closeCart'), /stroke-dasharray="1\.5 3"/);
   assert.match(seg('item-added', 'addItem'), /\*, window 1h, as recent; \*, as again/);
-  // closeCart sits left of addItem, so item-added is to its right: the back loop (a curve below the boxes)
+  // closeCart sits right of addItem, so item-added's arrow is a forward curve
   assert.match(seg('item-added', 'closeCart'), /d="M[\d.]+ [\d.]+ C/);
   // addItem's own event hangs under it: a return arrow of straight runs up the right side
   assert.match(seg('item-added', 'addItem'), /d="M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+ H[\d.]+"/);
   assert.match(svg, /dotted arrow = decides from \(on \[\.\.\.\]\)/);
   const reads = render(load('rate-limiter.dsl'), 'eventmodel', 'svg', 'dark');
-  assert.match(reads.match(/<g class="ed" data-from="view:TierLimit" data-to="cmd:makeRequest">(.*?)<\/g>/)[1], /stroke-dasharray="5 4"/);
+  assert.match(reads.match(/<g class="ed" data-from="rep:\d+:view:TierLimit" data-to="cmd:makeRequest">(.*?)<\/g>/)[1], /stroke-dasharray="5 4"/);
   const none = render(parse('A -> go(id)\n--[default]--> [done]'), 'eventmodel', 'svg', 'dark');
   assert.doesNotMatch(none, /dotted arrow/);
   const w = (s) => +s.match(/viewBox="0 0 (\d+)/)[1];
@@ -601,27 +601,59 @@ test('decides: the data flow labels the log to command edge with the events read
   assert.ok(!BUILDERS.containers(parse(CART)).edges.some((e) => /decides/.test(e.label || '')));
 });
 
-test('decides: playground tracing follows the arrows and lists the event under Fed by', () => {
-  const svgText = render(parse(CART), 'eventmodel', 'svg', 'dark');
+/* The playground's traceBoard over a rendered board, with just enough DOM to point at boxes and read the readout. */
+function traceHarness(svgText) {
   const mk = (attrs) => {
-    const cls = new Set();
-    return { dataset: attrs, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) }, addEventListener() {}, setAttribute() {}, querySelectorAll: () => [] };
+    const cls = new Set(); const at = {};
+    return { dataset: attrs, attrs: at, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)), add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) }, addEventListener(t, f) { (this.on = this.on || {})[t] = f; }, setAttribute(k, v) { at[k] = v; }, querySelectorAll: () => [] };
   };
-  const nodes = [...svgText.matchAll(/<g class="nd"[^>]*data-id="([^"]+)" data-kind="([^"]+)" data-label="([^"]+)"/g)].map((m) => mk({ id: m[1], kind: m[2], label: m[3] }));
+  const nodes = [...svgText.matchAll(/<g class="nd"(?: data-of="([^"]+)")?[^>]*data-id="([^"]+)" data-kind="([^"]+)" data-label="([^"]+)"/g)].map((m) => mk({ ...(m[1] ? { of: m[1] } : {}), id: m[2], kind: m[3], label: m[4] }));
   const edges = [...svgText.matchAll(/<g class="ed" data-from="([^"]+)" data-to="([^"]+)"/g)].map((m) => mk({ from: m[1], to: m[2] }));
   const listeners = {};
   const svg = { classList: mk({}).classList, addEventListener: (t, f) => { listeners[t] = f; }, setAttribute() {}, querySelectorAll: (s) => (s === '.nd' ? nodes : s === '.ed' ? edges : []) };
-  let text = '';
-  const readout = { replaceChildren() { text = ''; }, append(...xs) { text += xs.map((x) => (typeof x === 'string' ? x : x.textContent)).join(''); }, set textContent(v) { text = v; } };
+  const out = { text: '', selected: null };
+  const readout = { replaceChildren() { out.text = ''; }, append(...xs) { out.text += xs.map((x) => (typeof x === 'string' ? x : x.textContent)).join(''); }, set textContent(v) { out.text = v; } };
   const sandbox = { window: {}, requestAnimationFrame() {}, document: { createElement: () => ({ textContent: '' }) } };
   require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'playground.js'), 'utf8'), sandbox);
-  sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle');
-  const target = nodes.find((n) => n.dataset.id === 'cmd:closeCart');
-  listeners.pointerover({ target: { closest: () => target }, pointerType: 'mouse' });
-  const lit = (id) => nodes.find((n) => n.dataset.id === id).classList.contains('is-on');
-  assert.ok(lit('evt:item-added'), 'the event it decides from lights');
-  assert.ok(lit('cmd:addItem'), 'the command that recorded it lights');
-  assert.match(text, /Fed by [^.]*item-added/);
+  const tracer = sandbox.window.EventlinePlayground.traceBoard(svg, readout, 'idle', { focusable: true, onSelect: (id) => { out.selected = id; } });
+  const box = (id) => nodes.find((n) => n.dataset.id === id);
+  return {
+    out, tracer, nodes, box,
+    point: (id) => listeners.pointerover({ target: { closest: () => box(id) }, pointerType: 'mouse' }),
+    click: (id) => listeners.click({ target: { closest: () => box(id) } }),
+    lit: (id) => box(id).classList.contains('is-on'),
+  };
+}
+
+test('decides: playground tracing follows the arrows and lists the event under Fed by', () => {
+  const h = traceHarness(render(parse(CART), 'eventmodel', 'svg', 'dark'));
+  h.point('cmd:closeCart');
+  assert.ok(h.lit('evt:item-added'), 'the event it decides from lights');
+  assert.ok(h.lit('cmd:addItem'), 'the command that recorded it lights');
+  assert.match(h.out.text, /Fed by [^.]*item-added/);
+});
+
+test('repeats: in the playground every copy acts as the element', () => {
+  const svgText = render(load('rate-limiter.dsl'), 'eventmodel', 'svg', 'dark');
+  const h = traceHarness(svgText);
+  const rep = svgText.match(/data-id="(rep:\d+:view:TierLimit)"/)[1];
+  h.point(rep);
+  assert.ok(h.lit(rep) && h.lit('view:TierLimit'), 'both copies light');
+  assert.ok(h.lit('cmd:makeRequest'), 'what the repeat feeds lights');
+  assert.match(h.out.text, /^TierLimit\(tierId\) is a read model \(repeat\)\./);
+  assert.match(h.out.text, /Read by makeRequest/, 'Read by is the union over copies');
+  h.point('view:TierLimit');
+  assert.doesNotMatch(h.out.text, /\(repeat\)/);
+  assert.match(h.out.text, /Read by makeRequest/);
+  h.point('cmd:makeRequest');
+  assert.ok(h.lit(rep) && h.lit('view:TierLimit'), 'lineage through a repeat lights every copy');
+  h.click(rep);
+  assert.equal(h.out.selected, 'view:TierLimit', 'selecting a repeat selects the element');
+  assert.equal(h.tracer.base, 'view:TierLimit');
+  assert.ok(h.box(rep).classList.contains('is-sel') && h.box('view:TierLimit').classList.contains('is-sel'));
+  assert.equal(h.tracer.nodes.has(rep), false, 'the tracer keys boxes on originals');
+  assert.deepEqual(Array.from(h.tracer.copies.get('view:TierLimit'), (n) => n.dataset.id), [rep]);
+  assert.match(h.box(rep).attrs['aria-label'], /^repeat of view /);
 });
 
 /* #104: the to-do read model is an Event Modeling convention, drawn only under those rule sets. */
@@ -769,4 +801,138 @@ test('deployment: Mermaid and DOT carry the service label and line', () => {
     assert.ok(dot.includes(text), `dot has ${text}`);
   }
   assert.match(dot, /label="Billing\\napi, team payments" shape=ellipse/, 'drawn as the service, as in containers');
+});
+
+/* #106: a box used left of its place, or produced right of it, is drawn again there as a repeat; no arrow runs back in time. */
+const PROBES = {
+  invokesEarlier: 'user -> charge(x)\n  --[default]--> [ charged { x } ]\nuser -> ship(x)\n  --[default]--> [ shipped { x } ]\nshipped { x }\n--[go]--> billing -> charge(x)',
+  cmdEmitsEarlierEvent: 'user -> a(x)\n  --[default]--> [ done { x } ]\nuser -> b(x)\n  --[default]--> [ done { x } ]',
+  assumedTriggerProjectsLeft: 'readmodel V(x) = [ ping(x) ] => { x }\nuser -> a(x)\nfrom [ V(x) ]\n  --[default]--> [ done { x } ]\nping from [ V ]\n--[go]--> w -> a(x)',
+  sharedWorker: 'user -> a(x)\n  --[default]--> [ e1 { x } ]\ne1 { x }\n--[go]--> w -> b(x)\nuser -> b(x)\n  --[default]--> [ e2 { x } ]\ne2 { x }\n--[go]--> w -> c(x)',
+};
+const RULE_SETS = ['core', 'workshop', 'eventmodeling', 'slicerm'];
+const backward = (b) => { const col = new Map(b.nodes.map((n) => [n.id, n.col])); return b.edges.filter((e) => col.get(e.from) > col.get(e.to)); };
+const repeatOf = (b, id) => b.nodes.filter((n) => n.repeatOf === id);
+const guaranteeModels = () => [
+  ...fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => load(f)),
+  parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'guarantee', 'forms.dsl'), 'utf8')),
+  ...Object.values(PROBES).map((src) => parse(src)),
+];
+
+test('repeats: no arrow runs back in time, for every example, the guarantee forms model and the probes, under every rule set', () => {
+  for (const model of guaranteeModels()) for (const profile of RULE_SETS) {
+    for (const showUnused of [true, false]) assert.deepEqual(backward(buildBoard(model, { profile, showUnused })), [], `${profile} ${showUnused}`);
+  }
+});
+
+test('repeats: rate-limiter repeats TierLimit left of makeRequest and request-logged right of the automation, and keeps the return arrow', () => {
+  for (const profile of ['core', 'workshop']) {
+    const b = buildBoard(load('rate-limiter.dsl'), { profile });
+    const col = (id) => byId(b, id).col;
+    const [tier] = repeatOf(b, 'view:TierLimit');
+    assert.equal(col(tier.id), col('cmd:makeRequest') - 1);
+    assert.equal(tier.lane, 'command');
+    assert.ok(b.edges.some((e) => e.from === tier.id && e.to === 'cmd:makeRequest' && e.kind === 'reads' && e.label === 'fresh 24h'));
+    const [logged] = repeatOf(b, 'evt:request-logged');
+    const auto = b.edges.find((e) => e.to === logged.id);
+    assert.equal(auto.kind, 'emits');
+    assert.equal(col(logged.id), col(auto.from) + 1);
+    assert.ok(b.edges.some((e) => e.from === 'evt:request-logged' && e.to === 'cmd:makeRequest' && e.kind === 'decides'), 'the same-column return arrow stays');
+    assert.equal(b.nodes.filter((n) => n.repeatOf).length, 2);
+  }
+  const pw = buildBoard(load('payment-webhook.dsl'));
+  assert.ok(pw.edges.some((e) => e.from === 'evt:payment-captured' && e.to === 'cmd:ingestCharge' && e.kind === 'decides'));
+  assert.equal(pw.nodes.some((n) => n.repeatOf), false);
+});
+
+test('repeats: each probe repeats its shared end, one for one', () => {
+  const edges = (src, profile) => buildBoard(parse(src), { profile }).edges.length;
+  for (const profile of ['core', 'workshop']) {
+    const inv = buildBoard(parse(PROBES.invokesEarlier), { profile });
+    const [charge] = repeatOf(inv, 'cmd:charge');
+    assert.ok(inv.edges.some((e) => e.from === 'pol:billing' && e.to === charge.id && e.kind === 'invokes' && e.label === 'x'));
+    assert.equal(byId(inv, charge.id).col, byId(inv, 'pol:billing').col + 1);
+
+    const em = buildBoard(parse(PROBES.cmdEmitsEarlierEvent), { profile });
+    const [done] = repeatOf(em, 'evt:done');
+    assert.equal(done.col, byId(em, 'cmd:b').col, 'hangs under the second command, in its own column');
+    assert.equal(done.indent, 26);
+    assert.ok(em.edges.some((e) => e.from === 'cmd:b' && e.to === done.id && e.kind === 'emits'));
+
+    const pr = buildBoard(parse(PROBES.assumedTriggerProjectsLeft), { profile });
+    assert.ok(pr.edges.some((e) => repeatOf(pr, 'view:V').some((r) => r.id === e.from) && e.to === 'cmd:a'));
+    const [ping] = repeatOf(pr, 'evt:ping');
+    assert.equal(ping.assumed, true);
+    assert.equal(ping.sub, 'repeat · assumed');
+    assert.ok(pr.edges.some((e) => e.from === ping.id && e.to === 'view:V' && e.kind === 'projects'));
+    assert.ok(pr.edges.some((e) => e.from === 'pol:w' && repeatOf(pr, 'cmd:a').some((r) => r.id === e.to)));
+
+    const sw = buildBoard(parse(PROBES.sharedWorker), { profile });
+    const [w] = repeatOf(sw, 'pol:w');
+    assert.equal(w.lane, 'actor');
+    assert.ok(sw.edges.some((e) => e.to === w.id && (profile === 'core' ? e.from === 'evt:e2' && e.kind === 'triggers' : e.from === 'implied:e2' && e.kind === 'reads')));
+    assert.ok(sw.edges.some((e) => e.from === 'pol:w' && e.to === 'cmd:c'), "the rule's results stay on the original");
+  }
+  // one for one: a model with a backward arrow has as many arrows as it would without repeats (counted from the SVG desc on main)
+  assert.equal(edges(PROBES.invokesEarlier, 'core'), 6);
+});
+
+test('repeats: a repeat node names its original and carries no notes, ranges, owner or slice', () => {
+  const b = buildBoard(load('rate-limiter.dsl'));
+  const [tier] = repeatOf(b, 'view:TierLimit');
+  assert.match(tier.id, /^rep:\d+:view:TierLimit$/);
+  assert.equal(originalId(tier.id), 'view:TierLimit');
+  assert.equal(tier.label, byId(b, 'view:TierLimit').label);
+  assert.equal(tier.kind, 'view');
+  assert.equal(tier.sub, 'repeat');
+  for (const k of ['notes', 'fullNotes', 'ranges', 'owner', 'slice', 'checks']) assert.equal(tier[k], undefined, k);
+  const [logged] = repeatOf(b, 'evt:request-logged');
+  assert.equal(logged.sub, 'repeat', 'a branch label is not copied');
+  assert.equal(b.slices.some((s) => s.nodes.some((id) => id.startsWith('rep:'))), false);
+  assert.equal(b.groups.some((g) => g.members.some((id) => id.startsWith('rep:'))), false);
+  const planned = buildBoard(parse('user -> a(x) @planned\n  --[default]--> [ done { x } ]\nuser -> b(x)\n  --[default]--> [ more { x } ]\nmore { x }\n--[go]--> w -> a(x)'));
+  assert.equal(repeatOf(planned, 'cmd:a')[0].sub, 'repeat · planned');
+  assert.equal(repeatOf(planned, 'cmd:a')[0].planned, true);
+});
+
+test('repeats: a source-side repeat gets its own new column, shared by the repeats feeding the same target', () => {
+  // the event lane is free in makeRequest's column-to-be, but the repeat still gets a new column
+  const b = buildBoard(parse('readmodel V(x) = [ late(x) ] => { x }\nreadmodel W(x) = [ late(x) ] => { x }\nuser -> a(x)\nfrom [ V(x), W(x) ]\n  --[default]--> [ done { x } ]\nlate { x } -> w -> z(x)'));
+  const reps = b.nodes.filter((n) => n.repeatOf);
+  assert.deepEqual(reps.map((n) => n.repeatOf).sort(), ['view:V', 'view:W']);
+  assert.equal(new Set(reps.map((n) => n.col)).size, 1);
+  assert.deepEqual(reps.map((n) => n.row).sort(), [0, 1]);
+  assert.equal(reps[0].col, byId(b, 'cmd:a').col - 1);
+  assert.equal(b.nodes.filter((n) => n.col === reps[0].col).every((n) => n.repeatOf), true, 'nothing else sits in the new column');
+});
+
+test('repeats svg: the mark, the attributes, the original link, and the legend entry only when present', () => {
+  const svg = render(load('rate-limiter.dsl'), 'eventmodel', 'svg', 'dark', { links: true });
+  const g = svg.match(/<g class="nd" data-of="view:TierLimit" data-id="(rep:\d+:view:TierLimit)" data-kind="view" data-label="TierLimit\(tierId\)">(.*?)<\/g><\/g>|<g class="nd" data-of="view:TierLimit" data-id="(rep:\d+:view:TierLimit)" data-kind="view" data-label="TierLimit\(tierId\)">(.*?)<\/g>/);
+  assert.ok(g, 'a repeat group with data-of, data-id, data-kind and data-label');
+  const body = g[2] || g[4];
+  assert.match(body, />↻<\/text>/);
+  assert.match(body, />repeat<\/text>/);
+  const orig = svg.match(/<g class="nd" id="view:TierLimit" data-id="view:TierLimit"[^>]*>(.*?)<\/g>/)[1];
+  assert.equal(body.match(/<a class="lnk" href="([^"]+)"/)[1], orig.match(/<a class="lnk" href="([^"]+)"/)[1], 'the same link target');
+  assert.doesNotMatch(svg, / id="rep:/, 'no DOM id on a repeat');
+  assert.doesNotMatch(svg, /data-id="rep:[^"]*"[^>]*data-lines/);
+  assert.match(svg, /↻ = repeat of an element drawn elsewhere/);
+  assert.doesNotMatch(render(load('billing.dsl'), 'eventmodel', 'svg', 'dark'), /↻/);
+});
+
+test('repeats: counts, Mermaid and DOT see one element each', () => {
+  for (const model of guaranteeModels()) for (const profile of ['core', 'workshop']) {
+    const b = buildBoard(model, { profile });
+    const svg = render(model, 'eventmodel', 'svg', 'dark', { profile });
+    const n = (k) => b.nodes.filter((x) => x.kind === k && !x.repeatOf).length;
+    assert.match(svg, new RegExp(`${n('command')} commands?, ${n('event')} events?, ${n('view')} read models?, ${n('policy')} processors?;`));
+    assert.match(svg, new RegExp(`; ${b.edges.length} links?,`));
+    const graph = boardToGraph(b);
+    assert.equal(graph.nodes.some((x) => x.id.startsWith('rep:')), false);
+    assert.equal(graph.edges.some((e) => e.from.startsWith('rep:') || e.to.startsWith('rep:')), false);
+    for (const f of ['mermaid', 'dot']) assert.doesNotMatch(render(model, 'eventmodel', f, 'dark', { profile }), /rep:|repeat/);
+  }
+  const g = boardToGraph(buildBoard(load('rate-limiter.dsl')));
+  assert.ok(g.edges.some((e) => e.from === 'view:TierLimit' && e.to === 'cmd:makeRequest' && e.style === 'dashed'));
 });
