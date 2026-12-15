@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Approved
+**Status**: Implemented
 
 **Input**: User description: "Issue #116 (https://github.com/bytesbybrandon/eventline/issues/116): with #85, #96 and #106 merged, `site/eventline.js` measures about 61.0 kB gzip, over the 60 kB budget in PERFORMANCE-STANDARDS.md. Have `scripts/build-site.js` drop block and line comments when it writes `site/eventline.js`, keeping the code byte-for-byte otherwise and keeping any license header. Keep `lib/` unchanged. Confirm the site tests, the docs-site and the playground still work, and record the new size in PERFORMANCE-STANDARDS.md. Optional: add a test that fails when the built bundle exceeds 60 kB gzip."
 
@@ -73,7 +73,7 @@ A contributor reads `lib/` and finds every comment, including the "Performance &
   - On any line where a comment was removed, trailing spaces and tabs are trimmed, and if the line is then empty or only whitespace it is dropped.
   - Every other character, including indentation, blank lines that held no comment, and the content of string, template and regular expression literals, stays as written.
 - **FR-002a**: "Byte-for-byte otherwise" MUST be tested by an oracle that does not reuse the scanner: for every module under `lib/` the bundle includes, each line of the stripped output, read in order, MUST equal some line of the original, in order, with zero or more runs deleted, where each deleted run starts with `//` or `/*`, or starts the line and ends with `*/`, and with the single space or newline that FR-002 inserts allowed in place of a deleted block comment. Literal safety, which this oracle cannot see, is covered by FR-006.
-- **FR-002b**: Unterminated input (a string, template, regular expression or block comment with no end) MUST make the function throw an error naming the position, never loop or truncate.
+- **FR-002b**: Unterminated input (a string, template, regular expression or block comment with no end) MUST make the function throw an error naming the position, never loop or truncate. Input containing a NUL character, which the function uses internally as a marker and which no `lib/` module contains, MUST also throw.
 - **FR-003**: The stripping MUST replace the current `PERF_BLOCK` regular expression in `scripts/build-site.js`, since removing all comments covers those blocks.
 - **FR-004**: No file under `lib/` MUST change, and the build MUST add no dependency.
 - **FR-005**: The bundle MUST keep the build banner `/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */` as its first line and MUST gain no other header comment.

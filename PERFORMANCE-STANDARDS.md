@@ -31,6 +31,7 @@ P0 must stay close to linear in model size: the work per edit grows with the mod
 
 `site/eventline.js` is loaded by the landing page and the app before anything can be checked.
 Keep it at or under 60 kB gzip.
+`test/site.test.js` enforces it: the test fails when the gzipped bundle is over 60,000 bytes, and `node scripts/bench.js` rounds to 0.1 kB, so near the limit the test is the authority.
 It may only grow when `lib/` gains a feature, and the PR says by how much.
 
 ## How each budget is measured
@@ -90,7 +91,7 @@ A function you add or change gets one too; trivial accessors, generated code and
 
 Keep targets apart from measurements: write "measured" only for a value a tool produced, and give the target beside it.
 CC comes from ESLint's `complexity` rule and branch coverage from V8 block coverage over `npm test`, counted as c8 counts it; `node scripts/measure.js` produces both, and a value no tool produced is a target.
-`scripts/build-site.js` strips these blocks from `site/eventline.js`, so they never grow the bundle.
+`scripts/build-site.js` strips all comments, these blocks included, from `site/eventline.js` (through `scripts/strip-comments.js`), so they never grow the bundle.
 
 ## Red flags in review
 
@@ -111,7 +112,7 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | CLI `validate` | P1 | 2026-11-20 | 40 to 70 ms | Pass |
 | CLI `diagrams` | P2 | 2026-11-20 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-11-20 | 29 s | Pass |
-| `site/eventline.js` | Bundle | 2026-11-20 | 161.7 kB raw, 45.3 kB gzip | Pass |
+| `site/eventline.js` | Bundle | 2026-12-15 | 186.4 kB raw, 50.1 kB gzip (50,088 bytes), comments stripped; 214.5 kB raw, 61.0 kB gzip before | Pass |
 | Per-function CC and CRAP | All | 2026-11-20 | `node scripts/measure.js`: 757 functions in `lib/` and `scripts/`, 119 over their tier's limits, none above CC 30 (highest 29, `renderBoard`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.

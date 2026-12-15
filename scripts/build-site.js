@@ -10,11 +10,10 @@ const fs = require('fs');
 const path = require('path');
 const { parse } = require('../lib/parser');
 const { render } = require('../lib/diagram');
+const { stripComments } = require('./strip-comments');
 
 const root = path.join(__dirname, '..');
 
-// Performance annotations are for maintainers; keep them out of the browser bundle so it does not grow.
-const PERF_BLOCK = /^[ \t]*\/\*\*(?:(?!\*\/)[\s\S])*?# Performance & Risk Budget(?:(?!\*\/)[\s\S])*\*\/[ \t]*\r?\n/gm;
 
 /* A dependency-free CommonJS bundler. lib/ is pure (no I/O), so a module table and a require shim are enough. */
 function bundle(entry) {
@@ -30,7 +29,8 @@ function bundle(entry) {
     const id = ids.size;
     ids.set(file, id);
     bodies[id] = null;
-    const src = fs.readFileSync(file, 'utf8').replace(PERF_BLOCK, '').replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
+    // Comments are for contributors; the browser bundle leaves them out to stay in its 60 kB gzip budget.
+    const src = stripComments(fs.readFileSync(file, 'utf8')).replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
     bodies[id] = `function (module, exports, __r) {\n${src}\n}`;
     return id;
   };
