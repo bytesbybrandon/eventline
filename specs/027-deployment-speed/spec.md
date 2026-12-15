@@ -50,7 +50,7 @@ The diagram appears within the P1 budget and looks exactly as it does today.
 
 **Acceptance Scenarios**:
 
-1. **Given** the 50x bench model, **When** the deployment diagram is drawn, **Then** it meets the budget the clarification below settles.
+1. **Given** the 50x bench model with distinct boundary names per copy, **When** `eventline-axi diagram deployment` runs, **Then** it finishes in under 300 ms end to end (P1).
 2. **Given** any example, test model or guarantee golden, **When** any diagram is drawn in any format, **Then** the output is byte for byte what main produces.
 3. **Given** the 1x, 10x and 50x models, **When** the deployment render is timed, **Then** the 50x time is no more than about 50 times the 1x time plus layout of one diagram, not the square of it.
 
@@ -72,17 +72,15 @@ A contributor runs `node scripts/bench.js` before and after a diagram change and
 
 ### Edge Cases
 
-- A model that repeats a boundary name: today it draws one shard box per declaration with a shared id, and one arrow per declaration; the output must not change unless the clarification below decides otherwise.
+- A model that repeats a boundary name: today it draws one shard box per declaration with a shared id, and one arrow per declaration; the output stays exactly that, only faster.
 - A layer whose boxes tie on group and barycenter: `Array.prototype.sort` is stable, so the order must stay the same when the comparator returns the same values.
 - Diagrams that share `layoutLayered`: context, containers, data flow and context map use the same sweep, so they are covered by the byte-identical requirement too.
 
 ## Clarifications
 
-[NEEDS CLARIFICATION: The bench model repeats boundary names, which makes the deployment output itself quadratic (11.8 MB at 50x), so "byte for byte the same" and "linear" cannot both hold on that model, and the P1 budget is a CLI number (Node start included). Which change and which measurement close the issue?
-A (recommended): fix the layout sweep (byte-identical output) and give each bench copy its own boundary names, so the bench measures a realistic model; 50x render about 115 ms, CLI about 0.21 s, within P1; the bench model changes, so other bench rows and the audit table are re-measured.
-B: fix the layout sweep only, bench unchanged; 50x render 268 to 283 ms in process, CLI 0.39 to 0.42 s, so P1 is met only if measured in process, and growth stays quadratic on the bench model.
-C: fix the layout sweep and also draw a repeated boundary name once in `deployment()`; output changes for any model that repeats a boundary name (none of the 10 `.dsl` files do), so the byte-identical rule no longer holds for such models.
-D: change only the bench (distinct boundary names), no code change; 50x render 131 to 143 ms, CLI 0.21 s, but the per-comparison barycenter cost stays in `layoutLayered`.]
+### Session 2026-12-14
+
+- Q: The bench model repeats boundary names, so the 50x deployment output is quadratic (11.8 MB) and cannot be both byte for byte the same and linear; which change and which measurement close the issue? -> A: Fix the layout sweep in `lib/diagram/svg.js` so each box's barycenter is computed once per layer sort, with byte-identical output for every diagram kind, and give each bench copy its own boundary names; re-measure the other bench rows and the audit table in `PERFORMANCE-STANDARDS.md`.
 
 ## Requirements *(mandatory)*
 
@@ -91,23 +89,24 @@ D: change only the bench (distinct boundary names), no code change; 50x render 1
 - **FR-001**: `layoutLayered` MUST compute each box's barycenter at most once per layer sort, and MUST order every layer exactly as today.
 - **FR-002**: Every diagram kind (event model, context, containers, data flow, deployment, context map) in every format MUST produce byte-identical output to main for every example, test model and guarantee golden.
 - **FR-003**: `node scripts/build-site.js` MUST change no built file other than `site/eventline.js`.
-- **FR-004**: The deployment diagram of the 50x bench model MUST meet the budget the clarification settles.
+- **FR-004**: `scripts/bench.js` MUST give each copy its own boundary names, so no two copies share a boundary.
+- **FR-008**: `eventline-axi diagram deployment` on the 50x bench model MUST finish in under 300 ms end to end (P1), measured as PERFORMANCE-STANDARDS.md defines P1.
 - **FR-005**: The PR MUST carry deployment render timings at 1x, 10x and 50x, and `node scripts/bench.js` tables, for main and for the branch.
 - **FR-006**: The changed functions MUST carry updated Performance & Risk Budget blocks, with CC and coverage from `node scripts/measure.js`.
-- **FR-007**: The audit table in `PERFORMANCE-STANDARDS.md` MUST record the new deployment measurement.
+- **FR-007**: The bench rows and the audit table in `PERFORMANCE-STANDARDS.md` MUST be re-measured on the new bench model, and the table MUST record the new deployment measurement.
 
 ### Key Entities
 
 - **Layer sort**: one pass of the crossing-reduction sweep in `layoutLayered`, ordering the boxes of one layer by group, then by the mean position of their neighbours (barycenter).
-- **Bench model**: the 1x, 10x and 50x copies of `examples/twitter-pure.dsl` that `scripts/bench.js` builds.
+- **Bench model**: the 1x, 10x and 50x copies of `examples/twitter-pure.dsl` that `scripts/bench.js` builds, each copy with its own event, command and boundary names.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: The 50x deployment diagram meets the settled budget, in three of three runs.
+- **SC-001**: `eventline-axi diagram deployment` on the 50x bench model finishes in under 300 ms in three of three runs.
 - **SC-002**: 0 bytes of difference in any diagram output for every example, test model and golden; `npm test` passes.
-- **SC-003**: The 50x to 10x render ratio for the deployment diagram on the settled bench model is at most about 10 (today 50).
+- **SC-003**: The 50x to 10x render ratio for the deployment diagram on the new bench model is at most about 10 (today 50 on the old one).
 - **SC-004**: No new runtime dependency and no growth of `site/eventline.js` beyond a few bytes.
 
 ## Assumptions
