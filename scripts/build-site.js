@@ -5,12 +5,14 @@
  *   site/assets/eventmodel.svg     the Event Modeling board, derived by eventline itself
  *   site/examples/*.dsl            the models the playground starts from
  *   site/eventline.js              lib/index.js bundled for the browser, so the playground runs the real parser
+ *   site/playground.js             only its HEAD line, the keyword pattern, so keywords color before the bundle loads
  */
 const fs = require('fs');
 const path = require('path');
 const { parse } = require('../lib/parser');
 const { render } = require('../lib/diagram');
 const { stripComments } = require('./strip-comments');
+const { declarationPattern } = require('../lib/keywords');
 
 const root = path.join(__dirname, '..');
 
@@ -48,4 +50,8 @@ fs.writeFileSync(path.join(root, 'site', 'assets', 'eventmodel.svg'), render(mod
 fs.mkdirSync(path.join(root, 'site', 'examples'), { recursive: true });
 for (const f of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), path.join(root, 'site', 'examples', `${f}.dsl`));
 fs.writeFileSync(path.join(root, 'site', 'eventline.js'), bundle(path.join(root, 'lib', 'index.js')));
+// RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
+const pg = path.join(root, 'site', 'playground.js');
+const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
+fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
 console.log('site: twitter-pure.dsl, assets/eventmodel.svg and eventline.js rebuilt');

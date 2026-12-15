@@ -97,7 +97,8 @@ test('docs grammar and code-shape check know readmodel and from [', async () => 
   const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('readmodel A(id) = [x-y*(id)] => { id }'));
   assert.ok(looksLikeEventline('from [A] -> worker -> go()'));
-  assert.match(fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'eventline.tmLanguage.json'), 'utf8'), /readmodel/);
+  const { grammar } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href);
+  assert.match(grammar.repository.declaration.match, /readmodel/);
 });
 
 test('the docs explain read models, screens and both automation forms', () => {
@@ -117,7 +118,7 @@ test('the code-shape check knows the short guard', async () => {
 test('docs grammar and code-shape check know a named policy', async () => {
   const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('policy Fan = x-done -> w -> go()'));
-  const grammar = JSON.parse(fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'eventline.tmLanguage.json'), 'utf8'));
+  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   const decl = new RegExp(grammar.repository.declaration.match);
   assert.deepEqual([...decl.exec('policy Fan = x-done -> w -> go()')].slice(2), ['policy', 'Fan']);
   assert.equal(decl.exec('policy -> go(id)'), null);
@@ -127,7 +128,7 @@ test('docs grammar and code-shape check know an event declaration', async () => 
   const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('event item-added { cartId }'));
   assert.ok(looksLikeEventline('event order-placed'));
-  const grammar = JSON.parse(fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'eventline.tmLanguage.json'), 'utf8'));
+  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   const decl = new RegExp(grammar.repository.eventDeclaration.match);
   assert.equal(decl.exec('event item-added { cartId }')[2], 'event');
   assert.equal(decl.exec('event -> go(id)'), null);
@@ -172,7 +173,7 @@ test('docs grammar and code-shape check know a service declaration', async () =>
   const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('service Billing { kind: internal }'));
   assert.ok(looksLikeEventline('service Billing'), 'braces are optional');
-  const grammar = JSON.parse(fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'eventline.tmLanguage.json'), 'utf8'));
+  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   const decl = new RegExp(grammar.repository.declaration.match);
   assert.deepEqual([...decl.exec('service Billing { kind: internal }')].slice(2), ['service', 'Billing']);
   assert.equal(decl.exec('service -> go(id)'), null);

@@ -1,9 +1,10 @@
 // Expressive Code options live here, not in astro.config.mjs, so the <Code> component can use them too.
 import { readFileSync } from 'node:fs';
 import { openInPlayground } from './src/code/open-in-playground.mjs';
+import { grammar as eventline } from './src/code/eventline-grammar.mjs';
 
 const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
-const grammar = { ...json('./src/code/eventline.tmLanguage.json'), aliases: ['dsl'] };
+const grammar = { ...eventline, aliases: ['dsl'] };
 
 export default {
   themes: [json('./src/code/theme-dark.json'), json('./src/code/theme-light.json')],

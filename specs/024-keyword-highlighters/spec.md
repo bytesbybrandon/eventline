@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "Issue #95 (https://github.com/bytesbybrandon/eventline/issues/95): the playground highlighter (`HEAD` in `site/playground.js`) and the docs grammar (`docs-site/src/code/eventline.tmLanguage.json`) are only checked against `lib/keywords.js` by `test/keywords.test.js`, so a new keyword still means editing them by hand. Build both from the list: the playground highlighter, accepting a brief uncolored moment before the lazily loaded library arrives or finding a way around it, and the docs grammar's declaration pattern, generated or patched at docs build, without changing how event names are colored. Keep the test that checks every editor feature against the list."
 

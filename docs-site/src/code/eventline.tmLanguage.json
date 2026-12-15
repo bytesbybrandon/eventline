@@ -7,9 +7,8 @@
     "comment": { "name": "comment.line.double-slash.eventline", "match": "//.*$" },
     "string": { "name": "string.quoted.double.eventline", "begin": "\"", "end": "\"", "patterns": [{ "match": "\\\\.", "name": "constant.character.escape.eventline" }] },
     "annotation": { "name": "storage.type.annotation.eventline", "match": "[@#][A-Za-z_][\\w]*" },
-    "eventDeclaration": { "match": "^(\\s*)(event(?=[ \\t]+(?!from(?![\\w-]))[A-Za-z_][\\w-]*[ \\t]*(?:\\{|\\/\\/|\\n|$)))", "captures": { "2": { "name": "keyword.control.eventline" } } },
+    "eventDeclaration": { "captures": { "2": { "name": "keyword.control.eventline" } } },
     "declaration": {
-      "match": "^(\\s*)(system(?=\\s+[A-Za-z_])|context(?=\\s+[A-Za-z_])|actor(?=\\s+[A-Za-z_])|service(?=\\s+[A-Za-z_])|boundary(?=\\s+[A-Za-z_])|view(?=\\s+[A-Za-z_])|readmodel(?=\\s+(?!from\\s*\\[)[A-Za-z_])|scenario(?=\\s*\")|policy(?=\\s+[A-Za-z_][\\w-]*\\s*=(?![=>]))|every(?=\\s+\\d+\\s+(?:seconds?|minutes?|hours?|days?)\\b)|cron(?=\\s*\")|from(?=\\s*\\[))(?:\\s+([A-Za-z_][\\w]*))?",
       "captures": { "2": { "name": "keyword.control.eventline" }, "3": { "name": "entity.name.type.eventline" } }
     },
     "command": {
