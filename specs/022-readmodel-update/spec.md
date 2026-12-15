@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #86 (https://github.com/bytesbybrandon/eventline/issues/86): Declare whether a read model is updated inline or async."
 Teams choose per read model whether it is updated inside the write's transaction (inline) or later by a projector (async).
