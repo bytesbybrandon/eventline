@@ -801,6 +801,8 @@ readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @up
 write:
 
 ```text
+user -> follow(key)
+  --[default]--> [short-url-followed { key }]
 user -> report(key)
   from [ClickStats(key) @strong as stats]
   --[stats.clicks > 1000]--> reject TOO_POPULAR

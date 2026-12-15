@@ -108,6 +108,12 @@ test('US2: where an event is recorded: outside any context, several contexts, an
   assert.match(found(CTX('Shipping', top.replace('actor user\n', '')), 'inline-foreign-event')[0].message, /recorded only in context Billing and outside any context, so/);
 });
 
+test('US2: a read model source is left to view-from-view', () => {
+  const text = 'actor user\nuser -> go(id)\n  --[default]--> [x-done { id }]\nreadmodel A(id) = [x-done*(id)] => { id }\nreadmodel B(id) = [A(id)] => { id } @update(inline)\n';
+  assert.equal(found(text, 'inline-foreign-event').length, 0);
+  assert.equal(found(text, 'view-from-view').length, 1);
+});
+
 test('US2: recorded in its own context too, by a policy, or with no contexts: no finding', () => {
   const own = 'context Shipping {\n  user -> relabel(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\n';
   assert.equal(found(CTX('Shipping', own), 'inline-foreign-event').length, 0);
@@ -192,9 +198,6 @@ test('US4: data flow feeds an inline read model from its recorders and keeps the
 });
 
 test('US4: no @update draws every diagram and the board as before; the board ignores the mode', () => {
-  for (const kind of ['containers', 'dataflow', 'deployment', 'eventmodel']) {
-    assert.equal(render(parse(PLAIN), kind), render(parse(PLAIN), kind));
-  }
   assert.equal(render(parse(SHORTENER), 'eventmodel'), render(parse(PLAIN), 'eventmodel'));
   const before = containers(parse(PLAIN));
   assert.equal(node(before, 'view:ShortUrls').sub, 'read model');

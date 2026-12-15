@@ -1088,7 +1088,7 @@ const RULES = [
   R('inline-foreign-event', 'core', 'warn', 'references', 'An inline read model folds an event from another store', 'An inline read model is updated in the same transaction as the write that records its events, so every event it folds must be recorded in its own store: its context, or the model outside any context. An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so no write could update the read model in the same transaction.', 'Declare the read model @update(async), or fold only events its own context records.',
     { example: { bad: '// counterexample\ncontext Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(inline)\n}', good: 'context Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(async)\n}' } }),
   R('strong-async-read', 'core', 'warn', 'references', 'A @strong read of an async read model', '@strong asks for data current up to every committed write, which only an inline read model provides. An async read model is updated by a projector after the write commits, so it can lag, and waiting for a position gives read-your-own-writes, not @strong.', 'Declare the read model @update(inline) if it is updated in the same write, or read it @eventual or @fresh<...> and decide from events in on [...].',
-    { example: { bad: '// counterexample\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)', good: 'user -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)' } }),
+    { example: { bad: '// counterexample\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)', good: 'user -> follow(key)\n  --[default]--> [short-url-followed { key }]\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)' } }),
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('unsourced-view-field', 'eventmodeling', 'warn', 'fields', 'A read model shows a field no event carries', 'A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.', 'Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).',
@@ -1279,7 +1279,7 @@ function viewIssues(model, f) {
     ...queryIssues(view),
     ...scenarioIssues(view.scenarios, `Read model "${view.name}"`),
     ...view.sources.filter((s) => f.viewNames.has(s.name)).map((s) => finding('error', 'view-from-view', `Read model "${view.name}" projects from read model "${s.name}"; read models project from events`, view.line)),
-    ...(view.update === 'inline' ? inlineIssues(model, view) : []),
+    ...(view.update === 'inline' ? inlineIssues(model, view, f) : []),
   ]);
 }
 
@@ -1290,9 +1290,9 @@ function recordedWhere(model, contexts) {
   return `is recorded only ${parts.join(' and ')}`;
 }
 
-function inlineIssues(model, view) {
+function inlineIssues(model, view, f) {
   const out = [];
-  for (const name of new Set(view.sources.map((s) => s.name))) {
+  for (const name of new Set(view.sources.map((s) => s.name).filter((n) => !f.viewNames.has(n)))) {
     const contexts = new Set(model.events.get(name).emittedBy.map((by) => by.context));
     if (contexts.has(view.context)) continue;
     const where = contexts.size ? recordedWhere(model, contexts) : 'nothing in the model records';
