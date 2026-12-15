@@ -262,6 +262,12 @@ The check a store makes when a decision writes: the write fails when an event ma
 A command with a tag query or `in Name(key)` has one by default over everything it reads; `@append(#pair)` narrows it, and `@conflict(retry=3)` or `@conflict(fail)` says what happens when it fails.
 See [Append conditions](./LANGUAGE.md#append-conditions).
 
+### Response
+
+What a command's caller receives from its write: the first `@returns` alternative the branch that ran recorded, a reject code on a refusal, or the conflict when the write fails.
+It comes from the write itself, so it never lags behind like a read model can.
+See [Responses](./LANGUAGE.md#responses).
+
 ### Trigger
 
 `@trigger(type, name, part, route)` on a command or read model: the screen, endpoint, command line tool or agent an actor uses to reach it, the part of it (a button, a toggled read model), and the route it calls.

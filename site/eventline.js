@@ -10,8 +10,9 @@ const { check, RULES } = __r(3);
 const { render, KINDS } = __r(13);
 const { linkMap } = __r(6);
 const { KEYWORDS, SERVICE_KINDS } = __r(11);
+const { responseOf } = __r(2);
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, responseOf };
 
 },
 function (module, exports, __r) {
@@ -189,7 +190,10 @@ function parseAnnotations(sc) {
   while (sc.peek('@')) {
     sc.i++;
     const name = sc.ident('an annotation name');
-    if (sc.s[sc.i] === '(') put(name, parseKeyValues(sc.balanced()));
+    if (sc.s[sc.i] === '(') {
+      const raw = sc.balanced();
+      put(name, Object.defineProperty(parseKeyValues(raw), 'raw', { value: raw }));
+    }
     else if (sc.s[sc.i] === '<') {
       const end = sc.s.indexOf('>', sc.i);
       if (end < 0) sc.fail('Unclosed "<"');
@@ -397,7 +401,7 @@ function parseCommand(sc, model, actor, line) {
   cmd.notes = notesFrom(cmd.annotations);
   cmd.triggers = triggersFrom(cmd.annotations);
   cmd.source = sourceFrom(cmd.annotations);
-  Object.assign(cmd, appendFrom(cmd.annotations, line), conflictFrom(cmd.annotations, line));
+  Object.assign(cmd, appendFrom(cmd.annotations, line), conflictFrom(cmd.annotations, line), returnsFrom(cmd.annotations, line));
   for (;;) {
     if (sc.keywordBracket('on')) {
       sc.i += 2;
@@ -456,6 +460,33 @@ function conflictFrom(ann, line) {
   const retry = c && typeof c === 'object' && Object.keys(c).join() === 'retry' && /^[1-9]\d*$/.test(c.retry);
   if (retry) return { conflict: { action: 'retry', limit: Number(c.retry) } };
   throw new ParseError(form, line);
+}
+
+const RETURNS_FORM = 'Write the response once as @returns(event | Shape { field, ... } from event), alternatives separated by |';
+const RETURN_NAME = /^[A-Za-z_][\w-]*$/;
+const RETURN_SHAPE = /^([A-Za-z_][\w-]*)\s*\{([^{}]*)\}\s*from\s+([A-Za-z_][\w-]*)$/;
+
+function returnsFrom(ann, line) {
+  const r = takeOnce(ann, 'returns', RETURNS_FORM, line);
+  if (r === undefined) return {};
+  const raw = typeof r === 'object' && typeof r.raw === 'string' ? r.raw : '';
+  if (raw.includes('"')) throw new ParseError(`${RETURNS_FORM}; write names without quotes`, line);
+  if (splitTop(raw).length > 1) throw new ParseError(`${RETURNS_FORM}; separate alternatives with |, not ,`, line);
+  if (/^[^{]*=/.test(raw)) throw new ParseError(`${RETURNS_FORM}; @returns takes no key=value`, line);
+  return { returns: raw.split('|').map((alt) => returnsAlternative(alt.trim(), line)) };
+}
+
+function returnsAlternative(alt, line) {
+  if (!alt) throw new ParseError(`${RETURNS_FORM}; an alternative is empty`, line);
+  if (RETURN_NAME.test(alt)) return { event: alt };
+  const m = RETURN_SHAPE.exec(alt);
+  if (!m) throw new ParseError(`${RETURNS_FORM}; "${alt}" is not one`, line);
+  const fields = m[2].split(',').map((f) => f.trim());
+  const bad = fields.find((f) => !RETURN_NAME.test(f));
+  if (bad !== undefined) throw new ParseError(`${RETURNS_FORM}; shape ${m[1]} has field "${bad}", which is not a plain name`, line);
+  const twice = fields.find((f, i) => fields.indexOf(f) !== i);
+  if (twice) throw new ParseError(`${RETURNS_FORM}; shape ${m[1]} lists "${twice}" twice`, line);
+  return { shape: m[1], fields, event: m[3] };
 }
 
 function parsePolicy(sc, model, trigger, line) {
@@ -855,6 +886,18 @@ function appendSelect(cmd, name, boundaryEvents) {
 
 const orNone = (facts) => (facts.length ? facts : 'none');
 
+Model.responseOf = (cmd, branch) => {
+  if (branch.reject) return { reject: branch.reject };
+  const always = cmd.always ? cmd.always.emits : [];
+  for (const alternative of cmd.returns || []) {
+    const emission = branch.emits.find((e) => e.event === alternative.event) || always.find((e) => e.event === alternative.event);
+    if (emission) return { alternative, emission };
+  }
+  return null;
+};
+
+Model.returnsText = (cmd) => (cmd.returns ? cmd.returns.map((a) => a.shape || a.event).join(' | ') : '');
+
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
 Model.policyName = (p) => (p.name ? `policy ${p.name}` : Model.policyLabel(p));
@@ -1026,6 +1069,10 @@ const RULES = [
     { example: { bad: '// counterexample\nevent swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#match)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
   R('guard-outside-append', 'core', 'warn', 'boundary', 'A guard decides from a read the append condition leaves out', 'The append condition makes a write fail when a matching event was appended after the decision read. A guard that relies on a fact outside it can let two concurrent requests both pass, as a lagging read model can.', 'Add the fact to @append, or accept the finding with a reason when the overshoot is acceptable: @accept(rule="guard-outside-append", reason="...").',
     { example: { bad: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair, today)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
+  R('unknown-return', 'core', 'error', 'references', 'A command returns an event it never records', 'A command returns what its write recorded, so its caller learns the result without waiting for a read model. An alternative in @returns whose event no branch of the command records can never be returned. A refusing branch records nothing, so its always events do not count.', 'Return an event a branch of the command records, or record the event on the branch that should return it.',
+    { example: { bad: '// counterexample\nuser -> swipeRight(swiperId, targetId) @returns(match-created)\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'user -> swipeRight(swiperId, targetId) @returns(swiped-right)\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
+  R('unsourced-return-field', 'core', 'warn', 'fields', 'A returned shape has a field its recording lacks', 'A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.', 'Record the field on every branch that returns the shape, or drop it from the shape.',
+    { example: { bad: '// counterexample\nuser -> swipeRight(swiperId, targetId) @returns(Match { matchId } from pair-matched)\n  --[default]--> [pair-matched { swiperId, targetId }]', good: 'user -> swipeRight(swiperId, targetId) @returns(Match { swiperId, targetId } from pair-matched)\n  --[default]--> [pair-matched { swiperId, targetId }]' } }),
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('unsourced-view-field', 'eventmodeling', 'warn', 'fields', 'A read model shows a field no event carries', 'A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.', 'Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).',
@@ -1332,9 +1379,41 @@ function guardsOutside(cmd, covered) {
   return out;
 }
 
+function returnIssues(model) {
+  return model.commands.filter((c) => c.returns).flatMap((cmd) => [...unknownReturns(cmd), ...unsourcedReturns(model, cmd)]);
+}
+
+function unknownReturns(cmd) {
+  const live = cmd.branches.filter((b) => !b.reject);
+  const recorded = new Set([...live, ...(live.length && cmd.always ? [cmd.always] : [])].flatMap((b) => b.emits.map((e) => e.event)));
+  const has = recorded.size ? `records ${[...recorded].join(', ')}` : 'records nothing, because every branch refuses';
+  return cmd.returns.filter((a) => !recorded.has(a.event)).map((a) => finding('error', 'unknown-return', `Command "${cmd.name}" returns "${a.event}", which it never records; it ${has}. Return an event the command records, or record it.`, cmd.line));
+}
+
+function unsourcedReturns(model, cmd) {
+  const missing = new Map();
+  for (const b of cmd.branches) {
+    const r = Model.responseOf(cmd, b);
+    if (!r || !r.alternative || !r.alternative.shape) continue;
+    const carried = carriedFields(model, r.emission);
+    for (const field of r.alternative.fields) {
+      const key = `${r.alternative.shape}\u0000${field}`;
+      if (!carried.has(field) && !missing.has(key)) missing.set(key, { shape: r.alternative.shape, event: r.alternative.event, field, guard: !b.emits.includes(r.emission) ? 'always' : b.default ? 'default' : b.guard });
+    }
+  }
+  return [...missing.values()].map((m) => finding('warn', 'unsourced-return-field', `Command "${cmd.name}" returns field "${m.field}" of shape "${m.shape}" from "${m.event}", and the branch "${m.guard}" records "${m.event}" without it. Record the field, or drop it from the shape.`, cmd.line));
+}
+
+function carriedFields(model, emission) {
+  if (emission.payload !== undefined) return new Set(emission.fields.map((f) => f.name));
+  const ev = model.events.get(emission.event);
+  const declared = ev && ev.declared && ev.declared.fields;
+  return new Set(declared || []);
+}
+
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...serviceIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...serviceIssues(model)];
 }
 
 module.exports = { coreIssues: check };
@@ -1627,11 +1706,13 @@ function commandGroups(model) {
   const bEvents = Model.boundaryEvents(model);
   for (const cmd of model.commands) {
     const key = `${cmd.actor.toLowerCase()}>${cmd.name}`;
-    if (!groups.has(key)) groups.set(key, { ranges: [], actor: cmd.actor, name: cmd.name, params: cmd.params, boundary: cmd.boundary, on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [] });
+    if (!groups.has(key)) groups.set(key, { ranges: [], actor: cmd.actor, name: cmd.name, params: cmd.params, boundary: cmd.boundary, on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [], returnsNotes: [] });
     const g = groups.get(key);
     g.ranges.push([cmd.line, cmd.endLine]);
     g.on.push(...cmd.on);
     appendOf(g, cmd, bEvents);
+    const ret = cmd.returns ? `returns ${clip(Model.returnsText(cmd), 40)}` : '';
+    if (ret && !g.returnsNotes.includes(ret)) g.returnsNotes.push(ret);
     g.from.push(...cmd.from);
     g.branches.push(...Model.recordings(cmd));
     g.notes.push(...(cmd.notes || []));
@@ -1724,6 +1805,7 @@ const commandNotes = (cmd, checks, rejects) => [
   ...(checks.length ? [`checks ${checks.join(', ')}`] : []),
   ...(rejects.length ? [`rejects ${clip(rejects.join(', '), 40)}`] : []),
   ...cmd.appendNotes,
+  ...cmd.returnsNotes,
 ];
 
 function appendOf(g, cmd, bEvents) {

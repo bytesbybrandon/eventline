@@ -199,6 +199,38 @@ When the overshoot is acceptable, say why with `@accept`, as above.
 The board notes a written condition on the command, such as `append #pair; retry 3`, and ends the decides-from label of each fact it leaves out with `not in append`.
 The default condition is not drawn.
 
+#### Responses
+
+A command's write knows its result at once: which branch ran and which events it recorded.
+`@returns(...)` says what the caller receives from it, so an app can show the result without waiting for a read model to catch up:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right)
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+The swiper sees "It's a match" from the write itself.
+
+- Alternatives are separated by ` | `, and the caller receives the first one the branch that ran recorded, so the match branch returns `Match` and the default branch returns `swiped-right`.
+- An alternative is an event the command records, or a named shape built from one: `Match { swiperId, targetId } from pair-matched`.
+- A shape takes its fields from the branch's first recording of the event, else from its `always` recording.
+- A branch that records none of the alternatives returns nothing.
+- A refusal returns its code, such as `DAILY_LIMIT`, and a write that fails on a conflict returns the conflict; neither is written in `@returns`.
+- A refusal records nothing, so `always` events never count on a refusing branch.
+
+`unknown-return` is an error for an alternative whose event no branch of that command line records.
+`unsourced-return-field` warns when a shape field is missing from the recording that builds it on a branch that returns it.
+The board notes the response on the command, such as `returns Match | swiped-right`, and the `triggers` and `commands` listings gain a `returns` column when some command has one.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
@@ -376,7 +408,7 @@ Use this section as parser-level reference for extension syntax.
 // Core
 command = actor "->" verb "(" params ")"
           [ "in" boundary_name "(" key ")" ]
-          [ append ] [ conflict ]
+          [ append ] [ conflict ] [ returns ]
           [ annotations ]
           [ "on" "[" event_facts "]" ]
           [ "from" "[" read_model_facts "]" ]
@@ -401,6 +433,8 @@ tag_query  = "#" tag_name ":" ( field | "sorted(" field "," field { "," field } 
 append   = "@append(" append_item { "," append_item } ")"
 append_item = "#" tag_name | alias | event_name | boundary_name
 conflict = "@conflict(retry=" positive_integer ")" | "@conflict(fail)"
+returns  = "@returns(" response { "|" response } ")"
+response = event_name | shape_name "{" field { "," field } "}" "from" event_name
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -636,6 +670,7 @@ user -> postTweet(content: text) @note("the retry is safe because the id is a cl
 `@note("...")` attaches free text to a command, read model, policy or boundary.
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
 `@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
+`@returns(...)` on a command says what its caller receives; see [Responses](#responses).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.

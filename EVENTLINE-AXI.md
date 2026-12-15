@@ -53,6 +53,11 @@ npx eventline-axi diagram containers <file> -f mermaid
 npx eventline-axi diagrams <file> -o diagrams
 ```
 
+## What a command returns
+
+When some command in the model declares `@returns(...)`, `commands` and `triggers` add a last `returns` column, such as `Match | swiped-right`.
+It is blank for read models and for commands with no response, and absent when no command declares one, so other models list as before.
+
 ## A model in several files
 
 Every command that takes a file also takes a folder.
