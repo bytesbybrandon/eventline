@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #124 (https://github.com/bytesbybrandon/eventline/issues/124): the browser bundle `site/eventline.js` keeps hitting its 60 kB gzip budget. Stripping comments (#116) and then indentation (with #88) each bought about 1 kB, and each new language feature adds about 1 to 1.5 kB, mostly rule catalogue text. Decide how the bundle stays within budget for the long run, and build it: a real minifier at site build (for example esbuild or terser as a dev dependency), keeping the site tests, the line-based playground features and the four examples run through the bundle green; or leaving catalogue text the browser does not use (rule examples, long reasons) out of the bundle; or a different budget, recorded in PERFORMANCE-STANDARDS.md with the reason. Put the bundle size before and after in the PR. The budget test in `test/site.test.js` stays."
 
@@ -20,7 +20,7 @@ A contributor adds a language feature, runs `node scripts/build-site.js` and `np
 
 **Acceptance Scenarios**:
 
-1. **Given** today's `lib/`, **When** `node scripts/build-site.js` runs, **Then** `site/eventline.js` measures at or under [NEEDS CLARIFICATION: Q5 headroom target] below the budget.
+1. **Given** today's `lib/`, **When** `node scripts/build-site.js` runs, **Then** `site/eventline.js` measures at or under 50,000 bytes gzip, at least 10 kB under the 60,000-byte budget.
 2. **Given** the new bundle, **When** the site tests run, **Then** for each of the four files in `examples/` the bundle's `parse`, `check` and `render(..., 'eventmodel', 'svg', 'dark')` give the same results as the library.
 3. **Given** a built bundle over the budget, **When** `npm test` runs, **Then** the budget test fails and names the budget.
 
@@ -46,7 +46,7 @@ A visitor uses the landing page playground and the app, and sees the same findin
 
 A user runs `eventline-axi rules` or reads `docs/RULES.md` and sees each rule's title, reason, fix and example as today.
 
-**Why this priority**: the catalogue text is the documentation of every rule; only the browser copy could leave it out.
+**Why this priority**: the catalogue text is the documentation of every rule, and the browser bundle keeps it too.
 
 **Independent Test**: `node scripts/build-rules-doc.js` leaves `docs/RULES.md` unchanged, and `eventline-axi rules` prints the same output as on `main`.
 
@@ -66,16 +66,23 @@ A user runs `eventline-axi rules` or reads `docs/RULES.md` and sees each rule's 
 
 ## Clarifications
 
-Open questions are listed under "Open questions" below and recorded here once answered.
+### Session 2026-12-14
+
+- Q: Which approach keeps the bundle within budget: a minifier, a slim browser catalogue, both, or a new budget? → A: A minifier, terser, at site build.
+- Q: May the build add a dev dependency, and which one? → A: terser as a dev dependency, pinned to an exact version.
+- Q: May the browser bundle lose catalogue text (examples, reasons, fixes, titles)? → A: No; the browser bundle keeps every catalogue field.
+- Q: Does the budget number change? → A: No; the budget stays 60,000 bytes gzip and `specs/constitution.md` does not change.
+- Q: How much headroom should the change leave? → A: At least 10 kB under the budget, so the bundle measures at or under 50,000 bytes gzip.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The bundle MUST stay within budget by [NEEDS CLARIFICATION: Q1 approach: a minifier, a slim browser catalogue, both, or a new budget].
-- **FR-002**: The site build MUST [NEEDS CLARIFICATION: Q2 whether a dev dependency (terser or esbuild) is added], and MUST add no runtime dependency.
-- **FR-003**: The browser bundle's rule catalogue MUST [NEEDS CLARIFICATION: Q3 which catalogue fields the browser keeps: all, all but examples, or only id, profile, severity, category and slicerm].
-- **FR-004**: The budget MUST be [NEEDS CLARIFICATION: Q4 whether the 60,000-byte budget stays], and the budget test in `test/site.test.js` MUST stay.
+- **FR-001**: `scripts/build-site.js` MUST pass the bundled source through terser (compress and mangle) before it writes `site/eventline.js`.
+- **FR-002**: terser MUST be added to `devDependencies` at an exact version (no range), and the change MUST add no runtime dependency; terser is required only by `scripts/build-site.js`, never by `lib/`.
+- **FR-003**: The browser bundle's rule catalogue MUST keep every field of every rule, so `window.eventline.RULES` equals the library's `RULES`.
+- **FR-004**: The budget MUST stay 60,000 bytes gzip, `specs/constitution.md` MUST NOT change, and the budget test in `test/site.test.js` MUST stay.
+- **FR-004a**: After this change `site/eventline.js` MUST measure at or under 50,000 bytes gzip, at least 10 kB under the budget.
 - **FR-005**: For each of the four files in `examples/`, the bundle's `parse`, `check` (in every profile) and `render(..., 'eventmodel', 'svg', 'dark')` MUST give the same results as the library.
 - **FR-006**: `site/eventline.js` MUST still start with the build banner line, and the site test's literal checks MUST still find the docs URL, the SVG namespace and the `link-url` rule text, adjusted only for quoting if a minifier re-quotes them.
 - **FR-007**: The library path from `lib/index.js` MUST stay pure, and the npm package's `lib/` MUST keep every catalogue field, so `eventline-axi rules` and `docs/RULES.md` do not change.
@@ -93,7 +100,8 @@ Open questions are listed under "Open questions" below and recorded here once an
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` measures at or under [NEEDS CLARIFICATION: Q5 headroom target] gzip, with the before and after sizes in the PR.
+- **SC-001**: `site/eventline.js` measures at or under 50,000 bytes gzip (a terser prototype measured 49,139 bytes, from 59,405), with the before and after sizes in the PR.
+- **SC-004**: `window.eventline.RULES` in the bundle deep-equals the library's `RULES`.
 - **SC-002**: `npm test` passes, including the four-example bundle comparison and the budget test.
 - **SC-003**: `docs/RULES.md` and the output of `eventline-axi rules` do not change.
 
@@ -119,14 +127,6 @@ Growth from #81 to #122 (19 merges that touched `lib/`, measured with today's st
 So growth is mostly code, not catalogue text: about 1 kB per feature, of which about 0.2 to 0.5 kB is catalogue.
 
 With either minifier, `test/site.test.js` fails only on the banner check (the minifier drops the banner) and would fail on two literal checks that include single quotes (the minifier re-quotes them); every other site test passes.
-
-## Open questions
-
-- **Q1 approach**: (A) terser at build, recommended; (B) slim browser catalogue only; (C) both; (D) raise the budget only.
-- **Q2 dev dependency**: (A) terser, pure JavaScript, recommended; (B) esbuild, a native binary with an install script; (C) none.
-- **Q3 browser catalogue**: (A) keep every field, recommended with Q1 A; (B) drop `example` only; (C) keep only `id`, `profile`, `severity`, `category`, `slicerm`.
-- **Q4 budget**: (A) keep 60,000 bytes, recommended; (B) lower it to lock in the gain; (C) raise it, which changes `specs/constitution.md`.
-- **Q5 headroom**: (A) at least 10 kB, recommended; (B) at least 5 kB; (C) at least 15 kB.
 
 ## Assumptions
 
