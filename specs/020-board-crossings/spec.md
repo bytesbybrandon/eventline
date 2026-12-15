@@ -96,6 +96,15 @@ A test fails and names the model, the rule set, the arrow and the box or label.
 - Owner decision, widening the Q4 answer: routes and arrow labels also avoid the notes under boxes and boundary brackets and their labels, and the test checks those too (FR-001, FR-002, FR-005, SC-003).
 - Reviewer fixes folded in: every label kind is named, including `invokes` and `emits` argument labels and `may be empty` (FR-002); entry sides for a target in a later column, the same column and the same row (FR-003); the geometry function is named and label width has a source, with the halo counted (FR-002, FR-005); the `docs-steward` refresh is dropped, deferred to #97 (FR-010); "just above" has a distance and the run that takes the label is named (FR-002); track spacing and the growth rule are numbers (FR-003, FR-004); a shared first run ends at the first bend (FR-003); SC-002 says 60 and includes the issue's model; `edgePath` and `edgeSvg` stay as they are for the other diagrams (FR-012); the tests that change on purpose are named (FR-013); the `decides` return arrow keeps its shape, takes a track in its gap, and its label sits beside its vertical run as a stated exception (FR-002, FR-003).
 
+### Plan review 2026-12-15
+
+- D1: A bracket's label keeps its place above the bracket's top edge but slides right, like an arrow label, past any vertical run through its band, on a label row of its own, so a trigger label beside that run sits on another row (FR-014).
+- D2: A bracket's outline encloses its members and every run of an arrow whose two ends both lie inside it, so its pad grows past such a run's track (FR-014).
+- D3: For the bracket rule, a box whose centre lies inside a bracket counts as inside, member or not (FR-001).
+- D4: The notes under a command with its own events move 20 px right, clear of its `tree` line (FR-011).
+- D5: An actor's arrow into its own command runs 24 px in from the column's left edge (FR-003).
+- The owner authorized the build once tasks and analysis are clean, starting with a spike that checks the bracket rule on every named model.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
@@ -130,6 +139,9 @@ A test fails and names the model, the rule set, the arrow and the box or label.
 - **FR-010**: `docs/ARCHITECTURE.md`'s board section MUST say how arrows avoid boxes, notes and brackets and where labels sit, one sentence per line, no em dashes. The `docs-steward` refresh is deferred to #97.
 - **FR-011**: A box with a `tree` line under it (a command with its own events) MUST draw its notes starting 20 px in from its left edge, clear of the line; the column widens by those 20 px only when a note sets its width.
 - **FR-012**: `edgePath` and `edgeSvg` MUST stay unchanged, because `renderGraph` uses them for the containers, data flow, context and deployment diagrams, which keep their curves and midpoint labels.
+- **FR-014**: Boundary brackets:
+  - a bracket's outline MUST enclose its members' boxes and every run of an arrow whose two ends both lie inside it, with today's pad (9 + 5 px per earlier bracket) as the minimum, plus 8 px past such a run's track;
+  - a bracket's label MUST sit 5 px above the outline's top edge, starting 8 px in, and slide right in 4 px steps past any vertical run, note, box or other label in its band, on a label row of its own in that channel.
 - **FR-013**: Tests that change on purpose, in `test/diagram.test.js`: "decides svg: dotted, routed by column, with a legend entry only when present" asserts a curve (`d="M... C`) for `item-added` to `closeCart`, which becomes a routed path of straight runs; its return-arrow assertion for `item-added` to `addItem` (`M H V H`) stays. Any other assertion on a board path's shape found while building is named in the PR.
 
 ### Out of scope

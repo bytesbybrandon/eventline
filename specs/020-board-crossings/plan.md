@@ -79,10 +79,9 @@ site/eventline.js, site board image   # rebuilt with node scripts/build-site.js
 Moving column, lane and box geometry into `toPixels` and arrow drawing into a loop over prepared paths should bring it under its current measure; its budget comment records the new value.
 Routing is the one genuinely new algorithm; it is kept to fixed route shapes (FR-003) with a nearest-channel fallback rather than a general path search, which keeps it O(E) on ordinary boards and testable by shape.
 
-## Open decisions for plan review
+## Decisions from plan review
 
-Building the routes against the measured detail shows two places where the approved spec contradicts itself, and three choices the spec makes that are visible on the board.
-The plan assumes the recommended option for each and changes the spec when the owner answers.
+The owner chose A for D1 and D2 and confirmed D3 to D5 (spec, Plan review 2026-12-15, FR-014).
 
 - D1: An actor's arrow into its own command crosses the command's boundary bracket label. The bracket label sits 5 px above the bracket's top edge, starting 8 px in, exactly where the straight actor arrow (FR-003, 24 px in) runs; on main this is 32 of the 37 bracket-label hits (8 under each rule set), including the only one on `stray`. The actor arrow's trigger label, beside that run, lands in the same band.
   - (A, recommended) The bracket label keeps its place above the top edge but slides right, like an arrow label, past any vertical run through its band; it takes its own label row, so a trigger label beside the run sits on another row. Example: `Invoice(invoiceId)` starts just right of the `openInvoice` actor arrow.

@@ -550,8 +550,8 @@ test('decides svg: dotted, routed by column, with a legend entry only when prese
   assert.match(seg('cart-opened', 'addItem'), /stroke-dasharray="1\.5 3"/);
   assert.match(seg('item-added', 'closeCart'), /stroke-dasharray="1\.5 3"/);
   assert.match(seg('item-added', 'addItem'), /\*, window 1h, as recent; \*, as again/);
-  // closeCart sits right of addItem, so item-added's arrow is a forward curve
-  assert.match(seg('item-added', 'closeCart'), /d="M[\d.]+ [\d.]+ C/);
+  // closeCart sits right of addItem, so item-added's arrow runs forward in straight runs around the boxes between (#102)
+  assert.match(seg('item-added', 'closeCart'), /d="M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+ H[\d.]+"/);
   // addItem's own event hangs under it: a return arrow of straight runs up the right side
   assert.match(seg('item-added', 'addItem'), /d="M[\d.]+ [\d.]+ H[\d.]+ V[\d.]+ H[\d.]+"/);
   assert.match(svg, /dotted arrow = decides from \(on \[\.\.\.\]\)/);
