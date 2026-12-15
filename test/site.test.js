@@ -36,18 +36,78 @@ test('the event model board on the page is the one eventline derives today', () 
 
 test('the browser bundle the playground loads draws the same board as the library, so it is never stale', () => {
   const vm = require('node:vm');
+  const lib = require('../lib');
   const sandbox = { window: {} };
   vm.runInNewContext(read('site/eventline.js'), sandbox);
-  const { parse: bparse, render: brender, check } = sandbox.window.eventline;
-  assert.equal(brender(bparse(dsl), 'eventmodel', 'svg', 'dark'), render(parse(dsl), 'eventmodel', 'svg', 'dark'), 'run: node scripts/build-site.js');
-  assert.ok(Array.isArray(check(bparse(dsl))));
-  for (const name of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) assert.equal(read(`site/examples/${name}.dsl`), read(`examples/${name}.dsl`), `site/examples/${name}.dsl is stale: run node scripts/build-site.js`);
+  const b = sandbox.window.eventline;
+  for (const name of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) {
+    const text = read(`examples/${name}.dsl`);
+    assert.equal(JSON.stringify(b.parse(text)), JSON.stringify(lib.parse(text)), `${name}: run node scripts/build-site.js`);
+    assert.equal(JSON.stringify(b.check(b.parse(text))), JSON.stringify(lib.check(lib.parse(text))), `${name}: run node scripts/build-site.js`);
+    assert.equal(b.render(b.parse(text), 'eventmodel', 'svg', 'dark'), render(parse(text), 'eventmodel', 'svg', 'dark'), `${name}: run node scripts/build-site.js`);
+    assert.equal(read(`site/examples/${name}.dsl`), text, `site/examples/${name}.dsl is stale: run node scripts/build-site.js`);
+  }
 });
 
-test('the browser bundle leaves out the performance annotations that lib/ carries', () => {
-  assert.match(read('lib/diagram/system.js'), /# Performance & Risk Budget/);
-  assert.doesNotMatch(read('site/eventline.js'), /# Performance & Risk Budget/, 'run: node scripts/build-site.js');
-  assert.match(read('site/eventline.js'), /System diagrams inferred from a model/, 'ordinary comments stay');
+test('the browser bundle carries no comments from lib/ and keeps every literal', () => {
+  const bundle = read('site/eventline.js');
+  assert.ok(bundle.startsWith('/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */\n'), 'the build banner is the first line');
+  assert.match(read('lib/diagram/system.js'), /System diagrams inferred from a model/);
+  for (const comment of ['System diagrams inferred from a model', '# Performance & Risk Budget']) assert.ok(!bundle.includes(comment), `${comment}: run node scripts/build-site.js`);
+  for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'Write https://... or a path.'"]) assert.ok(bundle.includes(literal), literal);
+});
+
+/* The stripped text is the original with only comments deleted. Written without the scanner, so it cannot share its mistakes. */
+function derives(o, s) {
+  let i = 0;
+  let j = 0;
+  while (i < o.length) {
+    if (j < s.length && o[i] === s[j]) [i, j] = [i + 1, j + 1];
+    else if (o.startsWith('//', i)) i = o.length;
+    else if (o.startsWith('/*', i)) {
+      const e = o.indexOf('*/', i + 2);
+      i = e < 0 ? o.length : e + 2;
+      if (e >= 0 && s[j] === ' ') j++;
+    } else if (/^\s+(\/\/|\/\*)/.test(o.slice(i))) i++;
+    else return false;
+  }
+  return j === s.length;
+}
+
+test('stripping deletes only comments: every kept line is an original line minus its comments', () => {
+  const { stripComments } = require('../scripts/strip-comments');
+  const files = fs.readdirSync(path.join(root, 'lib'), { recursive: true }).filter((f) => f.endsWith('.js'));
+  for (const file of files) {
+    const original = read(path.join('lib', file)).split('\n');
+    const stripped = stripComments(read(path.join('lib', file))).split('\n');
+    let p = 0;
+    let inBlock = false;
+    const after = (o) => (inBlock ? (o.includes('*/') ? o.slice(o.indexOf('*/') + 2) : null) : o);
+    const track = (o) => {
+      if (o.lastIndexOf('/*') > o.lastIndexOf('*/')) inBlock = true;
+      else if (o.includes('*/')) inBlock = false;
+    };
+    for (const [n, line] of stripped.entries()) {
+      for (;;) {
+        assert.ok(p < original.length, `${file}: stripped line ${n + 1} matches no original line: ${line}`);
+        const o = original[p];
+        const rest = after(o);
+        const blankMatch = !line.trim() && !inBlock && o === line;
+        if (blankMatch || (line.trim() && rest !== null && derives(rest, line))) break;
+        assert.ok(inBlock || o.includes('//') || o.includes('/*'), `${file}:${p + 1} dropped a line with no comment: ${o}`);
+        track(o);
+        p++;
+      }
+      track(original[p]);
+      p++;
+    }
+    for (; p < original.length; p++) assert.ok(inBlock || /^\s*(\/\/|\/\*|$)/.test(original[p]), `${file}:${p + 1} dropped at the end`);
+  }
+});
+
+test('the browser bundle stays within the 60 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
+  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
+  assert.ok(gzip <= 60000, `site/eventline.js is ${gzip} bytes gzip, over the 60 kB (60,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
 });
 
 test('every board node and edge carries the ids the page uses to trace lineage', () => {

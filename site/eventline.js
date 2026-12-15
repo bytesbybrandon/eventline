@@ -5,7 +5,6 @@ var defs = [
 function (module, exports, __r) {
 'use strict';
 
-/* Public API: parse a model, check it, draw it. Pure functions, no I/O, safe to bundle for a browser. */
 const { parse, ParseError } = __r(1);
 const { check, RULES } = __r(3);
 const { render, KINDS } = __r(13);
@@ -18,22 +17,6 @@ module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYW
 function (module, exports, __r) {
 'use strict';
 
-/*
- * eventline parser.
- *
- * A small recursive-descent parser over the raw text. Statements are order-free:
- *
- *   system Name { key: value ... }
- *   actor Name { key: value, ... }
- *   boundary Name(params) @annotation(...) ...
- *   view Name(params) = [ event facts ] => { shape } @annotation(...) ...
- *   actor -> command(params) [on [ event facts ]] [from [ view facts ]] branch+
- *   event { payload } rule+                      (a policy)
- *   event event-name { fields } @tags(...)       (a declaration; the field list and tags are optional)
- *
- * Comments run from // to the end of the line.
- * Errors carry a line number and the text that confused the parser.
- */
 
 const Model = __r(2);
 
@@ -51,7 +34,7 @@ class Scanner {
     this.s = src;
     this.i = 0;
     this.lineOffset = lineOffset;
-    this.declared = new Map(); // event declarations by name, so a repeat is found without a scan
+    this.declared = new Map();
     this.starts = [0];
     for (let k = 0; k < src.length; k++) if (src.charCodeAt(k) === 10) this.starts.push(k + 1);
   }
@@ -66,7 +49,6 @@ class Scanner {
     return lo + 1 + this.lineOffset;
   }
 
-  /* The last line the parser has consumed: trailing blank lines and comments that ws() skipped do not count. */
   endLine() {
     const text = (k) => this.s.slice(this.starts[k], k + 1 < this.starts.length ? this.starts[k + 1] - 1 : this.s.length).trim();
     let k = this.lineAt() - 1 - this.lineOffset;
@@ -95,7 +77,6 @@ class Scanner {
 
   peek(str) { this.ws(); return this.s.startsWith(str, this.i); }
 
-  /* True when the next word is `word` followed by "[" (the on/from clauses). */
   keywordBracket(word) {
     this.ws();
     if (!this.s.startsWith(word, this.i) || /[\w-]/.test(this.s[this.i + word.length] || '')) return false;
@@ -128,9 +109,6 @@ class Scanner {
     return id;
   }
 
-  /* Reads a balanced region. The cursor must be on the opener. Returns the inner
-     text with comments removed. Quotes are respected, so brackets inside strings
-     never count. */
   balanced() {
     this.ws();
     const open = this.s[this.i];
@@ -165,7 +143,6 @@ class Scanner {
   }
 }
 
-/* Splits on a separator at nesting depth zero, outside strings. */
 function splitTop(text, sep = ',') {
   const parts = [];
   let depth = 0;
@@ -206,7 +183,6 @@ function parseKeyValues(text) {
   return out;
 }
 
-/* @name  |  @name(k=v, ...)  |  @fresh<10s>   A name that repeats becomes a list (several @note lines). */
 function parseAnnotations(sc) {
   const out = {};
   const put = (name, value) => { out[name] = name in out ? [].concat(out[name], value) : value; };
@@ -224,25 +200,20 @@ function parseAnnotations(sc) {
   return out;
 }
 
-/* Free-text notes: @note("actor reaches this through the Tweets API"). */
 function notesFrom(ann) {
   return [].concat(ann.note || []).map((n) => (n && n._ ? n._[0] : '')).filter(Boolean);
 }
 
-/* Where a translation comes from: @source(system="Carrier", version="v2"). */
 function sourceFrom(ann) {
   const s = [].concat(ann.source || [])[0];
   return s && typeof s === 'object' ? { system: s.system || null, version: s.version || null } : null;
 }
 
-/* How a read model is read: @query(returns=list, spec="the open invoices of an account"). */
 function queryFrom(ann) {
   const q = [].concat(ann.query || [])[0];
   return q && typeof q === 'object' ? { returns: q.returns || null, spec: q.spec || null } : null;
 }
 
-/* How someone or something reaches a command or read model: @trigger(type=ui, name="AuditScreen", part="Fail button", route="POST /audits/{id}/fail").
-   Parsed as written; validate checks the values. A bare @trigger or a missing key reads as null. */
 function triggersFrom(ann) {
   return [].concat(ann.trigger || []).map((t) => {
     const v = t && typeof t === 'object' ? t : {};
@@ -250,7 +221,6 @@ function triggersFrom(ann) {
   });
 }
 
-/* name | name? | name: type | name?: type */
 function parseParams(text) {
   return splitTop(text).map((p) => {
     const m = p.match(/^([A-Za-z_][\w-]*)(\?)?\s*(?::\s*(.+))?$/);
@@ -282,7 +252,6 @@ function readTagQueries(fact, line, queries) {
   fact.args = parts.filter((p) => !isTag(p)).join(', ');
 }
 
-/* name  name*  name(args)  name*(args)  [@fresh<10s> | @eventual | @strong]  [as alias]; queries allows #tag: value args */
 function parseFact(text, line, queries) {
   const sc = new Scanner(text, line - 1);
   const name = sc.ident('an event or read model name');
@@ -304,7 +273,6 @@ function parseFactList(inner, line, queries) {
   return splitTop(inner).map((p) => parseFact(p, line, queries));
 }
 
-/* [ event { payload } @annotations , ... ] -- cursor sits on the opening bracket */
 function parseEmissions(sc) {
   sc.expect('[', '"["');
   const emits = [];
@@ -329,16 +297,14 @@ const atGuard = (sc) => sc.peek('--[') || sc.peek('-[');
 function parseGuard(sc) {
   const long = sc.peek('--[');
   sc.expect(long ? '--[' : '-[', '"--[" or "-["');
-  sc.i--; // reuse balanced() on the "["
+  sc.i--;
   const guard = squash(sc.balanced());
   if (!sc.eat(long ? '-->' : '->')) throw new ParseError(`A guard opens and closes with the same arrow: --[guard]--> or -[guard]-> (this one opened with "${long ? '--[' : '-['}")`, sc.lineAt());
   return guard;
 }
 
-/* A guard that uses the word always beside other text, such as "always, x > 1" or "!always". */
 const ALWAYS_WORD = /(^|[^\w-])always(?![\w-])/;
 
-/* --[always]--> [events]: recorded with whichever branch runs; one per command, never a refusal or empty. */
 function parseAlways(sc, cmd, rej, line) {
   if (cmd.always) throw new ParseError(`Command "${cmd.name}" has a second always edge; a command has at most one`, line);
   if (rej) throw new ParseError('An always edge records events and cannot refuse; write the refusal as its own --[guard]--> reject CODE branch', line);
@@ -462,7 +428,6 @@ function parseCommand(sc, model, actor, line) {
 
 const APPEND_NAME = /^#?[A-Za-z_][\w-]*$/;
 
-/* Takes a command annotation out of the annotations: undefined when not written, a parse error when written twice. */
 function takeOnce(ann, name, form, line) {
   const v = ann[name];
   delete ann[name];
@@ -470,10 +435,8 @@ function takeOnce(ann, name, form, line) {
   return v;
 }
 
-/* Only positional values, such as the names of @append(#pair, today), or null. */
 const positional = (v) => (v && typeof v === 'object' && Object.keys(v).join() === '_' ? v._ : null);
 
-/* @append(#tag, alias, Event, Boundary): { append: names as written }, or {} when not written. */
 function appendFrom(ann, line) {
   const form = 'Write the append condition once as @append(name, ...): #tag, an alias, an event or the boundary';
   const a = takeOnce(ann, 'append', form, line);
@@ -485,7 +448,6 @@ function appendFrom(ann, line) {
   return { append: names };
 }
 
-/* @conflict(retry=N) or @conflict(fail): { conflict }, or {} when not written. */
 function conflictFrom(ann, line) {
   const form = 'Write conflict handling once as @conflict(retry=N), with N a positive whole number, or @conflict(fail)';
   const c = takeOnce(ann, 'conflict', form, line);
@@ -496,11 +458,6 @@ function conflictFrom(ann, line) {
   throw new ParseError(form, line);
 }
 
-/* A policy starts from an event or a schedule. Then, optionally, from [views] it reads, then rules:
- *   --[guard]--> worker -> command(args)
- *   --[guard]--> worker -> [ events ]
- *   --[guard]--> [ events ]
- *   -> worker -> command(args)                                        */
 function parsePolicy(sc, model, trigger, line) {
   if (trigger.event && sc.peek('{')) { trigger.payload = squash(sc.balanced()); trigger.fields = parseFields(trigger.payload); }
   const annotations = parseAnnotations(sc);
@@ -534,7 +491,6 @@ function parsePolicy(sc, model, trigger, line) {
   model.policies.push(policy);
 }
 
-/* context Name { key: value ...  then statements }  Members belong to the context; other contexts see only what it publishes. */
 function parseContext(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a context name');
@@ -559,13 +515,6 @@ function parseContext(sc, model) {
   }
 }
 
-/* scenario "name" { ...lines as written... }  Checks the command or view just above it.
-   The body is kept as written, so Gherkin can hold any characters, and ends at a line holding only "}". */
-/* A scenario written as steps instead of prose. Lowercase keywords, one step to a line:
-     given [a-done { id: 1 }, b-done]     (zero or more)
-     when go(id: 1)                       (exactly one)
-     then [c-done { id: 1 }]  |  then reject CODE
-   A scenario is typed when a line has that shape; Gherkin ("Given a user ...") stays prose. Returns null for prose. */
 const STEP_START = /^\s*(given\s*\[|when\s+[A-Za-z_][\w-]*\s*\(|then\s*\[|then\s+reject\s)/;
 function parseSteps(raw, firstLine, name) {
   if (!raw.some((l) => STEP_START.test(l))) return null;
@@ -628,10 +577,8 @@ function parseStatement(sc, model, ctx) {
   if (ctx) for (const k of Object.keys(before)) for (let i = before[k]; i < model[k].length; i++) model[k][i].context = ctx;
 }
 
-/* An event-triggered policy: the word is the event. */
 const eventPolicy = (sc, model, word, line) => parsePolicy(sc, model, { event: word, readModels: false, fields: [] }, line);
 
-/* policy Name = <any policy statement>: parse the statement, then name the one policy it made. */
 function parseNamedPolicy(sc, model, ctx, line) {
   const name = sc.ident('a policy name');
   sc.expect('=');
@@ -645,7 +592,6 @@ function parseNamedPolicy(sc, model, ctx, line) {
 const TAG_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const TAG_VALUE = /^(?:([A-Za-z_][A-Za-z0-9_]*)|sorted\((.*)\))$/;
 
-/* One tag, on a declaration or in a query: the name rule, reserved window, once per list. */
 function tagName(name, seen, twice, bad) {
   if (!TAG_NAME.test(name)) bad(`"${name}" is not a tag name; use letters, digits and _`);
   if (name === 'window') bad('The tag name window is reserved, because a fact uses window: for its time window');
@@ -653,7 +599,6 @@ function tagName(name, seen, twice, bad) {
   seen.add(name);
 }
 
-/* One tag as { name, expr, fields }: its value is one name or sorted(name, name, ...). */
 function tagEntry(name, value, seen, twice, bad) {
   tagName(name, seen, twice, bad);
   const wrong = () => bad(`Tag ${name} has the value "${value}"; a tag value is one field or sorted(field, field, ...)`);
@@ -697,7 +642,6 @@ function parseEventDeclaration(sc, model, ctx, line, decl) {
   model.declarations.push(d);
 }
 
-/* actor -> command(...) or event -> worker -> ...: a name followed by ( makes it a command. */
 function parseArrow(sc, model, word, line) {
   const save = sc.i;
   sc.i += 2;
@@ -709,30 +653,21 @@ function parseArrow(sc, model, word, line) {
   return parseCommand(sc, model, word, line);
 }
 
-/* from [ReadModel] -> worker -> command(): the cursor goes back onto "from" so parsePolicy reads the list. */
 function parseFromAutomation(sc, model, rest, line) {
   if (!/^\s*\[/.test(rest)) throw new ParseError('An automation reads read models: write from [ReadModel] -> worker -> command(), or event from [ReadModel] -> worker -> command()', line);
   sc.i = sc.s.lastIndexOf('from', sc.i);
   return parsePolicy(sc, model, { event: null, schedule: null, readModels: true, fields: [] }, line);
 }
 
-/* A timer starts a policy: every 5 minutes, or cron "0 * * * *". */
 const timer = (sc, model, line, m, schedule) => {
   sc.i += m[0].length;
   return parsePolicy(sc, model, { event: null, schedule, readModels: false, fields: [] }, line);
 };
 
-/* After a word, the policy forms that start on an event: { fields }, a guard, an annotation or from [...]. */
 const startsEventPolicy = (sc) => sc.peek('{') || atGuard(sc) || sc.peek('@') || sc.keywordBracket('from');
 
-/* A block keyword is followed by a name; "context", "system" and "boundary" alone stay ordinary words. */
 const NAMED = /^\s*[A-Za-z_]/;
 
-/*
- * Every statement form, tried in this order; the first whose match returns something wins.
- * The order is behavior: "event name {" before "event -> worker", "readmodel from [" before a read model, and so on.
- * match(word, rest, sc) may return a regex match, which parse receives as m.
- */
 const FORMS = [
   { match: (w, rest) => w === 'context' && NAMED.test(rest), parse: (sc, model, ctx, line) => {
     if (ctx) throw new ParseError('A context cannot contain another context', line);
@@ -742,9 +677,7 @@ const FORMS = [
     if (ctx) throw new ParseError('The system block goes at the top level, outside any context', line);
     return parseSystem(sc, model);
   } },
-  // "policy" followed by anything but "Name =" keeps its old meaning
   { match: (w, rest) => w === 'policy' && /^\s*[A-Za-z_][\w-]*\s*=(?![=>])/.test(rest), parse: (sc, model, ctx, line) => parseNamedPolicy(sc, model, ctx, line) },
-  // "event" followed by anything but a declaration keeps its old meaning
   { match: (w, rest) => {
     const decl = w === 'event' && /^[ \t]+([A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*)[ \t]*(?=\{|\/\/|\n|$|@tags\b)/.exec(rest);
     return decl && decl[1] !== 'from' ? decl : null;
@@ -753,7 +686,6 @@ const FORMS = [
   { match: (w, rest) => w === 'actor' && NAMED.test(rest), parse: (sc, model) => parseActor(sc, model) },
   { match: (w, rest) => w === 'service' && NAMED.test(rest), parse: (sc, model) => parseService(sc, model) },
   { match: (w, rest) => w === 'boundary' && NAMED.test(rest), parse: (sc, model) => parseBoundary(sc, model) },
-  // readmodel from [...] is a policy on an event called readmodel, as it was before readmodel became a keyword
   { match: (w, rest) => (w === 'view' || w === 'readmodel') && NAMED.test(rest) && !(w === 'readmodel' && /^\s*from\s*\[/.test(rest)), parse: (sc, model) => parseView(sc, model) },
   { match: (w, rest) => w === 'every' && /^\s*(\d+)\s+(seconds?|minutes?|hours?|days?)\b/.exec(rest), parse: (sc, model, ctx, line, m) => timer(sc, model, line, m, `every ${m[1]} ${m[2]}`) },
   { match: (w, rest) => w === 'cron' && /^\s*"([^"]*)"/.exec(rest), parse: (sc, model, ctx, line, m) => timer(sc, model, line, m, `cron "${m[1]}"`) },
@@ -773,7 +705,6 @@ function parseOne(sc, model, ctx) {
   throw new ParseError(`Unexpected "${word}". A statement starts with system, context, actor, service, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", or "event name { fields }"`, line);
 }
 
-/* The first line that records or reads an event that nothing declares. */
 const eventLine = (model, name) => [
   ...model.commands.flatMap((c) => c.branches.filter((b) => b.emits.some((e) => e.event === name)).map((b) => b.line)),
   ...model.policies.flatMap((p) => p.rules.filter((r) => r.emits.some((e) => e.event === name)).map((r) => r.line)),
@@ -806,11 +737,6 @@ module.exports = { parse, ParseError, splitTop };
 function (module, exports, __r) {
 'use strict';
 
-/*
- * The parsed model plus the indexes every command and diagram needs.
- * The parser fills the arrays; finalize() derives the rest, so no command
- * has to re-walk the statements to answer "who emits this event?".
- */
 class Model {
   constructor() {
     this.system = null;
@@ -821,7 +747,7 @@ class Model {
     this.views = [];
     this.commands = [];
     this.policies = [];
-    this.declarations = []; // event name { fields }, folded into events by finalize()
+    this.declarations = [];
     this.events = new Map();
   }
 
@@ -857,7 +783,6 @@ class Model {
         for (const em of rule.emits) emitted(em, { kind: 'policy', name: who, worker: rule.worker, context: pol.context });
       }
     }
-    // A declaration with a field list is the event's known payload.
     for (const d of this.declarations) {
       const e = ev(d.name);
       e.declared = { fields: d.fields && d.fields.map((f) => f.name), line: d.line, context: d.context };
@@ -866,9 +791,6 @@ class Model {
     }
   }
 
-  /* 'actor' (declared), 'service' (declared internal service), 'external'
-     (a system.external, or a name such as stripe-webhook that starts with one),
-     or 'unknown'. Case-insensitive, because commands write `user` for `actor User`. */
   actorKind(name) {
     const n = name.toLowerCase();
     if (this.actors.some((a) => a.name.toLowerCase() === n)) return 'actor';
@@ -878,7 +800,6 @@ class Model {
     return 'unknown';
   }
 
-  /* Events nobody emits and nobody declares: facts the model assumes (a session exists, a row exists). */
   assumedEvents() {
     return [...this.events.values()].filter((e) => e.emittedBy.length === 0 && !e.declared).map((e) => e.name);
   }
@@ -898,14 +819,10 @@ class Model {
   }
 }
 
-/* An event's tags as one line, name: expr joined by ", "; blank when it has none. */
 Model.tagText = (e) => (e.declared && e.declared.tags ? e.declared.tags.map((t) => `${t.name}: ${t.expr}`).join(', ') : '');
 
-/* How a policy's trigger reads: its event, its timer, or from [ReadModel, ...]. */
-/* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */
 Model.recordings = (cmd) => (cmd.always ? cmd.branches.concat({ guard: 'always', default: false, always: true, emits: cmd.always.emits, reject: null, line: cmd.always.line }) : cmd.branches);
 
-/* Each boundary's events: the event types recorded by any command that states it. */
 Model.boundaryEvents = (model) => {
   const out = new Map();
   for (const cmd of model.commands) {
@@ -928,7 +845,6 @@ Model.appendCoverage = (cmd, boundaryEvents) => {
   return out;
 };
 
-/* The on facts one @append name selects; 'shared' for an alias several facts hold, 'none' when it names nothing the command reads. */
 function appendSelect(cmd, name, boundaryEvents) {
   if (name.startsWith('#')) return orNone(cmd.on.filter((f) => (f.tags || []).some((t) => t.name === name.slice(1))));
   if (cmd.boundary && cmd.boundary.name === name) return cmd.on.filter((f) => (boundaryEvents.get(name) || new Set()).has(f.name));
@@ -941,10 +857,8 @@ const orNone = (facts) => (facts.length ? facts : 'none');
 
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
-/* How messages and listings name a policy: policy <Name>, or its trigger when it has no name. */
 Model.policyName = (p) => (p.name ? `policy ${p.name}` : Model.policyLabel(p));
 
-/* Something records the event, checks it with on [...], folds it in a read model, or starts an automation from it. Scenarios and annotations don't count. */
 Model.isUsed = (model, name) => {
   const e = model.events.get(name);
   return !!e && (e.emittedBy.length > 0 || e.consumedBy.length > 0);
@@ -963,7 +877,6 @@ const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmo
 
 const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
 
-/* The statements of a model, with where each begins and ends, so a finding can say what it is about. */
 function statements(model) {
   const list = [];
   const add = (kind, name, s, slice) => list.push({ kind, name, line: s.line, endLine: s.endLine || s.line, slice: slice || null });
@@ -996,7 +909,6 @@ function enrich(found, list, profile) {
   };
 }
 
-/* A finding on a statement that carries @accept for its rule stays in the list, marked with the reason. Severity does not change. */
 function accepted(model, issues, list) {
   const marks = new Map();
   for (const x of [...model.commands, ...model.views, ...model.policies, ...model.boundaries]) {
@@ -1017,10 +929,6 @@ function accepted(model, issues, list) {
   return issues;
 }
 
-/*
- * What is wrong with a model. profile is core (default), workshop, eventmodeling or slicerm; workshop is eventmodeling with everything reported as info, and slicerm includes eventmodeling.
- * Every finding says what kind of problem it is, which statement it belongs to, and where that statement ends.
- */
 function check(model, opts = {}) {
   const profile = opts.profile || 'core';
   if (!PROFILES.includes(profile)) throw new Error(`Unknown profile "${profile}". Choose one of: ${PROFILES.join(', ')}`);
@@ -1040,18 +948,6 @@ module.exports = { check, RULES, CATEGORIES, PROFILES };
 function (module, exports, __r) {
 'use strict';
 
-/*
- * Every rule `check` can report, in one place. The reference page (docs/RULES.md) is generated from this
- * list, `eventline-axi rules` prints it, and a test fails if a rule reports an id that is not here.
- *
- *   profile   core: the language is wrong or inconsistent. Always on.
- *             workshop: the eventmodeling rules, every one reported as info. For exploring a model before it is meant to be right.
- *             eventmodeling: Event Modeling guidelines. Opt in with --profile eventmodeling.
- *             slicerm: stricter, for tools that treat a slice as one unit of delivery. Includes eventmodeling.
- *   severity  error: the model cannot mean what it says. warn: a gap that is almost always a mistake.
- *             info: worth a second look. `slicerm` may raise a rule's severity (see `slicerm`).
- *   category  the kind of thing that is wrong, so a tool can group findings.
- */
 
 const CATEGORIES = {
   structure: 'A statement is missing something it needs',
@@ -1073,7 +969,6 @@ const CATEGORIES = {
 const R = (id, profile, severity, category, title, why, fix, extra = {}) => ({ id, profile, severity, category, title, why, fix, ...extra });
 
 const RULES = [
-  // ---- core: the language itself ----
   R('on-facts', 'core', 'error', 'references', 'A read model listed in on [...]', 'on [...] lists the events a command needs. A read model is read with from [...], not on.', 'Move the read model to from [...], or list the event the read model is built from.'),
   R('from-facts', 'core', 'warn', 'references', 'Reads a read model that is not declared', 'from [...] names a read model that no declaration defines, so nothing says what it holds.', 'Declare the read model, or fix the name.'),
   R('unknown-boundary', 'core', 'error', 'boundary', 'Command is in a boundary that is not declared', 'in Name(key) scopes a command to a boundary, and no boundary statement defines it.', 'Add boundary Name(key), or fix the name.'),
@@ -1131,7 +1026,6 @@ const RULES = [
     { example: { bad: '// counterexample\nevent swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#match)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
   R('guard-outside-append', 'core', 'warn', 'boundary', 'A guard decides from a read the append condition leaves out', 'The append condition makes a write fail when a matching event was appended after the decision read. A guard that relies on a fact outside it can let two concurrent requests both pass, as a lagging read model can.', 'Add the fact to @append, or accept the finding with a reason when the overshoot is acceptable: @accept(rule="guard-outside-append", reason="...").',
     { example: { bad: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair, today)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
-  // ---- eventmodeling: the guidelines ----
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('unsourced-view-field', 'eventmodeling', 'warn', 'fields', 'A read model shows a field no event carries', 'A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.', 'Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).',
@@ -1151,7 +1045,6 @@ const RULES = [
     { example: { bad: 'event item-added { cartId, sku }\nuser -> openCart(cartId)\n  --[default]--> [cart-opened { cartId }]', good: 'event item-added { cartId, sku }\nuser -> addItem(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('view-many-sources', 'eventmodeling', 'info', 'hints', 'Four or more events feed one read model', 'Combining streams is fine, but each event ties the read model to the command that records it, so fewer is easier to change.', 'Check that every source is needed.'),
 
-  // ---- slicerm: stricter, for tools where a slice is a unit of delivery ----
   R('rejection-uncovered', 'slicerm', 'warn', 'scenarios', 'A rejection code has no scenario', 'Each way a command can refuse is a behaviour to specify. Only checked when the model has scenarios at all.', 'Add a scenario whose text names the code.'),
   R('route-duplicate', 'slicerm', 'warn', 'routes', 'Two commands or read models share a method and route', 'One route in one context should reach one thing. Two triggers reaching the same command are fine.', 'Give one of them its own route.'),
 ];
@@ -1180,12 +1073,9 @@ const TRIGGER_TYPES = ['ui', 'endpoint', 'cli', 'agent'];
 const ROUTE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/\S*$/;
 
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line: line || '' });
-/* In DCB a decision's consistency boundary is the query it reads, so a tag query states one, as in Name(key) does. */
 const hasTagQuery = (cmd) => cmd.on.some((f) => f.tags);
-/* A command states its consistency scope with a tag query or a written append condition (its in boundary is checked apart). */
 const statesScope = (cmd) => hasTagQuery(cmd) || Boolean(cmd.append);
 
-/* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, and which commands have a default branch. */
 function facts(model) {
   return {
     viewNames: new Set(model.views.map((v) => v.name)),
@@ -1195,21 +1085,18 @@ function facts(model) {
   };
 }
 
-/* A @trigger route is checked only when it has one: cli and agent triggers take none, and the rest must read METHOD /path. */
 const routeIssue = (t, who, line) => {
   if (!t.route) return [];
   if (t.type === 'cli' || t.type === 'agent') return [finding('warn', 'trigger-route', `${who} gives a route for a ${t.type} trigger; only ui and endpoint triggers have one`, line)];
   return ROUTE.test(t.route) ? [] : [finding('warn', 'trigger-route', `${who} has route "${t.route}". Write METHOD /path, like POST /audits/{id}/fail.`, line)];
 };
 
-/* The @trigger annotations of a command or read model. */
 const triggerIssues = (triggers, who, line) => triggers.flatMap((t) => [
   ...(t.name ? [] : [finding('warn', 'trigger-name', `${who} has a @trigger with no name`, line)]),
   ...(TRIGGER_TYPES.includes(t.type) ? [] : [finding('warn', 'trigger-type', `${who} has a @trigger of type "${t.type || ''}". Use ${TRIGGER_TYPES.join(', ')}.`, line)]),
   ...routeIssue(t, who, line),
 ]);
 
-/* Scenarios need a name and a body, and two of one statement need different names. */
 function scenarioIssues(list, who) {
   const out = [];
   const seen = new Set();
@@ -1222,10 +1109,8 @@ function scenarioIssues(list, who) {
   return out;
 }
 
-/* The event-naming style the system block asks for, kebab by default. */
 const eventStyle = (model) => (model.system && model.system.attrs['event-naming']) || 'kebab';
 
-/* Every event name matches the naming style, and the style is one we know. */
 function namingIssues(model) {
   const style = eventStyle(model);
   if (style === 'none') return [];
@@ -1233,7 +1118,6 @@ function namingIssues(model) {
   return [...model.events.keys()].filter((ev) => !NAMING[style].re.test(ev)).map((ev) => finding('warn', 'event-naming', `Event "${ev}" does not match ${NAMING[style].hint}`));
 }
 
-/* command-inputs and no-events. */
 function inputIssues(cmd, id) {
   const out = [];
   if (!cmd.on.length && !cmd.from.length) out.push(finding('info', 'command-inputs', `Command "${id}" lists no facts it needs (fine for a command that creates something)`, cmd.line));
@@ -1241,7 +1125,6 @@ function inputIssues(cmd, id) {
   return out;
 }
 
-/* default-rejects, rejection-as-event and missing-default. */
 function branchIssues(cmd, id, f) {
   const out = [];
   for (const b of cmd.branches) {
@@ -1254,7 +1137,6 @@ function branchIssues(cmd, id, f) {
   return out;
 }
 
-/* on-facts, from-facts and freshness. */
 function factIssues(cmd, id, f) {
   const out = [];
   let lag;
@@ -1269,10 +1151,8 @@ function factIssues(cmd, id, f) {
   return out;
 }
 
-/* A whole word in a guard; - counts as a word character, so request does not match inside request-logged. */
 const names = (guard, word) => new RegExp(`(^|[^\\w-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(guard);
 
-/* lagging-guard: the first guard that uses a non-@strong read and names no event the command reads in on [...], or null. */
 function laggingGuard(cmd, read) {
   if (read.freshness === 'strong') return null;
   const key = read.alias || read.name;
@@ -1281,7 +1161,6 @@ function laggingGuard(cmd, read) {
   return g ? g.guard : null;
 }
 
-/* unknown-actor, unknown-boundary and command-boundary. */
 function placementIssues(model, cmd, id) {
   const out = [];
   if (model.actorKind(cmd.actor) === 'unknown') out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
@@ -1291,7 +1170,6 @@ function placementIssues(model, cmd, id) {
   return out;
 }
 
-/* An @optional on fact: a plain fact must have happened, so point to its * form; a * fact can already be empty. */
 function optionalOnMessage(id, f) {
   if (f.wildcard) return `Command "${id}" marks on [...] fact "${f.name}*" @optional; a * fact can already be empty, so drop @optional`;
   const args = [...(f.tags || []).map((t) => `#${t.name}: ${t.expr}`), ...(f.args ? [f.args] : [])].join(', ');
@@ -1299,7 +1177,6 @@ function optionalOnMessage(id, f) {
   return `Command "${id}" marks on [...] fact "${f.name}" @optional; a plain on fact must have happened. To decide on something that may not have happened, read ${star} and branch on count(${f.name}), or read a read model with from [...]`;
 }
 
-/* source-system and optional-on. */
 function sourceIssues(cmd, id) {
   const out = [];
   if (cmd.source && !cmd.source.system) out.push(finding('warn', 'source-system', `Command "${id}" has a @source with no system`, cmd.line));
@@ -1307,12 +1184,10 @@ function sourceIssues(cmd, id) {
   return out;
 }
 
-/* command-trigger: once any statement says how it is reached, every command should, unless a policy invokes it. */
 const triggerHint = (cmd, id, f) => (f.anyTrigger && !cmd.triggers.length && !f.invoked.has(cmd.name)
   ? [finding('info', 'command-trigger', `Command "${id}" does not say what is used to reach it (add: @trigger(type=ui, name="..."))`, cmd.line)]
   : []);
 
-/* Every command rule, in the order a command's findings have always come in. */
 const commandIssues = (model, f) => model.commands.flatMap((cmd) => {
   const id = `${cmd.actor} -> ${cmd.name}`;
   return [
@@ -1321,7 +1196,6 @@ const commandIssues = (model, f) => model.commands.flatMap((cmd) => {
   ];
 });
 
-/* query-returns and projection-trigger. */
 function queryIssues(view) {
   const out = [];
   if (view.query && !['one', 'list', 'page'].includes(view.query.returns)) out.push(finding('warn', 'query-returns', `Read model "${view.name}" has @query returns "${view.query.returns || ''}". Use one, list or page.`, view.line));
@@ -1329,7 +1203,6 @@ function queryIssues(view) {
   return out;
 }
 
-/* Every read model rule, in order. */
 function viewIssues(model, f) {
   return model.views.flatMap((view) => [
     ...(view.sources.length ? [] : [finding('warn', 'view-sources', `Read model "${view.name}" has no source events`, view.line)]),
@@ -1340,10 +1213,8 @@ function viewIssues(model, f) {
   ]);
 }
 
-/* How a policy's findings name it. */
 const policyWho = (pol) => (pol.name ? pol.name : pol.trigger.readModels ? Model.policyLabel(pol) : `on "${Model.policyLabel(pol)}"`);
 
-/* from-facts and policy-guard for every policy. */
 function policyIssues(model, f) {
   return model.policies.flatMap((pol) => {
     const who = policyWho(pol);
@@ -1354,7 +1225,6 @@ function policyIssues(model, f) {
   });
 }
 
-/* unpublished-event: a context reads an event another context emits but does not publish. */
 function contextIssues(model) {
   const out = [];
   const ctxByName = new Map(model.contexts.map((c) => [c.name, c]));
@@ -1377,7 +1247,6 @@ function serviceIssues(model) {
   });
 }
 
-/* assumed-events, boundaries and the @link rules. */
 function modelIssues(model) {
   const assumed = model.assumedEvents();
   return [
@@ -1416,9 +1285,8 @@ function tagQueryIssues(model) {
   return out;
 }
 
-/* One tag-querying fact: unknown-tag-query for each tag its event does not declare (once when the event is not declared), then unsourced-tag-query. */
 function factTagIssues(model, cmd, f, inputs) {
-  const decl = model.events.get(f.name).declared; // every on fact's event is in model.events
+  const decl = model.events.get(f.name).declared;
   const declared = ((decl && decl.tags) || []).map((t) => t.name);
   const unknown = decl
     ? f.tags.filter((t) => !declared.includes(t.name)).map((t) => finding('warn', 'unknown-tag-query', `Command "${cmd.name}" queries tag "${t.name}" of event "${f.name}", which declares ${declared.length ? `the tags ${declared.join(', ')}` : 'no tags'}. Add it to the declaration's @tags or query a declared tag.`, cmd.line))
@@ -1434,7 +1302,6 @@ function appendIssues(model) {
   return cmds.flatMap((cmd) => commandAppendIssues(cmd, bEvents));
 }
 
-/* One command's append findings: reads nothing, then @conflict with no condition, then each bad name, then guards. */
 function commandAppendIssues(cmd, bEvents) {
   const err = (msg) => finding('error', 'unknown-append-item', msg, cmd.line);
   if (!cmd.on.length && !cmd.boundary) return [err(`Command "${cmd.name}" states ${cmd.append ? '@append' : '@conflict'} but reads nothing to protect. Read the events it decides from in on [...] or state in BoundaryName(key).`)];
@@ -1450,13 +1317,11 @@ function commandAppendIssues(cmd, bEvents) {
   ];
 }
 
-/* What an @append may name on this command: its tags as #name, aliases, events and boundary. */
 function appendNames(cmd) {
   const all = [...cmd.on.flatMap((f) => (f.tags || []).map((t) => `#${t.name}`)), ...cmd.on.map((f) => f.alias).filter(Boolean), ...cmd.on.map((f) => f.name), ...(cmd.boundary ? [cmd.boundary.name] : [])];
   return [...new Set(all)].join(', ');
 }
 
-/* guard-outside-append: once per guard and left-out item, by the item's alias or event name. */
 function guardsOutside(cmd, covered) {
   const left = cmd.on.filter((f) => !covered.has(f));
   const out = [];
@@ -1478,23 +1343,6 @@ module.exports = { coreIssues: check };
 function (module, exports, __r) {
 'use strict';
 
-/*
- * Links between the diagrams of one model.
- *
- * Each diagram names its boxes its own way, but they share a vocabulary: cmd:Name, view:Name,
- * worker:Name (pol:Name on the board, or policy:Name for a named policy; service:slug when the worker is a declared service), actor:slug. So a box can lead to the same thing seen from
- * another level: the system context opens the containers, a container opens its data flow or its
- * place on the event model board, a shard opens the boundary it holds.
- *
- * Those links are derived, so they cannot drift. An @link annotation on a command, view, policy or
- * boundary replaces the derived links of that element:
- *
- *   @link(to="containers", node="view:Orders", label="Where Orders is stored")
- *   @link(url="https://wiki.example.com/runbooks/orders")
- *
- * linkMap() returns { diagram: { boxId: [ { diagram, node, label, url } ] } }. A target that does not
- * exist in this model (no regions, no contexts, a box that is not drawn) is dropped.
- */
 
 const { KINDS, NAMES } = __r(7);
 const { buildBoard } = __r(8);
@@ -1507,7 +1355,7 @@ const SKIPPED = new Set(['NO_REGIONS', 'NO_CONTEXTS']);
 function entryOf(model, kind) {
   try {
     const g = kind === 'eventmodel' ? buildBoard(model) : BUILDERS[kind](model);
-    const nodes = g.nodes.filter((n) => !n.repeatOf); // a board repeat is not an element to link to
+    const nodes = g.nodes.filter((n) => !n.repeatOf);
     return { labels: new Map([...nodes, ...(g.groups || [])].map((n) => [n.id, n.label])), kinds: new Map(nodes.map((n) => [n.id, n.kind])) };
   } catch (err) {
     if (!SKIPPED.has(err.code)) throw err;
@@ -1528,7 +1376,6 @@ const workersOf = (p) => [...new Set(p.rules.map((r) => r.worker).filter(Boolean
 
 function serviceIndex(model) {
   const services = new Map();
-  // names that differ only in case share one slug, so the last one wins harmlessly
   for (const s of model.services) services.set(s.name.toLowerCase(), slug(s.name));
   const first = new Map();
   const spellings = new Map();
@@ -1569,10 +1416,8 @@ function linkIndex(model) {
   };
 }
 
-/* The board boxes a worker box leads to. */
 const toBoard = (ix, id) => ix.boxesOf(id.slice('worker:'.length)).map((b) => ['eventmodel', b]);
 
-/* The board boxes a service box leads to: those of every spelling of its policy workers, none when it runs no policy. */
 const serviceBoard = (ix, id) => [...new Set(ix.spellingsOf(id).flatMap((w) => ix.boxesOf(w)))].map((b) => ['eventmodel', b]);
 
 function fromContainers(ix, inv, id) {
@@ -1604,14 +1449,12 @@ function fromDeployment(ix, inv, id) {
   return [['containers', m[1].startsWith('worker:') ? ix.serviceBox(m[1].slice(7)) : m[1]]];
 }
 
-/* A context opens the board at its first command, else its first read model. */
 const fromContextMap = (ix, inv, id) => {
   const name = id.slice(4);
   if (ix.firstCommand.has(name)) return [['eventmodel', `cmd:${ix.firstCommand.get(name)}`]];
   return ix.firstView.has(name) ? [['eventmodel', `view:${ix.firstView.get(name)}`]] : [];
 };
 
-/* Board boxes by id prefix. A board boundary opens its shard in the first region; with no regions it falls through to none. */
 const BOARD_LINKS = new Map([
   ['cmd:', (ix, id) => [['dataflow', id]]],
   ['view:', (ix, id) => [['containers', id], ['dataflow', id]]],
@@ -1642,13 +1485,10 @@ const DERIVE = {
   eventmodel: fromEventModel,
 };
 
-/* What each box leads to by default: [diagram, boxId?] pairs, most useful first. */
 const derive = (ix, inv, kind, id) => DERIVE[kind](ix, inv, id);
 
-/* The @link annotations of one element, as written. */
 const linksOf = (annotations) => [].concat((annotations && annotations.link) || []).filter((l) => l && typeof l === 'object');
 
-/* Every element that can carry @link, with the boxes it appears as in each diagram. */
 function elements(model, inv, ix) {
   const out = [];
   const ids = (kind, test) => (inv[kind] ? [...inv[kind].labels.keys()].filter(test) : []);
@@ -1706,7 +1546,6 @@ function linkMap(model) {
   return map;
 }
 
-/* Which lines of the source each box of a diagram stands for: Map of boxId to [[from, to], ...]. The board knows its own. */
 function sourceRanges(model, kind) {
   const inv = inventory(model);
   const out = new Map();
@@ -1717,7 +1556,6 @@ function sourceRanges(model, kind) {
   return out;
 }
 
-/* Every element that carries @link, as check() names it; no diagram is built. */
 const linkables = (model) => [
   ...model.commands.map((c) => ({ what: `command ${c.name}`, line: c.line, links: linksOf(c.annotations) })),
   ...model.views.map((v) => ({ what: `read model ${v.name}`, line: v.line, links: linksOf(v.annotations) })),
@@ -1761,7 +1599,6 @@ function (module, exports, __r) {
 
 const KINDS = ['eventmodel', 'context', 'containers', 'dataflow', 'deployment', 'contextmap'];
 const FORMATS = { svg: 'svg', mermaid: 'mmd', dot: 'dot' };
-/* How a diagram is named to a person, in a link's tooltip. */
 const NAMES = { eventmodel: 'event model', context: 'system context', containers: 'containers', dataflow: 'data flow', deployment: 'deployment', contextmap: 'context map' };
 
 module.exports = { KINDS, FORMATS, NAMES };
@@ -1770,32 +1607,6 @@ module.exports = { KINDS, FORMATS, NAMES };
 function (module, exports, __r) {
 'use strict';
 
-/*
- * Event Modeling board, derived from a model.
- *
- * Three rows, top to bottom, as on a classic Event Modeling board:
- *   ACTOR                 actors, timers, and processors (workers, named policies and unnamed automations)
- *   COMMAND · READ MODEL  commands and read models, sharing the timeline
- *   EVENT                 events
- * Time runs left to right. The model has no explicit timeline, so order comes from
- * causality: a command that reads events another command emits comes after it.
- *
- * Layout, as on a hand-drawn board:
- *   - each command owns a column; its actor sits above it
- *   - the events it emits hang beneath it as a small tree
- *   - a read model sits right of the latest event that feeds it
- *   - an event wakes a processor through a read model the policy reads with from [...]
- *     when one is fed by it; otherwise, under core, straight, and under workshop,
- *     eventmodeling and slicerm through an implied to-do read model
- *   - a processor sits right of what it reads, and the command or events it
- *     produces sit right of the processor
- *   - a command decides from the events in its on [...] with dotted arrows; facts with no box are a note
- *   - an arrow never runs back in time: a box used left of its place is drawn again there as a repeat,
- *     and a box produced right of its place is repeated just right of what produces it
- *
- * Slices follow the four Event Modeling patterns the README maps one to one:
- *   state change, state view, automation, translation.
- */
 
 const Model = __r(2);
 const { PROFILES } = __r(4);
@@ -1804,19 +1615,13 @@ const LANES = ['actor', 'command', 'event'];
 const LANE_LABELS = { actor: 'ACTOR', command: 'COMMAND · READ MODEL', event: 'EVENT' };
 const clip = (s, n = 34) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
-/* "AuditScreen > Fail button": the thing someone uses, and the part of it. */
 const triggerLabel = (t) => `${t.name || 'unnamed'}${t.part ? ` > ${t.part}` : ''}`;
 
-/* An event-triggered policy needs an implied read model unless it already reads, with
-   from [...], a read model fed by its trigger event. The automation-reads-event rule agrees,
-   and the board draws one only under the rule sets that teach the to-do read model. */
 const needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => {
   const v = model.views.find((x) => x.name === f.name);
   return v && v.sources.some((s) => s.name === pol.trigger.event);
 });
 
-/* One entry per actor+command name; a second block with the same name is a variant
-   (for example a fallback path) and contributes more facts and branches. */
 function commandGroups(model) {
   const groups = new Map();
   const bEvents = Model.boundaryEvents(model);
@@ -1838,8 +1643,6 @@ function commandGroups(model) {
   return [...groups.values()];
 }
 
-/* Dependency order: a command comes after the commands whose events or views it reads.
-   Ties keep source order, with commands of one boundary kept together. */
 function orderCommands(model, cmds) {
   const emittedBy = new Map();
   cmds.forEach((c, i) => c.branches.forEach((b) => b.emits.forEach((e) => { if (!emittedBy.has(e.event)) emittedBy.set(e.event, new Set()); emittedBy.get(e.event).add(i); })));
@@ -1853,7 +1656,7 @@ function orderCommands(model, cmds) {
   const depth = new Array(cmds.length).fill(-1);
   const walk = (i, stack) => {
     if (depth[i] >= 0) return depth[i];
-    if (stack.has(i)) return 0; // a loop: ignore the edge that closes it
+    if (stack.has(i)) return 0;
     stack.add(i);
     depth[i] = 1 + Math.max(-1, ...[...deps[i]].map((j) => walk(j, stack)));
     stack.delete(i);
@@ -1866,7 +1669,7 @@ function orderCommands(model, cmds) {
 }
 
 function grid() {
-  const g = { nodes: new Map(), edges: [], slices: [], occupied: new Map(), colOf: new Map(), end: 0 }; // occupied: `${lane}:${col}` -> rows used; end: first column past everything placed
+  const g = { nodes: new Map(), edges: [], slices: [], occupied: new Map(), colOf: new Map(), end: 0 };
   const edgeKeys = new Set();
   g.addEdge = (from, to, kind, label = '') => {
     const key = `${from}\u0000${to}\u0000${kind}\u0000${label}`;
@@ -1885,7 +1688,6 @@ function grid() {
     return n;
   };
   g.bump = (c) => { g.end = Math.max(g.end, c + 1); };
-  /* A new empty column at `at`: every box and taken cell from there on shifts right, so time still reads left to right. */
   g.insert = (at) => {
     for (const n of g.nodes.values()) if (n.col >= at) { n.col++; g.colOf.set(n.id, n.col); }
     for (const k of [...g.occupied.keys()].filter((k) => +k.split(':')[1] >= at).sort((x, y) => y.split(':')[1] - x.split(':')[1])) {
@@ -1893,7 +1695,6 @@ function grid() {
     }
     if (at < g.end) g.end++;
   };
-  /* The column right after `col` in `lane`: used as is when free there, otherwise a new column is inserted there. */
   g.next = (lane, col) => {
     const at = col + 1;
     if (g.occupied.has(`${lane}:${at}`)) g.insert(at);
@@ -1902,7 +1703,6 @@ function grid() {
   return g;
 }
 
-/* What the phases look up about events, read models, actors and boundaries, built once. */
 function lookups(model) {
   const views = new Map();
   for (const v of model.views) if (!views.has(v.name)) views.set(v.name, v);
@@ -1913,13 +1713,12 @@ function lookups(model) {
   const assumed = (name) => !(model.events.get(name) || { emittedBy: [] }).emittedBy.length;
   return {
     views, actors, boundaries, assumed,
-    declaredEv: (name) => assumed(name) && !!(model.events.get(name) || {}).declared, // used, declared, nothing records it
+    declaredEv: (name) => assumed(name) && !!(model.events.get(name) || {}).declared,
     declaredSub: (name) => { const ctx = model.events.get(name).declared.context; return ctx ? `declared · ${ctx}` : 'declared'; },
     viewLabel: (name) => { const v = views.get(name); return v ? `${name}(${v.params.join(', ')})` : name; },
   };
 }
 
-/* A command box's notes: where it translates from, the facts it checks, the codes it rejects. */
 const commandNotes = (cmd, checks, rejects) => [
   ...(cmd.source && cmd.source.system ? [`translates from ${clip(`${cmd.source.system} ${cmd.source.version || ''}`.trim(), 30)}`] : []),
   ...(checks.length ? [`checks ${checks.join(', ')}`] : []),
@@ -1927,7 +1726,6 @@ const commandNotes = (cmd, checks, rejects) => [
   ...cmd.appendNotes,
 ];
 
-/* One line's written @append and @conflict: the facts it leaves out, and its note (append names; retry N or fail), once per distinct note. */
 function appendOf(g, cmd, bEvents) {
   const cov = Model.appendCoverage(cmd, bEvents);
   if (cov) for (const f of cmd.on) if (!cov.covered.has(f)) g.outside.add(f);
@@ -1935,16 +1733,12 @@ function appendOf(g, cmd, bEvents) {
   if (note && !g.appendNotes.includes(note)) g.appendNotes.push(note);
 }
 
-/* The command note, such as append #pair; retry 3: the written @append names and @conflict handling, or '' when neither is written. */
 const appendNote = (cmd) => [cmd.append && `append ${cmd.append.join(', ')}`, cmd.conflict && (cmd.conflict.action === 'retry' ? `retry ${cmd.conflict.limit}` : 'fail')].filter(Boolean).join('; ');
 
-/* The codes a command rejects with, once each. */
 const rejectsOf = (cmd) => [...new Set(cmd.branches.map((b) => b.reject).filter(Boolean))];
 
-/* A checked fact as the note shows it: wildcard, and whether it is assumed or only declared. */
 const checkLabel = (h, f, outside) => `${f.name}${f.wildcard ? '*' : ''}${h.assumed(f.name) ? (h.declaredEv(f.name) ? ' (declared)' : ' (assumed)') : ''}${outside ? ' (not in append)' : ''}`;
 
-/* The arrow label from an actor to its command: the first trigger, and how many more. */
 const triggerArrow = (cmd) => (cmd.triggers.length ? clip(`${triggerLabel(cmd.triggers[0])}${cmd.triggers.length > 1 ? ` +${cmd.triggers.length - 1}` : ''}`, 32) : '');
 
 function placeCommands(model, g, h, cmds) {
@@ -1954,7 +1748,7 @@ function placeCommands(model, g, h, cmds) {
     const actor = g.put(`actor:${cmd.name}`, 'actor', declared ? declared.name : cmd.actor, col, { kind: kind === 'external' ? 'external' : 'actor', ranges: cmd.ranges.map(([from]) => [from, from]) });
     const planned = !!cmd.annotations.planned;
     const slice = kind === 'external' ? 'translation' : 'state change';
-    const c = g.put(`cmd:${cmd.name}`, 'command', `${cmd.name}(${cmd.params.join(', ')})`, col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, [], rejectsOf(cmd)), fullNotes: cmd.notes, checks: [] }); // placeDecides sets checks once every event box is placed
+    const c = g.put(`cmd:${cmd.name}`, 'command', `${cmd.name}(${cmd.params.join(', ')})`, col, { kind: 'command', sub: planned ? 'planned' : slice, slice, planned, ranges: cmd.ranges, notes: commandNotes(cmd, [], rejectsOf(cmd)), fullNotes: cmd.notes, checks: [] });
     g.addEdge(actor.id, c.id, 'triggers', triggerArrow(cmd));
     g.bump(col);
   });
@@ -1971,7 +1765,6 @@ function hangEvents(g, cmds) {
   return membersOf;
 }
 
-/* One branch's events: placed under the command that first records them, and an arrow from this command either way. */
 function hangBranch(g, c, br) {
   return br.emits.map((em) => {
     const id = `evt:${em.event}`;
@@ -1982,7 +1775,6 @@ function hangBranch(g, c, br) {
   });
 }
 
-/* Notes on a read model box: facts nothing records, and where it is read. */
 function viewNotes(h, view) {
   const notes = [];
   const unemitted = [...new Set(view.sources.map((s) => s.name).filter(h.assumed))].map((n) => (h.declaredEv(n) ? `${n} (declared)` : n));
@@ -2004,22 +1796,17 @@ function placeViews(model, g, h) {
   }
 }
 
-/* The box of a read model, drawn as not declared when the model never declares it. */
 const readModel = (g, h, name) => {
   if (!g.nodes.has(`view:${name}`)) { const col = g.free('command', g.end); g.put(`view:${name}`, 'command', h.viewLabel(name), col, { kind: 'view', declared: false, sub: 'not declared' }); g.bump(col); }
   return g.nodes.get(`view:${name}`);
 };
 
-/* A read is the label of a from [...] fact: its freshness, and whether it may be empty. */
 const readLabel = (f) => [f.freshness ? `fresh ${f.freshness}` : '', f.optional ? 'may be empty' : ''].filter(Boolean).join(', ');
 
-/* A command reads a read model (when it sits to its right, placeRepeats draws a repeat of it left of the command). */
 function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) g.addEdge(readModel(g, h, f.name).id, `cmd:${cmd.name}`, 'reads', readLabel(f));
 }
 
-/* An on [...] fact as its decides-from arrow shows it: *, the tags it queries, its window, its alias, and not in append when its line's written
-   @append leaves it out. Freshness and @optional are not shown. */
 const decideLabel = (f, outside = false) => {
   const w = /(?:^|,)\s*window:\s*([^,]+)/.exec(f.args || '');
   return [f.wildcard ? '*' : '', ...(f.tags || []).map((t) => `#${t.name}`), w ? `window ${w[1].trim()}` : '', f.alias ? `as ${f.alias}` : '', outside ? 'not in append' : ''].filter(Boolean).join(', ');
@@ -2036,7 +1823,6 @@ function placeDecides(g, h, cmds) {
   }
 }
 
-/* The event box a policy starts on, drawn as declared or assumed when no command records it. */
 function triggerEvent(g, h, name) {
   const eid = `evt:${name}`;
   if (g.nodes.has(eid)) return eid;
@@ -2046,7 +1832,6 @@ function triggerEvent(g, h, name) {
   return eid;
 }
 
-/* The implied to-do read model of a trigger event, right of it; shared by every policy that event triggers. */
 function impliedReadModel(g, event, eid, ranges) {
   const id = `implied:${event}`;
   const gate = g.nodes.get(id) || g.put(id, 'command', event, g.next('command', g.colOf.get(eid)), { kind: 'view', implied: true, sub: 'implied read model', ranges: [] });
@@ -2065,44 +1850,39 @@ function gateOf(model, g, h, pol, reads, ranges, todo) {
   if (!pol.trigger.event) return undefined;
   const eid = triggerEvent(g, h, pol.trigger.event);
   const fed = reads.find((r, k) => !needsImpliedReadModel(model, { ...pol, from: [pol.from[k]] }));
-  if (!fed && !todo) return g.nodes.get(eid); // core: the model states no read model, so the event starts the processor itself
+  if (!fed && !todo) return g.nodes.get(eid);
   const gate = fed ? fed.node : impliedReadModel(g, pol.trigger.event, eid, ranges);
   g.addEdge(eid, gate.id, 'projects');
   return gate;
 }
 
-/* One box for every rule of a named policy; an unnamed rule gets its worker's box, or its own. */
 const ruleBoxId = (pol, rule, i) => (pol.name ? `policy:${pol.name}` : rule.worker ? `pol:${rule.worker}` : `auto:${pol.line}:${i}`);
 
-/* What a processor box says under its name. */
 function processorSub(pol, rule) {
   if (pol.annotations.planned) return 'planned';
   if (pol.name) return [...new Set(pol.rules.map((r) => r.worker || 'automation'))].join(', ');
   return rule.worker ? 'automation' : 'unnamed processor';
 }
 
-/* Who a rule's slice and box are named after. */
 const processorName = (pol, rule) => pol.name || rule.worker || 'automation';
 
 function placeProcessor(g, r) {
   const { pol, rule, i, gate, reads, placed, ranges } = r;
   const wid = ruleBoxId(pol, rule, i);
-  const after = Math.max(-1, ...[gate, ...reads.map((x) => x.node), ...placed.map((id) => g.nodes.get(id))].filter(Boolean).map((n) => n.col)); // live: inserts shift columns
+  const after = Math.max(-1, ...[gate, ...reads.map((x) => x.node), ...placed.map((id) => g.nodes.get(id))].filter(Boolean).map((n) => n.col));
   if (!g.nodes.has(wid)) placed.push(wid);
   const sub = processorSub(pol, rule);
   const w = g.nodes.get(wid) || g.put(wid, 'actor', processorName(pol, rule), g.next('actor', after), { kind: 'policy', sub, slice: 'automation', planned: !!pol.annotations.planned, fullNotes: pol.notes, notes: [] });
-  if (!pol.name || i === 0) (w.ranges = w.ranges || []).push(...ranges); // a named policy's box stands for its lines once
+  if (!pol.name || i === 0) (w.ranges = w.ranges || []).push(...ranges);
   g.bump(w.col);
   return w;
 }
 
-/* The arrows into a processor: from each read model it reads, and from its gate when it does not read that. */
 function wireInputs(g, w, reads, gate, guard) {
   for (const x of reads) g.addEdge(x.node.id, w.id, 'reads', [x.label, x.node === gate ? guard : ''].filter(Boolean).join(', '));
   if (gate && !reads.some((x) => x.node === gate)) g.addEdge(gate.id, w.id, gate.kind === 'view' ? 'reads' : 'triggers', guard);
 }
 
-/* The command a rule invokes, right of the processor; drawn as not modeled when nothing declares it. A named policy labels it with the rule's guard, else with its arguments. */
 function placeRuleCommand(g, r, w, at, ruleGuard) {
   const { pol, rule, placed, members } = r;
   if (!rule.command) return;
@@ -2113,7 +1893,6 @@ function placeRuleCommand(g, r, w, at, ruleGuard) {
   members.push(cid);
 }
 
-/* The events a rule records itself, right of the processor. */
 function placeRuleEvents(g, r, w, at, label) {
   const { rule, placed, members } = r;
   for (const em of rule.emits) {
@@ -2124,10 +1903,8 @@ function placeRuleEvents(g, r, w, at, label) {
   }
 }
 
-/* A rule's slice starts at its trigger event and gate. */
 const ruleMembers = (pol, gate, w) => [...(pol.trigger.event ? [`evt:${pol.trigger.event}`] : []), ...(gate ? [gate.id] : []), w.id];
 
-/* An automation slice is named after its policy, else its worker, else its trigger. */
 const sliceName = (pol, rule) => pol.name || rule.worker || Model.policyLabel(pol);
 
 function placeRule(model, g, r) {
@@ -2150,27 +1927,22 @@ function placePolicies(model, g, h, todo) {
     const gate = gateOf(model, g, h, pol, reads, ranges, todo);
     const sibKey = gate ? gate.id : reads.map((x) => x.node.id).join(',');
     if (!siblings.has(sibKey)) siblings.set(sibKey, []);
-    const placed = siblings.get(sibKey); // earlier processors on this trigger and their results
+    const placed = siblings.get(sibKey);
     pol.rules.forEach((rule, i) => placeRule(model, g, { pol, rule, i, gate, reads, placed, ranges }));
   }
 }
 
-/* A repeat's sub-label: "repeat", plus the original's when that is what draws the box dashed (assumed, planned, not modeled...). */
 const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat · ${o.sub}` : 'repeat');
 
-/* The flags that draw a box dashed, copied onto its repeats. */
-const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
+const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]]));
 
-/* Which end of a backward arrow is the shared one to repeat: what a processor or command produces, and a shared processor, are targets. */
 const repeatsTarget = (e, to) => e.kind === 'invokes' || e.kind === 'emits' || to.kind === 'policy';
 
-/* Where a backward arrow's repeat goes: under the emitting command (hang), right of the source (out), or left of the target (in). */
 const sideOf = (g, e) => {
   if (e.kind === 'emits' && g.nodes.get(e.from).kind === 'command') return 'hang';
   return repeatsTarget(e, g.nodes.get(e.to)) ? 'out' : 'in';
 };
 
-/* The arrows that run from a later column to an earlier one, grouped by the box their repeats sit beside. */
 function backwardGroups(g) {
   const col = (id) => g.nodes.get(id).col;
   const groups = new Map();
@@ -2182,14 +1954,12 @@ function backwardGroups(g) {
   return [...groups.values()];
 }
 
-/* A repeat box: its original's kind, label and dashed look, marked as a repeat, with no notes or lines of its own. */
 const repeatFields = (o, hang) => ({ kind: o.kind, repeatOf: o.id, sub: repeatSub(o), ...dashFlags(o), ...(hang ? { indent: 26 } : {}) });
 
-/* One group's repeats: a new column beside its box (none when hung under a command), one repeat per original, the arrows rewired to them. */
 function placeGroup(g, list, repeatId) {
   const { e: first, side } = list[0];
   const anchor = g.nodes.get(side === 'in' ? first.to : first.from);
-  const at = side === 'out' ? anchor.col + 1 : anchor.col; // read live: earlier inserts shift columns
+  const at = side === 'out' ? anchor.col + 1 : anchor.col;
   if (side !== 'hang') g.insert(at);
   const end = side === 'in' ? 'from' : 'to';
   const made = new Map();
@@ -2206,17 +1976,14 @@ function placeRepeats(g) {
   for (const list of backwardGroups(g)) placeGroup(g, list, (id) => `rep:${n++}:${id}`);
 }
 
-/* The element a box stands for: a repeat's original, else the box itself. */
 const originalId = (id) => (id.startsWith('rep:') ? id.replace(/^rep:\d+:/, '') : id);
 
-/* "shard by userId" when the boundary declares a shard key. */
 const shardNote = (h, name) => {
   const b = h.boundaries.get(name);
   const key = b && b.annotations.partition && b.annotations.partition.shardKey;
   return key ? `shard by ${key}` : null;
 };
 
-/* Boundaries as groups: each command in one, with the events it owns. */
 function boundaryGroups(g, h, cmds, membersOf) {
   const byBoundary = new Map();
   for (const cmd of cmds) {
@@ -2249,7 +2016,6 @@ function layoutBoard(model, todo) {
   return { title: model.system ? model.system.name : 'eventline model', lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, h, cmds, membersOf), cols };
 }
 
-/* Read models are unused when nothing reads them and no trigger reaches them. */
 function unusedReadModelIds(model) {
   const used = new Set();
   for (const cmd of model.commands) for (const f of cmd.from) used.add(`view:${f.name}`);
@@ -2274,7 +2040,6 @@ function pruneBoard(board, model) {
   return { ...board, nodes, edges, groups, slices, cols };
 }
 
-/* One board per parsed model, rule set and showUnused. A model is not changed after parse, and nothing changes a board, so check and render can share it. */
 const boards = new WeakMap();
 
 function buildBoard(model, opts = {}) {
@@ -2286,18 +2051,17 @@ function buildBoard(model, opts = {}) {
   const key = `${profile}|${showUnused}`;
   if (!cache.has(key)) {
     const fullKey = `${profile}|true`;
-    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, profile !== 'core')); // workshop, eventmodeling and slicerm teach the to-do read model
+    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, profile !== 'core'));
     if (!showUnused) cache.set(key, pruneBoard(cache.get(fullKey), model));
   }
   return cache.get(key);
 }
 
-/* The generic graph form, for the Mermaid and DOT exporters. */
 function boardToGraph(board) {
   return {
     title: `${board.title} event model`,
     direction: 'LR',
-    nodes: board.nodes.filter((n) => !n.repeatOf).map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '' })), // Mermaid and DOT lay out without a time axis: one node per element
+    nodes: board.nodes.filter((n) => !n.repeatOf).map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '' })),
     edges: board.edges.map((e) => ({ from: originalId(e.from), to: originalId(e.to), label: e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),
     groups: board.groups.map((g) => ({ id: g.id, label: g.label, members: g.members })),
   };
@@ -2313,16 +2077,6 @@ const Model = __r(2);
 const { serviceTeam, serviceKind } = __r(10);
 const { SERVICE_KINDS } = __r(11);
 
-/*
- * System diagrams inferred from a model. Nothing here is invented: every box and
- * arrow traces to a statement in the file. Where the model is silent (topology,
- * which service hosts which command) the diagram says so instead of guessing.
- *
- *   context     the system, who uses it, what it depends on
- *   containers  command API, event store, read models, workers, externals
- *   dataflow    commands and workers as processes, the event log and read models as stores
- *   deployment  regions, each running the stack, with shards per boundary
- */
 
 const short = (list, n = 3) => {
   const u = [...new Set(list)];
@@ -2348,7 +2102,6 @@ function serviceSub(service, schedule) {
   return `${what}${schedule ? `, runs ${schedule}` : ''}`;
 }
 
-/* Declared actors, services, outside systems, and undeclared command issuers, each with the commands they use. */
 function people(model) {
   const actors = new Map();
   const externals = new Map();
@@ -2390,7 +2143,6 @@ function context(model) {
   return { title: `${sysName} · system context`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
 }
 
-/* Shared by containers and dataflow: who talks to the system, and the workers. */
 function workersOf(model) {
   const w = new Map();
   for (const p of model.policies) {
@@ -2440,20 +2192,16 @@ function containers(model) {
   for (const [name, w] of workersOf(model)) {
     const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
     const id = svc ? `service:${slug(name)}` : `worker:${name}`;
-    // a declared service already has its box from people(): give it the schedule instead of drawing it twice
     if (svc) boxes.get(id).sub = serviceSub(svc, w.schedules[0]);
     else nodes.push({ id, label: name, sub: w.schedules.length ? `runs ${w.schedules[0]}` : 'async worker', kind: 'worker' });
     inside.push(id);
     if (w.triggers.length) edges.push({ from: 'store', to: id, label: short(w.triggers, 2) });
     else if (w.commands.length || w.emits.length) edges.push({ from: 'api', to: id, label: 'invoke', style: 'dashed', weak: true });
     for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
-    // a service that also issues the same commands directly already has this arrow
     if (w.commands.length && !(svc && edges.some((e) => e.from === id && e.to === 'api' && e.label === short(w.commands, 2)))) edges.push({ from: id, to: 'api', label: short(w.commands, 2), weak: true });
     if (w.emits.length) edges.push({ from: id, to: 'store', label: short(w.emits, 2), weak: true });
   }
   for (const e of externals) {
-    // The model says the system depends on an outside service, not which container calls it,
-    // so an outbound dependency is drawn beside the system with no arrow into a container.
     if (e.inbound.length) {
       nodes.push({ id: e.id, label: e.label, sub: e.sub, kind: 'external' });
       edges.push({ from: e.id, to: 'api', label: short(e.inbound, 2) });
@@ -2535,13 +2283,11 @@ function feeders(ctx, events) {
   return [...found].sort((a, b) => a - b).filter((i) => ctx.isLive(i)).map((i) => ctx.model.boundaries[i]);
 }
 
-/* How many regions a boundary runs in: @cost(regions=n), at most all of them. */
 const regionCountOf = (b, all) => {
   const n = parseInt(b.annotations.cost && b.annotations.cost.regions, 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, all) : all;
 };
 
-/* "by userId · 100 shards · in 2 regions": what a shard box says about its boundary. */
 const shardSub = (b, count) => {
   const cost = b.annotations.cost || {};
   const key = b.annotations.partition && b.annotations.partition.shardKey;
@@ -2556,7 +2302,6 @@ function regionShards(ctx, r) {
   });
 }
 
-/* Edges into one box: from each shard that feeds it, or from the Command API when none does. */
 const feedEdges = (ctx, r, id, from) => {
   if (from.length) for (const b of from) ctx.edges.push({ from: `${r}:shard:${b.name}`, to: `${r}:${id}`, label: '' });
   else ctx.edges.push({ from: `${r}:api`, to: `${r}:${id}`, label: '' });
@@ -2582,7 +2327,6 @@ function regionWorkers(model, workers) {
     if (!out.has(key)) out.set(key, svc ? { name, label: svc.name, kind: 'actor', triggers: [] } : { name, label: name, sub: 'async worker', kind: 'worker', triggers: [] });
     const box = out.get(key);
     box.triggers.push(...w.triggers);
-    // containers overwrites the line at each spelling, so the last spelling's first schedule shows; match it
     if (svc) box.sub = serviceSub(svc, w.schedules[0]);
   }
   return [...out.values()];
@@ -2615,7 +2359,6 @@ function deployment(model) {
   return { title: `${model.system.name} · deployment`, subtitle: `${subtitle(model)}   ·   ${note}`, direction: 'LR', stack: true, nodes, edges: ctx.edges, groups };
 }
 
-/* Contexts as boxes, and the events that cross between them. A dashed arrow is an event the sender does not list in publishes. */
 function contextMap(model) {
   if (!model.contexts.length) {
     const err = new Error('No contexts declared. Wrap statements in "context Name { ... }" to get a context map.');
@@ -2658,7 +2401,6 @@ module.exports = { BUILDERS, context, containers, dataflow, deployment, contextM
 function (module, exports, __r) {
 'use strict';
 
-/* The overview shown by the home page and by `parse`. One place, so the counts agree. */
 function summarize(model) {
   return {
     system: model.system ? model.system.name : null,
@@ -2692,19 +2434,16 @@ function countLines(model) {
   return [`counts[${rows.length}]:`, ...rows.map(([k, v]) => `  ${k}: ${v}`)];
 }
 
-/* The team that owns a service, or '' when it has none; a bare `team` or an empty `team:` is none. */
 function serviceTeam(service) {
   const t = service.attributes.team;
   return typeof t === 'string' ? t.trim() : '';
 }
 
-/* A service's kind as written, or '' when it is missing, bare or empty; whether it is allowed is the caller's question. */
 function serviceKind(service) {
   const k = service.attributes.kind;
   return typeof k === 'string' ? k.trim() : '';
 }
 
-/* A service's other attributes as one cell: key: value pairs in order, a bare attribute as key: true; team and kind have their own columns. */
 function serviceAttributes(service) {
   return Object.entries(service.attributes).filter(([k]) => k !== 'team' && k !== 'kind').map(([k, v]) => `${k}: ${v}`).join(', ');
 }
@@ -2715,11 +2454,6 @@ module.exports = { summarize, systemLines, countLines, serviceTeam, serviceKind,
 function (module, exports, __r) {
 'use strict';
 
-/* The words that start a top-level statement, and the text that must follow each for it to be a keyword.
-   Anywhere else the word is an ordinary name, as in `service -> go()`.
-   `after` is a regular-expression source used as a lookahead right after the word.
-   The parser, editor completion, the playground highlighter and the docs grammar all follow these shapes;
-   test/keywords.test.js fails when one of them disagrees. */
 const NAME = String.raw`\s+[A-Za-z_]`;
 const CMD = (w) => `${w} -> go()\n  --[default]--> [x-done { id }]`;
 const VIEW = (w, name) => `${w} ${name}(id) = [x-done*(id)] => {\n  n: count(x-done*(id))\n}`;
@@ -2740,7 +2474,6 @@ const KEYWORDS = Object.freeze([
   { word: 'from', after: String.raw`\s*\[`, setup: VIEW('view', 'Cart'), sample: 'from [Cart] -> w -> go()', declares: 'policies' },
 ].map((k) => Object.freeze({ setup: '', asName: CMD(k.word), ...k })));
 
-/* The values a service's `kind` may take: the check, the diagrams and editor completion all read this list. */
 const SERVICE_KINDS = Object.freeze(['api', 'worker', 'scheduler', 'gateway']);
 
 module.exports = { KEYWORDS, SERVICE_KINDS };
@@ -2749,11 +2482,6 @@ module.exports = { KEYWORDS, SERVICE_KINDS };
 function (module, exports, __r) {
 'use strict';
 
-/*
- * The rules that come with a profile, plus the one core rule that needs real parsing (timers).
- * Each rule is a function from a model to [{ severity, rule, message, line }]. The catalogue says
- * what each one means; a test checks the two agree.
- */
 
 const Model = __r(2);
 const { needsImpliedReadModel } = __r(8);
@@ -2761,24 +2489,18 @@ const { BY_ID } = __r(4);
 
 const issue = (rule, message, line) => ({ severity: BY_ID.get(rule).severity, rule, message, line: line || '' });
 const bare = (n) => String(n).replace(/\?$/, '');
-/* The names bound in an argument list: "userId, window: 60s" gives userId and window. */
 const names = (text) => String(text || '').split(',').map((p) => /^\s*([A-Za-z_]\w*)/.exec(p)).filter(Boolean).map((m) => m[1]);
-/* @slice("Name") */
 const sliceOf = (annotations) => {
   const s = [].concat((annotations && annotations.slice) || [])[0];
   if (s && typeof s === 'object') return (s._ && s._[0]) || s.name || null;
   return typeof s === 'string' ? s : null;
 };
-/* @dedupe(eventId) and @correlate(orderRef) name fields of the outside facts a statement consumes that its own payload does not carry:
-   the key that tells a repeat delivery from a new one, and the key that ties the fact to something here. They count as supplied. */
 const keys = (annotations) => ['dedupe', 'correlate'].flatMap((n) => [].concat((annotations && annotations[n]) || []).flatMap((a) => (a && typeof a === 'object' && a._ ? a._ : typeof a === 'string' ? [a] : [])));
 
-/* A field written `name: type` is carried, not computed: the type sits where an expression would. */
 const TYPE = /^(text|string|number|int|integer|float|id|uuid|datetime|date|time|yesno|bool|boolean)$|^list\[.+\]$|^[A-Z][A-Za-z0-9_]*$/;
 const carried = (f) => !f.expr || TYPE.test(f.expr.trim());
 const quote = (list) => list.map((x) => `"${x}"`).join(', ');
 
-/* Every field name an event is recorded with, over all the places that record it. */
 function eventFields(model) {
   const out = new Map();
   const add = (event, fields) => {
@@ -2793,7 +2515,6 @@ function eventFields(model) {
   return out;
 }
 
-/* ------------------------------------------------------------------ core */
 
 const FIELD_RANGES = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
 const FIELD_NAMES = ['minute', 'hour', 'day of month', 'month', 'day of week'];
@@ -2828,7 +2549,6 @@ function scheduleIssues(model) {
   return out;
 }
 
-/* Scenarios written as steps are checked against the command they sit under. */
 function scenarioStepIssues(model) {
   const out = [];
   const check = (owner, kind) => {
@@ -2858,7 +2578,6 @@ function scenarioStepIssues(model) {
   return out;
 }
 
-/* An event's known payload: a declared field list plus the fields its recordings compute (name: expression), else every field it is recorded with. */
 function knownPayload(model) {
   const fieldsOf = eventFields(model);
   const computed = new Map();
@@ -2872,7 +2591,6 @@ function knownPayload(model) {
   };
 }
 
-/* ---------------------------------------------------------- eventmodeling */
 
 function unsourcedEventFields(model) {
   const out = [];
@@ -2880,7 +2598,6 @@ function unsourcedEventFields(model) {
   const declaredFields = (event) => { const e = model.events.get(event); return e && e.declared && e.declared.fields; };
   const known = knownPayload(model);
 
-  /* A fact nothing records, or a read model nobody declares, may supply anything, so what it supplies is unknown. */
   const unknownSource = (facts) => facts.some((f) => (model.events.has(f.name) ? !declaredFields(f.name) && model.events.get(f.name).emittedBy.length === 0 : !shape.has(f.name)));
 
   for (const cmd of model.commands) {
@@ -2901,7 +2618,7 @@ function unsourcedEventFields(model) {
     const supplied = new Set([...(pol.trigger.fields || []).map((f) => f.name), ...keys(pol.annotations)]);
     for (const f of pol.from) { names(f.args).forEach((n) => supplied.add(n)); if (f.alias) supplied.add(f.alias); (shape.get(f.name) || []).forEach((n) => supplied.add(n)); }
     for (const r of pol.rules) {
-      if (r.worker) continue; // what a worker records is the worker's own business, not something the trigger must carry
+      if (r.worker) continue;
       for (const e of r.emits) {
         const missing = e.fields.filter((f) => carried(f) && !supplied.has(f.name)).map((f) => f.name);
         if (missing.length) out.push(issue('unsourced-event-field', `Event "${e.event}" carries ${quote(missing)}, which policy ${who} does not supply. Add ${missing.length === 1 ? 'it' : 'them'} to what the trigger carries, or compute ${missing.length === 1 ? 'it' : 'them'} (name: expression)`, r.line));
@@ -2911,7 +2628,6 @@ function unsourcedEventFields(model) {
   return out;
 }
 
-/* Every recording of a declared event is held to the declaration, at its own line. */
 function eventContract(model) {
   const out = [];
   const check = (e, line) => {
@@ -2937,7 +2653,6 @@ function unsourcedViewFields(model) {
     if (!view.sources.length) continue;
     const events = view.sources.map((s) => model.events.get(s.name));
     const declared = (e) => e && e.declared && e.declared.fields;
-    // A source nothing records and nothing declares with fields is an assumed fact: its payload is unknown, so there is nothing to check against.
     if (events.some((e) => !declared(e) && (!e || e.emittedBy.length === 0))) continue;
     const have = new Set([...view.params.map(bare), ...view.sources.flatMap((s) => names(s.args)), ...keys(view.annotations)]);
     for (const s of view.sources) known(s.name).forEach((n) => have.add(n));
@@ -2947,7 +2662,6 @@ function unsourcedViewFields(model) {
   return out;
 }
 
-/* Strongly connected components, so a loop is found wherever it runs. */
 function loops(edges) {
   let index = 0;
   const stack = [];
@@ -2987,7 +2701,6 @@ function dependencyCycles(model) {
   for (const c of model.commands) for (const f of c.on) for (const from of emitters(f.name)) edge(from, `c:${c.name}`);
   model.policies.forEach((p, i) => {
     if (p.trigger.event) for (const from of emitters(p.trigger.event)) edge(from, `p:${i}`);
-    // a read-model policy waits on whatever emits the events its read models are built from
     if (p.trigger.readModels) for (const f of p.from) for (const v of model.views.filter((x) => x.name === f.name)) for (const s of v.sources) for (const from of emitters(s.name)) edge(from, `p:${i}`);
     for (const r of p.rules) if (r.command) edge(`p:${i}`, `c:${r.command.name}`);
   });
@@ -3035,7 +2748,6 @@ function scenarioCoverage(model) {
   return [issue('slice-no-scenario', `${without.length} of ${seen.size} commands and read models have no scenario, starting with "${without[0].name}"`, without[0].line)];
 }
 
-/* A command an outside system issues is a fact that can arrive twice. Say which field tells the copies apart. */
 function dedupeCoverage(model) {
   const out = [];
   for (const c of model.commands) {
@@ -3067,7 +2779,6 @@ const KINDS = ['question', 'assumption', 'request'];
 const CATEGORIES = ['action', 'data', 'next', 'rule', 'example', 'view', 'who', 'time'];
 const asList = (x) => [].concat(x || []).filter((v) => v !== undefined);
 const text = (h) => (h && typeof h === 'object' ? (h._ && h._[0]) || '' : typeof h === 'string' ? h : '');
-/* Everything that can carry @hotspot or @accept: [{ item, line }]. */
 function carriers(model) {
   return [...model.commands, ...model.views, ...model.policies, ...model.boundaries].filter((x) => x.annotations);
 }
@@ -3098,11 +2809,10 @@ function acceptIssues(model, known) {
   return out;
 }
 
-/* ---------------------------------------------------------------- slicerm */
 
 function rejectionCoverage(model) {
   const scenarios = [...model.commands, ...model.views].some((x) => x.scenarios.length);
-  if (!scenarios) return []; // scenarios are kept elsewhere, so there is nothing to compare against
+  if (!scenarios) return [];
   const out = [];
   for (const c of model.commands) {
     const own = model.commands.filter((o) => o.name === c.name).flatMap((o) => o.scenarios);
@@ -3137,7 +2847,6 @@ function routeDuplicates(model) {
   return out;
 }
 
-/* Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable. Same test the board uses to draw an implied one under those rule sets. */
 const pascal = (n) => String(n).split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const automationReadsEvent = (model) => model.policies.filter((p) => needsImpliedReadModel(model, p)).map((p) => {
   const ev = p.trigger.event;
@@ -3168,7 +2877,6 @@ const { BUILDERS } = __r(9);
 const { KINDS, FORMATS } = __r(7);
 const { linkMap, sourceRanges } = __r(6);
 
-/* The boxes of this diagram that lead somewhere: { boxId: [ { href, title } ] }. */
 function resolveLinks(model, kind, format, opts) {
   const base = opts.linkBase || '';
   const href = opts.href || ((t) => t.url || `${base}${t.diagram}.${FORMATS[format]}${t.node ? `#${encodeURIComponent(t.node).replace(/%3A/g, ':')}` : ''}`);
@@ -3177,9 +2885,6 @@ function resolveLinks(model, kind, format, opts) {
   return out;
 }
 
-/* Returns the diagram as text. Throws an Error with .code NO_REGIONS or NO_CONTEXTS when there is nothing to draw.
-   opts.links turns on links between diagrams: each box that leads somewhere becomes a link, to <diagram>.<ext>#<box>
-   beside the file (opts.linkBase prefixes that, opts.href replaces how a target becomes an address). */
 function render(model, kind, format = 'svg', theme = 'light', opts = {}) {
   if (!KINDS.includes(kind)) throw new Error(`Unknown diagram "${kind}". Choose one of: ${KINDS.join(', ')}`);
   if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Choose one of: ${Object.keys(FORMATS).join(', ')}`);
@@ -3199,12 +2904,6 @@ function (module, exports, __r) {
 const { layering } = __r(15);
 const { LANES, LANE_LABELS } = __r(8);
 
-/*
- * Dependency-free SVG output. Two renderers:
- *   renderBoard  the Event Modeling swimlane board
- *   renderGraph  a layered left-to-right graph, for the system diagrams
- * Text is monospace so box widths can be computed without a browser.
- */
 
 const THEMES = {
   light: { bg: '#ffffff', ink: '#0a0e1a', soft: '#465170', line: '#7d87a3', band: '#f4f6fb', accent: '#ffd400', accentInk: '#0a0e1a', surface: '#e9eef7' },
@@ -3212,14 +2911,12 @@ const THEMES = {
 };
 const MONO = "ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace";
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-const CW = 7.3; // monospace advance at 12px
+const CW = 7.3;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n1 = (n) => Math.round(n * 10) / 10;
 const textW = (s, size = 12) => s.length * CW * (size / 12);
 
-/* The lines under a box. A decision model's checks list wraps at about 40 characters, so a long one
-   makes the note taller, not the column wider; "(assumed)" stays with its fact. */
 function noteLines(n) {
   const out = [];
   for (const note of n.notes || []) {
@@ -3235,11 +2932,10 @@ function noteLines(n) {
 }
 
 function nodeSize(n, minW = 96) {
-  const w = Math.max(minW, textW(n.label) + 28, n.sub ? textW(n.sub, 10) * 0.9 + (n.repeatOf ? 52 : 28) : 0); // a repeat's centred sub-label clears its corner mark
+  const w = Math.max(minW, textW(n.label) + 28, n.sub ? textW(n.sub, 10) * 0.9 + (n.repeatOf ? 52 : 28) : 0);
   return { w: Math.ceil(w), h: n.sub ? 50 : 40 };
 }
 
-/* One shape per kind. Shape and outline carry the meaning, colour only reinforces it. */
 function shape(n, g, t) {
   const { x, y, w, h } = g;
   const dashed = n.declared === false || (n.kind === 'event' && n.declared) || n.assumed || n.planned || n.implied ? ' stroke-dasharray="5 3"' : '';
@@ -3275,14 +2971,12 @@ function shape(n, g, t) {
     case 'system':
       body = `<rect x="${n1(x)}" y="${n1(y)}" width="${w}" height="${h}" rx="10" fill="${t.accent}" stroke="${t.ink}" stroke-width="2.5"/>`;
       break;
-    default: // actor and anything else
+    default:
       body = `<rect x="${n1(x)}" y="${n1(y)}" width="${w}" height="${h}" rx="${h / 2}" fill="${t.surface}" stroke="${t.ink}" stroke-width="1.5"/>`;
   }
   return body + label + sub;
 }
 
-/* Links between diagrams (see links.js). A box that leads somewhere is wrapped in a link to its first target,
-   and carries one small arrow badge per target, each with its own tooltip. */
 const idAttr = (opts, id) => (opts.links ? ` id="${esc(id)}"` : '');
 const rangesAttr = (r) => (r && r.length ? ` data-lines="${r.map(([a, b]) => `${a}-${b}`).join(',')}"` : '');
 function anchored(body, targets) {
@@ -3302,7 +2996,6 @@ function defs(t) {
   return `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${t.line}"/></marker></defs>`;
 }
 
-/* A command's own event, hung under it: a return arrow up the right side, clear of the emit line on the left. */
 function returnPath(a, b) {
   const rx = Math.max(a.x + a.w, b.x + b.w) + 10;
   const ay = a.y + a.h / 2;
@@ -3327,7 +3020,6 @@ function edgePath(a, b, back, bump = 0) {
     const dx = Math.max(24, (x2 - x1) / 2);
     return { d: `M${n1(x1)} ${n1(y1)} C${n1(x1 + dx)} ${n1(y1)} ${n1(x2 - dx)} ${n1(y2)} ${n1(x2)} ${n1(y2)}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
   }
-  // same column: connect top and bottom
   const down = b.y > a.y;
   const x1 = a.x + a.w / 2;
   const x2 = b.x + b.w / 2;
@@ -3355,8 +3047,6 @@ ${inner}
 `;
 }
 
-/* One board arrow: the tree line to an owned event, a read model read's elbow, a command's own-event
-   return arrow, or a forward curve. No arrow runs left: the board draws a repeat instead (placeRepeats). */
 function boardEdge(e, a, b, fromCol, toCol, t) {
   if (e.kind === 'tree') return `<path d="M${n1(a.x + 12)} ${n1(a.y + a.h)} V${n1(b.y + b.h / 2)} H${n1(b.x)}" fill="none" stroke="${t.line}" stroke-width="1.4" marker-end="url(#arr)"/>`;
   const label = (x, y) => (e.label ? `<text x="${n1(x)}" y="${n1(y)}" font-family="${SANS}" font-size="10" fill="${t.soft}" stroke="${t.bg}" stroke-width="3" paint-order="stroke">${esc(e.label)}</text>` : '');
@@ -3368,21 +3058,17 @@ function boardEdge(e, a, b, fromCol, toCol, t) {
   }
   const style = e.kind === 'decides' ? 'dotted' : 'solid';
   if (e.kind === 'decides' && toCol === fromCol) {
-    // the return arrow runs in the narrow gap beside its column, so its label starts there and reads rightwards
     const p = returnPath(a, b);
     return edgeSvg({ label: '', style }, p, t) + label(p.mx + 4, p.my + 3);
   }
   return edgeSvg({ label: e.label, style }, edgePath(a, b, false), t);
 }
 
-/* A repeat names its original and gets no DOM id, so ids stay unique; any other box gets its id when links are on. */
 const originalOf = (n) => n.repeatOf || n.id;
 const boxAttr = (opts, n) => (n.repeatOf ? ` data-of="${esc(n.repeatOf)}"` : idAttr(opts, n.id));
 
-/* A repeat's mark, inside its bottom-right corner, clear of the link badges (top right) and the playground's issue badge (top left). */
-const repeatMark = (n, g, t) => (n.repeatOf ? `<text x="${n1(g.x + g.w - 9)}" y="${n1(g.y + g.h - 8)}" text-anchor="middle" font-family="${SANS}" font-size="11" fill="${n.kind === 'event' && !n.assumed ? t.accentInk : t.soft}">↻</text>` : ''); // above a read model's underline; ink like the sub-label
+const repeatMark = (n, g, t) => (n.repeatOf ? `<text x="${n1(g.x + g.w - 9)}" y="${n1(g.y + g.h - 8)}" text-anchor="middle" font-family="${SANS}" font-size="11" fill="${n.kind === 'event' && !n.assumed ? t.accentInk : t.soft}">↻</text>` : '');
 
-/* The legend's boxes and arrow notes; the conditional ones only when the board has them. */
 function legendItems(board) {
   const has = (f) => board.nodes.some(f);
   const legend = [
@@ -3401,7 +3087,7 @@ function legendItems(board) {
 function renderBoard(board, opts = {}) {
   const t = THEMES[opts.theme] || THEMES.light;
   const M = 28;
-  const LABEL_W = 128; // fits "COMMAND · READ MODEL"
+  const LABEL_W = 128;
   const GAP = 48;
   const TOP = 56;
   const ROW_H = 78;
@@ -3458,7 +3144,7 @@ function renderBoard(board, opts = {}) {
   for (const n of board.nodes) {
     const g = geo.get(n.id);
     const tip = n.fullNotes && n.fullNotes.length ? `<title>${esc(n.fullNotes.join(' | '))}</title>` : '';
-    const nt = opts.links && opts.links.get(originalOf(n)); // a repeat leads where its original leads
+    const nt = opts.links && opts.links.get(originalOf(n));
     inner += `<g class="nd"${boxAttr(opts, n)} data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-label="${esc(n.label)}"${n.ranges && n.ranges.length ? ` data-lines="${n.ranges.map(([a, b]) => `${a}-${b}`).join(',')}"` : ''}>${tip}${anchored(shape(n, g, t) + repeatMark(n, g, t), nt)}${badges(nt, g, t)}</g>`;
     noteLines(n).forEach((line, i) => { inner += `<text x="${n1(g.x)}" y="${n1(g.y + g.h + 12 + i * 11)}" font-family="${SANS}" font-size="9.5" fill="${t.soft}">${esc(line)}</text>`; });
   }
@@ -3478,14 +3164,11 @@ function renderBoard(board, opts = {}) {
   });
 
   const plural = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
-  const count = (f, one) => plural(board.nodes.filter((n) => !n.repeatOf && f(n)).length, one); // a repeat is not a new element
+  const count = (f, one) => plural(board.nodes.filter((n) => !n.repeatOf && f(n)).length, one);
   const counts = [count((n) => n.kind === 'command', 'command'), count((n) => n.kind === 'event', 'event'), count((n) => n.kind === 'view', 'read model'), count((n) => n.kind === 'policy', 'processor')].join(', ');
   return wrap(Math.max(width, lx + 330), height, `${board.title} event model`, `Event Modeling board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
 }
 
-/* Places nodes in layers, left to right. Coordinates start at 0,0.
-   A node outside every group but inside a group's layer span would be swallowed by the
-   dashed box, so it moves past the group (if the group feeds it) or before it. */
 function layoutLayered(nodes, edges, groups) {
   const LGAP = 150;
   const VGAP = 26;
@@ -3547,8 +3230,6 @@ function layoutLayered(nodes, edges, groups) {
   return { geo, back, width: x - LGAP, height: maxH };
 }
 
-/* Layered left-to-right graph. Groups are dashed boxes; with graph.stack each group is
-   laid out on its own and the groups are stacked top to bottom (regions). */
 function renderGraph(graph, opts = {}) {
   const t = THEMES[opts.theme] || THEMES.light;
   const M = 28;
@@ -3622,28 +3303,18 @@ module.exports = { renderBoard, renderGraph, THEMES };
 function (module, exports, __r) {
 'use strict';
 
-/*
- * Layering shared by every diagram.
- *
- * Models contain real loops (a command reads a view fed by its own events, a
- * policy calls the command that triggered it). Layering needs a DAG, so edges
- * that close a loop are set aside as "back" edges: still drawn, never used to
- * place nodes. The choice is deterministic: roots are tried in the given order.
- */
 function layering(ids, edges) {
   const out = new Map(ids.map((id) => [id, []]));
   const indeg = new Map(ids.map((id) => [id, 0]));
   const back = new Set();
   for (const e of edges) {
     if (!out.has(e.from) || !out.has(e.to) || e.from === e.to) continue;
-    // A weak edge is known feedback (a worker calling back into the API). It never places nodes.
     if (e.weak) { back.add(`${e.from}>${e.to}`); continue; }
     out.get(e.from).push(e.to);
     indeg.set(e.to, indeg.get(e.to) + 1);
   }
 
   const state = new Map();
-  // (back is filled above for weak edges and below for cycle-closing edges)
   const post = [];
   const visit = (id) => {
     state.set(id, 1);
@@ -3654,7 +3325,6 @@ function layering(ids, edges) {
     state.set(id, 2);
     post.push(id);
   };
-  // Roots and children are walked in reverse so that reversing the post-order restores source order.
   for (const id of [...ids.filter((i) => indeg.get(i) === 0), ...ids].reverse()) if (!state.has(id)) visit(id);
 
   const topo = post.reverse();
@@ -3674,7 +3344,6 @@ module.exports = { layering };
 function (module, exports, __r) {
 'use strict';
 
-/* Mermaid and Graphviz DOT from the generic graph form. */
 
 const SHAPES = {
   actor: { dot: 'ellipse', fill: '#e9eef7' },
@@ -3692,10 +3361,8 @@ const SHAPES = {
 
 const ids = (graph) => new Map(graph.nodes.map((n, i) => [n.id, `n${i}`]));
 const q = (s) => String(s).replace(/"/g, '#quot;');
-/* A label: Mermaid reads #name; as an entity, so # is written #35; first. Click hrefs keep q alone. */
 const ql = (s) => q(String(s).replace(/#/g, '#35;'));
 
-/* links: the Map from diagram/index.js, boxId -> [{ href, title }]. Mermaid and DOT can link a box once, so the first target is used. */
 function toMermaid(graph, links) {
   const id = ids(graph);
   const lines = [`flowchart ${graph.direction || 'LR'}`];
@@ -3707,7 +3374,7 @@ function toMermaid(graph, links) {
     for (const m of g.members) { const n = graph.nodes.find((x) => x.id === m); if (n) lines.push(decl(n, '    ')); }
     lines.push('  end');
   });
-  const dotted = []; // positions among the edges written: Mermaid styles a link by its index
+  const dotted = [];
   let written = 0;
   for (const e of graph.edges) {
     if (!id.has(e.from) || !id.has(e.to)) continue;
