@@ -41,3 +41,14 @@ No criterion is rated unknown; the weakest evidence is demand, which comes only 
   - [NEEDS CLARIFICATION: where it attaches; recommended boundary plus command for boundary-less commands]
   - [NEEDS CLARIFICATION: whether `@replication` stays uninterpreted; recommended yes, with the docs saying so]
   - [NEEDS CLARIFICATION: sequencing; recommended build after #124 lands, docs only first if headroom stays short]
+
+## Owner Decisions
+
+Recorded 2026-12-14 at verdict review: the go verdict is accepted, and the four carried-forward questions are answered as recommended.
+
+- Name: `@split(refuse|accept)`.
+- Attachment: on a boundary, and on a command that has no boundary.
+- `@replication`: stays uninterpreted, and the docs say so.
+- Sequencing: build after #124 lands; ship the docs mapping alone first if bundle headroom stays short.
+
+The run ends here without continuing into specification; the build is a separate ticket.
