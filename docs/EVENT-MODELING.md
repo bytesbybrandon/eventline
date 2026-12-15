@@ -25,7 +25,7 @@ An Event Modeling board is a timeline, read from left to right:
 - **Screens and actors** at the top: who or what starts something.
 - **Commands**: the requests an actor makes.
 - **Events**: the facts that are recorded as a result.
-- **Read models**: what a screen shows, built from events.
+- **Read models**: what a screen shows, built from events, updated in the write (`@update(inline)`) or after it by a projector (`@update(async)`).
 - **Automations**: work that starts when an event happens.
 
 Every piece connects to the next one, so a gap shows up as a missing arrow.

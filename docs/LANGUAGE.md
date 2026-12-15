@@ -132,6 +132,7 @@ User -> claimUsername(username, userId) in Username(username)
 The decision reads the events, not a read model, because a read model can lag behind them.
 Marking a plain fact `@optional` does not make it absence-safe; `validate` warns and suggests the `*` form.
 A guard that decides from a read model value alone, read without `@strong`, gets a `lagging-guard` warning, because two requests can both pass before the read model catches up.
+If the read model is updated in the same write, declare it `@update(inline)`, or mark the read `@strong` (see [Update modes](#update-modes)).
 A guard that also counts events the command reads, such as `count(request-logged) >= tier.limit`, uses the read model as reference data and stays quiet.
 The check sees a read model only through its alias or name, so a guard written as a bare word such as `shortUrlExists` is not caught.
 
@@ -253,6 +254,48 @@ readmodel UserQuota(userId) = [user-authenticated(userId), request-logged*(userI
   resetsIn
 } @cache(key="quota:{userId}", ttl=60s)
 ```
+
+#### Update modes
+
+A read model can say how it keeps up with its events.
+`@update(inline)` means it is updated in the same transaction as the write that records any event it folds.
+`@update(async)` means a projector updates it after the write commits, so it can lag its events.
+With no `@update` the mode is not stated, and nothing below applies.
+
+```eventline
+system Shortener {
+  region: eu, us
+}
+actor user
+boundary ShortUrl(key)
+
+user -> shorten(key, target) in ShortUrl(key)
+  from [ShortUrls(key) @strong as existing]
+  --[existing.target]--> reject TAKEN
+  --[default]--> [short-url-created { key, target }]
+
+user -> follow(key) in ShortUrl(key)
+  --[default]--> [short-url-followed { key }]
+
+readmodel ShortUrls(key) = [short-url-created*(key)] => { target } @update(inline)
+readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)
+```
+
+Inline gives read-after-write consistency at the cost of slower writes; async keeps writes fast and lags.
+What a read asks for, against the mode:
+
+- `@strong` means the read must see every committed write; an inline read model provides that, and an async one does not.
+- Waiting for a position the command returned gives read-your-own-writes, a separate and weaker guarantee that does not satisfy `@strong`.
+- `@eventual` accepts any lag, so every mode provides it.
+- `@fresh<10s>` accepts lag up to its bound; an async read model's lag is not modeled, so the bound is not checked.
+
+An inline read model can only fold events recorded in its own store: its context, or the model outside any context.
+An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so `inline-foreign-event` warns about either.
+A command that reads an async read model with `@strong` gets a `strong-async-read` warning.
+A guard that decides from an inline read model never gets `lagging-guard`, because the read model is current.
+Inline means inline in the region of the write; another region sees the read model after replication.
+The containers, data flow and deployment diagrams label a read model `inline` or `async projector`, and draw an inline read model fed by what records its events.
+The `views` listing ends the read model's annotations with `update inline` or `update async`.
 
 ---
 
@@ -443,6 +486,10 @@ read_model_fact = read_model_name "(" params ")"
 freshness = "@fresh<" duration ">"
           | "@eventual"
           | "@strong"
+
+read_model = ( "readmodel" | "view" ) name "(" params ")" "=" "[" event_facts "]" "=>" "{" fields "}"
+             [ update ] [ annotations ]
+update     = "@update(" ( "inline" | "async" ) ")"
 
 // Extension metadata
 event_emission = event_name "{" fields "}" [ confidence ]
@@ -671,6 +718,7 @@ user -> postTweet(content: text) @note("the retry is safe because the id is a cl
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
 `@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
 `@returns(...)` on a command says what its caller receives; see [Responses](#responses).
+`@update(inline)` or `@update(async)` on a read model says how it keeps up with its events; see [Update modes](#update-modes).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.
