@@ -431,6 +431,7 @@ function parseCommand(sc, model, actor, line) {
   cmd.notes = notesFrom(cmd.annotations);
   cmd.triggers = triggersFrom(cmd.annotations);
   cmd.source = sourceFrom(cmd.annotations);
+  Object.assign(cmd, appendFrom(cmd.annotations, line), conflictFrom(cmd.annotations, line));
   for (;;) {
     if (sc.keywordBracket('on')) {
       sc.i += 2;
@@ -457,6 +458,42 @@ function parseCommand(sc, model, actor, line) {
   cmd.endLine = sc.endLine();
   model.commands.push(cmd);
   sc.last = cmd;
+}
+
+const APPEND_NAME = /^#?[A-Za-z_][\w-]*$/;
+
+/* Takes a command annotation out of the annotations: undefined when not written, a parse error when written twice. */
+function takeOnce(ann, name, form, line) {
+  const v = ann[name];
+  delete ann[name];
+  if (Array.isArray(v)) throw new ParseError(`${form}; @${name} is written more than once`, line);
+  return v;
+}
+
+/* Only positional values, such as the names of @append(#pair, today), or null. */
+const positional = (v) => (v && typeof v === 'object' && Object.keys(v).join() === '_' ? v._ : null);
+
+/* @append(#tag, alias, Event, Boundary): { append: names as written }, or {} when not written. */
+function appendFrom(ann, line) {
+  const form = 'Write the append condition once as @append(name, ...): #tag, an alias, an event or the boundary';
+  const a = takeOnce(ann, 'append', form, line);
+  if (a === undefined) return {};
+  const names = positional(a);
+  if (!names) throw new ParseError(form, line);
+  const bad = names.find((n) => !APPEND_NAME.test(n));
+  if (bad !== undefined) throw new ParseError(`${form}; "${bad}" is not one`, line);
+  return { append: names };
+}
+
+/* @conflict(retry=N) or @conflict(fail): { conflict }, or {} when not written. */
+function conflictFrom(ann, line) {
+  const form = 'Write conflict handling once as @conflict(retry=N), with N a positive whole number, or @conflict(fail)';
+  const c = takeOnce(ann, 'conflict', form, line);
+  if (c === undefined) return {};
+  if (String(positional(c)) === 'fail') return { conflict: { action: 'fail' } };
+  const retry = c && typeof c === 'object' && Object.keys(c).join() === 'retry' && /^[1-9]\d*$/.test(c.retry);
+  if (retry) return { conflict: { action: 'retry', limit: Number(c.retry) } };
+  throw new ParseError(form, line);
 }
 
 /* A policy starts from an event or a schedule. Then, optionally, from [views] it reads, then rules:
@@ -868,6 +905,40 @@ Model.tagText = (e) => (e.declared && e.declared.tags ? e.declared.tags.map((t) 
 /* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */
 Model.recordings = (cmd) => (cmd.always ? cmd.branches.concat({ guard: 'always', default: false, always: true, emits: cmd.always.emits, reject: null, line: cmd.always.line }) : cmd.branches);
 
+/* Each boundary's events: the event types recorded by any command that states it. */
+Model.boundaryEvents = (model) => {
+  const out = new Map();
+  for (const cmd of model.commands) {
+    if (!cmd.boundary) continue;
+    const set = out.get(cmd.boundary.name) || out.set(cmd.boundary.name, new Set()).get(cmd.boundary.name);
+    for (const br of Model.recordings(cmd)) for (const em of br.emits) set.add(em.event);
+  }
+  return out;
+};
+
+Model.appendCoverage = (cmd, boundaryEvents) => {
+  if (!cmd.append) return null;
+  const out = { covered: new Set(), unknown: [], shared: [] };
+  for (const name of cmd.append) {
+    const sel = appendSelect(cmd, name, boundaryEvents);
+    if (sel === 'shared') out.shared.push(name);
+    else if (sel === 'none') out.unknown.push(name);
+    else for (const f of sel) out.covered.add(f);
+  }
+  return out;
+};
+
+/* The on facts one @append name selects; 'shared' for an alias several facts hold, 'none' when it names nothing the command reads. */
+function appendSelect(cmd, name, boundaryEvents) {
+  if (name.startsWith('#')) return orNone(cmd.on.filter((f) => (f.tags || []).some((t) => t.name === name.slice(1))));
+  if (cmd.boundary && cmd.boundary.name === name) return cmd.on.filter((f) => (boundaryEvents.get(name) || new Set()).has(f.name));
+  const aliased = cmd.on.filter((f) => f.alias === name);
+  if (aliased.length > 1) return 'shared';
+  return orNone(aliased.length ? aliased : cmd.on.filter((f) => f.name === name));
+}
+
+const orNone = (facts) => (facts.length ? facts : 'none');
+
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
 /* How messages and listings name a policy: policy <Name>, or its trigger when it has no name. */
@@ -1014,8 +1085,8 @@ const RULES = [
   R('rejection-as-event', 'core', 'info', 'structure', 'A rejection written as an event', 'An event named ...-rejected usually means nothing was recorded, and then it is a refusal, not an event.', 'Write --[guard]--> reject CODE when nothing is recorded.'),
   R('optional-on', 'core', 'warn', 'references', 'An on fact marked optional', 'A plain fact in on [...], written without *, must have happened. A * fact reads every matching event and may read none, so it needs no @optional either.', 'To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->. Or read a read model with from [...]. On a * fact, drop @optional.'),
   R('command-inputs', 'core', 'info', 'structure', 'A command lists no facts it needs', 'Fine for a command that starts something. Worth a look for one that should depend on what happened before.', 'Add on [...] or from [...], or leave it if the command creates something.'),
-  R('command-boundary', 'core', 'info', 'boundary', 'A command states no boundary or tag query', 'When the model has boundaries, each command should state the consistency scope of its decision: a boundary, or a tag query, which in a dynamic consistency boundary is the decision\'s boundary.', 'Add in BoundaryName(key), or query the events it decides from by tag: on [event*(#tag: value)].'),
-  R('boundaries', 'core', 'info', 'boundary', 'No boundary or tag query declared', 'Commands have no stated consistency scope: no boundary is declared and no command queries events by tag.', 'Add boundary Name(key) and put commands in it, or query the events a decision reads by tag: on [event*(#tag: value)].'),
+  R('command-boundary', 'core', 'info', 'boundary', 'A command states no boundary, tag query or append condition', 'When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision\'s boundary, or an append condition.', 'Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...).'),
+  R('boundaries', 'core', 'info', 'boundary', 'No boundary, tag query or append condition declared', 'Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.', 'Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...).'),
   R('unknown-actor', 'core', 'info', 'references', 'A command actor is not declared', 'The actor is neither a declared actor nor a system external.', 'Declare it with actor Name { ... } or list it under external in the system block.'),
   R('lagging-guard', 'core', 'warn', 'references', 'A rule guarded by a read model that may lag', 'A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events. A guard that also counts events the command reads in on [...] is reference data and stays quiet.', 'Read the events with a * fact in on [...] and branch on count(...), as in Absence checks. Or mark the read @strong if the read model is updated in the same write.'),
   R('freshness', 'core', 'info', 'references', 'A read model is read without a freshness stance', 'A command that reads a read model decides on something that may be stale.', 'Add @fresh<10s>, @eventual or @strong to the fact.'),
@@ -1056,6 +1127,10 @@ const RULES = [
     { example: { bad: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#pair: swiperId)]\n  --[default]--> [swiped-right { swiperId }]', good: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: swiperId)]\n  --[default]--> [swiped-right { swiperId }]' } }),
   R('unsourced-tag-query', 'core', 'warn', 'fields', 'A tag query reads a name the command does not have', 'A decision computes its query before it reads anything, so a query value can only read the command\'s parameters, its in boundary arguments and its @dedupe or @correlate keys.', 'Add the name to the command\'s parameters, or compute the query from what it has.',
     { example: { bad: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: userId)]\n  --[default]--> [swiped-right { swiperId }]', good: 'event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: swiperId)]\n  --[default]--> [swiped-right { swiperId }]' } }),
+  R('unknown-append-item', 'core', 'error', 'boundary', 'An append condition names nothing the command reads', 'An append condition can only check what the decision read: its tag queries, the aliases and events in on [...], and its boundary. A name that selects nothing, an alias several facts share, an @append or @conflict on a command that reads nothing, and an @conflict with no append condition protect nothing.', 'Name a #tag, an alias, an event or the boundary the command reads, give each fact its own alias, or read the events the decision relies on.',
+    { example: { bad: '// counterexample\nevent swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#match)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
+  R('guard-outside-append', 'core', 'warn', 'boundary', 'A guard decides from a read the append condition leaves out', 'The append condition makes a write fail when a matching event was appended after the decision read. A guard that relies on a fact outside it can let two concurrent requests both pass, as a lagging read model can.', 'Add the fact to @append, or accept the finding with a reason when the overshoot is acceptable: @accept(rule="guard-outside-append", reason="...").',
+    { example: { bad: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]', good: 'event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair, today)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]' } }),
   // ---- eventmodeling: the guidelines ----
   R('unsourced-event-field', 'eventmodeling', 'warn', 'fields', 'An event carries a field nothing supplies', 'Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.', 'Add the field to the command, to a fact it needs, or compute it with name: expression.',
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
@@ -1107,6 +1182,8 @@ const ROUTE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/\S*$/;
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line: line || '' });
 /* In DCB a decision's consistency boundary is the query it reads, so a tag query states one, as in Name(key) does. */
 const hasTagQuery = (cmd) => cmd.on.some((f) => f.tags);
+/* A command states its consistency scope with a tag query or a written append condition (its in boundary is checked apart). */
+const statesScope = (cmd) => hasTagQuery(cmd) || Boolean(cmd.append);
 
 /* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, and which commands have a default branch. */
 function facts(model) {
@@ -1210,7 +1287,7 @@ function placementIssues(model, cmd, id) {
   if (model.actorKind(cmd.actor) === 'unknown') out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
   if (cmd.boundary) {
     if (!model.boundaries.some((b) => b.name === cmd.boundary.name)) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
-  } else if (model.boundaries.length && !hasTagQuery(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary or a tag query (add: in BoundaryName(key), or a #tag: value query in on [...])`, cmd.line));
+  } else if (model.boundaries.length && !statesScope(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))`, cmd.line));
   return out;
 }
 
@@ -1305,7 +1382,7 @@ function modelIssues(model) {
   const assumed = model.assumedEvents();
   return [
     ...(assumed.length ? [finding('info', 'assumed-events', `No command or policy emits: ${assumed.join(', ')}. The model assumes these facts.`)] : []),
-    ...(model.boundaries.length === 0 && model.commands.length && !model.commands.some(hasTagQuery) ? [finding('info', 'boundaries', 'No boundary declared and no command queries events by tag; state a boundary or a tag query to give commands a consistency scope')] : []),
+    ...(model.boundaries.length === 0 && model.commands.length && !model.commands.some(statesScope) ? [finding('info', 'boundaries', 'No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope')] : []),
     ...linkIssues(model).map((i) => finding(i.severity, i.rule, i.message, i.line)),
   ];
 }
@@ -1350,9 +1427,49 @@ function factTagIssues(model, cmd, f, inputs) {
   return [...unknown, ...unsourced];
 }
 
+function appendIssues(model) {
+  const cmds = model.commands.filter((c) => c.append || c.conflict);
+  if (!cmds.length) return [];
+  const bEvents = Model.boundaryEvents(model);
+  return cmds.flatMap((cmd) => commandAppendIssues(cmd, bEvents));
+}
+
+/* One command's append findings: reads nothing, then @conflict with no condition, then each bad name, then guards. */
+function commandAppendIssues(cmd, bEvents) {
+  const err = (msg) => finding('error', 'unknown-append-item', msg, cmd.line);
+  if (!cmd.on.length && !cmd.boundary) return [err(`Command "${cmd.name}" states ${cmd.append ? '@append' : '@conflict'} but reads nothing to protect. Read the events it decides from in on [...] or state in BoundaryName(key).`)];
+  const out = cmd.append || cmd.boundary || hasTagQuery(cmd) ? [] : [err(`Command "${cmd.name}" states @conflict but has no append condition to handle a conflict on. Add @append(...), a tag query or in BoundaryName(key).`)];
+  const cov = Model.appendCoverage(cmd, bEvents);
+  if (!cov) return out;
+  const can = appendNames(cmd);
+  return [
+    ...out,
+    ...cov.unknown.map((n) => err(`Command "${cmd.name}" names "${n}" in @append, which selects nothing it reads. It can name ${can}.`)),
+    ...cov.shared.map((n) => err(`Command "${cmd.name}" names alias "${n}" in @append, which several facts in on [...] share. Give each fact its own alias. It can name ${can}.`)),
+    ...guardsOutside(cmd, cov.covered),
+  ];
+}
+
+/* What an @append may name on this command: its tags as #name, aliases, events and boundary. */
+function appendNames(cmd) {
+  const all = [...cmd.on.flatMap((f) => (f.tags || []).map((t) => `#${t.name}`)), ...cmd.on.map((f) => f.alias).filter(Boolean), ...cmd.on.map((f) => f.name), ...(cmd.boundary ? [cmd.boundary.name] : [])];
+  return [...new Set(all)].join(', ');
+}
+
+/* guard-outside-append: once per guard and left-out item, by the item's alias or event name. */
+function guardsOutside(cmd, covered) {
+  const left = cmd.on.filter((f) => !covered.has(f));
+  const out = [];
+  for (const b of cmd.branches.filter((x) => x.guard)) {
+    const items = new Set(left.filter((f) => (f.alias && names(b.guard, f.alias)) || names(b.guard, f.name)).map((f) => (f.alias && names(b.guard, f.alias) ? f.alias : f.name)));
+    for (const item of items) out.push(finding('warn', 'guard-outside-append', `Command "${cmd.name}" decides "${b.guard}" from "${item}", which its @append(${cmd.append.join(', ')}) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.`, cmd.line));
+  }
+  return out;
+}
+
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...serviceIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...serviceIssues(model)];
 }
 
 module.exports = { coreIssues: check };
@@ -1699,12 +1816,14 @@ const needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.s
    (for example a fallback path) and contributes more facts and branches. */
 function commandGroups(model) {
   const groups = new Map();
+  const bEvents = Model.boundaryEvents(model);
   for (const cmd of model.commands) {
     const key = `${cmd.actor.toLowerCase()}>${cmd.name}`;
-    if (!groups.has(key)) groups.set(key, { ranges: [], actor: cmd.actor, name: cmd.name, params: cmd.params, boundary: cmd.boundary, on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line });
+    if (!groups.has(key)) groups.set(key, { ranges: [], actor: cmd.actor, name: cmd.name, params: cmd.params, boundary: cmd.boundary, on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [] });
     const g = groups.get(key);
     g.ranges.push([cmd.line, cmd.endLine]);
     g.on.push(...cmd.on);
+    appendOf(g, cmd, bEvents);
     g.from.push(...cmd.from);
     g.branches.push(...Model.recordings(cmd));
     g.notes.push(...(cmd.notes || []));
@@ -1801,13 +1920,25 @@ const commandNotes = (cmd, checks, rejects) => [
   ...(cmd.source && cmd.source.system ? [`translates from ${clip(`${cmd.source.system} ${cmd.source.version || ''}`.trim(), 30)}`] : []),
   ...(checks.length ? [`checks ${checks.join(', ')}`] : []),
   ...(rejects.length ? [`rejects ${clip(rejects.join(', '), 40)}`] : []),
+  ...cmd.appendNotes,
 ];
+
+/* One line's written @append and @conflict: the facts it leaves out, and its note (append names; retry N or fail), once per distinct note. */
+function appendOf(g, cmd, bEvents) {
+  const cov = Model.appendCoverage(cmd, bEvents);
+  if (cov) for (const f of cmd.on) if (!cov.covered.has(f)) g.outside.add(f);
+  const note = appendNote(cmd);
+  if (note && !g.appendNotes.includes(note)) g.appendNotes.push(note);
+}
+
+/* The command note, such as append #pair; retry 3: the written @append names and @conflict handling, or '' when neither is written. */
+const appendNote = (cmd) => [cmd.append && `append ${cmd.append.join(', ')}`, cmd.conflict && (cmd.conflict.action === 'retry' ? `retry ${cmd.conflict.limit}` : 'fail')].filter(Boolean).join('; ');
 
 /* The codes a command rejects with, once each. */
 const rejectsOf = (cmd) => [...new Set(cmd.branches.map((b) => b.reject).filter(Boolean))];
 
 /* A checked fact as the note shows it: wildcard, and whether it is assumed or only declared. */
-const checkLabel = (h, f) => `${f.name}${f.wildcard ? '*' : ''}${h.assumed(f.name) ? (h.declaredEv(f.name) ? ' (declared)' : ' (assumed)') : ''}`;
+const checkLabel = (h, f, outside) => `${f.name}${f.wildcard ? '*' : ''}${h.assumed(f.name) ? (h.declaredEv(f.name) ? ' (declared)' : ' (assumed)') : ''}${outside ? ' (not in append)' : ''}`;
 
 /* The arrow label from an actor to its command: the first trigger, and how many more. */
 const triggerArrow = (cmd) => (cmd.triggers.length ? clip(`${triggerLabel(cmd.triggers[0])}${cmd.triggers.length > 1 ? ` +${cmd.triggers.length - 1}` : ''}`, 32) : '');
@@ -1883,19 +2014,20 @@ function placeReads(g, h, cmds) {
   for (const cmd of cmds) for (const f of cmd.from) g.addEdge(readModel(g, h, f.name).id, `cmd:${cmd.name}`, 'reads', readLabel(f));
 }
 
-/* An on [...] fact as its decides-from arrow shows it: *, the tags it queries, its window and its alias. Freshness and @optional are not shown. */
-const decideLabel = (f) => {
+/* An on [...] fact as its decides-from arrow shows it: *, the tags it queries, its window, its alias, and not in append when its line's written
+   @append leaves it out. Freshness and @optional are not shown. */
+const decideLabel = (f, outside = false) => {
   const w = /(?:^|,)\s*window:\s*([^,]+)/.exec(f.args || '');
-  return [f.wildcard ? '*' : '', ...(f.tags || []).map((t) => `#${t.name}`), w ? `window ${w[1].trim()}` : '', f.alias ? `as ${f.alias}` : ''].filter(Boolean).join(', ');
+  return [f.wildcard ? '*' : '', ...(f.tags || []).map((t) => `#${t.name}`), w ? `window ${w[1].trim()}` : '', f.alias ? `as ${f.alias}` : '', outside ? 'not in append' : ''].filter(Boolean).join(', ');
 };
 
 function placeDecides(g, h, cmds) {
   for (const cmd of cmds) {
     const c = g.nodes.get(`cmd:${cmd.name}`);
     const byEvent = new Map();
-    for (const f of cmd.on) (byEvent.get(f.name) || byEvent.set(f.name, []).get(f.name)).push(decideLabel(f));
+    for (const f of cmd.on) (byEvent.get(f.name) || byEvent.set(f.name, []).get(f.name)).push(decideLabel(f, cmd.outside.has(f)));
     for (const [name, labels] of byEvent) if (g.nodes.has(`evt:${name}`)) g.addEdge(`evt:${name}`, c.id, 'decides', [...new Set(labels.filter(Boolean))].join('; '));
-    c.checks = [...new Set(cmd.on.filter((f) => !g.nodes.has(`evt:${f.name}`)).map((f) => checkLabel(h, f)))];
+    c.checks = [...new Set(cmd.on.filter((f) => !g.nodes.has(`evt:${f.name}`)).map((f) => checkLabel(h, f, cmd.outside.has(f))))];
     c.notes = commandNotes(cmd, c.checks, rejectsOf(cmd));
   }
 }

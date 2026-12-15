@@ -172,23 +172,23 @@ How to fix it: Add on [...] or from [...], or leave it if the command creates so
 
 ### command-boundary
 
-**A command states no boundary or tag query.**
+**A command states no boundary, tag query or append condition.**
 Severity: info.
 Category: boundary.
 
-When the model has boundaries, each command should state the consistency scope of its decision: a boundary, or a tag query, which in a dynamic consistency boundary is the decision's boundary.
+When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision's boundary, or an append condition.
 
-How to fix it: Add in BoundaryName(key), or query the events it decides from by tag: on [event*(#tag: value)].
+How to fix it: Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...).
 
 ### boundaries
 
-**No boundary or tag query declared.**
+**No boundary, tag query or append condition declared.**
 Severity: info.
 Category: boundary.
 
-Commands have no stated consistency scope: no boundary is declared and no command queries events by tag.
+Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.
 
-How to fix it: Add boundary Name(key) and put commands in it, or query the events a decision reads by tag: on [event*(#tag: value)].
+How to fix it: Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...).
 
 ### unknown-actor
 
@@ -621,6 +621,71 @@ event swiped-right { swiperId } @tags(swiper: swiperId)
 user -> swipeRight(swiperId)
   on [swiped-right*(#swiper: swiperId)]
   --[default]--> [swiped-right { swiperId }]
+```
+
+### unknown-append-item
+
+**An append condition names nothing the command reads.**
+Severity: error.
+Category: boundary.
+
+An append condition can only check what the decision read: its tag queries, the aliases and events in on [...], and its boundary.
+A name that selects nothing, an alias several facts share, an @append or @conflict on a command that reads nothing, and an @conflict with no append condition protect nothing.
+
+How to fix it: Name a #tag, an alias, an event or the boundary the command reads, give each fact its own alias, or read the events the decision relies on.
+
+Instead of:
+
+```text
+// counterexample
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId, targetId) @append(#match)
+  on [swiped-right*(#pair: sorted(swiperId, targetId))]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId, targetId) @append(#pair)
+  on [swiped-right*(#pair: sorted(swiperId, targetId))]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### guard-outside-append
+
+**A guard decides from a read the append condition leaves out.**
+Severity: warn.
+Category: boundary.
+
+The append condition makes a write fail when a matching event was appended after the decision read.
+A guard that relies on a fact outside it can let two concurrent requests both pass, as a lagging read model can.
+
+How to fix it: Add the fact to @append, or accept the finding with a reason when the overshoot is acceptable: @accept(rule="guard-outside-append", reason="...").
+
+Instead of:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId) @append(#pair)
+  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId) @append(#pair, today)
+  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[default]--> [swiped-right { swiperId, targetId }]
 ```
 
 ## Event Modeling rules

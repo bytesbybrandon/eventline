@@ -501,6 +501,9 @@ test('decides: the label mirrors the source and leaves freshness and @optional o
   assert.equal(decideLabel(fact('a-done*(id, window: 1h) as recent')), '*, window 1h, as recent');
   assert.equal(decideLabel(fact('a-done(id) @fresh<10s> @optional')), '');
   assert.equal(decideLabel(fact('a-done(id) @strong')), '');
+  assert.equal(decideLabel(fact('a-done*(id, window: 1h) as recent'), true), '*, window 1h, as recent, not in append');
+  assert.equal(decideLabel(fact('a-done(id)'), true), 'not in append');
+  assert.equal(decideLabel(fact('a-done*(id)'), false), '*');
 });
 
 test('decides: an edge runs from each event box a command reads, one per event, labels joined with "; "', () => {
