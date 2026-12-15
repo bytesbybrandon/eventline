@@ -16,7 +16,7 @@ A contributor adds a language feature, runs `node scripts/build-site.js` and `np
 
 **Why this priority**: the bundle is 59,405 bytes gzip against a 60,000-byte budget, so the next feature fails the budget test.
 
-**Independent Test**: Run `node scripts/build-site.js`, then `node --test test/site.test.js`, and read the gzip size from `node scripts/bench.js`.
+**Independent Test**: Run `node scripts/build-site.js`, then `node --test test/site.test.js`, and measure the size per FR-004b: `node -e "const b=require('fs').readFileSync('site/eventline.js');console.log(b.length, require('zlib').gzipSync(b).length)"` prints the raw and gzip bytes of the whole file.
 
 **Acceptance Scenarios**:
 
