@@ -437,11 +437,10 @@ test('service team: a bare or empty team counts as no team', () => {
   }
 });
 
-test('service team: the board, deployment and context map do not change with a team', () => {
+test('service team: the board and context map do not change with a team', () => {
   const plain = parse(TEAM_MODEL(''));
   const team = parse(TEAM_MODEL(' { team: payments }'));
   assert.deepEqual(buildBoard(team).nodes, buildBoard(plain).nodes);
-  assert.deepEqual(BUILDERS.deployment(team), BUILDERS.deployment(plain));
   const inContext = (attrs) => parse(`context Pay {\n${TEAM_MODEL(attrs).split('\n').slice(1).join('\n')}}\n`);
   assert.deepEqual(BUILDERS.contextmap(inContext(' { team: payments }')), BUILDERS.contextmap(inContext('')));
 });
@@ -714,4 +713,57 @@ test('mermaid and dot follow the rule set', () => {
   const g = boardToGraph(buildBoard(m));
   const e = g.edges.find((x) => x.from === 'evt:tweet-liked' && x.to === 'pol:notification-worker');
   assert.equal(e.style, 'solid');
+});
+
+const DEPLOY_MODEL = (extra = '') => `system S { region: eu-west, us-east }
+service Billing { kind: api, team: payments }
+service Nightly { kind: scheduler }
+service Gateway { kind: gateway }
+gateway -> go(id) --[default]--> [went { id }]
+went { id }
+  -> billing -> charge(id)
+policy Tick = every 1 days -> nightly -> tick(id)
+policy Sweep = went { id } -> sweeper -> sweep(id)
+${extra}`;
+const boxes = (g, r) => g.nodes.filter((n) => n.id.startsWith(`${r}:worker:`)).map((n) => [n.id, n.label, n.sub, n.kind]);
+
+test('deployment: a policy worker that is a declared service is drawn as that service in each region', () => {
+  const g = BUILDERS.deployment(parse(DEPLOY_MODEL()));
+  for (const r of ['eu-west', 'us-east']) {
+    assert.deepEqual(boxes(g, r), [
+      [`${r}:worker:billing`, 'Billing', 'api, team payments', 'actor'],
+      [`${r}:worker:nightly`, 'Nightly', 'scheduler, runs every 1 days', 'actor'],
+      [`${r}:worker:sweeper`, 'sweeper', 'async worker', 'worker'],
+    ]);
+    assert.equal(g.edges.filter((e) => e.to === `${r}:worker:billing`).length, 1, 'fed as today');
+  }
+  assert.ok(!g.nodes.some((n) => /gateway/i.test(n.id)), 'a service that runs no policy stays out');
+});
+
+test('deployment: the team shows on the service box', () => {
+  const sub = (attrs) => BUILDERS.deployment(parse(TEAM_MODEL(attrs))).nodes.find((n) => n.id === 'a:worker:billing').sub;
+  assert.equal(sub(''), 'service, runs every 1 days');
+  assert.equal(sub(' { team: payments }'), 'team payments, runs every 1 days');
+});
+
+test('deployment: spellings that differ only in case make one service box per region, with the containers line', () => {
+  const m = parse(DEPLOY_MODEL('policy Late = every 2 hours -> BILLING -> charge(id)\npolicy Again = went { id } -> Billing -> charge(id)\n'));
+  const g = BUILDERS.deployment(m);
+  const containersLine = BUILDERS.containers(m).nodes.find((n) => n.id === 'service:billing').sub;
+  for (const r of ['eu-west', 'us-east']) {
+    const billing = g.nodes.filter((n) => n.id.startsWith(`${r}:`) && n.label === 'Billing');
+    assert.deepEqual(billing.map((n) => [n.id, n.sub]), [[`${r}:worker:billing`, containersLine]]);
+    assert.equal(g.edges.filter((e) => e.to === `${r}:worker:billing`).length, 1, 'one arrow per feeder');
+  }
+});
+
+test('deployment: Mermaid and DOT carry the service label and line', () => {
+  const m = parse(DEPLOY_MODEL());
+  const mmd = render(m, 'deployment', 'mermaid');
+  const dot = render(m, 'deployment', 'dot');
+  for (const text of ['Billing', 'api, team payments', 'Nightly', 'scheduler, runs every 1 days']) {
+    assert.ok(mmd.includes(text), `mermaid has ${text}`);
+    assert.ok(dot.includes(text), `dot has ${text}`);
+  }
+  assert.match(dot, /label="Billing\\napi, team payments" shape=ellipse/, 'drawn as the service, as in containers');
 });

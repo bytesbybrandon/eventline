@@ -89,8 +89,8 @@ order-placed { orderId }
 Declaring a service has five effects:
 
 - A command it issues is attributed to the service, so the checks do not report it as an unknown actor.
-- It appears as a service in the context, containers and dataflow diagrams, with its kind and team under its name, such as `api, team payments`, or `service` when it has neither; a kind that is not allowed is not drawn.
-- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker, in one box that adds its schedule, such as `api, team payments, runs every 1 days`.
+- It appears as a service in the context, containers and dataflow diagrams, and in each region of the deployment diagram when it is a policy worker, with its kind and team under its name, such as `api, team payments`, or `service` when it has neither; a kind that is not allowed is not drawn.
+- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers, dataflow and deployment diagrams instead of as an anonymous worker, in one box that adds its schedule, such as `api, team payments, runs every 1 days`.
 - Its `kind` is checked, and a value other than `api`, `worker`, `scheduler` or `gateway` gets a `service-kind` warning.
 - It is listed by `eventline-axi actors` with the kind `service`, its team, its `kind` in the `component` column as written, and its other attributes, and counted and listed by `eventline-axi parse`.
 

@@ -1365,7 +1365,7 @@ function (module, exports, __r) {
  * Links between the diagrams of one model.
  *
  * Each diagram names its boxes its own way, but they share a vocabulary: cmd:Name, view:Name,
- * worker:Name (pol:Name on the board, or policy:Name for a named policy), actor:slug. So a box can lead to the same thing seen from
+ * worker:Name (pol:Name on the board, or policy:Name for a named policy; service:slug when the worker is a declared service), actor:slug. So a box can lead to the same thing seen from
  * another level: the system context opens the containers, a container opens its data flow or its
  * place on the event model board, a shard opens the boundary it holds.
  *
@@ -1408,6 +1408,26 @@ function inventory(model) {
 
 const workersOf = (p) => [...new Set(p.rules.map((r) => r.worker).filter(Boolean))];
 
+function serviceIndex(model) {
+  const services = new Map();
+  // names that differ only in case share one slug, so the last one wins harmlessly
+  for (const s of model.services) services.set(s.name.toLowerCase(), slug(s.name));
+  const first = new Map();
+  const spellings = new Map();
+  for (const p of model.policies) {
+    for (const w of p.rules.map((r) => r.worker).filter((x) => x && services.has(x.toLowerCase()))) {
+      const key = w.toLowerCase();
+      if (!first.has(key)) first.set(key, w);
+      spellings.set(services.get(key), new Set([...(spellings.get(services.get(key)) || []), w]));
+    }
+  }
+  return {
+    serviceBox: (w) => (first.has(w.toLowerCase()) ? `service:${services.get(w.toLowerCase())}` : `worker:${w}`),
+    deployBox: (w) => `worker:${first.get(w.toLowerCase()) || w}`,
+    spellingsOf: (id) => [...(spellings.get(id.slice('service:'.length)) || [])],
+  };
+}
+
 function linkIndex(model) {
   const named = new Map();
   const own = new Set();
@@ -1427,11 +1447,15 @@ function linkIndex(model) {
     firstCommand: first(model.commands),
     firstView: first(model.views),
     region: model.system && model.system.regions.length ? slug(model.system.regions[0]) : null,
+    ...serviceIndex(model),
   };
 }
 
 /* The board boxes a worker box leads to. */
 const toBoard = (ix, id) => ix.boxesOf(id.slice('worker:'.length)).map((b) => ['eventmodel', b]);
+
+/* The board boxes a service box leads to: those of every spelling of its policy workers, none when it runs no policy. */
+const serviceBoard = (ix, id) => [...new Set(ix.spellingsOf(id).flatMap((w) => ix.boxesOf(w)))].map((b) => ['eventmodel', b]);
 
 function fromContainers(ix, inv, id) {
   if (id === 'sys' || /^(actor|ext):/.test(id)) return [['context', id]];
@@ -1439,6 +1463,7 @@ function fromContainers(ix, inv, id) {
   if (id === 'store') return [['dataflow', 'log']];
   if (id.startsWith('view:')) return [['dataflow', id], ['eventmodel', id]];
   if (id.startsWith('worker:')) return [['dataflow', id], ...toBoard(ix, id)];
+  if (id.startsWith('service:')) return [['context', id], ['dataflow', id], ...serviceBoard(ix, id)];
   return [];
 }
 
@@ -1448,6 +1473,7 @@ function fromDataflow(ix, inv, id) {
   if (id.startsWith('cmd:')) return [['eventmodel', id]];
   if (id.startsWith('view:')) return [['eventmodel', id], ['containers', id]];
   if (id.startsWith('worker:')) return [...toBoard(ix, id), ['containers', id]];
+  if (id.startsWith('service:')) return [...serviceBoard(ix, id), ['containers', id]];
   return [];
 }
 
@@ -1457,7 +1483,7 @@ function fromDeployment(ix, inv, id) {
   if (!m) return [];
   if (m[1] === 'api') return [['containers', 'api']];
   if (m[1].startsWith('shard:')) return [['eventmodel', `bnd:${m[1].slice(6)}`]];
-  return [['containers', m[1]]];
+  return [['containers', m[1].startsWith('worker:') ? ix.serviceBox(m[1].slice(7)) : m[1]]];
 }
 
 /* A context opens the board at its first command, else its first read model. */
@@ -1471,9 +1497,9 @@ const fromContextMap = (ix, inv, id) => {
 const BOARD_LINKS = new Map([
   ['cmd:', (ix, id) => [['dataflow', id]]],
   ['view:', (ix, id) => [['containers', id], ['dataflow', id]]],
-  ['pol:', (ix, id) => [['containers', `worker:${id.slice(4)}`]]],
+  ['pol:', (ix, id) => [['containers', ix.serviceBox(id.slice(4))]]],
   ['policy:', (ix, id) => {
-    const ws = ix.policyWorkers.get(id.slice(7)).map((w) => `worker:${w}`);
+    const ws = [...new Set(ix.policyWorkers.get(id.slice(7)).map(ix.serviceBox))];
     return [...ws.map((w) => ['containers', w]), ...ws.map((w) => ['dataflow', w])];
   }],
   ['evt:', () => [['containers', 'store']]],
@@ -1505,7 +1531,7 @@ const derive = (ix, inv, kind, id) => DERIVE[kind](ix, inv, id);
 const linksOf = (annotations) => [].concat((annotations && annotations.link) || []).filter((l) => l && typeof l === 'object');
 
 /* Every element that can carry @link, with the boxes it appears as in each diagram. */
-function elements(model, inv) {
+function elements(model, inv, ix) {
   const out = [];
   const ids = (kind, test) => (inv[kind] ? [...inv[kind].labels.keys()].filter(test) : []);
   for (const c of model.commands) out.push({ what: `command ${c.name}`, line: c.line, ranges: [[c.line, c.endLine]], links: linksOf(c.annotations), boxes: { eventmodel: [`cmd:${c.name}`], dataflow: [`cmd:${c.name}`] } });
@@ -1514,9 +1540,10 @@ function elements(model, inv) {
   }
   for (const p of model.policies) {
     const names = workersOf(p);
+    const boxes = [...new Set(names.map(ix.serviceBox))];
     out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: {
-      eventmodel: p.name ? [`policy:${p.name}`] : names.map((w) => `pol:${w}`), containers: names.map((w) => `worker:${w}`), dataflow: names.map((w) => `worker:${w}`),
-      deployment: names.flatMap((w) => ids('deployment', (id) => id.endsWith(`:worker:${w}`))),
+      eventmodel: p.name ? [`policy:${p.name}`] : names.map((w) => `pol:${w}`), containers: boxes, dataflow: boxes,
+      deployment: [...new Set(names.map(ix.deployBox))].flatMap((b) => ids('deployment', (id) => id.endsWith(`:${b}`))),
     } });
   }
   for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${b.name}`], deployment: ids('deployment', (id) => id.endsWith(`:shard:${b.name}`)) } });
@@ -1548,7 +1575,7 @@ function linkMap(model) {
       if (targets.length) map[kind][id] = targets;
     }
   }
-  for (const el of elements(model, inv)) {
+  for (const el of elements(model, inv, ix)) {
     if (!el.links.length) continue;
     for (const [kind, ids] of Object.entries(el.boxes)) {
       if (!inv[kind]) continue;
@@ -1566,7 +1593,7 @@ function sourceRanges(model, kind) {
   const inv = inventory(model);
   const out = new Map();
   if (!inv[kind]) return out;
-  for (const el of elements(model, inv)) {
+  for (const el of elements(model, inv, serviceIndex(model))) {
     for (const id of el.boxes[kind] || []) out.set(id, [...(out.get(id) || []), ...el.ranges]);
   }
   return out;
@@ -2350,10 +2377,24 @@ function regionReaders(ctx, r) {
     ctx.add({ id: `view:${v.name}`, label: v.name, sub: c ? `cache ttl ${c.ttl || '?'}` : 'read model', kind: 'cache' });
     feedEdges(ctx, r, `view:${v.name}`, feeders(ctx, v.sources.map((s) => s.name)));
   }
-  for (const [name, w] of ctx.workers) {
-    ctx.add({ id: `worker:${name}`, label: name, sub: 'async worker', kind: 'worker' });
-    feedEdges(ctx, r, `worker:${name}`, feeders(ctx, w.triggers));
+  for (const w of ctx.workers) {
+    ctx.add({ id: `worker:${w.name}`, label: w.label, sub: w.sub, kind: w.kind });
+    feedEdges(ctx, r, `worker:${w.name}`, feeders(ctx, w.triggers));
   }
+}
+
+function regionWorkers(model, workers) {
+  const out = new Map();
+  for (const [name, w] of workers) {
+    const svc = model.services.find((s) => s.name.toLowerCase() === name.toLowerCase());
+    const key = svc ? `service:${svc.name.toLowerCase()}` : `worker:${name}`;
+    if (!out.has(key)) out.set(key, svc ? { name, label: svc.name, kind: 'actor', triggers: [] } : { name, label: name, sub: 'async worker', kind: 'worker', triggers: [] });
+    const box = out.get(key);
+    box.triggers.push(...w.triggers);
+    // containers overwrites the line at each spelling, so the last spelling's first schedule shows; match it
+    if (svc) box.sub = serviceSub(svc, w.schedules[0]);
+  }
+  return [...out.values()];
 }
 
 function deployment(model) {
@@ -2366,7 +2407,7 @@ function deployment(model) {
   const nodes = [];
   const groups = [];
   const counts = model.boundaries.map((b) => regionCountOf(b, regions.length));
-  const ctx = { model, regions: regions.length, edges: [], index: boundaryIndex(model), scoped: model.commands.some((c) => c.boundary), workers: workersOf(model) };
+  const ctx = { model, regions: regions.length, edges: [], index: boundaryIndex(model), scoped: model.commands.some((c) => c.boundary), workers: regionWorkers(model, workersOf(model)) };
   regions.forEach((region, ri) => {
     const r = slug(region);
     const members = [];
