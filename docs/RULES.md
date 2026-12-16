@@ -497,6 +497,56 @@ A translation says where it comes from.
 
 How to fix it: Add system="Name" to @source.
 
+### confidence-placement
+
+**@confidence is not on a recorded event.**
+Severity: warn.
+Category: structure.
+
+Confidence says how certain one recording of an event is, so it belongs on the event where a command or policy records it.
+Anywhere else it is kept and means nothing.
+
+How to fix it: Move @confidence to the event in the branch that records it.
+
+Instead of:
+
+```text
+user -> place(id) @confidence(level="low")
+  --[default]--> [order-placed { id }]
+```
+
+write:
+
+```text
+user -> place(id)
+  --[default]--> [order-placed { id } @confidence(level="low")]
+```
+
+### confidence-level
+
+**A @confidence that cannot be read.**
+Severity: warn.
+Category: structure.
+
+A confidence has one level, high, medium or low, and may add reason and asOf.
+Any other level or key says nothing a reader or tool can rely on.
+
+How to fix it: Write @confidence(level="low") once, with an optional reason="..." and asOf=...
+
+Instead of:
+
+```text
+user -> place(id)
+  --[default]--> [order-placed { id } @confidence(level="banana")]
+```
+
+write:
+
+```text
+user -> place(id)
+  --[default]--> [order-placed { id } @confidence(level="low")]
+```
+
 ### command-trigger
 
 **A command does not say what is used to reach it.**

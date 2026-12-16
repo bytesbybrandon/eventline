@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "Issue #68 (https://github.com/bytesbybrandon/eventline/issues/68): the normative language restricts confidence to event emissions and the levels high, medium and low, but these known semantics are not checked. Report confidence attached to a command, and report an event confidence level outside high, medium and low. Continue accepting unrelated extension annotations. Add targeted checks for the documented confidence annotation rather than restricting every extension annotation. Validate placement, required fields and the level enumeration at useful source lines, and reconcile the confidence examples with the normative grammar. Cover valid emissions and invalid command, boundary, read-model and policy placements."
 

@@ -371,7 +371,7 @@ The DSL also supports explicit model and confidence semantics in event metadata:
 
 ```text
 // fragment: placeholders
-event-name { payload } @confidence(level="low", reason="stale_read")
+--[guard]--> [event-name { payload } @confidence(level="low", reason="stale_read")]
 event-name { payload } --[scoreBy("model-v1", key) > 0.8]--> [next-event]
 ```
 
@@ -590,7 +590,8 @@ event_emission = event_name "{" fields "}" [ confidence ]
 confidence = "@confidence(" confidence_fields ")"
 confidence_fields = "level=\"" ("high"|"medium"|"low") "\""
                     [ ",reason=\"" text "\"" ]
-                    [ ",asOf=" time_expr ]
+                    [ ",asOf=" ( expression | "\"" text "\"" ) ]
+// asOf takes any expression up to the next top-level comma or closing parenthesis, or quoted text.
 
 time_annotation = "@time(" time_fields ")"
 time_fields = "window=\"" text "\""
@@ -599,10 +600,6 @@ time_fields = "window=\"" text "\""
 
 cost_annotation = "@cost(" key_values ")"
 ops_annotation  = "@ops(" key_values ")"
-
-time_expr = "clock.wall()"
-          | "window.floor(" time_expr "," duration ")"
-          | "window.end(" bucket "," duration ")"
 
 // Comments
 line_comment  = "//" { any character but a line break }
@@ -614,7 +611,7 @@ Normative rules:
 1. `on [...]` MUST contain only event facts.
 2. `from [...]` MUST contain only read model facts.
 3. Event names MUST match `{aggregate}[-fragments]*-{verb}`.
-4. `@confidence(...)` MUST be attached to an event emission, not a command.
+4. `@confidence(...)` MUST be attached to an event where it is recorded, in a command branch, a policy rule or an always edge; it MUST NOT be written on a command, a boundary, a read model, a policy or an event declaration.
 5. `@time(...)` SHOULD be declared on a boundary when a windowed guard exists.
 6. If a fallback path uses stale reads, emitted events SHOULD include `@confidence(...)`.
 7. `@cost(...)` and `@ops(...)` MAY appear on boundaries, read models, and policies.

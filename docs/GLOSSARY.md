@@ -406,8 +406,7 @@ Use `@confidence(...)` on the event emission instead of creating duplicate event
 **Example:**
 ```text
 // fragment: an emitted event
-request-logged { userId, requestMinute, requestAt }
-  @confidence(level="low", reason="stale_quota", asOf=cache.timestamp)
+--[guard]--> [request-logged { userId, requestMinute, requestAt } @confidence(level="low", reason="stale_quota", asOf=cache.timestamp)]
 ```
 
 ---
