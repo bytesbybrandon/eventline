@@ -59,6 +59,7 @@
 ## R9: Benchmark
 
 - **Decision**: five runs of `node scripts/bench.js` before (taken on main) and five after, on the same machine; medians of the parse and loop columns at 50x compared; plus a one-off timing of the 50x model with a block comment inserted between each pair of statements, which passes when its parse median is within 10% of the plain 50x parse median.
+- **Amended 2026-12-16** (owner, option a): the timing passes when one header block keeps the parse median within 10% of the plain parse and block comments add under 1 ms at the 30 kB size; a block before every statement costs about 30% at 50x, recorded in the spec Clarifications.
 - **Rationale**: run-to-run spread is about 30%; medians of five are the comparison the spec sets.
 
 ## R10: Node minimum for the docs site
