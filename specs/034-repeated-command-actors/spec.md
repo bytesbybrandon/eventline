@@ -98,6 +98,7 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 - Q: What happens to two declarations of one name with different parameter lists? → A: A new warn rule names both lines; each caller's parameters show on its trigger arrow, and the command box keeps the first list.
 - Q: What box ids do repeated names get? → A: `cmd:<name>` and the first `actor:<name>` stay; each later caller gets `actor:<name>@<actor-slug>`.
 - Q: Which declaration does a policy that issues a repeated name reach? → A: The one shared command.
+- Q: Does `command-signature-mismatch` compare declarations in different contexts? → A: No. It fires only between declarations in the same context, or between two declarations outside any context; names across contexts stay with #51.
 
 ## Requirements *(mandatory)*
 
@@ -108,7 +109,7 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 - **FR-002**: Every diagram format of the event model (SVG, Mermaid, DOT, and the board model the playground draws) MUST show every actor that issues a command and MUST keep every declaration's source range.
 - **FR-003**: Each event a shared command records MUST hang from the shared command box, and its condition MUST be the combined condition that #63 introduces for an event recorded by several branches: every route by which any caller's declaration records that event appears in the condition, and none is dropped.
   This feature depends on #63 and lands after it.
-- **FR-004**: Two declarations of one command name with different parameter lists MUST produce one `warn` finding from a new rule `command-signature-mismatch` that names the first declaration's line and the differing line, for both the same actor and different actors; "different" compares `paramDefs` (names, order, types and the optional mark `?`; the grammar has no defaults).
+- **FR-004**: Two declarations of one command name with different parameter lists MUST produce one `warn` finding from a new rule `command-signature-mismatch` that names the first declaration's line and the differing line, for both the same actor and different actors, comparing only declarations in the same context or two declarations outside any context; "different" compares `paramDefs` (names, order, types and the optional mark `?`; the grammar has no defaults).
   The command box keeps the first declaration's parameter list.
   A caller whose parameter lists all equal the box's keeps today's arrow label.
   Otherwise the caller's arrow label is its existing trigger label, then ` · `, then each of its parameter lists in parentheses in source order joined by ` | `, clipped at 32 characters as today; with no trigger label it is the parameter lists alone.

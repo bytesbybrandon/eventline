@@ -129,6 +129,23 @@ carol -> save(other) --[default]--> [z { other }]
   assert.deepEqual(three.map((f) => f.line), [2, 3]);
 });
 
+test('#62: the warning stays within one context, or outside contexts', () => {
+  const across = `context Billing {
+  alice -> save(id) --[default]--> [item-saved { id }]
+}
+context Shop {
+  bob -> save(other) --[default]--> [other-saved { other }]
+}
+`;
+  assert.equal(findings(across, 'core').length, 0);
+  const within = `context Billing {
+  alice -> save(id) --[default]--> [item-saved { id }]
+  bob -> save(other) --[default]--> [other-saved { other }]
+}
+`;
+  assert.deepEqual(findings(within, 'core').map((f) => f.line), [3]);
+});
+
 test('#62: a caller arrow shows its own parameters only when they differ from the box', () => {
   const label = (text, from) => edge(board(text), from, 'cmd:save').label;
   assert.equal(label(REPRO, 'actor:save'), '');

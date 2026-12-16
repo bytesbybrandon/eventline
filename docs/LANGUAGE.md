@@ -943,7 +943,7 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
   The board draws one command box with an actor box for each caller, and actors that differ only by case are one caller.
   The first caller's box is `actor:<name>` and each later one is `actor:<name>@<actor>`, such as `actor:save@bob`.
   The box shows the first block's parameters, and a caller whose parameters differ shows its own on its arrow, such as `(other)`.
-  Every block of one command takes the same parameter list, and `validate` warns about one that differs (`command-signature-mismatch`).
+  Every block of one command takes the same parameter list, and `validate` warns about one that differs in the same context or outside any context (`command-signature-mismatch`).
   The box sits in the boundary of the first block that names one and takes the slice of the first block.
   Annotations combine block by block, so `@planned` on any block marks the box planned and a later `@description` replaces an earlier one.
   A second `@slice` does not move the box, and the rule sets still read each block's own `@slice`.
