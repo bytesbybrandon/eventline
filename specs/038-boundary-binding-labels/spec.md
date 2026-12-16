@@ -35,10 +35,10 @@ admin -> a(id) in Order(otherId) --[default]--> [order-updated { id }]
 
 The board's `commandGroups` keeps only the first declaration's boundary (`if (!g.boundary && cmd.boundary)`), as `specs/034-repeated-command-actors` FR-006 states, so `otherId` is lost before the boundary groups are built.
 
-The parser trims the text inside the parentheses (`Order( id )` gives `id`) and keeps it otherwise as written (`sorted(a,b)` and `sorted(a, b)` stay different).
+The parser squashes the text inside the parentheses (`squash` in `lib/parser.js`): it trims the ends and collapses every inner run of whitespace to one space, so `Order( id )` gives `id` and `sorted(a,   b)` gives `sorted(a, b)`, while `sorted(a,b)` and `sorted(a, b)` stay different.
 None of the 15 boundaries in `examples/`, the `eventline` blocks of `docs/` and `test/fixtures/` is bound with differing text by its commands, so no existing model is in the bug case.
 
-The group id `bnd:<name>` is used by `lib/diagram/links.js` for source selection of a `boundary` line and for links between the event model and the deployment diagram's shard boxes, and appears in three guarantee goldens.
+The group id `bnd:<name>` is used by `lib/diagram/links.js` for source selection of a `boundary` line and for links between the event model and the deployment diagram's shard boxes, and appears in 8 guarantee goldens under `test/fixtures/guarantee/`.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -70,6 +70,7 @@ A modeler writes one command name twice, as #62 allows, with different bindings 
 **Acceptance Scenarios**:
 
 1. **Given** the second reproduction model, **When** the event model is drawn in any format, **Then** the shared `a` card's sub-label is `state change · in Order(id) | Order(otherId)` and the group is labelled `Order`.
+2. **Given** a shared command `a` declared first `in Order(id)` and then `in Payment(id)`, with other commands binding `Order` only as `Order(id)` and `Payment` only as `Payment(id)`, **When** the event model is drawn, **Then** the `a` card sits in the `Order` group, its sub-label is `state change · in Order(id) | Payment(id)`, and both the `Order` and `Payment` groups keep their labels `Order(id)` and `Payment(id)` as on main.
 
 ---
 
@@ -81,6 +82,7 @@ A modeler writes one command name twice, as #62 allows, with different bindings 
 - A boundary with a `@partition(shardKey=...)`, whose group sub-label `shard by <key>` must stay.
 - A command that is `@planned`, whose sub-label is `planned` rather than its slice type.
 - A shared command (#62) whose declarations name two different boundaries.
+- A repeat box of a command, planned or not.
 - Three or more commands with three distinct bindings of one boundary.
 
 ## Clarifications
@@ -90,6 +92,7 @@ A modeler writes one command name twice, as #62 allows, with different bindings 
 - Q: How should the boundary bracket look when the bindings differ? → A: One bracket, labelled with the boundary name alone only when the bindings differ; when every binding matches, the bracket stays as today (`Order(id)`), so `bnd:<name>`, its links and the goldens are unchanged.
 - Q: Where is a command's binding drawn? → A: In the command's sub-label (the grey second line), such as `state change · in Order(otherId)`, which SVG, Mermaid and DOT already draw, so this does not depend on #64.
 - Q: How does a shared command (#62) with different bindings show them? → A: One merged card listing each distinct binding in source order, such as `in Order(id) | Order(otherId)`; the card stays in its first boundary's group.
+- Q: Is the binding part of a command's sub-label capped? → A: Yes, at 60 characters, cutting at a whole binding with ` | …`, following the existing caps of #63 and #64.
 - Q: Does `validate` report commands that bind one boundary with different keys? → A: No new rule; differing keys are ordinary modelling, and the issue is about drawing.
 
 ## Requirements *(mandatory)*
@@ -97,21 +100,23 @@ A modeler writes one command name twice, as #62 allows, with different bindings 
 ### Functional Requirements
 
 - **FR-001**: The board MUST keep each command's stated boundary binding (`name` and `args` as the parser keeps them) separate from the boundary group, and MUST NOT label a group with a key expression that any member command does not state.
-- **FR-002**: Two bindings are the same only when their `args` text is identical as the parser keeps it; the board MUST NOT infer that differently written expressions are equal.
-- **FR-003**: The distinct bindings of a boundary group are the distinct `args` texts of every binding to that boundary by the group's member commands, counting every declaration of a shared command (#62).
+- **FR-002**: A binding's identity is its boundary name plus its `args` text after the parser's squash; two bindings are the same only when both are identical, and the board MUST NOT infer that differently written expressions are equal.
+- **FR-003**: The distinct bindings of a boundary group are the distinct bindings to that group's boundary by its member cards, counting every declaration of a shared command (#62); a card's binding to another boundary does not count toward this group, nor toward that other boundary's group unless the card is a member of it.
   When a group has one distinct binding, the group id, label, members and every box MUST stay as on main.
 - **FR-004**: When a group has more than one distinct binding, the board MUST keep one group with id `bnd:<name>` and the same members as on main, labelled with the boundary name alone (such as `Order`), and every member command card MUST show its bindings in its sub-label.
   The group's `shard by <key>` sub-label stays.
-- **FR-005**: A command card shows its bindings when its group has more than one distinct binding, or when the card itself has more than one distinct binding (a shared command whose declarations name two boundaries).
+- **FR-005**: A command card shows its own bindings (to any boundary) when its group has more than one distinct binding, or when the card itself has more than one distinct binding, such as a shared command whose declarations name two boundaries.
   The sub-label is then the existing sub-label (the slice type, or `planned`), then ` · in `, then each distinct binding written `Name(args)` in source order of first appearance, joined by ` | `, such as `state change · in Order(otherId)` or `state change · in Order(id) | Order(otherId)`.
-  The bindings are shown in full, not clipped.
+  The binding part (after ` · in `) is capped at 60 characters, following the existing caps of #63 and #64: it keeps as many whole bindings, in order, as fit with a trailing ` | …`, and always keeps at least the first binding whole.
+  Repeat boxes never show a binding, planned or not: a repeat's sub-label stays `repeat` or `repeat · <original's sub-label without the binding part>`, so a planned repeat reads `repeat · planned` as on main.
   Any other card keeps its sub-label as on main.
 - **FR-006**: The group id `bnd:<name>` MUST keep its meaning for `lib/diagram/links.js`: selecting a `boundary` line and following a deployment shard link reach the group for that boundary as on main.
 - **FR-007**: SVG, Mermaid and DOT MUST each show every stated binding of the reproduction models, through the command sub-label they already draw; tests MUST check all three exporters and the board model the playground draws.
+  In Mermaid and DOT the sub-label, which holds the binding, comes before the refusal lines that #64 adds to a command's label.
 - **FR-008**: A shared command (#62) keeps one card that sits in the group of its first declaration that names a boundary, as `specs/034-repeated-command-actors` FR-006 states; it MUST record every declaration's binding so FR-003 and FR-005 can see them.
   `validate` gains no rule and no finding for differing bindings.
 - **FR-009**: `docs/LANGUAGE.md` ("Primitive 4: Boundaries") MUST state how the board draws a boundary whose commands bind it with different keys.
-- **FR-010**: The board functions changed (P0) MUST keep their budget blocks and show `node scripts/bench.js` before and after, and `site/eventline.js` MUST stay under 60,000 bytes gzip.
+- **FR-010**: The board functions changed (P0) MUST keep their budget blocks and show `node scripts/bench.js` before and after, and `site/eventline.js` MUST stay under 60,000 bytes gzip, as checked by `test/site.test.js` through `npm test`.
 
 ### Key Entities
 
@@ -131,5 +136,6 @@ A modeler writes one command name twice, as #62 allows, with different bindings 
 
 - The parser already keeps every binding; the change is confined to the board (`lib/diagram/board.js`) and, only if the chosen placement needs it, the exporters.
 - The `commands` listing, the dataflow diagram and the deployment diagram are out of scope: the first shows no boundaries, and the other two draw boundaries per definition, not per binding.
+- Mermaid's `<i>` sub-labels write a raw `<` unescaped today; that is pre-existing and out of scope.
 - Reporting a binding whose key count differs from the definition is #66 and out of scope.
 - Overlap with parallel lanes: #64 (refusal guards in exports) also changes command notes and `lib/diagram/export.js`, so the chosen sub-label placement does not depend on #64, though both branches may touch `export.js` or `board.js`; #65 (default and guard validation) adds rules to `lib/rules/catalogue.js` and `docs/RULES.md`, which this feature does not touch because it adds no rule.
