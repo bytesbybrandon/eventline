@@ -87,8 +87,8 @@ Its SVG builds the board to map boxes to source lines, and that board build no l
 ### Session 2026-12-16
 
 - Q: The issue names `outlineCrossings`, and the comment adds `g.insert`; the profile also shows label placement (`blockers`) as a second cost, and fixing routing alone leaves the 50x loop at about 330 to 370 ms. Which steps does this ticket change? -> A (decided from the profile, see Measured cause): routing, label placement and board layout, because the issue's acceptance (50x board and loop under 250 ms) and the comment's (#120's SC-003) cannot be met without all three.
-- Q: Besides the 250 ms budget, must the board meet a scaling ratio, like #120's SC-003 for the deployment diagram? -> A: No ratio cap on the board; the bar is SC-001 (50x `loop ms` and `board ms` under 250 in three of three bench runs) with SC-002 and SC-003. The remaining superlinearity (the route search of arrows that cannot meet the bracket rule) is noted in the board and edit loop audit rows of `PERFORMANCE-STANDARDS.md`.
-- Q: What happens to the 49 arrows that break the bracket rule on the 50x bench model? -> A: They stay byte for byte unchanged here; making them meet the rule is tracked in a separate issue.
+- Q: Besides the 250 ms budget, must the board meet a scaling ratio, like #120's SC-003 for the deployment diagram? -> A: No ratio cap on the board; the bar is SC-001 (50x `loop ms` and `board ms` under 250 in three of three bench runs) with SC-002 and SC-003. The remaining superlinearity (the route search of arrows that cannot meet the bracket rule) is noted in the board and edit loop audit rows of `PERFORMANCE-STANDARDS.md`, with a reference to #133.
+- Q: What happens to the 49 arrows that break the bracket rule on the 50x bench model? -> A: They stay byte for byte unchanged here; making them meet the rule is tracked in #133.
 
 ## Requirements *(mandatory)*
 
@@ -104,7 +104,7 @@ Its SVG builds the board to map boxes to source lines, and that board build no l
   - bundle path: as in #120 (research R5), the script builds `site/eventline.js` on each side with `node scripts/build-site.js` and draws every input above through it as well.
 - **FR-004**: `node scripts/build-site.js` MUST change no built file other than `site/eventline.js`.
 - **FR-005**: Every function this change adds or changes MUST carry a Performance & Risk Budget block, with Complexity lines that name the new costs and CC and coverage from `node scripts/measure.js`; no changed function may rise above CC 8 where it is at or under 8 today.
-- **FR-006**: These parts of `PERFORMANCE-STANDARDS.md` MUST be re-measured and updated with the date of measurement: the board and edit loop audit rows (today "Fail, superlinear (`outlineCrossings`), see #127"), which MUST also note the remaining superlinear step (the route search of arrows that cannot meet the bracket rule), the deployment row, the `site/eventline.js` bundle row, and the note under the audit table on how much of `deploy ms` is the board build.
+- **FR-006**: These parts of `PERFORMANCE-STANDARDS.md` MUST be re-measured and updated with the date of measurement: the board and edit loop audit rows (today "Fail, superlinear (`outlineCrossings`), see #127"), which MUST also note the remaining superlinear step (the route search of arrows that cannot meet the bracket rule) and reference #133, the deployment row, the `site/eventline.js` bundle row, and the note under the audit table on how much of `deploy ms` is the board build.
 - **FR-007**: The PR MUST carry the `node scripts/bench.js` table for main and for the branch, three runs each, run back to back on one machine, naming the machine, OS and Node version.
 - **FR-008**: `specs/027-deployment-speed/spec.md` SC-003 MUST gain a line recording its result with this change, citing this spec.
 
@@ -127,6 +127,6 @@ Its SVG builds the board to map boxes to source lines, and that board build no l
 ## Assumptions
 
 - Pure performance work: no language, rule or diagram content change, and no change to `scripts/bench.js` or its models.
-- The 49 arrows that break the bracket rule on the 50x bench model are today's behaviour and stay byte for byte the same; making them meet the rule is a layout change, out of scope and tracked in a separate issue.
+- The 49 arrows that break the bracket rule on the 50x bench model are today's behaviour and stay byte for byte the same; making them meet the rule is a layout change, out of scope and tracked in #133.
 - The P0 budget of 250 ms at 130 kB is the bar the issue means; it is read from the bench's `loop ms` column, which is one parse, check and board on one model.
 - The guarantee goldens are not counted as SVG coverage for FR-003.
