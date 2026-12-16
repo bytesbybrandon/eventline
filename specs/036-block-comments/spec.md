@@ -122,7 +122,7 @@ A contributor on an older Node 22 builds `docs-site/` and learns the minimum bef
 ### Session 2026-12-16
 
 - Q: What is the syntax? → A: `/* ... */`.
-- Q: Where may a block comment start and end? → A: Wherever `//` may start, with the same guard: at the start of a line or after whitespace, `(`, `{`, `[` or `,`, never inside a quoted string; it closes at the first `*/`.
+- Q: Where may a block comment start and end? → A: Wherever `//` may start today: at a token boundary anywhere, including right after a name or a closing bracket; inside bracket text and on context attribute lines with the guard `//` has there; never inside a quoted string; it closes at the first `*/`.
 - Q: Do blocks nest? → A: No; the first `*/` closes the block.
 - Q: What does an unclosed block report, and a stray `*/`? → A: `Unclosed "/*"` at the line where the block opened; a stray `*/` keeps today's error.
 - Q: Is a block comment after a statement part of its source range? → A: No, as with a trailing `//` today.
@@ -152,14 +152,15 @@ A contributor on an older Node 22 builds `docs-site/` and learns the minimum bef
   - `docs-site/src/code/eventline-source.mjs`, which MUST still recognize a sample as eventline source when it holds block comments;
   - docs/LANGUAGE.md (the "Strings, comments and repeated blocks" section, with the early-close warning, and the normative grammar in section 8).
   The agreement check in `test/keywords.test.js` MUST keep passing.
-  The editors MUST open a block where the parser would on that line: at the start of a line, or after whitespace, `(`, `)`, `{`, `}`, `[`, `]` or `,`, never after a name character inside a value and never inside a string, so `src/*.dsl` never paints as a comment. Completion (`site/app/complete.js`) and auto-pairing (`site/app/editing.js`) MUST stay quiet inside a block comment, and event-name selection (`rangesOf` in `site/playground.js`) MUST ignore commented text, as each does after `//` today.
+  The editors MUST follow the parser's rule exactly, in both regimes: at a token boundary `/*` opens anywhere, including right after a name (`event item-added/* c */`); inside bracket text it takes the guard of `//` there, so not after `)`, `]` or `}` and not inside a value such as `src/*.dsl`; never inside a string. A test MUST check that the editor's comment ranges match the parser's on the SC-001 fixture set.
+  The keyword highlight for a declaration with a block comment between keyword and name, such as `event /* note */ item-added`, is out of scope: the `HEAD` pattern need not color `event` there, by intent, though the parser accepts it. Completion (`site/app/complete.js`) and auto-pairing (`site/app/editing.js`) MUST stay quiet inside a block comment, and event-name selection (`rangesOf` in `site/playground.js`) MUST ignore commented text, as each does after `//` today.
 - **FR-008**: The parser's header comment in `lib/parser.js` MUST describe block comments beside `//`.
-- **FR-009**: The parse functions are P0: `node scripts/bench.js` MUST be run five times before and five times after on the same machine, and the medians of the parse and loop columns compared; both tables go in the PR. A one-off timing of the 50x bench model with block comments added MUST time the new path.
-- **FR-014**: `suggest` in `site/app/complete.js` and `plain` in `site/app/editing.js` are P0 with O(L) budgets over the caret line, and knowing whether the caret is inside a block needs earlier lines. The change MUST keep them within the P0 edit loop, for example with a native backward search for the last `/*` and `*/` before the caret or a comment map built once per edit and shared, and MUST update their budget comments to the measured complexity. If neither fits the budget, the work stops and reports before building.
+- **FR-009**: The parse functions are P0: `node scripts/bench.js` MUST be run five times before and five times after on the same machine, and the medians of the parse and loop columns compared; both tables go in the PR. A one-off timing of the 50x bench model with block comments added MUST time the new path; it passes when its parse median is within 10% of the plain 50x parse median.
 - **FR-010**: `site/eventline.js` MUST stay under the 60,000-byte gzip budget; the PR reports its size.
 - **FR-011**: `docs-site/package.json` MUST declare `"engines": { "node": ">=22.23.4" }`, the minimum astro 7.5.2 states in `docs-site/package-lock.json`, and CONTRIBUTING.md MUST say in one line that building the docs site needs Node 22.23.4 or newer while the tests and the CLI do not. The root entry `packages[""].engines` of `docs-site/package-lock.json` MUST be refreshed to match, and a test reads the `engines` field.
 - **FR-012**: Docs MUST stay one sentence per line with no em dashes.
 - **FR-013**: The change adds syntax and changes no existing output, so it ships as a minor version, set at merge, with a release note in the PR body.
+- **FR-014**: `suggest` in `site/app/complete.js` and `plain` in `site/app/editing.js` are P0 with O(L) budgets over the caret line, and knowing whether the caret is inside a block needs earlier lines. The change MUST keep them within the P0 edit loop, for example with a native backward search for the last `/*` and `*/` before the caret or a comment map built once per edit and shared, and MUST update their budget comments to the measured complexity. If neither fits the budget, the work stops and reports before building.
 
 ### Key Entities
 
@@ -170,8 +171,8 @@ A contributor on an older Node 22 builds `docs-site/` and learns the minimum bef
 ### Measurable Outcomes
 
 - **SC-001**: Every model in the fixture set parses, with block comments inserted, to the same model as before except that every `line` and `endLine` is shifted by exactly the inserted lines above it.
-  The fixture set is `examples/`, `site/examples/`, `test/fixtures/`, the bad and good examples in `lib/rules/catalogue.js`, and the eventline model blocks in `docs/`.
-  The insertion points are: between top-level statements, between statements inside a context, between a command and its scenario, and on a line of its own before a branch, a policy rule, a typed scenario step and an event declaration.
+  The fixture set is `examples/`, `site/examples/`, `test/fixtures/`, the bad and good examples in `lib/rules/catalogue.js`, and the eventline model blocks in `docs/`, excluding models meant not to parse (`test/fixtures/guarantee/parse-errors.json`, `test/fixtures/guarantee/stray.json`).
+  The insertion points are: between top-level statements, between statements inside a context, between a command and its scenario, and on a line of its own before a branch, a policy rule and an event declaration. No line is inserted inside a typed scenario body, where a `//` line fails today too.
 - **SC-002**: All existing tests pass with no golden regenerated.
 - **SC-003**: The medians of five after runs of the 50x parse and loop columns are within the spread of five before runs on the same machine (before medians on the lane machine: parse 6.79 ms, range 5.97 to 8.05; loop 140.82 ms, range 133.88 to 155.16).
 - **SC-004**: `site/eventline.js` stays under 60,000 bytes gzip (51.0 kB before).
