@@ -40,7 +40,7 @@ The board and its SVG show, for every refusal code, the guard or guards that pro
 
 **Acceptance Scenarios**:
 
-1. **Given** the issue's model, **When** the board is built, **Then** the `cmd:choose` notes pair `INVALID` with `bad` and `BLOCKED` with `worse`, in branch order (FR-001, FR-002).
+1. **Given** the issue's model, **When** the board is built, **Then** the `refusals` field of `cmd:choose` is `["rejects INVALID if bad", "rejects BLOCKED if worse"]`, in branch order, and its `notes` has no `rejects` line (FR-001, FR-002).
 2. **Given** the issue's model, **When** it is drawn as SVG, **Then** the lines `rejects INVALID if bad` and `rejects BLOCKED if worse` are drawn under the command box, and `choice-made` is the only event box (FR-001, FR-005).
 3. **Given** one code produced by two guards, **When** the board is built, **Then** that code shows both guards, once, at the code's first place (FR-003).
 4. **Given** `examples/username.dsl`, **When** the board is built, **Then** the `refusals` field of `cmd:claimUsername` is `["rejects TAKEN if count(username-claimed)…"]`, the guard `count(username-claimed) > 0` clipped to 24 characters (FR-001, FR-008).
@@ -125,11 +125,12 @@ Every refusal code and the guard that produces it survive the export, and refusa
 - **SC-001**: For the issue's model, `bad` and `INVALID`, and `worse` and `BLOCKED`, each appear as a pair in SVG, Mermaid and DOT output.
 - **SC-002**: For the issue's model, Mermaid and DOT have the same nodes and arrows as today, and the `choose(id)` node is exactly the text in US2 scenario 1.
 - **SC-003**: Every model with no refusing branch gives byte-identical output to main at the merge base of this branch in all formats.
-- **SC-004**: All existing tests pass, apart from the four refusing goldens regenerated on purpose and the `rejects` note assertions in `test/append-condition.test.js` and `test/syntax.test.js` updated to the new notation.
+- **SC-004**: All existing tests pass, apart from the four refusing goldens regenerated on purpose and the `rejects` note assertions, which move to the `refusals` field while `notes` loses the line: in `test/syntax.test.js` the `notes` become `[]`, and in `test/append-condition.test.js` the `notes` keep only their other lines, such as `['append #pair; retry 3']`.
 
 ## Assumptions
 
-- Refusals keep living in the command box's notes; no new box kind, lane or legend entry is added to the SVG board.
+- Refusals stay lines under the command box, moving from its `notes` to its `refusals` field; no new box kind, lane or legend entry is added to the SVG board.
+- The SVG layout counts the refusal lines: `noteLines` in `lib/diagram/geometry.js` includes them after the `checks` lines, so box heights, note placement and the board-crossings obstacles see them; refusals are never copied onto repeat boxes.
 - The change is a board and export change only, and ships as a patch release; the release note goes in the PR body.
 - #67 (boundary binding labels) may also change `boardToGraph` and `lib/diagram/export.js`; whichever lands second rebases, keeping the label order in FR-004.
 - #65 (default and guard validation) changes findings only; this feature draws the branches the parser keeps.
