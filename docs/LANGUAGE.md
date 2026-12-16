@@ -410,6 +410,8 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 
 Defines the dynamic consistency boundary and partition strategy without rigid aggregate roots.
 A command states the boundary it decides in with `in BoundaryName(key)` after its parameters, which is what lets tools bracket it on a diagram.
+The binding gives one argument per key the boundary declares, in order, and each argument may be any expression, such as `in Order(orderId, tenant(id))`; a boundary declared with no keys, `boundary Global()`, is bound as `in Global()`.
+`validate` warns (`boundary-arity`) when a binding has more or fewer arguments than every declaration of that boundary has keys; commas inside brackets or strings do not separate arguments, and argument names are not compared with key names.
 In a dynamic consistency boundary there are no fixed streams: a decision's boundary is the query it reads, its event types and tags, checked when it writes by an append condition over that same query.
 So a [tag query](#tag-queries) in `on [...]` is also a stated boundary, and `validate` accepts either.
 A command may state both, and then reads the boundary's events and its tag queries.
@@ -537,7 +539,7 @@ Use this section as parser-level reference for extension syntax.
 ```plaintext
 // Core
 command = actor "->" verb "(" params ")"
-          [ "in" boundary_name "(" key ")" ]
+          [ "in" boundary_name "(" [ key_arg { "," key_arg } ] ")" ]   // one key_arg, any expression, per declared key
           [ append ] [ conflict ] [ returns ] [ position ]
           [ annotations ]
           [ "on" "[" event_facts "]" ]
@@ -550,6 +552,7 @@ param  = name [ "?" ] [ ":" type ]
 branch = ( "--[" guard "]-->" | "-[" guard "]->" ) ( "[" emitted_events "]" | "reject" CODE )
 
 named_policy      = "policy" PolicyName "=" policy
+boundary          = "boundary" boundary_name "(" [ key { "," key } ] ")" [ annotations ]
 event_declaration = "event" event_name [ "{" fields "}" [ tags ] ]
 tags              = "@tags(" tag { "," tag } ")"
 tag               = tag_name [ ":" ( field | "sorted(" field "," field { "," field } ")" ) ]
