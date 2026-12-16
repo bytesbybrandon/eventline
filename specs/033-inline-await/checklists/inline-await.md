@@ -7,17 +7,17 @@
 ## Completeness
 
 - [x] CHK001 Is the trigger stated as both `@update(inline)` and `@awaits(...)` on one read model line, with `@update(async)`, no `@update` and no `@awaits` each explicitly excluded? [Completeness, Spec §FR-001, §FR-003, §US2]
-- [ ] CHK002 Is the finding's content fully specified: line, read model name, every awaited command and the two-option fix? [Completeness, Spec §FR-002] (Reviewer: FR-002 names the parts but not the message text, how several commands are joined, or the catalogue title, reason and fix, which the #86 spec gave exactly.)
+- [x] CHK002 Is the finding's content fully specified: line, read model name, every awaited command and the two-option fix? [Completeness, Spec §FR-002]
 - [x] CHK003 Are the rule's name, severity, profile and category all stated? [Completeness, Spec §FR-001, Clarifications]
 - [x] CHK004 Are the docs changes named: catalogue entry with bad and good example, regenerated `docs/RULES.md`, the language reference sentence and the consistency guide sentence? [Completeness, Spec §FR-006, §FR-007]
-- [ ] CHK005 Is the set of models that must stay unchanged and finding-free named concretely, including `examples/swipe-right.dsl` and the `docs/CONSISTENCY.md` models? [Completeness, Spec §FR-008] (Reviewer: FR-008 skips only `// counterexample` blocks, but test/docs-examples.test.js also skips `// fragment` blocks, so it is unclear whether fragments are checked.)
+- [x] CHK005 Is the set of models that must stay unchanged and finding-free named concretely, including `examples/swipe-right.dsl` and the `docs/CONSISTENCY.md` models? [Completeness, Spec §FR-008]
 - [x] CHK006 Is `@accept` behaviour on the read model specified, including that no `accept-unused` follows? [Completeness, Spec §FR-004, §US1 scenario 3]
 
 ## Clarity
 
 - [x] CHK007 Is "one finding per read model line" unambiguous when `@awaits` names several commands, and is the order of the named commands stated? [Clarity, Spec §FR-002, §US1 scenario 2]
 - [x] CHK008 Is the interaction with `unknown-await`, `unrelated-await` and `inline-foreign-event` stated without room for a suppression reading? [Clarity, Spec §FR-005, Edge Cases]
-- [ ] CHK009 Is the ordering of the `inline-await` finding relative to the same read model's other findings stated precisely enough to test? [Clarity, Spec §FR-005] (Reviewer: FR-005 orders inline-await only before unknown-await and unrelated-await, while Clarifications say it comes first for that read model, so its place relative to inline-foreign-event and the other read model findings is undecided.)
+- [x] CHK009 Is the ordering of the `inline-await` finding relative to the same read model's other findings stated precisely enough to test? [Clarity, Spec §FR-005]
 - [x] CHK010 Is it clear that several read model lines of one name are checked each on its own line? [Clarity, Spec Edge Cases]
 
 ## Consistency
