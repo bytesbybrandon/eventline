@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #65 (https://github.com/bytesbybrandon/eventline/issues/65): the checker only asks whether some default exists, so structurally contradictory branch lists pass. Report duplicate defaults, a default before another outcome, and empty guards. Report exact duplicate guards where they express competing outcomes, without attempting to solve arbitrary predicates. Add structural branch checks at the command and variant grouping boundary and give findings their branch lines. Preserve the documented repeated actor and name variant feature, deciding explicitly how defaults across variants are handled. Keep these checks separate from the always edge of #57."
 
@@ -39,7 +39,7 @@ A finding names the second default at its line.
 
 1. **Given** a command block with two `--[default]-->` branches, **When** `validate` runs, **Then** one finding names the command and points at the second default's line.
 2. **Given** three defaults in one block, **When** `validate` runs, **Then** each default after the first gets its own finding.
-3. **Given** a command written in two blocks that each have one default, **When** `validate` runs, **Then** [NEEDS CLARIFICATION: Q3, whether defaults are counted per block, per actor or per command name] (recommended: no finding).
+3. **Given** a command written in two blocks that each have one default, **When** `validate` runs, **Then** no finding, because each block is checked on its own.
 
 ---
 
@@ -72,9 +72,9 @@ A finding says the guard is empty and suggests a condition or `default`.
 
 **Acceptance Scenarios**:
 
-1. **Given** a command branch with an empty or blank guard, **When** the model is checked, **Then** it is reported [NEEDS CLARIFICATION: Q1, as a validate finding or as a parse error] (recommended: a validate finding at the branch line).
+1. **Given** a command branch with an empty or blank guard, **When** the model is checked, **Then** `validate` reports one `empty-guard` finding at the branch line, and the model still parses.
 2. **Given** `--[]-->` as the only branch, **When** `validate` runs, **Then** the empty-guard finding and today's `missing-default` both appear.
-3. **Given** a policy rule `--[]--> worker -> cmd()`, **When** the model is checked, **Then** [NEEDS CLARIFICATION: Q5, whether policy rules are in scope] (recommended: out of scope; `policy-guard` keeps reporting it).
+3. **Given** a policy rule `--[]--> worker -> cmd()`, **When** the model is checked, **Then** nothing changes: policy rules are out of scope and `policy-guard` keeps reporting it.
 
 ---
 
@@ -91,7 +91,7 @@ A finding names the second branch with that guard.
 
 1. **Given** two branches in one block whose guard text is identical after whitespace is collapsed, **When** `validate` runs, **Then** the later branch gets one finding at its line.
 2. **Given** `--[x > 1]-->` and `--[x>1]-->`, **When** `validate` runs, **Then** no finding: guards are compared as text, never as predicates.
-3. **Given** two identical guards that record the same events, **When** `validate` runs, **Then** [NEEDS CLARIFICATION: Q4, whether only competing outcomes are reported] (recommended: reported, because the second is unreachable either way).
+3. **Given** two identical guards that record the same events, **When** `validate` runs, **Then** the later branch is reported, because it can never run.
 
 ---
 
@@ -100,23 +100,33 @@ A finding names the second branch with that guard.
 - Branches written on one line share that line, so findings on the same line are told apart by their message (the guard text or the events).
 - The short form `-[default]->` and `-[]->` are the same as the long form.
 - A default that refuses still counts as a default for these checks; `default-rejects` keeps reporting the refusal.
-- Repeated blocks of one command and one command name written by several actors (#62, specs/034) are counted [NEEDS CLARIFICATION: Q3].
+- Repeated blocks of one command and one command name written by several actors (#62, specs/034) are counted per block: each block is checked on its own, so each may end in its own default.
 - The `always` edge is never counted as a branch, a default or a guard (#57).
 - A guard with only a block comment inside, such as `--[ /* todo */ ]-->`, is empty: the parser already reads it as `""`.
+
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: Are these parse errors or validation rules? → A: All four are validation rules in the `core` profile; the model still parses and draws.
+- Q: What are the rule names and severity? → A: Four separate `warn` rules: `duplicate-default`, `default-not-last`, `empty-guard`, `duplicate-guard`.
+- Q: How are repeated blocks of one command and #62's shared commands counted? → A: Per declaration block (one entry of `model.commands`); each block may end in its own default.
+- Q: Which duplicate guards are reported? → A: Every exact repeat in one block, whatever the branches record or refuse.
+- Q: Are empty guards on policy rules in scope? → A: No; `policy-guard` keeps reporting them.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: `check` MUST report each default branch after the first in a command block, at that branch's line, naming the command (rule name and severity per Q2).
-- **FR-002**: `check` MUST report each non-default branch (guarded or refusing) that follows the first default in a command block, at that branch's line, naming the command and the branch's guard.
+- **FR-001**: `check` MUST report each default branch after the first in a command block, at that branch's line, naming the command, as rule `duplicate-default`.
+- **FR-002**: `check` MUST report each non-default branch (guarded or refusing) that follows the first default in a command block, at that branch's line, naming the command and the branch's guard, as rule `default-not-last`.
   A default after the first default gets only FR-001's finding.
-- **FR-003**: A command branch whose guard is empty after whitespace is collapsed MUST be reported at the branch's line, as Q1 decides.
-- **FR-004**: `check` MUST report each branch whose guard text, after whitespace is collapsed, equals an earlier branch's guard in the same command block, at the later branch's line, without interpreting the guard (scope per Q4).
+- **FR-003**: A command branch whose guard is empty after whitespace is collapsed MUST be reported by `check` at the branch's line, as rule `empty-guard`; the parser keeps accepting it.
+- **FR-004**: `check` MUST report each branch whose guard text, after whitespace is collapsed, equals an earlier branch's guard in the same command block, at the later branch's line, without interpreting the guard, as rule `duplicate-guard`, whatever either branch records or refuses.
   Empty guards are left to FR-003.
-- **FR-005**: These checks MUST group branches as Q3 decides; the recommended grouping is one command block (one entry of `model.commands`), so repeated blocks and several callers of one name each keep their own default.
+- **FR-005**: These checks MUST check each command block (one entry of `model.commands`) on its own, so repeated blocks of one actor and name, and several callers of one name, each keep their own default and guards.
 - **FR-006**: The `always` edge MUST NOT count as a branch, a default or a guard for FR-001 to FR-004.
-- **FR-007**: New rules MUST be listed in `lib/rules/catalogue.js` in the `core` profile and category `structure`, with `docs/RULES.md` regenerated by `node scripts/build-rules-doc.js`, and `docs/LANGUAGE.md` MUST state that a command block has at most one default, written last, and that guards are not empty, one sentence per line with no em dashes.
+- **FR-007**: The four rules `duplicate-default`, `default-not-last`, `empty-guard` and `duplicate-guard` all have severity `warn` and MUST be listed in `lib/rules/catalogue.js` in the `core` profile and category `structure`, with `docs/RULES.md` regenerated by `node scripts/build-rules-doc.js`, and `docs/LANGUAGE.md` MUST state that a command block has at most one default, written last, and that guards are not empty, one sentence per line with no em dashes.
 - **FR-008**: Existing findings MUST NOT change: `missing-default`, `default-rejects` and `policy-guard` keep their behavior, and the board, Mermaid, DOT and SVG output are unchanged.
 - **FR-009**: The checks MUST be linear in the number of branches, since `lib/rules/` is P0 (PERFORMANCE-STANDARDS.md), and the PR carries `node scripts/bench.js` tables from before and after.
 
@@ -130,16 +140,16 @@ A finding names the second branch with that guard.
 ### Measurable Outcomes
 
 - **SC-001**: The issue's reproduction model gives exactly one duplicate-default finding and one non-final-default finding, at the second default and at the `later` branch.
-- **SC-002**: `--[]-->` and `--[ ]--> ` on a command each give one empty-guard finding (or the parse error Q1 picks).
+- **SC-002**: `--[]-->` and `--[ ]--> ` on a command each give one `empty-guard` finding.
 - **SC-003**: The `small`, `small`, `default` model gives exactly one repeated-guard finding, at the second `small`.
 - **SC-004**: Every example and fixture in the repository validates with the same findings as on main, and the guarantee goldens do not change.
 - **SC-005**: All existing tests pass; new tests in `test/rules.test.js` cover each user story's scenarios.
 
 ## Assumptions
 
-- The checks are validation rules in `lib/rules/core.js`, next to `default-rejects` and `missing-default`, unless Q1 moves the empty guard to the parser.
+- The checks are validation rules in `lib/rules/core.js`, next to `default-rejects` and `missing-default`.
 - "Exact duplicate" means equal text after the parser's whitespace collapse, compared with case kept.
-- Policy rules, `--[default]-->` inside policies and the order of policy rules are out of scope (Q5).
+- Policy rules, `--[default]-->` inside policies and the order of policy rules are out of scope.
 - The release note names the new rules; the version is set at merge.
 
 ## Overlap with other open work
