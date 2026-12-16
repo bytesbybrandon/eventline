@@ -133,6 +133,10 @@ Answered by the owner at spec review:
 - Q: Where does a command-level statement show, and how many regions does it run in? -> A: A `split` column in the `commands` listing, present only when some command states `@split`; `@cost(regions=n)` on a boundary-less command is read the same way as on a boundary.
 - Q: Where do the demonstrating models live? -> A: Test fixtures and the docs only; the existing examples stay unchanged.
 
+Answered by the owner during the build:
+
+- Q: Which sources does the PACELC section cite? -> A: Both, in the FR-011 form: Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story", Computer 45(2), 37-42, 2012 (https://doi.org/10.1109/MC.2012.33), as the paper that defined PACELC; and Golab, "Proving PACELC", ACM SIGACT News 49(1), 73-81, 2018 (https://doi.org/10.1145/3197406.3197420), for the definition wording and the formal treatment building on Gilbert and Lynch's proof of CAP. Claims stay within Golab's abstract as Crossref gives it; no theorem, bound, product classification or quotation beyond the definition expansion.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements

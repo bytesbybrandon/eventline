@@ -201,7 +201,10 @@ A position wait makes the read current up to the caller's own write, not other c
 
 ### PACELC
 
-[Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story", IEEE Computer 45(2), 2012](https://doi.org/10.1109/MC.2012.33) names two choices a replicated system makes, PACELC: if there is a partition (P), availability or consistency (A or C); else (E), latency or consistency (L or C).
+PACELC was defined by [Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story", IEEE Computer 45(2), 2012](https://doi.org/10.1109/MC.2012.33).
+It reads: if Partition then Availability or Consistency, Else Latency or Consistency ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
+It captures that the trade-off is often made even while the network is reliable, not only during a partition ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
+Golab gives PACELC a formal treatment, building on Gilbert and Lynch's formal proof of CAP ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
 eventline states both choices in the model, per write scope and per read, not as one label for the whole system.
 
 | Choice | When | What the model states |
