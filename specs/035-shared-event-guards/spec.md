@@ -67,7 +67,7 @@ The routes of the second command reach the event and stay readable, including it
 - A command records an event on one route only: output is unchanged from today (FR-005).
 - A command records an event only on its default route: output is unchanged from today (FR-005).
 - Two guards that differ only after the clipping length (24 or 30 characters) stay two routes and are not merged (FR-006).
-- Routes whose combined text passes 60 characters on the box or 48 on an arrow end with ` · …` after the last whole route (FR-012).
+- Routes whose combined text passes 60 characters on the box or 48 on an arrow drop guards from the end, mark the cut with ` · …`, and keep `default` last (FR-012).
 - One branch records the same event twice: it is one route, not two.
 - A branch that refuses with `reject CODE` records nothing and adds no route.
 - One command box written in several declarations (same-name blocks, and same-name commands from different actors, which share one box) lists its routes from all of them in declaration order, then branch order.
@@ -95,9 +95,9 @@ The routes of the second command reach the event and stay readable, including it
 - **FR-006**: Routes MUST be compared by their full guard text before any clipping, so two distinct guards never merge because their clipped text is equal; two such guards stay two routes and both appear, even if their clipped text reads the same.
 - **FR-007**: Box ids MUST stay `evt:<event name>`, so links and anchors into the board keep working.
 - **FR-008**: The parsed model, `parse -f json`, `validate` findings and the rule catalogue MUST NOT change.
-- **FR-009**: The guarantee goldens that change MUST be only those whose models have a command box recording one event on more than one route: `example-swipe-right.json` and `example-swipe-right-pair-stream.json`, counted on 2026-12-16 over every tracked `.dsl` file and every `eventline` code block in the docs; the PR MUST explain each, and MUST note that the docs site boards drawn from the swipe models in `docs/LANGUAGE.md` and `docs/CONSISTENCY.md` change.
+- **FR-009**: The guarantee goldens that change MUST be only those whose models have a command box recording one event on more than one route: `example-swipe-right.json` and `example-swipe-right-pair-stream.json`, counted on 2026-12-16 over every tracked `.dsl` file and every `eventline` code block in the docs; the PR MUST explain each, and MUST note that the docs site boards drawn from the swipe models in `docs/CONSISTENCY.md` change.
 - **FR-010**: `docs/LANGUAGE.md` MUST gain a section "Several routes to one event" under "Primitive 1: Commands", where branches and guards are described, saying how an event recorded on several routes is drawn on the box and on another command's arrow, one sentence per line, no em dashes.
-- **FR-012**: The combined box condition MUST be at most 60 characters and the combined arrow label at most 48 characters, twice the single-guard caps; when the next route would pass the cap, the list MUST stop at the last whole route and end with ` · …`, so no route is cut in the middle.
+- **FR-012**: The combined box condition MUST be at most 60 characters and the combined arrow label at most 48 characters, twice the single-guard caps, counting the whole text including `if ` and any ` · …`; when the routes do not fit, guards MUST be dropped from the end until the text fits, a ` · …` MUST mark the cut, and `default` MUST stay last because FR-002 wins over the cap, so no route is cut in the middle; for example, guards `amount > limit`, `tier == gold` and `region in blocked` plus a default route make `if amount > limit · tier == gold · region in blocked · default` (62 characters), which becomes `if amount > limit · tier == gold · … · default` (46 characters).
 - **FR-013**: `test/board-crossings.test.js` MUST cover the issue's model and the two-command model from "Today's behavior" item 4.
 - **FR-011**: The browser bundle `site/eventline.js` MUST stay under the 60,000-byte gzip budget, and the board MUST stay within its P0 budget (parse, check and board under 50 ms at 30 kB).
 
@@ -120,6 +120,6 @@ The routes of the second command reach the event and stay readable, including it
 ## Assumptions
 
 - Guards are clipped as today (30 characters on a box condition, 24 on an arrow label), each guard on its own, before they are combined and capped by FR-012.
-- The order of routes is the order of the branches in the source, with `always` last as the model lists it.
+- Routes are listed in declaration order, then branch order within each declaration, with a repeated guard listed once at its first place and `default` listed once and last; `always` replaces the list (FR-004).
 - The change is a board change only and ships as a patch release; the release note goes in the PR body.
 - Issue #62 (repeated command names across actors) lands after this feature and rebases onto it; this feature gathers routes per command box as boxes exist at 09a5957 and does not change command identity.

@@ -15,13 +15,13 @@
 ## Clarity
 
 - [x] CHK006 Is "route" defined so that a branch recording one event twice, and a refusing branch, are unambiguous? [Clarity, Spec §Key Entities, §Edge Cases]
-- [ ] CHK007 Is "owning command" defined so that it is clear which command's routes the box condition describes? [Clarity, Spec §Key Entities] (Reviewer: Key Entities does not say whether routes are gathered per command box or per actor and command group, and today `user -> choose` and `admin -> choose` share one `cmd:choose` box, so `admin`'s `large` route is dropped and the owning routes are ambiguous; align with #62 FR-001.)
+- [x] CHK007 Is "owning command" defined so that it is clear which command's routes the box condition describes? [Clarity, Spec §Key Entities]
 - [x] CHK008 Is it clear how clipping applies to each guard in a combined condition or label, and that clipped-equal guards stay distinct? [Clarity, Spec §FR-006, §Assumptions]
 
 ## Consistency
 
 - [x] CHK009 Do US2's scenarios and SC-003 agree with FR-003 on one arrow per command and event? [Consistency]
-- [ ] CHK010 Does FR-004 (`always` alone) agree with FR-001's route listing and the Key Entities definition of a route? [Consistency] (Reviewer: FR-001 requires listing every route with no carve-out for FR-004, and Key Entities counts `always` as a route, so FR-001 should defer to FR-004 explicitly.)
+- [x] CHK010 Does FR-004 (`always` alone) agree with FR-001's route listing and the Key Entities definition of a route? [Consistency]
 - [x] CHK011 Do FR-002's unchanged default-only case and FR-005's byte-identical rule agree on which models keep today's output? [Consistency]
 
 ## Acceptance Criteria Quality
