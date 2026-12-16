@@ -26,4 +26,4 @@
 - [X] T010 Run the bench three times on the branch and the hidden-row timer interleaved with main; check SC-001; run the route-try counter (SC-002); if the hidden rows vary beyond SC-001's tolerance, stop and report the numbers
 - [X] T011 Add the sentence to the `boardGeometry` bullet of `docs/ARCHITECTURE.md` (FR-009, research R6)
 - [X] T012 Re-measure and update the board and edit loop audit rows of `PERFORMANCE-STANDARDS.md`, with the #133 note reworded to what remains (FR-008)
-- [ ] T013 Run `npm test` and the quickstart; open the PR with the bench tables (shown and hidden) and machine, route tries, comparison summary, exact bundle bytes and audit rows; no version bump
+- [X] T013 Run `npm test` and the quickstart; open the PR with the bench tables (shown and hidden) and machine, route tries, comparison summary, exact bundle bytes and audit rows; no version bump
