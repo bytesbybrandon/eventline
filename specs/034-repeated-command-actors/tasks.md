@@ -49,4 +49,4 @@ Totals: 13 tasks; US1 4, US2 3, US3 1, setup and polish 5.
 
 ## Phase 6: Convergence
 
-- [ ] T014 Once #63's combined condition is on this branch, make the shared-event route test in `test/repeated-commands.test.js` a plain test (drop its `todo`) and confirm it passes per Spec §FR-003, US1/AC1 (partial)
+- [X] T014 Once #63's combined condition is on this branch, make the shared-event route test in `test/repeated-commands.test.js` a plain test (drop its `todo`) and confirm it passes per Spec §FR-003, US1/AC1 (partial)

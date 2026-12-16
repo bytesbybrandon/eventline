@@ -88,8 +88,8 @@ bob -> save(id) in Ledger(id) @planned --[default]--> [b { id }]
   assert.ok(b.groups.find((g) => g.id === 'bnd:Ledger').members.includes('cmd:save'));
 });
 
-// #63 combines every route that records one event on its box; a todo until #63's code is on this branch (task T014).
-test('#62: an event recorded by two callers lists both routes on the shared box', { todo: 'needs #63' }, () => {
+// #63 combines every route that records one event on its box, across every caller of the shared command.
+test('#62: an event recorded by two callers lists both routes on the shared box', () => {
   const b = board(`alice -> save(id) --[small]--> [item-saved { id }] --[default]--> reject NO
 bob -> save(id) --[large]--> [item-saved { id }] --[default]--> reject NO
 `);
