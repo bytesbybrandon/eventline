@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const lib = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'lib', 'index.js'));
+const lib = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'products', 'eventline', 'lib', 'index.js'));
 
 /* A line that starts a statement with a keyword, in the shape lib/keywords.js gives it; group 2 is the keyword. */
 export const DECLARATION = new RegExp(lib.declarationPattern(), 'm');

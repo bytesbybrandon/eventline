@@ -15,7 +15,7 @@ const pages = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => [f
 const MARKER = /^\s*\/\/ (fragment|counterexample)\b/;
 
 test('every complete eventline example in docs/ parses and has no errors', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(__dirname, '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(__dirname, '..', '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   const failures = [];
   for (const [file, text] of pages) {
     // the same blocks the docs site tags as eventline (tagEventline in docs-site/scripts/sync-docs.mjs)

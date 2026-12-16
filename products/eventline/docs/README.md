@@ -14,4 +14,4 @@ Start with the goal you have.
 | Turn a model into architecture | [TWITTER-TRANSLATION.md](./TWITTER-TRANSLATION.md) |
 | Keep a decision consistent under concurrency | [CONSISTENCY.md](./CONSISTENCY.md) |
 | Run the CLI or draw diagrams | [EVENTLINE-AXI.md](../EVENTLINE-AXI.md) |
-| Change the code | [ARCHITECTURE.md](./ARCHITECTURE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| Change the code | [ARCHITECTURE.md](./ARCHITECTURE.md) and [CONTRIBUTING.md](../../../CONTRIBUTING.md) |

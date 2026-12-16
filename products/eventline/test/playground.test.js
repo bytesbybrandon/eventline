@@ -32,7 +32,7 @@ test('the app has every element the playground needs and loads its modules', () 
 test('the homepage links to the app and the sitemap lists it', () => {
   assert.ok(html.includes('id="pg-open-app"'));
   assert.ok(read('site/sitemap.xml').includes('/eventline/app/'));
-  for (const f of ['docs-site/src/components/Header.astro', 'docs-site/src/components/Hub.astro']) assert.ok(read(f).includes('/eventline/app/'), f);
+  for (const f of ['../../docs-site/src/components/Header.astro', '../../docs-site/src/components/Hub.astro']) assert.ok(read(f).includes('/eventline/app/'), f);
 });
 
 test('the top bar button and the footer open the app, and the section keeps its id', () => {
@@ -49,8 +49,8 @@ test('the section is called Write one and the app is called app', () => {
   assert.ok(nav.includes('<a href="#play">Write one</a>'));
   assert.ok(html.includes('<a href="#play">write your own</a>'));
   assert.doesNotMatch(html, />[^<]*Playground[^<]*</);
-  assert.match(read('docs-site/src/components/Header.astro'), /<a class="pg-cta" href="\/eventline\/app\/">App<\/a>/);
-  assert.ok(read('docs-site/src/components/Hub.astro').includes('href="/eventline/app/">Open the app</a>'));
+  assert.match(read('../../docs-site/src/components/Header.astro'), /<a class="pg-cta" href="\/eventline\/app\/">App<\/a>/);
+  assert.ok(read('../../docs-site/src/components/Hub.astro').includes('href="/eventline/app/">Open the app</a>'));
 });
 
 test('board links keep only the addresses the link-url check allows', () => {
@@ -114,5 +114,5 @@ test('the highlighter colors @tags as an annotation', () => {
 test('the highlighter colors a #tag query like an annotation', () => {
   const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
   assert.deepEqual('on [swiped-right*(#pair: sorted(a, b)) as t]'.match(TOKEN).filter((t) => /^[@#]/.test(t)), ['#pair']);
-  assert.ok(read('docs-site/src/code/eventline.tmLanguage.json').includes('"match": "[@#][A-Za-z_][\\\\w]*"'));
+  assert.ok(read('../../docs-site/src/code/eventline.tmLanguage.json').includes('"match": "[@#][A-Za-z_][\\\\w]*"'));
 });

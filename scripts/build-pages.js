@@ -1,6 +1,6 @@
 'use strict';
 
-/* Assembles what GitHub Pages serves: site/ at the root and the built docs site under docs/.
+/* Assembles what GitHub Pages serves: products/eventline/site/ at the root and the built docs site under docs/.
  * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/.
  * pages.yml deploys the tree and ci.yml stages the same tree for the disclosure and accessibility checks.
  * It fails when <out> already exists or when two sources would write the same file, so nothing is silently replaced.
@@ -12,7 +12,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 // [source, path under <out>], copied in order.
 const SOURCES = [
-  ['site', '.'],
+  ['products/eventline/site', '.'],
   ['docs-site/dist', 'docs'],
 ];
 

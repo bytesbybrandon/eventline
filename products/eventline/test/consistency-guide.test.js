@@ -22,7 +22,7 @@ function dirty(text) {
 
 /* The blocks the docs site highlights as eventline (tagEventline in docs-site/scripts/sync-docs.mjs). */
 async function modelBlocks() {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   return [...page.matchAll(/^```([\w-]*)\n([\s\S]*?)^```\n(?:\n?<!-- board: ([\w-]+) -->)?/gm)]
     .filter(([, lang, code]) => lang === 'eventline' || ((!lang || lang === 'text') && looksLikeEventline(code)))
     .map((m) => ({ code: m[2], board: m[3], line: page.slice(0, m.index).split('\n').length }));

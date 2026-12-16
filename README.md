@@ -1,0 +1,16 @@
+# productline
+
+This repository holds eventline and the products built on it, as one npm workspace.
+
+| Folder | What it holds |
+| :--- | :--- |
+| [products/eventline](./products/eventline/) | The eventline notation, the `eventline-axi` CLI, its site and its docs. Start with its [README](./products/eventline/README.md). |
+| [docs-site](./docs-site/) | The documentation site, built with Astro Starlight. It has its own lockfile and needs Node 22.23.4 or newer. |
+| [scripts](./scripts/) | Scripts for the whole repository: assembling the GitHub Pages tree and checking its accessibility. |
+
+Run `npm ci` and `npm test` at the root to install and test every workspace.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
+
+## License
+
+MIT. See [LICENSE](./LICENSE).

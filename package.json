@@ -1,0 +1,17 @@
+{
+  "name": "productline",
+  "private": true,
+  "description": "Monorepo for eventline and the products built on it.",
+  "license": "MIT",
+  "workspaces": [
+    "products/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "playwright": "^1.65.1"
+  }
+}

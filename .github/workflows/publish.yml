@@ -2,7 +2,7 @@ name: Publish to npm
 
 # Publishes with npm trusted publishing (OIDC). No NPM_TOKEN secret.
 # The trusted publisher on npmjs.com must match: bytesbybrandon/eventline, publish.yml, no environment.
-# Release: bump "version" in package.json, merge, then push a tag with the same number (for example 1.9.0).
+# Release: bump "version" in products/eventline/package.json, merge, then push a tag with the same number (for example 1.9.0).
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Tag must match package.json version
         run: |
-          version=$(node -p "require('./package.json').version")
+          version=$(node -p "require('./products/eventline/package.json').version")
           if [ "$version" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
             exit 1
@@ -36,6 +36,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Publish
+        working-directory: products/eventline
         run: |
           case "$GITHUB_REF_NAME" in
             *-*) npm publish --tag next ;;

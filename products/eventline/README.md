@@ -34,6 +34,7 @@ From a clone of this repo:
 
 ```bash
 npm install
+cd products/eventline
 node bin/eventline-axi examples/twitter-pure.dsl
 ```
 
@@ -71,7 +72,7 @@ You can also write a model in the browser: the [eventline app](https://bytesbybr
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## License
 

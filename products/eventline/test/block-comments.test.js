@@ -282,11 +282,11 @@ test('SC-001: every model of the fixture set parses the same with blocks inserte
 /* ------------------------------------------------------------------------- #141 -- */
 
 test('the docs site states the Node version astro needs, in package.json and its lockfile', () => {
-  const pkg = JSON.parse(read('docs-site/package.json'));
-  const lock = JSON.parse(read('docs-site/package-lock.json'));
+  const pkg = JSON.parse(read('../../docs-site/package.json'));
+  const lock = JSON.parse(read('../../docs-site/package-lock.json'));
   assert.deepEqual(pkg.engines, { node: '>=22.23.4' });
   assert.deepEqual(lock.packages[''].engines, { node: '>=22.23.4' });
-  assert.match(read('CONTRIBUTING.md'), /22\.23\.4/);
+  assert.match(read('../../CONTRIBUTING.md'), /22\.23\.4/);
 });
 
 /* ------------------------------------------------------------------------- editors -- */

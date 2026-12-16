@@ -93,6 +93,6 @@ test('US4: the board, diagrams and outputs show always events', () => {
 
 test('US4: both highlighters color always like default', () => {
   assert.match(read('site/playground.js'), /\\b\(\?:default\|always\|reject\)\\b/);
-  const clause = JSON.parse(read('docs-site/src/code/eventline.tmLanguage.json')).repository.clause.match;
+  const clause = JSON.parse(read('../../docs-site/src/code/eventline.tmLanguage.json')).repository.clause.match;
   assert.ok(new RegExp(clause).test('always') && new RegExp(clause).test('default'));
 });

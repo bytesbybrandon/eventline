@@ -15,6 +15,7 @@ const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.join(here, '..');
 const root = path.join(site, '..');
+const product = path.join(root, 'products', 'eventline');
 const out = path.join(site, 'src', 'content', 'docs');
 
 const BASE = '/eventline/docs';
@@ -22,20 +23,20 @@ const REPO = 'https://github.com/bytesbybrandon/eventline';
 
 /* repo path -> page slug. The order here is not the sidebar order; astro.config.mjs owns that. */
 export const PAGES = {
-  'docs/README.md': 'index',
-  'docs/LANGUAGE.md': 'language',
-  'docs/EVENT-MODELING.md': 'event-modeling',
-  'docs/EXAMPLES.md': 'examples',
-  'docs/THINKING-GUIDE.md': 'thinking-guide',
-  'docs/GLOSSARY.md': 'glossary',
-  'docs/ACTORS.md': 'actors',
-  'docs/SYSTEM-CONTEXT.md': 'system-context',
-  'docs/TWITTER-TRANSLATION.md': 'twitter-translation',
-  'docs/CONSISTENCY.md': 'consistency',
-  'docs/INTERVIEW_SIMULATION.md': 'interview-simulation',
-  'docs/ARCHITECTURE.md': 'architecture',
-  'docs/RULES.md': 'rules',
-  'EVENTLINE-AXI.md': 'eventline-axi',
+  'products/eventline/docs/README.md': 'index',
+  'products/eventline/docs/LANGUAGE.md': 'language',
+  'products/eventline/docs/EVENT-MODELING.md': 'event-modeling',
+  'products/eventline/docs/EXAMPLES.md': 'examples',
+  'products/eventline/docs/THINKING-GUIDE.md': 'thinking-guide',
+  'products/eventline/docs/GLOSSARY.md': 'glossary',
+  'products/eventline/docs/ACTORS.md': 'actors',
+  'products/eventline/docs/SYSTEM-CONTEXT.md': 'system-context',
+  'products/eventline/docs/TWITTER-TRANSLATION.md': 'twitter-translation',
+  'products/eventline/docs/CONSISTENCY.md': 'consistency',
+  'products/eventline/docs/INTERVIEW_SIMULATION.md': 'interview-simulation',
+  'products/eventline/docs/ARCHITECTURE.md': 'architecture',
+  'products/eventline/docs/RULES.md': 'rules',
+  'products/eventline/EVENTLINE-AXI.md': 'eventline-axi',
   'CONTRIBUTING.md': 'contributing',
 };
 
@@ -174,8 +175,8 @@ export function convert(source, from, titles = {}) {
 }
 
 function diagrams() {
-  const { parse, render } = require(path.join(root, 'lib', 'index.js'));
-  const model = parse(fs.readFileSync(path.join(root, 'examples', 'billing.dsl'), 'utf8'));
+  const { parse, render } = require(path.join(product, 'lib', 'index.js'));
+  const model = parse(fs.readFileSync(path.join(product, 'examples', 'billing.dsl'), 'utf8'));
   const dir = path.join(site, 'public', 'diagrams');
   fs.mkdirSync(dir, { recursive: true });
   const written = [];
@@ -212,7 +213,7 @@ const boardPair = (name) => {
 export function placeBoards(page, from) {
   const names = [];
   const out = page.replace(MARKER, (m, name) => {
-    if (!fs.existsSync(path.join(root, 'examples', `${name}.dsl`))) throw new Error(`${from} marks a board for examples/${name}.dsl, which does not exist`);
+    if (!fs.existsSync(path.join(product, 'examples', `${name}.dsl`))) throw new Error(`${from} marks a board for examples/${name}.dsl, which does not exist`);
     names.push(name);
     return boardPair(name);
   });
@@ -231,11 +232,11 @@ export function placeBoards(page, from) {
  * - Caching: none
  */
 function boards(names) {
-  const { parse, render } = require(path.join(root, 'lib', 'index.js'));
+  const { parse, render } = require(path.join(product, 'lib', 'index.js'));
   const dir = path.join(site, 'public', 'diagrams');
   fs.mkdirSync(dir, { recursive: true });
   for (const name of names) {
-    const model = parse(fs.readFileSync(path.join(root, 'examples', `${name}.dsl`), 'utf8'));
+    const model = parse(fs.readFileSync(path.join(product, 'examples', `${name}.dsl`), 'utf8'));
     for (const theme of ['light', 'dark']) fs.writeFileSync(path.join(dir, `${name}-eventmodel-${theme}.svg`), render(model, 'eventmodel', 'svg', theme));
   }
   return names.length * 2;
@@ -297,8 +298,8 @@ export function sync() {
   }
   fs.writeFileSync(path.join(out, '404.md'), `---\ntitle: Page not found\n---\n\nThat page is not here.\nTry the [documentation index](${route('index')}) or the search box.\n`);
   fs.mkdirSync(path.join(site, 'public', 'fonts'), { recursive: true });
-  for (const f of fs.readdirSync(path.join(root, 'site', 'assets', 'fonts'))) {
-    fs.copyFileSync(path.join(root, 'site', 'assets', 'fonts', f), path.join(site, 'public', 'fonts', f));
+  for (const f of fs.readdirSync(path.join(product, 'site', 'assets', 'fonts'))) {
+    fs.copyFileSync(path.join(product, 'site', 'assets', 'fonts', f), path.join(site, 'public', 'fonts', f));
   }
   const count = diagrams().length + boards(marked);
   console.log(`docs-site: ${Object.keys(PAGES).length} pages and ${count} diagrams synced`);

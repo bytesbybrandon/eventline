@@ -29,7 +29,7 @@ for (const k of KEYWORDS) {
   });
 }
 
-const grammar = async () => (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar.repository;
+const grammar = async () => (await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar.repository;
 const playgroundHead = () => new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
 
 test('declarationPattern builds from an injected list, so a new keyword needs no hand edit', () => {
@@ -78,7 +78,7 @@ test('docs grammar follows the keyword list', async () => {
 });
 
 test('docs code recognizer follows the keyword list', async () => {
-  const { DECLARATION } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { DECLARATION } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   for (const k of KEYWORDS) {
     const m = DECLARATION.exec(firstLine(k.sample));
     assert.equal(m && m[2], k.word, `docs code recognizer: "${firstLine(k.sample)}" should start with keyword ${k.word}`);
