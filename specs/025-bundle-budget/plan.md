@@ -61,7 +61,7 @@ After design: unchanged.
 
 ### Docs
 
-- The four sentences and the row named in FR-009, then `docs-steward` in maintain mode to refresh `.documentation/project.json`, as AGENTS.md asks after a docs change.
+- The four sentences and the row named in FR-009; the `docs-steward` maintain refresh is deferred to #97.
 
 ### Verification of P0
 
