@@ -5,6 +5,8 @@
 
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const raf = requestAnimationFrame;
+  // The site root is the folder this script is served from, so links work on the homepage and in app/ under any Pages root.
+  const SITE = typeof document !== 'undefined' && document.currentScript ? new URL('.', document.currentScript.src).href : '';
 
   const REQUIRED_IDS = ['pg', 'pg-text', 'pg-mirror', 'pg-board', 'pg-status', 'pg-trace', 'pg-issues', 'pg-hl', 'pg-marks', 'pg-links', 'pg-show-unused', 'pg-svg', 'pg-summary', 'pg-more', 'pg-fit-width', 'pg-fit-height', 'pg-zv', 'pg-zin', 'pg-zout', 'pg-share', 'pg-dsl'];
   const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
@@ -483,7 +485,7 @@
           go.addEventListener('click', () => focusIssue(it));
           span.append(' ', go);
         }
-        const why = document.createElement('a'); why.className = 'pg__why'; why.href = '/eventline/docs/rules/#' + it.rule; why.target = '_blank'; why.rel = 'noopener'; why.textContent = 'why';
+        const why = document.createElement('a'); why.className = 'pg__why'; why.href = SITE + 'docs/rules/#' + it.rule; why.target = '_blank'; why.rel = 'noopener'; why.textContent = 'why';
         why.setAttribute('aria-label', 'Why ' + it.rule + ' is checked, in a new tab');
         span.append(why);
         li.append(span);

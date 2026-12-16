@@ -1,10 +1,14 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
+import { createRequire } from 'node:module';
+
+// The Pages root, from the one constant in pages.json.
+const { root } = createRequire(import.meta.url)('../pages.json');
 
 export default defineConfig({
   site: 'https://bytesbybrandon.github.io',
-  base: '/eventline/docs',
+  base: `${root}docs`,
   trailingSlash: 'always',
   integrations: [
     starlight({

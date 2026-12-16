@@ -2,7 +2,7 @@
 
 /* Checks every built page against WCAG 2.2 AA with axe and fails on serious or critical violations.
  * Usage: node scripts/a11y.js <dir>, where <dir> holds what GitHub Pages serves (the landing page and app, the docs under docs/).
- * The tree is served under /eventline/, like on GitHub Pages, so root-relative links resolve.
+ * The tree is served under the Pages root from pages.json, like on GitHub Pages, so root-relative links resolve.
  */
 const fs = require('fs');
 const http = require('http');
@@ -10,7 +10,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 
-const BASE = '/eventline/';
+const BASE = require('../pages.json').root;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const FAIL = new Set(['serious', 'critical']);
 // Known findings in third-party markup, waived node by node and still printed. Keep each reason to one line.

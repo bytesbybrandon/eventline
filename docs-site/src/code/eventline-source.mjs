@@ -66,4 +66,5 @@ export function isDrawable(text) {
  * - CRAP Score: 1.0 measured; threshold <= 25
  * - Caching: none
  */
-export const playgroundHref = (text) => `/eventline/app/#play=${Buffer.from(text, 'utf8').toString('base64url')}`;
+const { root } = require('../../../pages.json');
+export const playgroundHref = (text) => `${root}app/#play=${Buffer.from(text, 'utf8').toString('base64url')}`;

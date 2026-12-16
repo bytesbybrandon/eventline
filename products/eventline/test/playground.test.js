@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+const ROOT = require('../../../pages.json').root;
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const html = read('site/index.html');
 const requiredIds = [...read('site/playground.js').match(/REQUIRED_IDS = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -31,8 +32,8 @@ test('the app has every element the playground needs and loads its modules', () 
 
 test('the homepage links to the app and the sitemap lists it', () => {
   assert.ok(html.includes('id="pg-open-app"'));
-  assert.ok(read('site/sitemap.xml').includes('/eventline/app/'));
-  for (const f of ['../../docs-site/src/components/Header.astro', '../../docs-site/src/components/Hub.astro']) assert.ok(read(f).includes('/eventline/app/'), f);
+  assert.ok(read('site/sitemap.xml').includes(`${ROOT}app/`));
+  for (const f of ['../../docs-site/src/components/Header.astro', '../../docs-site/src/components/Hub.astro']) assert.ok(read(f).includes('href={`${root}app/`}'), f);
 });
 
 test('the top bar button and the footer open the app, and the section keeps its id', () => {
@@ -49,8 +50,8 @@ test('the section is called Write one and the app is called app', () => {
   assert.ok(nav.includes('<a href="#play">Write one</a>'));
   assert.ok(html.includes('<a href="#play">write your own</a>'));
   assert.doesNotMatch(html, />[^<]*Playground[^<]*</);
-  assert.match(read('../../docs-site/src/components/Header.astro'), /<a class="pg-cta" href="\/eventline\/app\/">App<\/a>/);
-  assert.ok(read('../../docs-site/src/components/Hub.astro').includes('href="/eventline/app/">Open the app</a>'));
+  assert.ok(read('../../docs-site/src/components/Header.astro').includes('<a class="pg-cta" href={`${root}app/`}>App</a>'));
+  assert.ok(read('../../docs-site/src/components/Hub.astro').includes('href={`${root}app/`}>Open the app</a>'));
 });
 
 test('board links keep only the addresses the link-url check allows', () => {
@@ -58,7 +59,7 @@ test('board links keep only the addresses the link-url check allows', () => {
   require('node:vm').runInNewContext(read('site/playground.js'), sandbox);
   const { safeHref } = sandbox.window.EventlinePlayground;
   for (const bad of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', '\u0001\tjavascript:x', 'data:text/html,x', 'vbscript:x', '']) assert.equal(safeHref(bad), false, bad);
-  for (const ok of ['https://x', 'http://x', ' HTTPS://x', '/eventline/', './a.svg', '../a.svg', '#d=context', '#d=context&n=Cart']) assert.equal(safeHref(ok), true, ok);
+  for (const ok of ['https://x', 'http://x', ' HTTPS://x', '/a/', './a.svg', '../a.svg', '#d=context', '#d=context&n=Cart']) assert.equal(safeHref(ok), true, ok);
 });
 test('the board draws under the chosen rule set, so the implied read model appears only under the Event Modeling ones', () => {
   assert.match(read('site/playground.js'), /const o = \{ showUnused: pgShowUnused, profile: pgProfile \};/);

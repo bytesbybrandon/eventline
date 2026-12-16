@@ -18,7 +18,7 @@ const root = path.join(site, '..');
 const product = path.join(root, 'products', 'eventline');
 const out = path.join(site, 'src', 'content', 'docs');
 
-const BASE = '/eventline/docs';
+const BASE = `${require('../../pages.json').root}docs`;
 const REPO = 'https://github.com/bytesbybrandon/eventline';
 
 /* repo path -> page slug. The order here is not the sidebar order; astro.config.mjs owns that. */
