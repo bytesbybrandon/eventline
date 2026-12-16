@@ -72,20 +72,29 @@ No `list-read-guard` warning fires, because the guard does not pretend the set i
 - A `from [...]` read of a name no read model declares already gets `from-facts` and is not checked here.
 - A `@query` whose `returns` is neither `one`, `list` nor `page` already gets `query-returns` and is not checked here.
 - A field of a `list` read used only in an event's fields, not in a guard, is out of scope.
-- [NEEDS CLARIFICATION: Q2 - Does any `alias.word` count as a field read, or only a word the read model's shape declares, and is `alias.length` exempt?]
-- [NEEDS CLARIFICATION: Q3 - When the same read also triggers `lagging-guard`, do both warnings fire, or only one?]
+- Any word after the dot counts, including `length` or a word the shape does not declare, such as a misspelled field.
+- A read that also triggers `lagging-guard` gets both warnings, because a `one` read model keyed by both values fixes this one and can still lag.
+
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: What are the rule's name, severity, profile and category? → A: `list-read-guard`, warn, core, references.
+- Q: What counts as a field read? → A: Any `alias.word`, with no exemptions; the fix points to `count(alias)`.
+- Q: When the same read also triggers `lagging-guard`, what fires? → A: Both rules fire.
+- Q: Are policies checked? → A: Yes, commands and policies.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: A new rule [NEEDS CLARIFICATION: Q1 - name, severity, profile and category; proposed `list-read-guard`, warn, core, references] MUST fire once per `from [...]` read of a read model declared `@query(returns=list)` or `@query(returns=page)` when at least one guard reads a field through that read.
-- **FR-002**: A guard MUST count as reading a field when it contains the read's alias, or the read model's name when there is no alias, as a whole word immediately followed by `.` and a word, where letters, digits, `_` and `-` are word characters, as `lagging-guard` matches words. [NEEDS CLARIFICATION: Q2 - which words after the dot count.]
+- **FR-001**: A new core rule `list-read-guard` (warn, category `references`) MUST fire once per `from [...]` read, in a command or a policy, of a read model declared `@query(returns=list)` or `@query(returns=page)` when at least one guard reads a field through that read.
+- **FR-002**: A guard MUST count as reading a field when it contains the read's alias, or the read model's name when there is no alias, as a whole word immediately followed by `.` and a word, where letters, digits, `_` and `-` are word characters, as `lagging-guard` matches words. Any word after the dot counts; no word is exempt.
 - **FR-003**: A read model with no `@query`, or with `@query(returns=one)`, MUST NOT be checked.
-- **FR-004**: The finding MUST be reported on the line of the statement that reads, MUST name the statement, the read model, its cardinality and the first guard that reads a field, and MUST suggest reading a `one` read model keyed by both values, or deciding from the events with a `*` fact in `on [...]` and `count(...)`.
+- **FR-004**: The finding MUST be reported on the line of the statement that reads, MUST name the statement, the read model, its cardinality and the first guard that reads a field, and MUST suggest asking about the whole set with `count(alias)`, reading a `one` read model keyed by both values, or deciding from the events with a `*` fact in `on [...]` and `count(...)`.
 - **FR-005**: `@accept(rule="list-read-guard", reason="...")` MUST accept the finding like any other rule.
-- **FR-006**: [NEEDS CLARIFICATION: Q4 - Are policy `from [...]` reads and policy rule guards checked, or commands only as for `lagging-guard`?]
-- **FR-007**: [NEEDS CLARIFICATION: Q3 - How `list-read-guard` and `lagging-guard` interact for one read.] `freshness` MUST behave as today.
+- **FR-006**: Policies MUST be checked as commands are: a policy's `from [...]` reads against its rule guards, reported on the policy's line and naming the policy as other policy findings do.
+- **FR-007**: `list-read-guard` MUST fire independently of `lagging-guard`, so one read can get both. `lagging-guard` and `freshness` MUST behave as today.
 - **FR-008**: The rule MUST be in `lib/rules/catalogue.js` with a bad and good example, with `docs/RULES.md` regenerated. The language reference MUST say, where it describes `@query(returns, spec)`, that a guard reading a field of a `list` or `page` read is warned, and what to write instead.
 - **FR-009**: Every shipped example, every docs code block, and the consistency guide models (`examples/swipe-right*.dsl`, `examples/username.dsl`, `docs/CONSISTENCY.md`) MUST produce no `list-read-guard` warning, or the PR MUST name each that does and why.
 - **FR-010**: The library path stays pure, and `site/eventline.js` MUST stay under the 60,000-byte gzip budget.
