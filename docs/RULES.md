@@ -83,6 +83,43 @@ in Name(key) scopes a command to a boundary, and no boundary statement defines i
 
 How to fix it: Add boundary Name(key), or fix the name.
 
+### boundary-arity
+
+**A command binds a boundary with the wrong number of keys.**
+Severity: warn.
+Category: boundary.
+
+in Name(...) gives one argument per key the boundary declares, in order, as any expression.
+A binding with more or fewer arguments than every declaration of Name has keys names a consistency scope the model does not define.
+Commas inside brackets or strings do not separate arguments, and argument names are not compared with key names.
+
+How to fix it: Give one argument per declared key, or change the boundary declaration.
+
+Instead of:
+
+```text
+// counterexample
+actor user
+event order-placed { orderId, tenantId }
+boundary Order(orderId, tenantId)
+
+user -> place(orderId, tenantId) in Order(orderId)
+  on [order-placed*(orderId)]
+  --[default]--> [order-placed { orderId, tenantId }]
+```
+
+write:
+
+```text
+actor user
+event order-placed { orderId, tenantId }
+boundary Order(orderId, tenantId)
+
+user -> place(orderId, tenantId) in Order(orderId, tenantId)
+  on [order-placed*(orderId)]
+  --[default]--> [order-placed { orderId, tenantId }]
+```
+
 ### view-from-view
 
 **A read model projects from a read model.**
