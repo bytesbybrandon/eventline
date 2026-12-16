@@ -4,6 +4,7 @@
 //   - fenced blocks that hold eventline source are tagged eventline, so they get highlighted
 //   - links between docs become site routes; links to other repo files become GitHub links
 //   - the diagrams derived from examples/billing.dsl are added to the examples page
+//   - a <!-- board: NAME --> line becomes the event model board of examples/NAME.dsl
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -30,6 +31,7 @@ export const PAGES = {
   'docs/ACTORS.md': 'actors',
   'docs/SYSTEM-CONTEXT.md': 'system-context',
   'docs/TWITTER-TRANSLATION.md': 'twitter-translation',
+  'docs/CONSISTENCY.md': 'consistency',
   'docs/INTERVIEW_SIMULATION.md': 'interview-simulation',
   'docs/ARCHITECTURE.md': 'architecture',
   'docs/RULES.md': 'rules',
@@ -92,6 +94,7 @@ export const LABELS = {
   actors: 'Actors',
   'system-context': 'System context',
   'twitter-translation': 'Twitter translation',
+  consistency: 'Consistency',
   'eventline-axi': 'The CLI',
   rules: 'Validation rules',
   'interview-simulation': 'Interview simulation',
@@ -110,6 +113,7 @@ export const DESCRIPTIONS = {
   actors: 'Declare the people, services and systems that act in an eventline model, together with how each one authenticates.',
   'system-context': 'Describe a system\u2019s context in eventline: its external dependencies, SLOs, regions and constraints, and how diagrams show them.',
   'twitter-translation': 'Design Twitter with an event model: how an eventline description of tweets, likes and timelines translates into an architecture.',
+  consistency: 'How an eventline decision stays consistent: what it reads, how tags and append conditions guard the write, and what the caller sees.',
   rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, Event Modeling and stricter profiles.',
   'eventline-axi': 'The eventline-axi command line tool: parse, validate and trace a model, and draw Event Modeling boards and system diagrams.',
   'interview-simulation': 'A system design interview walkthrough for a rate limiter, using an event model with Dynamic Consistency Boundaries.',
@@ -188,6 +192,55 @@ function diagrams() {
 const pair = (kind, alt) =>
   `<img class="only-light" src="${BASE}/diagrams/billing-${kind}-light.svg" alt="${alt}" />\n<img class="only-dark" src="${BASE}/diagrams/billing-${kind}-dark.svg" alt="${alt}" />`;
 
+const MARKER = /^<!-- board: ([\w-]+) -->$/gm;
+const boardPair = (name) => {
+  const alt = `The event model board for examples/${name}.dsl`;
+  return `<img class="only-light" src="${BASE}/diagrams/${name}-eventmodel-light.svg" alt="${alt}" />\n<img class="only-dark" src="${BASE}/diagrams/${name}-eventmodel-dark.svg" alt="${alt}" />`;
+};
+
+/**
+ * Replaces each board marker in a page with the light and dark board of its example, and lists the examples to draw.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(n + m) where n = characters, m = markers, each one file system stat (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 counted by reading the code (the measure script does not parse ES modules); target <= 15
+ * - Branch Coverage: 100% by test/docs-site.test.js (a marker, no marker, an unknown example); target >= 70%
+ * - CRAP Score: 2.0; threshold <= 25
+ * - Caching: none
+ */
+export function placeBoards(page, from) {
+  const names = [];
+  const out = page.replace(MARKER, (m, name) => {
+    if (!fs.existsSync(path.join(root, 'examples', `${name}.dsl`))) throw new Error(`${from} marks a board for examples/${name}.dsl, which does not exist`);
+    names.push(name);
+    return boardPair(name);
+  });
+  return { page: out, names };
+}
+
+/**
+ * Writes the light and dark event model board of each named example.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(E · render) where E = marked examples (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 counted by reading the code (the measure script does not parse ES modules); target <= 15
+ * - Branch Coverage: 100% by the sync test in test/docs-site.test.js; target >= 70%
+ * - CRAP Score: 3.0; threshold <= 25
+ * - Caching: none
+ */
+function boards(names) {
+  const { parse, render } = require(path.join(root, 'lib', 'index.js'));
+  const dir = path.join(site, 'public', 'diagrams');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const name of names) {
+    const model = parse(fs.readFileSync(path.join(root, 'examples', `${name}.dsl`), 'utf8'));
+    for (const theme of ['light', 'dark']) fs.writeFileSync(path.join(dir, `${name}-eventmodel-${theme}.svg`), render(model, 'eventmodel', 'svg', theme));
+  }
+  return names.length * 2;
+}
+
 const HERO_MODEL = `user -> postTweet(content, media?) in UserTimeline(userId)
 on [user-authenticated(userId)]
   --[content.length > 280]--> [tweet-rejected]
@@ -226,9 +279,12 @@ ${pair('contextmap', 'The context map for the billing example')}
 export function sync() {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
+  const marked = [];
   const titles = Object.fromEntries(Object.keys(PAGES).map((p) => [p, titleOf(fs.readFileSync(path.join(root, p), 'utf8'), p)]));
   for (const [from, slug] of Object.entries(PAGES)) {
-    let page = convert(fs.readFileSync(path.join(root, from), 'utf8'), from, titles);
+    const placed = placeBoards(convert(fs.readFileSync(path.join(root, from), 'utf8'), from, titles), from);
+    let page = placed.page;
+    marked.push(...placed.names);
     if (slug === 'examples') page += DERIVED;
     if (slug === 'index') {
       // The web home is a designed hub (src/components/Hub.astro) that links to every page the README table does.
@@ -244,8 +300,8 @@ export function sync() {
   for (const f of fs.readdirSync(path.join(root, 'site', 'assets', 'fonts'))) {
     fs.copyFileSync(path.join(root, 'site', 'assets', 'fonts', f), path.join(site, 'public', 'fonts', f));
   }
-  diagrams();
-  console.log(`docs-site: ${Object.keys(PAGES).length} pages and 4 diagrams synced`);
+  const count = diagrams().length + boards(marked);
+  console.log(`docs-site: ${Object.keys(PAGES).length} pages and ${count} diagrams synced`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) sync();

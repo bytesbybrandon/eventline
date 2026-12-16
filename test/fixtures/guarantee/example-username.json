@@ -1,0 +1,572 @@
+{
+ "model": {
+  "system": null,
+  "contexts": [],
+  "actors": [
+   {
+    "name": "user",
+    "attributes": {},
+    "line": 1
+   }
+  ],
+  "services": [],
+  "boundaries": [
+   {
+    "name": "Username",
+    "params": [
+     "username"
+    ],
+    "annotations": {},
+    "line": 3
+   }
+  ],
+  "views": [],
+  "commands": [
+   {
+    "actor": "user",
+    "name": "claimUsername",
+    "params": [
+     "username",
+     "userId"
+    ],
+    "paramDefs": [
+     {
+      "name": "username",
+      "optional": false,
+      "type": null
+     },
+     {
+      "name": "userId",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "boundary": {
+     "name": "Username",
+     "args": "username"
+    },
+    "on": [
+     {
+      "name": "username-claimed",
+      "wildcard": true,
+      "args": "username"
+     }
+    ],
+    "from": [],
+    "branches": [
+     {
+      "guard": "count(username-claimed) > 0",
+      "default": false,
+      "emits": [],
+      "reject": "TAKEN",
+      "line": 7
+     },
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "username-claimed",
+        "fields": [
+         {
+          "name": "username"
+         },
+         {
+          "name": "userId"
+         }
+        ],
+        "payload": "username, userId"
+       }
+      ],
+      "reject": null,
+      "line": 8
+     }
+    ],
+    "always": null,
+    "annotations": {},
+    "notes": [],
+    "scenarios": [],
+    "line": 5,
+    "endLine": 8,
+    "triggers": [],
+    "source": null,
+    "conflict": {
+     "action": "retry",
+     "limit": 1
+    }
+   }
+  ],
+  "policies": [],
+  "events": [
+   {
+    "name": "username-claimed",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "claimUsername",
+      "branch": "default"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "command",
+      "name": "claimUsername"
+     }
+    ],
+    "fields": [
+     {
+      "name": "username"
+     },
+     {
+      "name": "userId"
+     }
+    ],
+    "declared": {
+     "fields": [
+      "username",
+      "userId"
+     ],
+     "line": 2,
+     "context": null
+    }
+   }
+  ],
+  "declarations": [
+   {
+    "name": "username-claimed",
+    "fields": [
+     {
+      "name": "username"
+     },
+     {
+      "name": "userId"
+     }
+    ],
+    "line": 2,
+    "context": null
+   }
+  ]
+ },
+ "check": {
+  "core": [],
+  "workshop": [
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "1 of 1 commands and read models have no scenario, starting with \"claimUsername\"",
+    "line": 5,
+    "endLine": 8,
+    "subject": {
+     "kind": "command",
+     "name": "claimUsername",
+     "line": 5,
+     "endLine": 8
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+   }
+  ],
+  "eventmodeling": [
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "1 of 1 commands and read models have no scenario, starting with \"claimUsername\"",
+    "line": 5,
+    "endLine": 8,
+    "subject": {
+     "kind": "command",
+     "name": "claimUsername",
+     "line": 5,
+     "endLine": 8
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+   }
+  ],
+  "slicerm": [
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "1 of 1 commands and read models have no scenario, starting with \"claimUsername\"",
+    "line": 5,
+    "endLine": 8,
+    "subject": {
+     "kind": "command",
+     "name": "claimUsername",
+     "line": 5,
+     "endLine": 8
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+   }
+  ]
+ },
+ "diagrams": {
+  "eventmodel": {
+   "title": "eventline model",
+   "lanes": [
+    "actor",
+    "command",
+    "event"
+   ],
+   "nodes": [
+    {
+     "id": "actor:claimUsername",
+     "lane": "actor",
+     "label": "user",
+     "col": 0,
+     "row": 0,
+     "kind": "actor",
+     "ranges": [
+      [
+       5,
+       5
+      ]
+     ]
+    },
+    {
+     "id": "cmd:claimUsername",
+     "lane": "command",
+     "label": "claimUsername(username, userId)",
+     "col": 0,
+     "row": 0,
+     "kind": "command",
+     "sub": "state change",
+     "slice": "state change",
+     "planned": false,
+     "ranges": [
+      [
+       5,
+       8
+      ]
+     ],
+     "notes": [
+      "rejects TAKEN",
+      "retry 1"
+     ],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
+     "id": "evt:username-claimed",
+     "lane": "event",
+     "label": "username-claimed",
+     "col": 0,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "",
+     "owner": "cmd:claimUsername"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:claimUsername",
+     "to": "cmd:claimUsername",
+     "kind": "triggers",
+     "label": ""
+    },
+    {
+     "from": "cmd:claimUsername",
+     "to": "evt:username-claimed",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "evt:username-claimed",
+     "to": "cmd:claimUsername",
+     "kind": "decides",
+     "label": "*"
+    }
+   ],
+   "slices": [
+    {
+     "type": "state change",
+     "name": "claimUsername",
+     "nodes": [
+      "actor:claimUsername",
+      "cmd:claimUsername",
+      "evt:username-claimed"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "id": "bnd:Username",
+     "label": "Username(username)",
+     "kind": "boundary",
+     "members": [
+      "cmd:claimUsername",
+      "evt:username-claimed"
+     ]
+    }
+   ],
+   "cols": 1
+  },
+  "context": {
+   "title": "System · system context",
+   "subtitle": "",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "sys",
+     "label": "System",
+     "sub": "software system",
+     "kind": "system"
+    },
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "actor",
+     "kind": "actor"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "sys",
+     "label": "claimUsername"
+    }
+   ],
+   "groups": []
+  },
+  "containers": {
+   "title": "System · containers",
+   "subtitle": "",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "actor",
+     "kind": "actor"
+    },
+    {
+     "id": "api",
+     "label": "Command API",
+     "sub": "1 command",
+     "kind": "process"
+    },
+    {
+     "id": "store",
+     "label": "Event store",
+     "sub": "append only",
+     "kind": "store"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "api",
+     "label": "claimUsername"
+    },
+    {
+     "from": "api",
+     "to": "store",
+     "label": "append 1 event types"
+    }
+   ],
+   "groups": [
+    {
+     "id": "sys",
+     "label": "System",
+     "members": [
+      "api",
+      "store"
+     ]
+    }
+   ]
+  },
+  "dataflow": {
+   "title": "System · data flow",
+   "subtitle": "   ·   dashed = a command reads existing facts or a read model",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "actor",
+     "kind": "actor"
+    },
+    {
+     "id": "log",
+     "label": "Event log",
+     "sub": "data store, append only",
+     "kind": "store"
+    },
+    {
+     "id": "cmd:claimUsername",
+     "label": "claimUsername()",
+     "sub": "command",
+     "kind": "process"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "cmd:claimUsername",
+     "label": "username, userId"
+    },
+    {
+     "from": "cmd:claimUsername",
+     "to": "log",
+     "label": "username-claimed"
+    },
+    {
+     "from": "log",
+     "to": "cmd:claimUsername",
+     "label": "username-claimed",
+     "style": "dashed",
+     "weak": true
+    }
+   ],
+   "groups": []
+  },
+  "deployment": {
+   "error": "NO_REGIONS"
+  },
+  "contextmap": {
+   "error": "NO_CONTEXTS"
+  }
+ },
+ "links": {
+  "eventmodel": {
+   "actor:claimUsername": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "cmd:claimUsername": [
+    {
+     "diagram": "dataflow",
+     "node": "cmd:claimUsername",
+     "label": "data flow: claimUsername()",
+     "url": null
+    }
+   ],
+   "evt:username-claimed": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ]
+  },
+  "context": {
+   "sys": [
+    {
+     "diagram": "containers",
+     "node": "sys",
+     "label": "containers: System",
+     "url": null
+    }
+   ],
+   "actor:user": [
+    {
+     "diagram": "containers",
+     "node": "actor:user",
+     "label": "containers: user",
+     "url": null
+    }
+   ]
+  },
+  "containers": {
+   "actor:user": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "api": [
+    {
+     "diagram": "eventmodel",
+     "node": null,
+     "label": "event model",
+     "url": null
+    }
+   ],
+   "store": [
+    {
+     "diagram": "dataflow",
+     "node": "log",
+     "label": "data flow: Event log",
+     "url": null
+    }
+   ],
+   "sys": [
+    {
+     "diagram": "context",
+     "node": "sys",
+     "label": "system context: System",
+     "url": null
+    }
+   ]
+  },
+  "dataflow": {
+   "actor:user": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "log": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "cmd:claimUsername": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:claimUsername",
+     "label": "event model: claimUsername(username, userId)",
+     "url": null
+    }
+   ]
+  }
+ },
+ "ranges": {
+  "eventmodel": {
+   "cmd:claimUsername": [
+    [
+     5,
+     8
+    ]
+   ],
+   "bnd:Username": [
+    [
+     3,
+     3
+    ]
+   ]
+  },
+  "context": {},
+  "containers": {},
+  "dataflow": {
+   "cmd:claimUsername": [
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  "deployment": {},
+  "contextmap": {}
+ }
+}

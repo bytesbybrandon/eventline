@@ -125,7 +125,8 @@ test('US5: two lines of one command keep their own conditions and notes', () => 
 
 test('US5: models with no annotation draw as before, and examples are unchanged', () => {
   assert.deepEqual(swipeBox(SWIPE('')).notes, ['rejects DAILY_LIMIT']);
-  for (const f of fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((x) => x.endsWith('.dsl'))) {
+  // the models from before this syntax; the consistency examples use it on purpose
+  for (const f of ['billing.dsl', 'payment-webhook.dsl', 'rate-limiter.dsl', 'twitter-pure.dsl']) {
     const m = parse(fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8'));
     assert.ok(!m.commands.some((c) => c.append || c.conflict), f);
     assert.deepEqual(check(m).filter((i) => /append/.test(i.rule)), [], f);

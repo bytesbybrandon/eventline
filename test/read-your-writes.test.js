@@ -170,7 +170,8 @@ test('US4: commands and triggers show the position and the awaits column', () =>
 test('FR-010: models with neither annotation draw and check as before', () => {
   const plain = SWIPE('') + MATCHES('');
   assert.ok(!boardNotes(plain, 'view:Matches').some((n) => n.startsWith('awaits')));
-  for (const f of fs.readdirSync(path.join(ROOT, 'examples'))) {
+  // the models from before this syntax; the consistency examples use it on purpose
+  for (const f of ['billing.dsl', 'payment-webhook.dsl', 'rate-limiter.dsl', 'twitter-pure.dsl']) {
     const m = parse(fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8'));
     assert.ok(!m.commands.some((c) => c.position), f);
     assert.ok(!m.views.some((v) => v.awaits), f);

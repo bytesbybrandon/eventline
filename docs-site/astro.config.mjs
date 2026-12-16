@@ -29,7 +29,7 @@ export default defineConfig({
       pagination: true,
       sidebar: [
         { label: 'Start here', items: ['index', 'event-modeling', 'language', 'examples', 'thinking-guide', 'glossary'] },
-        { label: 'Model a system', items: ['actors', 'system-context', 'twitter-translation'] },
+        { label: 'Model a system', items: ['actors', 'system-context', 'twitter-translation', 'consistency'] },
         { label: 'Use the tool', items: ['eventline-axi', 'rules'] },
         { label: 'Interviews', items: ['interview-simulation'] },
         { label: 'Build with it', items: ['architecture', 'contributing'] },
