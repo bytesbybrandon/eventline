@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('../lib');
 const { buildBoard } = require('../lib/diagram/board');
-const { boardGeometry } = require('../lib/diagram/geometry');
+const { boardGeometry, gridOf, routeEdges, excessFloor } = require('../lib/diagram/geometry');
 const { PROFILES } = require('../lib/rules/catalogue');
 
 const root = path.join(__dirname, '..');
@@ -97,3 +97,25 @@ test('board crossings: the check names an arrow through a box and a label on a l
   assert.deepEqual(problems(geo), ['a -> c crosses box b', 'label "g" (a -> c) meets arrow a -> c']);
 });
 
+
+/* Issue #133: on the 2x bench model (scripts/bench.js's copy rule, built here) one arrow cannot keep the bracket rule:
+ * both its ends are inside TweetFeed, and UserFollowsX1 walls the columns between them at TweetFeed's full height. */
+function benchCopies(n) {
+  const src = fs.readFileSync(path.join(root, 'examples', 'twitter-pure.dsl'), 'utf8');
+  const body = src.replace(/^system[\s\S]*?^}\n?/m, '');
+  const names = [...new Set(parse(src).boundaries.map((b) => b.name))];
+  let text = src;
+  for (let i = 1; i < n; i++) text += `\n${names.reduce((t, b) => t.replace(new RegExp(`\\b${b}\\b`, 'g'), `${b}X${i}`), body.replace(/\b([a-z]+(?:-[a-z]+)+)\b/g, `$1-x${i}`).replace(/\b([a-z][A-Za-z]+)\(/g, `$1X${i}(`))}`;
+  return text;
+}
+
+test('board crossings: an arrow walled in by brackets keeps its least-bad route, at the proven floor of 2 (#133)', () => {
+  const parsed = parse(benchCopies(2));
+  const board = buildBoard(parsed, { showUnused: true });
+  const grid = gridOf(board);
+  const broken = routeEdges(board, grid).filter((r) => r.excess > 0);
+  assert.deepEqual(broken.map((r) => [r.e.from, r.e.to, r.excess, excessFloor(grid, r.a, r.b)]), [['evt:tweet-created-x1', 'view:UserTimelineX1', 2, 2]]);
+  const found = [];
+  for (const profile of PROFILES) found.push(...problems(boardGeometry(buildBoard(parsed, { profile, showUnused: false }))).map((p) => `${profile}: ${p}`));
+  assert.deepEqual(found, []);
+});
