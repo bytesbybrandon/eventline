@@ -8,7 +8,7 @@ One new pure module, `lib/comments.js`, finds the block comments of a model text
 `parse` calls it only when the text contains `/*`, then parses a masked copy of the text in which every block comment is replaced by spaces of the same length with its line breaks kept.
 Every offset, line number, lookahead pattern and `endLine` walk then works unchanged, and a model without `/*` takes exactly today's path.
 Two small parser changes remain: an unclosed block reports `Unclosed "/*"` at its opening line, and a context attribute value whose block runs past the line end is read through the line where the block closes.
-The playground, the app's completion and its auto-pairing read the same spans from the bundle through a memo keyed on the text, so the scan runs once per edit and each keystroke looks a span up by binary search.
+The playground, the app's completion and its auto-pairing call `blockComments` from the bundle through a one-entry memo keyed on the text, kept in the site code, so the scan runs once per edit for each and each keystroke looks a span up by binary search.
 The docs grammar gets a `comment.block` rule, docs/LANGUAGE.md and the parser header describe block comments, and `docs-site/package.json` states the Node minimum.
 
 ## Technical Context
@@ -54,13 +54,13 @@ specs/036-block-comments/
 ### Source Code (repository root)
 
 ```text
-lib/comments.js                 # new: blockComments(text) -> { spans, unclosed }; mask(text, spans); commentsOf(text) memo
-lib/index.js                    # exports blockComments, commentsOf, maskComments
+lib/comments.js                 # new: blockComments(text) -> { spans, unclosed }; maskComments(text, spans), internal to lib
+lib/index.js                    # exports blockComments only (owner decision at plan review)
 lib/keywords.js                 # event after pattern accepts /* where it accepts //
 lib/parser.js                   # header; parse() masks when text has "/*"; Unclosed "/*"; context attribute value through a closing line; scenario text from the original; fail() quotes the original text
-site/playground.js              # paintMirror paints spans; hlLine works on the masked line; rangesOf ignores commented text; HEAD regenerated
-site/app/complete.js            # suggest() quiet when the caret is in a span; budget block
-site/app/editing.js             # plain()/isCode() quiet in a span; takes commentsOf from the bundle or lib/; budget block
+site/playground.js              # a one-entry commentsOf memo over eventline.blockComments; paintMirror paints spans; hlLine works on the masked line; rangesOf ignores commented text; HEAD regenerated
+site/app/complete.js            # its own one-entry memo over blockComments; suggest() quiet when the caret is in a span; budget block
+site/app/editing.js             # plain()/isCode() quiet in a span; takes blockComments from the bundle or lib/comments.js, one-entry memo; budget block
 docs-site/src/code/eventline.tmLanguage.json  # comment.block rule
 docs/LANGUAGE.md                # comments section, early-close warning, section 8 grammar
 docs/ARCHITECTURE.md            # a row for lib/comments.js

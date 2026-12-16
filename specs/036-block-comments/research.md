@@ -38,10 +38,10 @@
 
 ## R6: Editor cost (FR-014)
 
-- **Decision**: `commentsOf(text)` memoizes the last text and its spans. The playground's paint, completion's `suggest` and editing's `plain`/`isCode` all call it with the same textarea value, so the O(t) scan runs once per edit and each further call is O(1) plus an O(log B) binary search for the caret. The budget blocks become O(L + log B) per call with O(t) once per edit, measured in the build on the 30 kB bench model.
+- **Decision**: each editor script memoizes `blockComments` for the last text (one entry). The playground's paint, completion's `suggest` and editing's `plain`/`isCode` see the same textarea value, so the O(t) scan runs once per edit in each script and each further call is O(1) plus an O(log B) binary search for the caret. The budget blocks become O(L + log B) per call with O(t) once per edit, measured in the build on the 30 kB bench model.
 - **Rationale**: the caret-in-block question needs earlier lines; a shared map answers it without rescanning on every keystroke.
 - **Alternatives considered**: a native backward search for the last `/*` and `*/` before the caret. Rejected: it cannot tell a value like `src/*.dsl` or a string from a comment, so completion would go quiet in the wrong places.
-- **Loading**: `site/app/complete.js` already takes `root.eventline` (the bundle) in the browser and `lib/keywords.js` in Node. `site/app/editing.js` has no dependency today; it gains `commentsOf` the same way, `require('../../lib/comments.js')` in Node and `root.eventline` in the browser, where `site/app/index.html` loads `eventline.js` before both. The playground on the home page paints `//` only, as today, until the bundle loads, and repaints when it arrives.
+- **Loading**: `site/app/complete.js` already takes `root.eventline` (the bundle) in the browser and `lib/keywords.js` in Node. `site/app/editing.js` has no dependency today; it gains `blockComments` the same way, `require('../../lib/comments.js')` in Node and `root.eventline` in the browser, where `site/app/index.html` loads `eventline.js` before both. The playground on the home page paints `//` only, as today, until the bundle loads, and repaints when it arrives.
 - **Scenario text**: `parseScenario` reads typed steps from the masked text and stores the scenario `text` from the original, so a block in a step is kept in the stored text as written, as `//` is.
 
 ## R7: Editor painting
@@ -68,8 +68,8 @@
 
 ## R11: Public API and architecture docs
 
-- **Decision**: `lib/index.js` exports `blockComments`, `maskComments` and `commentsOf`; `docs/ARCHITECTURE.md` gets a row for `lib/comments.js`.
-- **Rationale**: the bundle exposes `lib/index.js` as `window.eventline`, which is how the editors reach the scanner; `test/api.test.js` does not pin the export list.
+- **Decision**: `lib/index.js` exports `blockComments` only; `maskComments` stays internal to `lib/`, and each editor script keeps its own one-entry memo over `blockComments` (owner decision at plan review). `docs/ARCHITECTURE.md` gets a row for `lib/comments.js`.
+- **Rationale**: the bundle exposes `lib/index.js` as `window.eventline`, which is how the editors reach the scanner; a memo is a site concern, not part of the API; `test/api.test.js` does not pin the export list.
 
 ## R12: Version
 

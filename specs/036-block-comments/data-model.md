@@ -20,10 +20,12 @@ No parsed-model entity changes, and `parse -f json` is unchanged for every model
 `maskComments(text, spans)` returns a string of the same length in which each span's characters are spaces, except line breaks, which are kept.
 Every offset and line number in the masked text equals the one in the original.
 
-## Memo
+`maskComments` is internal to `lib/` and not exported; the npm API gains only `blockComments` (owner decision at plan review).
 
-`commentsOf(text)` returns the scan result for `text`, reusing the previous result when `text` is the same string as on the last call.
-It holds one entry, so it never grows.
+## Memo (site code)
+
+Each editor script (`site/playground.js`, `site/app/complete.js`, `site/app/editing.js`) keeps a one-entry memo over `blockComments`: it reuses the previous result when `text` is the same string as on the last call.
+It holds one entry, so it never grows, and it adds no comment rule of its own.
 
 ## States
 
