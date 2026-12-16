@@ -32,4 +32,4 @@
 - [X] T010 Add `confidence-placement` and `confidence-level` after `source-system` with the FR-006 text and examples in `lib/rules/catalogue.js`; test that each bad example gives only its own rule, in `test/confidence.test.js`
 - [X] T011 Run `node scripts/build-rules-doc.js` to regenerate `docs/RULES.md` and `node scripts/build-site.js` to rebuild `site/eventline.js`
 - [X] T012 Run `npm test`, the quickstart, `node scripts/bench.js` three times alternating with main, and measure the gzip bytes of `site/eventline.js`; confirm no golden, example or diagram changed
-- [ ] T013 Open the PR against main with "Closes #68", both bench tables, the bundle bytes and the release note, and watch CI
+- [X] T013 Open the PR against main with "Closes #68", both bench tables, the bundle bytes and the release note, and watch CI
