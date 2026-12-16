@@ -1,0 +1,23 @@
+{
+  "name": "@productline/kernel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Code shared by the productline products. Pure: no file system or network access, so it can run in the browser.",
+  "license": "MIT",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytesbybrandon/eventline.git",
+    "directory": "packages/kernel"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  }
+}
