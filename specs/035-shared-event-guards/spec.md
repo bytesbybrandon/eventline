@@ -69,6 +69,8 @@ The routes of the second command reach the event and stay readable, including it
 - Two guards that differ only after the clipping length (24 or 30 characters) stay two routes and are not merged (FR-006).
 - One branch records the same event twice: it is one route, not two.
 - A branch that refuses with `reject CODE` records nothing and adds no route.
+- One command written in several declarations (same-name blocks today, and same-name commands from different actors once #62 lands) lists its routes from all of them in declaration order, then branch order.
+- When two of those declarations each have a default route, or the same guard text, the route appears once, at its first place.
 - A repeat of a shared event box keeps today's `repeat` condition; the routes sit on the arrows into it.
 
 ## Clarifications
