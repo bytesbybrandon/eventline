@@ -9,7 +9,7 @@
 - [x] CHK001 Does the spec state what every event model output (SVG, Mermaid, DOT and the playground board) shows for differing bindings? [Completeness, Spec §FR-007]
 - [x] CHK002 Is the shared command case (#62), where the binding is lost before groups are built, covered by a requirement and not only by the group label fix? [Completeness, Spec §FR-008, User Story 2]
 - [x] CHK003 Are the edge cases of an undeclared boundary, a `@planned` command and a `@partition` shard sub-label each resolved by a requirement? [Completeness, Spec §Edge Cases, §FR-004, §FR-005]
-- [ ] CHK004 Is a shared command whose declarations name two different boundaries specified, including which group it sits in and what its sub-label shows? [Completeness, Spec §FR-005, §FR-008] (Reviewer: FR-003 still says every box stays as on main when a group has one distinct binding, which contradicts FR-005 and User Story 2 scenario 2, where the shared `a` card in the one-binding `Order` group shows `in Order(id) | Payment(id)`.)
+- [x] CHK004 Is a shared command whose declarations name two different boundaries specified, including which group it sits in and what its sub-label shows? [Completeness, Spec §FR-005, §FR-008]
 - [x] CHK005 Are the docs that must change named? [Completeness, Spec §FR-009]
 
 ## Clarity
