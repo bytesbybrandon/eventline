@@ -45,7 +45,7 @@ Every rule is listed once in `lib/rules/catalogue.js`, with its profile, severit
 `check(model, { profile })` runs the core rules, then the profile's, and gives each finding its category, the statement it is about and where that statement ends.
 `docs/RULES.md` is generated from the catalogue: run `node scripts/build-rules-doc.js` after changing it.
 Tests fail if a rule reports an id that is not in the catalogue, if a catalogue example does not behave as it says, or if the page is stale.
-The playground shows the findings as marks beside the lines, badges on the boxes and a list; the profile is part of the shared address as `&p=`.
+The editor shows the findings as marks beside the lines, badges on the boxes and a list; the profile is part of the shared address as `&p=`.
 
 ## The board
 
@@ -93,25 +93,25 @@ Links between diagrams are in `lib/diagram/links.js`: one place that knows how t
 `render(..., { links: true })` hands the result to the SVG, Mermaid and DOT writers.
 
 `site/` is the GitHub Pages site and is published by `.github/workflows/pages.yml`.
-Its example file, its board image and the playground's bundle come from the model, so run this after changing an example, the diagram code or anything in `lib/`:
+Its example file, its board image and the browser bundle come from the model, so run this after changing an example, the diagram code or anything in `lib/`:
 
 ```bash
 node scripts/build-site.js
 ```
 
-The playground on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
+The Write one section on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
 The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 60 kB gzip.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
-Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the playground editor and the caret finds its box.
+Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
 A model can be shared as `/eventline/#play=<base64url of the text>`; the docs link to the app with the same hash, `/eventline/app/#play=...`.
 The link can also name a diagram and a box, `&d=containers&n=view%3AOrders`, and turn on links between diagrams, `&links=1`.
-The playground's diagram tabs and Links button read and write those parts, and the back button walks the links you followed.
+The editor's diagram tabs and Links button read and write those parts, and the back button walks the links you followed.
 
-## The modeling app
+## The app
 
 `site/app/` is a static page for writing and keeping models.
-It reuses the playground's code, so it parses, checks and draws exactly as the homepage does.
+It reuses `site/playground.js`, so it parses, checks and draws exactly as the homepage does.
 `index.html` is the page and `app.css` its styles.
 `app.js` wires the page together.
 `store.js` keeps models in the browser's `localStorage`, and nowhere else.
@@ -125,7 +125,7 @@ It reuses the playground's code, so it parses, checks and draws exactly as the h
 `prompts.json` holds the practice prompts and their requirements, and names each one's reference model in `site/examples/`.
 The pure modules (`store.js`, `session.js`, `complete.js`, `editing.js`, `zip.js`, `practice.js`) are tested under Node.
 Model text never leaves the browser.
-The homepage playground's "Open in the app" link and the docs' playground links open `app/#play=<base64url of the text>` as a draft.
+The Write one section's "Open in the app" button and the docs' Open in the app links open `app/#play=<base64url of the text>` as a draft.
 
 ## The docs site
 
@@ -133,7 +133,7 @@ The homepage playground's "Open in the app" link and the docs' playground links 
 The Markdown in `docs/`, `EVENTLINE-AXI.md` and `CONTRIBUTING.md` stays the source.
 `docs-site/scripts/sync-docs.mjs` turns it into Starlight pages when the site builds:
 it takes the title from the first heading, turns links between docs into site routes, tags code blocks that hold eventline source so they are highlighted, renders the diagrams derived from `examples/billing.dsl`, and replaces each `<!-- board: NAME -->` line with the event model board of `examples/NAME.dsl`, as the consistency guide does.
-A block that parses as a model with a command, read model or policy also gets an Open in playground link.
+A block that parses as a model with a command, read model or policy also gets an Open in the app link.
 Nothing it writes is committed.
 The build fails on a broken link between pages.
 `.github/workflows/pages.yml` builds the docs next to the landing page and deploys both as one Pages artifact.

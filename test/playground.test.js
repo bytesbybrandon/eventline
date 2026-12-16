@@ -35,6 +35,24 @@ test('the homepage links to the app and the sitemap lists it', () => {
   for (const f of ['docs-site/src/components/Header.astro', 'docs-site/src/components/Hub.astro']) assert.ok(read(f).includes('/eventline/app/'), f);
 });
 
+test('the top bar button and the footer open the app, and the section keeps its id', () => {
+  assert.ok(html.includes('<a class="cta cta--bar" href="app/"><span><span class="cta__long">Open the </span>app</span></a>'), 'top bar button opens the app');
+  assert.match(read('site/site.css'), /@media \(max-width: 360px\) \{[^}]*\.cta__long \{/);
+  const foot = html.match(/<footer class="pf-foot">[\s\S]*?<\/footer>/)[0];
+  assert.ok(foot.includes('<a href="#play">Write one</a>'), 'footer links the section');
+  assert.ok(foot.includes('<a href="app/">App</a>'), 'footer links the app');
+  assert.ok(html.includes('<section id="play"'), 'share links still find the section');
+});
+
+test('the section is called Write one and the app is called app', () => {
+  const nav = html.match(/<nav class="bar__nav"[\s\S]*?<\/nav>/)[0];
+  assert.ok(nav.includes('<a href="#play">Write one</a>'));
+  assert.ok(html.includes('<a href="#play">write your own</a>'));
+  assert.doesNotMatch(html, />[^<]*Playground[^<]*</);
+  assert.match(read('docs-site/src/components/Header.astro'), /<a class="pg-cta" href="\/eventline\/app\/">App<\/a>/);
+  assert.ok(read('docs-site/src/components/Hub.astro').includes('href="/eventline/app/">Open the app</a>'));
+});
+
 test('board links keep only the addresses the link-url check allows', () => {
   const sandbox = { window: {}, requestAnimationFrame() {} };
   require('node:vm').runInNewContext(read('site/playground.js'), sandbox);
