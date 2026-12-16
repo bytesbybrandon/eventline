@@ -8,7 +8,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('../lib');
-const { buildBoard } = require('../lib/diagram/board');
+const { buildBoard, routeText } = require('../lib/diagram/board');
+const { render } = require('../lib');
 const { boardGeometry, gridOf, routeEdges, excessFloor } = require('../lib/diagram/geometry');
 const { PROFILES } = require('../lib/rules/catalogue');
 
@@ -27,6 +28,8 @@ const MODELS = {
   forms: fs.readFileSync(path.join(__dirname, 'fixtures', 'guarantee', 'forms.dsl'), 'utf8'),
   unscoped: 'system Plain {\n  region: a, b\n}\nuser -> go(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id }\nx-done { id } -> w -> other(id)\n',
   undrawable: 'user -> go(id) @link(to="deployment") @link(to="contextmap")\n  -[default]-> [x-done { id }]\n',
+  'issue-63': 'user -> choose(id) --[small]--> [choice-made { id }] --[large]--> [choice-made { id }] --[default]--> [choice-made { id }]\n',
+  'issue-63-two-commands': 'user -> choose(id) --[small]--> [choice-made { id }]\nadmin -> override(id) --[urgent]--> [choice-made { id }] --[later]--> [choice-made { id }] --[default]--> [choice-made { id }]\n',
   stray: 'system Stray {\n  region: a\n}\nuser -> go(id) in Ghost(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id } @cache(key="v")\n',
 };
 
@@ -118,4 +121,77 @@ test('board crossings: an arrow walled in by brackets keeps its least-bad route,
   const found = [];
   for (const profile of PROFILES) found.push(...problems(boardGeometry(buildBoard(parsed, { profile, showUnused: false }))).map((p) => `${profile}: ${p}`));
   assert.deepEqual(found, []);
+});
+
+/* Issue #63: every route a command box records an event on is shown, on the event box when the box owns the event and on
+ * one arrow from any other box, in the board and in every export format. */
+const ISSUE_63 = MODELS['issue-63'];
+const TWO_63 = MODELS['issue-63-two-commands'];
+const routes = (guards, def = false, always = false) => ({ guards, default: def, always });
+const toEvent = (b, name) => b.edges.filter((e) => e.to === `evt:${name}` || (b.nodes.find((n) => n.id === e.to) || {}).repeatOf === `evt:${name}`);
+
+test('shared event guards: routeText keeps single-route text and combines several routes', () => {
+  assert.equal(routeText(routes(['small']), 'if ', 30, 60), 'if small');
+  assert.equal(routeText(routes(['small']), '', 24, 48), 'small');
+  assert.equal(routeText(routes([], true), 'if ', 30, 60), '');
+  assert.equal(routeText(routes(['small'], true, true), 'if ', 30, 60), 'always');
+  assert.equal(routeText(routes(['small', 'large'], true), 'if ', 30, 60), 'if small · large · default');
+  assert.equal(routeText(routes(['urgent', 'later'], true), '', 24, 48), 'urgent · later · default');
+  assert.equal(routeText(routes(['x'.repeat(40)]), 'if ', 30, 60), `if ${'x'.repeat(29)}…`);
+});
+
+test('shared event guards: the caps count the whole text, cut at a route and keep default last', () => {
+  const r = routes(['amount > limit', 'tier == gold', 'region in blocked'], true);
+  assert.equal(routeText(r, 'if ', 30, 60), 'if amount > limit · tier == gold · … · default');
+  const long = routes(['a'.repeat(30), 'b'.repeat(30), 'c'.repeat(30)], true);
+  for (const [pre, g, cap] of [['if ', 30, 60], ['', 24, 48]]) {
+    const t = routeText(long, pre, g, cap);
+    assert.ok(t.length <= cap, `${t} is ${t.length} characters`);
+    assert.ok(t.endsWith(' · … · default'), t);
+  }
+  const noDefault = routeText(routes(['a'.repeat(30), 'b'.repeat(30)]), 'if ', 30, 60);
+  assert.equal(noDefault, `if ${'a'.repeat(30)} · …`);
+});
+
+test('shared event guards: two guards that clip to the same text stay two routes', () => {
+  const same = `${'g'.repeat(30)}1`;
+  const other = `${'g'.repeat(30)}2`;
+  const b = buildBoard(parse(`user -> choose(id) --[${same}]--> [choice-made { id }] --[${other}]--> [choice-made { id }]\n`));
+  // two clipped guards never fit the cap together, so the second shows as the cut rather than vanishing
+  assert.equal(b.nodes.find((n) => n.id === 'evt:choice-made').sub, `if ${'g'.repeat(29)}… · …`);
+});
+
+test('shared event guards: the issue model shows every route of choose on one tree line, in every format', () => {
+  const m = parse(ISSUE_63);
+  const b = buildBoard(m);
+  assert.equal(b.nodes.find((n) => n.id === 'evt:choice-made').sub, 'if small · large · default');
+  assert.deepEqual(toEvent(b, 'choice-made').map((e) => [e.from, e.kind, e.label]), [['cmd:choose', 'tree', '']]);
+  for (const fmt of ['svg', 'mermaid', 'dot']) assert.ok(render(m, 'eventmodel', fmt).includes('if small · large · default'), fmt);
+});
+
+test('shared event guards: blocks and actors that share a command box share its routes', () => {
+  for (const src of ['user -> choose(id) --[small]--> [choice-made { id }]\nuser -> choose(id) --[large]--> [choice-made { id }]\n', 'user -> choose(id) --[small]--> [choice-made { id }]\nadmin -> choose(id) --[large]--> [choice-made { id }]\n']) {
+    const b = buildBoard(parse(src));
+    assert.equal(b.nodes.find((n) => n.id === 'evt:choice-made').sub, 'if small · large');
+  }
+  const b = buildBoard(parse('user -> choose(id) --[default]--> [choice-made { id }]\nuser -> choose(id) --[small]--> [choice-made { id }] --[default]--> [choice-made { id }] \n'));
+  assert.equal(b.nodes.find((n) => n.id === 'evt:choice-made').sub, 'if small · default');
+});
+
+test('shared event guards: always with a guard reads always', () => {
+  const b = buildBoard(parse('user -> choose(id) --[always]--> [choice-made { id }] --[small]--> [choice-made { id }] --[default]--> [x-made { id }]\n'));
+  assert.equal(b.nodes.find((n) => n.id === 'evt:choice-made').sub, 'always');
+});
+
+test('shared event guards: another command draws one arrow with its own routes, and the box keeps the owner\'s', () => {
+  const m = parse(TWO_63);
+  const b = buildBoard(m);
+  assert.equal(b.nodes.find((n) => n.id === 'evt:choice-made').sub, 'if small');
+  const fromOverride = toEvent(b, 'choice-made').filter((e) => e.from === 'cmd:override');
+  assert.deepEqual(fromOverride.map((e) => e.label), ['urgent · later · default']);
+  for (const fmt of ['svg', 'mermaid', 'dot']) {
+    const out = render(m, 'eventmodel', fmt);
+    assert.equal(out.split('urgent · later · default').length - 1, 1, fmt);
+    assert.ok(!/>urgent<|"urgent"|>later<|"later"/.test(out), fmt);
+  }
 });
