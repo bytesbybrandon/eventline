@@ -1,6 +1,6 @@
 # Feature Specification: Block comments that span several lines
 
-**Feature Directory**: `specs/034-block-comments`
+**Feature Directory**: `specs/036-block-comments`
 
 **Created**: 2026-12-16
 
