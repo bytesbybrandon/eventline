@@ -187,7 +187,7 @@ A reader opens docs/LANGUAGE.md to learn where `@id` goes, what an id looks like
   |---|---|
   | A recording in a command branch, a policy rule or an `always` edge | `An event's id goes on its declaration: event <name> { ... } @id(...)` |
   | An event in a command's `on [...]` | the same |
-  | A name in a read model's source list, `view V = [e @id(x)] => ...` | the same when the name is an event; when it names a read model, `A read model's id goes on its definition: view <name>(...) = ... @id(...)`, and `view-from-view` still reports the read model source as today |
+  | A name in a read model's source list, `view V = [e @id(x)] => ...` | `An id goes where <name> is declared, not where a read model reads it`, because the parser cannot yet tell whether the name is an event or a read model defined later; `view-from-view` still reports a read-model source as today |
   | An event in a scenario's `given` or `then` step | the same |
   | A read model in a command's or policy's `from [...]` | `A read model's id goes on its definition: view <name>(...) = ... @id(...)` |
 
