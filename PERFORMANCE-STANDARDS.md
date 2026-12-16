@@ -107,14 +107,14 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | Component | Tier | Last measured | Result | Status |
 |---|---|---|---|---|
 | `parse` | P0 | 2026-12-14 | 0.6 ms at 3 kB, 1.6 ms at 30 kB, 6 to 7.5 ms at 130 kB | Pass |
-| board (`render` eventmodel) | P0 | 2026-12-16 | 1.6 to 1.7 ms at 3 kB, 15 to 17 ms at 30 kB, 163 to 195 ms at 130 kB (with or without `@link`) | Pass; still superlinear in the route search of arrows that cannot keep the bracket rule (49 at 130 kB), see #133 |
+| board (`render` eventmodel) | P0 | 2026-12-16 | 1.7 to 2.2 ms at 3 kB, 15 to 16.5 ms at 30 kB, 116 to 144 ms at 130 kB (with or without `@link`; 128 to 149 ms with unused read models hidden) | Pass; an arrow that no route keeps inside the bracket rule stops at its proven floor after one try (#133); an arrow whose first try breaks the rule but a later one keeps it still searches channels and offsets (51 at 130 kB) |
 | `check` | P0 | 2026-12-14 | 0.4 to 0.5 ms at 3 kB, 1.6 to 1.7 ms at 30 kB, 8 to 9.5 ms at 130 kB (no `@link`) | Pass |
-| edit loop (parse, check, board on one model) | P0 | 2026-12-16 | 1.6 to 1.7 ms at 3 kB, 13 to 14 ms at 30 kB, 168 to 183 ms at 130 kB (with or without `@link`) | Pass; still superlinear in the route search of arrows that cannot keep the bracket rule, see #133 |
+| edit loop (parse, check, board on one model) | P0 | 2026-12-16 | 1.6 to 1.9 ms at 3 kB, 13 to 13.2 ms at 30 kB, 124 to 139 ms at 130 kB (with or without `@link`) | Pass; the route search of arrows that cannot keep the bracket rule stops at a proven floor (#133) |
 | deployment (`render` deployment) | P0 | 2026-12-16 | 1.2 to 1.3 ms at 3 kB, 6.1 to 6.6 ms at 30 kB, 41 to 48 ms at 130 kB; 152 to 178 ms at 130 kB with boundary names shared across copies (`50x-shared`); 50x CLI `diagram deployment` 0.11 to 0.12 s | Pass |
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
-| `site/eventline.js` | Bundle | 2026-12-16 | 162,777 bytes raw, 50,607 bytes gzip, minified with terser, after #127, #129 and #126; #127 added 197 bytes gzip as an owner-approved exception to the rule that the bundle grows only with a feature (performance, no feature); 214,038 bytes raw, 59,405 bytes gzip before terser (comments and indentation stripped) | Pass |
+| `site/eventline.js` | Bundle | 2026-12-16 | 163,008 bytes raw, 50,708 bytes gzip, minified with terser, after #133; #133 added 101 bytes gzip and #127 added 197, both performance work with no feature, #127's as an owner-approved exception to the rule that the bundle grows only with a feature; 214,038 bytes raw, 59,405 bytes gzip before terser at #127 (comments and indentation stripped) | Pass |
 | Per-function CC and CRAP | All | 2026-12-14 | `node scripts/measure.js`: 1,124 functions in `lib/` and `scripts/`, 132 over their tier's limits, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.
