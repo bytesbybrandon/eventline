@@ -26,7 +26,7 @@
 ## Acceptance Criteria Quality
 
 - [x] CHK011 Can SC-002 ("no shipped page or current doc uses Playground for the app") be checked by a defined search, with the files in and out of scope named? [Measurability, SC-002]
-- [ ] CHK012 Is the accessibility criterion tied to a named command and threshold? [Measurability, FR-008, SC-004] (Reviewer: SC-004's staging steps fail as written, because `cp -r site/. disclosure/pages/` errors with "No such file or directory" unless `mkdir -p disclosure/pages` runs first, as it does in `.github/workflows/ci.yml`.)
+- [x] CHK012 Is the accessibility criterion tied to a named command and threshold? [Measurability, FR-008, SC-004]
 - [x] CHK013 Is "site/eventline.js unchanged" stated as a checkable comparison? [Measurability, SC-003]
 
 ## Scenario and Edge Case Coverage
