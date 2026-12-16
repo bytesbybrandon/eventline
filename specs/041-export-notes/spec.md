@@ -65,11 +65,13 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 
 ### Edge Cases
 
-- A box with no notes and no refusals: its Mermaid and DOT node is byte-identical to main (FR-005).
+- A box with no notes and no refusals: its DOT node is byte-identical to main, and its Mermaid node is byte-identical except for the new escaping of `<`, `>` and `&` (FR-005); the known changed labels on tracked models are `examples/payment-webhook.dsl` nodes `n2` and `n3`, `examples/rate-limiter.dsl` node `n7` and its arrow `violationsLastHour > 50`, `examples/twitter-pure.dsl` node `n10`, and the `examples/billing.dsl` arrow `InvoicesPage > Open button`.
 - A label that already contains `#`, such as `append #pair`: `#` is still written `#35;` first, so the new entity codes are never escaped twice (FR-006).
 - A repeat box: not exported today (`boardToGraph` keeps one node per element), so it adds nothing.
 - A `checks` note longer than 40 characters, such as `checks user-authenticated (assumed), tweet-exists (assumed)` in `examples/twitter-pure.dsl`: written as the board stores it, on one line (FR-004).
 - Click links: hrefs and titles keep `q` alone, as today (FR-007).
+- `@note` annotations: shown only as SVG tooltips (`fullNotes`); they are not box notes and stay out of Mermaid and DOT.
+- Known limit, not guarded: Mermaid's `encodeEntities` strips the final `;` of a line matching `/style.*:\S*#.*;/`, such as a label `lifestyle:#35;x #60;`; this is a pre-existing Mermaid quirk, recorded here and not worked around.
 - A model that does not parse, or has nothing to draw: unchanged.
 
 ## Clarifications
@@ -92,19 +94,21 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 - **FR-003**: In Mermaid and DOT, a node's label MUST be the box label, then the sub-label, then the note and refusal lines; in Mermaid each line follows as its own `<br/>` line outside the sub-label's `<i>` wrapper, as the refusal lines do; in DOT each follows as its own `\n` line, escaped with `esc`.
   The lines follow the SVG order of `noteLines`: `translates from`, `checks`, the refusal lines, then the append and response notes and the read model notes in board order.
 - **FR-004**: A `checks` note MUST be written on one line, unclipped, as the board stores it; the SVG's 40-character wrap does not apply to Mermaid or DOT.
-- **FR-005**: No note MUST become a node or an arrow; node ids, arrows, groups and click links MUST stay as today, and a box with no notes MUST give byte-identical Mermaid and DOT output to main at the merge base of this branch.
+- **FR-005**: No note MUST become a node or an arrow; node ids, arrows, groups and click links MUST stay as today, and a box with no notes MUST give byte-identical DOT output, and Mermaid output byte-identical apart from the escaping of `<`, `>` and `&` (FR-006), to main at the merge base of this branch; the known changed labels on tracked models are `examples/payment-webhook.dsl` nodes `n2` and `n3`, `examples/rate-limiter.dsl` node `n7` and its arrow `violationsLastHour > 50`, `examples/twitter-pure.dsl` node `n10`, and the `examples/billing.dsl` arrow `InvoicesPage > Open button`.
 - **FR-006**: Every text Mermaid places inside a label MUST have `#` written `#35;` first, then `<`, `>` and `&` written as the numeric Mermaid entity codes `#60;`, `#62;` and `#38;`, then `"` written `#quot;`; this covers node labels, sub-labels, refusal and note lines, arrow labels and group labels, in the event model and in all system diagrams.
-  The result MUST be checked in a real Mermaid 11 renderer (the docs site or a scratch page driven by Playwright) for a label containing `<`, `>`, `&` and `#`, which MUST show those four characters as written, and the check MUST be recorded in the PR.
+  The result MUST be checked in a real Mermaid 11 renderer (the docs site or a scratch page driven by Playwright; the spec review used Mermaid 11.17.2) for a label containing `<`, `>`, `&` and `#`, which MUST show those four characters as written, and the check MUST be recorded in the PR.
 - **FR-007**: The markup eventline itself writes (`<br/>`, `<i>`, `</i>`) MUST NOT be escaped, and click hrefs and titles MUST keep today's `q` escaping.
 - **FR-008**: DOT escaping MUST NOT change: `<`, `>` and `&` are already plain text in a quoted DOT label.
 - **FR-009**: The board (`buildBoard`), SVG output, the parsed model, `parse -f json`, `validate` findings and the rule catalogue MUST NOT change, so the guarantee goldens stay byte-identical; if any golden changes, the PR MUST explain why.
-- **FR-010**: `docs/LANGUAGE.md` MUST say that Mermaid and DOT carry the notes under command and read model boxes as extra label lines, beside the existing refusal sentence, and `EVENTLINE-AXI.md` MUST be updated if it describes Mermaid or DOT labels; one sentence per line, no em dashes.
-- **FR-011**: Tests MUST cover, in Mermaid and DOT, every note kind on a command box and a read model box, a box with no notes staying unchanged, and the order of FR-003; and in Mermaid, `<`, `>` and `&` in one label of each kind (node, sub-label, refusal or note line, arrow, group) in the event model and one system diagram.
+- **FR-010**: `docs/LANGUAGE.md` MUST say that Mermaid and DOT carry the notes under command and read model boxes as extra label lines, beside the existing refusal sentence, and that `@note` annotations (the SVG tooltips) do not travel, and `EVENTLINE-AXI.md` MUST be updated if it describes Mermaid or DOT labels; one sentence per line, no em dashes.
+- **FR-011**: Tests MUST cover, in Mermaid and DOT, every note kind on a command box and a read model box, a box with no notes staying unchanged, and the order of FR-003; and in Mermaid, `<`, `>` and `&` in one label of each kind (node, sub-label, refusal or note line, arrow, group) in the event model and in the `containers` system diagram.
+  Refusal and note lines exist only in the event model; the system diagrams have node, sub-label, arrow and group labels only.
 - **FR-012**: The browser bundle `site/eventline.js` MUST stay under the 60,000-byte gzip budget, and `toMermaid`, `toDot` and `boardToGraph` MUST stay within their P0 budget; `node scripts/bench.js` runs before and after, both tables in the PR.
 
 ### Key Entities
 
 - **Box note**: one line of text in a command or read model box's `notes`, as the board builds it; the SVG draws it under the box.
+  `@note` annotations (the board's `fullNotes`, shown as SVG tooltips) are not box notes and do not travel to Mermaid or DOT.
 - **Graph node**: the form `boardToGraph` hands to `toMermaid` and `toDot`: `id`, `label`, `kind`, `sub`, and, when present, `refusals` and (new) `notes`.
 - **Mermaid label text**: any model-derived text placed inside a Mermaid label; it is escaped by `ql`.
 
@@ -115,7 +119,7 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 - **SC-001**: All 32 notes on the boards of the tracked `.dsl` files appear in their models' Mermaid and DOT output (today 0 of 32), the text as the board stores it.
 - **SC-002**: #146's model exports with no raw `<`, `>` or `&` inside any Mermaid label, and a Mermaid 11 renderer shows a label with `<`, `>`, `&` and `#` exactly as written.
 - **SC-003**: Every box with no notes gives byte-identical Mermaid and DOT output to main at the merge base of this branch, apart from the escaping of `<`, `>` and `&` in Mermaid.
-- **SC-004**: All existing tests pass; the guarantee goldens stay byte-identical; exact Mermaid strings in `test/diagram.test.js`, `test/cli.test.js` and `test/refusal-exports.test.js` change only where a model has notes or one of the three characters, each explained in the PR.
+- **SC-004**: All existing tests pass; the guarantee goldens stay byte-identical; the one test that flips on purpose is `test/append-condition.test.js:118`, which asserts that Mermaid does not show `retry 3`, and after this feature asserts that it does.
 
 ## Assumptions
 
