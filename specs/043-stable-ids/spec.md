@@ -185,7 +185,7 @@ Pending.
   - A policy: each policy statement, named or not.
   - A read model and a context: [NEEDS CLARIFICATION: Is a read model or context written more than once under one name one element, as a boundary is, or is each statement its own element? Today both parse as two entries with no finding.]
   - An event: its declaration; an event is declared at most once.
-  - A worker, once #155 lands: as #155 defines a worker declaration's identity.
+  - A worker, once #155 lands: its exact name, compared with case; #155 makes declaring one name twice a parse error, so each worker declaration is one element.
 - **FR-010a**: A `<user>` in a message is the element's kind and name: `command payInvoice`, `read model OpenInvoices`, `boundary Invoice`, `policy <who>` where `<who>` is what `policyWho` in `lib/rules/core.js` gives, `event invoice-paid`, `actor Customer`, `service Stripe`, `context Billing`, and `worker notification-worker` once #155 lands, using the name as written on the block that carries the id.
 - **FR-011**: `check` MUST report, under the `eventmodeling` and `slicerm` profiles and not under `core`, each kind of element where at least one element has an id and at least one has none, as rule `id-coverage`, severity `info`, one finding per kind at the line of the first element without an id, with the message `<n> of <total> <kind plural> have no id, starting with "<name>"`.
   The kinds and plurals are commands, read models, boundaries, policies, events, actors, services, contexts and, once #155 lands, workers.
@@ -240,6 +240,7 @@ Pending.
 - #155 (worker declarations, `specs/044-worker-declarations`) adds the `worker` statement and its `annotations`.
   Whichever of the two merges second wires workers into ids: the worker parser calls the shared id reader from FR-005 (planned as `idFrom(annotations, line)` in `lib/parser.js`), and the element list used by `duplicate-id`, `id-conflict` and `id-coverage` (planned as one function in `lib/rules/core.js`) gains workers.
   If #154 merges first, workers keep name identity until #155 lands, as the issue says.
+  #155's worker entry is `{ name, attributes, annotations?, notes, line, context? }` and keeps `@id` in `annotations` until the second to merge moves it to `id` with the shared reader.
   Both features change `lib/parser.js`, `lib/rules/catalogue.js`, docs/LANGUAGE.md and the bundle, so the second to merge rebases and rechecks the gzip budget.
 - #156 later moves the id form into the kernel package without changing this behaviour.
 - #160 decides whether `duplicate-id` joins the invariant tier.
