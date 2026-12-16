@@ -35,6 +35,68 @@
      and control characters, so this does too. */
   const safeHref = (href) => /^[\u0000- ]*(https?:|\/|\.\.?\/|#)/i.test(href);
 
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const TOKEN = /([@#][A-Za-z_]\w*)|("(?:[^"\\]|\\.)*")|(->\s*)([A-Za-z_]\w*)(?=\()|(\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\*?)|(\bon(?=\s*\[)|\bfrom(?=\s*\[)|\bin(?=\s+[A-Z])|\b(?:default|always|reject)\b)/g;
+  const HEAD = /^(\s*)(system(?=\s+[A-Za-z_])|context(?=\s+[A-Za-z_])|actor(?=\s+[A-Za-z_])|service(?=\s+[A-Za-z_])|boundary(?=\s+[A-Za-z_])|view(?=\s+[A-Za-z_])|readmodel(?=\s+(?!from\s*\[)[A-Za-z_])|scenario(?=\s*")|policy(?=\s+[A-Za-z_][\w-]*\s*=(?![=>]))|event(?=[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\/\*|\n|$))|every(?=\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b)|cron(?=\s*")|from(?=\s*\[))/;
+  function hlLine(line) {
+    let code = line; let cm = '';
+    for (let i = 0, q = false; i < line.length; i++) {
+      if (line[i] === '"') q = !q;
+      else if (!q && line[i] === '/' && line[i + 1] === '/') { code = line.slice(0, i); cm = line.slice(i); break; }
+    }
+    let out = ''; let last = 0;
+    const head = HEAD.exec(code);
+    let from = 0;
+    if (head) { out += esc(head[1]) + '<span class="t-kw">' + head[2] + '</span>'; from = head[0].length; last = from; }
+    TOKEN.lastIndex = from;
+    let m;
+    while ((m = TOKEN.exec(code))) {
+      out += esc(code.slice(last, m.index));
+      if (m[1]) out += '<span class="t-an">' + esc(m[1]) + '</span>';
+      else if (m[2]) out += '<span class="t-str">' + esc(m[2]) + '</span>';
+      else if (m[4]) out += esc(m[3]) + '<span class="t-cmd">' + esc(m[4]) + '</span>';
+      else if (m[5]) out += '<span class="t-ev">' + esc(m[5]) + '</span>';
+      else out += '<span class="t-kw">' + esc(m[6]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    out += esc(code.slice(last));
+    if (cm) out += '<span class="t-cm">' + esc(cm) + '</span>';
+    return out;
+  }
+  /* The block comments of the last text painted, from the parser's own scanner once the bundle is in; none before. */
+  let blockText = null;
+  let blockSpans = [];
+  function blocksOf(text) {
+    const lib = window.eventline;
+    if (!lib || !lib.blockComments) return [];
+    if (text !== blockText) { blockText = text; blockSpans = lib.blockComments(text).spans; }
+    return blockSpans;
+  }
+  /* The text with its block comments turned to spaces, line breaks kept. */
+  function unblocked(text, spans) {
+    let out = '';
+    let at = 0;
+    for (const [a, b] of spans) { out += text.slice(at, a) + text.slice(a, b).replace(/[^\n]/g, ' '); at = b; }
+    return out + text.slice(at);
+  }
+  /**
+   * The editor mirror's HTML: each block comment in the comment color, the text between painted line by line.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P1 (< 300 ms)
+   * - Complexity: O(t) where t = text length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+   * - Branch Coverage: target >= 70%
+   * - CRAP Score: target <= 25
+   * - Caching: none; blocksOf keeps the spans of the last text
+   */
+  function paint(text, spans) {
+    let out = '';
+    let at = 0;
+    for (const [a, b] of spans) { out += text.slice(at, a).split('\n').map(hlLine).join('\n') + '<span class="t-cm">' + esc(text.slice(a, b)) + '</span>'; at = b; }
+    return out + text.slice(at).split('\n').map(hlLine).join('\n');
+  }
+
   /* ------------------------------------------------- inline boards and tracing -- */
   /* Boards come from eventline as SVG. Inline copies get unique ids so two boards can share a page. */
   let boardSeq = 0;
@@ -262,35 +324,7 @@
       grid: $('#pg'), text: $('#pg-text'), mirror: $('#pg-mirror code'), mirrorBox: $('#pg-mirror'), board: $('#pg-board'),
       status: $('#pg-status'), trace: $('#pg-trace'), issues: $('#pg-issues'), hl: $('#pg-hl'),
     };
-    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const TOKEN = /([@#][A-Za-z_]\w*)|("(?:[^"\\]|\\.)*")|(->\s*)([A-Za-z_]\w*)(?=\()|(\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\*?)|(\bon(?=\s*\[)|\bfrom(?=\s*\[)|\bin(?=\s+[A-Z])|\b(?:default|always|reject)\b)/g;
-    const HEAD = /^(\s*)(system(?=\s+[A-Za-z_])|context(?=\s+[A-Za-z_])|actor(?=\s+[A-Za-z_])|service(?=\s+[A-Za-z_])|boundary(?=\s+[A-Za-z_])|view(?=\s+[A-Za-z_])|readmodel(?=\s+(?!from\s*\[)[A-Za-z_])|scenario(?=\s*")|policy(?=\s+[A-Za-z_][\w-]*\s*=(?![=>]))|event(?=[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\n|$))|every(?=\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b)|cron(?=\s*")|from(?=\s*\[))/;
-    function hlLine(line) {
-      let code = line; let cm = '';
-      for (let i = 0, q = false; i < line.length; i++) {
-        if (line[i] === '"') q = !q;
-        else if (!q && line[i] === '/' && line[i + 1] === '/') { code = line.slice(0, i); cm = line.slice(i); break; }
-      }
-      let out = ''; let last = 0;
-      const head = HEAD.exec(code);
-      let from = 0;
-      if (head) { out += esc(head[1]) + '<span class="t-kw">' + head[2] + '</span>'; from = head[0].length; last = from; }
-      TOKEN.lastIndex = from;
-      let m;
-      while ((m = TOKEN.exec(code))) {
-        out += esc(code.slice(last, m.index));
-        if (m[1]) out += '<span class="t-an">' + esc(m[1]) + '</span>';
-        else if (m[2]) out += '<span class="t-str">' + esc(m[2]) + '</span>';
-        else if (m[4]) out += esc(m[3]) + '<span class="t-cmd">' + esc(m[4]) + '</span>';
-        else if (m[5]) out += '<span class="t-ev">' + esc(m[5]) + '</span>';
-        else out += '<span class="t-kw">' + esc(m[6]) + '</span>';
-        last = m.index + m[0].length;
-      }
-      out += esc(code.slice(last));
-      if (cm) out += '<span class="t-cm">' + esc(cm) + '</span>';
-      return out;
-    }
-    const paintMirror = () => { pgEl.mirror.innerHTML = pgEl.text.value.split('\n').map(hlLine).join('\n') + '\n'; syncScroll(); };
+    const paintMirror = () => { pgEl.mirror.innerHTML = paint(pgEl.text.value, blocksOf(pgEl.text.value)) + '\n'; syncScroll(); };
     const syncScroll = () => {
       // Translate, never scroll, the mirror. A scrolled box clamps at its own limit, and the textarea's limit is
       // lower when a long line gives it a horizontal scrollbar, so the two drifted apart at the bottom of a long model.
@@ -581,7 +615,8 @@
       const name = el.dataset.label.replace(/[.*+?^|()[\]\\{}$]/g, '\\$&');
       const re = new RegExp('(^|[^\\w-])' + name + '\\*?(?![\\w-])');
       const out = [];
-      pgEl.text.value.split('\n').forEach((line, i) => {
+      const text = pgEl.text.value;
+      unblocked(text, blocksOf(text)).split('\n').forEach((line, i) => {
         const code = line.replace(/\/\/.*$/, '');
         if (!re.test(code)) return;
         const last = out[out.length - 1];
@@ -869,7 +904,7 @@
       if (eventline || loading) return;
       loading = true;
       loadEventline(base).then((lib) => {
-        if (lib) { eventline = lib; drawBoard(); }
+        if (lib) { eventline = lib; paintMirror(); drawBoard(); }
         else pgEl.status.textContent = 'The parser did not load. Check your connection and reload.';
         markReady();
       });
@@ -905,5 +940,5 @@
     };
   }
 
-  window.EventlinePlayground = { mount, drawStatic, inlineSvg, traceBoard, copyText, b64, safeHref, REQUIRED_IDS };
+  window.EventlinePlayground = { mount, drawStatic, inlineSvg, traceBoard, copyText, b64, safeHref, paint, REQUIRED_IDS };
 })();

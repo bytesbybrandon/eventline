@@ -24,6 +24,7 @@ Contributions should stay focused on clarity, correctness and examples.
 - A new statement keyword goes in `lib/keywords.js` only, with its parser support. `node scripts/build-site.js` writes it into the editor highlighter in `site/playground.js`, and the docs grammar and editor completion read the list directly.
 - A new validation rule needs an entry in `lib/rules/catalogue.js` and a test. Then run `node scripts/build-rules-doc.js`; the tests fail if `docs/RULES.md` is stale.
 - Write documentation with one sentence per line.
+- Building the docs site in `docs-site/` needs Node 22.23.4 or newer, the minimum its astro version states; the tests and the CLI do not need it.
 - Keep local machine paths, secrets and session artifacts out of the repo.
 - A new file in `docs/` also needs a page entry for the docs site; see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md). The tests tell you what is missing.
 

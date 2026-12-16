@@ -2,8 +2,9 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "eventline",
   "scopeName": "source.eventline",
-  "patterns": [{ "include": "#comment" }, { "include": "#string" }, { "include": "#annotation" }, { "include": "#eventDeclaration" }, { "include": "#declaration" }, { "include": "#command" }, { "include": "#clause" }, { "include": "#arrow" }, { "include": "#event" }, { "include": "#number" }],
+  "patterns": [{ "include": "#blockComment" }, { "include": "#comment" }, { "include": "#string" }, { "include": "#annotation" }, { "include": "#eventDeclaration" }, { "include": "#declaration" }, { "include": "#command" }, { "include": "#clause" }, { "include": "#arrow" }, { "include": "#event" }, { "include": "#number" }],
   "repository": {
+    "blockComment": { "name": "comment.block.eventline", "begin": "/\\*", "end": "\\*/" },
     "comment": { "name": "comment.line.double-slash.eventline", "match": "//.*$" },
     "string": { "name": "string.quoted.double.eventline", "begin": "\"", "end": "\"", "patterns": [{ "match": "\\\\.", "name": "constant.character.escape.eventline" }] },
     "annotation": { "name": "storage.type.annotation.eventline", "match": "[@#][A-Za-z_][\\w]*" },

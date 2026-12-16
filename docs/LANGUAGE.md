@@ -591,6 +591,10 @@ ops_annotation  = "@ops(" key_values ")"
 time_expr = "clock.wall()"
           | "window.floor(" time_expr "," duration ")"
           | "window.end(" bucket "," duration ")"
+
+// Comments
+line_comment  = "//" { any character but a line break }
+block_comment = "/*" { any character } "*/"    (no nesting: the first "*/" closes)
 ```
 
 Normative rules:
@@ -937,6 +941,12 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
 
 - Inside a string, `\"` is a quote, `\\` is a backslash and `\n` is a line break.
 - A comment starts at `//` when it begins a line or follows a space, so `https://example.com` and `db://host` are safe in values.
+- A block comment runs from `/*` to the first `*/` and may span several lines; blocks do not nest.
+  It opens wherever `//` would: anywhere between statements and words, but inside `( )`, `{ }` and `[ ]` only at the start of a line or after a space, `(`, `{`, `[` or `,`, and in a context attribute value only at its start or after a space.
+  So `paths: src/*.dsl` stays a value, and `/*` inside a quoted string is never a comment.
+- Inside a block comment, quotes are plain text, so the first `*/` closes it even inside quotes: switching off `cron "*/5 * * * *"` or a value such as `src/**/*.dsl` with a block closes the block early; use `//` on those lines.
+- Scenario prose is kept as written, comments included; inside a typed step's brackets a block comment closes on its own line.
+- A block comment that is never closed stops the parse with `Unclosed "/*"` at the line where it opened.
 - A command written twice with the same actor and name is one command with more branches and facts.
   Each block keeps its own annotations, such as its own `@slice`, and the board draws one command.
 - A command name written by several actors is also one command, with several callers.
