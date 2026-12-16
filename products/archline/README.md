@@ -22,8 +22,11 @@ node bin/archline.mjs baseline
 # import an eventline DSL into an arch draft
 node bin/archline.mjs import-eventline test/fixtures/twitter-pure.dsl
 
-# apply a requirement event
-node bin/archline.mjs apply --state state.json --event architecture-users-grown --params '{"from_rps":20,"to_rps":800}'
+# apply a requirement event to a saved document
+node bin/archline.mjs apply --state doc.json --event architecture-users-grown --params '{"from_rps":20,"to_rps":800}'
+
+# print the architecture graph of a document
+node bin/archline.mjs view doc.json
 
 # run local UI (serve repo root)
 npx -y serve .
@@ -39,7 +42,7 @@ npx -y serve .
 
 ## Reference
 
-- Architecture: `docs/architecture/README.md`
+- Architecture: `docs/architecture/README.md` (decider core: `docs/adr/0007-decider-and-projection.md`)
 - ADRs: `docs/adr/README.md`
 - Design: `docs/design/DESIGN.md`
 - Event model: `docs/design/EVENT-MODEL.md`
