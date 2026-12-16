@@ -39,12 +39,8 @@ jobs:
       - run: npm run build
         working-directory: docs-site
       - name: Stage what GitHub Pages serves for the disclosure scan
-        # Same tree as pages.yml: the landing page and app, with the docs site under /docs/.
-        run: |
-          out=disclosure/pages
-          mkdir -p "$out"
-          cp -r site/. "$out/"
-          cp -r docs-site/dist "$out/docs"
+        # Same script as pages.yml: the landing page and app, with the docs site under /docs/.
+        run: node scripts/build-pages.js disclosure/pages
       - uses: actions/upload-artifact@v4
         with:
           name: pages-output
