@@ -58,7 +58,7 @@ Every refusal code and the guard that produces it survive the export, and refusa
 
 **Acceptance Scenarios**:
 
-1. **Given** the issue's model, **When** it is exported as Mermaid or DOT, **Then** both code-and-guard pairs appear [NEEDS CLARIFICATION: Q2, where in the Mermaid and DOT output the refusals appear], and the output has exactly three nodes from today plus none styled as events (FR-004, FR-005).
+1. **Given** the issue's model, **When** it is exported as Mermaid or DOT, **Then** the `choose(id)` node label gains the lines `rejects INVALID if bad` and `rejects BLOCKED if worse` after its sub-label, and the output has the same three nodes and two arrows as today (FR-004, FR-005).
 2. **Given** a model with refusals and a guarded event branch, **When** it is exported in every format, **Then** the event keeps its `if <guard>` condition as today and the refusals keep theirs (FR-004, FR-006).
 
 ---
@@ -71,21 +71,30 @@ Every refusal code and the guard that produces it survive the export, and refusa
 - A command box shared by several declarations (same-name blocks, and same-name commands from different actors): its refusals are gathered from all of them in declaration order, then branch order, as today's note is (FR-002).
 - Two guards whose text matches only after clipping stay two guards (FR-007).
 - An `always` group never refuses, so it adds nothing to the refusals.
-- Long guards and many codes: cut by the length rule (FR-008) [NEEDS CLARIFICATION: Q4].
+- Long guards and many guards to one code: cut by the length rule (FR-008); many codes give many lines, none dropped.
 - Overlap with #65: a model with duplicate guards, duplicate defaults or an empty guard draws whatever the parser keeps; this feature neither checks nor merges branches beyond the dedup in FR-003.
+
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: How is each refusal written under the command box? → A: One line per code, such as `rejects INVALID if bad`.
+- Q: Where do refusals go in Mermaid and DOT? → A: Extra lines in the command node's own label, after the sub-label; no new nodes.
+- Q: Do Mermaid and DOT gain only refusals or every command note? → A: Refusals only; the other notes are follow-up issue #145.
+- Q: What length caps apply to a refusal line? → A: #63's `routeText` caps, each guard 24 characters and the line 60; the code and `default` are never cut; Mermaid and DOT use the same text.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The board MUST record, for every refusal code a command box can produce, the guards of the branches that produce it, and the SVG MUST draw them under the command box [NEEDS CLARIFICATION: Q1, the notation for a code and its guards].
+- **FR-001**: The board MUST record, for every refusal code a command box can produce, the guards of the branches that produce it, and the SVG MUST draw them under the command box as one note line per code, written `rejects <CODE> if <guards>`, such as `rejects INVALID if bad`, replacing today's single `rejects A, B` line in the same place among the notes.
 - **FR-002**: Refusal codes MUST be listed in declaration order, then branch order, each code once at its first place, as the note lists them today.
 - **FR-003**: A code produced by several guards MUST list each distinct guard once, in branch order, joined by ` · `, with `default` once and last when the default route also produces it; a code produced only by the default route MUST show the code alone.
-- **FR-004**: Mermaid and DOT output for the event model MUST carry every refusal code with its guards [NEEDS CLARIFICATION: Q2, the form; Q3, whether other command notes travel with them].
-- **FR-005**: No refusal MUST become an event node, an event-styled node or an arrow into an event; refusals stay notes of their command (or the form chosen in Q2), because `reject CODE` records nothing.
-- **FR-006**: A model with no refusing branch MUST produce byte-identical board, SVG, Mermaid and DOT output to main at 80ed5ab [NEEDS CLARIFICATION: Q3 may widen the set of changed models].
+- **FR-004**: Mermaid and DOT output for the event model MUST carry every refusal line of FR-001, with the same text, as extra lines of the command node's own label after its sub-label (Mermaid `<br/>`, DOT `\n`), adding no node and no arrow; no other command or box note is added to Mermaid or DOT (follow-up issue #145).
+- **FR-005**: No refusal MUST become a node or an arrow in any format; refusals stay lines of their command, because `reject CODE` records nothing.
+- **FR-006**: A model with no refusing branch MUST produce byte-identical board, SVG, Mermaid and DOT output to main at 80ed5ab.
 - **FR-007**: Guards MUST be compared by their full text before any clipping, so two distinct guards never merge because their clipped text is equal.
-- **FR-008**: Each refusal entry MUST fit a stated character cap, cutting guards from the end with a visible `…` and never cutting the code or `default` [NEEDS CLARIFICATION: Q4, the caps].
+- **FR-008**: Each refusal line MUST follow #63's `routeText` rule: each guard clipped to 24 characters on its own, the whole line (including `rejects <CODE> if `) at most 60 characters, guards dropped from the end with ` · …` marking the cut, and the code and `default` never cut; Mermaid and DOT use the same text as the board.
 - **FR-009**: Box ids MUST stay as today, so links and anchors into the board keep working.
 - **FR-010**: The parsed model, `parse -f json`, `validate` findings and the rule catalogue MUST NOT change.
 - **FR-011**: The guarantee goldens that change MUST be only those whose models refuse: `example-billing.json`, `example-swipe-right.json`, `example-username.json` and `forms.json`; the PR MUST explain each, and MUST note that the docs site boards drawn from refusing code blocks in `docs/LANGUAGE.md` and `docs/CONSISTENCY.md` change.
@@ -104,8 +113,8 @@ Every refusal code and the guard that produces it survive the export, and refusa
 ### Measurable Outcomes
 
 - **SC-001**: For the issue's model, `bad` and `INVALID`, and `worse` and `BLOCKED`, each appear as a pair in SVG, Mermaid and DOT output.
-- **SC-002**: For the issue's model, Mermaid and DOT have the same nodes and arrows as today, apart from the refusal text Q2 adds.
-- **SC-003**: Every model with no refusing branch gives byte-identical output to main at 80ed5ab in all formats (subject to Q3).
+- **SC-002**: For the issue's model, Mermaid and DOT have the same nodes and arrows as today, apart from the two refusal lines in the `choose(id)` label.
+- **SC-003**: Every model with no refusing branch gives byte-identical output to main at 80ed5ab in all formats.
 - **SC-004**: All existing tests pass, apart from the four refusing goldens regenerated on purpose and the `rejects` note assertions in `test/append-condition.test.js` and `test/syntax.test.js` updated to the new notation.
 
 ## Assumptions
@@ -114,10 +123,3 @@ Every refusal code and the guard that produces it survive the export, and refusa
 - The change is a board and export change only, and ships as a patch release; the release note goes in the PR body.
 - #67 (boundary binding labels) may also change `boardToGraph` and `lib/diagram/export.js`; whichever lands second rebases.
 - #65 (default and guard validation) changes findings only; this feature draws the branches the parser keeps.
-
-## Open questions for the owner
-
-- **Q1** Notation on the command box.
-- **Q2** Form of refusals in Mermaid and DOT.
-- **Q3** Whether Mermaid and DOT gain only refusals or every command note.
-- **Q4** Length caps for a refusal entry.
