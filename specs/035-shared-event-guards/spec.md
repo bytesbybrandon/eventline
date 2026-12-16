@@ -67,9 +67,10 @@ The routes of the second command reach the event and stay readable, including it
 - A command records an event on one route only: output is unchanged from today (FR-005).
 - A command records an event only on its default route: output is unchanged from today (FR-005).
 - Two guards that differ only after the clipping length (24 or 30 characters) stay two routes and are not merged (FR-006).
+- Routes whose combined text passes 60 characters on the box or 48 on an arrow end with ` · …` after the last whole route (FR-012).
 - One branch records the same event twice: it is one route, not two.
 - A branch that refuses with `reject CODE` records nothing and adds no route.
-- One command written in several declarations (same-name blocks today, and same-name commands from different actors once #62 lands) lists its routes from all of them in declaration order, then branch order.
+- One command box written in several declarations (same-name blocks, and same-name commands from different actors, which share one box) lists its routes from all of them in declaration order, then branch order.
 - When two of those declarations each have a default route, or the same guard text, the route appears once, at its first place.
 - A repeat of a shared event box keeps today's `repeat` condition; the routes sit on the arrows into it.
 
@@ -86,23 +87,25 @@ The routes of the second command reach the event and stay readable, including it
 
 ### Functional Requirements
 
-- **FR-001**: When the owning command records an event on more than one route, the event box MUST carry one combined condition listing every such route of that command in branch order, written `if ` followed by the routes joined by ` · `, such as `if small · large · default`, and the single tree line from the command MUST stay as today.
+- **FR-001**: When the command box that owns an event records it on more than one route, the event box MUST carry one combined condition listing every such route in order, written `if ` followed by the routes joined by ` · `, such as `if small · large · default`, and the single tree line from the command MUST stay as today; the one exception is FR-004, where `always` replaces the list.
 - **FR-002**: A default route that records the event together with other routes MUST appear in the combined condition or label as the word `default`, never left blank and never folded into the guarded routes; an event that a command records only on its default route keeps today's blank condition or label.
 - **FR-003**: A command other than the owning command that records the event MUST draw one arrow to it (or to its repeat), labelled with that command's routes joined by ` · ` with no `if`, such as `urgent · later · default`, in SVG, Mermaid and DOT; the event box condition MUST describe only the owning command's routes.
 - **FR-004**: When `always` is among a command's routes to an event, its condition MUST read `always` alone on the box (owning command) or on the arrow (other command), because `always` already covers every route that records anything.
-- **FR-005**: A model in which no command records any event on more than one route MUST produce byte-identical board, SVG, Mermaid and DOT output to main.
-- **FR-006**: Routes MUST be compared by their full guard text before any clipping, so two distinct guards never merge because their clipped text is equal.
+- **FR-005**: A model in which no command box records any event on more than one route MUST produce byte-identical board, SVG, Mermaid and DOT output to main at this branch's base commit (09a5957).
+- **FR-006**: Routes MUST be compared by their full guard text before any clipping, so two distinct guards never merge because their clipped text is equal; two such guards stay two routes and both appear, even if their clipped text reads the same.
 - **FR-007**: Box ids MUST stay `evt:<event name>`, so links and anchors into the board keep working.
 - **FR-008**: The parsed model, `parse -f json`, `validate` findings and the rule catalogue MUST NOT change.
-- **FR-009**: The guarantee goldens that change MUST be only those whose models record one event on more than one route of a command, expected to be `example-swipe-right.json` and `example-swipe-right-pair-stream.json`, and the PR MUST explain each.
-- **FR-010**: `docs/LANGUAGE.md`, or the doc that describes how the board draws guards, MUST say how an event recorded on several routes is drawn, one sentence per line, no em dashes.
+- **FR-009**: The guarantee goldens that change MUST be only those whose models have a command box recording one event on more than one route: `example-swipe-right.json` and `example-swipe-right-pair-stream.json`, counted on 2026-12-16 over every tracked `.dsl` file and every `eventline` code block in the docs; the PR MUST explain each, and MUST note that the docs site boards drawn from the swipe models in `docs/LANGUAGE.md` and `docs/CONSISTENCY.md` change.
+- **FR-010**: `docs/LANGUAGE.md` MUST gain a section "Several routes to one event" under "Primitive 1: Commands", where branches and guards are described, saying how an event recorded on several routes is drawn on the box and on another command's arrow, one sentence per line, no em dashes.
+- **FR-012**: The combined box condition MUST be at most 60 characters and the combined arrow label at most 48 characters, twice the single-guard caps; when the next route would pass the cap, the list MUST stop at the last whole route and end with ` · …`, so no route is cut in the middle.
+- **FR-013**: `test/board-crossings.test.js` MUST cover the issue's model and the two-command model from "Today's behavior" item 4.
 - **FR-011**: The browser bundle `site/eventline.js` MUST stay under the 60,000-byte gzip budget, and the board MUST stay within its P0 budget (parse, check and board under 50 ms at 30 kB).
 
 ### Key Entities
 
-- **Route**: one way a command records an event: a guarded branch (its full guard text), the default branch, or the `always` group.
+- **Route**: one way a command box records an event: a guarded branch (its full guard text), the default branch, or the `always` group; when `always` is among them it stands alone (FR-004).
   A command has one or more routes to each event it records.
-- **Owning command**: the command that records an event first in board order, under which its box hangs; its routes are drawn on the tree line under it today.
+- **Owning command**: the command box (`cmd:<name>`) that records an event first in board order, under which the event box hangs; its routes are gathered from every actor and every declaration that shares that box, so `user -> choose --[small]-->` and `admin -> choose --[large]-->` recording the same event show `if small · large`.
 
 ## Success Criteria *(mandatory)*
 
@@ -111,12 +114,12 @@ The routes of the second command reach the event and stay readable, including it
 - **SC-001**: For the issue's model, the words `small`, `large` and the default word each appear for `choice-made` in SVG, Mermaid and DOT output.
 - **SC-002**: For `examples/swipe-right.dsl`, no format shows `swiped-right` as conditional on `liked(pairSwipes, targetId)` alone.
 - **SC-003**: For the two-command model, every format shows `if small` on `choice-made` and exactly one arrow from `override` to it, labelled `urgent · later · default`.
-- **SC-004**: Every example and guarantee model other than the two swipe-right models gives byte-identical output to main in all formats.
+- **SC-004**: Every example, guarantee model and docs code block other than the swipe-right models gives byte-identical output to main at 09a5957 in all formats.
 - **SC-005**: All existing tests pass, apart from the two swipe-right goldens regenerated on purpose.
 
 ## Assumptions
 
-- Guards are clipped as today (30 characters on a box condition, 24 on an arrow label), each guard on its own, before they are combined.
+- Guards are clipped as today (30 characters on a box condition, 24 on an arrow label), each guard on its own, before they are combined and capped by FR-012.
 - The order of routes is the order of the branches in the source, with `always` last as the model lists it.
 - The change is a board change only and ships as a patch release; the release note goes in the PR body.
-- Issue #62 (repeated command names across actors) changes command identity in the same file at the same time; this feature changes only how routes to an event are shown and keeps today's command identity, and whichever lands second rebases.
+- Issue #62 (repeated command names across actors) lands after this feature and rebases onto it; this feature gathers routes per command box as boxes exist at 09a5957 and does not change command identity.
