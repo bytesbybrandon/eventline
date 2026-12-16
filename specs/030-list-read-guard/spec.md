@@ -1,0 +1,111 @@
+# Feature Specification: Warn when a guard reads a field off a list read model
+
+**Feature Directory**: `specs/030-list-read-guard`
+
+**Created**: 2026-12-16
+
+**Status**: Draft
+
+**Input**: User description: "Issue #129 (https://github.com/bytesbybrandon/eventline/issues/129): warn when a guard reads a field through the alias of a read model declared `@query(returns=list)` or `@query(returns=page)`, because the guard treats a set of rows as one record; leave read models with no `@query` unchecked; keep output unchanged for models without such reads."
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Be warned when a guard treats a set of rows as one record (Priority: P1)
+
+A modeler declares `readmodel Matches(swiperId) = [...] => { targetId } @query(returns=list)`, reads it with `from [Matches(swiperId) as m]` and guards on `m.targetId != targetId`.
+One key finds a set of matches, so `m.targetId` has no single value, and the guard means nothing the model can show.
+`validate` warns, names the command, the read model, its `list` or `page` cardinality and the guard, and points to reading a `one` read model keyed by both values, or deciding from the events instead.
+
+**Why this priority**: This is the defect the ticket is about: a guard that looks precise and cannot be.
+
+**Independent Test**: Check the issue's `Matches` model and read the warning.
+
+**Acceptance Scenarios**:
+
+1. **Given** a command that reads a `@query(returns=list)` read model as `m` and has a guard `m.targetId != targetId`, **When** it is checked, **Then** a `list-read-guard` warning names the command, `Matches`, `list` and the guard, and gives the fix.
+2. **Given** the same read model declared `@query(returns=page)`, **When** it is checked, **Then** the warning fires and names `page`.
+3. **Given** a read with no alias, **When** a guard reads `Matches.targetId`, **Then** the guard counts as reading a field, as the read model name stands for the read when there is no alias.
+4. **Given** a command with `@accept(rule="list-read-guard", reason="...")`, **When** it is checked, **Then** the warning is accepted as for any rule.
+
+---
+
+### User Story 2 - Reads that state one record, or no size, stay quiet (Priority: P1)
+
+A modeler reads a `@query(returns=one)` read model, or a read model with no `@query`, and guards on one of its fields, as in `--[existing.target]--> reject TAKEN`.
+No `list-read-guard` warning fires, because the model states one record or states no size at all.
+
+**Why this priority**: The check rests only on what the model states; a warning on unstated size would be a guess.
+
+**Independent Test**: Check every shipped example and docs code block and confirm no `list-read-guard` warning.
+
+**Acceptance Scenarios**:
+
+1. **Given** a guard reading a field of a `@query(returns=one)` read model, **When** it is checked, **Then** no `list-read-guard` warning fires.
+2. **Given** a guard reading a field of a read model with no `@query`, **When** it is checked, **Then** no `list-read-guard` warning fires.
+3. **Given** a model with no `list` or `page` read in any guard, **When** it is checked, **Then** its findings are the same as before this change.
+
+---
+
+### User Story 3 - Whole-set forms stay quiet (Priority: P2)
+
+A modeler asks a question of the whole set, such as `count(m) > 0` or `liked(m, targetId)`, rather than reading a field of one row.
+No `list-read-guard` warning fires, because the guard does not pretend the set is one record.
+
+**Why this priority**: The fix text sends people to these forms or to a `one` read model, so they must be quiet.
+
+**Independent Test**: Check a command whose guard is `count(m) > 0` on a `list` read.
+
+**Acceptance Scenarios**:
+
+1. **Given** a guard `count(m) > 0` on a `list` read aliased `m`, **When** it is checked, **Then** no `list-read-guard` warning fires.
+2. **Given** a guard that passes the alias whole to a function, such as `liked(m, targetId)`, **When** it is checked, **Then** no `list-read-guard` warning fires.
+
+---
+
+### Edge Cases
+
+- A `--[default]-->` branch has no condition and never counts; an `always` edge is not a guard and never counts.
+- Several guards read fields of the same `list` read: one warning for the read, naming the first such guard.
+- One guard reads fields of two `list` reads: one warning for each read.
+- An alias inside a longer word, such as `m` inside `mm.targetId` or `room.targetId`, does not count.
+- A guard that names the alias without a dot, such as a bare `matched`, is not caught; this is the same known limit as `lagging-guard`.
+- A `from [...]` read of a name no read model declares already gets `from-facts` and is not checked here.
+- A `@query` whose `returns` is neither `one`, `list` nor `page` already gets `query-returns` and is not checked here.
+- A field of a `list` read used only in an event's fields, not in a guard, is out of scope.
+- [NEEDS CLARIFICATION: Q2 - Does any `alias.word` count as a field read, or only a word the read model's shape declares, and is `alias.length` exempt?]
+- [NEEDS CLARIFICATION: Q3 - When the same read also triggers `lagging-guard`, do both warnings fire, or only one?]
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: A new rule [NEEDS CLARIFICATION: Q1 - name, severity, profile and category; proposed `list-read-guard`, warn, core, references] MUST fire once per `from [...]` read of a read model declared `@query(returns=list)` or `@query(returns=page)` when at least one guard reads a field through that read.
+- **FR-002**: A guard MUST count as reading a field when it contains the read's alias, or the read model's name when there is no alias, as a whole word immediately followed by `.` and a word, where letters, digits, `_` and `-` are word characters, as `lagging-guard` matches words. [NEEDS CLARIFICATION: Q2 - which words after the dot count.]
+- **FR-003**: A read model with no `@query`, or with `@query(returns=one)`, MUST NOT be checked.
+- **FR-004**: The finding MUST be reported on the line of the statement that reads, MUST name the statement, the read model, its cardinality and the first guard that reads a field, and MUST suggest reading a `one` read model keyed by both values, or deciding from the events with a `*` fact in `on [...]` and `count(...)`.
+- **FR-005**: `@accept(rule="list-read-guard", reason="...")` MUST accept the finding like any other rule.
+- **FR-006**: [NEEDS CLARIFICATION: Q4 - Are policy `from [...]` reads and policy rule guards checked, or commands only as for `lagging-guard`?]
+- **FR-007**: [NEEDS CLARIFICATION: Q3 - How `list-read-guard` and `lagging-guard` interact for one read.] `freshness` MUST behave as today.
+- **FR-008**: The rule MUST be in `lib/rules/catalogue.js` with a bad and good example, with `docs/RULES.md` regenerated. The language reference MUST say, where it describes `@query(returns, spec)`, that a guard reading a field of a `list` or `page` read is warned, and what to write instead.
+- **FR-009**: Every shipped example, every docs code block, and the consistency guide models (`examples/swipe-right*.dsl`, `examples/username.dsl`, `docs/CONSISTENCY.md`) MUST produce no `list-read-guard` warning, or the PR MUST name each that does and why.
+- **FR-010**: The library path stays pure, and `site/eventline.js` MUST stay under the 60,000-byte gzip budget.
+
+### Key Entities
+
+- **Set read**: a `from [...]` read of a read model declared `@query(returns=list)` or `@query(returns=page)`.
+- **Field read**: the alias of a read, or the read model name when there is no alias, followed by `.` and a field name, inside a guard.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: In `test/list-read-guard.test.js`, the issue's `Matches` model produces exactly one `list-read-guard` warning, the same model with `returns=page` produces one naming `page`, and the same model with `returns=one` or no `@query` produces none.
+- **SC-002**: `count(m) > 0` and `liked(m, targetId)` guards produce no `list-read-guard` warning, and `@accept` with a reason accepts it.
+- **SC-003**: None of the shipped examples or docs code blocks produce a `list-read-guard` warning, and all existing tests pass with no golden regenerated.
+- **SC-004**: Check time stays within the P0 budget, measured before and after with `node scripts/bench.js`.
+
+## Assumptions
+
+- The check reads only what the model states: the `@query(returns=...)` of the read model and the text of the guard.
+- Guards are free text, so no new syntax is needed: `count(alias)` and functions that take the alias whole already parse.
+- Existing models that guard on a field of a `list` or `page` read gain a warning; the release note says so.
