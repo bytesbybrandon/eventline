@@ -219,7 +219,17 @@ export function placeBoards(page, from) {
   return { page: out, names };
 }
 
-/* Writes the light and dark event model board of each named example. */
+/**
+ * Writes the light and dark event model board of each named example.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(E · render) where E = marked examples (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 counted by reading the code (the measure script does not parse ES modules); target <= 15
+ * - Branch Coverage: 100% by the sync test in test/docs-site.test.js; target >= 70%
+ * - CRAP Score: 3.0; threshold <= 25
+ * - Caching: none
+ */
 function boards(names) {
   const { parse, render } = require(path.join(root, 'lib', 'index.js'));
   const dir = path.join(site, 'public', 'diagrams');

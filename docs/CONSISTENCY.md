@@ -24,7 +24,7 @@ The syntax is in the [language reference](./LANGUAGE.md); this page explains why
 ### What the write side reads
 
 A command reads events in `on [...]` and decides from them.
-It never decides from a read model alone, because a read model is updated after its events and can lag behind them.
+It should not decide from a read model that is updated after its events, because such a read model can lag behind them.
 
 The smallest case is a username that only one person may claim:
 
