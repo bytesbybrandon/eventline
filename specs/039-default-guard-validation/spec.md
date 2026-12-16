@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "Issue #65 (https://github.com/bytesbybrandon/eventline/issues/65): the checker only asks whether some default exists, so structurally contradictory branch lists pass. Report duplicate defaults, a default before another outcome, and empty guards. Report exact duplicate guards where they express competing outcomes, without attempting to solve arbitrary predicates. Add structural branch checks at the command and variant grouping boundary and give findings their branch lines. Preserve the documented repeated actor and name variant feature, deciding explicitly how defaults across variants are handled. Keep these checks separate from the always edge of #57."
 

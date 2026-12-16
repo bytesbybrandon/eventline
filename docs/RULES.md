@@ -165,6 +165,111 @@ A refusal belongs on a guarded branch.
 
 How to fix it: Put the refusal on a --[guard]--> reject CODE branch.
 
+### duplicate-default
+
+**A command has more than one default branch.**
+Severity: warn.
+Category: structure.
+
+Branches are tried in order and the first one that matches runs, so only the first default can ever run.
+
+How to fix it: Keep one --[default]--> branch, or give the others a guard.
+
+Instead of:
+
+```text
+user -> choose(id)
+  --[default]--> [choice-made { id }]
+  --[default]--> [other-made { id }]
+```
+
+write:
+
+```text
+user -> choose(id)
+  --[other]--> [other-made { id }]
+  --[default]--> [choice-made { id }]
+```
+
+### default-not-last
+
+**A branch comes after the default branch.**
+Severity: warn.
+Category: structure.
+
+Branches are tried in order and the default always matches, so a branch after it can never run.
+
+How to fix it: Move the --[default]--> branch to the end.
+
+Instead of:
+
+```text
+user -> choose(id)
+  --[default]--> [choice-made { id }]
+  --[later]--> [later-made { id }]
+```
+
+write:
+
+```text
+user -> choose(id)
+  --[later]--> [later-made { id }]
+  --[default]--> [choice-made { id }]
+```
+
+### empty-guard
+
+**A branch has an empty guard.**
+Severity: warn.
+Category: structure.
+
+An empty guard states no condition and is not the default, so a reader cannot tell when the branch runs.
+
+How to fix it: Write the condition between the brackets, or write --[default]--> for the happy path.
+
+Instead of:
+
+```text
+user -> choose(id)
+  --[]--> [choice-made { id }]
+  --[default]--> [other-made { id }]
+```
+
+write:
+
+```text
+user -> choose(id)
+  --[default]--> [choice-made { id }]
+```
+
+### duplicate-guard
+
+**Two branches of one command have the same guard.**
+Severity: warn.
+Category: structure.
+
+Branches are tried in order, so the first branch with a guard always wins and the later one with the same guard can never run.
+
+How to fix it: Merge the two branches, or write the condition each one needs.
+
+Instead of:
+
+```text
+user -> choose(id)
+  --[small]--> [choice-made { id }]
+  --[small]--> [other-made { id }]
+  --[default]--> [later-made { id }]
+```
+
+write:
+
+```text
+user -> choose(id)
+  --[small]--> [choice-made { id }]
+  --[tiny]--> [other-made { id }]
+  --[default]--> [later-made { id }]
+```
+
 ### rejection-as-event
 
 **A rejection written as an event.**
