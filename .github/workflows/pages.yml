@@ -3,24 +3,7 @@ name: Deploy site and docs to GitHub Pages
 on:
   push:
     branches: [main]
-    paths:
-      - 'site/**'
-      - 'docs/**'
-      - 'docs-site/**'
-      - 'lib/**'
-      - 'examples/**'
-      - 'EVENTLINE-AXI.md'
-      - 'CONTRIBUTING.md'
-      - '.github/workflows/pages.yml'
   pull_request:
-    paths:
-      - 'docs/**'
-      - 'docs-site/**'
-      - 'lib/**'
-      - 'examples/**'
-      - 'EVENTLINE-AXI.md'
-      - 'CONTRIBUTING.md'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
