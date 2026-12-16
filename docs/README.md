@@ -12,5 +12,6 @@ Start with the goal you have.
 | Look up a term | [GLOSSARY.md](./GLOSSARY.md) |
 | Declare actors or system context | [ACTORS.md](./ACTORS.md), [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md) |
 | Turn a model into architecture | [TWITTER-TRANSLATION.md](./TWITTER-TRANSLATION.md) |
+| Keep a decision consistent under concurrency | [CONSISTENCY.md](./CONSISTENCY.md) |
 | Run the CLI or draw diagrams | [EVENTLINE-AXI.md](../EVENTLINE-AXI.md) |
 | Change the code | [ARCHITECTURE.md](./ARCHITECTURE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) |

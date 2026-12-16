@@ -148,7 +148,8 @@ test('US4: triggers and commands gain a returns column only when a command decla
 test('FR-009: models with no @returns draw as before', () => {
   const plain = SWIPE('');
   assert.ok(!notes(plain, 'swipeRight').some((n) => n.startsWith('returns')));
-  for (const f of fs.readdirSync(path.join(ROOT, 'examples'))) {
+  // the models from before this syntax; the consistency examples use it on purpose
+  for (const f of ['billing.dsl', 'payment-webhook.dsl', 'rate-limiter.dsl', 'twitter-pure.dsl']) {
     const m = parse(fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8'));
     assert.ok(!m.commands.some((c) => c.returns), f);
     assert.ok(!check(m).some((x) => /return/.test(x.rule)), f);

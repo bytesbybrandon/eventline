@@ -242,7 +242,8 @@ test('event keeps its old meanings, and a second declaration is an error', () =>
 });
 
 test('every example parses with declared null on each event', () => {
-  for (const f of fs.readdirSync(path.join(__dirname, '..', 'examples')).filter((n) => n.endsWith('.dsl'))) {
+  // the models from before this syntax; the consistency examples use it on purpose
+  for (const f of ['billing.dsl', 'payment-webhook.dsl', 'rate-limiter.dsl', 'twitter-pure.dsl']) {
     for (const e of load(f).events.values()) assert.equal(e.declared, null, `${f} ${e.name}`);
   }
 });

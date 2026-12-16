@@ -167,6 +167,22 @@ test('sync writes a page per doc, the splash home, the 404 page, the fonts and t
     assert.match(fs.readFileSync(path.join(site, 'public', 'diagrams', `billing-${kind}-${theme}.svg`), 'utf8'), /^<svg/);
   }
   assert.deepEqual(fs.readdirSync(path.join(site, 'public', 'fonts')).sort(), fs.readdirSync(path.join(root, 'site', 'assets', 'fonts')).sort());
+  const guide = fs.readFileSync(path.join(out, 'consistency.md'), 'utf8');
+  assert.doesNotMatch(guide, /<!-- board:/);
+  for (const name of ['username', 'swipe-right-pair-stream', 'swipe-right']) {
+    // each board follows the model it draws: the closing fence, a blank line, then the image pair
+    assert.match(guide, new RegExp(`\\n\`\`\`\\n\\n<img class="only-light" src="/eventline/docs/diagrams/${name}-eventmodel-light\\.svg"[^\\n]*/>\\n<img class="only-dark" src="/eventline/docs/diagrams/${name}-eventmodel-dark\\.svg"`), name);
+    for (const theme of ['light', 'dark']) assert.match(fs.readFileSync(path.join(site, 'public', 'diagrams', `${name}-eventmodel-${theme}.svg`), 'utf8'), /^<svg/);
+  }
+});
+
+test('a board marker becomes the light and dark board of its example, and an unknown example stops the sync', async () => {
+  const { placeBoards } = await load();
+  const { page, names } = placeBoards('Text.\n\n<!-- board: username -->\n\nMore.\n', 'docs/X.md');
+  assert.deepEqual(names, ['username']);
+  assert.match(page, /^Text\.\n\n<img class="only-light" src="\/eventline\/docs\/diagrams\/username-eventmodel-light\.svg" alt="The event model board for examples\/username\.dsl" \/>\n<img class="only-dark" [^\n]*\/>\n\nMore\.\n$/);
+  assert.deepEqual(placeBoards('No marker.\n', 'docs/X.md'), { page: 'No marker.\n', names: [] });
+  assert.throws(() => placeBoards('<!-- board: nope -->\n', 'docs/X.md'), /docs\/X\.md.*nope/);
 });
 
 test('docs grammar and code-shape check know a service declaration', async () => {

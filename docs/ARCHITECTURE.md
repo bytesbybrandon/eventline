@@ -131,7 +131,7 @@ The homepage playground's "Open in the app" link and the docs' playground links 
 `docs-site/` builds the documentation site at `/eventline/docs/` with Astro Starlight.
 The Markdown in `docs/`, `EVENTLINE-AXI.md` and `CONTRIBUTING.md` stays the source.
 `docs-site/scripts/sync-docs.mjs` turns it into Starlight pages when the site builds:
-it takes the title from the first heading, turns links between docs into site routes, tags code blocks that hold eventline source so they are highlighted, and renders the diagrams derived from `examples/billing.dsl`.
+it takes the title from the first heading, turns links between docs into site routes, tags code blocks that hold eventline source so they are highlighted, renders the diagrams derived from `examples/billing.dsl`, and replaces each `<!-- board: NAME -->` line with the event model board of `examples/NAME.dsl`, as the consistency guide does.
 A block that parses as a model with a command, read model or policy also gets an Open in playground link.
 Nothing it writes is committed.
 The build fails on a broken link between pages.

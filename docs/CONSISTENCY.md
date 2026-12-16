@@ -1,0 +1,198 @@
+# Consistency
+
+A command decides from what it reads, and the decision is only as good as that read.
+This page follows three models from the read, to the guarantee the store gives, to what the caller sees:
+
+- a dating app's swipe right, where a mutual swipe shows the match at once and is recorded exactly once, even when both people swipe at the same moment
+- a username that only one person can claim
+- a daily swipe limit, checked in the same decision as the match
+
+Each model is a file in [`examples/`](../examples), and each checks with no errors or warnings under every profile:
+
+```bash
+npx -y eventline-axi validate examples/swipe-right.dsl --profile eventmodeling
+npx -y eventline-axi diagrams examples/swipe-right.dsl -o diagrams
+```
+
+On the docs site each model is followed by its event model board.
+On GitHub, draw the boards with the `diagrams` command above.
+
+The syntax is in the [language reference](./LANGUAGE.md); this page explains why each piece is there.
+
+## Reads
+
+### What the write side reads
+
+A command reads events in `on [...]` and decides from them.
+It never decides from a read model alone, because a read model is updated after its events and can lag behind them.
+
+The smallest case is a username that only one person may claim:
+
+```eventline
+actor user
+event username-claimed { username, userId }
+boundary Username(username)
+
+user -> claimUsername(username, userId) in Username(username) @conflict(retry=1)
+  on [username-claimed*(username)]
+  --[count(username-claimed) > 0]--> reject TAKEN
+  --[default]--> [username-claimed { username, userId }]
+```
+
+<!-- board: username -->
+
+`claimUsername` reads every `username-claimed` for the name as a `*` fact, which is an [absence check](./LANGUAGE.md#absence-checks): it may find none.
+If it finds one, the name is taken.
+The read is the boundary `Username(username)`, the stream of events for that one name.
+
+### The lagging read model trap
+
+It is tempting to look the name up in a read model instead, such as a `Usernames` view declared `@update(async)` and read with `from [Usernames(username) as taken]`, guarded by `taken.userId`.
+`validate` warns:
+
+```console
+$ npx -y eventline-axi validate usernames-from-view.dsl
+validate: 2 issue(s)
+
+issues[2]{severity,rule,message,line}:
+  warn,lagging-guard,"Command ""user -> claimUsername"" decides ""taken.userId"" from read model ""Usernames"", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if Usernames is updated in the same write",5
+  info,boundaries,"No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
+```
+
+Two people can both claim the name before the projector writes the first claim.
+Read the events, as the model above does, or make the read model current with the write.
+A read model declared [`@update(inline)`](./LANGUAGE.md#update-modes) is updated in the write's own transaction, and a read marked `@strong` must see every committed write; either clears [`lagging-guard`](./RULES.md#lagging-guard).
+
+### Reading by stream: the pair stream
+
+A swipe right needs the swipes between two people.
+The classic way gives every pair its own stream, keyed by a `pairId` the app derives from the two ids:
+
+```eventline
+actor user
+event swiped-right { pairId, swiperId, targetId }
+event pair-matched { pairId, swiperId, targetId }
+boundary Pair(pairId)
+
+user -> swipeRight(pairId, swiperId, targetId) in Pair(pairId) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right)
+  on [swiped-right*(pairId) as pairSwipes]
+  --[liked(pairSwipes, targetId)]--> [swiped-right { pairId, swiperId, targetId }, pair-matched { pairId, swiperId, targetId }]
+  --[default]--> [swiped-right { pairId, swiperId, targetId }]
+```
+
+<!-- board: swipe-right-pair-stream -->
+
+`swipeRight` reads the pair's swipes, and if the other person already liked the swiper it records the match.
+The stream is the boundary: the decision sees the pair and nothing else.
+
+### Reading by tags: DCB
+
+With [Dynamic Consistency Boundaries](./EVENT-MODELING.md#dcb-how-big-a-decision-is) there is no fixed stream.
+An event declares the [tags](./LANGUAGE.md#tags) a store keeps for it with `@tags`, and a decision reads by those tags with [tag queries](./LANGUAGE.md#tag-queries):
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right) @position
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list) @update(async)
+  @awaits(swipeRight)
+```
+
+<!-- board: swipe-right -->
+
+`swiped-right` carries a `pair` tag, the two ids sorted so both directions share it, and a `swiper` tag.
+The decision reads two queries: the pair's swipes as `pairSwipes`, and the swiper's swipes in the last day as `today`.
+The tag queries are the boundary, so one decision reads across what would be many streams.
+
+## Guarantee
+
+### Append conditions
+
+A store keeps a decision consistent with its [append condition](./LANGUAGE.md#append-conditions): the write fails if an event matching the condition was appended after the decision read.
+The pair stream gets one from `in Pair(pairId)`, an expected version on the stream.
+The DCB model narrows its condition with `@append(#pair)` to the pair query.
+
+When two people swipe on each other at the same moment, both decisions read no earlier swipe from the other.
+The first write succeeds.
+The second write fails, because a `pair` event was appended after it read.
+`@conflict(retry=3)` runs the whole decision again; this time it reads the other swipe and records `pair-matched`.
+So the match is recorded exactly once, by whichever write came second.
+
+The username model works the same way: of two simultaneous claims, one write fails on the stream's expected version, retries, reads the first claim and is refused `TAKEN`.
+
+### The daily limit
+
+The daily limit counts `today` in the same decision as the match.
+In `examples/swipe-right.dsl` the append condition leaves `today` out, so the swiper's swipes on other people never make this write fail.
+The price is that two swipes at the same moment can both pass the count, so the limit may overshoot by a few swipes.
+[`guard-outside-append`](./RULES.md#guard-outside-append) warns about exactly that, and the model accepts it with `@accept` and a reason.
+
+When the limit must be exact, put `today` in the condition:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @append(#pair, today) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right) @position
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list) @update(async)
+  @awaits(swipeRight)
+```
+
+Now any swipe by the same swiper appended after the read makes the write fail and retry, so the count is always current.
+The cost is more retries for someone who swipes fast, and every retry reads again.
+Choose the relaxed limit when a few extra swipes do no harm, and the strict one when the limit is a promise.
+
+### Pair stream or tags
+
+| Aspect | Pair stream | DCB tags |
+|---|---|---|
+| Reads | the pair's swipes | the pair's swipes and the swiper's swipes today |
+| Boundary | `in Pair(pairId)` | the tag queries in `on [...]` |
+| Append condition | expected version of the pair stream | `@append(#pair)`, or `@append(#pair, today)` for an exact limit |
+| Daily limit in the same decision | no: the swiper's other swipes are in other streams | yes |
+
+A pair stream cannot see the swiper's swipes on other people, so a limit there needs a second stream per swiper and a second decision, or a lagging read model.
+Tags let one decision read both, and the append condition says which of them must not change under it.
+
+An `@append` or `@conflict` that names nothing the command reads is an [`unknown-append-item`](./RULES.md#unknown-append-item) error.
+
+## Caller
+
+### The response
+
+A write knows its result at once.
+[`@returns`](./LANGUAGE.md#responses) says what the caller receives: `Match` when the match branch ran, otherwise the `swiped-right` event.
+So the swiper sees "It's a match" from the write itself, without waiting for any read model.
+
+When the decision records nothing, the caller still gets an answer:
+
+- a refusal returns its code, `DAILY_LIMIT` or `TAKEN`, and no position
+- a write that fails on a conflict after all its `@conflict(retry=N)` runs returns the conflict
+
+### Reading your own write
+
+`Matches` is declared `@update(async)`: a projector updates it after the write, so it can lag.
+To let the swiper see the new match in the list at once, [`@position`](./LANGUAGE.md#read-your-own-writes) on `swipeRight` returns the store's position with the response, and `@awaits(swipeRight)` on `Matches` lets a query carry that position and wait until the projection has reached it.
+
+This is not `@strong`.
+A position wait makes the read current up to the caller's own write, not other callers' writes.
+`@strong` needs a read model updated inline.
+
+[`unknown-await`](./RULES.md#unknown-await) is an error when the awaited command does not state `@position`, and [`unrelated-await`](./RULES.md#unrelated-await) warns when the read model folds none of the events that command records.

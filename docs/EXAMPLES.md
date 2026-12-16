@@ -9,6 +9,7 @@ npx -y eventline-axi diagrams examples/rate-limiter.dsl -o diagrams
 
 `examples/twitter-pure.dsl` is the one the site uses.
 `examples/billing.dsl` shows contexts, `reject`, timers, notes and typed parameters.
+`examples/swipe-right.dsl`, `examples/swipe-right-pair-stream.dsl` and `examples/username.dsl` are the models of the [consistency guide](./CONSISTENCY.md): tags, append conditions, responses and reading your own writes.
 
 ---
 

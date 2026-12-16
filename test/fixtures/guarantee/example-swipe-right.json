@@ -1,0 +1,983 @@
+{
+ "model": {
+  "system": null,
+  "contexts": [],
+  "actors": [
+   {
+    "name": "user",
+    "attributes": {},
+    "line": 1
+   }
+  ],
+  "services": [],
+  "boundaries": [],
+  "views": [
+   {
+    "name": "Matches",
+    "params": [
+     "swiperId"
+    ],
+    "paramDefs": [
+     {
+      "name": "swiperId",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "sources": [
+     {
+      "name": "pair-matched",
+      "wildcard": true,
+      "args": "swiperId"
+     }
+    ],
+    "shape": [
+     {
+      "name": "targetId"
+     }
+    ],
+    "annotations": {
+     "query": {
+      "returns": "list"
+     }
+    },
+    "notes": [],
+    "triggers": [],
+    "query": {
+     "returns": "list",
+     "spec": null
+    },
+    "awaits": [
+     "swipeRight"
+    ],
+    "scenarios": [],
+    "line": 13,
+    "endLine": 14,
+    "update": "async"
+   }
+  ],
+  "commands": [
+   {
+    "actor": "user",
+    "name": "swipeRight",
+    "params": [
+     "swiperId",
+     "targetId"
+    ],
+    "paramDefs": [
+     {
+      "name": "swiperId",
+      "optional": false,
+      "type": null
+     },
+     {
+      "name": "targetId",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "boundary": null,
+    "on": [
+     {
+      "name": "swiped-right",
+      "wildcard": true,
+      "args": "",
+      "tags": [
+       {
+        "name": "pair",
+        "expr": "sorted(swiperId, targetId)",
+        "fields": [
+         "swiperId",
+         "targetId"
+        ]
+       }
+      ],
+      "alias": "pairSwipes"
+     },
+     {
+      "name": "swiped-right",
+      "wildcard": true,
+      "args": "window: 1d",
+      "tags": [
+       {
+        "name": "swiper",
+        "expr": "swiperId",
+        "fields": [
+         "swiperId"
+        ]
+       }
+      ],
+      "alias": "today"
+     }
+    ],
+    "from": [],
+    "branches": [
+     {
+      "guard": "count(today) >= 100",
+      "default": false,
+      "emits": [],
+      "reject": "DAILY_LIMIT",
+      "line": 9
+     },
+     {
+      "guard": "liked(pairSwipes, targetId)",
+      "default": false,
+      "emits": [
+       {
+        "event": "swiped-right",
+        "fields": [
+         {
+          "name": "swiperId"
+         },
+         {
+          "name": "targetId"
+         }
+        ],
+        "payload": "swiperId, targetId"
+       },
+       {
+        "event": "pair-matched",
+        "fields": [
+         {
+          "name": "swiperId"
+         },
+         {
+          "name": "targetId"
+         }
+        ],
+        "payload": "swiperId, targetId"
+       }
+      ],
+      "reject": null,
+      "line": 10
+     },
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "swiped-right",
+        "fields": [
+         {
+          "name": "swiperId"
+         },
+         {
+          "name": "targetId"
+         }
+        ],
+        "payload": "swiperId, targetId"
+       }
+      ],
+      "reject": null,
+      "line": 11
+     }
+    ],
+    "always": null,
+    "annotations": {
+     "accept": {
+      "rule": "guard-outside-append",
+      "reason": "The daily limit may overshoot by a few swipes"
+     }
+    },
+    "notes": [],
+    "scenarios": [],
+    "line": 5,
+    "endLine": 11,
+    "triggers": [],
+    "source": null,
+    "append": [
+     "#pair"
+    ],
+    "conflict": {
+     "action": "retry",
+     "limit": 3
+    },
+    "returns": [
+     {
+      "shape": "Match",
+      "fields": [
+       "swiperId",
+       "targetId"
+      ],
+      "event": "pair-matched"
+     },
+     {
+      "event": "swiped-right"
+     }
+    ],
+    "position": true
+   }
+  ],
+  "policies": [],
+  "events": [
+   {
+    "name": "swiped-right",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "swipeRight",
+      "branch": "liked(pairSwipes, targetId)"
+     },
+     {
+      "kind": "command",
+      "name": "swipeRight",
+      "branch": "default"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "command",
+      "name": "swipeRight"
+     },
+     {
+      "kind": "command",
+      "name": "swipeRight"
+     }
+    ],
+    "fields": [
+     {
+      "name": "swiperId"
+     },
+     {
+      "name": "targetId"
+     }
+    ],
+    "declared": {
+     "fields": [
+      "swiperId",
+      "targetId"
+     ],
+     "line": 2,
+     "context": null,
+     "tags": [
+      {
+       "name": "pair",
+       "expr": "sorted(swiperId, targetId)",
+       "fields": [
+        "swiperId",
+        "targetId"
+       ]
+      },
+      {
+       "name": "swiper",
+       "expr": "swiperId",
+       "fields": [
+        "swiperId"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "pair-matched",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "swipeRight",
+      "branch": "liked(pairSwipes, targetId)"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "view",
+      "name": "Matches"
+     }
+    ],
+    "fields": [
+     {
+      "name": "swiperId"
+     },
+     {
+      "name": "targetId"
+     }
+    ],
+    "declared": {
+     "fields": [
+      "swiperId",
+      "targetId"
+     ],
+     "line": 3,
+     "context": null
+    }
+   }
+  ],
+  "declarations": [
+   {
+    "name": "swiped-right",
+    "fields": [
+     {
+      "name": "swiperId"
+     },
+     {
+      "name": "targetId"
+     }
+    ],
+    "line": 2,
+    "context": null,
+    "tags": [
+     {
+      "name": "pair",
+      "expr": "sorted(swiperId, targetId)",
+      "fields": [
+       "swiperId",
+       "targetId"
+      ]
+     },
+     {
+      "name": "swiper",
+      "expr": "swiperId",
+      "fields": [
+       "swiperId"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "pair-matched",
+    "fields": [
+     {
+      "name": "swiperId"
+     },
+     {
+      "name": "targetId"
+     }
+    ],
+    "line": 3,
+    "context": null
+   }
+  ]
+ },
+ "check": {
+  "core": [
+   {
+    "severity": "warn",
+    "rule": "guard-outside-append",
+    "category": "boundary",
+    "profile": "core",
+    "message": "Command \"swipeRight\" decides \"count(today) >= 100\" from \"today\", which its @append(#pair) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "accepted": {
+     "reason": "The daily limit may overshoot by a few swipes"
+    }
+   }
+  ],
+  "workshop": [
+   {
+    "severity": "warn",
+    "rule": "guard-outside-append",
+    "category": "boundary",
+    "profile": "core",
+    "message": "Command \"swipeRight\" decides \"count(today) >= 100\" from \"today\", which its @append(#pair) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "accepted": {
+     "reason": "The daily limit may overshoot by a few swipes"
+    }
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"swipeRight\"",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+   }
+  ],
+  "eventmodeling": [
+   {
+    "severity": "warn",
+    "rule": "guard-outside-append",
+    "category": "boundary",
+    "profile": "core",
+    "message": "Command \"swipeRight\" decides \"count(today) >= 100\" from \"today\", which its @append(#pair) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "accepted": {
+     "reason": "The daily limit may overshoot by a few swipes"
+    }
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"swipeRight\"",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+   }
+  ],
+  "slicerm": [
+   {
+    "severity": "warn",
+    "rule": "guard-outside-append",
+    "category": "boundary",
+    "profile": "core",
+    "message": "Command \"swipeRight\" decides \"count(today) >= 100\" from \"today\", which its @append(#pair) leaves out, so two concurrent requests can both pass. Add it to @append, or accept the finding with a reason.",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "accepted": {
+     "reason": "The daily limit may overshoot by a few swipes"
+    }
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "2 of 2 commands and read models have no scenario, starting with \"swipeRight\"",
+    "line": 5,
+    "endLine": 11,
+    "subject": {
+     "kind": "command",
+     "name": "swipeRight",
+     "line": 5,
+     "endLine": 11
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+   }
+  ]
+ },
+ "diagrams": {
+  "eventmodel": {
+   "title": "eventline model",
+   "lanes": [
+    "actor",
+    "command",
+    "event"
+   ],
+   "nodes": [
+    {
+     "id": "actor:swipeRight",
+     "lane": "actor",
+     "label": "user",
+     "col": 0,
+     "row": 0,
+     "kind": "actor",
+     "ranges": [
+      [
+       5,
+       5
+      ]
+     ]
+    },
+    {
+     "id": "cmd:swipeRight",
+     "lane": "command",
+     "label": "swipeRight(swiperId, targetId)",
+     "col": 0,
+     "row": 0,
+     "kind": "command",
+     "sub": "state change",
+     "slice": "state change",
+     "planned": false,
+     "ranges": [
+      [
+       5,
+       11
+      ]
+     ],
+     "notes": [
+      "rejects DAILY_LIMIT",
+      "append #pair; retry 3",
+      "returns Match | swiped-right + position"
+     ],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
+     "id": "evt:swiped-right",
+     "lane": "event",
+     "label": "swiped-right",
+     "col": 0,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "if liked(pairSwipes, targetId)",
+     "owner": "cmd:swipeRight"
+    },
+    {
+     "id": "evt:pair-matched",
+     "lane": "event",
+     "label": "pair-matched",
+     "col": 0,
+     "row": 1,
+     "kind": "event",
+     "indent": 26,
+     "sub": "if liked(pairSwipes, targetId)",
+     "owner": "cmd:swipeRight"
+    },
+    {
+     "id": "view:Matches",
+     "lane": "command",
+     "label": "Matches(swiperId)",
+     "col": 1,
+     "row": 0,
+     "kind": "view",
+     "sub": "state view",
+     "slice": "state view",
+     "planned": false,
+     "ranges": [
+      [
+       13,
+       14
+      ]
+     ],
+     "fullNotes": [],
+     "notes": [
+      "awaits swipeRight"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:swipeRight",
+     "to": "cmd:swipeRight",
+     "kind": "triggers",
+     "label": ""
+    },
+    {
+     "from": "cmd:swipeRight",
+     "to": "evt:swiped-right",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "cmd:swipeRight",
+     "to": "evt:pair-matched",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "evt:pair-matched",
+     "to": "view:Matches",
+     "kind": "projects",
+     "label": ""
+    },
+    {
+     "from": "evt:swiped-right",
+     "to": "cmd:swipeRight",
+     "kind": "decides",
+     "label": "*, #pair, as pairSwipes; *, #swiper, window 1d, as today, not in append"
+    }
+   ],
+   "slices": [
+    {
+     "type": "state view",
+     "name": "Matches",
+     "nodes": [
+      "view:Matches",
+      "evt:pair-matched"
+     ]
+    },
+    {
+     "type": "state change",
+     "name": "swipeRight",
+     "nodes": [
+      "actor:swipeRight",
+      "cmd:swipeRight",
+      "evt:swiped-right",
+      "evt:pair-matched"
+     ]
+    }
+   ],
+   "groups": [],
+   "cols": 2
+  },
+  "context": {
+   "title": "System · system context",
+   "subtitle": "",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "sys",
+     "label": "System",
+     "sub": "software system",
+     "kind": "system"
+    },
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "actor",
+     "kind": "actor"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "sys",
+     "label": "swipeRight"
+    }
+   ],
+   "groups": []
+  },
+  "containers": {
+   "title": "System · containers",
+   "subtitle": "",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "actor",
+     "kind": "actor"
+    },
+    {
+     "id": "api",
+     "label": "Command API",
+     "sub": "1 command",
+     "kind": "process"
+    },
+    {
+     "id": "store",
+     "label": "Event store",
+     "sub": "append only",
+     "kind": "store"
+    },
+    {
+     "id": "view:Matches",
+     "label": "Matches",
+     "sub": "read model, async projector",
+     "kind": "cache"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "api",
+     "label": "swipeRight"
+    },
+    {
+     "from": "api",
+     "to": "store",
+     "label": "append 2 event types"
+    },
+    {
+     "from": "store",
+     "to": "view:Matches",
+     "label": "pair-matched"
+    }
+   ],
+   "groups": [
+    {
+     "id": "sys",
+     "label": "System",
+     "members": [
+      "api",
+      "store",
+      "view:Matches"
+     ]
+    }
+   ]
+  },
+  "dataflow": {
+   "title": "System · data flow",
+   "subtitle": "   ·   dashed = a command reads existing facts or a read model",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "actor",
+     "kind": "actor"
+    },
+    {
+     "id": "log",
+     "label": "Event log",
+     "sub": "data store, append only",
+     "kind": "store"
+    },
+    {
+     "id": "cmd:swipeRight",
+     "label": "swipeRight()",
+     "sub": "command",
+     "kind": "process"
+    },
+    {
+     "id": "view:Matches",
+     "label": "Matches",
+     "sub": "data store, read model, async projector",
+     "kind": "view"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "cmd:swipeRight",
+     "label": "swiperId, targetId"
+    },
+    {
+     "from": "cmd:swipeRight",
+     "to": "log",
+     "label": "swiped-right, pair-matched"
+    },
+    {
+     "from": "log",
+     "to": "cmd:swipeRight",
+     "label": "swiped-right",
+     "style": "dashed",
+     "weak": true
+    },
+    {
+     "from": "log",
+     "to": "view:Matches",
+     "label": "pair-matched"
+    }
+   ],
+   "groups": []
+  },
+  "deployment": {
+   "error": "NO_REGIONS"
+  },
+  "contextmap": {
+   "error": "NO_CONTEXTS"
+  }
+ },
+ "links": {
+  "eventmodel": {
+   "actor:swipeRight": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "cmd:swipeRight": [
+    {
+     "diagram": "dataflow",
+     "node": "cmd:swipeRight",
+     "label": "data flow: swipeRight()",
+     "url": null
+    }
+   ],
+   "evt:swiped-right": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "evt:pair-matched": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "view:Matches": [
+    {
+     "diagram": "containers",
+     "node": "view:Matches",
+     "label": "containers: Matches",
+     "url": null
+    },
+    {
+     "diagram": "dataflow",
+     "node": "view:Matches",
+     "label": "data flow: Matches",
+     "url": null
+    }
+   ]
+  },
+  "context": {
+   "sys": [
+    {
+     "diagram": "containers",
+     "node": "sys",
+     "label": "containers: System",
+     "url": null
+    }
+   ],
+   "actor:user": [
+    {
+     "diagram": "containers",
+     "node": "actor:user",
+     "label": "containers: user",
+     "url": null
+    }
+   ]
+  },
+  "containers": {
+   "actor:user": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "api": [
+    {
+     "diagram": "eventmodel",
+     "node": null,
+     "label": "event model",
+     "url": null
+    }
+   ],
+   "store": [
+    {
+     "diagram": "dataflow",
+     "node": "log",
+     "label": "data flow: Event log",
+     "url": null
+    }
+   ],
+   "view:Matches": [
+    {
+     "diagram": "dataflow",
+     "node": "view:Matches",
+     "label": "data flow: Matches",
+     "url": null
+    },
+    {
+     "diagram": "eventmodel",
+     "node": "view:Matches",
+     "label": "event model: Matches(swiperId)",
+     "url": null
+    }
+   ],
+   "sys": [
+    {
+     "diagram": "context",
+     "node": "sys",
+     "label": "system context: System",
+     "url": null
+    }
+   ]
+  },
+  "dataflow": {
+   "actor:user": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "log": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "cmd:swipeRight": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:swipeRight",
+     "label": "event model: swipeRight(swiperId, targetId)",
+     "url": null
+    }
+   ],
+   "view:Matches": [
+    {
+     "diagram": "eventmodel",
+     "node": "view:Matches",
+     "label": "event model: Matches(swiperId)",
+     "url": null
+    },
+    {
+     "diagram": "containers",
+     "node": "view:Matches",
+     "label": "containers: Matches",
+     "url": null
+    }
+   ]
+  }
+ },
+ "ranges": {
+  "eventmodel": {
+   "cmd:swipeRight": [
+    [
+     5,
+     11
+    ]
+   ],
+   "view:Matches": [
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  "context": {},
+  "containers": {
+   "view:Matches": [
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  "dataflow": {
+   "cmd:swipeRight": [
+    [
+     5,
+     11
+    ]
+   ],
+   "view:Matches": [
+    [
+     13,
+     14
+    ]
+   ]
+  },
+  "deployment": {},
+  "contextmap": {}
+ }
+}
