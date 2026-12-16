@@ -420,6 +420,33 @@ boundary BoundaryName(userId, window)
 boundary UserRateLimit(userId, currentMinute) @partition(shardKey="userId")
 ```
 
+#### Split choice
+
+`@split(refuse)` or `@split(accept)` states what writes in a boundary do while its regions cannot reach each other: refuse them to stay consistent, or accept them in each region and reconcile later.
+This is the partition half of PACELC; the [consistency guide](./CONSISTENCY.md#pacelc) maps the rest.
+A command with no boundary, which scopes by a tag query or `@append(...)`, states it on its own line instead.
+
+```text
+// fragment
+boundary Username(username) @split(refuse)
+user -> swipeRight(swiperId, targetId) @append(#pair) @split(accept)
+```
+
+A model without `@split` states no choice, and nothing about it changes.
+The value appears as `split` in `parse -f json`, in a `split` column of the `boundaries` and `commands` listings, and at the end of the boundary's shard caption on the deployment diagram, such as "in 2 regions · refuses writes when cut off".
+
+[`split-guard`](./RULES.md#split-guard) warns when a scope that accepts during a split runs in two or more regions and one of its commands rejects on history it reads, such as `reject TAKEN` from `count(username-claimed) > 0`, because each region can pass that check on its own.
+The regions are `@cost(regions=n)` on the boundary, or on a command with no boundary, else every region of the system block.
+
+These are parse errors:
+
+- anything other than exactly `@split(refuse)` or `@split(accept)`, including a bare `@split`, `@split<accept>`, a key such as `@split(mode=accept)`, a quoted value or two values: `Write the split choice once as @split(refuse) or @split(accept)`
+- `@split` written twice on one statement: the same message, followed by `; @split is written more than once`
+- `@split` on a command that writes in a boundary: `Command "claimUsername" writes in boundary Username; state @split on boundary Username instead`
+
+On a read model, an event or a policy, `@split` stays a free annotation that nothing reads.
+`@replication(...)` is a free annotation too, which nothing checks, so state the partition choice with `@split`.
+
 ---
 
 ## 4. 1:1 Mapping to Event Modeling (`eventmodeling.org`)
@@ -520,6 +547,7 @@ returns  = "@returns(" response { "|" response } ")"
 response = event_name | shape_name "{" field { "," field } "}" "from" event_name
 position = "@position"
 awaits   = "@awaits(" command_name { "," command_name } ")"   // on a read model
+split    = "@split(" ( "refuse" | "accept" ) ")"   // on a boundary, or a command with no boundary
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -762,6 +790,7 @@ Use it for what the notation does not model, such as which screen or endpoint st
 `@returns(...)` on a command says what its caller receives; see [Responses](#responses).
 `@update(inline)` or `@update(async)` on a read model says how it keeps up with its events; see [Update modes](#update-modes).
 `@position` on a command and `@awaits(...)` on a read model describe read-your-own-writes; see [Read your own writes](#read-your-own-writes).
+`@split(refuse)` or `@split(accept)` on a boundary, or on a command with no boundary, says what its writes do when regions lose contact; see [Split choice](#split-choice).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.

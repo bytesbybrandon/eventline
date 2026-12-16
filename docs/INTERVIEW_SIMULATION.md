@@ -624,6 +624,9 @@ request-logged { userId }
   -> analytics-worker -> incrementDailyMetrics(userId, minute: currentMinute)
 ```
 
+`@replication(...)` and `@leader(...)` are free annotations that nothing checks.
+To state what a write does when regions lose contact, use [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice).
+
 ---
 
 ## Syntax Refinement: Events vs Read models (on vs from)

@@ -1,13 +1,13 @@
 # Consistency
 
 A command decides from what it reads, and the decision is only as good as that read.
-This page follows three models from the read, to the guarantee the store gives, to what the caller sees:
+This page follows three models from the read, to the guarantee the store gives, to what the caller sees, then follows the username across [two regions](#regions):
 
 - a dating app's swipe right, where a mutual swipe shows the match at once and is recorded exactly once, even when both people swipe at the same moment
 - a username that only one person can claim
 - a daily swipe limit, checked in the same decision as the match
 
-Each model is a file in [`examples/`](../examples), and each checks with no errors or warnings under every profile:
+Each of the three is a file in [`examples/`](../examples), and each checks with no errors or warnings under every profile:
 
 ```bash
 npx -y eventline-axi validate examples/swipe-right.dsl --profile eventmodeling
@@ -196,3 +196,57 @@ A position wait makes the read current up to the caller's own write, not other c
 `@strong` needs a read model updated inline.
 
 [`unknown-await`](./RULES.md#unknown-await) is an error when the awaited command does not state `@position`, and [`unrelated-await`](./RULES.md#unrelated-await) warns when the read model folds none of the events that command records.
+
+## Regions
+
+### PACELC
+
+PACELC was defined by [Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story", IEEE Computer 45(2), 2012](https://doi.org/10.1109/MC.2012.33).
+It reads: if Partition then Availability or Consistency, Else Latency or Consistency ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
+It captures that the trade-off is often made even while the network is reliable, not only during a partition ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
+Golab gives PACELC a formal treatment, building on Gilbert and Lynch's formal proof of CAP ([Golab, "Proving PACELC", ACM SIGACT News 49(1), 2018](https://doi.org/10.1145/3197406.3197420)).
+eventline states both choices in the model, per write scope and per read, not as one label for the whole system.
+
+| Choice | When | What the model states |
+|---|---|---|
+| Else: latency or consistency | regions can reach each other | each read's stance, [`@strong`, `@eventual` or `@fresh<d>`](./LANGUAGE.md#update-modes), and each read model's [`@update(inline)` or `@update(async)`](./LANGUAGE.md#update-modes) |
+| Partition: availability or consistency | regions cannot reach each other | each write scope's [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice) |
+
+eventline derives no PA/EL or PC/EC label: a boundary can mix `@strong` and `@eventual` reads, and a label would be a guess the model does not state.
+`@replication(...)`, which some pages show, is a free annotation that nothing checks; state the partition choice with `@split`.
+
+### The username across two regions
+
+Deploy the username model in two regions and let the `Username` boundary accept writes while the regions are cut off from each other, with `@split(accept)`.
+`validate` warns:
+
+```console
+$ npx -y eventline-axi validate username-regions.dsl
+validate: 1 issue(s)
+
+issues[1]{severity,rule,message,line}:
+  warn,split-guard,"Command ""user -> claimUsername"" rejects TAKEN on ""count(username-claimed) > 0"" from ""username-claimed"", but boundary Username accepts writes during a split across 2 regions, so each region can pass the check on its own. State @split(refuse), keep the scope in one region with @cost(regions=1), or accept the finding with a reason.",9
+```
+
+Each region counts only the claims it has seen, so two people can claim the same name, one in each region, until the regions reconnect.
+A name claimed once needs the boundary to refuse writes it cannot agree on:
+
+```eventline
+system Accounts {
+  region: eu, us
+}
+
+actor user
+event username-claimed { username, userId }
+boundary Username(username) @split(refuse)
+
+user -> claimUsername(username, userId) in Username(username) @conflict(retry=1)
+  on [username-claimed*(username)]
+  --[count(username-claimed) > 0]--> reject TAKEN
+  --[default]--> [username-claimed { username, userId }]
+```
+
+The deployment diagram captions each `Username` shard box "in 2 regions · refuses writes when cut off".
+Keeping the boundary in one region with `@cost(regions=1)` also clears [`split-guard`](./RULES.md#split-guard).
+A limit that may overshoot, such as the daily swipe limit, can accept writes during a split and say so with `@accept(rule="split-guard", reason="...")`.
+A command with no boundary, such as `swipeRight`, states `@split` on itself.
