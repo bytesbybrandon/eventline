@@ -46,7 +46,7 @@
 ## Phase 8: Polish
 
 - [X] T020 Run `node scripts/build-site.js`; report the gzip size of `site/eventline.js`
-- [X] T021 Five runs of `node scripts/bench.js` after, medians against before, and the one-off 50x block-comment timing (within 10%)
+- [ ] T021 Five runs of `node scripts/bench.js` after, medians against before, and the one-off 50x block-comment timing (within 10%)
 - [X] T022 `npm test`, `node scripts/measure.js lib --max-cc 30 --no-coverage`, and the quickstart
 
 ## Dependencies

@@ -128,6 +128,21 @@ test('scenario prose keeps a block as written; a typed step reads through one', 
   assert.match(typed.commands[0].scenarios[0].text, /\/\* id \*\//);
 });
 
+test('a scenario head reads through blocks, and its prose stays as written', () => {
+  const head = 'user -> go(id)\n  --[ok]--> [x-done { id }]\n';
+  for (const h of ['scenario /* c */ "s" {', 'scenario "s" /* c */ {', 'scenario "s" { /* c */']) {
+    const src = `${head}${h}\n  Given a /* b\n  */ c\n}`;
+    assert.deepEqual(texts(src), ['/* c */'], h);
+    assert.equal(parse(src).commands[0].scenarios[0].text, 'Given a /* b\n*/ c', h);
+  }
+});
+
+test('a block inside brackets reads as one space with the spaces around it', () => {
+  const m = parse('system S {\n  slo: 99 /* c */ uptime\n}\nuser -> go(id /* c */, n)\n  --[a /* c */ > 1]--> [x-done { id }]\n  --[default]--> [y]');
+  assert.deepEqual(m.system.slo, ['99 uptime']);
+  assert.deepEqual(m.commands[0].params, ['id', 'n']);
+});
+
 test('a context attribute value joins the text around a block with one space', () => {
   const m = parse('context C {\n  role: core /* x */ extra\n  description: a /* note\n more */ b\n  owner: "a /* b"\n}\nuser -> go()\n  --[ok]--> [x-done]');
   const c = m.contexts[0];
