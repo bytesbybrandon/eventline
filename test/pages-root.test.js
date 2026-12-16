@@ -1,7 +1,7 @@
 'use strict';
 
 /* Every link inside the published site comes from the Pages root in pages.json, so moving the site is a one-line change.
- * Fails on a literal root path such as '/eventline/' anywhere else in tracked code.
+ * Fails on a literal copy of that root path anywhere else in tracked code.
  * Full addresses (https://...github.io/eventline/...) and folder paths (products/eventline/) are not root paths and pass.
  * Markdown and the archived records under archive/, specs/, bugs/ and .docs/ are prose, not links the site serves.
  */
@@ -15,7 +15,7 @@ const repo = path.join(__dirname, '..');
 const { root } = require('../pages.json');
 const SKIP = /^(pages\.json$|archive\/|specs\/|bugs\/|\.docs\/)|\.md$/;
 const escaped = root.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-// The root with no trailing slash also counts, as in base: '/eventline', and so does an escaped one in a RegExp literal.
+// The root with no trailing slash also counts (an Astro base has none), and so does an escaped one in a RegExp literal.
 const STRAY = new RegExp(`(?<![\\w.-]\\\\?)${escaped.replace(/\\\/$/, '')}(?=[/\\\\'"\`\\s)]|$)`, 'gm');
 
 function strays(text) {
