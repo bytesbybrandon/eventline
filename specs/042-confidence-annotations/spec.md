@@ -22,7 +22,7 @@ The issue still reproduces.
 - An annotation on an `on [...]` or `from [...]` fact, such as `on [x-done(id) @confidence(level="low")]`, is dropped by the parser, so `check` cannot see it.
 - The `always` edge keeps annotations on its recordings like any branch.
 
-Valid placements in the repository today: `examples/rate-limiter.dsl` (a policy rule's recording, `level="low"`), `test/parser.test.js` (a command branch's recording, `level="low"`).
+Valid placements in the repository today: `examples/rate-limiter.dsl` and its site copy `site/examples/rate-limiter.dsl` (a policy rule's recording, `level="low"`), `test/parser.test.js` (a command branch's recording, `level="low"`).
 No example or fixture puts `@confidence` anywhere else, so every model in the repository should keep its findings.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -39,7 +39,7 @@ A finding names the statement at its line and says confidence belongs on the eve
 **Acceptance Scenarios**:
 
 1. **Given** `@confidence(...)` on a command, **When** `validate` runs, **Then** one placement finding names the command at its line.
-2. **Given** `@confidence(...)` on a boundary, a read model, an event-triggered policy or an event declaration, **When** `validate` runs, **Then** each gets one placement finding at its line.
+2. **Given** `@confidence(...)` on a boundary, a read model, an event-triggered policy (named or not), a timer policy (`every 5 minutes @confidence(level="low") -> w -> go()`) or an event declaration, **When** `validate` runs, **Then** each gets one placement finding at its line.
 3. **Given** `@confidence(level="low")` on a recording in a command branch, a policy rule or the `always` edge, **When** `validate` runs, **Then** no placement finding.
 4. **Given** any other annotation on those statements, such as `@cost(...)`, `@ops(...)` or an unknown `@team("x")`, **When** `validate` runs, **Then** nothing changes.
 
@@ -77,7 +77,7 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 
 **Acceptance Scenarios**:
 
-1. **Given** docs/LANGUAGE.md, **When** a reader looks up `@confidence`, **Then** the grammar, normative rule 4 and the new rules say the same placements and levels.
+1. **Given** docs/LANGUAGE.md, **When** a reader looks up `@confidence`, **Then** the grammar, normative rule 4 and the rules `confidence-placement` and `confidence-level` say the same placements and levels, and no example shows `@confidence` where `confidence-placement` reports it.
 2. **Given** every `@confidence` in docs and examples, **When** read against the grammar, **Then** each one fits it, because the grammar lets `asOf` take any expression or quoted text.
 
 ---
@@ -86,7 +86,9 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 
 - A recording with two `@confidence` annotations is kept as a list by the parser; it gets one `confidence-level` finding saying confidence is written more than once, and the values are not checked further.
 - Unknown keys inside a confidence, such as `colour="red"`, are reported by `confidence-level`; the known keys are `level`, `reason` and `asOf`.
-- Positional values, such as `@confidence("low")`, count as unknown keys and the level as missing.
+- A value without a key, written positionally as `@confidence("low")` or in angle brackets as `@confidence<low>` (kept by the parser as a plain string), is reported as `a value without a key` together with `the level is missing`; the message never shows the parser's internal names.
+- A key written twice inside one annotation, such as `@confidence(level="low", level="high")`, is invisible to `check` because the parser keeps only the last value; the parser stays unchanged, so this is out of scope and noted as follow-up.
+- An automation that starts from read models (`from [ReadModel] -> worker -> command()`) cannot carry statement annotations, so it needs no placement case.
 - One confidence with several problems (missing or wrong level and unknown keys) gets one finding whose message names each problem.
 - `level=low` without quotes is accepted like `level="low"`, as the parser does for every annotation.
 - `reason` and `asOf` values are not checked.
@@ -110,7 +112,7 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 
 ### Functional Requirements
 
-- **FR-001**: `check` MUST report `@confidence` written on a command, a boundary, a read model, a policy trigger or an event declaration, at that statement's line, naming the statement, as rule `confidence-placement` with severity `warn`.
+- **FR-001**: `check` MUST report `@confidence` written on a command, a boundary, a read model, a policy (event-triggered or timer, named or not) or an event declaration, at that statement's line, naming the statement, as rule `confidence-placement` with severity `warn`.
   An event declaration is not a valid place, because confidence describes one recording, not the event type.
 - **FR-002**: `check` MUST NOT report `@confidence` on a recording in a command branch, a policy rule or the `always` edge for its placement.
 - **FR-003**: `check` MUST report a recording's `@confidence` whose `level` is missing or is not exactly `high`, `medium` or `low` (lower case), that has a key other than `level`, `reason` and `asOf`, or that is written more than once, at the line of the branch, policy rule or `always` edge, naming the event, as one rule `confidence-level` with severity `warn`, one finding per recording.
@@ -123,11 +125,24 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
   |---|---|---|---|---|---|
   | `confidence-placement` | @confidence is not on a recorded event | Confidence says how certain one recording of an event is, so it belongs on the event where a command or policy records it. Anywhere else it is kept and means nothing. | Move @confidence to the event in the branch that records it. | `user -> place(id) @confidence(level="low")\n  --[default]--> [order-placed { id }]` | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="low")]` |
   | `confidence-level` | A @confidence that cannot be read | A confidence has one level, high, medium or low, and may add reason and asOf. Any other level or key says nothing a reader or tool can rely on. | Write @confidence(level="low") once, with an optional reason="..." and asOf=... | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="banana")]` | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="low")]` |
-- **FR-006a**: The messages MUST be these, where `<what>` names the statement as `command "actor -> name"`, `boundary "Name"`, `read model "Name"`, `policy on "event"` or `event declaration "name"`, and `<problems>` lists, joined by `; `, each of `the level is missing`, `level "<value>" is not high, medium or low`, `unknown key <k>` (one per key, in written order) and `@confidence is written more than once`:
+- **FR-006a**: The messages MUST be these, where `<what>` names the statement as `command "actor -> name"`, `boundary "Name"`, `read model "Name"`, `policy on "<trigger>"` for an unnamed policy or `policy <Name> on "<trigger>"` for a named one (with `<trigger>` the event name or the timer as written, such as `every 5 minutes`, as `Model.policyLabel` gives it; for example `policy Ship on "order-placed"`), or `event declaration "name"`, and `<problems>` lists, joined by `; `, in this order: `a value without a key` (once, for any positional or angle-bracket value), `the level is missing`, `level "<value>" is not high, medium or low`, `unknown key <k>` (one per key, in written order), and `@confidence is written more than once` (which replaces every other problem):
   - `confidence-placement`: `@confidence on <what> means nothing there; confidence belongs on an event where it is recorded, as in [event { ... } @confidence(level="low")].`
   - `confidence-level`: `@confidence on event "<event>" cannot be read: <problems>. Write @confidence(level="high" | "medium" | "low") with an optional reason and asOf.`
-- **FR-007**: docs/LANGUAGE.md MUST state the placements and levels the rules check, one sentence per line with no em dashes, and its grammar and every `@confidence` example in docs and examples MUST agree: the grammar's `asOf` takes any expression or quoted text, and the examples stay as written.
+- **FR-007**: docs/LANGUAGE.md MUST change as follows, one sentence per line with no em dashes:
+  - The grammar's `confidence_fields` becomes the text below, and `time_expr` is removed, because `confidence_fields` was its only user:
+
+    ```text
+    confidence_fields = "level=\"" ("high"|"medium"|"low") "\""
+                        [ ",reason=\"" text "\"" ]
+                        [ ",asOf=" ( expression | "\"" text "\"" ) ]
+    ```
+
+    followed by the sentence: `asOf` takes any expression up to the next top-level comma or closing parenthesis, or quoted text.
+  - The fragment at docs/LANGUAGE.md line 374, `event-name { payload } @confidence(level="low", reason="stale_read")`, is rewritten as a recording in brackets, `--[guard]--> [event-name { payload } @confidence(level="low", reason="stale_read")]`, so the docs never show a placement `confidence-placement` reports.
+  - Normative rule 4 becomes: `@confidence(...)` MUST be attached to an event where it is recorded, in a command branch, a policy rule or an always edge; it MUST NOT be written on a command, a boundary, a read model, a policy or an event declaration.
+  - The `asOf` values in docs/GLOSSARY.md, docs/EXAMPLES.md, docs/INTERVIEW_SIMULATION.md, `examples/rate-limiter.dsl` and `site/examples/rate-limiter.dsl` stay as written, since the widened grammar accepts them.
 - **FR-008**: Existing findings, the board, Mermaid, DOT and SVG output MUST NOT change, and the guarantee goldens MUST NOT change.
+  Because `lib/` changes, `node scripts/build-site.js` MUST be run and the rebuilt `site/eventline.js` committed; the docs-steward refresh of `.documentation/project.json` is deferred to #97.
 - **FR-009**: The checks MUST be linear in the number of statements and recordings, since `lib/rules/` is P0 (PERFORMANCE-STANDARDS.md), and the PR carries `node scripts/bench.js` tables from before and after.
 
 ### Key Entities
