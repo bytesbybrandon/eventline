@@ -77,6 +77,7 @@ The board graph is internal and is not public API; the library API and the outpu
 - `boardGeometry(board)` in `lib/diagram/geometry.js` lays the board out, and `renderBoard` only draws what it returns.
   An arrow touches only its two ends: it never passes through another box, a note under a box, or a bracket label.
   It crosses a bracket's outline once when exactly one of its ends is inside the bracket, and otherwise not at all.
+  When the outlines leave no route that keeps that rule, the arrow takes the first route that breaks it least.
 - Arrows are routed on a grid first and placed in pixels after.
   An arrow leaves its source on the right, runs down the gap after the source's column, along a channel between two rows, and down the gap before its target's column into the target's left side.
   An arrow to the next column on the same row is one straight line, and an arrow to the row below in the same column drops straight down.
