@@ -41,10 +41,7 @@ Other measurements on main, three runs each: `eventline-axi diagram deployment` 
 The 50x board takes 1,119 to 1,234 ms and the edit loop 1,107 to 1,185 ms, against a P0 budget of 250 ms; on the old model they were 124 to 151 ms.
 The cause is `outlineCrossings` in `lib/diagram/geometry.js` (825 of 1,322 ms in a profile), which grows with the number of distinct boundary outlines: 3 on the old 50x model, 150 on the new one.
 
-[NEEDS CLARIFICATION: The new bench exposes a P0 board failure (50x loop about 1,150 ms against 250 ms) outside this feature's scope. How should this PR handle it?
-A (recommended): keep scope; record board and edit loop at 50x as "Fail, superlinear (`outlineCrossings`)" in the audit table, and file a follow-up issue with the profile; this PR stays pure deployment work.
-B: fix `outlineCrossings` in this PR too; unknown size, touches board output, and widens the byte-identity proof to `eventmodel`.
-C: time board, check and loop on the old bench model and only deployment on the new one; hides the failure, so not advised.]
+**Decision (2026-12-14, plan review)**: A. This PR stays deployment work; the audit table records board and edit loop at 50x as "Fail, superlinear (`outlineCrossings`), see #127", and #127 (https://github.com/bytesbybrandon/eventline/issues/127) tracks the fix.
 
 ## Constitution Check
 
@@ -53,7 +50,7 @@ C: time board, check and loop on the old bench model and only deployment on the 
 | I. Pure Library Core | `svg.js` change has no file or network access; `--write` lives in `scripts/` | pass |
 | II. The Model Is the Only Source of Truth | no diagram content change | pass |
 | III. One Implementation, Browser and CLI | one `layoutLayered`; the bundle is rebuilt from it | pass |
-| IV. Performance Is Part of Correctness | bench before and after in the PR; P0 board failure surfaced, not hidden | pass, with the open decision above |
+| IV. Performance Is Part of Correctness | bench before and after in the PR; P0 board failure surfaced, not hidden | pass; board failure recorded, see #127 |
 | V. Rules and Docs Are Generated | no rule or generated doc change | pass |
 | VI. Verified Changes | `npm test`, comparison script, site build | pass |
 
