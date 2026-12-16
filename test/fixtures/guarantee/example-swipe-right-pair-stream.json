@@ -374,7 +374,7 @@
      "row": 0,
      "kind": "event",
      "indent": 26,
-     "sub": "if liked(pairSwipes, targetId)",
+     "sub": "if liked(pairSwipes, targetId) · default",
      "owner": "cmd:swipeRight"
     },
     {

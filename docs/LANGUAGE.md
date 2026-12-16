@@ -272,6 +272,16 @@ It is how a caller reads its own write from a read model updated after the write
 `inline-await` warns when the read model is declared `@update(inline)`, because it is already current when the write returns, so the wait waits for nothing; drop `@awaits`, or declare the read model `@update(async)`.
 The board notes `+ position` on the command's response, such as `returns Match | swiped-right + position`, and `awaits swipeRight` on the read model; the `triggers` listing gains an `awaits` column when some read model has one.
 
+#### Several routes to one event
+
+A command often records the same event on more than one branch, such as `swiped-right` on the `liked(pairSwipes, targetId)` branch and on the default branch.
+The board shows every route a command records the event on, so the event never looks narrower than the model states.
+Under the command whose box the event hangs from, the event's condition lists the routes in order, joined by ` · `, with `default` last: `if liked(pairSwipes, targetId) · default`.
+Another command that records the same event draws one arrow to it, labelled with its own routes the same way without `if`, such as `urgent · later · default`.
+Routes are gathered for each command box, across every block and actor that shares it.
+When `always` is among the routes the condition reads `always` alone, because the event is recorded whichever branch runs.
+A long list stops after the last whole guard that fits and marks the cut with ` · …`, keeping `default` last: 60 characters on an event, 48 on an arrow.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
