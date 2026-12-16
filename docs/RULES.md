@@ -212,6 +212,39 @@ A guard that also counts events the command reads in on [...] is reference data 
 How to fix it: Read the events with a * fact in on [...] and branch on count(...), as in Absence checks.
 Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong.
 
+### list-read-guard
+
+**A guard reads a field off a list read model.**
+Severity: warn.
+Category: references.
+
+A read model declared @query(returns=list) or @query(returns=page) gives a set of rows per key, so a guard that reads a field through its alias, such as m.targetId, treats the set as one record.
+A read model with no @query states no size and is not checked.
+A policy processes a list read model row by row, so its guards are not checked.
+A guard that uses the alias with no dot after it, such as m == targetId, is not caught.
+
+How to fix it: Ask about the whole set with count(alias), read a @query(returns=one) read model keyed by both values, or decide from the events with a * fact in on [...] and count(...), as in Absence checks.
+
+Instead of:
+
+```text
+// counterexample
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list)
+user -> message(swiperId, targetId, text)
+  from [Matches(swiperId) @strong as m]
+  --[m.targetId != targetId]--> reject NOT_MATCHED
+  --[default]--> [message-sent { swiperId, targetId, text }]
+```
+
+write:
+
+```text
+user -> message(swiperId, targetId, text)
+  on [pair-matched*(swiperId, targetId) as match]
+  --[count(match) == 0]--> reject NOT_MATCHED
+  --[default]--> [message-sent { swiperId, targetId, text }]
+```
+
 ### freshness
 
 **A read model is read without a freshness stance.**
