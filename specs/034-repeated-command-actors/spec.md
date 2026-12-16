@@ -118,6 +118,7 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
   Tests MUST cover the `missing-default` and `scenario-then-mismatch` cases on a shared command.
 - **FR-006**: Box ids for models with no repeated command name MUST stay as on main (`cmd:<name>`, `actor:<name>`); a repeated name keeps `cmd:<name>`, its first caller keeps `actor:<name>`, and each later distinct caller gets `actor:<name>@<actor-slug>`, where the slug is the lowercased actor name with every run of other characters replaced by `-` (the `slug` in `lib/diagram/links.js`).
   When two later callers give the same slug, the second gets `-2`, the third `-3`, in source order (`actor:save@a-b`, `actor:save@a-b-2`), and a suffix skips any id already taken, including one that a real actor name such as `a-b-2` produces.
+  A later caller whose own slug is already taken by an earlier suffixed id gets the next free suffix on its own slug, so `a-b-2` after `actor:save@a-b-2` was given out gets `actor:save@a-b-2-2`.
   Later callers' actor boxes stack in the shared command's column, below the first, in source order of each caller's first declaration.
   The shared command keeps the slice type of its first declaration (state change, or translation for an external caller) and sits in the boundary of the first declaration that names a boundary, as `commandGroups` does today.
 - **FR-007**: A policy rule that issues a repeated command name MUST reach the one shared command box.

@@ -11,12 +11,12 @@
 - [x] CHK003 Are the new rule's id, severity, rule sets and message contents specified? [Completeness, Spec §FR-004, §SC-003]
 - [x] CHK004 Are the docs and generated rule docs that must change named? [Completeness, Spec §FR-008]
 - [x] CHK005 Is what happens to each declaration's annotations (such as `@planned`, `@slice`, `@trigger`) on a shared command specified? [Completeness, Spec §Edge Cases]
-- [ ] CHK006 Is the behaviour of a shared command whose declarations sit in different boundaries, or mix an external caller with a person, specified? [Completeness, Spec §Edge Cases] (Reviewer: Spec §FR-006 says the box sits in its first declaration's boundary "as the board does today", but `commandGroups` takes the first declaration that has a boundary, so the two disagree when the first declaration has none.)
+- [x] CHK006 Is the behaviour of a shared command whose declarations sit in different boundaries, or mix an external caller with a person, specified? [Completeness, Spec §Edge Cases]
 
 ## Clarity
 
 - [x] CHK007 Is "distinct caller" defined, including actors that differ only by case? [Clarity, Spec §FR-001]
-- [ ] CHK008 Is the `@<actor-slug>` id form defined precisely enough to compute, including slug collisions between two callers? [Clarity, Spec §FR-006] (Reviewer: Spec §FR-006 adds `-2`, `-3`, but a later caller literally named `a-b-2` (which parses) slugs to the same id as the suffixed `a-b` collision, and the spec does not say which wins.)
+- [x] CHK008 Is the `@<actor-slug>` id form defined precisely enough to compute, including slug collisions between two callers? [Clarity, Spec §FR-006]
 - [x] CHK009 Is it clear when a caller's trigger arrow shows its own parameters and when it does not? [Clarity, Spec §FR-004]
 - [x] CHK010 Is "differing parameter list" defined (names only, order, types, defaults)? [Clarity, Spec §FR-004]
 
