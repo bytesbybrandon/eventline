@@ -36,7 +36,7 @@ A modeler binds a command to a boundary with fewer or more key arguments than th
 
 **Acceptance Scenarios**:
 
-1. **Given** `boundary Order(orderId, tenantId)` and `user -> place(id) in Order()`, **When** the model is validated, **Then** one `boundary-arity` warning on the command's line says that boundary `Order` takes 2 key arguments and the command supplies 0.
+1. **Given** `boundary Order(orderId, tenantId)` and `user -> place(id) in Order()`, **When** the model is validated, **Then** one `boundary-arity` warning on the command's line reads exactly `Command "user -> place" binds boundary Order with 0 arguments, but Order declares 2 keys`.
 2. **Given** the same boundary and `in Order(id)`, **When** validated, **Then** the finding says 2 and 1.
 3. **Given** the same boundary and `in Order(id, t, extra)`, **When** validated, **Then** the finding says 2 and 3.
 4. **Given** the same boundary and `in Order(f(id, t), t)` or `in Order([a, b], "x, y")`, **When** validated, **Then** there is no arity finding, because commas inside brackets and strings do not separate arguments.
@@ -68,7 +68,8 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 - An empty slot, such as `in Order(id, )` or `in Order(, t)`, is dropped, as the parser drops one in a declaration's keys: each counts 1, so it is flagged against `Order(orderId, tenantId)` and gets no message of its own.
 - One boundary name declared more than once with different key counts: a binding is valid when it matches the key count of any declaration of that name, and otherwise the finding lists every distinct declared count, such as `declares 1 or 2`.
 - A shared command (#62) declared twice with different bindings: each declaration's binding is checked on its own line.
-- Contexts (#51) are not implemented: boundary names are global today, so a binding is counted against the declarations of that name anywhere in the model; when #51 scopes names to their context, the lookup follows that scoping, which is #51's work.
+- Contexts parse today and each boundary carries its `.context`, but names are not scoped to a context (#51): the lookup stays global, as `unknown-boundary`'s does, so a binding is counted against the declarations of that name in any context.
+  Resolving a name to its own context's declaration is #51's job.
 
 ## Clarifications
 
@@ -87,12 +88,20 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 - **FR-002**: The argument count MUST split the binding's `args` text the same way the parser splits a declaration's keys (`splitTop`): on top-level commas only, never inside `()`, `[]`, `{}` or a string, and dropping empty parts, so an empty slot gets no message of its own.
 - **FR-003**: The check MUST compare counts only and MUST NOT compare argument text with key names.
 - **FR-004**: A boundary declared with no keys and bound with empty parentheses MUST stay valid, and a matching count MUST produce no finding.
-- **FR-005**: The finding MUST name the command, the boundary, every distinct declared key count in source order and the supplied argument count, and sit on the command's line, such as `Command "user -> place" binds boundary Order with 0 key arguments, but Order declares 2`, or `... but Order declares 1 or 2` when declarations disagree.
+- **FR-005**: The finding MUST sit on the command's line and read exactly `Command "<actor> -> <command>" binds boundary <Name> with <n> <argument|arguments>, but <Name> declares <counts> <key|keys>`.
+  `<n>` is the supplied count, followed by `argument` when it is 1 and `arguments` otherwise.
+  `<counts>` is every distinct declared key count in source order of first declaration: one count alone, two joined by ` or `, three or more joined by `, ` with ` or ` before the last, such as `2`, `1 or 2`, `1, 2 or 3`; it is followed by `key` when `<counts>` is the single count 1, and `keys` otherwise.
+  Examples: `Command "user -> place" binds boundary Order with 0 arguments, but Order declares 2 keys`; `Command "user -> ship" binds boundary Order with 1 argument, but Order declares 2 keys`; `Command "user -> ship" binds boundary Order with 4 arguments, but Order declares 1, 2 or 3 keys`; `Command "user -> ship" binds boundary Cart with 2 arguments, but Cart declares 1 key`; `Command "user -> ship" binds boundary Order with 3 arguments, but Order declares 1 or 2 keys`.
 - **FR-006**: A binding to an undeclared boundary MUST keep only its `unknown-boundary` finding.
-- **FR-007**: The rule MUST be added to `lib/rules/catalogue.js` with a counterexample and a corrected example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`.
-- **FR-008**: `docs/LANGUAGE.md` MUST state, in "Primitive 4: Boundaries", that a binding gives one argument per declared key, in order, as any expression; and the grammar's `"in" boundary_name "(" key ")"` MUST allow a list of keys, including none.
+- **FR-007**: The rule MUST be added to `lib/rules/catalogue.js` with an `example: { bad, good }` pair whose `bad` starts with the `// counterexample` line, as the other catalogue examples do.
+  Validating `bad` MUST give the `boundary-arity` warning and no other `warn` or `error` finding, and validating `good` MUST give no `warn` or `error` finding; both declare their actor and give the command an `on` fact or whatever else is needed for that.
+  `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js`.
+- **FR-008**: `docs/LANGUAGE.md` MUST state, in "Primitive 4: Boundaries", that a binding gives one argument per declared key, in order, as any expression; and the grammar's `"in" boundary_name "(" key ")"` MUST allow a list of key arguments, including none.
+  The grammar MUST also gain a boundary declaration production, `boundary = "boundary" boundary_name "(" [ key { "," key } ] ")" [ annotations ]`, which allows an empty key list.
 - **FR-009**: The board, the exports and every listing MUST stay unchanged; #67 already draws each stated binding.
-- **FR-010**: The changed rule function in `lib/rules/core.js` is P0: it MUST keep its budget block, and the PR MUST show `node scripts/bench.js` before and after; `site/eventline.js` MUST stay under 60,000 bytes gzip.
+- **FR-010**: The check MUST stay linear in model size: it builds one map from boundary name to its distinct declared key counts once per `check` call, as `splitIssues` builds its map of declarations, and looks each binding up in it, so `unknown-boundary` no longer scans every boundary per command.
+- **FR-011**: `placementIssues` in `lib/rules/core.js` is P0 and has no budget block today: the change MUST add one (tier, complexity, cyclomatic complexity, caching) in the form of the others in that file, and MUST update the complexity line of `check`'s budget block to include the map build and lookup.
+  The PR MUST show `node scripts/bench.js` before and after, and `site/eventline.js` MUST stay under 60,000 bytes gzip.
 
 ### Key Entities
 
@@ -103,10 +112,10 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 
 ### Measurable Outcomes
 
-- **SC-001**: The issue's reproduction validates with exactly one arity finding, on `place`, saying 2 and 0.
+- **SC-001**: The issue's own two-line model (`boundary Order(orderId, tenantId)` and `user -> place(id) in Order() --[default]--> [order-placed { id }]`) validates with exactly one `boundary-arity` finding, the FR-005 text for 0 arguments and 2 keys, and exit 0.
 - **SC-002**: Tests cover zero, missing, extra, nested-expression, string-with-comma, empty-slot, reordered-names, keyless, undeclared, repeated-declaration and shared-command bindings, and the exit code staying 0.
 - **SC-003**: Every tracked example, docs model and guarantee golden validates with the same findings as on main.
-- **SC-004**: `npm test` passes, the bench shows no regression in the check column, and the bundle stays under budget.
+- **SC-004**: `npm test` passes; running `node scripts/bench.js` three times before and three times after, the median of the check column after is within 5% of the median before at each of 1x, 10x and 50x; and the bundle stays under budget.
 
 ## Assumptions
 
