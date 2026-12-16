@@ -17,6 +17,7 @@ A short map of the code, for people changing it.
 | Board | `lib/diagram/board.js` | Builds the Event Modeling board: lanes, columns, slices, boundary brackets. |
 | System diagrams | `lib/diagram/system.js` | Builds context, containers, data flow, deployment and the context map as one generic graph. |
 | Layout | `lib/diagram/layout.js` | Layering shared by the diagrams. Edges that close a loop are set aside, so loops never break placement. |
+| Board geometry | `lib/diagram/geometry.js` | Works out where the board's boxes, notes, brackets, arrows and labels go, in pixels. |
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
 | Folder models | `lib/folder.js` | Reads a folder of `.dsl` files as one model and maps a line back to its file. Node only. |
 | Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the Event Modeling and stricter rules, `catalogue.js` says what each rule means. |
@@ -26,9 +27,12 @@ A short map of the code, for people changing it.
 
 A diagram draws only what the model states.
 
-- Facts nobody emits show as `(assumed)`, or `(declared)` when the model declares them, in the command's `checks` note, not as nodes.
-- The board draws two things the model does not write: an implied read model, drawn dashed, and an unnamed `automation` processor for a rule with no worker.
+- A command's `on [...]` fact that nobody emits shows as `(assumed)`, or `(declared)` when the model declares it, in the command's `checks` note, not as a node, unless a policy starts on that event and so gives it a box.
+- The board draws an unnamed `automation` processor for a rule with no worker, which the model does not write.
+- Under the `workshop`, `eventmodeling` and `slicerm` rule sets the board also draws an implied read model, drawn dashed, because those rule sets teach the to-do read model.
+  Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
+- A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
 - The model does not say which container calls an outside service, so no arrow is drawn into one.
 - The deployment view stops with a message when the system has no `region:`, instead of guessing.
 
@@ -54,16 +58,33 @@ The board graph is internal and is not public API; the library API and the outpu
   Every rule hangs off that box, and each result edge carries its rule's guard.
   In the containers and data flow diagrams it links to each of its workers' boxes (`worker:<w>`), as `pol:<w>` does.
 - A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.
-- When an event starts a policy and no `from [...]` read model reads that event, the board draws an implied read model with the id `implied:<event>`.
+- `buildBoard(model, { profile })` and `render(..., { profile })` take the rule set, `core` by default, and throw on an unknown one.
+  The board cache keys on the rule set and `showUnused`.
+- When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
+  The arrow carries the rule's guard for an unnamed policy and no label for a named one.
+- Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor.
   There is one per triggering event, shared by every policy that event triggers.
   It takes the source lines of those policies and has no links.
 - A policy that starts on `from [...]` has no event and no implied read model.
   Its processor sits right of the latest read model it reads.
 - A declared event (`event item-added { ... }`) is drawn only when something uses it.
   When nothing records it and it starts a policy, its box is filled with a dashed outline and has the sub-label `declared` instead of `assumed`.
-- No edge runs from an event into a command or a processor.
-  A command's `on [...]` facts are a `checks ...` note.
+- A dotted "decides from" arrow runs from each event box a command reads in `on [...]` to the command; the only other edge from an event into the actor row is the solid arrow into a processor that `core` draws in place of an implied read model.
+  The command's `checks ...` note keeps only the facts that have no box.
   Command ordering still uses them.
+- An arrow that would run from a later column to an earlier one is drawn from or to a repeat instead: the source is repeated just left of a command or read model it feeds, and the target just right of the processor or command that produces it, or under the second command that records an event; a command's own event keeps its short return arrow.
+  A repeat has the id `rep:<n>:<original id>`, keeps its original's look, is marked `↻` and `repeat`, leads where its original leads, and is left out of the counts, the slices, the boundary brackets and the Mermaid and DOT exports.
+- `boardGeometry(board)` in `lib/diagram/geometry.js` lays the board out, and `renderBoard` only draws what it returns.
+  An arrow touches only its two ends: it never passes through another box, a note under a box, or a bracket label.
+  It crosses a bracket's outline once when exactly one of its ends is inside the bracket, and otherwise not at all.
+- Arrows are routed on a grid first and placed in pixels after.
+  An arrow leaves its source on the right, runs down the gap after the source's column, along a channel between two rows, and down the gap before its target's column into the target's left side.
+  An arrow to the next column on the same row is one straight line, and an arrow to the row below in the same column drops straight down.
+  Each run gets its own track, 8 px from its neighbours, and a gap or channel grows to fit its tracks.
+- An arrow label sits 6 px above its horizontal run, at the first place along it where it meets no line, box, note, bracket or other label.
+  A bracket's label sits above its top edge and slides right past any line it would meet.
+  When a label finds no room, the column or gap it needs grows and the layout is worked out again.
+- `test/board-crossings.test.js` checks this on the geometry for every example, the guarantee models and the model in issue #102, under every rule set, with unused read models shown and hidden.
 
 ## The site
 
@@ -78,6 +99,7 @@ node scripts/build-site.js
 ```
 
 The playground on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
+The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 60 kB gzip.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the playground editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
@@ -116,7 +138,8 @@ The build fails on a broken link between pages.
 `.github/workflows/pages.yml` builds the docs next to the landing page and deploys both as one Pages artifact.
 
 To preview locally, run `npm ci && npm run build` in `docs-site/` and serve `dist/` under `/eventline/docs/`.
-A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`. `test/docs-site.test.js` fails if either is missing.
+A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.
+`test/docs-site.test.js` fails if either is missing.
 
 ## Tests
 

@@ -25,7 +25,7 @@ An Event Modeling board is a timeline, read from left to right:
 - **Screens and actors** at the top: who or what starts something.
 - **Commands**: the requests an actor makes.
 - **Events**: the facts that are recorded as a result.
-- **Read models**: what a screen shows, built from events.
+- **Read models**: what a screen shows, built from events, updated in the write (`@update(inline)`) or after it by a projector (`@update(async)`).
 - **Automations**: work that starts when an event happens.
 
 Every piece connects to the next one, so a gap shows up as a missing arrow.
@@ -47,9 +47,10 @@ The [eventline language](./LANGUAGE.md) writes an Event Modeling board as text.
 | `COMMAND · READ MODEL` | Commands and read models, side by side in time |
 | `EVENT` | Events |
 
-- An event never feeds an automation or a command directly on the board.
-  An automation reads through a read model, so the board draws one between the event and the processor when the model does not name one.
+- Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
+  Drawn with `--profile eventmodeling`, `slicerm` or `workshop`, the board puts one between the event and the processor when the model does not name one.
   That read model is dashed and labelled `implied read model`.
+  Under the default `core` rule set the event's arrow runs straight into the processor, because the model states no read model.
 - A command's `on [...]` facts are written on the command as a `checks ...` note, such as `checks item-added*`, and not as arrows.
   A fact nothing in the model records reads `checks cart-opened (assumed)`.
 - The dashed arrow means "read model read".
@@ -79,8 +80,13 @@ A command names the events that matter to it, by a key such as `userId`.
 It checks that nothing relevant to that key has changed, and it records its own events.
 Two commands for different keys never contend, and one command can use facts from more than one kind of entity without a fixed aggregate in the way.
 
-In eventline, a command states its boundary with `in Boundary(key)`.
-The board draws a bracket around the command and its events.
+In eventline, a command states its boundary with `in Boundary(key)`, or with tag queries.
+An event declaration can state the tags a DCB store keeps for it, such as `@tags(pair: sorted(swiperId, targetId))`, and a command reads events by those tags in `on [...]`, such as `swiped-right*(#pair: sorted(swiperId, targetId))`.
+The tag queries a decision reads are its boundary.
+The append condition checks the write against that read, so two decisions on the same pair cannot both succeed on stale facts; a command states it with `@append(#pair)` and what it does on a conflict with `@conflict(retry=3)`.
+The write also knows its result at once, so a command can return it to its caller with `@returns(...)`, such as the match, without waiting for a read model.
+A command can also return its position with `@position`, and a read model with `@awaits(...)` lets the caller's next query wait for it, so the caller reads its own write.
+The board draws a bracket around a command that states `in Boundary(key)` and its events.
 See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistency-boundary).
 
 ## Where eventline fits
@@ -89,7 +95,7 @@ See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistenc
 | :--- | :--- | :--- |
 | Event storming | A shared view of the domain | The events and commands you find become the first lines of a model |
 | Event Modeling | A blueprint you can build from | Commands, events, read models and policies, drawn as a board by `eventline-axi diagram eventmodel` |
-| DCB | A decision scoped by a key | `in Boundary(key)` on a command, bracketed on the board and checked by `validate` |
+| DCB | A decision scoped by what it reads | `in Boundary(key)` on a command, bracketed on the board, or tag queries in `on [...]`, shown on its decides-from arrows; the append condition from `@append(...)` and `@conflict(...)`, noted on the command; all checked by `validate` |
 | System design | A design you can explain and defend | The same model, plus context, containers, data flow and deployment diagrams derived from it |
 
 eventline is a notation and a command line tool.

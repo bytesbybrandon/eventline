@@ -322,9 +322,9 @@ test('automation-reads-event keeps a named policy in its message and suggested r
   const rec = 'user -> like(tweetId)\n  --[default]--> [tweet-liked { tweetId }]\n';
   const msg = (t) => found(rec + t, 'eventmodeling').find((i) => i.rule === 'automation-reads-event').message;
   assert.equal(msg('policy NotifyLiker = tweet-liked { tweetId } -> notifier -> notify(tweetId)'),
-    'Automation policy NotifyLiker on "tweet-liked" starts straight from the event. Write a read model such as PendingNotifyLiker(...) fed by tweet-liked, and start from it: "policy NotifyLiker = tweet-liked from [PendingNotifyLiker] -> ..." or "policy NotifyLiker = from [PendingNotifyLiker] -> ..."');
+    'Automation policy NotifyLiker on "tweet-liked" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifyLiker(...) fed by tweet-liked, and start from it: "policy NotifyLiker = tweet-liked from [PendingNotifyLiker] -> ..." or "policy NotifyLiker = from [PendingNotifyLiker] -> ..."');
   assert.equal(msg('tweet-liked { tweetId } -> notifier -> notify(tweetId)'),
-    'Automation on "tweet-liked" starts straight from the event. Write a read model such as PendingNotifier(...) fed by tweet-liked, and start from it: "tweet-liked from [PendingNotifier] -> ..." or "from [PendingNotifier] -> ..."');
+    'Automation on "tweet-liked" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifier(...) fed by tweet-liked, and start from it: "tweet-liked from [PendingNotifier] -> ..." or "from [PendingNotifier] -> ..."');
 });
 
 test('triggers, scenarios and read model rules each report once, on the statement they belong to', () => {
@@ -346,4 +346,24 @@ view Q(id) = [x-done(id)] => { id } @query(key=id)
   const rules = ['trigger-name', 'trigger-type', 'trigger-route', 'scenario-name', 'scenario-empty', 'scenario-duplicate', 'query-returns', 'projection-trigger', 'view-from-view', 'view-sources'];
   const found = check(parse(text)).filter((i) => rules.includes(i.rule)).map((i) => `${i.rule} ${i.line}`);
   assert.deepEqual(found, ['trigger-name 1', 'trigger-route 1', 'trigger-type 1', 'scenario-name 3', 'scenario-empty 6', 'scenario-duplicate 8', 'query-returns 11', 'projection-trigger 11', 'view-from-view 12', 'view-sources 13', 'query-returns 14']);
+});
+
+test('service-kind warns for a kind that is not api, worker, scheduler or gateway, and is quiet for none, bare or empty', () => {
+  const model = [
+    'service Billing { kind: api, team: payments }',
+    'service Mailer { kind: worker }',
+    'service Nightly { kind: scheduler }',
+    'service Edge { kind: gateway }',
+    'service Ledger { team: finance }',
+    'service Old { kind: internal }',
+    'service Upper { kind: API }',
+    'service Bare { kind }',
+    'service Empty { kind: }',
+  ].join('\n') + '\n';
+  const hits = check(parse(model)).filter((i) => i.rule === 'service-kind');
+  assert.deepEqual(hits.map((i) => [i.severity, i.line, i.message]), [
+    ['warn', 6, 'Service Old has kind "internal". Use api, worker, scheduler, gateway.'],
+    ['warn', 7, 'Service Upper has kind "API". Use api, worker, scheduler, gateway.'],
+  ]);
+  assert.equal(RULES.find((r) => r.id === 'service-kind').category, 'attributes');
 });

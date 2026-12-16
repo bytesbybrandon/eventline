@@ -17,13 +17,13 @@ npm install
 # Home view (overview)
 npx eventline-axi examples/twitter-pure.dsl
 
-# Parse structure
+# Parse structure (a tags{event,tags} table after boundaries when any event has @tags)
 npx eventline-axi parse examples/twitter-pure.dsl
 
 # List entities
-npx eventline-axi actors <file>
+npx eventline-axi actors <file>      # actors, then services: kind,name,auth,tier,mfa,scope,team,component,attributes
 npx eventline-axi commands <file>
-npx eventline-axi events <file>      # declared events say "not used" or "not recorded"
+npx eventline-axi events <file>      # declared events say "not used" or "not recorded"; a tags column when any event has @tags
 npx eventline-axi readmodels <file>   # `views` still works
 npx eventline-axi boundaries <file>
 npx eventline-axi policies <file>    # a named policy shows its name in the name column
@@ -53,6 +53,12 @@ npx eventline-axi diagram containers <file> -f mermaid
 npx eventline-axi diagrams <file> -o diagrams
 ```
 
+## What a command returns
+
+When some command in the model declares `@returns(...)` or `@position`, `commands` and `triggers` add a `returns` column, such as `Match | swiped-right + position`.
+When some read model declares `@awaits(...)`, `triggers` adds a last `awaits` column, which lists the awaited commands on that read model's rows.
+It is blank for read models and for commands with no response, and absent when no command declares one, so other models list as before.
+
 ## A model in several files
 
 Every command that takes a file also takes a folder.
@@ -79,10 +85,11 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | `context` | The system, who uses it, and what it depends on | `actor`, `system { external }`, commands per actor |
 | `containers` | Command API, event store, read models, workers, outside systems | commands, `@partition`, read models and `@cache`, policy workers |
 | `dataflow` | Commands and workers as processes, the event log and read models as stores | the same, drawn as flows |
-| `deployment` | Each region with its shards, read models and workers | `system { region }`, boundaries, `@cost(regions=n)` |
+| `deployment` | Each region with its shards, read models and workers; a worker that is a declared service is drawn as that service | `system { region }`, boundaries, `@cost(regions=n)`, policy workers, `service` |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 
 Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.
+`-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it.
 
 `--links` makes the diagrams navigable: each box that leads somewhere links to the same thing in another diagram, as `<diagram>.<ext>#<box>` beside the file.
 `diagrams <file> --links` writes the whole set so the links resolve, and `--link-base` puts a prefix in front of every link, such as a site path.
@@ -93,7 +100,9 @@ Links in an SVG work when it is opened directly or inlined in a page, not inside
 Order on the board comes from causality, because a model has no clock.
 A command sits after the commands whose events or read models it reads.
 A read model sits right of the events that feed it, and a processor right of the read model it reads, or of the timer that starts it.
-When a policy starts on an event with no read model, the board draws an implied read model between them.
+When a policy starts on an event with no read model, the board draws the event's arrow straight into the processor.
+A box used before or after its place is drawn again there as a repeat marked `↻`, so no arrow runs back in time.
+`--profile eventmodeling`, `slicerm` or `workshop` draws an implied to-do read model between them instead, as Event Modeling does.
 
 The diagrams only draw what the model says.
 Facts nobody emits show as a note under the command.
@@ -129,6 +138,11 @@ These are pure functions with no I/O, no Node built-ins and no dependencies, so 
 ```bash
 npx eventline-axi actors examples/twitter-pure.dsl -f json
 ```
+
+`actors` lists every actor, then every declared service, one row each.
+`kind` is `actor` or `service`.
+A service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `team`, its `kind` as written in `component`, and its other attributes in `attributes`, as `critical: true`.
+`parse` counts services after actors and prints a `services` table with `name`, `team`, `component` and `attributes` after the actors table.
 
 ## Design Principles
 

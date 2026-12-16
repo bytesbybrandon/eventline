@@ -59,6 +59,7 @@
     "line": 11
    }
   ],
+  "services": [],
   "boundaries": [
    {
     "name": "Invoice",
@@ -211,6 +212,7 @@
       "line": 23
      }
     ],
+    "always": null,
     "annotations": {
      "trigger": {
       "type": "ui",
@@ -294,6 +296,7 @@
       "line": 28
      }
     ],
+    "always": null,
     "annotations": {
      "slice": {
       "_": [
@@ -619,7 +622,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"invoice-opened\" starts straight from the event. Write a read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
     "line": 44,
     "endLine": 45,
     "subject": {
@@ -740,7 +743,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"invoice-opened\" starts straight from the event. Write a read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
     "line": 44,
     "endLine": 45,
     "subject": {
@@ -861,7 +864,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"invoice-opened\" starts straight from the event. Write a read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
     "line": 44,
     "endLine": 45,
     "subject": {
@@ -924,7 +927,7 @@
      "id": "actor:refundInvoice",
      "lane": "actor",
      "label": "Admin",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "actor",
      "ranges": [
@@ -938,7 +941,7 @@
      "id": "cmd:refundInvoice",
      "lane": "command",
      "label": "refundInvoice(invoiceId, amount)",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "command",
      "sub": "planned",
@@ -951,13 +954,10 @@
       ]
      ],
      "notes": [
-      "checks invoice-opened",
       "rejects ALREADY_REFUNDED"
      ],
      "fullNotes": [],
-     "checks": [
-      "invoice-opened"
-     ]
+     "checks": []
     },
     {
      "id": "evt:invoice-opened",
@@ -974,7 +974,7 @@
      "id": "evt:invoice-refunded",
      "lane": "event",
      "label": "invoice-refunded",
-     "col": 4,
+     "col": 3,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -985,7 +985,7 @@
      "id": "view:InvoiceStatus",
      "lane": "command",
      "label": "InvoiceStatus(invoiceId)",
-     "col": 5,
+     "col": 4,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1004,7 +1004,7 @@
      "id": "view:OverdueInvoices",
      "lane": "command",
      "label": "OverdueInvoices(accountId)",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1023,7 +1023,7 @@
      "id": "timer:every 1 hours",
      "lane": "actor",
      "label": "every 1 hours",
-     "col": 6,
+     "col": 5,
      "row": 0,
      "kind": "timer"
     },
@@ -1031,7 +1031,7 @@
      "id": "pol:reminder-sender",
      "lane": "actor",
      "label": "reminder-sender",
-     "col": 7,
+     "col": 6,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -1050,33 +1050,17 @@
      "id": "cmd:sendReminder",
      "lane": "command",
      "label": "sendReminder()",
-     "col": 8,
+     "col": 7,
      "row": 0,
      "kind": "command",
      "declared": false,
      "sub": "not modeled"
     },
     {
-     "id": "implied:invoice-opened",
-     "lane": "command",
-     "label": "invoice-opened",
-     "col": 1,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       44,
-       45
-      ]
-     ]
-    },
-    {
      "id": "pol:mailer",
      "lane": "actor",
      "label": "mailer",
-     "col": 2,
+     "col": 1,
      "row": 0,
      "kind": "policy",
      "sub": "automation",
@@ -1095,7 +1079,7 @@
      "id": "cmd:sendInvoiceEmail",
      "lane": "command",
      "label": "sendInvoiceEmail()",
-     "col": 3,
+     "col": 2,
      "row": 0,
      "kind": "command",
      "declared": false,
@@ -1165,14 +1149,8 @@
     },
     {
      "from": "evt:invoice-opened",
-     "to": "implied:invoice-opened",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:invoice-opened",
      "to": "pol:mailer",
-     "kind": "reads",
+     "kind": "triggers",
      "label": ""
     },
     {
@@ -1180,6 +1158,12 @@
      "to": "cmd:sendInvoiceEmail",
      "kind": "invokes",
      "label": "invoiceId"
+    },
+    {
+     "from": "evt:invoice-opened",
+     "to": "cmd:refundInvoice",
+     "kind": "decides",
+     "label": ""
     }
    ],
    "slices": [
@@ -1214,7 +1198,6 @@
      "name": "mailer",
      "nodes": [
       "evt:invoice-opened",
-      "implied:invoice-opened",
       "pol:mailer",
       "cmd:sendInvoiceEmail"
      ]
@@ -1252,7 +1235,7 @@
      "sub": "shard by invoiceId"
     }
    ],
-   "cols": 9
+   "cols": 8
   },
   "context": {
    "title": "BillingPlatform · system context",
@@ -1389,6 +1372,13 @@
      "from": "store",
      "to": "view:OverdueInvoices",
      "label": "invoice-opened"
+    },
+    {
+     "from": "api",
+     "to": "worker:reminder-sender",
+     "label": "invoke",
+     "style": "dashed",
+     "weak": true
     },
     {
      "from": "view:OverdueInvoices",
@@ -1528,7 +1518,7 @@
     {
      "from": "log",
      "to": "cmd:refundInvoice",
-     "label": "",
+     "label": "invoice-opened",
      "style": "dashed",
      "weak": true
     },

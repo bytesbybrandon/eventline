@@ -143,7 +143,7 @@
           <p class="sc-body">eventline maps one to one onto the four slice patterns of Event Modeling. Nobody drew this board, and it is not a picture: point at a box and the board traces its lineage. <code>eventline-axi diagram eventmodel</code> derived it from the 75 lines you are about to read.</p>
         </div>
         <figure class="pf-board__fig">
-          <img src="assets/eventmodel.svg" width="3103" height="510" alt="Event Modeling board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Five commands each have their actor above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline, TweetDetails and UserProfile sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each reading an implied read model of the event that starts it, and notification-worker sends sendLikeNotification.">
+          <img src="assets/eventmodel.svg" width="2747" height="510" alt="Event Modeling board derived from twitter-pure.dsl, in three rows: actors and processors on top, commands and read models in the middle, events at the bottom. Five commands each have their actor above and their events beneath, grouped into three consistency boundaries: UserTimeline, UserFollows and TweetFeed. The read models UserTimeline, TweetDetails and UserProfile sit right of the events that feed them. The trending-analyzer and notification-worker processors sit in the top row, each started by an arrow straight from the event that starts it, and notification-worker sends sendLikeNotification.">
         </figure>
       </div>
       <p class="pf-trace" id="trace" role="status" aria-live="polite">Point at any box to trace what feeds it and what reads it.</p>
@@ -328,8 +328,9 @@
         <figcaption class="sc-label">What it prints, abridged</figcaption>
 <pre class="pf-cli__out" aria-label="eventline-axi output for twitter-pure.dsl"><code><span class="pf-cli__ps">$ npx -y eventline-axi twitter-pure.dsl</span>
 
-counts[6]:
+counts[7]:
   actors: <span data-sc-count="0 3">3</span>
+  services: <span data-sc-count="0 0">0</span>
   commands: <span data-sc-count="0 5">5</span>
   events: <span data-sc-count="0 16">16</span>
   views: <span data-sc-count="0 3">3</span>

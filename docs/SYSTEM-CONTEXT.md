@@ -1,6 +1,7 @@
 # System Context
 
-Declare the system's external dependencies, global SLAs, constraints, and data classification. This is the "why" behind the numbers in your model.
+Declare the system's external dependencies, global SLAs, constraints, and data classification.
+This is the "why" behind the numbers in your model.
 
 ---
 
@@ -37,7 +38,9 @@ system RateLimiterAPI {
   region: us-primary, eu-secondary
   data-classification: pii
 }
+```
 
+```text
 system PaymentProcessor {
   external: stripe (payment), paypal (payment), twilio (sms)
   slo: 99.95% uptime, p99 < 500ms
@@ -53,18 +56,24 @@ system PaymentProcessor {
 
 System context turns arbitrary numbers into grounded decisions:
 
-- **External dependencies** imply failure modes. If `stripe` is down, what happens to `processPayment`?
-- **SLOs** drive architecture. 99.99% uptime means <44s downtime/month. That requires replication, failover, and health probes.
-- **Regions** affect latency and data residency. A user in EU hitting a US-primary boundary has higher latency and potential GDPR issues.
+- **External dependencies** imply failure modes.
+  If `stripe` is down, what happens to `processPayment`?
+- **SLOs** drive architecture.
+  99.99% uptime means <44s downtime/month.
+  That requires replication, failover, and health probes.
+- **Regions** affect latency and data residency.
+  A user in EU hitting a US-primary boundary has higher latency and potential GDPR issues.
 - **Data classification** affects encryption, access control, and audit requirements.
 
-Without a system context, `@cost(writeRpsPeak=50000)` appears in a vacuum. With it, the number is grounded in a system that promised 99.99% uptime and <2ms latency.
+Without a system context, `@cost(writeRpsPeak=50000)` appears in a vacuum.
+With it, the number is grounded in a system that promised 99.99% uptime and <2ms latency.
 
 ---
 
 ## External Dependencies
 
-Every `external` declaration is a potential failure point. When you list one, you should also model its failure mode:
+Every `external` declaration is a potential failure point.
+When you list one, you should also model its failure mode:
 
 ```text
 system PaymentAPI {
@@ -96,7 +105,8 @@ boundary UserRateLimit(userId, currentMinute)
   @time(window="fixed:1m", clockSkewBudget="<250ms")
 ```
 
-The boundary's `@ops` should reference the system's SLO. If it doesn't, ask: "Is this boundary covered by the global SLO, or does it need its own?"
+The boundary's `@ops` should reference the system's SLO.
+If it doesn't, ask: "Is this boundary covered by the global SLO, or does it need its own?"
 
 ---
 
@@ -114,7 +124,9 @@ boundary UserRateLimit(userId, currentMinute)
   @replication(mode="async", lagSla="<5s")
 ```
 
-Multi-region implies replication strategy. Async replication means some regions see stale data. Ask: "Is staleness acceptable for this boundary? What's the user experience in EU while US primary is catching up?"
+Multi-region implies replication strategy.
+Async replication means some regions see stale data.
+Ask: "Is staleness acceptable for this boundary? What's the user experience in EU while US primary is catching up?"
 
 ---
 
@@ -134,7 +146,8 @@ system HealthRecords {
 // - Access limited to minimum necessary
 ```
 
-If you declare `data-classification: pii` or `pci`, your model should have corresponding guards, encryption annotations, or access controls. If it doesn't, that's a gap.
+If you declare `data-classification: pii` or `pci`, your model should have corresponding guards, encryption annotations, or access controls.
+If it doesn't, that's a gap.
 
 ---
 
@@ -149,7 +162,9 @@ boundary UserRateLimit(userId, currentMinute)
   @ops(slo="99.99%")
 ```
 
-Where did 50k come from? Why 99.99%? What external services does this touch?
+Where did 50k come from?
+Why 99.99%?
+What external services does this touch?
 
 ### ❌ Context Without Consequences
 
@@ -162,7 +177,8 @@ system PaymentAPI {
 // ... 50 lines of DSL later, no mention of Stripe failure mode ...
 ```
 
-If you declare it, model it. Otherwise the declaration is noise.
+If you declare it, model it.
+Otherwise the declaration is noise.
 
 ---
 

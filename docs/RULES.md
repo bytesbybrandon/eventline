@@ -44,6 +44,7 @@ npx -y eventline-axi rules --profile slicerm
 | `triggers` | What a person or system uses to reach a command or read model |
 | `links` | Links between diagrams |
 | `slices` | What belongs together in one unit of delivery |
+| `attributes` | What an actor or service attribute says |
 | `hints` | Allowed, but often worth a second look |
 
 ## Core rules
@@ -151,10 +152,12 @@ How to fix it: Write --[guard]--> reject CODE when nothing is recorded.
 Severity: warn.
 Category: references.
 
-Only from [...] reads can come back empty.
-A fact in on [...] must have happened.
+A plain fact in on [...], written without *, must have happened.
+A * fact reads every matching event and may read none, so it needs no @optional either.
 
-How to fix it: Move it to from [...] or drop @optional.
+How to fix it: To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->.
+Or read a read model with from [...].
+On a * fact, drop @optional.
 
 ### command-inputs
 
@@ -169,23 +172,23 @@ How to fix it: Add on [...] or from [...], or leave it if the command creates so
 
 ### command-boundary
 
-**A command does not say which boundary it is in.**
+**A command states no boundary, tag query or append condition.**
 Severity: info.
 Category: boundary.
 
-When the model has boundaries, each command should say which one its decision is scoped to.
+When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision's boundary, or an append condition.
 
-How to fix it: Add in BoundaryName(key).
+How to fix it: Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...).
 
 ### boundaries
 
-**No boundary declared.**
+**No boundary, tag query or append condition declared.**
 Severity: info.
 Category: boundary.
 
-Commands have no stated consistency scope.
+Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.
 
-How to fix it: Add boundary Name(key) and put commands in it.
+How to fix it: Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...).
 
 ### unknown-actor
 
@@ -196,6 +199,18 @@ Category: references.
 The actor is neither a declared actor nor a system external.
 
 How to fix it: Declare it with actor Name { ... } or list it under external in the system block.
+
+### lagging-guard
+
+**A rule guarded by a read model that may lag.**
+Severity: warn.
+Category: references.
+
+A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events.
+A guard that also counts events the command reads in on [...] is reference data and stays quiet.
+
+How to fix it: Read the events with a * fact in on [...] and branch on count(...), as in Absence checks.
+Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong.
 
 ### freshness
 
@@ -298,6 +313,16 @@ Category: triggers.
 A @trigger names the screen, endpoint, command or agent.
 
 How to fix it: Add name="..."
+
+### service-kind
+
+**A service kind is not one of the allowed values.**
+Severity: warn.
+Category: attributes.
+
+A service kind says what sort of component it is, and only api, worker, scheduler and gateway are defined, so the diagrams cannot show any other value.
+
+How to fix it: Use one of api, worker, scheduler or gateway, or remove kind.
 
 ### trigger-type
 
@@ -483,6 +508,364 @@ A request says what must change with concerns="...".
 
 How to fix it: Write @hotspot("Does the guest lose the deposit?", kind=assumption, category=rule).
 
+### unsourced-tag-value
+
+**A tag reads a name the event does not carry.**
+Severity: warn.
+Category: fields.
+
+A store computes an event's tags from its payload when the event is appended, so a tag value can only read the fields the declaration lists.
+A field only a recording computes does not count.
+
+How to fix it: Add the name to the event's field list, or change the tag.
+
+Instead of:
+
+```text
+event swiped-right { swiperId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId, targetId)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### tags-on-recording
+
+**Tags written where an event is recorded.**
+Severity: warn.
+Category: fields.
+
+Tags belong to the event, so they are read only from its declaration. @tags on a recording is kept as written and means nothing.
+
+How to fix it: Move the tags to the event's declaration, or declare the event with them: event name { fields } @tags(...).
+
+Instead of:
+
+```text
+user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId } @tags(swiper: swiperId)]
+```
+
+write:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  --[default]--> [swiped-right { swiperId }]
+```
+
+### unknown-tag-query
+
+**A decision queries a tag the event does not declare.**
+Severity: warn.
+Category: fields.
+
+A store finds events by the tags their declaration states, so a query on any other tag, or on an event with no declaration, reads nothing.
+
+How to fix it: Query a tag the event declares, or add it to the declaration: event name { fields } @tags(...).
+
+Instead of:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#pair: swiperId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#swiper: swiperId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+### unsourced-tag-query
+
+**A tag query reads a name the command does not have.**
+Severity: warn.
+Category: fields.
+
+A decision computes its query before it reads anything, so a query value can only read the command's parameters, its in boundary arguments and its @dedupe or @correlate keys.
+
+How to fix it: Add the name to the command's parameters, or compute the query from what it has.
+
+Instead of:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#swiper: userId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId } @tags(swiper: swiperId)
+
+user -> swipeRight(swiperId)
+  on [swiped-right*(#swiper: swiperId)]
+  --[default]--> [swiped-right { swiperId }]
+```
+
+### unknown-append-item
+
+**An append condition names nothing the command reads.**
+Severity: error.
+Category: boundary.
+
+An append condition can only check what the decision read: its tag queries, the aliases and events in on [...], and its boundary.
+A name that selects nothing, an alias several facts share, an @append or @conflict on a command that reads nothing, and an @conflict with no append condition protect nothing.
+
+How to fix it: Name a #tag, an alias, an event or the boundary the command reads, give each fact its own alias, or read the events the decision relies on.
+
+Instead of:
+
+```text
+// counterexample
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId, targetId) @append(#match)
+  on [swiped-right*(#pair: sorted(swiperId, targetId))]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))
+
+user -> swipeRight(swiperId, targetId) @append(#pair)
+  on [swiped-right*(#pair: sorted(swiperId, targetId))]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### guard-outside-append
+
+**A guard decides from a read the append condition leaves out.**
+Severity: warn.
+Category: boundary.
+
+The append condition makes a write fail when a matching event was appended after the decision read.
+A guard that relies on a fact outside it can let two concurrent requests both pass, as a lagging read model can.
+
+How to fix it: Add the fact to @append, or accept the finding with a reason when the overshoot is acceptable: @accept(rule="guard-outside-append", reason="...").
+
+Instead of:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId) @append(#pair)
+  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+write:
+
+```text
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId) @append(#pair, today)
+  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### unknown-return
+
+**A command returns an event it never records.**
+Severity: error.
+Category: references.
+
+A command returns what its write recorded, so its caller learns the result without waiting for a read model.
+An alternative in @returns whose event no branch of the command records can never be returned.
+A refusing branch records nothing, so its always events do not count.
+
+How to fix it: Return an event a branch of the command records, or record the event on the branch that should return it.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId) @returns(match-created)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @returns(swiped-right)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+### unsourced-return-field
+
+**A returned shape has a field its recording lacks.**
+Severity: warn.
+Category: fields.
+
+A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.
+
+How to fix it: Record the field on every branch that returns the shape, or drop it from the shape.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId) @returns(Match { matchId } from pair-matched)
+  --[default]--> [pair-matched { swiperId, targetId }]
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @returns(Match { swiperId, targetId } from pair-matched)
+  --[default]--> [pair-matched { swiperId, targetId }]
+```
+
+### inline-foreign-event
+
+**An inline read model folds an event from another store.**
+Severity: warn.
+Category: references.
+
+An inline read model is updated in the same transaction as the write that records its events, so every event it folds must be recorded in its own store: its context, or the model outside any context.
+An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so no write could update the read model in the same transaction.
+
+How to fix it: Declare the read model @update(async), or fold only events its own context records.
+
+Instead of:
+
+```text
+// counterexample
+context Billing {
+  user -> openInvoice(invoiceId)
+    --[default]--> [invoice-opened { invoiceId }]
+}
+context Shipping {
+  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(inline)
+}
+```
+
+write:
+
+```text
+context Billing {
+  user -> openInvoice(invoiceId)
+    --[default]--> [invoice-opened { invoiceId }]
+}
+context Shipping {
+  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(async)
+}
+```
+
+### strong-async-read
+
+**A @strong read of an async read model.**
+Severity: warn.
+Category: references.
+
+@strong asks for data current up to every committed write, which only an inline read model provides.
+An async read model is updated by a projector after the write commits, so it can lag, and waiting for a position gives read-your-own-writes, not @strong.
+
+How to fix it: Declare the read model @update(inline) if it is updated in the same write, or read it @eventual or @fresh<...> and decide from events in on [...].
+
+Instead of:
+
+```text
+// counterexample
+user -> report(key)
+  from [ClickStats(key) @strong as stats]
+  --[stats.clicks > 1000]--> reject TOO_POPULAR
+  --[default]--> [short-url-reported { key }]
+readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)
+```
+
+write:
+
+```text
+user -> follow(key)
+  --[default]--> [short-url-followed { key }]
+user -> report(key)
+  from [ClickStats(key) @strong as stats]
+  --[stats.clicks > 1000]--> reject TOO_POPULAR
+  --[default]--> [short-url-reported { key }]
+readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)
+```
+
+### unknown-await
+
+**A read model awaits a command that returns no position.**
+Severity: error.
+Category: references.
+
+A read model with @awaits lets a query carry the position a named command returned and wait until the projection reaches it.
+A name that is no command, or a command that does not state @position or never records, gives the caller no position to pass.
+
+How to fix it: Name a command that states @position and records an event, or add @position to the command.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId)
+  --[default]--> [pair-matched { swiperId, targetId }]
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [pair-matched { swiperId, targetId }]
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
+### unrelated-await
+
+**A read model awaits a command whose events it does not fold.**
+Severity: warn.
+Category: references.
+
+A position wait ends when the projection reaches the write.
+A read model that folds none of the events the named command records never moves for that write, so the wait tells the caller nothing about its own write.
+
+How to fix it: Name a command whose events the read model folds, or fold the event the command records.
+
+Instead of:
+
+```text
+// counterexample
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [swiped-right { swiperId, targetId }]
+readmodel Views(swiperId) = [profile-viewed*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
+write:
+
+```text
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [swiped-right { swiperId, targetId }]
+readmodel Swipes(swiperId) = [swiped-right*(swiperId)] => { targetId } @awaits(swipeRight)
+```
+
 ## Event Modeling rules
 
 These apply the Event Modeling guidelines.
@@ -513,6 +896,8 @@ How to fix it: Add the field to the command, to a fact it needs, or compute it w
 Instead of:
 
 ```text
+boundary Cart(cartId)
+
 user -> addItem(cartId) in Cart(cartId)
   --[default]--> [item-added { cartId, sku }]
 ```
@@ -520,6 +905,8 @@ user -> addItem(cartId) in Cart(cartId)
 write:
 
 ```text
+boundary Cart(cartId)
+
 user -> addItem(cartId, sku) in Cart(cartId)
   --[default]--> [item-added { cartId, sku }]
 ```
@@ -621,10 +1008,10 @@ How to fix it: Fold them into one read model shaped for how it is read, or give 
 Severity: info, warn with `--profile slicerm`.
 Category: slices.
 
-An event reaches an automation through a read model: the read model holds what the automation needs, and the automation starts from it.
-Here the automation reads the event itself, with no read model fed by that event.
+Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart.
+Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.
 
-How to fix it: Write a read model fed by the event and read it: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.
+How to fix it: Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.
 
 Instead of:
 

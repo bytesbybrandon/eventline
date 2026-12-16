@@ -66,13 +66,28 @@ test('rate-limiter: multi-line on and from facts, freshness, aliases, confidence
   assert.deepEqual([waf.worker, waf.command.name, waf.guard], ['waf-bot', 'applyTemporaryBan', 'violationsLastHour > 50']);
 });
 
-test('payment-webhook: an outside actor issues commands, and a command can have variants', () => {
+test('payment-webhook: an outside actor issues a command that decides from aliased * facts', () => {
   const m = load('payment-webhook.dsl');
   const ingest = m.commands.filter((c) => c.name === 'ingestCharge');
+  assert.equal(ingest.length, 1);
+  assert.deepEqual(ingest[0].on.map((o) => o.alias || o.name), ['invoice-issued', 'sameDelivery', 'forInvoice']);
+  assert.equal(m.boundaries[0].annotations.cost.regions, '2');
+});
+
+test('a command can have variants, and an emitted event can carry @confidence', () => {
+  const m = parse(`readmodel Dedup(id) = [paid*(id)] => { seen }
+hook -> ingest(id) in Pay(id)
+  --[default]--> [paid { id }]
+hook -> ingest(id) in Pay(id)
+from [Dedup(id) @eventual as dedup]
+  --[dedup.unavailable]--> [
+    paid { id } @confidence(level="low", reason="dedup_unavailable", asOf=clock.wall())
+  ]
+`);
+  const ingest = m.commands.filter((c) => c.name === 'ingest');
   assert.equal(ingest.length, 2);
   assert.equal(ingest[1].from[0].freshness, 'eventual');
   assert.equal(ingest[1].branches[0].emits[0].annotations.confidence.reason, 'dedup_unavailable');
-  assert.equal(m.boundaries[0].annotations.cost.regions, '2');
 });
 
 test('actorKind matches declared actors case-insensitively and externals by prefix', () => {
@@ -93,6 +108,16 @@ test('errors say what was expected and on which line', () => {
   assert.throws(() => parse('actor A { auth: none }\n\nbanana split\n'), (e) => e.line === 3 && /Unexpected "banana"/.test(e.message));
   assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => /needs at least one/.test(e.message));
   assert.throws(() => parse('a-b { x } \n'), (e) => /needs a rule/.test(e.message));
+});
+
+test('a policy step with an empty event list is an error on that step\'s line', () => {
+  const head = 'event a { id }\n\na { id }\n';
+  const message = 'Policy on "a" needs a command or at least one event after -> (line 4)';
+  for (const step of ['  -> []', '  -> w -> []']) {
+    assert.throws(() => parse(head + step), (e) => e instanceof ParseError && e.line === 4 && e.message === message, step);
+  }
+  assert.equal(parse(head + '  -> w -> go(id)').policies[0].rules[0].command.name, 'go');
+  assert.equal(parse(head + '  -> [b { id }]').policies[0].rules[0].emits.length, 1);
 });
 
 test('commands, views and policies know where their block ends, without the comments after it', () => {

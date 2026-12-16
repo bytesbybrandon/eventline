@@ -20,6 +20,8 @@ const MODEL = `system Shop {
 
 actor Customer { auth: session, tier: pro, mfa: required, scope: carts }
 actor Guest { scope: browse }
+service Billing { team: payments, critical }
+service Mailer
 
 boundary Cart(cartId)
 
@@ -59,11 +61,59 @@ const json = (...args) => {
   return JSON.parse(r.stdout);
 };
 
-test('actors lists every actor, with a blank for an attribute it does not set', () => {
+test('actors lists every actor, then every service with its team and other attributes, with blanks for what a row does not set', () => {
   assert.deepEqual(json('actors', file), [
-    { name: 'Customer', auth: 'session', tier: 'pro', mfa: 'required', scope: 'carts' },
-    { name: 'Guest', auth: '', tier: '', mfa: '', scope: 'browse' },
+    { kind: 'actor', name: 'Customer', auth: 'session', tier: 'pro', mfa: 'required', scope: 'carts', team: '', component: '', attributes: '' },
+    { kind: 'actor', name: 'Guest', auth: '', tier: '', mfa: '', scope: 'browse', team: '', component: '', attributes: '' },
+    { kind: 'service', name: 'Billing', auth: '', tier: '', mfa: '', scope: '', team: 'payments', component: '', attributes: 'critical: true' },
+    { kind: 'service', name: 'Mailer', auth: '', tier: '', mfa: '', scope: '', team: '', component: '', attributes: '' },
   ]);
+  const toon = run('actors', file);
+  assert.equal(toon.status, 0, toon.stderr);
+  assert.ok(toon.stdout.includes('actors[4]{kind,name,auth,tier,mfa,scope,team,component,attributes}:'), toon.stdout);
+  assert.ok(toon.stdout.includes('service,Billing,,,,,payments,,critical: true'), toon.stdout);
+  assert.match(run('actors', file, '-f', 'text').stdout, /Billing/);
+});
+
+test('actors lists services when a model has no actors, and prints its empty result when it has neither', () => {
+  const only = path.join(dir, 'only-services.dsl');
+  fs.writeFileSync(only, 'service Billing { team: payments }\nbilling -> bill(id)\n  --[default]--> [billed { id }]\n');
+  assert.deepEqual(json('actors', only).map((r) => [r.kind, r.name, r.team, r.attributes]), [['service', 'Billing', 'payments', '']]);
+  const none = path.join(dir, 'no-actors.dsl');
+  fs.writeFileSync(none, 'event thing-happened { id }\n');
+  assert.deepEqual(json('actors', none), []);
+  assert.equal(run('actors', none).stdout, 'actors: 0 results\n\n');
+  assert.match(run('actors', none, '-f', 'text').stdout, /^actors: \(empty\)/);
+});
+
+test('a bare or empty team counts as no team and never shows in attributes', () => {
+  const f = path.join(dir, 'bare-team.dsl');
+  fs.writeFileSync(f, 'service Billing { team, critical }\nservice Mailer { team: }\n');
+  assert.deepEqual(json('actors', f).map((r) => [r.name, r.team, r.attributes]), [['Billing', '', 'critical: true'], ['Mailer', '', '']]);
+  assert.ok(run('parse', f).stdout.includes('services[2]{name,team,component,attributes}:\n  Billing,,,critical: true\n  Mailer,,,\n'));
+});
+
+test('service kind: actors and parse show the kind as written in component, valid or not, and never in attributes', () => {
+  const f = path.join(dir, 'kinds.dsl');
+  fs.writeFileSync(f, [
+    'service Billing { kind: api, team: payments }',
+    'service Mailer { kind: worker }',
+    'service Ledger { team: finance }',
+    'service Old { kind: internal, critical }',
+    'service Bare { kind }',
+    'service Empty { kind: }',
+    'billing -> charge(id) --[default]--> [charged { id }]',
+  ].join('\n') + '\n');
+  assert.deepEqual(json('actors', f).map((r) => [r.name, r.team, r.component, r.attributes]), [
+    ['Billing', 'payments', 'api', ''], ['Mailer', '', 'worker', ''], ['Ledger', 'finance', '', ''], ['Old', '', 'internal', 'critical: true'], ['Bare', '', '', ''], ['Empty', '', '', ''],
+  ]);
+  const toon = run('actors', f).stdout;
+  assert.ok(toon.includes('actors[6]{kind,name,auth,tier,mfa,scope,team,component,attributes}:'), toon);
+  assert.ok(toon.includes('service,Old,,,,,,internal,critical: true'), toon);
+  assert.match(run('actors', f, '-f', 'text').stdout, /component/);
+  assert.ok(run('parse', f).stdout.includes('services[6]{name,team,component,attributes}:\n  Billing,payments,api,\n  Mailer,,worker,\n  Ledger,finance,,\n  Old,,internal,critical: true\n  Bare,,,\n  Empty,,,\n'));
+  assert.match(run('parse', f, '-f', 'text').stdout, /component/);
+  assert.equal(json('parse', f).services[3].attributes.kind, 'internal', 'parse -f json keeps the parsed model');
 });
 
 test('triggers lists command and read model triggers, with blanks for a bare @trigger', () => {
@@ -90,14 +140,16 @@ test('parse prints the system, counts and a table per kind of statement', () => 
   const r = run('parse', file);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, new RegExp(`^file: ${file.replace(/[\\.]/g, '\\$&')}\n`));
-  for (const t of ['actors[2]{name,auth,tier}:', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
+  for (const t of ['counts[7]:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,team,component,attributes}:\n  Billing,payments,,critical: true\n  Mailer,,,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
   assert.match(r.stdout, /system:\n  name: Shop\n  external: stripe \(payments\), mailer\n  slo: p99 < 200ms\n  data-classification: pii\n  constraint: carts expire after 30 days\n/);
   assert.match(r.stdout, /Guest,checkout,cartId/);
   const bare = path.join(dir, 'bare.dsl');
   fs.writeFileSync(bare, 'event thing-happened { id }\n');
   const b = run('parse', bare);
   assert.equal(b.status, 0, b.stderr);
-  assert.doesNotMatch(b.stdout, /actors\[|commands\[|views\[|boundaries\[|policies\[/);
+  assert.doesNotMatch(b.stdout, /actors\[|services\[|commands\[|views\[|boundaries\[|policies\[/);
+  assert.match(b.stdout, /counts\[7\]:\n  actors: 0\n  services: 0\n/);
+  assert.ok(r.stdout.indexOf('services[2]') > r.stdout.indexOf('actors[2]') && r.stdout.indexOf('services[2]') < r.stdout.indexOf('commands[2]'), 'services after actors, before commands');
 });
 
 test('rules prints the catalogue, one profile of it, or an error for an unknown profile', () => {
@@ -122,4 +174,23 @@ test('diagrams writes every kind in every format, and skips a kind the model has
   assert.ok(written.includes('eventmodel.svg') && written.includes('eventmodel.mmd') && written.includes('eventmodel.dot'), written.join(' '));
   assert.ok(!written.some((f) => f.startsWith('deployment.')));
   assert.match(r.stdout, new RegExp(`wrote ${written.length} files to `));
+});
+
+test('diagram and diagrams take a rule set: the to-do read model only under the Event Modeling ones', () => {
+  const f = path.join(dir, 'todo.dsl');
+  fs.writeFileSync(f, 'user -> start(id)\n  --[default]--> [x-happened { id }]\nx-happened { id } -> w -> go(id)\n');
+  const core = run('diagram', 'eventmodel', f);
+  assert.equal(core.status, 0, core.stderr);
+  assert.doesNotMatch(core.stdout, /implied:x-happened/);
+  const em = run('diagram', 'eventmodel', f, '-p', 'eventmodeling');
+  assert.equal(em.status, 0, em.stderr);
+  assert.match(em.stdout, /implied:x-happened/);
+  const out = path.join(dir, 'todo-diagrams');
+  assert.equal(run('diagrams', f, '-o', out, '--profile', 'slicerm').status, 0);
+  assert.match(fs.readFileSync(path.join(out, 'eventmodel.mmd'), 'utf8'), /implied/);
+  for (const args of [['diagram', 'eventmodel', f, '-p', 'nope'], ['diagrams', f, '-o', out, '-p', 'nope']]) {
+    const bad = run(...args);
+    assert.equal(bad.status, 1, args.join(' '));
+    assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Choose one of: core, workshop, eventmodeling, slicerm');
+  }
 });

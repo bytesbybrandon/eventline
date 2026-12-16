@@ -39,6 +39,7 @@ A pure decider queries past domain facts within a consistency boundary, checks i
 Use `--[default]-->` for the final happy-path branch.
 
 ```text
+// fragment: placeholders
 Actor -> Command(Args) in Boundary(key)
 on [Given Events(filter)]
 from [Given ReadModels(key) as alias]
@@ -64,10 +65,29 @@ Examples:
 **Guard Rules:**
 
 - **Guard as Transition:** Put the predicate on the edge, not as a detached statement block (`--[count > limit]-->`).
-- **Explicit Fallback:** Use `--[default]-->` for the final happy path. Never leave a branch implicit.
+- **Explicit Fallback:** Use `--[default]-->` for the final happy path.
+  Never leave a branch implicit.
 - **Multi-Condition Guards:** Use comma-separated conditions inside the guard: `--[count > limit, $tenant_id:xyz]-->`.
 - **Short Form:** `-[guard]->` means exactly what `--[guard]-->` means, wherever a guard is written: `-[default]-> [account-created { email }]`.
   Open and close a guard with the same form; `--[guard]->` and `-[guard]-->` are errors.
+- **Always:** `--[always]--> [events]` lists events recorded together with whichever branch runs, in the same write.
+  It is not a branch and not a guard: `default` is still needed when the other guards do not cover every case, and the short form `-[always]->` works too.
+  A command has at most one `always` edge, the edge cannot refuse, and a command cannot have an `always` edge alone.
+  When the branch that runs refuses with `reject CODE`, nothing is recorded, including the `always` events.
+  `always` is a reserved guard word that stands alone in its guard, and it applies to commands, not policies.
+
+```text
+actor UnauthenticatedUser
+boundary Navigator(key)
+readmodel ShortUrls(key) = [short-url-created*(key)] => { target }
+
+UnauthenticatedUser -> navigateTo(key) in Navigator(key)
+  from [ShortUrls(key)]
+  --[always]--> [navigation-attempted { key }]
+  --[rateLimited]--> [navigation-blocked { key }]
+  --[shortUrlExists]--> [navigation-succeeded { key }]
+  --[default]--> [navigation-failed { key }]
+```
 
 **Example:**
 
@@ -91,6 +111,166 @@ from [UserTierCache(userId) as tier]
   ]
 ```
 
+#### Absence checks
+
+A plain fact in `on [...]` is one written without `*`, such as `user-authenticated(userId)`.
+The decision needs at least one matching event to have happened.
+A `*` fact, such as `username-claimed*(username)`, reads every matching event, and it may read none.
+A window narrows it: `request-logged*(userId, window: 60s)` reads only the last minute.
+To decide on something that may not have happened yet, read it as a `*` fact and branch on its count:
+
+```text
+actor User
+boundary Username(username)
+
+User -> claimUsername(username, userId) in Username(username)
+  on [username-claimed*(username)]
+  --[count(username-claimed) > 0]--> reject TAKEN
+  --[default]--> [username-claimed { username, userId }]
+```
+
+The decision reads the events, not a read model, because a read model can lag behind them.
+Marking a plain fact `@optional` does not make it absence-safe; `validate` warns and suggests the `*` form.
+A guard that decides from a read model value alone, read without `@strong`, gets a `lagging-guard` warning, because two requests can both pass before the read model catches up.
+If the read model is updated in the same write, declare it `@update(inline)`, or mark the read `@strong` (see [Update modes](#update-modes)).
+A guard that also counts events the command reads, such as `count(request-logged) >= tier.limit`, uses the read model as reference data and stays quiet.
+The check sees a read model only through its alias or name, so a guard written as a bare word such as `shortUrlExists` is not caught.
+
+#### Tag queries
+
+A fact in `on [...]` can read events by the tags their declaration states (see [Tags](#tags)).
+Write each tag as `#name: value`, with no space after `#`, anywhere among the fact's arguments:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId)
+  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+The `#` marks a tag, so a tag and a plain argument of the same name stay apart.
+A value is one name or `sorted(name, name, ...)`, as on a declaration, and the tag name `window` is reserved.
+Each fact is one query: an event matches it when it carries every tag the fact names.
+The facts of one `on [...]` are separate queries of the same decision, and an event matches the decision when it matches any of them.
+To query several event types, repeat the fact: `on [swiped-right*(#pair: p), swiped-left*(#pair: p)]`.
+Plain arguments and `window:` may sit beside the tags and keep their meaning.
+A tag query is written only in a command's `on [...]`; in a read model's sources or a `from [...]` it is a parse error.
+
+`unknown-tag-query` warns when the event does not declare the queried tag, or is not declared at all.
+`unsourced-tag-query` warns when a value reads a name the command does not have.
+A query is computed before the decision reads anything, so only the command's parameters, its `in` boundary arguments and its `@dedupe` or `@correlate` keys count.
+The board adds each queried tag to the decides-from arrow, such as `*, #swiper, window 1d, as today`.
+
+#### Append conditions
+
+A store keeps a decision consistent with its append condition: the write fails when an event matching the condition was appended after the decision read.
+A command that states a tag query or `in Name(key)` has one by default, covering every fact in its `on [...]` and, with `in Name(key)`, the boundary's events for that key, which is an expected-version check on the stream.
+A command that states neither has no append condition.
+`@append(...)` narrows the condition to the items it names, and `@conflict(...)` says what the command does when its write fails:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+When two people swipe on each other at the same moment, one write fails, retries, sees the other swipe, and records the match exactly once.
+The swiper's swipes on other people do not make the write fail, because `today` is left out.
+
+- `#name` selects every fact that queries that tag, so a tag shared by several facts covers all of them.
+- A bare name is the command's boundary when it matches the boundary's name, else the fact with that alias, else every fact of that event.
+- Naming the boundary covers its events for that key and the facts in `on [...]` of those events; a boundary's events are the ones the commands in it record.
+- A condition names only what the command reads; to widen it, read the extra item in `on [...]`.
+- `@conflict(retry=3)` re-runs the whole decision up to three times, and `@conflict(fail)` returns the conflict to the caller.
+  Either annotation may be written without the other.
+- A written `@append` also states the command's consistency scope.
+
+`guard-outside-append` warns when a guard names, by alias or event name, a fact the condition leaves out, because two concurrent requests can both pass it.
+When the overshoot is acceptable, say why with `@accept`, as above.
+`unknown-append-item` is an error for a name that selects nothing or names an alias several facts share, for `@append` or `@conflict` on a command that reads nothing, and for `@conflict` on a command with no append condition.
+The board notes a written condition on the command, such as `append #pair; retry 3`, and ends the decides-from label of each fact it leaves out with `not in append`.
+The default condition is not drawn.
+
+#### Responses
+
+A command's write knows its result at once: which branch ran and which events it recorded.
+`@returns(...)` says what the caller receives from it, so an app can show the result without waiting for a read model to catch up:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right)
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+The swiper sees "It's a match" from the write itself.
+
+- Alternatives are separated by ` | `, and the caller receives the first one the branch that ran recorded, so the match branch returns `Match` and the default branch returns `swiped-right`.
+- An alternative is an event the command records, or a named shape built from one: `Match { swiperId, targetId } from pair-matched`.
+- A shape takes its fields from the branch's first recording of the event, else from its `always` recording.
+- A branch that records none of the alternatives returns nothing.
+- A refusal returns its code, such as `DAILY_LIMIT`, and a write that fails on a conflict returns the conflict; neither is written in `@returns`.
+- A refusal records nothing, so `always` events never count on a refusing branch.
+
+`unknown-return` is an error for an alternative whose event no branch of that command line records.
+`unsourced-return-field` warns when a shape field is missing from the recording that builds it on a branch that returns it.
+The board notes the response on the command, such as `returns Match | swiped-right`, and the `triggers` and `commands` listings gain a `returns` column when some command has one.
+
+#### Read your own writes
+
+A read model updated by a projector, after the write, can lag behind it, so a caller that writes and then reads may not see its own write.
+`@position` on a command says its write returns the store's position, and `@awaits(...)` on a read model says a query may carry a position from the named commands and waits until the projection has reached it:
+
+```eventline
+actor user
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+  @returns(Match { swiperId, targetId } from pair-matched | swiped-right) @position
+  @trigger(type=endpoint, name="SwipeApi", route="POST /swipes")
+  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
+  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
+  --[count(today) >= 100]--> reject DAILY_LIMIT
+  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  --[default]--> [swiped-right { swiperId, targetId }]
+
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list)
+  @awaits(swipeRight)
+  @trigger(type=endpoint, name="MatchesApi", route="GET /matches")
+```
+
+The swiper gets the match and a position from `POST /swipes`, passes the position to `GET /matches`, and sees the match in the list.
+
+- Every branch that records an event returns the position with its response; a refusal, a branch that records nothing and a failed write return none.
+- `@position` does not need `@returns`; without it the caller receives the position alone.
+- `@awaits` names commands, separated by `,`, and a name covers every line of that command.
+- How the position is encoded, how the caller passes it and how long a query waits are not modeled.
+
+`@strong` on a read keeps meaning "current up to every write committed before the read", and only a read model updated inline, in the write's transaction, provides it.
+A position wait does not: it makes the read current up to the caller's own write, not other callers' writes.
+It is how a caller reads its own write from a read model updated after the write.
+
+`unknown-await` is an error for an awaited name that is no command, or whose command does not state `@position` or never records.
+`unrelated-await` warns when the read model folds none of the events that command records, because the projection never moves for that write.
+The board notes `+ position` on the command's response, such as `returns Match | swiped-right + position`, and `awaits swipeRight` on the read model; the `triggers` listing gains an `awaits` column when some read model has one.
+
 ---
 
 ### Primitive 2: Read models (Views / Projections)
@@ -100,6 +280,7 @@ Annotated with storage engine, partition key, and cache TTL.
 `view` is the short form of `readmodel` and means the same.
 
 ```text
+// fragment: placeholders
 readmodel ReadModelName(Key) = [Source Events(Key)] => { State Shape } @StorageAnnotation
 ```
 
@@ -113,6 +294,48 @@ readmodel UserQuota(userId) = [user-authenticated(userId), request-logged*(userI
 } @cache(key="quota:{userId}", ttl=60s)
 ```
 
+#### Update modes
+
+A read model can say how it keeps up with its events.
+`@update(inline)` means it is updated in the same transaction as the write that records any event it folds.
+`@update(async)` means a projector updates it after the write commits, so it can lag its events.
+With no `@update` the mode is not stated, and nothing below applies.
+
+```eventline
+system Shortener {
+  region: eu, us
+}
+actor user
+boundary ShortUrl(key)
+
+user -> shorten(key, target) in ShortUrl(key)
+  from [ShortUrls(key) @strong as existing]
+  --[existing.target]--> reject TAKEN
+  --[default]--> [short-url-created { key, target }]
+
+user -> follow(key) in ShortUrl(key)
+  --[default]--> [short-url-followed { key }]
+
+readmodel ShortUrls(key) = [short-url-created*(key)] => { target } @update(inline)
+readmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)
+```
+
+Inline gives read-after-write consistency at the cost of slower writes; async keeps writes fast and lags.
+What a read asks for, against the mode:
+
+- `@strong` means the read must see every committed write; an inline read model provides that, and an async one does not.
+- Waiting for a position the command returned gives read-your-own-writes, a separate and weaker guarantee that does not satisfy `@strong`.
+- `@eventual` accepts any lag, so every mode provides it.
+- `@fresh<10s>` accepts lag up to its bound; an async read model's lag is not modeled, so the bound is not checked.
+
+An inline read model can only fold events recorded in its own store: its context, or the model outside any context.
+An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so `inline-foreign-event` warns about either.
+A command that reads an async read model with `@strong` gets a `strong-async-read` warning.
+A guard that decides from an inline read model never gets `lagging-guard`, because the read model is current.
+Inline means inline in the region of the write; another region sees the read model after replication.
+The containers, data flow and deployment diagrams label a read model `inline` or `async projector`, and draw an inline read model fed by what records its events.
+The `views` listing ends the read model's annotations with `update inline` or `update async`.
+
 ---
 
 ### Primitive 3: Policies (Reactors / Sagas / Automations)
@@ -120,9 +343,11 @@ readmodel UserQuota(userId) = [user-authenticated(userId), request-logged*(userI
 An event-driven trigger.
 When a domain event occurs, an asynchronous worker or service reacts by evaluating a guard and then emitting the next step in the event flow.
 
-A policy may emit either a command or a domain event. In most operational workflows, the policy resolves to a command, which then becomes the next decider input.
+A policy may emit either a command or a domain event.
+In most operational workflows, the policy resolves to a command, which then becomes the next decider input.
 
 ```text
+// fragment: placeholders
 event-name { payload }
 --[Guard]--> Worker/Service -> NextCommand()
 ```
@@ -130,6 +355,7 @@ event-name { payload }
 The DSL also supports explicit model and confidence semantics in event metadata:
 
 ```text
+// fragment: placeholders
 event-name { payload } @confidence(level="low", reason="stale_read")
 event-name { payload } --[scoreBy("model-v1", key) > 0.8]--> [next-event]
 ```
@@ -155,10 +381,11 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
   The read model must be fed by that event, as `OrdersToShip` is fed by `order-placed`.
 - The second form starts on the read model alone, meaning "whenever these read models change".
   Guards and every rule shape work as for other policies, such as `from [OrdersToShip] --[guard]--> worker -> command()`.
-- The shorthand `order-placed { cartId } -> fulfilment-worker -> shipOrder(cartId)` is still legal.
-  It means "read through a read model that folds this event", and the board draws that implied read model.
-- The stricter profiles expect a read model.
-  `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`).
+- The shorthand `order-placed { cartId } -> fulfilment-worker -> shipOrder(cartId)` is legal and valid.
+  The automation reacts to the event, and the command it calls checks consistency against events.
+  The board draws an arrow from the event straight into the processor.
+- Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
+  `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`), and under those rule sets and `workshop` the board draws the implied to-do read model.
   The second form satisfies it, and so does the first when the read model it reads is fed by the trigger event.
 
 ---
@@ -167,6 +394,10 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 
 Defines the dynamic consistency boundary and partition strategy without rigid aggregate roots.
 A command states the boundary it decides in with `in BoundaryName(key)` after its parameters, which is what lets tools bracket it on a diagram.
+In a dynamic consistency boundary there are no fixed streams: a decision's boundary is the query it reads, its event types and tags, checked when it writes by an append condition over that same query.
+So a [tag query](#tag-queries) in `on [...]` is also a stated boundary, and `validate` accepts either.
+A command may state both, and then reads the boundary's events and its tag queries.
+The default [append condition](#append-conditions) checks the write against that same read, and `@append(...)` can narrow it.
 
 ```text
 boundary BoundaryName(userId, window) @partition(shardKey="userId")
@@ -219,9 +450,14 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 
 Before modeling commands, declare your actors and system context.
 
-**Actors** are the people, services, and systems that interact with your domain. See [ACTORS.md](./ACTORS.md).
+**Actors** are the people, and the outside programs acting like people, that issue commands: `actor User { auth: session }`.
+**Services** are components inside your own system that issue commands or run policies: `service Billing { kind: api }`.
+A service's `kind` is one of the [service kinds](./ACTORS.md#syntax): `api`, `worker`, `scheduler` or `gateway`.
+**Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
+See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
 
-**System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification. See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
+**System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification.
+See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
 
 These declarations make the "who can do what" and "what happens if X fails" questions impossible to ignore.
 
@@ -250,10 +486,11 @@ Use this quick pass before you call a model complete.
 
 Use this section as parser-level reference for extension syntax.
 
-```text
+```plaintext
 // Core
 command = actor "->" verb "(" params ")"
           [ "in" boundary_name "(" key ")" ]
+          [ append ] [ conflict ] [ returns ] [ position ]
           [ annotations ]
           [ "on" "[" event_facts "]" ]
           [ "from" "[" read_model_facts "]" ]
@@ -265,10 +502,23 @@ param  = name [ "?" ] [ ":" type ]
 branch = ( "--[" guard "]-->" | "-[" guard "]->" ) ( "[" emitted_events "]" | "reject" CODE )
 
 named_policy      = "policy" PolicyName "=" policy
-event_declaration = "event" event_name [ "{" fields "}" ]
+event_declaration = "event" event_name [ "{" fields "}" [ tags ] ]
+tags              = "@tags(" tag { "," tag } ")"
+tag               = tag_name [ ":" ( field | "sorted(" field "," field { "," field } ")" ) ]
 
-event_fact = event_name "(" params ")"
-           | event_name "*" "(" params ")"
+event_fact = event_name "(" fact_args ")"
+           | event_name "*" "(" fact_args ")"
+fact_args  = fact_arg { "," fact_arg }
+fact_arg   = param | tag_query
+tag_query  = "#" tag_name ":" ( field | "sorted(" field "," field { "," field } ")" )
+
+append   = "@append(" append_item { "," append_item } ")"
+append_item = "#" tag_name | alias | event_name | boundary_name
+conflict = "@conflict(retry=" positive_integer ")" | "@conflict(fail)"
+returns  = "@returns(" response { "|" response } ")"
+response = event_name | shape_name "{" field { "," field } "}" "from" event_name
+position = "@position"
+awaits   = "@awaits(" command_name { "," command_name } ")"   // on a read model
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -277,6 +527,10 @@ read_model_fact = read_model_name "(" params ")"
 freshness = "@fresh<" duration ">"
           | "@eventual"
           | "@strong"
+
+read_model = ( "readmodel" | "view" ) name "(" params ")" "=" "[" event_facts "]" "=>" "{" fields "}"
+             [ update ] [ annotations ]
+update     = "@update(" ( "inline" | "async" ) ")"
 
 // Extension metadata
 event_emission = event_name "{" fields "}" [ confidence ]
@@ -319,6 +573,8 @@ A model without them still parses and means what it did before.
 ### Contexts
 
 ```text
+boundary Invoice(invoiceId)
+
 context Billing {
   description: Invoices and refunds
   role: core
@@ -435,6 +691,30 @@ A recording written with no payload, such as `[item-added]`, is not checked eith
 Only `event` followed by an event name is a declaration.
 `event { id } -> worker -> go(id)` is still a policy on an event named `event`.
 
+#### Tags
+
+In a dynamic consistency boundary store an event belongs to no single stream.
+It carries tags, and each decision reads the tags it needs.
+A declaration states its tags with `@tags(...)` after its field list, on the same line or the next one:
+
+```eventline
+event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
+
+user -> swipeRight(swiperId, targetId)
+  --[default]--> [swiped-right { swiperId, targetId }]
+```
+
+One `swiped-right` matters to two decisions: the pair's swipes decide a match, and the swiper's swipes count toward a daily limit.
+Each tag is `name: value`, and a bare name such as `@tags(swiperId)` means `swiperId: swiperId`, so a tag may share a field's name.
+A tag name is letters, digits and `_`, is named once per event, and may not be `window`, which a fact uses for its time window.
+A value is one field, or `sorted(field, field, ...)` of two or more fields, which gives the same value whatever the order of its fields.
+Any other value, an empty `@tags()`, a second `@tags` and tags on a declaration with no field list are parse errors.
+
+A tag value may read only the fields the declaration lists, and `unsourced-tag-value` warns about any other name.
+Tags are read only from the declaration: `@tags` written where an event is recorded still parses, and `tags-on-recording` warns that it belongs on the declaration.
+`eventline-axi events` and `eventline-axi parse` show the tags when a model has any.
+A command reads events by tag with a [tag query](#tag-queries); the board shows the queried tags on its decides-from arrows and does not draw a declaration's tags.
+
 ### Triggers
 
 ```text
@@ -472,10 +752,15 @@ It adds an info note for a command with no trigger once any other command has on
 
 ```text
 user -> postTweet(content: text) @note("the retry is safe because the id is a client token") @planned
+  --[default]--> [tweet-created { tweetId, content }]
 ```
 
 `@note("...")` attaches free text to a command, read model, policy or boundary.
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
+`@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
+`@returns(...)` on a command says what its caller receives; see [Responses](#responses).
+`@update(inline)` or `@update(async)` on a read model says how it keeps up with its events; see [Update modes](#update-modes).
+`@position` on a command and `@awaits(...)` on a read model describe read-your-own-writes; see [Read your own writes](#read-your-own-writes).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.
@@ -517,7 +802,8 @@ readmodel Totals(accountId: id) = [invoice-opened*(accountId)] => { sum: number 
 `@projection` marks a read model that other parts of the model read and no screen ever shows.
 `validate` warns when a `@projection` read model has a `@trigger`, or a `@query` has another `returns` value.
 
-A read that can find nothing the first time, such as a duplicate check before the first record, is marked `from [Existing(id) @optional]`.
+A read that can find nothing the first time is marked `@optional`, as in `from [Existing(id) @optional]`.
+A duplicate check should read the events instead; see [Absence checks](#absence-checks).
 `@optional` only belongs in `from`, never in `on`.
 
 ### Scenarios
@@ -557,7 +843,8 @@ user -> pay(id) in Account(id)
 - `given [...]` lists events that already happened, and may repeat.
 - `when command(...)` is exactly one command, the one the scenario sits under.
 - `then [...]` lists the events it records, or `then reject CODE` names a rejection of that command.
-- A scenario with a line shaped like that is read as steps. Anything else, such as `Given a user`, stays prose, kept exactly as written.
+- A scenario with a line shaped like that is read as steps.
+  Anything else, such as `Given a user`, stays prose, kept exactly as written.
   Mixing the two in one scenario is an error.
 - `validate` warns when a step scenario lacks `when` or `then`, runs a different command, names an event nobody records or reads, or expects an event or rejection the command does not have.
 - A rejection covered by a `then reject CODE` step needs no word match in prose for `--profile slicerm`.

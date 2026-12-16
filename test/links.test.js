@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse, check, render, linkMap, KINDS } = require('../lib');
+const { sourceRanges } = require('../lib/diagram/links');
 
 const example = (name) => fs.readFileSync(path.join(__dirname, '..', 'examples', `${name}.dsl`), 'utf8');
 const drawable = (model) => KINDS.filter((k) => { try { render(model, k); return true; } catch (e) { if (e.code) return false; throw e; } });
@@ -111,4 +112,54 @@ test('links: a context with only read models opens the board at its first one, a
   assert.deepEqual(map.contextmap['ctx:Reports'].map((l) => l.node), ['view:Totals']);
   assert.deepEqual(map.contextmap['ctx:Sales'].map((l) => l.node), ['cmd:go']);
   assert.equal(map.eventmodel['bnd:Thing'], undefined);
+});
+
+const SERVICE_MODEL = (link = '') => `system S { region: a }
+service Billing
+u -> go(id) --[default]--> [went { id }]
+policy Charge = went { id }${link} -> billing -> charge(id)
+went { id }
+  -> BILLING -> charge(id)
+service Mailer
+mailer -> send(id) --[default]--> [sent { id }]
+`;
+
+test('links: a policy worker that is a declared service leads to and from its service boxes', () => {
+  const map = linkMap(parse(SERVICE_MODEL()));
+  const to = (kind, id) => (map[kind][id] || []).map((l) => `${l.diagram}#${l.node || ''}`);
+  assert.deepEqual(to('eventmodel', 'policy:Charge'), ['containers#service:billing', 'dataflow#service:billing']);
+  assert.deepEqual(to('eventmodel', 'pol:BILLING'), ['containers#service:billing']);
+  assert.deepEqual(to('deployment', 'a:worker:billing'), ['containers#service:billing']);
+  assert.deepEqual(to('containers', 'service:billing'), ['context#service:billing', 'dataflow#service:billing', 'eventmodel#policy:Charge', 'eventmodel#pol:BILLING']);
+  assert.deepEqual(to('dataflow', 'service:billing'), ['eventmodel#policy:Charge', 'eventmodel#pol:BILLING', 'containers#service:billing']);
+  assert.deepEqual(to('containers', 'service:mailer'), ['context#service:mailer', 'dataflow#service:mailer'], 'a service that runs no policy has no board box');
+});
+
+test('links: @link and source lines of a policy reach its service boxes in containers, dataflow and deployment', () => {
+  const model = parse(SERVICE_MODEL(' @link(url="https://x.example/charge")'));
+  const map = linkMap(model);
+  for (const [kind, id] of [['containers', 'service:billing'], ['dataflow', 'service:billing'], ['deployment', 'a:worker:billing']]) {
+    assert.deepEqual(map[kind][id].map((l) => l.url), ['https://x.example/charge'], `${kind} ${id}`);
+    const lines = sourceRanges(model, kind).get(id).map(([from]) => from);
+    assert.deepEqual(lines, [4, 5], `${kind} ${id} stands for both policies`);
+  }
+});
+
+test('every link in a model with a service worker lands on a box that is drawn', () => {
+  const model = parse(SERVICE_MODEL());
+  const drawn = Object.fromEntries(drawable(model).map((k) => [k, ids(render(model, k, 'svg', 'dark', { links: true }))]));
+  for (const kind of Object.keys(drawn)) {
+    for (const [, href] of render(model, kind, 'svg', 'dark', { links: true }).matchAll(/class="lnk" href="([^"]+)"/g)) {
+      const [file, node] = href.split('#');
+      if (node) assert.ok(drawn[file.replace(/\.svg$/, '')].has(decodeURIComponent(node)), `${kind} links to ${href}`);
+    }
+  }
+});
+
+test('links: a board repeat is not a box to link to, and does not change the checks', () => {
+  const src = example('rate-limiter');
+  const bad = check(parse(src.replace('user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute)', 'user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute) @link(to="eventmodel", node="rep:0:view:TierLimit")')));
+  assert.ok(bad.some((i) => i.rule === 'link-target' && /rep:0:view:TierLimit/.test(i.message)));
+  assert.equal(linkMap(parse(src)).eventmodel['rep:0:view:TierLimit'], undefined);
+  assert.ok(linkMap(parse(src)).eventmodel['view:TierLimit']);
 });

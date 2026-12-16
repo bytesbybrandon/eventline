@@ -36,18 +36,40 @@ test('the event model board on the page is the one eventline derives today', () 
 
 test('the browser bundle the playground loads draws the same board as the library, so it is never stale', () => {
   const vm = require('node:vm');
+  const lib = require('../lib');
   const sandbox = { window: {} };
   vm.runInNewContext(read('site/eventline.js'), sandbox);
-  const { parse: bparse, render: brender, check } = sandbox.window.eventline;
-  assert.equal(brender(bparse(dsl), 'eventmodel', 'svg', 'dark'), render(parse(dsl), 'eventmodel', 'svg', 'dark'), 'run: node scripts/build-site.js');
-  assert.ok(Array.isArray(check(bparse(dsl))));
-  for (const name of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) assert.equal(read(`site/examples/${name}.dsl`), read(`examples/${name}.dsl`), `site/examples/${name}.dsl is stale: run node scripts/build-site.js`);
+  const b = sandbox.window.eventline;
+  for (const name of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) {
+    const text = read(`examples/${name}.dsl`);
+    assert.equal(JSON.stringify(b.parse(text)), JSON.stringify(lib.parse(text)), `${name}: run node scripts/build-site.js`);
+    for (const profile of ['core', 'eventmodeling', 'slicerm']) assert.equal(JSON.stringify(b.check(b.parse(text), { profile })), JSON.stringify(lib.check(lib.parse(text), { profile })), `${name} (${profile}): run node scripts/build-site.js`);
+    assert.equal(b.render(b.parse(text), 'eventmodel', 'svg', 'dark'), render(parse(text), 'eventmodel', 'svg', 'dark'), `${name}: run node scripts/build-site.js`);
+    assert.equal(read(`site/examples/${name}.dsl`), text, `site/examples/${name}.dsl is stale: run node scripts/build-site.js`);
+  }
+  assert.equal(JSON.stringify(b.RULES), JSON.stringify(lib.RULES), 'RULES: run node scripts/build-site.js');
 });
 
-test('the browser bundle leaves out the performance annotations that lib/ carries', () => {
-  assert.match(read('lib/diagram/system.js'), /# Performance & Risk Budget/);
-  assert.doesNotMatch(read('site/eventline.js'), /# Performance & Risk Budget/, 'run: node scripts/build-site.js');
-  assert.match(read('site/eventline.js'), /System diagrams inferred from a model/, 'ordinary comments stay');
+test('the browser bundle carries no comments from lib/ and keeps every literal', () => {
+  const bundle = read('site/eventline.js');
+  assert.ok(bundle.startsWith('/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */\n'), 'the build banner is the first line');
+  assert.match(read('lib/diagram/system.js'), /System diagrams inferred from a model/);
+  for (const comment of ['System diagrams inferred from a model', '# Performance & Risk Budget']) assert.ok(!bundle.includes(comment), `${comment}: run node scripts/build-site.js`);
+  for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'Write https://... or a path.'"]) assert.ok(bundle.includes(literal), literal);
+});
+
+test('the browser bundle stays within the 60 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
+  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
+  assert.ok(gzip <= 60000, `site/eventline.js is ${gzip} bytes gzip, over the 60 kB (60,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
+});
+
+test('the site build stops before writing anything when terser is not installed', () => {
+  const before = read('site/eventline.js');
+  const run = require('node:child_process').spawnSync(process.execPath, ['-r', path.join(__dirname, 'fixtures', 'no-terser.js'), path.join(root, 'scripts', 'build-site.js')], { encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /terser/);
+  assert.match(run.stderr, /npm ci/);
+  assert.equal(read('site/eventline.js'), before);
 });
 
 test('every board node and edge carries the ids the page uses to trace lineage', () => {

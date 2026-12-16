@@ -3,6 +3,7 @@
   "system": null,
   "contexts": [],
   "actors": [],
+  "services": [],
   "boundaries": [],
   "views": [],
   "commands": [
@@ -41,6 +42,7 @@
       "line": 2
      }
     ],
+    "always": null,
     "annotations": {
      "link": [
       {
@@ -122,7 +124,7 @@
     "rule": "boundaries",
     "category": "boundary",
     "profile": "core",
-    "message": "No boundary declared; commands have no stated consistency scope",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
     "subject": null,
@@ -204,7 +206,7 @@
     "rule": "boundaries",
     "category": "boundary",
     "profile": "core",
-    "message": "No boundary declared; commands have no stated consistency scope",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
     "subject": null,
@@ -303,7 +305,7 @@
     "rule": "boundaries",
     "category": "boundary",
     "profile": "core",
-    "message": "No boundary declared; commands have no stated consistency scope",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
     "subject": null,
@@ -402,7 +404,7 @@
     "rule": "boundaries",
     "category": "boundary",
     "profile": "core",
-    "message": "No boundary declared; commands have no stated consistency scope",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
     "line": "",
     "endLine": null,
     "subject": null,

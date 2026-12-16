@@ -55,6 +55,18 @@
     if (doc.querySelector('parsererror')) return null;
     return document.importNode(doc.documentElement, true);
   }
+  /* A board's boxes by element: `nodes` holds originals only, so selection is keyed on the element; `copies` holds each
+     original's repeats (#106), which act as the element; `orig` maps a repeat's id to its original's. */
+  const idOf = (el) => el.dataset.of || el.dataset.id;
+  function boxIndex(boxes) {
+    const nodes = new Map(); const copies = new Map(); const orig = new Map();
+    for (const n of boxes) {
+      if (!n.dataset.of) { nodes.set(n.dataset.id, n); continue; }
+      (copies.get(n.dataset.of) || copies.set(n.dataset.of, []).get(n.dataset.of)).push(n);
+      orig.set(n.dataset.id, n.dataset.of);
+    }
+    return { nodes, copies, orig };
+  }
   /* wires tracing onto a board svg; readout is the element that says what is lit */
   /**
    * Wires lineage tracing onto a board SVG.
@@ -62,15 +74,16 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(N + E) to wire; each hover is O(N² + E) where N = boxes, E = arrows (the walk uses Array.shift as a queue); budget O(N + E) per hover (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
    * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
    * - CRAP Score: target <= 10 (not measured: needs branch coverage)
-   * - Largest nested function: CC 13 measured (branch coverage not reported), `function show(id)`
+   * - Largest nested function: CC 15 measured (branch coverage not reported), `function show(id, repeat = false)`
    * - Caching: none
    */
   function traceBoard(svg, readout, idle, opts = {}) {
-    const nodes = new Map($$('.nd', svg).map((n) => [n.dataset.id, n]));
-    const edges = $$('.ed', svg).map((e) => ({ el: e, from: e.dataset.from, to: e.dataset.to }));
+    const boxes = $$('.nd', svg);
+    const { nodes, copies, orig } = boxIndex(boxes);
+    const edges = $$('.ed', svg).map((e) => ({ el: e, from: orig.get(e.dataset.from) || e.dataset.from, to: orig.get(e.dataset.to) || e.dataset.to }));
     const up = new Map(); const down = new Map();
     for (const e of edges) {
       (down.get(e.from) || down.set(e.from, []).get(e.from)).push(e);
@@ -85,13 +98,13 @@
     let base = null; // the selected box: it stays lit until something else is selected
     const paint = (id) => {
       if (id) show(id); else clear();
-      for (const [nid, el] of nodes) el.classList.toggle('is-sel', nid === base);
+      for (const el of boxes) el.classList.toggle('is-sel', idOf(el) === base);
     };
     const select = (id) => { base = id; paint(base); if (opts.onSelect) opts.onSelect(base, base ? nodes.get(base) : null); };
-    function show(id) {
+    function show(id, repeat = false) {
       const u = walk(id, up, 'from'); const d = walk(id, down, 'to');
       svg.classList.add('is-tracing');
-      for (const [nid, el] of nodes) el.classList.toggle('is-on', u.seen.has(nid) || d.seen.has(nid));
+      for (const el of boxes) el.classList.toggle('is-on', u.seen.has(idOf(el)) || d.seen.has(idOf(el)));
       for (const e of edges) e.el.classList.toggle('is-on', u.used.has(e) || d.used.has(e));
       const names = (list, key) => [...new Set(list.map((e) => label(e[key])))];
       const by = names(up.get(id) || [], 'from'); const to = names(down.get(id) || [], 'to');
@@ -99,7 +112,7 @@
       readout.replaceChildren();
       const strong = document.createElement('b'); strong.textContent = node.dataset.label;
       const kind = node.dataset.kind === 'view' ? 'read model' : node.dataset.kind; // data-kind is library output and keeps its name
-      readout.append(strong, ` is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}.`);
+      readout.append(strong, ` is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}${repeat ? ' (repeat)' : ''}.`);
       if (by.length) readout.append(` Fed by ${by.join(', ')}.`);
       if (to.length) readout.append(` Read by ${to.join(', ')}.`);
       if (!by.length && !to.length) readout.append(' Nothing links to it in this model.');
@@ -110,31 +123,32 @@
       readout.textContent = idle;
     }
     const nodeOf = (t) => t.closest && t.closest('.nd');
-    svg.addEventListener('pointerover', (ev) => { const n = nodeOf(ev.target); if (n && ev.pointerType !== 'touch') show(n.dataset.id); });
+    svg.addEventListener('pointerover', (ev) => { const n = nodeOf(ev.target); if (n && ev.pointerType !== 'touch') show(idOf(n), !!n.dataset.of); });
     svg.addEventListener('pointerout', (ev) => { if (ev.pointerType !== 'touch' && nodeOf(ev.target)) paint(base); });
     svg.addEventListener('click', (ev) => {
       if (opts.suppressClick && opts.suppressClick()) return;
       const n = nodeOf(ev.target);
       if (!n) select(null);
-      else select(base === n.dataset.id ? null : n.dataset.id);
+      else select(base === idOf(n) ? null : idOf(n));
     });
     if (opts.focusable) {
       svg.setAttribute('role', 'group'); // an image cannot hold buttons
-      for (const [nid, el] of nodes) {
+      for (const el of boxes) {
+        const nid = idOf(el);
         el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
         // The name repeats the visible text, so voice control can target what is on screen.
         const lines = [...el.querySelectorAll('text')];
         lines.slice(1).forEach((t) => t.before(' ')); // without it, assistive tech reads "sku)state change"
         const shown = lines.map((t) => t.textContent).join(' ');
-        el.setAttribute('aria-label', `${el.dataset.kind} ${shown}. Press Enter to find its lines in the editor.`);
-        el.addEventListener('focus', () => show(nid));
+        el.setAttribute('aria-label', `${el.dataset.of ? 'repeat of ' : ''}${el.dataset.kind} ${shown}. Press Enter to find its lines in the editor.`);
+        el.addEventListener('focus', () => show(nid, !!el.dataset.of));
         el.addEventListener('blur', () => paint(base));
         el.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(nid); }
         });
       }
     }
-    return { nodes, setBase(id) { base = id && nodes.has(id) ? id : null; paint(base); }, get base() { return base; } };
+    return { nodes, copies, setBase(id) { base = id && nodes.has(id) ? id : null; paint(base); }, get base() { return base; } };
   }
 
   /* One copy of the parser per page, however many boards ask for it. A failed load can be tried again. */
@@ -249,8 +263,8 @@
       status: $('#pg-status'), trace: $('#pg-trace'), issues: $('#pg-issues'), hl: $('#pg-hl'),
     };
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const TOKEN = /(@[A-Za-z_]\w*)|("(?:[^"\\]|\\.)*")|(->\s*)([A-Za-z_]\w*)(?=\()|(\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\*?)|(\bon(?=\s*\[)|\bfrom(?=\s*\[)|\bin(?=\s+[A-Z])|\b(?:default|reject)\b)/g;
-    const HEAD = /^(\s*)(system|actor|context|boundary|view|readmodel|scenario|policy(?=\s+[A-Za-z_]\w*\s*=)|event(?=[ \t]+(?!from\b)[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|$)))\b/;
+    const TOKEN = /([@#][A-Za-z_]\w*)|("(?:[^"\\]|\\.)*")|(->\s*)([A-Za-z_]\w*)(?=\()|(\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\*?)|(\bon(?=\s*\[)|\bfrom(?=\s*\[)|\bin(?=\s+[A-Z])|\b(?:default|always|reject)\b)/g;
+    const HEAD = /^(\s*)(system(?=\s+[A-Za-z_])|context(?=\s+[A-Za-z_])|actor(?=\s+[A-Za-z_])|service(?=\s+[A-Za-z_])|boundary(?=\s+[A-Za-z_])|view(?=\s+[A-Za-z_])|readmodel(?=\s+(?!from\s*\[)[A-Za-z_])|scenario(?=\s*")|policy(?=\s+[A-Za-z_][\w-]*\s*=(?![=>]))|event(?=[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\n|$))|every(?=\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b)|cron(?=\s*")|from(?=\s*\[))/;
     function hlLine(line) {
       let code = line; let cm = '';
       for (let i = 0, q = false; i < line.length; i++) {
@@ -305,7 +319,7 @@
     /* A link inside the page: #d=<diagram>&n=<box>. Addresses outside the page stay as they are. */
     const hrefFor = (t) => t.url || ('#d=' + t.diagram + (t.node ? '&n=' + encodeURIComponent(t.node) : ''));
     const renderOpts = () => {
-      const o = { showUnused: pgShowUnused };
+      const o = { showUnused: pgShowUnused, profile: pgProfile };
       if (pgLinks) { o.links = true; o.href = hrefFor; }
       return o;
     };
@@ -444,7 +458,7 @@
       moreBtn.hidden = allIssues.length <= limit;
       moreBtn.textContent = showAll ? 'Show fewer' : 'Show all ' + allIssues.length;
     }
-    /* The smaller line range wins; on a tie the processor beats the implied read model that shares its lines. */
+    /* The smaller line range wins; on a tie the processor beats the implied read model that shares its lines (drawn under the Event Modeling rule sets). */
     const closer = (el, len, size) => len < size || (len === size && el.dataset.kind === 'policy');
     /* A finding on the first line of a statement is about all of it. Its box, if the diagram has one, lights up too. */
     function focusIssue(it) {
@@ -487,17 +501,19 @@
     function paintBadges() {
       if (!pgBoard) return;
       const ns = 'http://www.w3.org/2000/svg';
-      for (const [, el] of pgBoard.tracer.nodes) {
-        if (!el.dataset.lines) continue;
-        const mine = allIssues.filter((it) => it.severity !== 'info' && Number.isInteger(it.line) && rangesOf(el).some(([from, to]) => it.line >= from && it.line <= to));
+      for (const [nid, orig] of pgBoard.tracer.nodes) {
+        if (!orig.dataset.lines) continue;
+        const mine = allIssues.filter((it) => it.severity !== 'info' && Number.isInteger(it.line) && rangesOf(orig).some(([from, to]) => it.line >= from && it.line <= to));
         if (!mine.length) continue;
-        const box = el.firstElementChild && el.firstElementChild.getBBox ? el.firstElementChild.getBBox() : null;
-        if (!box) continue;
-        const g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'issue-badge');
-        const title = document.createElementNS(ns, 'title'); title.textContent = mine.map((m) => m.message).join('\n');
-        const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', box.x + 2); c.setAttribute('cy', box.y + 2); c.setAttribute('r', 8); c.setAttribute('fill', '#0a0e1a'); c.setAttribute('stroke', '#ffd400'); c.setAttribute('stroke-width', 1.6);
-        const t = document.createElementNS(ns, 'text'); t.setAttribute('x', box.x + 2); t.setAttribute('y', box.y + 5.5); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 10); t.setAttribute('font-weight', 700); t.setAttribute('fill', '#ffd400'); t.textContent = mine.length > 9 ? '9+' : String(mine.length);
-        g.append(title, c, t); el.append(g);
+        for (const el of [orig, ...(pgBoard.tracer.copies.get(nid) || [])]) { // a repeat shows its element's findings too
+          const box = el.firstElementChild && el.firstElementChild.getBBox ? el.firstElementChild.getBBox() : null;
+          if (!box) continue;
+          const g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'issue-badge');
+          const title = document.createElementNS(ns, 'title'); title.textContent = mine.map((m) => m.message).join('\n');
+          const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', box.x + 2); c.setAttribute('cy', box.y + 2); c.setAttribute('r', 8); c.setAttribute('fill', '#0a0e1a'); c.setAttribute('stroke', '#ffd400'); c.setAttribute('stroke-width', 1.6);
+          const t = document.createElementNS(ns, 'text'); t.setAttribute('x', box.x + 2); t.setAttribute('y', box.y + 5.5); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 10); t.setAttribute('font-weight', 700); t.setAttribute('fill', '#ffd400'); t.textContent = mine.length > 9 ? '9+' : String(mine.length);
+          g.append(title, c, t); el.append(g);
+        }
       }
     }
     function setText(text, fromUser) {

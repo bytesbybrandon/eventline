@@ -42,14 +42,18 @@ test('board links keep only the addresses the link-url check allows', () => {
   for (const bad of ['javascript:alert(1)', ' JaVaScRiPt:alert(1)', '\u0001\tjavascript:x', 'data:text/html,x', 'vbscript:x', '']) assert.equal(safeHref(bad), false, bad);
   for (const ok of ['https://x', 'http://x', ' HTTPS://x', '/eventline/', './a.svg', '../a.svg', '#d=context', '#d=context&n=Cart']) assert.equal(safeHref(ok), true, ok);
 });
-test('click-to-source prefers the processor when it shares lines with an implied read model', () => {
+test('the board draws under the chosen rule set, so the implied read model appears only under the Event Modeling ones', () => {
+  assert.match(read('site/playground.js'), /const o = \{ showUnused: pgShowUnused, profile: pgProfile \};/);
+});
+test('click-to-source prefers the processor when it shares lines with an implied read model (Event Modeling rule sets)', () => {
   const js = read('site/playground.js');
   assert.match(js, /len === size && el\.dataset\.kind === 'policy'/);
   assert.equal(js.split('closer(el,').length - 1, 2); // one helper, used by the caret and by a finding
 });
 
 test('the highlighter knows readmodel', () => {
-  assert.match(read('site/playground.js'), /\|readmodel\|/);
+  const HEAD = new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
+  assert.equal(HEAD.exec('readmodel Totals(id) = [x-done*(id)] => {')[2], 'readmodel');
 });
 
 test('the homepage explains read models and screens, and never mentions a policy lane', () => {
@@ -76,4 +80,21 @@ test('the highlighter treats event as a keyword only before an event name', () =
   assert.equal(HEAD.exec('event -> go(id)'), null);
   assert.equal(HEAD.exec('event { id } -> w -> go(id)'), null);
   assert.equal(HEAD.exec('event from [Todo] -> w -> go(id)'), null);
+});
+
+test('the highlighter treats service as a keyword only before a name and {', () => {
+  const HEAD = new Function(`return ${read('site/playground.js').match(/const HEAD = (\/.*\/);/)[1]}`)();
+  assert.equal(HEAD.exec('service Billing { kind: internal }')[2], 'service');
+  assert.equal(HEAD.exec('service -> go(id)'), null);
+});
+
+test('the highlighter colors @tags as an annotation', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  assert.equal('event swiped-right { a } @tags(swiper: a)'.match(TOKEN).find((t) => t.startsWith('@')), '@tags');
+});
+
+test('the highlighter colors a #tag query like an annotation', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  assert.deepEqual('on [swiped-right*(#pair: sorted(a, b)) as t]'.match(TOKEN).filter((t) => /^[@#]/.test(t)), ['#pair']);
+  assert.ok(read('docs-site/src/code/eventline.tmLanguage.json').includes('"match": "[@#][A-Za-z_][\\\\w]*"'));
 });

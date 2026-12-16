@@ -53,6 +53,7 @@
     "line": 11
    }
   ],
+  "services": [],
   "boundaries": [
    {
     "name": "UserRateLimit",
@@ -275,6 +276,7 @@
       "line": 26
      }
     ],
+    "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
@@ -399,6 +401,7 @@
       "line": 55
      }
     ],
+    "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
@@ -724,7 +727,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -755,7 +758,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -818,7 +821,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"rate-limit-reached\" starts straight from the event. Write a read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
+    "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
     "line": 74,
     "endLine": 75,
     "subject": {
@@ -835,7 +838,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. Write a read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
+    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
     "line": 78,
     "endLine": 85,
     "subject": {
@@ -854,7 +857,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -917,7 +920,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"rate-limit-reached\" starts straight from the event. Write a read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
+    "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
     "line": 74,
     "endLine": 75,
     "subject": {
@@ -934,7 +937,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. Write a read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
+    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
     "line": 78,
     "endLine": 85,
     "subject": {
@@ -953,7 +956,7 @@
     "rule": "command-boundary",
     "category": "boundary",
     "profile": "core",
-    "message": "Command \"user -> authenticate\" does not say which boundary it is in (add: in BoundaryName(key))",
+    "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
     "line": 21,
     "endLine": 28,
     "subject": {
@@ -1016,7 +1019,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"rate-limit-reached\" starts straight from the event. Write a read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
+    "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
     "line": 74,
     "endLine": 75,
     "subject": {
@@ -1033,7 +1036,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. Write a read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
+    "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
     "line": 78,
     "endLine": 85,
     "subject": {
@@ -1098,7 +1101,7 @@
      "id": "actor:makeRequest",
      "lane": "actor",
      "label": "User",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "actor",
      "ranges": [
@@ -1112,7 +1115,7 @@
      "id": "cmd:makeRequest",
      "lane": "command",
      "label": "makeRequest(resourceId)",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "command",
      "sub": "state change",
@@ -1124,14 +1127,9 @@
        62
       ]
      ],
-     "notes": [
-      "checks user-auth-succeeded, request-logged*"
-     ],
+     "notes": [],
      "fullNotes": [],
-     "checks": [
-      "user-auth-succeeded",
-      "request-logged*"
-     ]
+     "checks": []
     },
     {
      "id": "evt:user-auth-failed",
@@ -1159,7 +1157,7 @@
      "id": "evt:request-failed",
      "lane": "event",
      "label": "request-failed",
-     "col": 1,
+     "col": 2,
      "row": 0,
      "kind": "event",
      "indent": 26,
@@ -1170,7 +1168,7 @@
      "id": "evt:rate-limit-reached",
      "lane": "event",
      "label": "rate-limit-reached",
-     "col": 1,
+     "col": 2,
      "row": 1,
      "kind": "event",
      "indent": 26,
@@ -1181,7 +1179,7 @@
      "id": "evt:request-logged",
      "lane": "event",
      "label": "request-logged",
-     "col": 1,
+     "col": 2,
      "row": 2,
      "kind": "event",
      "indent": 26,
@@ -1229,22 +1227,6 @@
      "notes": []
     },
     {
-     "id": "implied:rate-limit-reached",
-     "lane": "command",
-     "label": "rate-limit-reached",
-     "col": 2,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       74,
-       75
-      ]
-     ]
-    },
-    {
      "id": "pol:waf-bot",
      "lane": "actor",
      "label": "waf-bot",
@@ -1284,26 +1266,10 @@
      "sub": "assumed"
     },
     {
-     "id": "implied:unavailable-shard-request-received",
-     "lane": "command",
-     "label": "unavailable-shard-request-received",
-     "col": 7,
-     "row": 0,
-     "kind": "view",
-     "implied": true,
-     "sub": "implied read model",
-     "ranges": [
-      [
-       78,
-       85
-      ]
-     ]
-    },
-    {
      "id": "auto:78:0",
      "lane": "actor",
      "label": "automation",
-     "col": 8,
+     "col": 7,
      "row": 0,
      "kind": "policy",
      "sub": "unnamed processor",
@@ -1317,6 +1283,26 @@
        85
       ]
      ]
+    },
+    {
+     "id": "rep:0:view:TierLimit",
+     "lane": "command",
+     "label": "TierLimit(tierId)",
+     "col": 1,
+     "row": 0,
+     "kind": "view",
+     "repeatOf": "view:TierLimit",
+     "sub": "repeat"
+    },
+    {
+     "id": "rep:1:evt:request-logged",
+     "lane": "event",
+     "label": "request-logged",
+     "col": 8,
+     "row": 0,
+     "kind": "event",
+     "repeatOf": "evt:request-logged",
+     "sub": "repeat"
     }
    ],
    "edges": [
@@ -1375,21 +1361,15 @@
      "label": ""
     },
     {
-     "from": "view:TierLimit",
+     "from": "rep:0:view:TierLimit",
      "to": "cmd:makeRequest",
      "kind": "reads",
      "label": "fresh 24h"
     },
     {
      "from": "evt:rate-limit-reached",
-     "to": "implied:rate-limit-reached",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:rate-limit-reached",
      "to": "pol:waf-bot",
-     "kind": "reads",
+     "kind": "triggers",
      "label": "violationsLastHour > 50"
     },
     {
@@ -1400,21 +1380,27 @@
     },
     {
      "from": "evt:unavailable-shard-request-received",
-     "to": "implied:unavailable-shard-request-received",
-     "kind": "projects",
-     "label": ""
-    },
-    {
-     "from": "implied:unavailable-shard-request-received",
      "to": "auto:78:0",
-     "kind": "reads",
+     "kind": "triggers",
      "label": "staleCacheExists"
     },
     {
      "from": "auto:78:0",
-     "to": "evt:request-logged",
+     "to": "rep:1:evt:request-logged",
      "kind": "emits",
      "label": ""
+    },
+    {
+     "from": "evt:user-auth-succeeded",
+     "to": "cmd:makeRequest",
+     "kind": "decides",
+     "label": ""
+    },
+    {
+     "from": "evt:request-logged",
+     "to": "cmd:makeRequest",
+     "kind": "decides",
+     "label": "*, window currentMinute"
     }
    ],
    "slices": [
@@ -1439,7 +1425,6 @@
      "name": "waf-bot",
      "nodes": [
       "evt:rate-limit-reached",
-      "implied:rate-limit-reached",
       "pol:waf-bot",
       "cmd:applyTemporaryBan"
      ]
@@ -1449,7 +1434,6 @@
      "name": "unavailable-shard-request-received",
      "nodes": [
       "evt:unavailable-shard-request-received",
-      "implied:unavailable-shard-request-received",
       "auto:78:0",
       "evt:request-logged"
      ]
@@ -1754,7 +1738,7 @@
     {
      "from": "log",
      "to": "cmd:authenticate",
-     "label": "",
+     "label": "user-created",
      "style": "dashed",
      "weak": true
     },
@@ -1771,7 +1755,7 @@
     {
      "from": "log",
      "to": "cmd:makeRequest",
-     "label": "",
+     "label": "user-auth-succeeded, request-logged",
      "style": "dashed",
      "weak": true
     },
