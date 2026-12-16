@@ -85,8 +85,10 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 - A repeated name where one declaration is `@planned` and the other is not.
 - A repeated name where the declarations sit in different boundaries.
 - A repeated name where one caller is an `external` system and the other a person (translation and state change slices).
-- A repeated name inside one context, or in two contexts; these stay with #51 and are out of scope here, but the behaviour chosen must not contradict #51's proposal.
+- A repeated name inside one context, or in two contexts: context scoping stays with #51, and the Clarifications below decide commands for #51 (several actors declaring one name in one scope is one shared command).
 - A scenario under one of the declarations whose `when` step names the command.
+- Two callers whose names give the same slug, such as `A B` and `a-b`.
+- One actor writing one command with two parameter lists.
 
 ## Clarifications
 
@@ -101,14 +103,27 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 
 ### Functional Requirements
 
-- **FR-001**: The parser and checks MUST treat command declarations with one name and different actors as one shared command with several callers: one command box, one actor box per distinct caller (actors compared without case), and the branches, facts and source ranges of every declaration.
+- **FR-001**: The board, the dataflow diagram, the link index, `deps` and policy targets MUST treat command declarations with one name and different actors as one shared command with several callers: one command box, one actor box per distinct caller (actors compared without case), and the branches, facts and source ranges of every declaration.
+  "First" always means first in source order.
 - **FR-002**: Every diagram format of the event model (SVG, Mermaid, DOT, and the board model the playground draws) MUST show every actor that issues a command and MUST keep every declaration's source range.
-- **FR-003**: Each recorded event's arrow MUST lead to the declaration, or the shared command, that records it; no event may be attributed to a declaration that does not record it.
-- **FR-004**: Two declarations of one command name with different parameter lists MUST produce one `warn` finding from a new rule `command-signature-mismatch` that names the first declaration's line and the differing line, for both the same actor and different actors; the command box keeps the first declaration's parameter list, and each caller's trigger arrow shows that caller's own parameters when they differ from the box's.
-- **FR-005**: One command identity MUST be used for grouping and node ids on the board, node ids on the dataflow diagram, the cross-diagram link index, policy targets, `deps`, and the rules that look commands up (`missing-default`, `rejection-uncovered`, `scenario-then-mismatch`, `slice-no-scenario`).
+- **FR-003**: Each event a shared command records MUST hang from the shared command box, and its condition MUST be the combined condition that #63 introduces for an event recorded by several branches: every route by which any caller's declaration records that event appears in the condition, and none is dropped.
+  This feature depends on #63 and lands after it.
+- **FR-004**: Two declarations of one command name with different parameter lists MUST produce one `warn` finding from a new rule `command-signature-mismatch` that names the first declaration's line and the differing line, for both the same actor and different actors; "different" compares `paramDefs` (names, order, types and the optional mark `?`; the grammar has no defaults).
+  The command box keeps the first declaration's parameter list.
+  A caller whose parameter lists all equal the box's keeps today's arrow label.
+  Otherwise the caller's arrow label is its existing trigger label, then ` · `, then each of its parameter lists in parentheses in source order joined by ` | `, clipped at 32 characters as today; with no trigger label it is the parameter lists alone.
+  Examples, with the box `save(id)`: `bob -> save(other)` gives `(other)`; the same with `@trigger(type=ui, name="Admin")` gives `Admin · (other)`; `alice` writing both `save(id)` and `save(other)` gives `(id) | (other)` on alice's one arrow.
+- **FR-005**: The command name MUST be the one identity for grouping and node ids on the board, node ids on the dataflow diagram, the cross-diagram link index, policy targets and `deps`.
+  Rules are not loosened; their identities stay as on main: `missing-default` and `scenario-then-mismatch` look a command up per caller (`actor>name`), so a declaration by bob with no default is still flagged and a scenario under alice's declaration cannot pass on an event only bob's declaration records; `rejection-uncovered` and `slice-no-scenario` stay by name.
+  Tests MUST cover the `missing-default` and `scenario-then-mismatch` cases on a shared command.
 - **FR-006**: Box ids for models with no repeated command name MUST stay as on main (`cmd:<name>`, `actor:<name>`); a repeated name keeps `cmd:<name>`, its first caller keeps `actor:<name>`, and each later distinct caller gets `actor:<name>@<actor-slug>`, where the slug is the lowercased actor name with every run of other characters replaced by `-` (the `slug` in `lib/diagram/links.js`).
+  When two later callers give the same slug, the second gets `-2`, the third `-3`, in source order (`actor:save@a-b`, `actor:save@a-b-2`).
+  Later callers' actor boxes stack in the shared command's column, below the first, in source order of each caller's first declaration.
+  The shared command keeps the slice type of its first declaration (state change, or translation for an external caller) and sits in its first declaration's boundary, as the board does today.
 - **FR-007**: A policy rule that issues a repeated command name MUST reach the one shared command box.
-- **FR-008**: `docs/LANGUAGE.md` ("Strings, comments and repeated blocks") MUST state what a repeated command name means across actors and parameter lists, and any new or changed rule MUST be in `lib/rules/catalogue.js` with `docs/RULES.md` regenerated.
+- **FR-008**: Annotations of a shared command MUST combine as the board's `commandGroups` combines them today: for each annotation key, a later declaration that writes it overrides an earlier one, so `@planned` holds if any declaration writes it, and `@partition` is the last one written.
+  The board does not place by `@slice`, so a second `@slice` on another declaration of the name changes no placement; the rule sets keep reading each declaration's own `@slice`.
+  `docs/LANGUAGE.md` ("Strings, comments and repeated blocks") MUST state what a repeated command name means across actors and parameter lists, how annotations combine and that a second `@slice` does not move the box, and any new or changed rule MUST be in `lib/rules/catalogue.js` with `docs/RULES.md` regenerated.
 - **FR-009**: The change MUST NOT touch name scoping by context (#51), and MUST stay compatible with #51; for commands, several actors declaring one name in one scope is one shared command, which #51 must keep.
 - **FR-010**: The board functions changed (P0) MUST keep their budget blocks and show `node scripts/bench.js` before and after, and `site/eventline.js` MUST stay under 60,000 bytes gzip.
 
@@ -122,7 +137,8 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 ### Measurable Outcomes
 
 - **SC-001**: For the reproduction model, the board in every format shows `alice`, `bob`, `save(id)` and `save(other)` information, and neither event is attributed to the wrong declaration.
-- **SC-002**: For every model in `examples/`, the docs and the test fixtures, which contain no command name repeated across actors or parameter lists, the board, dataflow, links and `validate` output are byte-identical to main, and the guarantee goldens do not change.
+- **SC-002**: For every model in `examples/`, the docs and the test fixtures that does not repeat a command name across actors or parameter lists, the board, dataflow, links and `validate` output are byte-identical to main, and the guarantee goldens do not change.
+  The one intended change is `docs/ACTORS.md`, where `user` and `admin` both call `makeRequest(resourceId)`: its board gains an `admin` actor box.
 - **SC-003**: A repeated name with different parameter lists produces exactly one `command-signature-mismatch` warning per differing declaration under every rule set, and identical parameter lists produce none.
 - **SC-004**: `parse + check + board` stays under 50 ms at 30 kB in `node scripts/bench.js`.
 
