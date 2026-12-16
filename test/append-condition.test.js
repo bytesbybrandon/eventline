@@ -115,7 +115,7 @@ test('US5: the board notes the condition and marks left-out facts', () => {
   const noBox = SWIPE('@append(#pair)', `${ON}, audit-logged*(swiperId)`);
   assert.deepEqual(swipeBox(noBox).checks, ['audit-logged* (assumed) (not in append)']);
   for (const fmt of ['mermaid', 'dot']) assert.match(render(parse(DATING), 'eventmodel', fmt), /not in append/);
-  assert.doesNotMatch(render(parse(DATING), 'eventmodel', 'mermaid'), /retry 3/);
+  assert.match(render(parse(DATING), 'eventmodel', 'mermaid'), /retry 3/); // box notes travel to Mermaid (#145)
 });
 
 test('US5: two lines of one command keep their own conditions and notes', () => {
