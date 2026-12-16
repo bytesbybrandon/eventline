@@ -114,7 +114,7 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
-| `site/eventline.js` | Bundle | 2026-12-16 | 163,008 bytes raw, 50,708 bytes gzip, minified with terser, after #133; #133 added 101 bytes gzip and #127 added 197, both performance work with no feature, #127's as an owner-approved exception to the rule that the bundle grows only with a feature; 214,038 bytes raw, 59,405 bytes gzip before terser at #127 (comments and indentation stripped) | Pass |
+| `site/eventline.js` | Bundle | 2026-12-16 | 164,472 bytes raw, 50,977 bytes gzip, minified with terser, after #133 and #125; #133 added 101 bytes gzip and #127 added 197, both performance work with no feature and both owner-approved exceptions to the rule that the bundle grows only with a feature; 214,038 bytes raw, 59,405 bytes gzip before terser at #127 (comments and indentation stripped) | Pass |
 | Per-function CC and CRAP | All | 2026-12-14 | `node scripts/measure.js`: 1,124 functions in `lib/` and `scripts/`, 132 over their tier's limits, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.
