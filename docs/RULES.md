@@ -125,6 +125,35 @@ Without it a reader cannot tell what success looks like.
 
 How to fix it: Add --[default]--> [ ... ] as the last branch.
 
+### command-signature-mismatch
+
+**Two declarations of one command take different parameters.**
+Severity: warn.
+Category: structure.
+
+A command written by several actors, or written twice, is one command, so it takes one parameter list.
+A different list usually means two commands that need two names.
+
+How to fix it: Give every declaration the same parameters, or rename one command.
+
+Instead of:
+
+```text
+alice -> save(id)
+  --[default]--> [item-saved { id }]
+bob -> save(other)
+  --[default]--> [other-saved { other }]
+```
+
+write:
+
+```text
+alice -> save(id)
+  --[default]--> [item-saved { id }]
+bob -> save(id)
+  --[default]--> [item-saved { id }]
+```
+
 ### default-rejects
 
 **The default branch refuses.**
