@@ -67,6 +67,10 @@ Examples:
 - **Guard as Transition:** Put the predicate on the edge, not as a detached statement block (`--[count > limit]-->`).
 - **Explicit Fallback:** Use `--[default]-->` for the final happy path.
   Never leave a branch implicit.
+- **Branch Order:** Branches are tried in order, and the first one whose guard matches runs.
+  A command block has at most one `--[default]-->`, and it is the last branch (`duplicate-default`, `default-not-last`).
+  A guard is never empty (`empty-guard`), and one block never repeats a guard (`duplicate-guard`).
+  Each block of a command written more than once is checked on its own, so each may end in its own default.
 - **Multi-Condition Guards:** Use comma-separated conditions inside the guard: `--[count > limit, $tenant_id:xyz]-->`.
 - **Short Form:** `-[guard]->` means exactly what `--[guard]-->` means, wherever a guard is written: `-[default]-> [account-created { email }]`.
   Open and close a guard with the same form; `--[guard]->` and `-[guard]-->` are errors.

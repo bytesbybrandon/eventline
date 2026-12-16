@@ -367,3 +367,70 @@ test('service-kind warns for a kind that is not api, worker, scheduler or gatewa
   ]);
   assert.equal(RULES.find((r) => r.id === 'service-kind').category, 'attributes');
 });
+
+/* #65: duplicate-default, default-not-last, empty-guard and duplicate-guard. */
+const BRANCH_RULES = ['duplicate-default', 'default-not-last', 'empty-guard', 'duplicate-guard'];
+const branchFindings = (text) => found(text, 'core').filter((i) => BRANCH_RULES.includes(i.rule)).map((i) => [i.rule, i.line, i.message]);
+const C = 'Command "user -> choose"';
+
+test('a second and third default each get duplicate-default at their own line', () => {
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[default]--> [a-made { id }]\n  --[default]--> [b-made { id }]\n  --[default]--> reject NOPE\n'), [
+    ['duplicate-default', 3, `${C} has default 2 of its --[default]--> branches (branch 2, recording [b-made]); only the first default can run. Remove it or give it a guard.`],
+    ['duplicate-default', 4, `${C} has default 3 of its --[default]--> branches (branch 3, refusing with NOPE); only the first default can run. Remove it or give it a guard.`],
+  ]);
+});
+
+test('each declaration block keeps its own default, for one actor and for several callers', () => {
+  assert.deepEqual(branchFindings('user -> choose(id) --[default]--> [a-made { id }]\nuser -> choose(id) --[small]--> [a-made { id }] --[default]--> [a-made { id }]\n'), []);
+  assert.deepEqual(branchFindings('alice -> save(id) --[default]--> [item-saved { id }]\nbob -> save(other) --[default]--> [other-saved { other }]\n'), []);
+  assert.deepEqual(branchFindings('user -> choose(id) --[small]--> [a-made { id }] --[default]--> [b-made { id }]\nuser -> choose(id) --[small]--> [c-made { id }] --[default]--> [b-made { id }]\n'), []);
+});
+
+test('a branch after the default gets default-not-last, and no branch is reported twice', () => {
+  assert.deepEqual(branchFindings('user -> choose(id) --[default]--> [choice-made { id }] --[default]--> [other-made { id }] --[later]--> [later-made { id }]\n'), [
+    ['duplicate-default', 1, `${C} has default 2 of its --[default]--> branches (branch 2, recording [other-made]); only the first default can run. Remove it or give it a guard.`],
+    ['default-not-last', 1, `${C} has --[later]--> (branch 3, recording [later-made]) after its --[default]--> branch; branches are tried in order, so it can never run. Move the default to the end.`],
+  ]);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[default]--> [a-made { id }]\n  --[bad]--> reject BAD\n'), [
+    ['default-not-last', 3, `${C} has --[bad]--> (branch 2, refusing with BAD) after its --[default]--> branch; branches are tried in order, so it can never run. Move the default to the end.`],
+  ]);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[default]--> [a-made { id }]\n  --[]--> [b-made { id }]\n').map((f) => f.slice(0, 2)), [['default-not-last', 3]]);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[small]--> [a-made { id }]\n  --[default]--> [b-made { id }]\n  --[small]--> []\n'), [
+    ['default-not-last', 4, `${C} has --[small]--> (branch 3, recording nothing) after its --[default]--> branch; branches are tried in order, so it can never run. Move the default to the end.`],
+  ]);
+});
+
+test('the always edge is not a branch, a default or a guard', () => {
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[default]--> [a-made { id }]\n  --[always]--> [b-made { id }]\n'), []);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[always]--> [b-made { id }]\n  --[x]--> [a-made { id }]\n  --[x]--> [c-made { id }]\n  --[default]--> [a-made { id }]\n').map((f) => f.slice(0, 2)), [['duplicate-guard', 4]]);
+});
+
+test('an empty guard gets empty-guard, in every spelling, and policies keep policy-guard', () => {
+  const msg = (n) => `${C} has an empty guard --[]--> (branch ${n}, recording [a-made]); write the condition, or --[default]--> for the happy path.`;
+  for (const g of ['--[]-->', '--[ ]-->', '-[]->', '--[ /* x */ ]-->']) {
+    assert.deepEqual(branchFindings(`user -> choose(id)\n  ${g} [a-made { id }]\n  --[default]--> [b-made { id }]\n`), [['empty-guard', 2, msg(1)]], g);
+  }
+  const alone = ids('user -> choose(id) --[]--> [a-made { id }]\n', 'core');
+  assert.ok(alone.includes('empty-guard') && alone.includes('missing-default'));
+  const policy = ids('user -> one(id) --[default]--> [x-done { id }]\npolicy P = x-done { id } --[]--> w -> two(id)\nw -> two(id) --[default]--> [y-done { id }]\n', 'core');
+  assert.ok(policy.includes('policy-guard'));
+  assert.ok(!policy.some((r) => BRANCH_RULES.includes(r)));
+});
+
+test('a repeated guard gets duplicate-guard naming the first branch, compared as text', () => {
+  assert.deepEqual(branchFindings('user -> choose(id) --[small]--> [choice-made { id }] --[small]--> [other-made { id }] --[default]--> [later-made { id }]\n'), [
+    ['duplicate-guard', 1, `${C} repeats the guard --[small]--> of branch 1 (branch 2, recording [other-made]); the earlier branch always wins, so this one can never run. Merge them or change one condition.`],
+  ]);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[small]--> [a-made { id }]\n  --[small]--> [a-made { id }]\n  --[default]--> [b-made { id }]\n').map((f) => f.slice(0, 2)), [['duplicate-guard', 3]]);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[x > 1]--> [a-made { id }]\n  --[x>1]--> [b-made { id }]\n  --[default]--> [c-made { id }]\n'), []);
+  assert.deepEqual(branchFindings('user -> choose(id)\n  --[a   b]--> [a-made { id }]\n  -[a b]-> [b-made { id }]\n  --[default]--> [c-made { id }]\n').map((f) => f.slice(0, 2)), [['duplicate-guard', 3]]);
+});
+
+test('each catalogue bad example for the branch rules reports only its own rule among the four', () => {
+  for (const id of BRANCH_RULES) {
+    const r = RULES.find((x) => x.id === id);
+    assert.deepEqual(branchFindings(r.example.bad).map((f) => f[0]), [id], id);
+    assert.deepEqual(branchFindings(r.example.good), [], id);
+    assert.deepEqual([r.profile, r.severity, r.category], ['core', 'warn', 'structure'], id);
+  }
+});
