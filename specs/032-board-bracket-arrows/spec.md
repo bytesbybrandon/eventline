@@ -34,7 +34,7 @@ A rule-breaking arrow is one whose chosen route has an excess above 0 in `bracke
 
 Every example, every site example and `test/fixtures/guarantee/forms.dsl`, with unused read models shown and hidden, has no rule-breaking arrow and no two brackets that overlap.
 
-All 58 rule-breaking arrows (1 on 2x, 2 on 3x, 9 on 10x, 49 on each 50x row) are the same arrow of one copy: `tweet-created-xN` projects into the read model `UserTimelineXN`, which nothing reads, so it is shown only with unused read models shown.
+Every rule-breaking arrow (1 on 2x, 2 on 3x, 9 on 10x, and 49 on each of `50x`, `50x+@link` and `50x+@board`) is the same arrow of one copy: `tweet-created-xN` projects into the read model `UserTimelineXN`, which nothing reads, so it is shown only with unused read models shown.
 Each has an excess of exactly 2, and the router finds that route on its first try, then tries the other 703 combinations of channel and offsets without doing better.
 
 Why no route exists (copy 1 on the 50x model, the same for every copy):
@@ -50,8 +50,8 @@ Why no route exists (copy 1 on the 50x model, the same for every copy):
    A route that leaves `TweetFeed` crosses its outline twice.
    So every route breaks the rule by at least 2, whatever its shape, channel, offset or detour, and today's route breaks it by exactly 2.
 
-The check behind that table: for every arrow, whether some bracket holds both ends while another bracket that holds neither end spans at least the same lane rows, in columns strictly between the ends.
-It holds for all 58 rule-breaking arrows and for no arrow that keeps the rule.
+The check behind that table: for every arrow, whether it has a walling pair (Key Entities).
+It holds for every rule-breaking arrow on every model in the table (1, 2, 9, and 49 on each 50x row) and for no arrow that keeps the rule.
 
 So more channels, a wider offset range or a detour cannot help: the bracket outlines on these models leave no gap to route through.
 The outlines of nested brackets that share an edge are drawn on one shared line (`layoutGap`, `layoutChannel`), so there is no corridor between them either.
@@ -108,7 +108,8 @@ A modeler or contributor reads the board's rules (docs, test, code comment) and 
 - Two routes that reach the floor: the earlier one in today's try order wins, as today, because the search stops at the first one.
 - A walling bracket that covers more lane rows than the bracket holding both ends, or brackets nested more than one deep: the floor stays 2 (it is a lower bound, not the exact minimum), and the search keeps going until a route reaches it or every try is spent.
 - A bracket that holds both ends but sits in columns outside the arrow's span: it does not count toward the floor.
-- A same-column arrow and a tree arrow: no column lies strictly between the ends, so the floor is 0.
+- A same-column arrow and an arrow between adjacent columns: no column lies strictly between the ends, so the floor is 0 and the search runs as today.
+- A tree arrow may span columns, but it has exactly one try, so a floor changes nothing for it.
 - Boards under every rule set (`PROFILES`), with unused read models shown and hidden, links off and on: each is checked by the comparison.
 
 ## Clarifications
@@ -124,9 +125,9 @@ A modeler or contributor reads the board's rules (docs, test, code comment) and 
 
 - **FR-001**: For an arrow that no route can keep inside the bracket rule, the router MUST keep today's least-bad route: it stops the arrow's search at the first route whose excess equals the arrow's floor (FR-003), and otherwise searches exactly as today. No board changes layout, for any model.
 - **FR-002**: Neither the board nor `check` reports such an arrow; nothing is added to the output.
-- **FR-003**: The arrow router's floor MUST be a proven lower bound on the excess of every route of that arrow, so stopping at the first route that reaches it chooses the same route as searching every try. Its proof MUST be in the function's comment. The floor MUST be computed only for an arrow whose first try breaks the rule, so arrows that keep the rule pay nothing for it.
+- **FR-003**: The arrow router's floor MUST be a proven lower bound on the excess of every route of that arrow, so stopping at the first route that reaches it chooses the same route as searching every try. Its proof MUST be in the function's comment. The floor MUST be computed only for an arrow whose first try breaks the rule, once per arrow; arrows whose first try keeps the rule pay nothing for it. Every other arrow pays for it, including those that later keep the rule and those on boards with no rule-breaking arrow (on main: 100 such arrows on 50x with unused read models shown, 51 of which later keep the rule; 50 on 50x with them hidden, where it is pure overhead; 2 on 1x). Its cost MUST be at most O(B·h), where B = brackets and h = brackets that hold both ends, at worst O(B²), and the function's Performance & Risk Budget block MUST state it.
 - **FR-004**: Every output of the #127 comparison (specs/028-board-outline-crossings, research R5) MUST be byte for byte the same on main and on the branch: direct renders of every input in every kind, format, theme, rule set, with unused read models shown and hidden, links off and on; the recording of every SVG drawn during `npm test`; and the same renders through the built `site/eventline.js`. The inputs are every `.dsl` under `examples/`, `site/examples/`, `site/` and `test/fixtures/`, the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`, and the six bench models plus 2x and 3x.
-- **FR-005**: `test/board-crossings.test.js` MUST gain the 2x bench model (built in the test, not committed as a fixture) and check that exactly one arrow breaks the rule, by 2, that the floor for it is 2, and that every other model there still has none.
+- **FR-005**: `test/board-crossings.test.js` MUST gain the 2x bench model (built in the test, not committed as a fixture) and check that exactly one arrow breaks the rule, by 2, that the floor for it is 2 (the floor function is exported from `lib/diagram/geometry.js` for this test), and that every other model there still has none.
 - **FR-006**: The changed functions are P0 (`routeEdges` and any helper it calls). Each MUST carry an updated Performance & Risk Budget block with CC and coverage from `node scripts/measure.js`, and no changed function may rise above CC 8.
 - **FR-007**: The PR MUST carry the `node scripts/bench.js` table for main and for the branch, three runs each, back to back on one machine, naming the machine, OS and Node version.
 - **FR-008**: The board and edit loop audit rows of `PERFORMANCE-STANDARDS.md` MUST be re-measured and updated with the date; the note that cites #133 for the remaining superlinear route search MUST say what remains, or be removed if nothing does.
@@ -134,17 +135,17 @@ A modeler or contributor reads the board's rules (docs, test, code comment) and 
 
 ### Key Entities
 
-- **Bracket**: the dashed outline of one boundary on the board, the bounding box of its boxes' columns and lane rows.
+- **Bracket**: the dashed outline of one boundary on the board, the bounding box of its boxes' columns `c0..c1` and slots `s0..s1` (the flat slot index across all lanes in `gridOf`, not the row within one lane).
 - **Bracket rule**: an arrow crosses a bracket's outline once when exactly one of its ends is inside, and never otherwise (#102).
 - **Excess**: how many crossings a route makes beyond what the bracket rule allows, summed over brackets.
 - **Floor**: a lower bound on the excess of every route an arrow could take, proven from the brackets alone.
-- **Walling pair**: a bracket that holds both ends of an arrow, and a bracket that holds neither end, spans at least the same lane rows and lies in columns strictly between the ends.
+- **Walling pair**: a bracket H that holds both ends of an arrow, and a bracket W that holds neither end, with `W.s0 <= H.s0` and `W.s1 >= H.s1` on the flat slot range, and `W.c0` and `W.c1` strictly between the ends' columns. The proof needs only that some column of W lies between the ends; requiring all of W's columns between them is deliberately narrower, to keep the test simple and to match the measured pattern.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: In each of three `node scripts/bench.js` runs on the named machine, each of the `50x`, `50x+@link` and `50x+@board` rows has `board ms` and `loop ms` under 250, as after #127.
+- **SC-001**: In three `node scripts/bench.js` runs each on main and on the branch, back to back on the named machine, the `50x`, `50x+@link` and `50x+@board` rows keep `board ms` and `loop ms` under 250 (main already passes), and no row's `board ms` or `loop ms` is higher on the branch than main's range, the `1x` row and the 50x rows with unused read models hidden included (the hidden rows timed by the comparison script, since the bench draws with them shown).
 - **SC-002**: Route tries on the 50x model with unused read models shown drop from 36,047 to at most 2,000, measured by a counter in the comparison script, not in `lib/`.
 - **SC-003**: The comparison of FR-004 reports 0 differing outputs, the bench models included.
 - **SC-004**: `npm test` passes with no existing assertion changed to pass.
