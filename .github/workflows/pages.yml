@@ -29,10 +29,7 @@ jobs:
       - run: npm run build
         working-directory: docs-site
       - name: Put the docs under /docs/ next to the landing page
-        run: |
-          mkdir out
-          cp -r site/. out/
-          cp -r docs-site/dist out/docs
+        run: node scripts/build-pages.js out
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
