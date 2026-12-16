@@ -227,3 +227,60 @@ export function reduce(state, event) {
 export function replay(initialState, events) {
   return events.reduce((s, e) => reduce(s, e), clone(initialState));
 }
+
+export function setMode(input, mode) {
+  const state = clone(input);
+  state.mode = mode;
+  const eda = mode === 'eda';
+
+  // single canonical store node (database <-> event-store)
+  const db = state.nodes.find((n) => n.id === 'database');
+  const es = state.nodes.find((n) => n.id === 'event-store');
+  if (eda) {
+    if (db && !es) {
+      db.id = 'event-store'; db.kind = 'event-store'; db.label = 'Event Store';
+      state.edges = state.edges.map((e) => ({...e, from: e.from==='database'?'event-store':e.from, to: e.to==='database'?'event-store':e.to, id: e.id.replaceAll('database','event-store')}));
+    } else if (db && es) {
+      es.sourceRefs = [...new Set([...(es.sourceRefs||[]), ...(db.sourceRefs||[])])];
+      state.nodes = state.nodes.filter((n) => n.id !== 'database');
+      state.edges = state.edges.map((e) => ({...e, from: e.from==='database'?'event-store':e.from, to: e.to==='database'?'event-store':e.to, id: e.id.replaceAll('database','event-store')}));
+    } else if (es) { es.kind='event-store'; es.label='Event Store'; }
+  } else {
+    if (es && !db) {
+      es.id = 'database'; es.kind = 'database'; es.label = 'Database';
+      state.edges = state.edges.map((e) => ({...e, from: e.from==='event-store'?'database':e.from, to: e.to==='event-store'?'database':e.to, id: e.id.replaceAll('event-store','database')}));
+    } else if (es && db) {
+      db.sourceRefs = [...new Set([...(db.sourceRefs||[]), ...(es.sourceRefs||[])])];
+      state.nodes = state.nodes.filter((n) => n.id !== 'event-store');
+      state.edges = state.edges.map((e) => ({...e, from: e.from==='event-store'?'database':e.from, to: e.to==='event-store'?'database':e.to, id: e.id.replaceAll('event-store','database')}));
+    } else if (db) { db.kind='database'; db.label='Database'; }
+  }
+  // dedupe edges by id
+  const seen = new Set(); state.edges = state.edges.filter((e)=>{ if(seen.has(e.id)) return false; seen.add(e.id); return true; });
+
+  // relabel service/queue/worker nodes
+  const remap = eda
+    ? { 'Service API':'API Server', 'Job Queue':'Queue', 'Background Job':'Worker', 'Data Store':'Event Store', 'Database':'Event Store' }
+    : { 'API Server':'Service API', 'Queue':'Job Queue', 'Worker':'Background Job', 'Event Store':'Database', 'Data Store':'Database' };
+  state.nodes = state.nodes.map((n) => ({...n, label: remap[n.label] || n.label}));
+
+  // mode-specific edge semantics
+  if (!eda) {
+    state.edges = state.edges.map((e) => {
+      if (e.from === 'database' && e.label === 'project') return { ...e, label: 'read' };
+      if (e.to === 'database' && e.label === 'append') return { ...e, label: 'write' };
+      if (e.from === 'database' && e.to.startsWith('policy-')) return { ...e, from:'api-server', label:'schedule', id:`e-api-server-${e.to}` };
+      return e;
+    });
+    const seen2 = new Set(); state.edges = state.edges.filter((e)=>{ if(seen2.has(e.id)) return false; seen2.add(e.id); return true; });
+  } else {
+    state.edges = state.edges.map((e) => {
+      if (e.from === 'event-store' && e.to.startsWith('view-') && e.label === 'read') return { ...e, label: 'project' };
+      if (e.to === 'event-store' && e.label === 'write') return { ...e, label: 'append' };
+      if (e.from === 'api-server' && e.to.startsWith('policy-') && e.label === 'schedule') return { ...e, from:'event-store', label:(state.nodes.find(n=>n.id===e.to)?.sourceRefs?.[0]||'trigger'), id:`e-event-store-${e.to}` };
+      return e;
+    });
+    const seen2 = new Set(); state.edges = state.edges.filter((e)=>{ if(seen2.has(e.id)) return false; seen2.add(e.id); return true; });
+  }
+  return state;
+}

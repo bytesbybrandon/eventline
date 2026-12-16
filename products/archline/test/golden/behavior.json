@@ -1,0 +1,1894 @@
+{
+  "baseline": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:API Server",
+      "service:API Server -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [],
+    "sources": []
+  },
+  "baseline.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "event-store:Event Store refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:API Server",
+      "service:API Server -[query]-> event-store:Event Store"
+    ],
+    "groups": [],
+    "timeline": [],
+    "sources": []
+  },
+  "baseline.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:Service API",
+      "service:Service API -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [],
+    "sources": []
+  },
+  "req.users": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "service:API Server -[query]-> database:Database",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 3 -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 10,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.users.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "event-store:Event Store refs=[]",
+      "lb:Load Balancer refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 10,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.users.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "client:Client -[route]-> service:Service API",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "lb:Load Balancer -[route]-> service:Service API",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 3 -[query]-> database:Database",
+      "service:Service API -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 10,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.latency": {
+    "mode": "eda",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "database:Read Replica refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[read]-> database:Read Replica",
+      "client:Client -[request]-> service:API Server",
+      "database:Database -[replicate]-> database:Read Replica",
+      "service:API Server -[read]-> cache:Cache",
+      "service:API Server -[write]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "p95_ms": 900,
+          "read_heavy": true
+        },
+        "summary": "Cut read latency (p95 900ms) with cache + read replica.",
+        "changes": {
+          "nodesAdded": [
+            "Cache",
+            "Read Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.latency.eda": {
+    "mode": "eda",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:Read Replica refs=[]",
+      "event-store:Event Store refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> event-store:Event Store",
+      "cache:Cache -[read]-> database:Read Replica",
+      "client:Client -[request]-> service:API Server",
+      "event-store:Event Store -[replicate]-> database:Read Replica",
+      "service:API Server -[append]-> event-store:Event Store",
+      "service:API Server -[read]-> cache:Cache"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "p95_ms": 900,
+          "read_heavy": true
+        },
+        "summary": "Cut read latency (p95 900ms) with cache + read replica.",
+        "changes": {
+          "nodesAdded": [
+            "Cache",
+            "Read Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.latency.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "database:Read Replica refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[read]-> database:Read Replica",
+      "client:Client -[request]-> service:Service API",
+      "database:Database -[replicate]-> database:Read Replica",
+      "service:Service API -[read]-> cache:Cache",
+      "service:Service API -[write]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "p95_ms": 900,
+          "read_heavy": true
+        },
+        "summary": "Cut read latency (p95 900ms) with cache + read replica.",
+        "changes": {
+          "nodesAdded": [
+            "Cache",
+            "Read Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.latency-light": {
+    "mode": "eda",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> database:Database",
+      "client:Client -[request]-> service:API Server",
+      "service:API Server -[read]-> cache:Cache",
+      "service:API Server -[write]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "p95_ms": 300,
+          "read_heavy": false
+        },
+        "summary": "Cut read latency (p95 300ms) with cache.",
+        "changes": {
+          "nodesAdded": [
+            "Cache"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 3,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.latency-light.eda": {
+    "mode": "eda",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "event-store:Event Store refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> event-store:Event Store",
+      "client:Client -[request]-> service:API Server",
+      "service:API Server -[append]-> event-store:Event Store",
+      "service:API Server -[read]-> cache:Cache"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "p95_ms": 300,
+          "read_heavy": false
+        },
+        "summary": "Cut read latency (p95 300ms) with cache.",
+        "changes": {
+          "nodesAdded": [
+            "Cache"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 3,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.latency-light.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> database:Database",
+      "client:Client -[request]-> service:Service API",
+      "service:Service API -[read]-> cache:Cache",
+      "service:Service API -[write]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "p95_ms": 300,
+          "read_heavy": false
+        },
+        "summary": "Cut read latency (p95 300ms) with cache.",
+        "changes": {
+          "nodesAdded": [
+            "Cache"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 3,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.faulttolerance": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "database:Database -[replicate]-> database:DB Replica",
+      "service:API Server -[query]-> database:Database",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 3 -[query]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2",
+      "zone:Zone 3"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "DB Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 7,
+          "edgesRemoved": 2,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.faulttolerance.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "event-store:Event Store refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "event-store:Event Store -[replicate]-> database:DB Replica",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2",
+      "zone:Zone 3"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "DB Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 7,
+          "edgesRemoved": 2,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.faulttolerance.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "client:Client -[route]-> service:Service API",
+      "database:Database -[replicate]-> database:DB Replica",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 3 -[query]-> database:Database",
+      "service:Service API -[query]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2",
+      "zone:Zone 3"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "DB Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 7,
+          "edgesRemoved": 2,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-4": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "service:API Server 2 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "service:API Server -[query]-> database:Database",
+      "service:API Server 2 -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "Health Checks / Failover",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 7,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-4.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "event-store:Event Store refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "service:API Server 2 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "Health Checks / Failover",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 7,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-4.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "service:API Server 2 refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:Service API",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:Service API",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:Service API -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "Health Checks / Failover",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 7,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-5": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.999}",
+      "service:API Server 2 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "database:Database -[replicate]-> database:DB Replica",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "service:API Server -[query]-> database:Database",
+      "service:API Server 2 -[query]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.999
+        },
+        "summary": "Harden for 99.999% availability.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "DB Replica",
+            "Health Checks / Failover",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 8,
+          "edgesRemoved": 2,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-5.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "event-store:Event Store refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.999}",
+      "service:API Server 2 refs=[]",
+      "service:API Server refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "event-store:Event Store -[replicate]-> database:DB Replica",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.999
+        },
+        "summary": "Harden for 99.999% availability.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "DB Replica",
+            "Health Checks / Failover",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 8,
+          "edgesRemoved": 2,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-5.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.999}",
+      "service:API Server 2 refs=[]",
+      "service:Service API refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:Service API",
+      "database:Database -[replicate]-> database:DB Replica",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:Service API",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:Service API -[query]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.999
+        },
+        "summary": "Harden for 99.999% availability.",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "DB Replica",
+            "Health Checks / Failover",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 8,
+          "edgesRemoved": 2,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.burst": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
+      "queue:Queue refs=[]",
+      "service:API Server refs=[]",
+      "worker:Worker refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:API Server",
+      "queue:Queue -[dequeue]-> worker:Worker",
+      "service:API Server -[enqueue]-> queue:Queue",
+      "service:API Server -[query]-> database:Database",
+      "worker:Worker -[write]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "multiplier": 10,
+          "duration_min": 15
+        },
+        "summary": "Absorb 10x burst for 15 min with queue + worker + autoscaling.",
+        "changes": {
+          "nodesAdded": [
+            "Autoscaling",
+            "Queue",
+            "Worker"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 3,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.burst.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "event-store:Event Store refs=[]",
+      "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
+      "queue:Queue refs=[]",
+      "service:API Server refs=[]",
+      "worker:Worker refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:API Server",
+      "queue:Queue -[dequeue]-> worker:Worker",
+      "service:API Server -[enqueue]-> queue:Queue",
+      "service:API Server -[query]-> event-store:Event Store",
+      "worker:Worker -[append]-> event-store:Event Store"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "multiplier": 10,
+          "duration_min": 15
+        },
+        "summary": "Absorb 10x burst for 15 min with queue + worker + autoscaling.",
+        "changes": {
+          "nodesAdded": [
+            "Autoscaling",
+            "Queue",
+            "Worker"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 3,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.burst.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
+      "queue:Job Queue refs=[]",
+      "service:Service API refs=[]",
+      "worker:Background Job refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:Service API",
+      "queue:Job Queue -[dequeue]-> worker:Background Job",
+      "service:Service API -[enqueue]-> queue:Job Queue",
+      "service:Service API -[query]-> database:Database",
+      "worker:Background Job -[write]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "multiplier": 10,
+          "duration_min": 15
+        },
+        "summary": "Absorb 10x burst for 15 min with queue + worker + autoscaling.",
+        "changes": {
+          "nodesAdded": [
+            "Autoscaling",
+            "Queue",
+            "Worker"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 3,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.all": {
+    "mode": "eda",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "database:Read Replica refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "queue:Queue refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:API Server refs=[]",
+      "worker:Worker refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[read]-> database:Read Replica",
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "database:Database -[replicate]-> database:DB Replica",
+      "database:Database -[replicate]-> database:Read Replica",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "queue:Queue -[dequeue]-> worker:Worker",
+      "service:API Server -[enqueue]-> queue:Queue",
+      "service:API Server -[query]-> database:Database",
+      "service:API Server -[read]-> cache:Cache",
+      "service:API Server 2 -[enqueue]-> queue:Queue",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 3 -[enqueue]-> queue:Queue",
+      "service:API Server 3 -[query]-> database:Database",
+      "worker:Worker -[write]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 10,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "p95_ms": 900,
+          "read_heavy": true
+        },
+        "summary": "Cut read latency (p95 900ms) with cache + read replica.",
+        "changes": {
+          "nodesAdded": [
+            "Cache",
+            "Read Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 6,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "p95_ms": 300,
+          "read_heavy": false
+        },
+        "summary": "Cut read latency (p95 300ms) with cache.",
+        "changes": {
+          "nodesAdded": [],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "DB Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 1,
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      },
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "Health Checks / Failover"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "nines": 99.999
+        },
+        "summary": "Harden for 99.999% availability.",
+        "changes": {
+          "nodesAdded": [],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "multiplier": 10,
+          "duration_min": 15
+        },
+        "summary": "Absorb 10x burst for 15 min with queue + worker + autoscaling.",
+        "changes": {
+          "nodesAdded": [
+            "Autoscaling",
+            "Queue",
+            "Worker"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.all.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "database:Read Replica refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "queue:Job Queue refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:Service API refs=[]",
+      "worker:Background Job refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[read]-> database:Read Replica",
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "client:Client -[route]-> service:Service API",
+      "database:Database -[replicate]-> database:DB Replica",
+      "database:Database -[replicate]-> database:Read Replica",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "lb:Load Balancer -[route]-> service:Service API",
+      "queue:Job Queue -[dequeue]-> worker:Background Job",
+      "service:API Server 2 -[enqueue]-> queue:Job Queue",
+      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 3 -[enqueue]-> queue:Job Queue",
+      "service:API Server 3 -[query]-> database:Database",
+      "service:Service API -[enqueue]-> queue:Job Queue",
+      "service:Service API -[query]-> database:Database",
+      "service:Service API -[read]-> cache:Cache",
+      "worker:Background Job -[write]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 10,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "p95_ms": 900,
+          "read_heavy": true
+        },
+        "summary": "Cut read latency (p95 900ms) with cache + read replica.",
+        "changes": {
+          "nodesAdded": [
+            "Cache",
+            "Read Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 6,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "p95_ms": 300,
+          "read_heavy": false
+        },
+        "summary": "Cut read latency (p95 300ms) with cache.",
+        "changes": {
+          "nodesAdded": [],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "DB Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 1,
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      },
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "Health Checks / Failover"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "nines": 99.999
+        },
+        "summary": "Harden for 99.999% availability.",
+        "changes": {
+          "nodesAdded": [],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "multiplier": 10,
+          "duration_min": 15
+        },
+        "summary": "Absorb 10x burst for 15 min with queue + worker + autoscaling.",
+        "changes": {
+          "nodesAdded": [
+            "Autoscaling",
+            "Queue",
+            "Worker"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.all.roundtrip": {
+    "mode": "eda",
+    "nodes": [
+      "cache:Cache refs=[]",
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Read Replica refs=[]",
+      "event-store:Event Store refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "queue:Queue refs=[]",
+      "service:API Server 2 refs=[]",
+      "service:API Server 3 refs=[]",
+      "service:API Server refs=[]",
+      "worker:Worker refs=[]"
+    ],
+    "edges": [
+      "cache:Cache -[miss/fill]-> event-store:Event Store",
+      "cache:Cache -[read]-> database:Read Replica",
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "event-store:Event Store -[replicate]-> database:DB Replica",
+      "event-store:Event Store -[replicate]-> database:Read Replica",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "queue:Queue -[dequeue]-> worker:Worker",
+      "service:API Server -[enqueue]-> queue:Queue",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server -[read]-> cache:Cache",
+      "service:API Server 2 -[enqueue]-> queue:Queue",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[enqueue]-> queue:Queue",
+      "service:API Server 3 -[query]-> event-store:Event Store",
+      "worker:Worker -[append]-> event-store:Event Store"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 10,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "p95_ms": 900,
+          "read_heavy": true
+        },
+        "summary": "Cut read latency (p95 900ms) with cache + read replica.",
+        "changes": {
+          "nodesAdded": [
+            "Cache",
+            "Read Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 6,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "p95_ms": 300,
+          "read_heavy": false
+        },
+        "summary": "Cut read latency (p95 300ms) with cache.",
+        "changes": {
+          "nodesAdded": [],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "DB Replica"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 1,
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      },
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "Health Checks / Failover"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "nines": 99.999
+        },
+        "summary": "Harden for 99.999% availability.",
+        "changes": {
+          "nodesAdded": [],
+          "nodesRemoved": [],
+          "edgesAdded": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      },
+      {
+        "params": {
+          "multiplier": 10,
+          "duration_min": 15
+        },
+        "summary": "Absorb 10x burst for 15 min with queue + worker + autoscaling.",
+        "changes": {
+          "nodesAdded": [
+            "Autoscaling",
+            "Queue",
+            "Worker"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 0,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "import.twitter-pure.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Admin refs=[Admin]",
+      "client:Client refs=[]",
+      "client:User refs=[User,user]",
+      "client:Visitor refs=[Visitor]",
+      "event-store:Event Store refs=[delete-rejected,follow-rejected,like-rejected,retweet-rejected,trend-detected,tweet-created,tweet-deleted,tweet-exists,tweet-liked,tweet-rejected,tweet-retweeted,user-authenticated,user-created,user-exists,user-followed,user-updated]",
+      "read-model:TweetDetails refs=[TweetDetails]",
+      "read-model:UserProfile refs=[UserProfile]",
+      "read-model:UserTimeline refs=[UserTimeline]",
+      "service:API Server refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
+      "worker:notification-worker refs=[notification-worker,tweet-liked]",
+      "worker:trending-analyzer refs=[trending-analyzer,tweet-created]"
+    ],
+    "edges": [
+      "client:Admin -[command]-> service:API Server",
+      "client:Client -[request]-> service:API Server",
+      "client:User -[command]-> service:API Server",
+      "client:Visitor -[command]-> service:API Server",
+      "event-store:Event Store -[project]-> read-model:TweetDetails",
+      "event-store:Event Store -[project]-> read-model:UserProfile",
+      "event-store:Event Store -[project]-> read-model:UserTimeline",
+      "event-store:Event Store -[tweet-created]-> worker:trending-analyzer",
+      "event-store:Event Store -[tweet-liked]-> worker:notification-worker",
+      "read-model:TweetDetails -[query]-> service:API Server",
+      "read-model:UserProfile -[query]-> service:API Server",
+      "read-model:UserTimeline -[query]-> service:API Server",
+      "service:API Server -[append]-> event-store:Event Store",
+      "service:API Server -[query]-> event-store:Event Store",
+      "worker:notification-worker -[invoke]-> service:API Server",
+      "worker:notification-worker -[sendLikeNotification]-> service:API Server",
+      "worker:trending-analyzer -[invoke]-> service:API Server"
+    ],
+    "groups": [
+      "boundary:TweetFeed",
+      "boundary:UserFollows",
+      "boundary:UserTimeline"
+    ],
+    "timeline": [],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "twitter-pure"
+      }
+    ]
+  },
+  "import.twitter-pure.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Admin refs=[Admin]",
+      "client:Client refs=[]",
+      "client:User refs=[User,user]",
+      "client:Visitor refs=[Visitor]",
+      "database:Database refs=[]",
+      "read-model:TweetDetails refs=[TweetDetails]",
+      "read-model:UserProfile refs=[UserProfile]",
+      "read-model:UserTimeline refs=[UserTimeline]",
+      "service:Service API refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
+      "worker:notification-worker refs=[notification-worker,tweet-liked]",
+      "worker:trending-analyzer refs=[trending-analyzer,tweet-created]"
+    ],
+    "edges": [
+      "client:Admin -[command]-> service:Service API",
+      "client:Client -[request]-> service:Service API",
+      "client:User -[command]-> service:Service API",
+      "client:Visitor -[command]-> service:Service API",
+      "database:Database -[read]-> read-model:TweetDetails",
+      "database:Database -[read]-> read-model:UserProfile",
+      "database:Database -[read]-> read-model:UserTimeline",
+      "read-model:TweetDetails -[query]-> service:Service API",
+      "read-model:UserProfile -[query]-> service:Service API",
+      "read-model:UserTimeline -[query]-> service:Service API",
+      "service:Service API -[query]-> database:Database",
+      "service:Service API -[tweet-created]-> worker:trending-analyzer",
+      "service:Service API -[tweet-liked]-> worker:notification-worker",
+      "worker:notification-worker -[invoke]-> service:Service API",
+      "worker:notification-worker -[sendLikeNotification]-> service:Service API",
+      "worker:trending-analyzer -[invoke]-> service:Service API"
+    ],
+    "groups": [
+      "boundary:TweetFeed",
+      "boundary:UserFollows",
+      "boundary:UserTimeline"
+    ],
+    "timeline": [],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "twitter-pure"
+      }
+    ]
+  },
+  "import.twitter-pure.then-users": {
+    "mode": "eda",
+    "nodes": [
+      "client:Admin refs=[Admin]",
+      "client:Client refs=[]",
+      "client:User refs=[User,user]",
+      "client:Visitor refs=[Visitor]",
+      "event-store:Event Store refs=[delete-rejected,follow-rejected,like-rejected,retweet-rejected,trend-detected,tweet-created,tweet-deleted,tweet-exists,tweet-liked,tweet-rejected,tweet-retweeted,user-authenticated,user-created,user-exists,user-followed,user-updated]",
+      "lb:Load Balancer refs=[]",
+      "read-model:TweetDetails refs=[TweetDetails]",
+      "read-model:UserProfile refs=[UserProfile]",
+      "read-model:UserTimeline refs=[UserTimeline]",
+      "service:API Server 2 refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
+      "service:API Server 3 refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
+      "service:API Server refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
+      "worker:notification-worker refs=[notification-worker,tweet-liked]",
+      "worker:trending-analyzer refs=[trending-analyzer,tweet-created]"
+    ],
+    "edges": [
+      "client:Admin -[route]-> service:API Server",
+      "client:Admin -[route]-> service:API Server 2",
+      "client:Admin -[route]-> service:API Server 3",
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "client:User -[route]-> service:API Server",
+      "client:User -[route]-> service:API Server 2",
+      "client:User -[route]-> service:API Server 3",
+      "client:Visitor -[route]-> service:API Server",
+      "client:Visitor -[route]-> service:API Server 2",
+      "client:Visitor -[route]-> service:API Server 3",
+      "event-store:Event Store -[project]-> read-model:TweetDetails",
+      "event-store:Event Store -[project]-> read-model:UserProfile",
+      "event-store:Event Store -[project]-> read-model:UserTimeline",
+      "event-store:Event Store -[tweet-created]-> worker:trending-analyzer",
+      "event-store:Event Store -[tweet-liked]-> worker:notification-worker",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "read-model:TweetDetails -[query]-> service:API Server",
+      "read-model:UserProfile -[query]-> service:API Server",
+      "read-model:UserTimeline -[query]-> service:API Server",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store",
+      "worker:notification-worker -[invoke]-> service:API Server",
+      "worker:notification-worker -[sendLikeNotification]-> service:API Server",
+      "worker:trending-analyzer -[invoke]-> service:API Server"
+    ],
+    "groups": [
+      "boundary:TweetFeed",
+      "boundary:UserFollows",
+      "boundary:UserTimeline"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 15,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "twitter-pure"
+      }
+    ]
+  },
+  "import.rate-limiter.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Admin refs=[Admin]",
+      "client:Client refs=[]",
+      "client:User refs=[User,user]",
+      "client:Visitor refs=[Visitor]",
+      "event-store:Event Store refs=[rate-limit-reached,request-failed,request-logged,tier-created,tier-limit-decreased,tier-limit-increased,unavailable-shard-request-received,user-auth-failed,user-auth-succeeded,user-created]",
+      "read-model:TierLimit refs=[TierLimit]",
+      "read-model:UserQuota refs=[UserQuota]",
+      "service:API Server refs=[UserRateLimit,authenticate,makeRequest]",
+      "worker:unavailable-shard-request-received refs=[unavailable-shard-request-received,unavailable-shard-request-received]",
+      "worker:waf-bot refs=[rate-limit-reached,waf-bot]"
+    ],
+    "edges": [
+      "client:Admin -[command]-> service:API Server",
+      "client:Client -[request]-> service:API Server",
+      "client:User -[command]-> service:API Server",
+      "client:Visitor -[command]-> service:API Server",
+      "event-store:Event Store -[project]-> read-model:TierLimit",
+      "event-store:Event Store -[project]-> read-model:UserQuota",
+      "event-store:Event Store -[rate-limit-reached]-> worker:waf-bot",
+      "event-store:Event Store -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
+      "read-model:TierLimit -[query]-> service:API Server",
+      "read-model:UserQuota -[query]-> service:API Server",
+      "service:API Server -[append]-> event-store:Event Store",
+      "service:API Server -[query]-> event-store:Event Store",
+      "worker:unavailable-shard-request-received -[invoke]-> service:API Server",
+      "worker:waf-bot -[applyTemporaryBan]-> service:API Server",
+      "worker:waf-bot -[invoke]-> service:API Server"
+    ],
+    "groups": [
+      "boundary:UserRateLimit"
+    ],
+    "timeline": [],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "rate-limiter"
+      }
+    ]
+  },
+  "import.rate-limiter.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Admin refs=[Admin]",
+      "client:Client refs=[]",
+      "client:User refs=[User,user]",
+      "client:Visitor refs=[Visitor]",
+      "database:Database refs=[]",
+      "read-model:TierLimit refs=[TierLimit]",
+      "read-model:UserQuota refs=[UserQuota]",
+      "service:Service API refs=[UserRateLimit,authenticate,makeRequest]",
+      "worker:unavailable-shard-request-received refs=[unavailable-shard-request-received,unavailable-shard-request-received]",
+      "worker:waf-bot refs=[rate-limit-reached,waf-bot]"
+    ],
+    "edges": [
+      "client:Admin -[command]-> service:Service API",
+      "client:Client -[request]-> service:Service API",
+      "client:User -[command]-> service:Service API",
+      "client:Visitor -[command]-> service:Service API",
+      "database:Database -[read]-> read-model:TierLimit",
+      "database:Database -[read]-> read-model:UserQuota",
+      "read-model:TierLimit -[query]-> service:Service API",
+      "read-model:UserQuota -[query]-> service:Service API",
+      "service:Service API -[query]-> database:Database",
+      "service:Service API -[rate-limit-reached]-> worker:waf-bot",
+      "service:Service API -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
+      "worker:unavailable-shard-request-received -[invoke]-> service:Service API",
+      "worker:waf-bot -[applyTemporaryBan]-> service:Service API",
+      "worker:waf-bot -[invoke]-> service:Service API"
+    ],
+    "groups": [
+      "boundary:UserRateLimit"
+    ],
+    "timeline": [],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "rate-limiter"
+      }
+    ]
+  },
+  "import.rate-limiter.then-users": {
+    "mode": "eda",
+    "nodes": [
+      "client:Admin refs=[Admin]",
+      "client:Client refs=[]",
+      "client:User refs=[User,user]",
+      "client:Visitor refs=[Visitor]",
+      "event-store:Event Store refs=[rate-limit-reached,request-failed,request-logged,tier-created,tier-limit-decreased,tier-limit-increased,unavailable-shard-request-received,user-auth-failed,user-auth-succeeded,user-created]",
+      "lb:Load Balancer refs=[]",
+      "read-model:TierLimit refs=[TierLimit]",
+      "read-model:UserQuota refs=[UserQuota]",
+      "service:API Server 2 refs=[UserRateLimit,authenticate,makeRequest]",
+      "service:API Server 3 refs=[UserRateLimit,authenticate,makeRequest]",
+      "service:API Server refs=[UserRateLimit,authenticate,makeRequest]",
+      "worker:unavailable-shard-request-received refs=[unavailable-shard-request-received,unavailable-shard-request-received]",
+      "worker:waf-bot refs=[rate-limit-reached,waf-bot]"
+    ],
+    "edges": [
+      "client:Admin -[route]-> service:API Server",
+      "client:Admin -[route]-> service:API Server 2",
+      "client:Admin -[route]-> service:API Server 3",
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "client:User -[route]-> service:API Server",
+      "client:User -[route]-> service:API Server 2",
+      "client:User -[route]-> service:API Server 3",
+      "client:Visitor -[route]-> service:API Server",
+      "client:Visitor -[route]-> service:API Server 2",
+      "client:Visitor -[route]-> service:API Server 3",
+      "event-store:Event Store -[project]-> read-model:TierLimit",
+      "event-store:Event Store -[project]-> read-model:UserQuota",
+      "event-store:Event Store -[rate-limit-reached]-> worker:waf-bot",
+      "event-store:Event Store -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "read-model:TierLimit -[query]-> service:API Server",
+      "read-model:UserQuota -[query]-> service:API Server",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store",
+      "worker:unavailable-shard-request-received -[invoke]-> service:API Server",
+      "worker:waf-bot -[applyTemporaryBan]-> service:API Server",
+      "worker:waf-bot -[invoke]-> service:API Server"
+    ],
+    "groups": [
+      "boundary:UserRateLimit"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 15,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "rate-limiter"
+      }
+    ]
+  },
+  "import.payment-webhook.eda": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "client:stripe-webhook refs=[stripe-webhook]",
+      "event-store:Event Store refs=[invoice-issued,payment-already-captured,payment-captured,payment-fraud-detected,payment-refunded,webhook-duplicate-ignored]",
+      "read-model:PaymentStatusView refs=[PaymentStatusView]",
+      "read-model:WebhookDedupView refs=[WebhookDedupView]",
+      "service:API Server refs=[InvoicePayment,ingestCharge]",
+      "worker:fraud-worker refs=[fraud-worker,payment-captured]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:API Server",
+      "client:stripe-webhook -[ingestCharge]-> service:API Server",
+      "event-store:Event Store -[payment-captured]-> worker:fraud-worker",
+      "event-store:Event Store -[project]-> read-model:PaymentStatusView",
+      "event-store:Event Store -[project]-> read-model:WebhookDedupView",
+      "read-model:PaymentStatusView -[query]-> service:API Server",
+      "read-model:WebhookDedupView -[query]-> service:API Server",
+      "service:API Server -[append]-> event-store:Event Store",
+      "service:API Server -[query]-> event-store:Event Store",
+      "worker:fraud-worker -[invoke]-> service:API Server"
+    ],
+    "groups": [
+      "boundary:InvoicePayment"
+    ],
+    "timeline": [],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "payment-webhook"
+      }
+    ]
+  },
+  "import.payment-webhook.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "client:stripe-webhook refs=[stripe-webhook]",
+      "database:Database refs=[]",
+      "read-model:PaymentStatusView refs=[PaymentStatusView]",
+      "read-model:WebhookDedupView refs=[WebhookDedupView]",
+      "service:Service API refs=[InvoicePayment,ingestCharge]",
+      "worker:fraud-worker refs=[fraud-worker,payment-captured]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:Service API",
+      "client:stripe-webhook -[ingestCharge]-> service:Service API",
+      "database:Database -[read]-> read-model:PaymentStatusView",
+      "database:Database -[read]-> read-model:WebhookDedupView",
+      "read-model:PaymentStatusView -[query]-> service:Service API",
+      "read-model:WebhookDedupView -[query]-> service:Service API",
+      "service:Service API -[payment-captured]-> worker:fraud-worker",
+      "service:Service API -[query]-> database:Database",
+      "worker:fraud-worker -[invoke]-> service:Service API"
+    ],
+    "groups": [
+      "boundary:InvoicePayment"
+    ],
+    "timeline": [],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "payment-webhook"
+      }
+    ]
+  },
+  "import.payment-webhook.then-users": {
+    "mode": "eda",
+    "nodes": [
+      "client:Client refs=[]",
+      "client:stripe-webhook refs=[stripe-webhook]",
+      "event-store:Event Store refs=[invoice-issued,payment-already-captured,payment-captured,payment-fraud-detected,payment-refunded,webhook-duplicate-ignored]",
+      "lb:Load Balancer refs=[]",
+      "read-model:PaymentStatusView refs=[PaymentStatusView]",
+      "read-model:WebhookDedupView refs=[WebhookDedupView]",
+      "service:API Server 2 refs=[InvoicePayment,ingestCharge]",
+      "service:API Server 3 refs=[InvoicePayment,ingestCharge]",
+      "service:API Server refs=[InvoicePayment,ingestCharge]",
+      "worker:fraud-worker refs=[fraud-worker,payment-captured]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "client:Client -[route]-> service:API Server",
+      "client:Client -[route]-> service:API Server 2",
+      "client:Client -[route]-> service:API Server 3",
+      "client:stripe-webhook -[route]-> service:API Server",
+      "client:stripe-webhook -[route]-> service:API Server 2",
+      "client:stripe-webhook -[route]-> service:API Server 3",
+      "event-store:Event Store -[payment-captured]-> worker:fraud-worker",
+      "event-store:Event Store -[project]-> read-model:PaymentStatusView",
+      "event-store:Event Store -[project]-> read-model:WebhookDedupView",
+      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 2",
+      "lb:Load Balancer -[route]-> service:API Server 3",
+      "read-model:PaymentStatusView -[query]-> service:API Server",
+      "read-model:WebhookDedupView -[query]-> service:API Server",
+      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store",
+      "worker:fraud-worker -[invoke]-> service:API Server"
+    ],
+    "groups": [
+      "boundary:InvoicePayment"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "API Server 2",
+            "API Server 3",
+            "Load Balancer"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 11,
+          "edgesRemoved": 2,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": [
+      {
+        "kind": "eventline",
+        "name": "payment-webhook"
+      }
+    ]
+  }
+}
