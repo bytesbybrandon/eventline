@@ -194,3 +194,10 @@ test('docs grammar and code-shape check know a service declaration', async () =>
   assert.deepEqual([...decl.exec('service Billing { kind: internal }')].slice(2), ['service', 'Billing']);
   assert.equal(decl.exec('service -> go(id)'), null);
 });
+
+test('the docs code-block link is labeled Open in the app', () => {
+  // Read as text: the plugin imports astro-expressive-code, which only docs-site/ installs.
+  const src = fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'open-in-playground.mjs'), 'utf8');
+  assert.equal(src.match(/'Open in the app'/g).length, 2, 'plugin name and link text');
+  assert.doesNotMatch(src, /Open in playground/);
+});

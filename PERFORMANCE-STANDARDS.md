@@ -4,13 +4,13 @@
 
 Stack: plain CommonJS on Node 22 with one runtime dependency (`commander`), and the same `lib/` bundled for the browser as `site/eventline.js`, which the site build minifies with terser, a dev dependency.
 There is no server, database or cache.
-Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 because the playground and the modeling app run on every edit.
+Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 because the Write one section and the app run on every edit.
 
 ## Tiers
 
 | Tier | Budget | Operations here |
 |---|---|---|
-| P0 Interactive | < 50 ms at 30 kB of DSL | `parse`, `check` and one `render` together: the playground and app edit loop |
+| P0 Interactive | < 50 ms at 30 kB of DSL | `parse`, `check` and one `render` together: the Write one section and app edit loop |
 | P1 Responsive | < 300 ms | one CLI command end to end, Node start included (`validate`, `commands`, `deps`, `diagram`) |
 | P2 Background | < 2 s | `diagrams` (all six), `node scripts/build-site.js`, `node scripts/build-rules-doc.js` |
 | P3 Batch | < 5 min | `npm test`, the docs site build, a CI run |
