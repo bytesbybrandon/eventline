@@ -113,8 +113,8 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | deployment (`render` deployment) | P0 | 2026-12-14 | 1.4 to 1.5 ms at 3 kB, 10 to 11 ms at 30 kB, 108 to 119 ms at 130 kB; 235 to 245 ms at 130 kB with boundary names shared across copies (`50x-shared`); 50x CLI `diagram deployment` 0.19 to 0.20 s | Pass |
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
-| CI build job (`npm test`, docs site build) | P3 | 2026-11-20 | 29 s | Pass |
-| `site/eventline.js` | Bundle | 2026-12-15 | 158,303 bytes raw, 49,229 bytes gzip, minified with terser; 214,038 bytes raw, 59,405 bytes gzip before (comments and indentation stripped) | Pass |
+| CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
+| `site/eventline.js` | Bundle | 2026-12-16 | 158,347 bytes raw, 49,248 bytes gzip, minified with terser; 214,038 bytes raw, 59,405 bytes gzip before terser (comments and indentation stripped) | Pass |
 | Per-function CC and CRAP | All | 2026-12-14 | `node scripts/measure.js`: 1,124 functions in `lib/` and `scripts/`, 132 over their tier's limits, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.
