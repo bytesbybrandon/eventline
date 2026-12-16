@@ -15,7 +15,7 @@
 
 - Decision: the first caller keeps `actor:<name>`. Each later caller gets `actor:<name>@<slug>`, where `slug` is the function in `lib/diagram/links.js`; if that id is already taken, the next free `-2`, `-3`, ... on the caller's own slug, in source order (FR-006).
 - Rationale: models without repeats keep their ids, and the suffix rule makes ids unique for any set of actor names.
-- Note: `slug` is a one-line function in `links.js`; the board imports it rather than copying it.
+- Note: `slug` is a one-line function in `links.js`, which requires `board.js`, so the board keeps its own copy of the one line to avoid a circular require.
 
 ## R4: Trigger arrow labels
 
