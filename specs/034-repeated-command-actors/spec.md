@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #62 (https://github.com/bytesbybrandon/eventline/issues/62): two commands with the same name but different actors parse separately, then collapse into the first actor and command on the board; Mermaid, DOT and SVG share the graph. Keep both callers and their source ranges, or report incompatible declarations explicitly. Do not attribute one caller's output to another caller's declaration. Use one explicit command identity in grouping, node IDs, policy resolution, dependencies and links, and keep existing IDs for unambiguous models where possible."
 
@@ -42,7 +42,7 @@ Every actor appears, and each recorded event hangs from the command declaration 
 
 **Acceptance Scenarios**:
 
-1. **Given** the reproduction model, **When** the event model is drawn in any format, **Then** both `alice` and `bob` appear, the source ranges of both lines are kept, and each event's arrow leads back to the declaration that records it, in the form [NEEDS CLARIFICATION: Q1].
+1. **Given** the reproduction model, **When** the event model is drawn in any format, **Then** both `alice` and `bob` appear, the source ranges of both lines are kept, and each event's arrow leads back to the declaration that records it, through one shared `save` command box that has an actor box per caller.
 2. **Given** a model where the same actor writes the same command twice with the same parameters (the documented "repeated block" variant), **When** it is drawn, **Then** the output is unchanged from main.
 3. **Given** a model with no repeated command names, **When** it is drawn in any format, **Then** every box id, label and arrow is unchanged from main.
 
@@ -58,8 +58,8 @@ A modeler who repeats a command name with a different parameter list sees a find
 
 **Acceptance Scenarios**:
 
-1. **Given** two declarations of one command name with different parameter lists, **When** `validate` runs, **Then** the outcome is [NEEDS CLARIFICATION: Q2], and the message names both lines.
-2. **Given** two declarations of one command name by different actors with the same parameter list, **When** `validate` runs, **Then** the outcome follows the answer to Q1.
+1. **Given** two declarations of one command name with different parameter lists, **When** `validate` runs, **Then** a new warn finding `command-signature-mismatch` is reported under every rule set, and its message names both lines.
+2. **Given** two declarations of one command name by different actors with the same parameter list, **When** `validate` runs, **Then** no signature finding is reported, and the board draws one shared command with both callers.
 
 ---
 
@@ -73,8 +73,8 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 
 **Acceptance Scenarios**:
 
-1. **Given** the reproduction model, **When** `deps <file> save` runs, **Then** it reports the callers and outputs according to the answer to Q1.
-2. **Given** a policy that issues `save(...)` in a model with two `save` declarations, **When** the board is drawn, **Then** the policy's arrow reaches [NEEDS CLARIFICATION: Q4].
+1. **Given** the reproduction model, **When** `deps <file> save` runs, **Then** it reports one command whose outputs are both events, as today.
+2. **Given** a policy that issues `save(...)` in a model with two `save` declarations, **When** the board is drawn, **Then** the policy's arrow reaches the one shared `cmd:save` box.
 3. **Given** a link from a dataflow `save` box, **When** it is followed, **Then** it reaches a board box for the same command.
 
 ---
@@ -88,25 +88,34 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 - A repeated name inside one context, or in two contexts; these stay with #51 and are out of scope here, but the behaviour chosen must not contradict #51's proposal.
 - A scenario under one of the declarations whose `when` step names the command.
 
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: Are repeated command names across actors one shared command with several callers, two distinct commands, or a mistake? → A: One shared command with several callers. This also settles commands for #51: inside one scope, a command name declared by several actors is one command, not a clash.
+- Q: What happens to two declarations of one name with different parameter lists? → A: A new warn rule names both lines; each caller's parameters show on its trigger arrow, and the command box keeps the first list.
+- Q: What box ids do repeated names get? → A: `cmd:<name>` and the first `actor:<name>` stay; each later caller gets `actor:<name>@<actor-slug>`.
+- Q: Which declaration does a policy that issues a repeated name reach? → A: The one shared command.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The parser and checks MUST treat two command declarations with one name and different actors as [NEEDS CLARIFICATION: Q1].
+- **FR-001**: The parser and checks MUST treat command declarations with one name and different actors as one shared command with several callers: one command box, one actor box per distinct caller (actors compared without case), and the branches, facts and source ranges of every declaration.
 - **FR-002**: Every diagram format of the event model (SVG, Mermaid, DOT, and the board model the playground draws) MUST show every actor that issues a command and MUST keep every declaration's source range.
 - **FR-003**: Each recorded event's arrow MUST lead to the declaration, or the shared command, that records it; no event may be attributed to a declaration that does not record it.
-- **FR-004**: Two declarations of one command name with different parameter lists MUST be handled as [NEEDS CLARIFICATION: Q2], for both the same actor and different actors.
+- **FR-004**: Two declarations of one command name with different parameter lists MUST produce one `warn` finding from a new rule `command-signature-mismatch` that names the first declaration's line and the differing line, for both the same actor and different actors; the command box keeps the first declaration's parameter list, and each caller's trigger arrow shows that caller's own parameters when they differ from the box's.
 - **FR-005**: One command identity MUST be used for grouping and node ids on the board, node ids on the dataflow diagram, the cross-diagram link index, policy targets, `deps`, and the rules that look commands up (`missing-default`, `rejection-uncovered`, `scenario-then-mismatch`, `slice-no-scenario`).
-- **FR-006**: Box ids for models with no repeated command name MUST stay as on main (`cmd:<name>`, `actor:<name>`); ids for repeated names MUST follow [NEEDS CLARIFICATION: Q3].
-- **FR-007**: A policy rule that issues a repeated command name MUST resolve as [NEEDS CLARIFICATION: Q4].
+- **FR-006**: Box ids for models with no repeated command name MUST stay as on main (`cmd:<name>`, `actor:<name>`); a repeated name keeps `cmd:<name>`, its first caller keeps `actor:<name>`, and each later distinct caller gets `actor:<name>@<actor-slug>`, where the slug is the lowercased actor name with every run of other characters replaced by `-` (the `slug` in `lib/diagram/links.js`).
+- **FR-007**: A policy rule that issues a repeated command name MUST reach the one shared command box.
 - **FR-008**: `docs/LANGUAGE.md` ("Strings, comments and repeated blocks") MUST state what a repeated command name means across actors and parameter lists, and any new or changed rule MUST be in `lib/rules/catalogue.js` with `docs/RULES.md` regenerated.
-- **FR-009**: The change MUST NOT touch name scoping by context (#51), and MUST stay compatible with #51's proposal that two definitions of one name in one scope are an error.
+- **FR-009**: The change MUST NOT touch name scoping by context (#51), and MUST stay compatible with #51; for commands, several actors declaring one name in one scope is one shared command, which #51 must keep.
 - **FR-010**: The board functions changed (P0) MUST keep their budget blocks and show `node scripts/bench.js` before and after, and `site/eventline.js` MUST stay under 60,000 bytes gzip.
 
 ### Key Entities
 
 - **Command declaration**: `{ actor, name, params, line, endLine, branches, on, from, ... }`, one per written block, already in the parsed model.
-- **Command identity**: the key that tells two declarations apart or groups them, today `name`, `actor>name` or `lowercased-actor>name` depending on the tool; this feature settles one.
+- **Command identity**: the key that tells two declarations apart or groups them, settled as the command name; the caller (actor compared without case) only tells actor boxes apart.
 
 ## Success Criteria *(mandatory)*
 
@@ -114,15 +123,8 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 
 - **SC-001**: For the reproduction model, the board in every format shows `alice`, `bob`, `save(id)` and `save(other)` information, and neither event is attributed to the wrong declaration.
 - **SC-002**: For every model in `examples/`, the docs and the test fixtures, which contain no command name repeated across actors or parameter lists, the board, dataflow, links and `validate` output are byte-identical to main, and the guarantee goldens do not change.
-- **SC-003**: A repeated name with different parameter lists produces the outcome chosen in Q2 under every rule set.
+- **SC-003**: A repeated name with different parameter lists produces exactly one `command-signature-mismatch` warning per differing declaration under every rule set, and identical parameter lists produce none.
 - **SC-004**: `parse + check + board` stays under 50 ms at 30 kB in `node scripts/bench.js`.
-
-## Open questions
-
-- **Q1**: Are repeated command names across actors one shared command with several callers, two distinct commands, or a mistake?
-- **Q2**: What happens to two declarations of one name with different parameter lists?
-- **Q3**: What box ids do repeated names get?
-- **Q4**: Which declaration does a policy that issues a repeated name reach?
 
 ## Assumptions
 
