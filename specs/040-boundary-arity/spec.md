@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #66 (https://github.com/bytesbybrandon/eventline/issues/66): a command can name a two-key boundary with no key arguments, `boundary Order(orderId, tenantId)` then `user -> place(id) in Order()`, and still validate without any boundary finding; too many arguments are also accepted. Report that the boundary requires two key arguments but the command supplies zero, and keep zero-parameter boundary declarations and matching uses valid. Resolve the boundary definition and compare a nesting-aware argument list with its declared keys; do not compare argument variable names, because positional expressions can legitimately differ. Cover zero, missing, extra and nested-expression arguments, then apply context resolution from #51 when it exists."
 
@@ -36,7 +36,7 @@ A modeler binds a command to a boundary with fewer or more key arguments than th
 
 **Acceptance Scenarios**:
 
-1. **Given** `boundary Order(orderId, tenantId)` and `user -> place(id) in Order()`, **When** the model is validated, **Then** one finding on the command's line says that boundary `Order` takes 2 key arguments and the command supplies 0.
+1. **Given** `boundary Order(orderId, tenantId)` and `user -> place(id) in Order()`, **When** the model is validated, **Then** one `boundary-arity` warning on the command's line says that boundary `Order` takes 2 key arguments and the command supplies 0.
 2. **Given** the same boundary and `in Order(id)`, **When** validated, **Then** the finding says 2 and 1.
 3. **Given** the same boundary and `in Order(id, t, extra)`, **When** validated, **Then** the finding says 2 and 3.
 4. **Given** the same boundary and `in Order(f(id, t), t)` or `in Order([a, b], "x, y")`, **When** validated, **Then** there is no arity finding, because commas inside brackets and strings do not separate arguments.
@@ -57,6 +57,7 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 1. **Given** `boundary Global()` and `in Global()`, **When** validated, **Then** there is no arity finding.
 2. **Given** `boundary Global()` and `in Global(id)`, **When** validated, **Then** the finding says 0 and 1.
 3. **Given** every tracked example and docs model, **When** validated, **Then** the findings equal main's.
+4. **Given** a model whose only new finding is an arity finding, **When** validated, **Then** `validate` still exits 0, because the finding is a warning.
 
 ---
 
@@ -64,8 +65,8 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 
 - A binding to an undeclared boundary (`in Ghost(x)`) keeps only its `unknown-boundary` error and gets no arity finding, since there is no declaration to count against.
 - Whitespace inside the parentheses never changes the count: `in Order( a , b )` is two arguments.
-- An empty slot, such as `in Order(id, )` or `in Order(, t)`, is counted as the parser counts a declaration's keys. [NEEDS CLARIFICATION: Q4, how an empty argument slot counts]
-- One boundary name declared more than once with different key counts. [NEEDS CLARIFICATION: Q3, which declaration a binding is counted against]
+- An empty slot, such as `in Order(id, )` or `in Order(, t)`, is dropped, as the parser drops one in a declaration's keys: each counts 1, so it is flagged against `Order(orderId, tenantId)` and gets no message of its own.
+- One boundary name declared more than once with different key counts: a binding is valid when it matches the key count of any declaration of that name, and otherwise the finding lists every distinct declared count, such as `declares 1 or 2`.
 - A shared command (#62) declared twice with different bindings: each declaration's binding is checked on its own line.
 - Contexts (#51) are not implemented: boundary names are global today, so a binding is counted against the declarations of that name anywhere in the model; when #51 scopes names to their context, the lookup follows that scoping, which is #51's work.
 
@@ -73,17 +74,20 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 
 ### Session 2026-12-16
 
-- Pending owner answers to Q1 to Q4 below.
+- Q: What severity does an arity mismatch get? → A: `warn`, not `error`: a model that validates today keeps exit 0.
+- Q: Is it a new rule or a second message of `unknown-boundary`? → A: A new rule `boundary-arity` in the core profile, `boundary` category.
+- Q: Which declaration is a binding counted against when one name is declared more than once with different key counts? → A: Any of them: the binding is valid when it matches any declaration, and the finding lists the declared counts; #51 narrows this to the context's own declaration later.
+- Q: How does an empty argument slot such as `in Order(id, )` count? → A: As the parser counts a declaration's keys: empty parts are dropped, so it counts 1, with no message of its own.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: `validate` MUST report a finding when a command's `in Name(args)` binding to a declared boundary supplies a different number of arguments than the boundary declares keys. [NEEDS CLARIFICATION: Q1, severity; Q2, rule id]
-- **FR-002**: The argument count MUST split the binding's `args` text the same way the parser splits a declaration's keys (`splitTop`): on top-level commas only, never inside `()`, `[]`, `{}` or a string. [NEEDS CLARIFICATION: Q4, whether an empty slot counts]
+- **FR-001**: `validate` MUST report a `warn` finding of a new rule `boundary-arity` (core profile, `boundary` category) when a command's `in Name(args)` binding to a declared boundary supplies a number of arguments that matches the key count of no declaration of that name; a model whose only new findings are arity warnings MUST keep exit 0.
+- **FR-002**: The argument count MUST split the binding's `args` text the same way the parser splits a declaration's keys (`splitTop`): on top-level commas only, never inside `()`, `[]`, `{}` or a string, and dropping empty parts, so an empty slot gets no message of its own.
 - **FR-003**: The check MUST compare counts only and MUST NOT compare argument text with key names.
 - **FR-004**: A boundary declared with no keys and bound with empty parentheses MUST stay valid, and a matching count MUST produce no finding.
-- **FR-005**: The finding MUST name the command, the boundary, the declared key count and the supplied argument count, and sit on the command's line, such as `Command "user -> place" binds boundary Order with 0 key arguments, but boundary Order(orderId, tenantId) declares 2`.
+- **FR-005**: The finding MUST name the command, the boundary, every distinct declared key count in source order and the supplied argument count, and sit on the command's line, such as `Command "user -> place" binds boundary Order with 0 key arguments, but Order declares 2`, or `... but Order declares 1 or 2` when declarations disagree.
 - **FR-006**: A binding to an undeclared boundary MUST keep only its `unknown-boundary` finding.
 - **FR-007**: The rule MUST be added to `lib/rules/catalogue.js` with a counterexample and a corrected example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`.
 - **FR-008**: `docs/LANGUAGE.md` MUST state, in "Primitive 4: Boundaries", that a binding gives one argument per declared key, in order, as any expression; and the grammar's `"in" boundary_name "(" key ")"` MUST allow a list of keys, including none.
@@ -100,7 +104,7 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 ### Measurable Outcomes
 
 - **SC-001**: The issue's reproduction validates with exactly one arity finding, on `place`, saying 2 and 0.
-- **SC-002**: Tests cover zero, missing, extra, nested-expression, string-with-comma, reordered-names, keyless, undeclared and shared-command bindings.
+- **SC-002**: Tests cover zero, missing, extra, nested-expression, string-with-comma, empty-slot, reordered-names, keyless, undeclared, repeated-declaration and shared-command bindings, and the exit code staying 0.
 - **SC-003**: Every tracked example, docs model and guarantee golden validates with the same findings as on main.
 - **SC-004**: `npm test` passes, the bench shows no regression in the check column, and the bundle stays under budget.
 
@@ -109,10 +113,3 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 - The board's `Order()` label is correct as drawn, since it is what the model states; the fix is a validation finding, not a diagram change.
 - Command arity in policy rules (`=> place(id)`) is a different question and out of scope.
 - Context-scoped lookup waits for #51.
-
-## Open questions for the owner
-
-- **Q1 Severity.** (A, recommended) `error`, like `unknown-boundary`: the binding names a consistency scope the model does not define, and an error makes `validate` exit non-zero. (B) `warn`: flags it but keeps exit 0, gentler for existing private models.
-- **Q2 Rule id.** (A, recommended) a new rule `boundary-arity` in the `boundary` category of the core profile, so it can be accepted or documented on its own. (B) extend `unknown-boundary` with a second message, no new rule id.
-- **Q3 Repeated declarations.** A boundary name may be declared more than once today, with no finding. (A, recommended) the binding is valid when it matches the key count of any declaration of that name, and the finding lists the declared counts when none matches; #51 later narrows this to the context's own declaration. (B) count against the first declaration only. (C) skip the check when declarations disagree.
-- **Q4 Empty slots.** (A, recommended) count as the parser counts declaration keys: `splitTop` drops empty parts, so `in Order(id, )` counts 1 and is caught only when the declared count differs. (B) count every top-level comma-separated slot, so an empty slot is a supplied but blank argument and gets its own message.
