@@ -26,7 +26,7 @@ The version is not bumped, and the PR body carries the release note.
 **Performance Goals**: P0 edit loop under 50 ms at 30 kB. Grouping stays one Map pass over the declarations; callers add one Map per group; the new rule is one Map pass over the commands.
 **Constraints**: `lib/` stays pure; docs use one sentence per line and no em dashes; `site/eventline.js` at or under 60,000 bytes gzip.
 **Scale/Scope**: three board functions, one rule function, one catalogue entry, one docs section, one test file.
-**Dependency**: #63 (`fix/shared-event-guards-63`, spec `035-shared-event-guards`) lands first; this branch rebases onto main after it merges, and implementation starts then.
+**Dependency**: #63 (`fix/shared-event-guards-63`, spec `035-shared-event-guards`) lands first. By the owner's decision of 2026-12-16, implementation starts now on top of #63's live branch: this branch is rebased onto `origin/fix/shared-event-guards-63`, rebased again as that branch moves, and rebased onto main once #63 merges; the PR opens only after that.
 
 ### Bench before (origin/main at 09a5957, this machine)
 

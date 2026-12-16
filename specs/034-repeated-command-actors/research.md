@@ -40,7 +40,7 @@
 
 ## R8: Sequencing with #63
 
-- Decision: implement after #63 merges, rebased on main. #63 changes `hangBranch` and maybe `hangEvents` and `addEdge`; this change touches `hangEvents` only to list caller boxes, so the rebase has one small text conflict.
+- Decision: build on #63's live branch now, rebase as it moves, and rebase onto main after it merges before opening the PR (owner decision, 2026-12-16). #63 changes `hangBranch` and maybe `hangEvents` and `addEdge`; this change touches `hangEvents` only to list caller boxes, so the rebase has one small text conflict.
 - Rationale: FR-003 relies on #63's combined condition across every declaration that shares a command box.
 
 ## R9: Release
