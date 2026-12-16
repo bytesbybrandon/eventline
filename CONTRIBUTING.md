@@ -33,6 +33,16 @@ Contributions should stay focused on clarity, correctness and examples.
 [ARCHITECTURE.md](./products/eventline/docs/ARCHITECTURE.md) maps the code.
 [docs/README.md](./products/eventline/docs/README.md) maps the documentation.
 
+## Releases
+
+Each package publishes to npm on its own tag, `<npm name>@<version>`.
+1. Bump `version` in the package's `package.json` in a pull request and merge it.
+2. Push the tag from `main`, for example `git tag eventline-axi@1.22.0 && git push origin eventline-axi@1.22.0`.
+3. `.github/workflows/publish.yml` checks that the tag matches the version, tests that package and publishes it.
+
+A version with a hyphen, such as `1.22.0-rc.0`, publishes under the `next` dist-tag.
+Plain version tags such as `1.22.0` no longer publish.
+
 ## Pull requests
 
 Include a short summary of what changed, why, and which examples or docs you updated.

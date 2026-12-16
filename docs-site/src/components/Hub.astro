@@ -2,7 +2,9 @@
 // The docs home. Every route here is one the old overview table linked to.
 // The hero snippet is the slot: a fenced eventline block written in index.mdx, so it goes through the normal highlighting.
 
-const base = '/eventline/docs';
+import { root } from '../../../pages.json';
+
+const base = `${root}docs`;
 const primitives = [
   { shape: 'command', name: 'Commands decide', text: 'Someone asks for something. The guards on its edges choose what is recorded.', href: `${base}/glossary/` },
   { shape: 'event', name: 'Events remember', text: 'What happened, as a fact. Events are all that is stored.', href: `${base}/language/` },
@@ -35,7 +37,7 @@ const paths = [
         Write a model, check it, and draw it.
       </p>
       <div class="hub-actions">
-        <a class="hub-btn hub-btn--go" href="/eventline/app/">Open the app</a>
+        <a class="hub-btn hub-btn--go" href={`${root}app/`}>Open the app</a>
         <a class="hub-btn" href={`${base}/language/`}>Read the language reference</a>
       </div>
     </div>

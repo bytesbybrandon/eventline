@@ -7,6 +7,9 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const root = path.join(__dirname, '..');
+// The Pages root, from the one constant in pages.json; RE is the same for a RegExp.
+const ROOT = require('../../../pages.json').root;
+const RE = ROOT.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const load = () => import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'scripts', 'sync-docs.mjs')).href);
 
 test('every doc in the repo has a page on the docs site, and every page is in the sidebar', async () => {
@@ -23,9 +26,9 @@ test('every doc in the repo has a page on the docs site, and every page is in th
 
 test('links between docs become site routes, and links to other repo files become GitHub links', async () => {
   const { rewriteLink } = await load();
-  assert.equal(rewriteLink('./LANGUAGE.md', 'products/eventline/docs/README.md'), '/eventline/docs/language/');
-  assert.equal(rewriteLink('../EVENTLINE-AXI.md#derived-diagrams', 'products/eventline/docs/README.md'), '/eventline/docs/eventline-axi/#derived-diagrams');
-  assert.equal(rewriteLink('./products/eventline/docs/README.md', 'CONTRIBUTING.md'), '/eventline/docs/');
+  assert.equal(rewriteLink('./LANGUAGE.md', 'products/eventline/docs/README.md'), `${ROOT}docs/language/`);
+  assert.equal(rewriteLink('../EVENTLINE-AXI.md#derived-diagrams', 'products/eventline/docs/README.md'), `${ROOT}docs/eventline-axi/#derived-diagrams`);
+  assert.equal(rewriteLink('./products/eventline/docs/README.md', 'CONTRIBUTING.md'), `${ROOT}docs/`);
   assert.equal(rewriteLink('../examples/billing.dsl', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/blob/main/products/eventline/examples/billing.dsl');
   assert.equal(rewriteLink('../examples', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/tree/main/products/eventline/examples');
   for (const same of ['https://eventmodeling.org', '#section', 'mailto:a@b.c']) assert.equal(rewriteLink(same, 'products/eventline/docs/README.md'), null);
@@ -38,15 +41,15 @@ test('a page takes its title from the first heading, and a link written as a fil
   assert.match(out, /^---\ntitle: "My page"\ndescription: "[^"]+"\neditUrl: https:\/\/github.com\/bytesbybrandon\/eventline\/edit\/main\/products\/eventline\/docs\/README.md\nsidebar:\n {2}label: "Overview"\nhead:\n/);
   assert.match(out, /type: application\/ld\+json\n {4}content: "\{\\"@context\\":\\"https:\/\/schema.org\\",\\"@type\\":\\"TechArticle\\"/);
   assert.ok(!/^# /m.test(out), 'the heading becomes the title and leaves the body');
-  assert.match(out, /\[Glossary of terms\]\(\/eventline\/docs\/glossary\/\)/);
-  assert.match(out, /\[the guide\]\(\/eventline\/docs\/language\/#x\)/);
+  assert.ok(out.includes(`[Glossary of terms](${ROOT}docs/glossary/)`));
+  assert.ok(out.includes(`[the guide](${ROOT}docs/language/#x)`));
   assert.throws(() => convert('no heading here\n', 'docs/README.md'), /must start with/);
 });
 
 test('the landing page links to the docs', () => {
   const html = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
-  assert.ok(html.includes('<a href="/eventline/docs/">Docs</a>'));
-  assert.ok(html.includes('<a href="/eventline/docs/">Read the docs</a>'));
+  assert.ok(html.includes('<a href="docs/">Docs</a>'));
+  assert.ok(html.includes('<a href="docs/">Read the docs</a>'));
 });
 
 test('every docs page has its own search snippet of a usable length, and the key terms are covered', async () => {
@@ -87,7 +90,7 @@ test('the playground link carries the model as base64url that decodes back to th
   const { playgroundHref, isDrawable } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   const text = 'user -> postTweet(content) in UserTimeline(userId)\non [user-authenticated(userId)]\n  --[default]--> [tweet-created { userId, note: "h\u00e9llo" }]\n';
   const href = playgroundHref(text);
-  assert.match(href, /^\/eventline\/app\/#play=[A-Za-z0-9_-]+$/);
+  assert.match(href, new RegExp(`^${RE}app/#play=[A-Za-z0-9_-]+$`));
   assert.equal(Buffer.from(href.split('#play=')[1], 'base64url').toString('utf8'), text);
   assert.ok(isDrawable(text));
   assert.ok(!isDrawable('user -> postTweet(content)'), 'a one-line fragment is not worth drawing');
@@ -171,7 +174,7 @@ test('sync writes a page per doc, the splash home, the 404 page, the fonts and t
   assert.doesNotMatch(guide, /<!-- board:/);
   for (const name of ['username', 'swipe-right-pair-stream', 'swipe-right']) {
     // each board follows the model it draws: the closing fence, a blank line, then the image pair
-    assert.match(guide, new RegExp(`\\n\`\`\`\\n\\n<img class="only-light" src="/eventline/docs/diagrams/${name}-eventmodel-light\\.svg"[^\\n]*/>\\n<img class="only-dark" src="/eventline/docs/diagrams/${name}-eventmodel-dark\\.svg"`), name);
+    assert.match(guide, new RegExp(`\\n\`\`\`\\n\\n<img class="only-light" src="${RE}docs/diagrams/${name}-eventmodel-light\\.svg"[^\\n]*/>\\n<img class="only-dark" src="${RE}docs/diagrams/${name}-eventmodel-dark\\.svg"`), name);
     for (const theme of ['light', 'dark']) assert.match(fs.readFileSync(path.join(site, 'public', 'diagrams', `${name}-eventmodel-${theme}.svg`), 'utf8'), /^<svg/);
   }
 });
@@ -180,7 +183,7 @@ test('a board marker becomes the light and dark board of its example, and an unk
   const { placeBoards } = await load();
   const { page, names } = placeBoards('Text.\n\n<!-- board: username -->\n\nMore.\n', 'docs/X.md');
   assert.deepEqual(names, ['username']);
-  assert.match(page, /^Text\.\n\n<img class="only-light" src="\/eventline\/docs\/diagrams\/username-eventmodel-light\.svg" alt="The event model board for examples\/username\.dsl" \/>\n<img class="only-dark" [^\n]*\/>\n\nMore\.\n$/);
+  assert.match(page, new RegExp(`^Text\\.\\n\\n<img class="only-light" src="${RE}docs/diagrams/username-eventmodel-light\\.svg" alt="The event model board for examples/username\\.dsl" />\\n<img class="only-dark" [^\\n]*/>\\n\\nMore\\.\\n$`));
   assert.deepEqual(placeBoards('No marker.\n', 'docs/X.md'), { page: 'No marker.\n', names: [] });
   assert.throws(() => placeBoards('<!-- board: nope -->\n', 'docs/X.md'), /docs\/X\.md.*nope/);
 });
