@@ -137,6 +137,7 @@ A contributor on an older Node 22 builds `docs-site/` and learns the minimum bef
 - **FR-002**: A block comment MUST open at `/*` wherever `//` opens today, and close at the first `*/`.
   At a token boundary (between statements and between tokens) `/*` opens as `//` does, with no guard, including right after `)`, `]`, `}` or a name.
   Inside bracket text (`( )`, `{ }`, `[ ]`) and on context attribute lines, `/*` opens only at the start of a line or after whitespace, `(`, `{`, `[` or `,`, the same guard `//` has there, so `src/*.dsl` stays a value, as `https://` and `db://` do.
+  On a context attribute line, `/*` opens at the start of the value or after whitespace, the guard `//` has there (`lib/parser.js`, the attribute value's `//` strip). A block opened in an attribute value that runs past the line end MUST be consumed through its `*/`, advancing the scanner, so the next line never parses comment text, and its line breaks count toward every later line number.
   `/*` inside a quoted string is never a comment.
   Inside a block, `//`, `"` and `/*` are plain comment text.
   Scenario prose stays as written; inside the brackets and parentheses of a typed step line the bracket rule applies.
