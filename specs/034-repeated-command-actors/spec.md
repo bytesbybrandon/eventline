@@ -38,11 +38,11 @@ Every actor appears, and each recorded event hangs from the command declaration 
 
 **Why this priority**: the board silently drops an actor and attributes one caller's output to another caller's declaration, which breaks the rule that a diagram draws what the model states.
 
-**Independent Test**: Draw the reproduction model in SVG, Mermaid and DOT and check that `bob` and `(other)` appear and `other-saved` is not attributed to `alice -> save(id)`.
+**Independent Test**: Draw the reproduction model in SVG, Mermaid and DOT and check that `bob` and `(other)` appear, and that each event's condition on the shared `save` box includes every caller's route to it, with none dropped.
 
 **Acceptance Scenarios**:
 
-1. **Given** the reproduction model, **When** the event model is drawn in any format, **Then** both `alice` and `bob` appear, the source ranges of both lines are kept, and each event's arrow leads back to the declaration that records it, through one shared `save` command box that has an actor box per caller.
+1. **Given** the reproduction model, **When** the event model is drawn in any format, **Then** both `alice` and `bob` appear, the source ranges of both lines are kept, and both events hang from one shared `save` command box that has an actor box per caller, each with a condition that includes every caller's route to that event, with none dropped.
 2. **Given** a model where the same actor writes the same command twice with the same parameters (the documented "repeated block" variant), **When** it is drawn, **Then** the output is unchanged from main.
 3. **Given** a model with no repeated command names, **When** it is drawn in any format, **Then** every box id, label and arrow is unchanged from main.
 
@@ -87,7 +87,7 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 - A repeated name where one caller is an `external` system and the other a person (translation and state change slices).
 - A repeated name inside one context, or in two contexts: context scoping stays with #51, and the Clarifications below decide commands for #51 (several actors declaring one name in one scope is one shared command).
 - A scenario under one of the declarations whose `when` step names the command.
-- Two callers whose names give the same slug, such as `A B` and `a-b`.
+- Two callers whose names give the same slug, such as `a_b` and `a-b`.
 - One actor writing one command with two parameter lists.
 
 ## Clarifications
@@ -117,11 +117,11 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
   Rules are not loosened; their identities stay as on main: `missing-default` and `scenario-then-mismatch` look a command up per caller (`actor>name`), so a declaration by bob with no default is still flagged and a scenario under alice's declaration cannot pass on an event only bob's declaration records; `rejection-uncovered` and `slice-no-scenario` stay by name.
   Tests MUST cover the `missing-default` and `scenario-then-mismatch` cases on a shared command.
 - **FR-006**: Box ids for models with no repeated command name MUST stay as on main (`cmd:<name>`, `actor:<name>`); a repeated name keeps `cmd:<name>`, its first caller keeps `actor:<name>`, and each later distinct caller gets `actor:<name>@<actor-slug>`, where the slug is the lowercased actor name with every run of other characters replaced by `-` (the `slug` in `lib/diagram/links.js`).
-  When two later callers give the same slug, the second gets `-2`, the third `-3`, in source order (`actor:save@a-b`, `actor:save@a-b-2`).
+  When two later callers give the same slug, the second gets `-2`, the third `-3`, in source order (`actor:save@a-b`, `actor:save@a-b-2`), and a suffix skips any id already taken, including one that a real actor name such as `a-b-2` produces.
   Later callers' actor boxes stack in the shared command's column, below the first, in source order of each caller's first declaration.
-  The shared command keeps the slice type of its first declaration (state change, or translation for an external caller) and sits in its first declaration's boundary, as the board does today.
+  The shared command keeps the slice type of its first declaration (state change, or translation for an external caller) and sits in the boundary of the first declaration that names a boundary, as `commandGroups` does today.
 - **FR-007**: A policy rule that issues a repeated command name MUST reach the one shared command box.
-- **FR-008**: Annotations of a shared command MUST combine as the board's `commandGroups` combines them today: for each annotation key, a later declaration that writes it overrides an earlier one, so `@planned` holds if any declaration writes it, and `@partition` is the last one written.
+- **FR-008**: Annotations of a shared command MUST combine as the board's `commandGroups` combines them today: for each annotation key, a later declaration that writes it overrides an earlier one, so `@planned` holds if any declaration writes it, and a later `@description("...")` replaces an earlier one.
   The board does not place by `@slice`, so a second `@slice` on another declaration of the name changes no placement; the rule sets keep reading each declaration's own `@slice`.
   `docs/LANGUAGE.md` ("Strings, comments and repeated blocks") MUST state what a repeated command name means across actors and parameter lists, how annotations combine and that a second `@slice` does not move the box, and any new or changed rule MUST be in `lib/rules/catalogue.js` with `docs/RULES.md` regenerated.
 - **FR-009**: The change MUST NOT touch name scoping by context (#51), and MUST stay compatible with #51; for commands, several actors declaring one name in one scope is one shared command, which #51 must keep.
@@ -136,7 +136,7 @@ An agent asks `deps` about a command, follows a link from the dataflow diagram t
 
 ### Measurable Outcomes
 
-- **SC-001**: For the reproduction model, the board in every format shows `alice`, `bob`, `save(id)` and `save(other)` information, and neither event is attributed to the wrong declaration.
+- **SC-001**: For the reproduction model, the board in every format shows `alice`, `bob`, `save(id)` and `(other)`, both events hang from the shared `save` box, and each event's condition includes every caller's route to it, with none dropped.
 - **SC-002**: For every model in `examples/`, the docs and the test fixtures that does not repeat a command name across actors or parameter lists, the board, dataflow, links and `validate` output are byte-identical to main, and the guarantee goldens do not change.
   The one intended change is `docs/ACTORS.md`, where `user` and `admin` both call `makeRequest(resourceId)`: its board gains an `admin` actor box.
 - **SC-003**: A repeated name with different parameter lists produces exactly one `command-signature-mismatch` warning per differing declaration under every rule set, and identical parameter lists produce none.
