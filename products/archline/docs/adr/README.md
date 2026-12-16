@@ -13,3 +13,4 @@ Maintain new/changed durable decisions here as individual ADR files.
 - ADR-0004 Canonical JSON model, DSL as first-class view (accepted, source: docs/spec/ADRS.md)
 - ADR-0005 C4-ish but not C4-tethered (accepted, source: docs/spec/ADRS.md)
 - ADR-0006 Event naming contract (accepted, source: docs/spec/ADRS.md)
+- [ADR-0007 Decider core with a projected architecture view](0007-decider-and-projection.md) (accepted)

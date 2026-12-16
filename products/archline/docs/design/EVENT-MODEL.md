@@ -1,18 +1,18 @@
 # Event Model: archline
 
-Events follow the charter naming rule: `<aggregate>[-<segment>]...-<action>`, past tense.
+Events follow `entity[-qualifier]-verb`, past tense, one concept per segment.
 
 ## Timeline
 
 | Step | Screen or trigger | Command | Event | View |
 |------|-------------------|---------|-------|------|
 | 1 | App load (no model) | CreateBaseline | `architecture-baseline-created` | Baseline diagram (client->api-server->database) |
-| 2 | Event panel submit | ApplyRequirement | `architecture-users-grown` | Updated diagram + timeline |
-| 3 | Event panel submit | ApplyRequirement | `architecture-latency-increased` | Updated diagram + timeline |
-| 4 | Event panel submit | ApplyRequirement | `architecture-fault-tolerance-required` | Updated diagram + timeline |
-| 5 | Event panel submit | ApplyRequirement | `architecture-availability-target-set` | Updated diagram + timeline |
-| 6 | Event panel submit | ApplyRequirement | `architecture-traffic-burst-detected` | Updated diagram + timeline |
-| 7 | Import eventline DSL | ImportEventlineModel | `architecture-draft-generated` | Draft arch diagram + source refs |
+| 2 | Event panel submit | RecordRequirement | `architecture-users-grown` | Updated diagram + timeline |
+| 3 | Event panel submit | RecordRequirement | `architecture-latency-increased` | Updated diagram + timeline |
+| 4 | Event panel submit | RecordRequirement | `architecture-faulttolerance-required` | Updated diagram + timeline |
+| 5 | Event panel submit | RecordRequirement | `architecture-availabilitytarget-set` | Updated diagram + timeline |
+| 6 | Event panel submit | RecordRequirement | `architecture-trafficburst-detected` | Updated diagram + timeline |
+| 7 | Import eventline DSL | ImportDraft | `architecture-draft-imported` | Draft arch diagram + source refs |
 | 8 | Select node/entity | InspectTrace | `architecture-trace-viewed` | Highlighted linked nodes/entities |
 | 9 | Share/export/save | PersistModel | `architecture-model-saved` | Share link/file/localStorage confirmation |
 

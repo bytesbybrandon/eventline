@@ -35,9 +35,9 @@ ArchState (baseline single-server | loaded model)
 |---|---|---|
 | `architecture-users-grown` | `from_rps`, `to_rps` | add load balancer + app replicas |
 | `architecture-latency-increased` | `p95_ms`, `read_heavy` | add cache; add read replica/CDN when read_heavy |
-| `architecture-fault-tolerance-required` | `zones` | replicate app/db across zones, health checks/failover |
-| `architecture-availability-target-set` | `nines` | redundancy/failover level by target |
-| `architecture-traffic-burst-detected` | `multiplier`, `duration_min` | queue + autoscale workers/buffer |
+| `architecture-faulttolerance-required` | `zones` | replicate app/db across zones, health checks/failover |
+| `architecture-availabilitytarget-set` | `nines` | redundancy/failover level by target |
+| `architecture-trafficburst-detected` | `multiplier`, `duration_min` | queue + autoscale workers/buffer |
 | `architecture-data-volume-grown` | `total_gb`, `write_heavy` | partition/shard or read-write split |
 | `architecture-integration-added` | `name`, `mode` | add external system + sync adapter or async queue boundary |
 

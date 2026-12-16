@@ -7,7 +7,7 @@ MoSCoW. Must cap: 5. Every Must maps to a use case and names its verification me
 | ID | Requirement | MoSCoW | Use case | Verify |
 |----|-------------|--------|----------|--------|
 | R1 | App loads single-server baseline architecture (client, api server, database) when no model is loaded; user can reset to baseline. | Must | UC-1 | test |
-| R2 | User can apply deterministic requirement events with params; engine reduces `ArchState + event -> ArchState`; replay yields identical result; timeline records applied events. MVP event set: `architecture-users-grown`, `architecture-latency-increased`, `architecture-fault-tolerance-required`, `architecture-availability-target-set`, `architecture-traffic-burst-detected` (params validated). | Must | UC-2 | test |
+| R2 | User can apply deterministic requirement events with params; engine reduces `ArchState + event -> ArchState`; replay yields identical result; timeline records applied events. MVP event set: `architecture-users-grown`, `architecture-latency-increased`, `architecture-faulttolerance-required`, `architecture-availabilitytarget-set`, `architecture-trafficburst-detected` (params validated). | Must | UC-2 | test |
 | R3 | User can import an eventline DSL model and generate an arch draft with source refs to eventline entities. | Must | UC-3 | test |
 | R4 | User can select arch nodes to see linked eventline entities and select eventline entities to highlight linked arch nodes. | Must | UC-4 | demo |
 | R5 | User can persist model in browser localStorage and share/reload full model via hash link or file export/import without hosted storage. | Must | UC-5 | test |

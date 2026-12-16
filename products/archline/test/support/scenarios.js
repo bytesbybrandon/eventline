@@ -1,8 +1,6 @@
 // Shared golden scenarios. Each returns an ArchState built through the public API.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import * as core from '../../src/model.js';
-import { importEventlineDsl } from '../../src/import-eventline.js';
 
 const { parse } = createRequire(import.meta.url)('eventline-axi');
 const dsl = (name) => fs.readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
@@ -42,4 +40,4 @@ export function scenarios(api) {
   return out;
 }
 
-export { parse, dsl, core, importEventlineDsl };
+export { parse, dsl };

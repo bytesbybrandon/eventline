@@ -1,33 +1,39 @@
 # Architecture
 
 Archline is a deterministic architecture state machine.
-It maps requirement events to architecture mutations and imports eventline models as draft architecture.
+Requirement events and an imported eventline draft are folded into a document; the architecture graph is projected from it.
 
 ## Durable boundaries
 
-- `src/model.js` - pure ArchState baseline + reducer + replay (no DOM/storage/network).
-- `src/import-eventline.js` - eventline DSL/model import and mapping to arch draft with `sourceRefs`.
-- `site/` - browser UI (diagram, event panel, trace, localStorage/hash/file share).
-- `bin/archline.mjs` - local CLI.
+- `src/domain/` - pure decider, requirement catalogue, graph rules, projection and metrics.
+- `src/features/archline.js` - handlers that stamp commands from the clock and id ports and fold decider events.
+- `src/adapters/` - eventline translation, document codec for storage/share/file, default clock and UUIDv7 ids.
+- `site/` - browser UI (composition root).
+- `bin/archline.mjs` - CLI (composition root).
 
 ## Core flow
 
 ```text
-ArchState (baseline or loaded)
-  + RequirementEvent {name, params}
-  -> reduce(state, event) => ArchState'
+command (RecordRequirement | ImportDraft | ChangeStyle) + id + at
+  -> decide(doc, command) => Result<events>
+  -> evolve(doc, event)   => doc
+project(doc) => { nodes, edges, groups, timeline }
 ```
 
 ## Event naming
 
-Requirement events follow `{aggregate}(-fragment)*-{past-tense-verb}`.
-MVP aggregate: `architecture`.
+Requirement events follow `entity[-qualifier]-verb`, one concept per segment.
+Entity: `architecture`.
 
 ## Guardrails
 
 - `docs/guardrails/ARCHITECTURE.md`
 - `docs/guardrails/FRONTEND.md`
 - `docs/guardrails/TEST-STRATEGY.md`
+
+## Decisions
+
+- `docs/adr/0007-decider-and-projection.md`
 
 ## Detailed design
 

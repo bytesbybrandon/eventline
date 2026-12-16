@@ -1,7 +1,13 @@
 name: ci
+
+# Runs on every pull request, with no path filter, so the disclosure check can be a required check.
 on:
   push:
+    branches: [mvp]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -13,3 +19,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+
+  disclosure-guard:
+    # The browser app is served as-is from site/ and src/, so those are the bundles.
+    uses: ByteQuilt/disclosure-check/.github/workflows/disclosure-guard.yml@main
+    with:
+      bundles: |
+        site
+        src

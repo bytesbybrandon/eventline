@@ -3,12 +3,12 @@
     "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
       "service:API Server refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> service:API Server",
-      "service:API Server -[query]-> database:Database"
+      "service:API Server -[query]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [],
@@ -48,66 +48,18 @@
     "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
-      "database:Database refs=[]",
-      "lb:Load Balancer refs=[]",
-      "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:API Server refs=[]"
-    ],
-    "edges": [
-      "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "lb:Load Balancer -[route]-> service:API Server",
-      "lb:Load Balancer -[route]-> service:API Server 2",
-      "lb:Load Balancer -[route]-> service:API Server 3",
-      "service:API Server -[query]-> database:Database",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:API Server 3 -[query]-> database:Database"
-    ],
-    "groups": [],
-    "timeline": [
-      {
-        "params": {
-          "from_rps": 20,
-          "to_rps": 800
-        },
-        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
-        "changes": {
-          "nodesAdded": [
-            "API Server 2",
-            "API Server 3",
-            "Load Balancer"
-          ],
-          "nodesRemoved": [],
-          "edgesAdded": 10,
-          "edgesRemoved": 2,
-          "groupsAdded": []
-        }
-      }
-    ],
-    "sources": []
-  },
-  "req.users.eda": {
-    "mode": "eda",
-    "nodes": [
-      "client:Client refs=[]",
       "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
+      "service:API Server 1 refs=[]",
       "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:API Server refs=[]"
+      "service:API Server 3 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
-      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store",
       "service:API Server 3 -[query]-> event-store:Event Store"
     ],
@@ -126,35 +78,32 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 10,
-          "edgesRemoved": 2,
+          "edgesAdded": 6,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       }
     ],
     "sources": []
   },
-  "req.users.request-response": {
-    "mode": "request-response",
+  "req.users.eda": {
+    "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
+      "service:API Server 1 refs=[]",
       "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:Service API refs=[]"
+      "service:API Server 3 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "client:Client -[route]-> service:Service API",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
-      "lb:Load Balancer -[route]-> service:Service API",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:API Server 3 -[query]-> database:Database",
-      "service:Service API -[query]-> database:Database"
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -171,8 +120,50 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 10,
-          "edgesRemoved": 2,
+          "edgesAdded": 6,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.users.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "service:Service API 1 refs=[]",
+      "service:Service API 2 refs=[]",
+      "service:Service API 3 refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "lb:Load Balancer -[route]-> service:Service API 1",
+      "lb:Load Balancer -[route]-> service:Service API 2",
+      "lb:Load Balancer -[route]-> service:Service API 3",
+      "service:Service API 1 -[query]-> database:Database",
+      "service:Service API 2 -[query]-> database:Database",
+      "service:Service API 3 -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "from_rps": 20,
+          "to_rps": 800
+        },
+        "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
+        "changes": {
+          "nodesAdded": [
+            "Load Balancer",
+            "Service API 2",
+            "Service API 3"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 6,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       }
@@ -184,17 +175,17 @@
     "nodes": [
       "cache:Cache refs=[]",
       "client:Client refs=[]",
-      "database:Database refs=[]",
       "database:Read Replica refs=[]",
+      "event-store:Event Store refs=[]",
       "service:API Server refs=[]"
     ],
     "edges": [
-      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[miss/fill]-> event-store:Event Store",
       "cache:Cache -[read]-> database:Read Replica",
       "client:Client -[request]-> service:API Server",
-      "database:Database -[replicate]-> database:Read Replica",
+      "event-store:Event Store -[replicate]-> database:Read Replica",
       "service:API Server -[read]-> cache:Cache",
-      "service:API Server -[write]-> database:Database"
+      "service:API Server -[write]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -232,8 +223,8 @@
       "cache:Cache -[read]-> database:Read Replica",
       "client:Client -[request]-> service:API Server",
       "event-store:Event Store -[replicate]-> database:Read Replica",
-      "service:API Server -[append]-> event-store:Event Store",
-      "service:API Server -[read]-> cache:Cache"
+      "service:API Server -[read]-> cache:Cache",
+      "service:API Server -[write]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -301,14 +292,14 @@
     "nodes": [
       "cache:Cache refs=[]",
       "client:Client refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
       "service:API Server refs=[]"
     ],
     "edges": [
-      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[miss/fill]-> event-store:Event Store",
       "client:Client -[request]-> service:API Server",
       "service:API Server -[read]-> cache:Cache",
-      "service:API Server -[write]-> database:Database"
+      "service:API Server -[write]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -342,8 +333,8 @@
     "edges": [
       "cache:Cache -[miss/fill]-> event-store:Event Store",
       "client:Client -[request]-> service:API Server",
-      "service:API Server -[append]-> event-store:Event Store",
-      "service:API Server -[read]-> cache:Cache"
+      "service:API Server -[read]-> cache:Cache",
+      "service:API Server -[write]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -406,66 +397,17 @@
     "nodes": [
       "client:Client refs=[]",
       "database:DB Replica refs=[]",
-      "database:Database refs=[]",
-      "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:API Server refs=[]"
-    ],
-    "edges": [
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "database:Database -[replicate]-> database:DB Replica",
-      "service:API Server -[query]-> database:Database",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:API Server 3 -[query]-> database:Database"
-    ],
-    "groups": [
-      "zone:Zone 1",
-      "zone:Zone 2",
-      "zone:Zone 3"
-    ],
-    "timeline": [
-      {
-        "params": {
-          "zones": 3
-        },
-        "summary": "Add fault tolerance across 3 zones.",
-        "changes": {
-          "nodesAdded": [
-            "API Server 2",
-            "API Server 3",
-            "DB Replica"
-          ],
-          "nodesRemoved": [],
-          "edgesAdded": 7,
-          "edgesRemoved": 2,
-          "groupsAdded": [
-            "Zone 1",
-            "Zone 2",
-            "Zone 3"
-          ]
-        }
-      }
-    ],
-    "sources": []
-  },
-  "req.faulttolerance.eda": {
-    "mode": "eda",
-    "nodes": [
-      "client:Client refs=[]",
-      "database:DB Replica refs=[]",
       "event-store:Event Store refs=[]",
+      "service:API Server 1 refs=[]",
       "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:API Server refs=[]"
+      "service:API Server 3 refs=[]"
     ],
     "edges": [
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
+      "client:Client -[request]-> service:API Server 1",
+      "client:Client -[request]-> service:API Server 2",
+      "client:Client -[request]-> service:API Server 3",
       "event-store:Event Store -[replicate]-> database:DB Replica",
-      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store",
       "service:API Server 3 -[query]-> event-store:Event Store"
     ],
@@ -487,8 +429,8 @@
             "DB Replica"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 7,
-          "edgesRemoved": 2,
+          "edgesAdded": 5,
+          "edgesRemoved": 0,
           "groupsAdded": [
             "Zone 1",
             "Zone 2",
@@ -499,24 +441,24 @@
     ],
     "sources": []
   },
-  "req.faulttolerance.request-response": {
-    "mode": "request-response",
+  "req.faulttolerance.eda": {
+    "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
       "database:DB Replica refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
+      "service:API Server 1 refs=[]",
       "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:Service API refs=[]"
+      "service:API Server 3 refs=[]"
     ],
     "edges": [
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "client:Client -[route]-> service:Service API",
-      "database:Database -[replicate]-> database:DB Replica",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:API Server 3 -[query]-> database:Database",
-      "service:Service API -[query]-> database:Database"
+      "client:Client -[request]-> service:API Server 1",
+      "client:Client -[request]-> service:API Server 2",
+      "client:Client -[request]-> service:API Server 3",
+      "event-store:Event Store -[replicate]-> database:DB Replica",
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[query]-> event-store:Event Store"
     ],
     "groups": [
       "zone:Zone 1",
@@ -536,8 +478,57 @@
             "DB Replica"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 7,
-          "edgesRemoved": 2,
+          "edgesAdded": 5,
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Zone 1",
+            "Zone 2",
+            "Zone 3"
+          ]
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.faulttolerance.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:DB Replica refs=[]",
+      "database:Database refs=[]",
+      "service:Service API 1 refs=[]",
+      "service:Service API 2 refs=[]",
+      "service:Service API 3 refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> service:Service API 1",
+      "client:Client -[request]-> service:Service API 2",
+      "client:Client -[request]-> service:Service API 3",
+      "database:Database -[replicate]-> database:DB Replica",
+      "service:Service API 1 -[query]-> database:Database",
+      "service:Service API 2 -[query]-> database:Database",
+      "service:Service API 3 -[query]-> database:Database"
+    ],
+    "groups": [
+      "zone:Zone 1",
+      "zone:Zone 2",
+      "zone:Zone 3"
+    ],
+    "timeline": [
+      {
+        "params": {
+          "zones": 3
+        },
+        "summary": "Add fault tolerance across 3 zones.",
+        "changes": {
+          "nodesAdded": [
+            "DB Replica",
+            "Service API 2",
+            "Service API 3"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 5,
+          "edgesRemoved": 0,
           "groupsAdded": [
             "Zone 1",
             "Zone 2",
@@ -552,60 +543,17 @@
     "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
-      "database:Database refs=[]",
-      "lb:Load Balancer refs=[]",
-      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
-      "service:API Server 2 refs=[]",
-      "service:API Server refs=[]"
-    ],
-    "edges": [
-      "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "lb:Load Balancer -[route]-> service:API Server",
-      "lb:Load Balancer -[route]-> service:API Server 2",
-      "service:API Server -[query]-> database:Database",
-      "service:API Server 2 -[query]-> database:Database"
-    ],
-    "groups": [],
-    "timeline": [
-      {
-        "params": {
-          "nines": 99.99
-        },
-        "summary": "Harden for 99.99% availability.",
-        "changes": {
-          "nodesAdded": [
-            "API Server 2",
-            "Health Checks / Failover",
-            "Load Balancer"
-          ],
-          "nodesRemoved": [],
-          "edgesAdded": 7,
-          "edgesRemoved": 2,
-          "groupsAdded": []
-        }
-      }
-    ],
-    "sources": []
-  },
-  "req.availability-4.eda": {
-    "mode": "eda",
-    "nodes": [
-      "client:Client refs=[]",
       "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
-      "service:API Server 2 refs=[]",
-      "service:API Server refs=[]"
+      "service:API Server 1 refs=[]",
+      "service:API Server 2 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
-      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store"
     ],
     "groups": [],
@@ -622,32 +570,30 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 7,
-          "edgesRemoved": 2,
+          "edgesAdded": 4,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       }
     ],
     "sources": []
   },
-  "req.availability-4.request-response": {
-    "mode": "request-response",
+  "req.availability-4.eda": {
+    "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
-      "service:API Server 2 refs=[]",
-      "service:Service API refs=[]"
+      "service:API Server 1 refs=[]",
+      "service:API Server 2 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:Service API",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
-      "lb:Load Balancer -[route]-> service:Service API",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:Service API -[query]-> database:Database"
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -663,8 +609,47 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 7,
-          "edgesRemoved": 2,
+          "edgesAdded": 4,
+          "edgesRemoved": 1,
+          "groupsAdded": []
+        }
+      }
+    ],
+    "sources": []
+  },
+  "req.availability-4.request-response": {
+    "mode": "request-response",
+    "nodes": [
+      "client:Client refs=[]",
+      "database:Database refs=[]",
+      "lb:Load Balancer refs=[]",
+      "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
+      "service:Service API 1 refs=[]",
+      "service:Service API 2 refs=[]"
+    ],
+    "edges": [
+      "client:Client -[request]-> lb:Load Balancer",
+      "lb:Load Balancer -[route]-> service:Service API 1",
+      "lb:Load Balancer -[route]-> service:Service API 2",
+      "service:Service API 1 -[query]-> database:Database",
+      "service:Service API 2 -[query]-> database:Database"
+    ],
+    "groups": [],
+    "timeline": [
+      {
+        "params": {
+          "nines": 99.99
+        },
+        "summary": "Harden for 99.99% availability.",
+        "changes": {
+          "nodesAdded": [
+            "Health Checks / Failover",
+            "Load Balancer",
+            "Service API 2"
+          ],
+          "nodesRemoved": [],
+          "edgesAdded": 4,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       }
@@ -676,21 +661,19 @@
     "nodes": [
       "client:Client refs=[]",
       "database:DB Replica refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.999}",
-      "service:API Server 2 refs=[]",
-      "service:API Server refs=[]"
+      "service:API Server 1 refs=[]",
+      "service:API Server 2 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "database:Database -[replicate]-> database:DB Replica",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "event-store:Event Store -[replicate]-> database:DB Replica",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
-      "service:API Server -[query]-> database:Database",
-      "service:API Server 2 -[query]-> database:Database"
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[query]-> event-store:Event Store"
     ],
     "groups": [
       "zone:Zone 1",
@@ -710,8 +693,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 8,
-          "edgesRemoved": 2,
+          "edgesAdded": 5,
+          "edgesRemoved": 1,
           "groupsAdded": [
             "Zone 1",
             "Zone 2"
@@ -729,17 +712,15 @@
       "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.999}",
-      "service:API Server 2 refs=[]",
-      "service:API Server refs=[]"
+      "service:API Server 1 refs=[]",
+      "service:API Server 2 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
       "event-store:Event Store -[replicate]-> database:DB Replica",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
-      "service:API Server -[query]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store"
     ],
     "groups": [
@@ -760,8 +741,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 8,
-          "edgesRemoved": 2,
+          "edgesAdded": 5,
+          "edgesRemoved": 1,
           "groupsAdded": [
             "Zone 1",
             "Zone 2"
@@ -779,18 +760,16 @@
       "database:Database refs=[]",
       "lb:Load Balancer refs=[]",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.999}",
-      "service:API Server 2 refs=[]",
-      "service:Service API refs=[]"
+      "service:Service API 1 refs=[]",
+      "service:Service API 2 refs=[]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:Service API",
       "database:Database -[replicate]-> database:DB Replica",
-      "lb:Load Balancer -[route]-> service:API Server 2",
-      "lb:Load Balancer -[route]-> service:Service API",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:Service API -[query]-> database:Database"
+      "lb:Load Balancer -[route]-> service:Service API 1",
+      "lb:Load Balancer -[route]-> service:Service API 2",
+      "service:Service API 1 -[query]-> database:Database",
+      "service:Service API 2 -[query]-> database:Database"
     ],
     "groups": [
       "zone:Zone 1",
@@ -804,14 +783,14 @@
         "summary": "Harden for 99.999% availability.",
         "changes": {
           "nodesAdded": [
-            "API Server 2",
             "DB Replica",
             "Health Checks / Failover",
-            "Load Balancer"
+            "Load Balancer",
+            "Service API 2"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 8,
-          "edgesRemoved": 2,
+          "edgesAdded": 5,
+          "edgesRemoved": 1,
           "groupsAdded": [
             "Zone 1",
             "Zone 2"
@@ -825,7 +804,7 @@
     "mode": "eda",
     "nodes": [
       "client:Client refs=[]",
-      "database:Database refs=[]",
+      "event-store:Event Store refs=[]",
       "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
       "queue:Queue refs=[]",
       "service:API Server refs=[]",
@@ -835,8 +814,8 @@
       "client:Client -[request]-> service:API Server",
       "queue:Queue -[dequeue]-> worker:Worker",
       "service:API Server -[enqueue]-> queue:Queue",
-      "service:API Server -[query]-> database:Database",
-      "worker:Worker -[write]-> database:Database"
+      "service:API Server -[query]-> event-store:Event Store",
+      "worker:Worker -[write]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -876,7 +855,7 @@
       "queue:Queue -[dequeue]-> worker:Worker",
       "service:API Server -[enqueue]-> queue:Queue",
       "service:API Server -[query]-> event-store:Event Store",
-      "worker:Worker -[append]-> event-store:Event Store"
+      "worker:Worker -[write]-> event-store:Event Store"
     ],
     "groups": [],
     "timeline": [
@@ -929,8 +908,8 @@
         "changes": {
           "nodesAdded": [
             "Autoscaling",
-            "Queue",
-            "Worker"
+            "Background Job",
+            "Job Queue"
           ],
           "nodesRemoved": [],
           "edgesAdded": 3,
@@ -947,42 +926,42 @@
       "cache:Cache refs=[]",
       "client:Client refs=[]",
       "database:DB Replica refs=[]",
-      "database:Database refs=[]",
       "database:Read Replica refs=[]",
+      "event-store:Event Store refs=[]",
       "lb:Load Balancer refs=[]",
       "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
       "queue:Queue refs=[]",
+      "service:API Server 1 refs=[]",
       "service:API Server 2 refs=[]",
       "service:API Server 3 refs=[]",
-      "service:API Server refs=[]",
       "worker:Worker refs=[]"
     ],
     "edges": [
-      "cache:Cache -[miss/fill]-> database:Database",
+      "cache:Cache -[miss/fill]-> event-store:Event Store",
       "cache:Cache -[read]-> database:Read Replica",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "database:Database -[replicate]-> database:DB Replica",
-      "database:Database -[replicate]-> database:Read Replica",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "event-store:Event Store -[replicate]-> database:DB Replica",
+      "event-store:Event Store -[replicate]-> database:Read Replica",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
       "queue:Queue -[dequeue]-> worker:Worker",
-      "service:API Server -[enqueue]-> queue:Queue",
-      "service:API Server -[query]-> database:Database",
-      "service:API Server -[read]-> cache:Cache",
+      "service:API Server 1 -[enqueue]-> queue:Queue",
+      "service:API Server 1 -[read]-> cache:Cache",
+      "service:API Server 1 -[write]-> event-store:Event Store",
       "service:API Server 2 -[enqueue]-> queue:Queue",
-      "service:API Server 2 -[query]-> database:Database",
+      "service:API Server 2 -[read]-> cache:Cache",
+      "service:API Server 2 -[write]-> event-store:Event Store",
       "service:API Server 3 -[enqueue]-> queue:Queue",
-      "service:API Server 3 -[query]-> database:Database",
-      "worker:Worker -[write]-> database:Database"
+      "service:API Server 3 -[read]-> cache:Cache",
+      "service:API Server 3 -[write]-> event-store:Event Store",
+      "worker:Worker -[write]-> event-store:Event Store"
     ],
     "groups": [
       "zone:Zone 1",
-      "zone:Zone 2"
+      "zone:Zone 2",
+      "zone:Zone 3"
     ],
     "timeline": [
       {
@@ -998,8 +977,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 10,
-          "edgesRemoved": 2,
+          "edgesAdded": 6,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       },
@@ -1015,8 +994,8 @@
             "Read Replica"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 6,
-          "edgesRemoved": 0,
+          "edgesAdded": 9,
+          "edgesRemoved": 3,
           "groupsAdded": []
         }
       },
@@ -1064,7 +1043,7 @@
           ],
           "nodesRemoved": [],
           "edgesAdded": 0,
-          "edgesRemoved": 2,
+          "edgesRemoved": 0,
           "groupsAdded": []
         }
       },
@@ -1114,36 +1093,36 @@
       "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
       "queue:Job Queue refs=[]",
-      "service:API Server 2 refs=[]",
-      "service:API Server 3 refs=[]",
-      "service:Service API refs=[]",
+      "service:Service API 1 refs=[]",
+      "service:Service API 2 refs=[]",
+      "service:Service API 3 refs=[]",
       "worker:Background Job refs=[]"
     ],
     "edges": [
       "cache:Cache -[miss/fill]-> database:Database",
       "cache:Cache -[read]-> database:Read Replica",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "client:Client -[route]-> service:Service API",
       "database:Database -[replicate]-> database:DB Replica",
       "database:Database -[replicate]-> database:Read Replica",
-      "lb:Load Balancer -[route]-> service:API Server 2",
-      "lb:Load Balancer -[route]-> service:API Server 3",
-      "lb:Load Balancer -[route]-> service:Service API",
+      "lb:Load Balancer -[route]-> service:Service API 1",
+      "lb:Load Balancer -[route]-> service:Service API 2",
+      "lb:Load Balancer -[route]-> service:Service API 3",
       "queue:Job Queue -[dequeue]-> worker:Background Job",
-      "service:API Server 2 -[enqueue]-> queue:Job Queue",
-      "service:API Server 2 -[query]-> database:Database",
-      "service:API Server 3 -[enqueue]-> queue:Job Queue",
-      "service:API Server 3 -[query]-> database:Database",
-      "service:Service API -[enqueue]-> queue:Job Queue",
-      "service:Service API -[query]-> database:Database",
-      "service:Service API -[read]-> cache:Cache",
+      "service:Service API 1 -[enqueue]-> queue:Job Queue",
+      "service:Service API 1 -[read]-> cache:Cache",
+      "service:Service API 1 -[write]-> database:Database",
+      "service:Service API 2 -[enqueue]-> queue:Job Queue",
+      "service:Service API 2 -[read]-> cache:Cache",
+      "service:Service API 2 -[write]-> database:Database",
+      "service:Service API 3 -[enqueue]-> queue:Job Queue",
+      "service:Service API 3 -[read]-> cache:Cache",
+      "service:Service API 3 -[write]-> database:Database",
       "worker:Background Job -[write]-> database:Database"
     ],
     "groups": [
       "zone:Zone 1",
-      "zone:Zone 2"
+      "zone:Zone 2",
+      "zone:Zone 3"
     ],
     "timeline": [
       {
@@ -1154,13 +1133,13 @@
         "summary": "Scale for traffic 20->800 rps (load balancer + replicas).",
         "changes": {
           "nodesAdded": [
-            "API Server 2",
-            "API Server 3",
-            "Load Balancer"
+            "Load Balancer",
+            "Service API 2",
+            "Service API 3"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 10,
-          "edgesRemoved": 2,
+          "edgesAdded": 6,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       },
@@ -1176,8 +1155,8 @@
             "Read Replica"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 6,
-          "edgesRemoved": 0,
+          "edgesAdded": 9,
+          "edgesRemoved": 3,
           "groupsAdded": []
         }
       },
@@ -1225,7 +1204,7 @@
           ],
           "nodesRemoved": [],
           "edgesAdded": 0,
-          "edgesRemoved": 2,
+          "edgesRemoved": 0,
           "groupsAdded": []
         }
       },
@@ -1251,8 +1230,8 @@
         "changes": {
           "nodesAdded": [
             "Autoscaling",
-            "Queue",
-            "Worker"
+            "Background Job",
+            "Job Queue"
           ],
           "nodesRemoved": [],
           "edgesAdded": 5,
@@ -1275,36 +1254,36 @@
       "ops:Autoscaling refs=[] meta={\"multiplier\":10,\"duration_min\":15}",
       "ops:Health Checks / Failover refs=[] meta={\"nines\":99.99}",
       "queue:Queue refs=[]",
+      "service:API Server 1 refs=[]",
       "service:API Server 2 refs=[]",
       "service:API Server 3 refs=[]",
-      "service:API Server refs=[]",
       "worker:Worker refs=[]"
     ],
     "edges": [
       "cache:Cache -[miss/fill]-> event-store:Event Store",
       "cache:Cache -[read]-> database:Read Replica",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
       "event-store:Event Store -[replicate]-> database:DB Replica",
       "event-store:Event Store -[replicate]-> database:Read Replica",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
       "queue:Queue -[dequeue]-> worker:Worker",
-      "service:API Server -[enqueue]-> queue:Queue",
-      "service:API Server -[query]-> event-store:Event Store",
-      "service:API Server -[read]-> cache:Cache",
+      "service:API Server 1 -[enqueue]-> queue:Queue",
+      "service:API Server 1 -[read]-> cache:Cache",
+      "service:API Server 1 -[write]-> event-store:Event Store",
       "service:API Server 2 -[enqueue]-> queue:Queue",
-      "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[read]-> cache:Cache",
+      "service:API Server 2 -[write]-> event-store:Event Store",
       "service:API Server 3 -[enqueue]-> queue:Queue",
-      "service:API Server 3 -[query]-> event-store:Event Store",
-      "worker:Worker -[append]-> event-store:Event Store"
+      "service:API Server 3 -[read]-> cache:Cache",
+      "service:API Server 3 -[write]-> event-store:Event Store",
+      "worker:Worker -[write]-> event-store:Event Store"
     ],
     "groups": [
       "zone:Zone 1",
-      "zone:Zone 2"
+      "zone:Zone 2",
+      "zone:Zone 3"
     ],
     "timeline": [
       {
@@ -1320,8 +1299,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 10,
-          "edgesRemoved": 2,
+          "edgesAdded": 6,
+          "edgesRemoved": 1,
           "groupsAdded": []
         }
       },
@@ -1337,8 +1316,8 @@
             "Read Replica"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 6,
-          "edgesRemoved": 0,
+          "edgesAdded": 9,
+          "edgesRemoved": 3,
           "groupsAdded": []
         }
       },
@@ -1386,7 +1365,7 @@
           ],
           "nodesRemoved": [],
           "edgesAdded": 0,
-          "edgesRemoved": 2,
+          "edgesRemoved": 0,
           "groupsAdded": []
         }
       },
@@ -1443,6 +1422,11 @@
       "client:Admin -[command]-> service:API Server",
       "client:Client -[request]-> service:API Server",
       "client:User -[command]-> service:API Server",
+      "client:User -[deleteTweet]-> service:API Server",
+      "client:User -[followUser]-> service:API Server",
+      "client:User -[likeTweet]-> service:API Server",
+      "client:User -[postTweet]-> service:API Server",
+      "client:User -[retweet]-> service:API Server",
       "client:Visitor -[command]-> service:API Server",
       "event-store:Event Store -[project]-> read-model:TweetDetails",
       "event-store:Event Store -[project]-> read-model:UserProfile",
@@ -1478,7 +1462,7 @@
       "client:Client refs=[]",
       "client:User refs=[User,user]",
       "client:Visitor refs=[Visitor]",
-      "database:Database refs=[]",
+      "database:Database refs=[delete-rejected,follow-rejected,like-rejected,retweet-rejected,trend-detected,tweet-created,tweet-deleted,tweet-exists,tweet-liked,tweet-rejected,tweet-retweeted,user-authenticated,user-created,user-exists,user-followed,user-updated]",
       "read-model:TweetDetails refs=[TweetDetails]",
       "read-model:UserProfile refs=[UserProfile]",
       "read-model:UserTimeline refs=[UserTimeline]",
@@ -1490,6 +1474,11 @@
       "client:Admin -[command]-> service:Service API",
       "client:Client -[request]-> service:Service API",
       "client:User -[command]-> service:Service API",
+      "client:User -[deleteTweet]-> service:Service API",
+      "client:User -[followUser]-> service:Service API",
+      "client:User -[likeTweet]-> service:Service API",
+      "client:User -[postTweet]-> service:Service API",
+      "client:User -[retweet]-> service:Service API",
       "client:Visitor -[command]-> service:Service API",
       "database:Database -[read]-> read-model:TweetDetails",
       "database:Database -[read]-> read-model:UserProfile",
@@ -1500,6 +1489,7 @@
       "service:Service API -[query]-> database:Database",
       "service:Service API -[tweet-created]-> worker:trending-analyzer",
       "service:Service API -[tweet-liked]-> worker:notification-worker",
+      "service:Service API -[write]-> database:Database",
       "worker:notification-worker -[invoke]-> service:Service API",
       "worker:notification-worker -[sendLikeNotification]-> service:Service API",
       "worker:trending-analyzer -[invoke]-> service:Service API"
@@ -1529,43 +1519,54 @@
       "read-model:TweetDetails refs=[TweetDetails]",
       "read-model:UserProfile refs=[UserProfile]",
       "read-model:UserTimeline refs=[UserTimeline]",
+      "service:API Server 1 refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
       "service:API Server 2 refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
       "service:API Server 3 refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
-      "service:API Server refs=[TweetFeed,UserFollows,UserTimeline,deleteTweet,followUser,likeTweet,postTweet,retweet]",
       "worker:notification-worker refs=[notification-worker,tweet-liked]",
       "worker:trending-analyzer refs=[trending-analyzer,tweet-created]"
     ],
     "edges": [
-      "client:Admin -[route]-> service:API Server",
-      "client:Admin -[route]-> service:API Server 2",
-      "client:Admin -[route]-> service:API Server 3",
+      "client:Admin -[command]-> lb:Load Balancer",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "client:User -[route]-> service:API Server",
-      "client:User -[route]-> service:API Server 2",
-      "client:User -[route]-> service:API Server 3",
-      "client:Visitor -[route]-> service:API Server",
-      "client:Visitor -[route]-> service:API Server 2",
-      "client:Visitor -[route]-> service:API Server 3",
+      "client:User -[command]-> lb:Load Balancer",
+      "client:User -[deleteTweet]-> lb:Load Balancer",
+      "client:User -[followUser]-> lb:Load Balancer",
+      "client:User -[likeTweet]-> lb:Load Balancer",
+      "client:User -[postTweet]-> lb:Load Balancer",
+      "client:User -[retweet]-> lb:Load Balancer",
+      "client:Visitor -[command]-> lb:Load Balancer",
       "event-store:Event Store -[project]-> read-model:TweetDetails",
       "event-store:Event Store -[project]-> read-model:UserProfile",
       "event-store:Event Store -[project]-> read-model:UserTimeline",
       "event-store:Event Store -[tweet-created]-> worker:trending-analyzer",
       "event-store:Event Store -[tweet-liked]-> worker:notification-worker",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
-      "read-model:TweetDetails -[query]-> service:API Server",
-      "read-model:UserProfile -[query]-> service:API Server",
-      "read-model:UserTimeline -[query]-> service:API Server",
-      "service:API Server -[query]-> event-store:Event Store",
+      "read-model:TweetDetails -[query]-> service:API Server 1",
+      "read-model:TweetDetails -[query]-> service:API Server 2",
+      "read-model:TweetDetails -[query]-> service:API Server 3",
+      "read-model:UserProfile -[query]-> service:API Server 1",
+      "read-model:UserProfile -[query]-> service:API Server 2",
+      "read-model:UserProfile -[query]-> service:API Server 3",
+      "read-model:UserTimeline -[query]-> service:API Server 1",
+      "read-model:UserTimeline -[query]-> service:API Server 2",
+      "read-model:UserTimeline -[query]-> service:API Server 3",
+      "service:API Server 1 -[append]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[append]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[append]-> event-store:Event Store",
       "service:API Server 3 -[query]-> event-store:Event Store",
-      "worker:notification-worker -[invoke]-> service:API Server",
-      "worker:notification-worker -[sendLikeNotification]-> service:API Server",
-      "worker:trending-analyzer -[invoke]-> service:API Server"
+      "worker:notification-worker -[invoke]-> service:API Server 1",
+      "worker:notification-worker -[invoke]-> service:API Server 2",
+      "worker:notification-worker -[invoke]-> service:API Server 3",
+      "worker:notification-worker -[sendLikeNotification]-> service:API Server 1",
+      "worker:notification-worker -[sendLikeNotification]-> service:API Server 2",
+      "worker:notification-worker -[sendLikeNotification]-> service:API Server 3",
+      "worker:trending-analyzer -[invoke]-> service:API Server 1",
+      "worker:trending-analyzer -[invoke]-> service:API Server 2",
+      "worker:trending-analyzer -[invoke]-> service:API Server 3"
     ],
     "groups": [
       "boundary:TweetFeed",
@@ -1586,8 +1587,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 15,
-          "edgesRemoved": 2,
+          "edgesAdded": 28,
+          "edgesRemoved": 9,
           "groupsAdded": []
         }
       }
@@ -1616,7 +1617,9 @@
     "edges": [
       "client:Admin -[command]-> service:API Server",
       "client:Client -[request]-> service:API Server",
+      "client:User -[authenticate]-> service:API Server",
       "client:User -[command]-> service:API Server",
+      "client:User -[makeRequest]-> service:API Server",
       "client:Visitor -[command]-> service:API Server",
       "event-store:Event Store -[project]-> read-model:TierLimit",
       "event-store:Event Store -[project]-> read-model:UserQuota",
@@ -1648,7 +1651,7 @@
       "client:Client refs=[]",
       "client:User refs=[User,user]",
       "client:Visitor refs=[Visitor]",
-      "database:Database refs=[]",
+      "database:Database refs=[rate-limit-reached,request-failed,request-logged,tier-created,tier-limit-decreased,tier-limit-increased,unavailable-shard-request-received,user-auth-failed,user-auth-succeeded,user-created]",
       "read-model:TierLimit refs=[TierLimit]",
       "read-model:UserQuota refs=[UserQuota]",
       "service:Service API refs=[UserRateLimit,authenticate,makeRequest]",
@@ -1658,7 +1661,9 @@
     "edges": [
       "client:Admin -[command]-> service:Service API",
       "client:Client -[request]-> service:Service API",
+      "client:User -[authenticate]-> service:Service API",
       "client:User -[command]-> service:Service API",
+      "client:User -[makeRequest]-> service:Service API",
       "client:Visitor -[command]-> service:Service API",
       "database:Database -[read]-> read-model:TierLimit",
       "database:Database -[read]-> read-model:UserQuota",
@@ -1667,6 +1672,7 @@
       "service:Service API -[query]-> database:Database",
       "service:Service API -[rate-limit-reached]-> worker:waf-bot",
       "service:Service API -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
+      "service:Service API -[write]-> database:Database",
       "worker:unavailable-shard-request-received -[invoke]-> service:Service API",
       "worker:waf-bot -[applyTemporaryBan]-> service:Service API",
       "worker:waf-bot -[invoke]-> service:Service API"
@@ -1693,41 +1699,47 @@
       "lb:Load Balancer refs=[]",
       "read-model:TierLimit refs=[TierLimit]",
       "read-model:UserQuota refs=[UserQuota]",
+      "service:API Server 1 refs=[UserRateLimit,authenticate,makeRequest]",
       "service:API Server 2 refs=[UserRateLimit,authenticate,makeRequest]",
       "service:API Server 3 refs=[UserRateLimit,authenticate,makeRequest]",
-      "service:API Server refs=[UserRateLimit,authenticate,makeRequest]",
       "worker:unavailable-shard-request-received refs=[unavailable-shard-request-received,unavailable-shard-request-received]",
       "worker:waf-bot refs=[rate-limit-reached,waf-bot]"
     ],
     "edges": [
-      "client:Admin -[route]-> service:API Server",
-      "client:Admin -[route]-> service:API Server 2",
-      "client:Admin -[route]-> service:API Server 3",
+      "client:Admin -[command]-> lb:Load Balancer",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "client:User -[route]-> service:API Server",
-      "client:User -[route]-> service:API Server 2",
-      "client:User -[route]-> service:API Server 3",
-      "client:Visitor -[route]-> service:API Server",
-      "client:Visitor -[route]-> service:API Server 2",
-      "client:Visitor -[route]-> service:API Server 3",
+      "client:User -[authenticate]-> lb:Load Balancer",
+      "client:User -[command]-> lb:Load Balancer",
+      "client:User -[makeRequest]-> lb:Load Balancer",
+      "client:Visitor -[command]-> lb:Load Balancer",
       "event-store:Event Store -[project]-> read-model:TierLimit",
       "event-store:Event Store -[project]-> read-model:UserQuota",
       "event-store:Event Store -[rate-limit-reached]-> worker:waf-bot",
       "event-store:Event Store -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
-      "read-model:TierLimit -[query]-> service:API Server",
-      "read-model:UserQuota -[query]-> service:API Server",
-      "service:API Server -[query]-> event-store:Event Store",
+      "read-model:TierLimit -[query]-> service:API Server 1",
+      "read-model:TierLimit -[query]-> service:API Server 2",
+      "read-model:TierLimit -[query]-> service:API Server 3",
+      "read-model:UserQuota -[query]-> service:API Server 1",
+      "read-model:UserQuota -[query]-> service:API Server 2",
+      "read-model:UserQuota -[query]-> service:API Server 3",
+      "service:API Server 1 -[append]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[append]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[append]-> event-store:Event Store",
       "service:API Server 3 -[query]-> event-store:Event Store",
-      "worker:unavailable-shard-request-received -[invoke]-> service:API Server",
-      "worker:waf-bot -[applyTemporaryBan]-> service:API Server",
-      "worker:waf-bot -[invoke]-> service:API Server"
+      "worker:unavailable-shard-request-received -[invoke]-> service:API Server 1",
+      "worker:unavailable-shard-request-received -[invoke]-> service:API Server 2",
+      "worker:unavailable-shard-request-received -[invoke]-> service:API Server 3",
+      "worker:waf-bot -[applyTemporaryBan]-> service:API Server 1",
+      "worker:waf-bot -[applyTemporaryBan]-> service:API Server 2",
+      "worker:waf-bot -[applyTemporaryBan]-> service:API Server 3",
+      "worker:waf-bot -[invoke]-> service:API Server 1",
+      "worker:waf-bot -[invoke]-> service:API Server 2",
+      "worker:waf-bot -[invoke]-> service:API Server 3"
     ],
     "groups": [
       "boundary:UserRateLimit"
@@ -1746,8 +1758,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 15,
-          "edgesRemoved": 2,
+          "edgesAdded": 23,
+          "edgesRemoved": 6,
           "groupsAdded": []
         }
       }
@@ -1798,7 +1810,7 @@
     "nodes": [
       "client:Client refs=[]",
       "client:stripe-webhook refs=[stripe-webhook]",
-      "database:Database refs=[]",
+      "database:Database refs=[invoice-issued,payment-already-captured,payment-captured,payment-fraud-detected,payment-refunded,webhook-duplicate-ignored]",
       "read-model:PaymentStatusView refs=[PaymentStatusView]",
       "read-model:WebhookDedupView refs=[WebhookDedupView]",
       "service:Service API refs=[InvoicePayment,ingestCharge]",
@@ -1813,6 +1825,7 @@
       "read-model:WebhookDedupView -[query]-> service:Service API",
       "service:Service API -[payment-captured]-> worker:fraud-worker",
       "service:Service API -[query]-> database:Database",
+      "service:Service API -[write]-> database:Database",
       "worker:fraud-worker -[invoke]-> service:Service API"
     ],
     "groups": [
@@ -1835,31 +1848,35 @@
       "lb:Load Balancer refs=[]",
       "read-model:PaymentStatusView refs=[PaymentStatusView]",
       "read-model:WebhookDedupView refs=[WebhookDedupView]",
+      "service:API Server 1 refs=[InvoicePayment,ingestCharge]",
       "service:API Server 2 refs=[InvoicePayment,ingestCharge]",
       "service:API Server 3 refs=[InvoicePayment,ingestCharge]",
-      "service:API Server refs=[InvoicePayment,ingestCharge]",
       "worker:fraud-worker refs=[fraud-worker,payment-captured]"
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:Client -[route]-> service:API Server",
-      "client:Client -[route]-> service:API Server 2",
-      "client:Client -[route]-> service:API Server 3",
-      "client:stripe-webhook -[route]-> service:API Server",
-      "client:stripe-webhook -[route]-> service:API Server 2",
-      "client:stripe-webhook -[route]-> service:API Server 3",
+      "client:stripe-webhook -[ingestCharge]-> lb:Load Balancer",
       "event-store:Event Store -[payment-captured]-> worker:fraud-worker",
       "event-store:Event Store -[project]-> read-model:PaymentStatusView",
       "event-store:Event Store -[project]-> read-model:WebhookDedupView",
-      "lb:Load Balancer -[route]-> service:API Server",
+      "lb:Load Balancer -[route]-> service:API Server 1",
       "lb:Load Balancer -[route]-> service:API Server 2",
       "lb:Load Balancer -[route]-> service:API Server 3",
-      "read-model:PaymentStatusView -[query]-> service:API Server",
-      "read-model:WebhookDedupView -[query]-> service:API Server",
-      "service:API Server -[query]-> event-store:Event Store",
+      "read-model:PaymentStatusView -[query]-> service:API Server 1",
+      "read-model:PaymentStatusView -[query]-> service:API Server 2",
+      "read-model:PaymentStatusView -[query]-> service:API Server 3",
+      "read-model:WebhookDedupView -[query]-> service:API Server 1",
+      "read-model:WebhookDedupView -[query]-> service:API Server 2",
+      "read-model:WebhookDedupView -[query]-> service:API Server 3",
+      "service:API Server 1 -[append]-> event-store:Event Store",
+      "service:API Server 1 -[query]-> event-store:Event Store",
+      "service:API Server 2 -[append]-> event-store:Event Store",
       "service:API Server 2 -[query]-> event-store:Event Store",
+      "service:API Server 3 -[append]-> event-store:Event Store",
       "service:API Server 3 -[query]-> event-store:Event Store",
-      "worker:fraud-worker -[invoke]-> service:API Server"
+      "worker:fraud-worker -[invoke]-> service:API Server 1",
+      "worker:fraud-worker -[invoke]-> service:API Server 2",
+      "worker:fraud-worker -[invoke]-> service:API Server 3"
     ],
     "groups": [
       "boundary:InvoicePayment"
@@ -1878,7 +1895,7 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 11,
+          "edgesAdded": 15,
           "edgesRemoved": 2,
           "groupsAdded": []
         }

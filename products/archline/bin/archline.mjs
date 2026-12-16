@@ -1,29 +1,41 @@
 #!/usr/bin/env node
+// Composition root for the CLI: wires the clock and id ports, the eventline parser and the file system.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { createBaseline, reduce, replay } from '../src/model.js';
-import { importEventlineDsl } from '../src/import-eventline.js';
+import { createArchline, project, importEventlineDsl, decodeDocument, systemClock, uuidv7Ids } from '../src/index.js';
 
-const require = createRequire(import.meta.url);
-const { parse } = require('eventline-axi');
+const { parse } = createRequire(import.meta.url)('eventline-axi');
+const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
 const [,, cmd, ...args] = process.argv;
+const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+const print = (x) => console.log(JSON.stringify(x, null, 2));
 
-function arg(name) { const i = args.indexOf(name); return i >= 0 ? args[i+1] : null; }
-function read(file) { return fs.readFileSync(file, 'utf8'); }
+function unwrap(r) {
+  if (r.ok) return r.value;
+  console.error(`${r.error.code}: ${r.error.message}`);
+  process.exit(1);
+}
+const readDoc = (file) => unwrap(decodeDocument(fs.readFileSync(file, 'utf8')));
+
+const usage = `archline commands:
+  baseline                                         print a new document
+  import-eventline <file.dsl> [--mode <mode>]      print a document drafted from an eventline model
+  apply --state <doc.json> --event <name> --params '<json>'   print the document with one requirement recorded
+  view <doc.json>                                  print the architecture graph of a document`;
 
 if (cmd === 'baseline') {
-  console.log(JSON.stringify(createBaseline(), null, 2));
-} else if (cmd === 'import-eventline') {
-  const file = args[0];
-  if (!file) throw new Error('usage: archline import-eventline <file.dsl>');
-  console.log(JSON.stringify(importEventlineDsl(read(file), { name: file, parse }), null, 2));
-} else if (cmd === 'apply') {
-  const stateFile = arg('--state');
-  const name = arg('--event');
-  const params = JSON.parse(arg('--params') || '{}');
-  if (!stateFile || !name) throw new Error('usage: archline apply --state state.json --event name --params "{}"');
-  const state = JSON.parse(read(stateFile));
-  console.log(JSON.stringify(reduce(state, { name, params, id: `evt-${Date.now()}`, at: new Date().toISOString() }), null, 2));
+  print(archline.initialState());
+} else if (cmd === 'import-eventline' && args[0]) {
+  const mode = arg('--mode') || 'eda';
+  const draft = unwrap(importEventlineDsl(fs.readFileSync(args[0], 'utf8'), { parse, name: args[0] }));
+  print(unwrap(archline.importDraft(unwrap(archline.changeStyle(archline.initialState(), mode)), draft)));
+} else if (cmd === 'apply' && arg('--state') && arg('--event')) {
+  let params;
+  try { params = JSON.parse(arg('--params') || '{}'); } catch (e) { console.error(`params-invalid: ${e.message}`); process.exit(1); }
+  print(unwrap(archline.recordRequirement(readDoc(arg('--state')), { name: arg('--event'), params })));
+} else if (cmd === 'view' && args[0]) {
+  print(project(readDoc(args[0])));
 } else {
-  console.log(`archline commands:\n  baseline\n  import-eventline <file.dsl>\n  apply --state state.json --event <name> --params '<json>'`);
+  console.log(usage);
+  if (cmd) process.exit(1);
 }

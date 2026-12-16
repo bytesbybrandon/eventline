@@ -1,32 +1,48 @@
-import { createBaseline, reduce, replay, supportedRequirementEvents, metrics, setMode } from '../src/model.js';
-import { importEventlineModel } from '../src/import-eventline.js';
+import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeShare, decodeShare, decodeDocument } from '../src/index.js';
 
-const EVENT_DEFAULTS = {
-  'architecture-users-grown': { from_rps: 20, to_rps: 800 },
-  'architecture-latency-increased': { p95_ms: 900, read_heavy: true },
-  'architecture-fault-tolerance-required': { zones: 2 },
-  'architecture-availability-target-set': { nines: 99.99 },
-  'architecture-traffic-burst-detected': { multiplier: 10, duration_min: 15 },
-};
-
+const STORAGE_KEY = 'archline.document';
+const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
 const $ = (id) => document.getElementById(id);
-let state = loadInitial();
+let doc = archline.initialState();
+let view = project(doc);
 let selectedNodeId = null;
 let selectedRef = null;
 let drag = null;
 
+// Storage adapter: share hash first, then localStorage. Both pass the document boundary.
 function loadInitial() {
   const h = location.hash.startsWith('#m=') ? location.hash.slice(3) : '';
   if (h) {
-    try { return JSON.parse(decodeURIComponent(escape(atob(h)))); } catch {}
+    const r = decodeShare(h);
+    if (r.ok) return { doc: r.value, note: 'Loaded shared model.' };
+    return { doc: archline.initialState(), note: `Share link ignored: ${r.error.message}` };
   }
-  const raw = localStorage.getItem('archline.model');
-  if (raw) { try { return JSON.parse(raw); } catch {} }
-  return createBaseline();
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    const r = decodeDocument(raw);
+    if (r.ok) return { doc: r.value, note: 'Restored saved model.' };
+    return { doc: archline.initialState(), note: `Saved model ignored: ${r.error.message}` };
+  }
+  return { doc: archline.initialState(), note: 'Baseline loaded.' };
 }
 
 function save() {
-  try { localStorage.setItem('archline.model', JSON.stringify(state)); } catch { /* ignore quota/private mode */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doc)); } catch { /* quota or private mode: the model still works in memory */ }
+}
+
+// Every change goes through here: keep the document, re-project the view, persist.
+function commit(next, msg) {
+  doc = next;
+  view = project(doc);
+  if (msg) setStatus(msg);
+  render();
+}
+
+function run(result, errId, msg) {
+  setErr(errId, '');
+  if (!result.ok) { setErr(errId, result.error.message); return false; }
+  commit(result.value, msg);
+  return true;
 }
 
 function setStatus(msg) { $('status').textContent = msg; }
@@ -46,10 +62,9 @@ function layout(nodes) {
     const total = arr.length;
     arr.forEach((n, i) => {
       const y = 80 + i * Math.max(90, 480 / Math.max(1, total));
-      pos.set(n.id, { x: n.meta?.x ?? x, y: n.meta?.y ?? y });
+      pos.set(n.id, doc.positions[n.id] ?? { x, y });
     });
   }
-  for (const n of nodes) if (!pos.has(n.id)) pos.set(n.id, { x: n.meta?.x ?? 500, y: n.meta?.y ?? 300 });
   return pos;
 }
 
@@ -57,12 +72,13 @@ function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':
 
 function render() {
   save();
-  const pos = layout(state.nodes);
+  $('eda').checked = doc.mode === 'eda';
+  const pos = layout(view.nodes);
   const snap = $('snap').checked;
   const snapN = (v) => snap ? Math.round(v / 20) * 20 : v;
   const nodeW = 130, nodeH = 56;
   let svg = `<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#7f8a9e"/></marker></defs>`;
-  for (const e of state.edges) {
+  for (const e of view.edges) {
     const a = pos.get(e.from), b = pos.get(e.to);
     if (!a || !b) continue;
     const x1 = snapN(a.x + nodeW), y1 = snapN(a.y + nodeH/2), x2 = snapN(b.x), y2 = snapN(b.y + nodeH/2);
@@ -70,7 +86,7 @@ function render() {
     const mx = (x1+x2)/2, my=(y1+y2)/2 - 6;
     if (e.label) svg += `<text x="${mx}" y="${my}" fill="#a7afbd" font-size="10" text-anchor="middle">${esc(e.label)}</text>`;
   }
-  for (const n of state.nodes) {
+  for (const n of view.nodes) {
     const p = pos.get(n.id) || {x:100,y:100};
     const x = snapN(p.x), y = snapN(p.y);
     const sel = n.id === selectedNodeId;
@@ -85,7 +101,7 @@ function render() {
   $('svg').innerHTML = svg;
   bindDrag(pos, nodeW, nodeH, snapN);
 
-  const m = metrics(state);
+  const m = metrics(doc, view);
   const goals = [];
   goals.push(`rps ${m.targetRps}`);
   if (m.p95BudgetMs) goals.push(`p95 ${m.p95BudgetMs}ms`);
@@ -100,7 +116,7 @@ function render() {
     <div><b>zones</b> ${esc(m.zones)} · <b>services</b> ${esc(m.services)} · <b>replicas</b> ${esc(m.replicas)} · <b>components</b> ${esc(m.components)}</div>
     <div><b>cache</b> ${m.hasCache?'yes':'no'} · <b>queue</b> ${m.hasQueue?'yes':'no'} · <b>burst</b> ${esc(m.burst ?? 'n/a')}</div>
     <div class="muted" style="margin-top:6px">legend: client/lb/service/queue/worker/cache/event-store/database/read-model</div>`;
-  $('timeline').innerHTML = state.events.map((e) => {
+  $('timeline').innerHTML = view.timeline.map((e) => {
     const ch = e.changes || {};
     const delta = [
       ch.nodesAdded?.length ? `+${ch.nodesAdded.join(', ')}` : '',
@@ -109,7 +125,7 @@ function render() {
     ].filter(Boolean).join(' · ');
     return `<li><code>${esc(e.event.name)}</code><div class="muted">${esc(e.summary||'')}</div><div class="muted">${esc(delta)}</div></li>`;
   }).join('') || '<li class="muted">No events applied.</li>';
-  $('nodes').innerHTML = state.nodes.map((n) => {
+  $('nodes').innerHTML = view.nodes.map((n) => {
     const hit = selectedRef && (n.sourceRefs||[]).includes(selectedRef);
     return `<li data-id="${esc(n.id)}" style="${hit?'color:#f6c177':''}">${esc(n.label)} <span class="muted">(${esc(n.kind)})</span></li>`;
   }).join('');
@@ -118,7 +134,7 @@ function render() {
 }
 
 function renderTrace() {
-  const n = state.nodes.find((x) => x.id === selectedNodeId);
+  const n = view.nodes.find((x) => x.id === selectedNodeId);
   if (!n) { $('trace').innerHTML = selectedRef ? `<div><b>Selected ref:</b> ${esc(selectedRef)} <button class="refbtn" data-clear="1">clear</button></div>` : 'Click a node or a source ref.'; $('trace').querySelector('[data-clear]')?.addEventListener('click', ()=>{selectedRef=null; render();}); return; }
   const refs = (n.sourceRefs && n.sourceRefs.length) ? n.sourceRefs : [];
   $('trace').innerHTML = `<div><b>Node:</b> ${esc(n.label)} <span class="muted">(${esc(n.kind)})</span></div>
@@ -146,9 +162,7 @@ function bindDrag(pos, nodeW, nodeH, snapN) {
   svg.onpointermove = (ev) => {
     if (!drag) return;
     const pt = clientToSvg(ev);
-    const n = state.nodes.find((x) => x.id === drag.id);
-    if (!n) return;
-    n.meta = { ...(n.meta || {}), x: snapN(pt.x - drag.dx), y: snapN(pt.y - drag.dy) };
+    doc = movePosition(doc, drag.id, { x: snapN(pt.x - drag.dx), y: snapN(pt.y - drag.dy) });
     render();
   };
   svg.onpointerup = svg.onpointercancel = () => { drag = null; };
@@ -166,97 +180,76 @@ function clientToSvg(ev) {
 
 function initEvents() {
   const sel = $('event-name');
-  for (const name of supportedRequirementEvents()) {
+  for (const name of requirementNames()) {
     const opt = document.createElement('option');
     opt.value = name; opt.textContent = name; sel.appendChild(opt);
   }
-  const HINTS = {
-    'architecture-users-grown': 'Why: traffic outgrew one node. Adds LB + service replicas.',
-    'architecture-latency-increased': 'Why: reads slow. Adds cache; optional read replica when read_heavy.',
-    'architecture-fault-tolerance-required': 'Why: survive zone loss. Adds zones + replica/failover shape.',
-    'architecture-availability-target-set': 'Why: tighten SLO. Adds redundancy/health checks by nines.',
-    'architecture-traffic-burst-detected': 'Why: spike protection. Adds queue + worker + autoscaling.',
-  };
-  sel.addEventListener('change', () => { $('event-params').value = JSON.stringify(EVENT_DEFAULTS[sel.value] || {}, null, 2); $('event-hint').textContent = HINTS[sel.value] || ''; });
-  sel.value = 'architecture-users-grown';
+  sel.addEventListener('change', () => {
+    const req = REQUIREMENTS[sel.value];
+    $('event-params').value = JSON.stringify(req?.example || {}, null, 2);
+    $('event-hint').textContent = req?.hint || '';
+  });
+  sel.value = requirementNames()[0];
   sel.dispatchEvent(new Event('change'));
-}
-
-function applyMode(mode) {
-  state = setMode(state, mode);
-  $('eda').checked = state.mode === 'eda';
 }
 
 function applyCurrent() {
   setErr('event-error', '');
-  try {
-    const name = $('event-name').value;
-    const params = JSON.parse($('event-params').value || '{}');
-    state = reduce(state, { name, params, id: `evt-${Date.now()}`, at: new Date().toISOString() });
-    applyMode(state.mode || 'eda');
-    setStatus(`Applied ${name}.`);
-    render();
-  } catch (e) { setErr('event-error', e.message); }
+  let params;
+  try { params = JSON.parse($('event-params').value || '{}'); } catch (e) { setErr('event-error', `Params are not JSON: ${e.message}`); return; }
+  const name = $('event-name').value;
+  run(archline.recordRequirement(doc, { name, params }), 'event-error', `Applied ${name}.`);
 }
 
+function resetSelection() { selectedNodeId = null; selectedRef = null; }
+
 $('btn-apply').addEventListener('click', applyCurrent);
-$('btn-replay').addEventListener('click', () => {
-  setErr('event-error', '');
-  try {
-    const events = state.events.map((x) => x.event);
-    const mode = state.mode || 'eda';
-    state = replay(createBaseline(), events);
-    applyMode(mode);
-    setStatus(`Replayed ${events.length} events.`);
-    render();
-  } catch (e) { setErr('event-error', e.message); }
+$('btn-reset').addEventListener('click', () => {
+  resetSelection();
+  run(archline.changeStyle(archline.initialState(), doc.mode), 'event-error', 'Baseline loaded.');
 });
-$('btn-reset').addEventListener('click', () => { const mode = state.mode || 'eda'; state = createBaseline(); selectedNodeId = null; selectedRef=null; applyMode(mode); setStatus('Baseline loaded.'); render(); });
-$('btn-layout').addEventListener('click', () => { state.nodes = state.nodes.map(n => ({...n, meta: {...(n.meta||{}), x: undefined, y: undefined}})); setStatus('Auto-layout applied.'); render(); });
-$('eda').addEventListener('change', () => { applyMode($('eda').checked ? 'eda' : 'request-response'); setStatus(`Mode: ${state.mode}`); render(); });
+$('btn-layout').addEventListener('click', () => commit(clearPositions(doc), 'Auto-layout applied.'));
+$('eda').addEventListener('change', () => {
+  const mode = $('eda').checked ? 'eda' : 'request-response';
+  run(archline.changeStyle(doc, mode), 'event-error', `Mode: ${mode}`);
+});
 $('btn-export').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'archline-model.json'; a.click(); URL.revokeObjectURL(a.href);
 });
 $('file-json').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  setErr('import-error', '');
-  try { state = JSON.parse(await f.text()); selectedNodeId=null; selectedRef=null; setStatus(`Imported ${f.name}.`); render(); } catch (err) { setErr('import-error', `Import failed: ${err.message}`); }
+  resetSelection();
+  const r = decodeDocument(await f.text());
+  if (!run(r, 'import-error', `Imported ${f.name}.`)) setErr('import-error', `Import failed: ${r.error.message}`);
   e.target.value = '';
 });
 $('btn-share').addEventListener('click', async () => {
   setErr('import-error', '');
-  try {
-    const hash = '#m=' + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-    const url = location.origin + location.pathname + hash;
-    if (url.length > 6000) {
-      location.hash = '';
-      setErr('import-error', `Share link too large (${url.length} chars). Use Export JSON.`);
-      setStatus('Share link not created; use Export JSON.');
-      return;
-    }
-    location.hash = hash;
-    let copied = false;
-    try { await navigator.clipboard?.writeText(url); copied = true; } catch {}
-    setStatus(copied ? 'Share link copied.' : 'Share link updated in URL (clipboard unavailable).');
-  } catch (e) { setErr('import-error', 'Share link failed. Use Export JSON.'); }
+  const hash = '#m=' + encodeShare(doc);
+  const url = location.origin + location.pathname + hash;
+  if (url.length > 6000) {
+    location.hash = '';
+    setErr('import-error', `Share link too large (${url.length} chars). Use Export JSON.`);
+    setStatus('Share link not created; use Export JSON.');
+    return;
+  }
+  location.hash = hash;
+  let copied = false;
+  try { await navigator.clipboard?.writeText(url); copied = true; } catch { /* clipboard blocked: URL bar still has the link */ }
+  setStatus(copied ? 'Share link copied.' : 'Share link updated in URL (clipboard unavailable).');
 });
 
 $('btn-import-dsl').addEventListener('click', () => {
   setErr('import-error', '');
-  try {
-    const dsl = $('dsl').value;
-    if (!dsl.trim()) throw new Error('DSL is empty');
-    const parse = window.eventline?.parse;
-    if (!parse) throw new Error('eventline parser not loaded');
-    const mode = state.mode || 'eda';
-    state = importEventlineModel(parse(dsl.replace(/^(\s*)readmodel\b/gm, '$1view')), { name: 'imported-eventline', base: createBaseline(), mode });
-    selectedNodeId = null;
-    selectedRef = null;
-    applyMode(mode);
-    setStatus('Imported eventline DSL into arch draft.');
-    render();
-  } catch (e) { setErr('import-error', e.message); }
+  const dsl = $('dsl').value;
+  if (!dsl.trim()) { setErr('import-error', 'DSL is empty'); return; }
+  const parse = window.eventline?.parse;
+  if (!parse) { setErr('import-error', 'eventline parser not loaded'); return; }
+  const imported = importEventlineDsl(dsl, { parse, name: 'imported-eventline' });
+  if (!imported.ok) { setErr('import-error', imported.error.message); return; }
+  resetSelection();
+  run(archline.importDraft(doc, imported.value), 'import-error', 'Imported eventline DSL into arch draft.');
 });
 
 $('btn-load-example').addEventListener('click', async () => {
@@ -267,6 +260,5 @@ $('btn-load-example').addEventListener('click', async () => {
 });
 
 initEvents();
-applyMode(state.mode || 'eda');
-render();
-setStatus('Baseline loaded.');
+const start = loadInitial();
+commit(start.doc, start.note);
