@@ -100,6 +100,7 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
   The grammar MUST also gain a boundary declaration production, `boundary = "boundary" boundary_name "(" [ key { "," key } ] ")" [ annotations ]`, which allows an empty key list.
 - **FR-009**: The board, the exports and every listing MUST stay unchanged; #67 already draws each stated binding.
 - **FR-010**: The check MUST stay linear in model size: it builds one map from boundary name to its distinct declared key counts once per `check` call, as `splitIssues` builds its map of declarations, and looks each binding up in it, so `unknown-boundary` no longer scans every boundary per command.
+  The map is built once in `facts()` and passed to `placementIssues`, whose signature changes to take it; the plan carries the details.
 - **FR-011**: `placementIssues` in `lib/rules/core.js` is P0 and has no budget block today: the change MUST add one (tier, complexity, cyclomatic complexity, caching) in the form of the others in that file, and MUST update the complexity line of `check`'s budget block to include the map build and lookup.
   The PR MUST show `node scripts/bench.js` before and after, and `site/eventline.js` MUST stay under 60,000 bytes gzip.
 
@@ -115,7 +116,7 @@ A modeler who declares a boundary with no keys and binds it with empty parenthes
 - **SC-001**: The issue's own two-line model (`boundary Order(orderId, tenantId)` and `user -> place(id) in Order() --[default]--> [order-placed { id }]`) validates with exactly one `boundary-arity` finding, the FR-005 text for 0 arguments and 2 keys, and exit 0.
 - **SC-002**: Tests cover zero, missing, extra, nested-expression, string-with-comma, empty-slot, reordered-names, keyless, undeclared, repeated-declaration and shared-command bindings, and the exit code staying 0.
 - **SC-003**: Every tracked example, docs model and guarantee golden validates with the same findings as on main.
-- **SC-004**: `npm test` passes; running `node scripts/bench.js` three times before and three times after, the median of the check column after is within 5% of the median before at each of 1x, 10x and 50x; and the bundle stays under budget.
+- **SC-004**: `npm test` passes; running `node scripts/bench.js` three times before and three times after, the median of the check column after is within 5% of the median before at 10x and 50x, and at 1x the medians differ by under 0.05 ms or by within 5%; and the bundle stays under budget.
 
 ## Assumptions
 

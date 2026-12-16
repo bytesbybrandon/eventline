@@ -15,7 +15,7 @@
 ## Clarity
 
 - [x] CHK006 Is the argument count defined precisely enough to compute, including nesting, strings, whitespace and empty parts? [Clarity, Spec §FR-002, §Edge Cases]
-- [ ] CHK007 Is the finding's message defined exactly, including how several declared counts are listed? [Clarity, Spec §FR-005] (Reviewer: FR-005 does not say how "key arguments" reads for a count of 1, which the example form yields as "with 1 key arguments", nor how three or more declared counts are joined, and User Story 1 scenario 1 words the message differently from FR-005.)
+- [x] CHK007 Is the finding's message defined exactly, including how several declared counts are listed? [Clarity, Spec §FR-005]
 - [x] CHK008 Are the rule's id, severity, profile and category all stated? [Clarity, Spec §FR-001, §Clarifications]
 - [x] CHK009 Is it clear that argument text is never compared with key names? [Clarity, Spec §FR-003, §User Story 1 scenario 5]
 
@@ -27,6 +27,6 @@
 
 ## Measurability and scope
 
-- [ ] CHK013 Can each success criterion be checked by a test or a command without judgement? [Measurability, Spec §Success Criteria] (Reviewer: SC-004 "no regression in the check column" names no threshold for noisy bench numbers, and SC-001 "the issue's reproduction" can be read as the spec's own four-command reproduction, which yields two findings.)
-- [ ] CHK014 Are the performance and bundle budgets stated for the changed P0 function? [Measurability, Spec §FR-010] (Reviewer: FR-010 says the changed function must keep its budget block, but `placementIssues` in `lib/rules/core.js` has none today, so the spec must require adding one and updating the complexity line of the `check` budget block.)
+- [x] CHK013 Can each success criterion be checked by a test or a command without judgement? [Measurability, Spec §Success Criteria]
+- [x] CHK014 Are the performance and bundle budgets stated for the changed P0 function? [Measurability, Spec §FR-010]
 - [x] CHK015 Is out-of-scope work named: diagram changes, policy command arity and context scoping (#51)? [Scope, Spec §Assumptions, §Edge Cases]
