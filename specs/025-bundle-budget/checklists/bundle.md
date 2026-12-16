@@ -14,7 +14,7 @@
 
 ## Clarity
 
-- [ ] CHK006 Is "at least 10 kB under budget" stated as an exact byte threshold (50,000 bytes gzip by `zlib.gzipSync`)? [Clarity, FR-004a] (Reviewer: FR-004b now fixes `zlib.gzipSync` on the whole file, but User Story 1's Independent Test still says to read the gzip size from `node scripts/bench.js`, which rounds to 0.1 kB, so the two contradict (User Story 1, FR-004b).)
+- [x] CHK006 Is "at least 10 kB under budget" stated as an exact byte threshold (50,000 bytes gzip by `zlib.gzipSync`)? [Clarity, FR-004a]
 - [x] CHK007 Is "exact version" defined unambiguously (no `^` or `~` in `package.json`, lockfile updated)? [Clarity, FR-002]
 - [x] CHK008 Is it clear whether the 50,000-byte headroom target is a one-time acceptance criterion or a new enforced test threshold? [Clarity, FR-004, FR-004a]
 
