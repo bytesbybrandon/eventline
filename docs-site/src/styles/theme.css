@@ -1,14 +1,15 @@
 /* The landing page's house, for reading: two faces, one accent, a deep navy canvas.
    The four primitives are drawn the way eventline draws them on its board, and they are the only icons. */
+/* Fonts are in public/fonts; the build puts the docs base in front of these paths. */
 @font-face {
   font-family: "Bricolage Grotesque";
-  src: url("/eventline/docs/fonts/bricolage-grotesque.woff2") format("woff2");
+  src: url("/fonts/bricolage-grotesque.woff2") format("woff2");
   font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
   font-family: "JetBrains Mono";
-  src: url("/eventline/docs/fonts/jetbrains-mono.woff2") format("woff2");
+  src: url("/fonts/jetbrains-mono.woff2") format("woff2");
   font-weight: 100 800;
   font-display: swap;
 }
