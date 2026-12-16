@@ -109,7 +109,7 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 
 - **Box note**: one line of text in a command or read model box's `notes`, as the board builds it; the SVG draws it under the box.
   `@note` annotations (the board's `fullNotes`, shown as SVG tooltips) are not box notes and do not travel to Mermaid or DOT.
-- **Graph node**: the form `boardToGraph` hands to `toMermaid` and `toDot`: `id`, `label`, `kind`, `sub`, and, when present, `refusals` and (new) `notes`.
+- **Graph node**: the form `boardToGraph` hands to `toMermaid` and `toDot`: `id`, `label`, `kind`, `sub`, and, when the box has any note or refusal line, `notes`: every note and refusal line in the order of FR-003 (it replaces the `refusals` field #64 added to the graph node; the board keeps its separate `refusals` field).
 - **Mermaid label text**: any model-derived text placed inside a Mermaid label; it is escaped by `ql`.
 
 ## Success Criteria *(mandatory)*
