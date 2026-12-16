@@ -124,6 +124,9 @@ boundary UserRateLimit(userId, currentMinute)
   @replication(mode="async", lagSla="<5s")
 ```
 
+`@replication(...)` is a free annotation: nothing parses or checks it.
+To state what a write does when regions lose contact, use [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice).
+
 Multi-region implies replication strategy.
 Async replication means some regions see stale data.
 Ask: "Is staleness acceptable for this boundary? What's the user experience in EU while US primary is catching up?"

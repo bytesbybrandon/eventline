@@ -688,6 +688,17 @@ user -> swipeRight(swiperId, targetId) @append(#pair)
   --[default]--> [swiped-right { swiperId, targetId }]
 ```
 
+### split-guard
+
+**A check two regions can each pass during a split.**
+Severity: warn.
+Category: boundary.
+
+A scope that accepts writes while its regions cannot reach each other lets each region decide alone.
+A reject decided from history the command reads, such as a name already taken, can then pass in both regions.
+
+How to fix it: State @split(refuse), keep the scope in one region with @cost(regions=1), or accept the finding with a reason: @accept(rule="split-guard", reason="...").
+
 ### guard-outside-append
 
 **A guard decides from a read the append condition leaves out.**

@@ -59,6 +59,12 @@ When some command in the model declares `@returns(...)` or `@position`, `command
 When some read model declares `@awaits(...)`, `triggers` adds a last `awaits` column, which lists the awaited commands on that read model's rows.
 It is blank for read models and for commands with no response, and absent when no command declares one, so other models list as before.
 
+## What a write does during a split
+
+When some boundary states [`@split(refuse)` or `@split(accept)`](docs/LANGUAGE.md#split-choice), `boundaries` adds a `split` column after `shardKey`.
+When some command with no boundary states it, `commands` adds a last `split` column, after `returns` when that column is shown.
+Each is blank on rows that state nothing, and absent when nothing states `@split`, so other models list as before.
+
 ## A model in several files
 
 Every command that takes a file also takes a folder.

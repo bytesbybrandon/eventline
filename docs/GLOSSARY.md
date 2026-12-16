@@ -169,6 +169,9 @@ boundary UserRateLimit(userId, currentMinute)
   @replication(mode="async", lag_sla="<5s")
 ```
 
+`@replication(...)` and `@leader(...)` are free annotations: nothing parses or checks them.
+To state what a write does when regions lose contact, use [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice).
+
 **Stating the boundary on a command:** a command names the boundary it decides in with `in BoundaryName(key)` after its parameters.
 
 ```text
