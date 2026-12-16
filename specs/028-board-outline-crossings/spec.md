@@ -52,7 +52,7 @@ The board redraws on every edit within the P0 budget and looks exactly as it doe
 
 **Acceptance Scenarios**:
 
-1. **Given** the 50x bench model, **When** the bench runs, **Then** `loop ms` and `board ms` are under 250 in each 50x row in three of three runs (SC-001).
+1. **Given** the 50x bench model, **When** the bench runs, **Then** `loop ms` and `board ms` are under 250 in each of the `50x`, `50x+@link` and `50x+@board` rows in three of three runs (SC-001).
 2. **Given** every input FR-003 lists, **When** the comparison draws them on main and on the branch, **Then** every output is byte for byte the same (SC-004).
 3. **Given** every model in `test/board-crossings.test.js`, **When** the test runs, **Then** it passes unchanged (SC-004).
 
@@ -102,7 +102,7 @@ Its SVG builds the board to map boxes to source lines, and that board build no l
   - board: the `eventmodel` kind as `svg` in `light` and `dark`, and as `mermaid` and `dot`, for every rule set in `PROFILES`, with unused read models shown and hidden, each with links off and with links on (`opts.links` and an `opts.href` function, as `site/playground.js` draws it). Rule set and unused options apply to all three `eventmodel` formats;
   - system kinds: `context`, `containers`, `dataflow`, `deployment`, `contextmap` as `svg` in both themes, with links off and on. Rule set and unused options do not apply to them: `sourceRanges` builds the board with defaults. These kinds read only box ids from that board, so they check that the ids do not change; layout coverage comes from the `eventmodel` outputs above (the guarantee goldens also exercise the layout but are not counted as SVG coverage);
   - errors: a kind that throws records its error message as its output;
-  - inputs: every `.dsl` file under `examples/`, `site/examples/`, `site/` and `test/fixtures/`; the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`; all six bench models of `scripts/bench.js` (`1x`, `10x`, `50x`, `50x+@link`, `50x+@board`, `50x-shared`). The `50x` model with unused read models shown MUST be kept: it is the only input with the 49 arrows that take the route search's tie path;
+  - inputs: every `.dsl` file under `examples/`, `site/examples/`, `site/` and `test/fixtures/`; the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`; all six bench models of `scripts/bench.js` (`1x`, `10x`, `50x`, `50x+@link`, `50x+@board`, `50x-shared`). The bench models with unused read models shown are the only inputs that take the tie path (10x: 9 arrows; `50x`, `50x+@link`, `50x+@board`: 49 each) and MUST be kept in the comparison;
   - test recording: as in #120 (specs/027-deployment-speed, research R4), a hook loaded in every `node --test` child through `NODE_OPTIONS=--require <hook>` MUST wrap both `renderBoard` and `renderGraph` on the `lib/diagram/svg.js` exports before `lib/diagram/index.js` loads, and record a hash of every SVG drawn during `npm test`, grouped per test file in call order, compared between one `npm test` run on each side. `test/board-crossings.test.js` calls `boardGeometry` directly, so its models are covered by the inputs above;
   - bundle path: as in #120 (research R5), the script builds `site/eventline.js` on each side with `node scripts/build-site.js` and draws every input above through it with the same options, since the `vm` bundle tests (`test/site.test.js`, `test/playground.test.js`) bypass the hook.
 - **FR-004**: `node scripts/build-site.js` MUST change no built file other than `site/eventline.js`.
