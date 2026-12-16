@@ -25,7 +25,7 @@
 - [X] T009 Add the binding sentence to "Primitive 4: Boundaries" and the grammar changes of FR-008 to `docs/LANGUAGE.md`
 - [X] T010 Run `node scripts/build-rules-doc.js` and `node scripts/build-site.js`, and confirm no golden, example or docs model output changed
 - [X] T011 Run `npm test`, the quickstart, `node scripts/bench.js` three times alternating with main, and measure the gzip bytes of `site/eventline.js`
-- [ ] T012 Open the PR against main with "Closes #66", both bench tables, the bundle size and the release note, and watch CI
+- [X] T012 Open the PR against main with "Closes #66", both bench tables, the bundle size and the release note, and watch CI
 
 ## Dependencies
 
