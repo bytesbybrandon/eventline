@@ -910,6 +910,44 @@ user -> swipeRight(swiperId, targetId) @position
 readmodel Swipes(swiperId) = [swiped-right*(swiperId)] => { targetId } @awaits(swipeRight)
 ```
 
+### inline-await
+
+**A read model updated inline waits for a position.**
+Severity: warn.
+Category: references.
+
+A read model declared @update(inline) is updated in the same transaction as the write that records its events, so it is already current when the command returns.
+A position wait on it waits for nothing.
+
+How to fix it: Drop @awaits, or declare the read model @update(async) if a projector updates it after the write.
+
+Instead of:
+
+```text
+// counterexample
+actor user
+event pair-matched { swiperId, targetId }
+boundary Swiper(swiperId)
+
+user -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position
+  on [pair-matched*(swiperId) as matches]
+  --[default]--> [pair-matched { swiperId, targetId }]
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(inline) @awaits(swipeRight)
+```
+
+write:
+
+```text
+actor user
+event pair-matched { swiperId, targetId }
+boundary Swiper(swiperId)
+
+user -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position
+  on [pair-matched*(swiperId) as matches]
+  --[default]--> [pair-matched { swiperId, targetId }]
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(async) @awaits(swipeRight)
+```
+
 ## Event Modeling rules
 
 These apply the Event Modeling guidelines.

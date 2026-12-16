@@ -196,6 +196,7 @@ A position wait makes the read current up to the caller's own write, not other c
 `@strong` needs a read model updated inline.
 
 [`unknown-await`](./RULES.md#unknown-await) is an error when the awaited command does not state `@position`, and [`unrelated-await`](./RULES.md#unrelated-await) warns when the read model folds none of the events that command records.
+[`inline-await`](./RULES.md#inline-await) warns when the read model is declared `@update(inline)`, because an inline read model is already current when the write returns.
 
 ## Regions
 
