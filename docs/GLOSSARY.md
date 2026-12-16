@@ -169,7 +169,7 @@ boundary UserRateLimit(userId, currentMinute)
   @replication(mode="async", lag_sla="<5s")
 ```
 
-`@replication(...)` and `@leader(...)` are free annotations: nothing parses or checks them.
+`@replication(...)` and `@leader(...)` are free annotations that nothing checks.
 To state what a write does when regions lose contact, use [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice).
 
 **Stating the boundary on a command:** a command names the boundary it decides in with `in BoundaryName(key)` after its parameters.
@@ -282,6 +282,12 @@ See [Responses](./LANGUAGE.md#responses).
 Where the event store stands after a write, returned to the caller of a command with `@position`.
 The caller passes it to a query of a read model with `@awaits(...)`, which waits until the projection reaches it, so the caller reads its own write.
 See [Read your own writes](./LANGUAGE.md#read-your-own-writes).
+
+### Split choice
+
+What writes in a scope do while its regions cannot reach each other: `@split(refuse)` refuses them to stay consistent, `@split(accept)` accepts them in each region to be reconciled later.
+It sits on a boundary, or on a command with no boundary, and is the partition half of PACELC.
+See [Split choice](./LANGUAGE.md#split-choice).
 
 ### Trigger
 

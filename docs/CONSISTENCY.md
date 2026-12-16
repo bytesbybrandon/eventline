@@ -1,13 +1,13 @@
 # Consistency
 
 A command decides from what it reads, and the decision is only as good as that read.
-This page follows three models from the read, to the guarantee the store gives, to what the caller sees:
+This page follows three models from the read, to the guarantee the store gives, to what the caller sees, then follows the username across [two regions](#regions):
 
 - a dating app's swipe right, where a mutual swipe shows the match at once and is recorded exactly once, even when both people swipe at the same moment
 - a username that only one person can claim
 - a daily swipe limit, checked in the same decision as the match
 
-Each model is a file in [`examples/`](../examples), and each checks with no errors or warnings under every profile:
+Each of the three is a file in [`examples/`](../examples), and each checks with no errors or warnings under every profile:
 
 ```bash
 npx -y eventline-axi validate examples/swipe-right.dsl --profile eventmodeling
@@ -206,7 +206,7 @@ eventline states both choices in the model, per write scope and per read, not as
 
 | Choice | When | What the model states |
 |---|---|---|
-| Else: latency or consistency | regions can reach each other | each read's stance, [`@strong`, `@eventual` or `@fresh<d>`](./LANGUAGE.md#reading-a-read-model), and each read model's [`@update(inline)` or `@update(async)`](./LANGUAGE.md#update-modes) |
+| Else: latency or consistency | regions can reach each other | each read's stance, [`@strong`, `@eventual` or `@fresh<d>`](./LANGUAGE.md#update-modes), and each read model's [`@update(inline)` or `@update(async)`](./LANGUAGE.md#update-modes) |
 | Partition: availability or consistency | regions cannot reach each other | each write scope's [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice) |
 
 eventline derives no PA/EL or PC/EC label: a boundary can mix `@strong` and `@eventual` reads, and a label would be a guess the model does not state.

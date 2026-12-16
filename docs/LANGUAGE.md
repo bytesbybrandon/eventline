@@ -445,7 +445,7 @@ These are parse errors:
 - `@split` on a command that writes in a boundary: `Command "claimUsername" writes in boundary Username; state @split on boundary Username instead`
 
 On a read model, an event or a policy, `@split` stays a free annotation that nothing reads.
-`@replication(...)` is a free annotation too: nothing parses or checks it, so state the partition choice with `@split`.
+`@replication(...)` is a free annotation too, which nothing checks, so state the partition choice with `@split`.
 
 ---
 
@@ -547,6 +547,7 @@ returns  = "@returns(" response { "|" response } ")"
 response = event_name | shape_name "{" field { "," field } "}" "from" event_name
 position = "@position"
 awaits   = "@awaits(" command_name { "," command_name } ")"   // on a read model
+split    = "@split(" ( "refuse" | "accept" ) ")"   // on a boundary, or a command with no boundary
 
 read_model_fact = read_model_name "(" params ")"
           [ freshness ]
@@ -789,6 +790,7 @@ Use it for what the notation does not model, such as which screen or endpoint st
 `@returns(...)` on a command says what its caller receives; see [Responses](#responses).
 `@update(inline)` or `@update(async)` on a read model says how it keeps up with its events; see [Update modes](#update-modes).
 `@position` on a command and `@awaits(...)` on a read model describe read-your-own-writes; see [Read your own writes](#read-your-own-writes).
+`@split(refuse)` or `@split(accept)` on a boundary, or on a command with no boundary, says what its writes do when regions lose contact; see [Split choice](#split-choice).
 Notes can repeat, and diagrams show them as tooltips.
 Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.
