@@ -35,7 +35,7 @@ A modeler of a multi-region system writes `@split(refuse)` or `@split(accept)` o
 1. **Given** `boundary Username(username) @split(refuse)`, **When** `parse -f json` runs, **Then** the boundary carries `"split": "refuse"` and its `annotations` no longer carry `split` (FR-002).
 2. **Given** a command with no boundary that writes `@split(accept)`, **When** `parse -f json` runs, **Then** the command carries `"split": "accept"` (FR-002).
 3. **Given** any model that does not write `@split`, **When** any command or diagram runs, **Then** the output is byte for byte what main produces (FR-008).
-4. **Given** a bare `@split`, `@split<accept>`, `@split()`, `@split(maybe)`, `@split(mode=accept)`, `@split(refuse, accept)`, or `@split` written twice on one statement, **When** the model parses, **Then** the parse error is exactly the FR-003 message (FR-003).
+4. **Given** a bare `@split`, `@split<accept>`, `@split()`, `@split(maybe)`, `@split(mode=accept)`, `@split(refuse, accept)`, or `@split` written twice on one statement, **When** the model parses, **Then** the parse error is exactly the FR-003 message; FR-003 holds the full list of bad forms (FR-003).
 5. **Given** a command that has a boundary and also writes `@split(...)`, **When** the model parses, **Then** the parse error is exactly the FR-004 message (FR-004).
 
 ---
@@ -96,8 +96,8 @@ The language reference documents `@split` and the glossary and system context pa
 
 ### Edge Cases
 
-- `@split` written twice on one boundary or command: a parse error, as `@update` and `@append` do today.
-- `@split` with a key, such as `@split(mode=accept)`, or any value other than exactly `refuse` or `accept`: a parse error naming the form.
+- `@split` written twice on one boundary or command: a parse error, as `@update` and `@append` do today; FR-003 holds the full list of bad forms.
+- `@split` with a key, such as `@split(mode=accept)`, or any value other than exactly `refuse` or `accept`: a parse error naming the form; see FR-003 for the full list.
 - `@split` on a read model, event, policy or system block: stays a free annotation, as today, and nothing reads it.
 - A boundary that states `@split` but that no command uses: shown in the listing and caption; the rule has nothing to check.
 - Several commands in one accept boundary that each reject from history: one finding per command, naming its first such guard.
@@ -140,7 +140,7 @@ Answered by the owner at spec review:
 - **FR-001**: The parser MUST read `@split(refuse)` and `@split(accept)` on a boundary declaration and on a command line, and MUST NOT read it anywhere else.
 - **FR-002**: A boundary or command that states `@split` MUST carry `split: "refuse" | "accept"` in the parsed model and in `parse -f json`, and the `split` key MUST be removed from its `annotations`; a statement without `@split` MUST carry no `split` key (absent, not null).
 - **FR-003**: Any `@split` on a boundary or command other than exactly `@split(refuse)` or `@split(accept)` written once MUST be a parse error on that line with the message `Write the split choice once as @split(refuse) or @split(accept)`, followed, when it is written more than once, by `; @split is written more than once`, as `takeOnce` does for `@update`. This covers a bare `@split`, the angle form `@split<accept>`, `@split()`, a value other than `refuse` or `accept`, a key-value form such as `@split(mode=accept)`, and more than one value.
-- **FR-004**: A command that has a boundary (`in B(...)`) and states `@split` MUST be a parse error on the command line with the message `Command "<name>" writes in boundary <B>; state @split on boundary <B> instead`.
+- **FR-004**: A command that has a boundary (`in B(...)`) and states `@split` MUST be a parse error on the command line with the message `Command "<name>" writes in boundary <B>; state @split on boundary <B> instead`. This placement error wins over the FR-003 form error, so an invalid `@split` on a command with a boundary reports the FR-004 message, because the statement belongs on the boundary.
 - **FR-005**: A new core rule `split-guard` with severity warn MUST report a command, at most once, when all of these hold:
   - its write scope accepts during a split: its boundary states `@split(accept)`, or it has no boundary and states `@split(accept)` itself;
   - its scope runs in two or more regions: for a boundary, `@cost(regions=n)` if stated, else every region the system block declares, capped at that count, as the deployment diagram counts it; for a boundary-less command, `@cost(regions=n)` on the command read the same way, else every declared region;
@@ -155,7 +155,7 @@ Answered by the owner at spec review:
 - **FR-009**: `docs/CONSISTENCY.md` MUST gain one PACELC section that maps the else side to the read stances and `@update`, the partition side to `@split`, says eventline states the choice per write scope and derives no system-wide label, and works the two-region username example: the `@split(accept)` model appears only as a `console` block of `validate` output on a scratch file, as "The lagging read model trap" shows `lagging-guard`, and every model block on the page, including the fixed `@split(refuse)` model, stays free of errors and warnings under every profile (`test/consistency-guide.test.js`). `docs/LANGUAGE.md` MUST document `@split`, where it attaches, and its parse errors. `EVENTLINE-AXI.md` MUST document the conditional `split` columns of `boundaries` and `commands`, next to the conditional `returns` column.
 - **FR-010**: `docs/GLOSSARY.md`, `docs/SYSTEM-CONTEXT.md` and `docs/INTERVIEW_SIMULATION.md` MUST say, where they show `@replication(...)`, that it is a free annotation nothing checks, and point to `@split` for the partition choice.
 - **FR-011**: A doc MUST NOT quote or paraphrase a claim attributed to a paper or a product, or name a product's PACELC classification, unless the claim was checked against the source during this build and is cited on the same line as an inline Markdown link whose text gives author, title, venue and year (or, for product docs, the product and page title), pointing to the DOI or the publisher's or vendor's page; unchecked claims are left out.
-- **FR-012**: The new rule and the parsing MUST be covered by tests: the two-region username model with accept, refuse, `@cost(regions=1)`, one region, and `@accept`; a boundary-less command with accept; every parse error of FR-003 and FR-004; the conditional `boundaries` and `commands` listing columns; the caption, including a one-region boundary; `@cost(regions=1)` on a boundary-less command; and a `from [...]` read model guard. The models live in test fixtures and the docs; the files under `examples/` and `site/examples/` stay unchanged. Rule tests MUST filter findings by rule id (`split-guard`) rather than assert the whole finding list, because #129 adds a core rule in parallel.
+- **FR-012**: The new rule and the parsing MUST be covered by tests: the two-region username model with accept, refuse, `@cost(regions=1)`, one region, and `@accept`; a boundary-less command with accept; every parse error of FR-003 and FR-004; the conditional `boundaries` and `commands` listing columns; the caption, including a one-region boundary and a boundary with a shard count, where the split text comes last; `@cost(regions=1)` on a boundary-less command; and a `from [...]` read model guard. The models live in test fixtures and the docs; the files under `examples/` and `site/examples/` stay unchanged. Rule tests MUST filter findings by rule id (`split-guard`) rather than assert the whole finding list, because #129 adds a core rule in parallel.
 - **FR-013**: The changed P0 functions (the parser's command and boundary paths, the core rule pass, and `shardSub`, which gains a branch and has no budget block today) MUST keep or gain their Performance & Risk Budget blocks, and the PR MUST carry `node scripts/bench.js` before and after.
 
 ### Key Entities
@@ -173,7 +173,7 @@ Answered by the owner at spec review:
 - **SC-002**: The two-region username model gives exactly one finding of the new rule with `@split(accept)` and none with `@split(refuse)`.
 - **SC-003**: `site/eventline.js` stays at or under 60,000 bytes gzip (`test/site.test.js`), and the PR reports its size before and after as `zlib.gzipSync` of the whole file (49,248 bytes on 2026-12-16).
 - **SC-004**: `parse`, `check` and one board render stay under 50 ms at 30 kB, shown by `node scripts/bench.js` before and after in the PR.
-- **SC-005**: `grep -nE "Abadi|Brewer|Kleppmann|Gilbert|Lynch|PACELC|PA/E|PC/E|Cassandra|Cosmos|Dynamo|Spanner|PNUTS|MongoDB|Riak" docs/*.md EVENTLINE-AXI.md` returns no line that attributes a claim to a paper or product without an FR-011 citation link on that line; the PR lists the hits and their citations.
+- **SC-005**: `grep -nE "Abadi|Brewer|Kleppmann|Gilbert|Lynch|PACELC|PA/E|PC/E|Cassandra|Cosmos|Dynamo|Spanner|PNUTS|MongoDB|Riak" docs/*.md EVENTLINE-AXI.md` has each hit read by a reviewer, who decides whether it attributes a claim to a paper or product; no such line may lack an FR-011 citation link on that line; the PR lists the hits and their citations.
 
 ## Assumptions
 
