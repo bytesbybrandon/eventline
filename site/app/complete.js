@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS, require('../../lib/keywords.js').SERVICE_KINDS);
-  else root.EventlineComplete = factory(root.eventline.KEYWORDS, root.eventline.SERVICE_KINDS);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS, SERVICE_KINDS) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS, require('../../lib/keywords.js').SERVICE_KINDS, require('./editing.js').inBlock);
+  else root.EventlineComplete = factory(root.eventline.KEYWORDS, root.eventline.SERVICE_KINDS, function (text, caret) { return root.EventlineEditing.inBlock(text, caret); });
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS, SERVICE_KINDS, inBlock) {
   'use strict';
 
   var MAX = 8;
@@ -84,18 +84,18 @@
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(L + N log N) where L = length of the caret line, N = names (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget (the service kind branch adds 1)
-   * - Branch Coverage: 93.3% measured; target >= 90%
-   * - CRAP Score: 10.0 measured; threshold <= 10
+   * - Complexity: O(L + N log N + log B) where L = length of the caret line, N = names, B = block comments, plus one O(t) scan per edit shared through editing.js's memo (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over budget (the service kind branch and the block comment check add 1 each)
+   * - Branch Coverage: 94.1% measured; target >= 90%
+   * - CRAP Score: 11.0 measured; threshold <= 10, over budget
    * - Caching: none
    */
   function suggest(o) {
     var text = o.text, caret = o.caret;
     var lineStart = text.lastIndexOf('\n', caret - 1) + 1;
     var line = text.slice(lineStart, caret);
-    // shortcut: comments are only `//`, strings only `"`; extend if the grammar grows
-    if (line.indexOf('//') >= 0 || (line.split('"').length - 1) % 2) return null;
+    // a line comment or a string is read from the caret line; a block comment comes from the parser's scanner (editing.js)
+    if (line.indexOf('//') >= 0 || (line.split('"').length - 1) % 2 || inBlock(text, caret)) return null;
     var from = caret;
     while (from > 0 && /[A-Za-z0-9_-]/.test(text[from - 1])) from--;
     var word = text.slice(from, caret);

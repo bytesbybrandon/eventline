@@ -201,3 +201,16 @@ test('the docs code-block link is labeled Open in the app', () => {
   assert.equal(src.match(/'Open in the app'/g).length, 2, 'plugin name and link text');
   assert.doesNotMatch(src, /Open in playground/);
 });
+
+test('docs grammar and code-shape check know a block comment', async () => {
+  const { looksLikeEventline, isDrawable } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const sample = '/* a note\n   over two lines */\nuser -> add(id)\n  --[ok]--> [item-added { id }]\nevent item-added /* why */ { id }';
+  assert.ok(looksLikeEventline(sample));
+  assert.ok(isDrawable(sample));
+  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
+  assert.equal(grammar.patterns[0].include, '#blockComment');
+  const rule = grammar.repository.blockComment;
+  assert.equal(rule.name, 'comment.block.eventline');
+  assert.deepEqual([new RegExp(rule.begin).exec(sample)[0], new RegExp(rule.end).exec(sample)[0]], ['/*', '*/']);
+  assert.equal(new RegExp(grammar.repository.eventDeclaration.match).exec('event item-added /* why */ { id }')[2], 'event');
+});

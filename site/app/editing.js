@@ -1,9 +1,9 @@
 /* Editing help for the model editor: indentation, Tab, bracket pairs and bracket matching.
    Each function returns an Edit { from, to, insert, selStart, selEnd } for the editor to apply, or null to let the browser act. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.EventlineEditing = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/comments.js').blockComments);
+  else root.EventlineEditing = factory(root.eventline.blockComments);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (blockComments) {
   'use strict';
 
   var INDENT = '  ';
@@ -14,7 +14,39 @@
   function lineEnd(text, p) { var i = text.indexOf('\n', p); return i < 0 ? text.length : i; }
   // Same rule as suggest() in complete.js: after `//` on the line is a comment, after an odd number of `"` is a string.
   function plain(prefix) { return prefix.indexOf('//') < 0 && (prefix.split('"').length - 1) % 2 === 0; }
-  function isCode(text, p) { return plain(text.slice(lineStart(text, p), p)); }
+
+  // The block comments of the last text seen: the parser's own scanner runs once per edit, not once per keystroke helper.
+  var memoText = null;
+  var memo = null;
+  function comments(text) {
+    if (text !== memoText) { memoText = text; memo = blockComments(text); }
+    return memo;
+  }
+
+  /**
+   * The block comment holding the character at p, or null.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(log B) where B = block comments, after one O(t) scan per edit shared through the memo (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: one-entry memo of blockComments by text
+   */
+  function blockAt(text, p) {
+    var spans = comments(text).spans;
+    var lo = 0;
+    var hi = spans.length;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (spans[mid][1] <= p) lo = mid + 1; else hi = mid; }
+    return lo < spans.length && spans[lo][0] <= p ? spans[lo] : null;
+  }
+  /* True when a caret at s sits inside a block comment: after its opener and before its close, or anywhere after an unclosed one. */
+  function inBlock(text, s) {
+    var b = s > 0 ? blockAt(text, s - 1) : null;
+    return !!b && (s < b[1] || comments(text).unclosed === b[0]);
+  }
+  function isCode(text, p) { return plain(text.slice(lineStart(text, p), p)) && !blockAt(text, p); }
   function edit(from, to, insert, selStart, selEnd) {
     return { from: from, to: to, insert: insert, selStart: selStart, selEnd: selEnd === undefined ? selStart : selEnd };
   }
@@ -76,17 +108,17 @@
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(L + z) where L = length of the caret line, z = selection length (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 16 measured; target <= 8, over budget
-   * - Branch Coverage: 86% measured; target >= 90%
-   * - CRAP Score: 16.6 measured; threshold <= 10, over budget
+   * - Complexity: O(L + z + log B) where L = length of the caret line, z = selection length, B = block comments, plus one O(t) scan per edit shared through the memo (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 17 measured; target <= 8, over budget
+   * - Branch Coverage: 87.5% measured; target >= 90%
+   * - CRAP Score: 17.6 measured; threshold <= 10, over budget
    * - Caching: none
    */
   function onType(text, s, e, ch) {
     var ls = lineStart(text, s);
     var prefix = text.slice(ls, s);
     if (ch === '"' && s === e && text[s] === '"' && prefix.indexOf('//') < 0 && !plain(prefix)) return edit(s, s, '', s + 1); // step over the closing quote
-    if (!plain(prefix)) return null;
+    if (!plain(prefix) || inBlock(text, s)) return null;
     if (OPEN[ch]) {
       if (s === e && text[s] === ch) return edit(s, s, '', s + 1);
       if (ch !== ')' && s === e && /^[ \t]*$/.test(prefix)) {
@@ -105,9 +137,9 @@
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(L) where L = length of the caret line (derived by reading the code)
+   * - Complexity: O(L + log B) where L = length of the caret line, B = block comments, plus one O(t) scan per edit shared through the memo (derived by reading the code)
    * - Cyclomatic Complexity (CC): 6 measured; target <= 8
-   * - Branch Coverage: 83% measured; target >= 90%
+   * - Branch Coverage: 85.7% measured; target >= 90%
    * - CRAP Score: 6.2 measured; threshold <= 10
    * - Caching: none
    */
@@ -123,7 +155,7 @@
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(n·L) where n = characters scanned to the partner, L = line length (isCode slices the line per bracket); budget O(n) (derived by reading the code)
+   * - Complexity: O(n·(L + log B)) where n = characters scanned to the partner, L = line length (isCode slices the line per bracket), B = block comments; budget O(n) (derived by reading the code)
    * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over budget
    * - Branch Coverage: 94% measured; target >= 90%
    * - CRAP Score: 11.0 measured; threshold <= 10, over budget
@@ -148,5 +180,5 @@
     return null;
   }
 
-  return { INDENT: INDENT, onEnter: onEnter, onTab: onTab, onType: onType, onBackspace: onBackspace, matchBracket: matchBracket };
+  return { INDENT: INDENT, inBlock: inBlock, onEnter: onEnter, onTab: onTab, onType: onType, onBackspace: onBackspace, matchBracket: matchBracket };
 });

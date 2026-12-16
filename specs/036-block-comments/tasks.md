@@ -5,49 +5,49 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Run `npm test` on the branch before changes and record the count; the five before-bench runs are in the lane scratchpad (spec SC-003)
+- [X] T001 Run `npm test` on the branch before changes and record the count; the five before-bench runs are in the lane scratchpad (spec SC-003)
 
 ## Phase 2: Foundational
 
-- [ ] T002 Tests for `blockComments(text)` in `test/block-comments.test.js`: token regime (after a name, after `)`), bracket regime guard (`src/*.dsl` kept, `( /* x */` opens), strings never, `//` before `/*`, no nesting, unclosed offset, scenario prose kept with an odd `"`, typed step brackets, context attribute values (value start, after whitespace, past the line end, quoted value), per `data-model.md` Scan result `spans` and `unclosed`
-- [ ] T003 Implement `blockComments` and `maskComments` in `lib/comments.js` with one small function per regime and P0 budget blocks, per `data-model.md` Block comment span `start`/`end` and Masked text
-- [ ] T004 Export `blockComments` from `lib/index.js` (not `maskComments`)
+- [X] T002 Tests for `blockComments(text)` in `test/block-comments.test.js`: token regime (after a name, after `)`), bracket regime guard (`src/*.dsl` kept, `( /* x */` opens), strings never, `//` before `/*`, no nesting, unclosed offset, scenario prose kept with an odd `"`, typed step brackets, context attribute values (value start, after whitespace, past the line end, quoted value), per `data-model.md` Scan result `spans` and `unclosed`
+- [X] T003 Implement `blockComments` and `maskComments` in `lib/comments.js` with one small function per regime and P0 budget blocks, per `data-model.md` Block comment span `start`/`end` and Masked text
+- [X] T004 Export `blockComments` from `lib/index.js` (not `maskComments`)
 
 ## Phase 3: User Story 1 - Write a note that spans several lines (P1)
 
-- [ ] T005 [US1] Tests in `test/block-comments.test.js`: a block between statements, wrapping a command, inside `[ ]`, `( )`, `{ }`, between keyword and name for every lookahead form in FR-002, `/*` in a string, and a model without `/*` parsing identically, each compared with the hand-written model without the block (JSON, whitespace runs in strings squashed)
-- [ ] T006 [US1] In `lib/parser.js` `parse()`, parse `maskComments(text, spans)` when the text contains `/*`; read context attribute values through the line where a block closes with whitespace collapsed at the join; store scenario `text` from the original; quote the original in `fail()`; update the header comment
+- [X] T005 [US1] Tests in `test/block-comments.test.js`: a block between statements, wrapping a command, inside `[ ]`, `( )`, `{ }`, between keyword and name for every lookahead form in FR-002, `/*` in a string, and a model without `/*` parsing identically, each compared with the hand-written model without the block (JSON, whitespace runs in strings squashed)
+- [X] T006 [US1] In `lib/parser.js` `parse()`, parse `maskComments(text, spans)` when the text contains `/*`; read context attribute values through the line where a block closes with whitespace collapsed at the join; store scenario `text` from the original; quote the original in `fail()`; update the header comment
 
 ## Phase 4: User Story 2 - Line numbers stay right (P1)
 
-- [ ] T007 [US2] Tests in `test/block-comments.test.js`: error after a five-line block, error inside a list naming the command's line, finding lines, trailing block outside `endLine` for command, read model and policy, `linkMap` ranges, folder model file and line
-- [ ] T008 [US2] SC-001 test in `test/block-comments.test.js`: the fixture set (examples/, site/examples/, test/fixtures/ except parse-errors.json texts, catalogue examples, docs model blocks, inline sources in test/guarantee.test.js) with blocks inserted at the SC-001 points parses with every `line` and `endLine` shifted exactly; fix `lib/parser.js` for any gap found
+- [X] T007 [US2] Tests in `test/block-comments.test.js`: error after a five-line block, error inside a list naming the command's line, finding lines, trailing block outside `endLine` for command, read model and policy, `linkMap` ranges, folder model file and line
+- [X] T008 [US2] SC-001 test in `test/block-comments.test.js`: the fixture set (examples/, site/examples/, test/fixtures/ except parse-errors.json texts, catalogue examples, docs model blocks, inline sources in test/guarantee.test.js) with blocks inserted at the SC-001 points parses with every `line` and `endLine` shifted exactly; fix `lib/parser.js` for any gap found
 
 ## Phase 5: User Story 3 - Unclosed block (P1)
 
-- [ ] T009 [US3] Tests in `test/block-comments.test.js`: `Unclosed "/*"` at the opener's line before any other error, stray `*/` keeps today's error, folder model names the file
-- [ ] T010 [US3] Throw `Unclosed "/*"` from `parse()` in `lib/parser.js` using `data-model.md` Scan result `unclosed`
+- [X] T009 [US3] Tests in `test/block-comments.test.js`: `Unclosed "/*"` at the opener's line before any other error, stray `*/` keeps today's error, folder model names the file
+- [X] T010 [US3] Throw `Unclosed "/*"` from `parse()` in `lib/parser.js` using `data-model.md` Scan result `unclosed`
 
 ## Phase 6: User Story 4 - Editors and docs (P2)
 
-- [ ] T011 [US4] Tests: playground painting in a `node:vm` sandbox (three-line block, unclosed paints to the end, `src/*.dsl` not painted, painted spans equal `blockComments` on the fixture set), `rangesOf`, completion quiet in a block in `test/app-complete.test.js`, auto-pairing quiet in a block in `test/app-editing.test.js`
-- [ ] T012 [US4] `site/playground.js`: one-entry memo over `eventline.blockComments`, `paintMirror` paints spans, `hlLine` on masked lines, `rangesOf` on masked lines (memo per `data-model.md` Memo)
-- [ ] T013 [P] [US4] `site/app/complete.js`: memo and quiet `suggest` inside a span; update the budget block
-- [ ] T014 [P] [US4] `site/app/editing.js`: take `blockComments` from the bundle or `lib/comments.js`, memo, `plain`/`isCode` quiet inside a span; update budget blocks
-- [ ] T015 [P] [US4] `lib/keywords.js`: the `event` `after` pattern accepts `/*` where it accepts `//`
-- [ ] T016 [P] [US4] `docs-site/src/code/eventline.tmLanguage.json`: `comment.block.eventline` rule before `string`; test in `test/docs-site.test.js` that a sample with a block comment is scoped and recognized by `eventline-source.mjs`
-- [ ] T017 [P] [US4] `docs/LANGUAGE.md`: comments section with the early-close warning and the section 8 grammar; `docs/ARCHITECTURE.md`: a row for `lib/comments.js`
+- [X] T011 [US4] Tests: playground painting in a `node:vm` sandbox (three-line block, unclosed paints to the end, `src/*.dsl` not painted, painted spans equal `blockComments` on the fixture set), `rangesOf`, completion quiet in a block in `test/app-complete.test.js`, auto-pairing quiet in a block in `test/app-editing.test.js`
+- [X] T012 [US4] `site/playground.js`: one-entry memo over `eventline.blockComments`, `paintMirror` paints spans, `hlLine` on masked lines, `rangesOf` on masked lines (memo per `data-model.md` Memo)
+- [X] T013 [P] [US4] `site/app/complete.js`: memo and quiet `suggest` inside a span; update the budget block
+- [X] T014 [P] [US4] `site/app/editing.js`: take `blockComments` from the bundle or `lib/comments.js`, memo, `plain`/`isCode` quiet inside a span; update budget blocks
+- [X] T015 [P] [US4] `lib/keywords.js`: the `event` `after` pattern accepts `/*` where it accepts `//`
+- [X] T016 [P] [US4] `docs-site/src/code/eventline.tmLanguage.json`: `comment.block.eventline` rule before `string`; test in `test/docs-site.test.js` that a sample with a block comment is scoped and recognized by `eventline-source.mjs`
+- [X] T017 [P] [US4] `docs/LANGUAGE.md`: comments section with the early-close warning and the section 8 grammar; `docs/ARCHITECTURE.md`: a row for `lib/comments.js`
 
 ## Phase 7: User Story 5 - Node version for the docs site (P3)
 
-- [ ] T018 [P] [US5] Test reading `docs-site/package.json` and the lockfile root `engines` in `test/block-comments.test.js`
-- [ ] T019 [P] [US5] `engines` in `docs-site/package.json` and `docs-site/package-lock.json` root; one line in `CONTRIBUTING.md`
+- [X] T018 [P] [US5] Test reading `docs-site/package.json` and the lockfile root `engines` in `test/block-comments.test.js`
+- [X] T019 [P] [US5] `engines` in `docs-site/package.json` and `docs-site/package-lock.json` root; one line in `CONTRIBUTING.md`
 
 ## Phase 8: Polish
 
-- [ ] T020 Run `node scripts/build-site.js`; report the gzip size of `site/eventline.js`
-- [ ] T021 Five runs of `node scripts/bench.js` after, medians against before, and the one-off 50x block-comment timing (within 10%)
-- [ ] T022 `npm test`, `node scripts/measure.js lib --max-cc 30 --no-coverage`, and the quickstart
+- [X] T020 Run `node scripts/build-site.js`; report the gzip size of `site/eventline.js`
+- [X] T021 Five runs of `node scripts/bench.js` after, medians against before, and the one-off 50x block-comment timing (within 10%)
+- [X] T022 `npm test`, `node scripts/measure.js lib --max-cc 30 --no-coverage`, and the quickstart
 
 ## Dependencies
 
