@@ -22,7 +22,7 @@
 ## Consistency
 
 - [x] CHK010 Do the measured cause, the clarifications and FR-001 to FR-002 agree on the three steps in scope? [Consistency, Spec §Measured cause, §Clarifications, §FR-001, §FR-002]
-- [ ] CHK011 Do US1 and US2 acceptance scenarios cite the same thresholds as SC-001, SC-002 and SC-004? [Consistency, Spec §US1, §US2, §Success Criteria] (Reviewer: §US1 scenario 1 says "each 50x row", which also takes in `50x-shared`, while §SC-001 binds only `50x`, `50x+@link` and `50x+@board`.)
+- [x] CHK011 Do US1 and US2 acceptance scenarios cite the same thresholds as SC-001, SC-002 and SC-004? [Consistency, Spec §US1, §US2, §Success Criteria]
 - [x] CHK012 Does the edge case for rule-breaking arrows agree with the Assumptions and the clarification that they stay unchanged? [Consistency, Spec §Edge Cases, §Assumptions, §Clarifications]
 - [x] CHK013 Does FR-008 (the result line in 027's SC-003) agree with SC-002? [Consistency, Spec §FR-008, §SC-002]
 
