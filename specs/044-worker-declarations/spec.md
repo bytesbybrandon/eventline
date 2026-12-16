@@ -84,7 +84,9 @@ The listing shows each declared worker after the services, and the board draws a
 2. **Given** a declared worker that an unnamed policy rule runs, **When** the board is built, **Then** it has the one box `pol:<name>` it has on 1.21.0, in the same place.
 3. **Given** a declared worker that no policy runs, **When** the board is built, **Then** it has a processor box `pol:<name>` in the actor lane after the last column, with no edges; the box says `worker` under its name and shows the worker's `@note` text as its notes.
 4. **Given** a declared worker that only named policies run, **When** the board is built, **Then** it has no box of its own; the named policy's `policy:<Name>` box lists it, as on 1.21.0.
-5. **Given** a board drawn with unused elements hidden (`showUnused: false`, which today drops only read models nothing reads), **Then** a declared worker no policy runs hidden with the unused read models; with unused elements shown it is drawn.
+5. **Given** a board drawn with unused elements hidden (`showUnused: false`, which today drops only read models nothing reads), **When** the board is built, **Then** a declared worker no policy runs is hidden with the unused read models; with unused elements shown it is drawn.
+   The playground's show-unused toggle is off by default, so the site hides such a worker by default, while `eventline-axi diagram eventmodel` and `render` draw it (their `showUnused` defaults to true).
+   `pruneBoard` in `lib/diagram/board.js` returns early when no read model is unused, so that early return MUST also consider unused declared workers.
 
 ---
 
@@ -107,7 +109,8 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 
 ### Edge Cases
 
-- `worker` alone, `worker` followed by `->`, `{`, `@`, `--[` or `from [` keeps its 1.21.0 meaning; the keyword needs whitespace then a letter or `_`, and not `from` followed by `[`.
+- `worker` alone, `worker` followed by `->`, `{`, `@`, `--[` or `from [`, and `worker` followed by a line break keep their 1.21.0 meaning; the keyword needs spaces or tabs on the same line, then a letter or `_`, and not `from` followed by `[`.
+  So `worker` alone on a line followed by `foo -> x -> cmd()` stays the 1.21.0 parse error `Unexpected "worker"`.
 - `worker from -> x -> cmd()` is a parse error on 1.21.0 and stays one: `worker from` reads as a declaration of a worker named `from`, and `->` then fails as the start of a statement.
 - Duplicate declarations compare names exactly, as events do: `worker Mailer` and `worker mailer` are two workers.
 - `worker-kind-conflict` compares names without regard to case, as `actorKind` does; one finding per clashing actor or service declaration, at the worker's line.
@@ -135,26 +138,33 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 
 ### Functional Requirements
 
-- **FR-001**: The parser MUST read `worker Name [{ key: value, ... }] [@annotations]` as a worker declaration when `worker` is followed by whitespace and a letter or `_`, and not by `from` and `[`.
+- **FR-001**: The parser MUST read `worker Name [{ key: value, ... }] [@annotations]` as a worker declaration when `worker` is followed, on the same line, by spaces or tabs (`[ \t]+`, as `event` uses) and a letter or `_`, and not by `from` and `[`; `worker` followed by a line break keeps its 1.21.0 meaning.
   The name is read like an actor or service name; the block is split like an actor's; annotations follow the block, as on event declarations.
 - **FR-002**: Each declaration MUST add `{ name, attributes, annotations?, notes, line, context? }` to `model.workers`, in written order.
   `annotations` is present only when an annotation is written; `notes` is the `@note(...)` text, as on commands; `context` is set by the enclosing context, as for other members.
 - **FR-003**: A worker name declared twice MUST be a parse error at the second declaration: `worker <name> is declared twice (first on line <n>); a worker is declared once across the model`.
 - **FR-004**: `Model.toJSON()` MUST include `workers`, after `services`, only when the model declares a worker.
 - **FR-005**: `worker` MUST be added to `KEYWORDS` in `lib/keywords.js` with `after` matching FR-001 and `declares: 'workers'`, so `test/keywords.test.js`, editor completion, the playground highlighter and the docs grammar cover it.
+  The keywords test, the playground highlighter's line-start pattern (`declarationPattern`) and the docs grammar all derive from `after`, so the same-line rule reaches them without separate edits.
+  The new "Unexpected" message changes the two parse-error goldens in `test/fixtures/guarantee/parse-errors.json` that quote it; those two, and only those, MUST be regenerated with `UPDATE_GOLDENS=1 node --test test/guarantee.test.js`, and the PR MUST say why.
   The parser's "Unexpected" message MUST list `worker` with the other statement starts.
 - **FR-006**: `check` MUST report `worker-kind-conflict` (error, `core`) once per worker declaration and actor or service declaration whose names match without regard to case, at the worker's line: `<worker> is declared as a worker (line <w>) and <a service|an actor> (line <s>)`.
 - **FR-007**: `check` MUST report `worker-unused` (warn, `core`) for each declared worker that no rule of any policy, named or not, names as its worker, at the declaration's line: `worker <name> is declared but no policy runs it`.
 - **FR-008**: Under `eventmodeling` (and so `workshop` and `slicerm`), when the model declares at least one worker, `check` MUST report `worker-undeclared` (info) for each policy and worker name that matches no worker declaration exactly and no service declaration without regard to case, at the first such rule's line: `policy <who> runs <worker>, which is not declared`, where `<who>` is what `policyWho` in `lib/rules/core.js` gives.
 - **FR-009**: Worker declarations MUST be statements for findings (subject `{ kind: 'worker', name, line, endLine }`, `endLine` equal to `line`), and `@accept(rule=..., reason=...)` on a worker MUST mark its findings accepted and be checked by `accept-invalid` and `accept-unused`, as on commands.
-- **FR-010**: The three rules MUST be listed in `lib/rules/catalogue.js` with a title, why, fix and bad and good example: `worker-kind-conflict` and `worker-unused` in `core` after `service-kind`, categories `references` and `hints`; `worker-undeclared` in `eventmodeling` after `event-declared-unused`, category `references`.
+  Workers join only the `@accept` handling: the marks in `accepted()` in `lib/rules/index.js` and the statements `acceptIssues` checks.
+  They MUST NOT join `carriers()` in `lib/rules/profile.js`, which also feeds the `@hotspot` rules, so `@hotspot` on a worker stays unchecked.
+- **FR-010**: The three rules MUST be listed in `lib/rules/catalogue.js` with a title, why, fix and bad and good example: `worker-kind-conflict` and `worker-unused` in `core` after `service-kind`, categories `references` and `hints` respectively; `worker-undeclared` in `eventmodeling` after `event-declared-unused`, category `references`.
   `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js`.
 - **FR-011**: `eventline-axi actors` MUST print a `workers` table after the `actors` table when the model declares a worker, one row per worker in written order, and print exactly what 1.21.0 prints in every format when none is declared, with columns `name`, `attributes` and `notes` as in User Story 3; under `-f json` it MUST print `{"actors": [...], "workers": [...]}` when a worker is declared and today's array otherwise.
 - **FR-012**: The board MUST draw a declared worker that no policy runs as a processor box `pol:<name>` in the actor lane, each in its own column after the last column, in written order, with no edges; a declared worker that a policy runs MUST keep its 1.21.0 box, and a worker run only by named policies MUST get no box of its own.
+  The `worker` label is the box's sub-label; the `@note` text goes in the box's `fullNotes` (the tooltip) with `notes: []`, as processor and read model boxes carry their notes (`lib/diagram/svg.js`), and the box's `ranges` are the declaration's lines, so selecting the box highlights the declaration.
   The unused worker's box MUST say `worker` under its name and show its `@note` text as notes, and MUST be dropped with unused read models when `showUnused` is false.
 - **FR-013**: docs/LANGUAGE.md MUST describe the statement (form, keyword table, model fields, effects) in prose and grammar; docs/ACTORS.md "Services" MUST say when to write `worker X` and when `service X { kind: worker }`; EVENTLINE-AXI.md MUST describe the actors output for workers.
+  docs/LANGUAGE.md "Notes and annotations" MUST list `@note` on a worker, and "Accepting a finding, and open questions" MUST list a worker declaration as a place `@accept` is read.
+  The docs-steward refresh of `.documentation/project.json` is deferred to #97.
   Docs use one sentence per line and no em dashes.
-- **FR-014**: For every model without a worker declaration, parse output, JSON, findings, the board and every other diagram MUST be unchanged, and the guarantee goldens MUST NOT change.
+- **FR-014**: For every model without a worker declaration, parse output, JSON, findings, the board and every other diagram MUST be unchanged, and the guarantee goldens MUST NOT change, except the two parse-error goldens FR-005 names.
   `parse -f json` for every file in `examples/` MUST be byte for byte unchanged.
 - **FR-015**: The parser, check and board changes MUST stay linear in model size (P0, PERFORMANCE-STANDARDS.md); the PR carries `node scripts/bench.js` tables from before and after, and `site/eventline.js` stays within the 60,000-byte gzip budget.
   Because `lib/` changes, `node scripts/build-site.js` MUST be run and the rebuilt site committed.
@@ -168,8 +178,9 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 
 ### Measurable Outcomes
 
-- **SC-001**: Each acceptance criterion of #155 has at least one test in `test/` that fails on main and passes on the branch.
-- **SC-002**: `parse -f json`, `validate` under every profile and the board for every file in `examples/` are identical to main, and the guarantee goldens do not change.
+- **SC-001**: Each acceptance criterion of #155 has at least one test in `test/`.
+  Tests of new behaviour (the statement, the three checks, the workers table, the board box) fail on main and pass on the branch; regression tests of behaviour that must not change (the keyword-table policy rows, unchanged example JSON, the gzip budget) pass on both.
+- **SC-002**: `parse -f json`, `validate` under every profile and the board for every file in `examples/` are identical to main, and the guarantee goldens do not change except the two parse-error goldens FR-005 names.
 - **SC-003**: `npm test` passes; `site/eventline.js` is at most 60,000 bytes gzip.
 - **SC-004**: `node scripts/bench.js` before and after shows no parse, check or board regression beyond run-to-run noise.
 
@@ -177,7 +188,8 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 
 - `eventline-axi parse` text output (counts and tables) and the model summary stay unchanged; the issue names only the JSON output and `actors`.
   A workers count and table there can follow.
-- Unused declared workers are not drawn on the containers, dataflow or deployment diagrams (out of scope in the issue).
+- Unused declared workers are not drawn on the containers, dataflow or deployment diagrams (out of scope in the issue), nor on the context diagram, which draws no workers today.
+- `eventline-axi deps <file> <worker>` for a declared worker no policy runs prints `kind: unknown` with empty lists, as it does on 1.21.0 for any name nothing uses; `deps` keeps reading workers from policy rules only.
 - No example gains a worker declaration, so every example's output stays the same.
 - The release note names the statement and the three rules; the version is set at merge.
 
