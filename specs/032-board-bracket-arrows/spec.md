@@ -1,4 +1,4 @@
-# Feature Specification: Board arrows that cannot keep the bracket rule
+# Feature Specification: Stop the route search of board arrows that cannot keep the bracket rule
 
 **Feature Directory**: `specs/032-board-bracket-arrows`
 
@@ -7,6 +7,12 @@
 **Status**: Draft
 
 **Input**: User description: "Issue #133 (https://github.com/bytesbybrandon/eventline/issues/133): on #120's distinct-boundary bench model at 50x (150 boundaries, 1,200 arrows), 49 board arrows break the bracket rule from #102: no route among the channel and offset options keeps them out of other boundaries' outlines, so the router keeps the least-bad route. No example and no test model has such an arrow, and `test/board-crossings.test.js` passes. Those 49 arrows also account for most of the board's remaining superlinear time (34,496 of 36,047 route tries on main). Decide whether the board should find a route that keeps the rule for them, for example with more channels, a wider offset range or a detour, and what it does when no such route exists. This changes layout for affected models, so state which models change, and keep every example board byte for byte the same."
+
+## Scope
+
+No board changes layout, for any model.
+The issue's idea, a route that keeps the bracket rule for these arrows through more channels, a wider offset range or a detour, is ruled out by the proof under Measured cause: no such route exists.
+The router keeps today's least-bad route for them and stops searching once a route reaches the proven floor, which removes most of the board's remaining superlinear route search.
 
 ## Measured cause
 
@@ -109,16 +115,17 @@ A modeler or contributor reads the board's rules (docs, test, code comment) and 
 
 ### Session 2026-12-16
 
-Open; see the markers below.
+- Q: What does the board do for an arrow that no route can keep inside the bracket rule? -> A: Keep today's least-bad route and stop the arrow's search once a route reaches the proven floor; no layout changes anywhere, proven with the full #127 comparison. Insetting nested outlines, keeping a boundary's commands adjacent and splitting sprawling outlines were rejected, because each changes boards that have no rule-breaking arrow today.
+- Q: Does the board or `check` say anything when an arrow cannot keep the rule? -> A: No, as today: the route is the least-bad one and the board draws only what the model states.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: What the board does for an arrow that no route can keep inside the bracket rule. [NEEDS CLARIFICATION: (A, recommended) keep today's least-bad route and stop the search once a route reaches the proven floor, so no model's layout changes; (B) draw an outline that lies inside another along a shared edge a little inside it, opening a corridor the router may use, which changes every board with such outlines, including the 50x models with unused read models hidden that have no rule-breaking arrow today; (C) keep one boundary's commands in adjacent columns instead of ordering them by dependency depth across the model, so outlines no longer sprawl, which changes the 2x to 50x boards with unused read models shown and hidden and breaks the left-to-right dependency order; (D) draw a boundary whose boxes are far apart as one outline per run of adjacent columns, which changes every board with overlapping brackets and repeats the boundary's label.]
-- **FR-002**: Whether the board or `check` says anything when an arrow cannot keep the rule. [NEEDS CLARIFICATION: (A, recommended) nothing, as today: the route is the least-bad one and the board draws only what the model states; (B) `check` reports a hint naming the boundaries whose outlines wall the arrow in; (C) the board marks such an arrow, for example with a different dash.]
-- **FR-003**: The arrow router's floor MUST be a proven lower bound on the excess of every route of that arrow, so stopping at the first route that reaches it chooses the same route as searching every try. Its proof MUST be in the function's comment.
-- **FR-004**: Under FR-001 (A), every output of the #127 comparison (specs/028-board-outline-crossings, research R5) MUST be byte for byte the same on main and on the branch: direct renders of every input in every kind, format, theme, rule set, with unused read models shown and hidden, links off and on; the recording of every SVG drawn during `npm test`; and the same renders through the built `site/eventline.js`. The inputs are every `.dsl` under `examples/`, `site/examples/`, `site/` and `test/fixtures/`, the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`, and the six bench models plus 2x and 3x. Under any other option, the PR MUST list each model whose board changes and how, and every example board, site example and guarantee golden MUST still be byte for byte the same.
+- **FR-001**: For an arrow that no route can keep inside the bracket rule, the router MUST keep today's least-bad route: it stops the arrow's search at the first route whose excess equals the arrow's floor (FR-003), and otherwise searches exactly as today. No board changes layout, for any model.
+- **FR-002**: Neither the board nor `check` reports such an arrow; nothing is added to the output.
+- **FR-003**: The arrow router's floor MUST be a proven lower bound on the excess of every route of that arrow, so stopping at the first route that reaches it chooses the same route as searching every try. Its proof MUST be in the function's comment. The floor MUST be computed only for an arrow whose first try breaks the rule, so arrows that keep the rule pay nothing for it.
+- **FR-004**: Every output of the #127 comparison (specs/028-board-outline-crossings, research R5) MUST be byte for byte the same on main and on the branch: direct renders of every input in every kind, format, theme, rule set, with unused read models shown and hidden, links off and on; the recording of every SVG drawn during `npm test`; and the same renders through the built `site/eventline.js`. The inputs are every `.dsl` under `examples/`, `site/examples/`, `site/` and `test/fixtures/`, the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`, and the six bench models plus 2x and 3x.
 - **FR-005**: `test/board-crossings.test.js` MUST gain the 2x bench model (built in the test, not committed as a fixture) and check that exactly one arrow breaks the rule, by 2, that the floor for it is 2, and that every other model there still has none.
 - **FR-006**: The changed functions are P0 (`routeEdges` and any helper it calls). Each MUST carry an updated Performance & Risk Budget block with CC and coverage from `node scripts/measure.js`, and no changed function may rise above CC 8.
 - **FR-007**: The PR MUST carry the `node scripts/bench.js` table for main and for the branch, three runs each, back to back on one machine, naming the machine, OS and Node version.
@@ -139,7 +146,7 @@ Open; see the markers below.
 
 - **SC-001**: In each of three `node scripts/bench.js` runs on the named machine, each of the `50x`, `50x+@link` and `50x+@board` rows has `board ms` and `loop ms` under 250, as after #127.
 - **SC-002**: Route tries on the 50x model with unused read models shown drop from 36,047 to at most 2,000, measured by a counter in the comparison script, not in `lib/`.
-- **SC-003**: Under FR-001 (A), the comparison of FR-004 reports 0 differing outputs; under any other option, it reports differences only for the models the PR lists.
+- **SC-003**: The comparison of FR-004 reports 0 differing outputs, the bench models included.
 - **SC-004**: `npm test` passes with no existing assertion changed to pass.
 - **SC-005**: No new dependency; the PR states the exact `zlib.gzipSync` byte length of `site/eventline.js` on main (50,607 at 25cf8f5) and on the branch, and `test/site.test.js` (60,000 bytes) passes.
 
