@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #145 (https://github.com/bytesbybrandon/eventline/issues/145): Mermaid and DOT exports of the event model drop every box note that the SVG board draws; `boardToGraph` copies each box's label and sub-label but not its `notes`. Reuse the #64 path: append the notes as extra label lines after the sub-label, with the same text as the board, decide whether every note travels, and update the goldens on purpose. Folded in, issue #146 (https://github.com/bytesbybrandon/eventline/issues/146): Mermaid labels escape only `\"` and `#`, so a raw `<`, `>` or `&` reaches Mermaid's HTML labels; write them as Mermaid entity codes (`#lt;`, `#gt;`, `#amp;`) in `ql` for every label kind, in the event model and the system diagrams, and test one label of each kind."
 
@@ -53,11 +53,11 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 
 **Why this priority**: the folded-in issue #146; the notes in US1 add more labels that can carry these characters.
 
-**Independent Test**: Export #146's model as Mermaid and confirm `n2["a-done<br/><i>if x #lt; 3 #amp; y</i>"]`.
+**Independent Test**: Export #146's model as Mermaid and confirm `n2["a-done<br/><i>if x #60; 3 #38; y</i>"]`.
 
 **Acceptance Scenarios**:
 
-1. **Given** #146's model, **When** it is exported as Mermaid, **Then** the `a-done` node is `n2["a-done<br/><i>if x #lt; 3 #amp; y</i>"]` (FR-006).
+1. **Given** #146's model, **When** it is exported as Mermaid, **Then** the `a-done` node is `n2["a-done<br/><i>if x #60; 3 #38; y</i>"]` (FR-006).
 2. **Given** a node label, a sub-label, a refusal or note line, an arrow label and a group label that each contain `<`, `>` and `&`, in the event model and in a system diagram, **When** each is exported as Mermaid, **Then** every one shows the entity codes and the `<br/>` and `<i>` markup eventline writes stays markup (FR-006, FR-007).
 3. **Given** the same models, **When** they are exported as DOT, **Then** the output is unchanged apart from the notes of US1 (FR-008).
 
@@ -68,7 +68,7 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 - A box with no notes and no refusals: its Mermaid and DOT node is byte-identical to main (FR-005).
 - A label that already contains `#`, such as `append #pair`: `#` is still written `#35;` first, so the new entity codes are never escaped twice (FR-006).
 - A repeat box: not exported today (`boardToGraph` keeps one node per element), so it adds nothing.
-- A `checks` note longer than 40 characters, such as `checks user-authenticated (assumed), tweet-exists (assumed)` in `examples/twitter-pure.dsl`: written as the board stores it, on one line, unless FR-004 decides otherwise.
+- A `checks` note longer than 40 characters, such as `checks user-authenticated (assumed), tweet-exists (assumed)` in `examples/twitter-pure.dsl`: written as the board stores it, on one line (FR-004).
 - Click links: hrefs and titles keep `q` alone, as today (FR-007).
 - A model that does not parse, or has nothing to draw: unchanged.
 
@@ -76,22 +76,25 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 
 ### Session 2026-12-16
 
-[NEEDS CLARIFICATION: Q1-Q4 below are open for the owner.]
+- Q: Which notes travel into Mermaid and DOT? → A: Every note the SVG draws: command `translates from`, `checks`, append and `@conflict`, responses; read model `from`, `read in`, `awaits`.
+- Q: Where do the refusal lines sit among the notes? → A: The SVG order: `translates from`, `checks`, refusals, then append and response notes.
+- Q: What length caps apply, and how is a long `checks` line written? → A: The board's text as stored, with its existing clips, and `checks` unclipped on one line.
+- Q: How are `<`, `>` and `&` written in Mermaid labels? → A: Numeric codes `#60;`, `#62;`, `#38;`, applied after the existing `#` to `#35;` step so nothing is escaped twice.
+- The result MUST be checked in a real Mermaid 11 renderer for a label with `<`, `>`, `&` and `#`, and recorded in the PR.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: `boardToGraph` MUST copy each box's `notes` into the graph node, only when the box has at least one note, so that a box with no notes produces the same graph node as today.
-  [NEEDS CLARIFICATION: Q1, which notes travel.]
-- **FR-002**: Each note MUST use the same text as the board stores it, with the board's existing clipping.
-  [NEEDS CLARIFICATION: Q3, length caps and the long `checks` line.]
+  Every note the SVG draws travels: on command boxes `translates from`, `checks`, append and `@conflict` notes and responses; on read model boxes `from`, `read in` and `awaits`.
+- **FR-002**: Each note MUST use the same text as the board stores it, with the board's existing clipping (`translates from` 30, `from` 40, `read in` 36, `awaits` 40, refusal lines 60); the text formats add no cap of their own.
 - **FR-003**: In Mermaid and DOT, a node's label MUST be the box label, then the sub-label, then the note and refusal lines; in Mermaid each line follows as its own `<br/>` line outside the sub-label's `<i>` wrapper, as the refusal lines do; in DOT each follows as its own `\n` line, escaped with `esc`.
-  [NEEDS CLARIFICATION: Q2, where the refusal lines sit among the notes.]
-- **FR-004**: [NEEDS CLARIFICATION: Q3] A `checks` note MUST be written either on one line, or wrapped as the SVG wraps it.
+  The lines follow the SVG order of `noteLines`: `translates from`, `checks`, the refusal lines, then the append and response notes and the read model notes in board order.
+- **FR-004**: A `checks` note MUST be written on one line, unclipped, as the board stores it; the SVG's 40-character wrap does not apply to Mermaid or DOT.
 - **FR-005**: No note MUST become a node or an arrow; node ids, arrows, groups and click links MUST stay as today, and a box with no notes MUST give byte-identical Mermaid and DOT output to main at the merge base of this branch.
-- **FR-006**: Every text Mermaid places inside a label MUST have `#` written `#35;` first, then `<`, `>` and `&` written as Mermaid entity codes, then `"` written `#quot;`; this covers node labels, sub-labels, refusal and note lines, arrow labels and group labels, in the event model and in all system diagrams.
-  [NEEDS CLARIFICATION: Q4, which entity codes.]
+- **FR-006**: Every text Mermaid places inside a label MUST have `#` written `#35;` first, then `<`, `>` and `&` written as the numeric Mermaid entity codes `#60;`, `#62;` and `#38;`, then `"` written `#quot;`; this covers node labels, sub-labels, refusal and note lines, arrow labels and group labels, in the event model and in all system diagrams.
+  The result MUST be checked in a real Mermaid 11 renderer (the docs site or a scratch page driven by Playwright) for a label containing `<`, `>`, `&` and `#`, which MUST show those four characters as written, and the check MUST be recorded in the PR.
 - **FR-007**: The markup eventline itself writes (`<br/>`, `<i>`, `</i>`) MUST NOT be escaped, and click hrefs and titles MUST keep today's `q` escaping.
 - **FR-008**: DOT escaping MUST NOT change: `<`, `>` and `&` are already plain text in a quoted DOT label.
 - **FR-009**: The board (`buildBoard`), SVG output, the parsed model, `parse -f json`, `validate` findings and the rule catalogue MUST NOT change, so the guarantee goldens stay byte-identical; if any golden changes, the PR MUST explain why.
@@ -109,8 +112,8 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 
 ### Measurable Outcomes
 
-- **SC-001**: All 32 notes on the boards of the tracked `.dsl` files appear in their models' Mermaid and DOT output (today 0 of 32), subject to Q1.
-- **SC-002**: #146's model exports with no raw `<`, `>` or `&` inside any Mermaid label.
+- **SC-001**: All 32 notes on the boards of the tracked `.dsl` files appear in their models' Mermaid and DOT output (today 0 of 32), the text as the board stores it.
+- **SC-002**: #146's model exports with no raw `<`, `>` or `&` inside any Mermaid label, and a Mermaid 11 renderer shows a label with `<`, `>`, `&` and `#` exactly as written.
 - **SC-003**: Every box with no notes gives byte-identical Mermaid and DOT output to main at the merge base of this branch, apart from the escaping of `<`, `>` and `&` in Mermaid.
 - **SC-004**: All existing tests pass; the guarantee goldens stay byte-identical; exact Mermaid strings in `test/diagram.test.js`, `test/cli.test.js` and `test/refusal-exports.test.js` change only where a model has notes or one of the three characters, each explained in the PR.
 
@@ -121,25 +124,3 @@ The Mermaid export shows those characters as text, instead of handing them to Me
 - Overlap with #66 (boundary arity check): validation only; it adds a finding and changes no label text this feature writes, and the boundary binding in the sub-label (#67) gets the new Mermaid escaping like any sub-label.
 - Overlap with #68 (confidence annotation validation): validation only; the diagrams draw no confidence today, so nothing here changes with it.
 - No other open pull request touches `lib/diagram/export.js` or `boardToGraph` at the time of writing.
-
-## Open questions for the owner
-
-**Q1. Which notes travel into Mermaid and DOT?**
-- A (recommended): every note the SVG draws: command `translates from`, `checks`, append and `@conflict`, responses; read model `from`, `read in`, `awaits`. The exports then say what the board says.
-- B: command notes only; read model notes stay SVG-only.
-- C: every note except `checks`, to keep labels short.
-
-**Q2. Where do the refusal lines sit among the notes?**
-- A (recommended): the SVG order: `translates from`, `checks`, refusals, then append and response notes. The text formats then read like the board. No tracked `.dsl` file has a box with both refusals and a `translates from` or `checks` note, so no shipped export differs from option B.
-- B: refusals first, right after the sub-label as #64 ships them, then every note in board order.
-
-**Q3. What length caps apply, and how is a long `checks` line written?**
-- A (recommended): the board's text as stored: its existing clips (`translates from` 30, `from` 40, `read in` 36, `awaits` 40, refusals 60) and `checks` unclipped on one line (longest today 59 characters). No new cap, no golden change.
-- B: as A, but wrap `checks` at 40 characters as the SVG does, so the text formats match the SVG line for line.
-- C: no clipping in the text formats (full text). This needs unclipped notes on the board, which changes the board and the goldens of every model with a clipped note.
-
-**Q4. How are `<`, `>` and `&` written in Mermaid labels?**
-- A (recommended): named entity codes `#lt;`, `#gt;`, `#amp;`, as #146 proposes; they read clearly in the exported text.
-- B: numeric codes `#60;`, `#62;`, `#38;`, matching today's `#35;` for `#`.
-
-**Goldens**: under every option except Q3 C, no guarantee golden changes, because the goldens store the board, not Mermaid or DOT text.
