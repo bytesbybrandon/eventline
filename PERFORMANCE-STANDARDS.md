@@ -2,7 +2,7 @@
 
 > A model is checked and drawn while you type, so the edit loop must feel instant at the size people really write.
 
-Stack: plain CommonJS on Node 22 with one runtime dependency (`commander`), and the same `lib/` bundled for the browser as `site/eventline.js`.
+Stack: plain CommonJS on Node 22 with one runtime dependency (`commander`), and the same `lib/` bundled for the browser as `site/eventline.js`, which the site build minifies with terser, a dev dependency.
 There is no server, database or cache.
 Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 because the playground and the modeling app run on every edit.
 
@@ -91,7 +91,7 @@ A function you add or change gets one too; trivial accessors, generated code and
 
 Keep targets apart from measurements: write "measured" only for a value a tool produced, and give the target beside it.
 CC comes from ESLint's `complexity` rule and branch coverage from V8 block coverage over `npm test`, counted as c8 counts it; `node scripts/measure.js` produces both, and a value no tool produced is a target.
-`scripts/build-site.js` strips all comments, these blocks included, and the indentation outside literals from `site/eventline.js` (through `scripts/strip-comments.js`), so they never grow the bundle.
+`scripts/build-site.js` minifies `site/eventline.js` with terser, which drops every comment, these blocks included, so they never grow the bundle.
 
 ## Red flags in review
 
@@ -112,7 +112,7 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | CLI `validate` | P1 | 2026-11-20 | 40 to 70 ms | Pass |
 | CLI `diagrams` | P2 | 2026-11-20 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-11-20 | 29 s | Pass |
-| `site/eventline.js` | Bundle | 2026-12-15 | 186.4 kB raw, 50.1 kB gzip (50,088 bytes), comments stripped; 214.5 kB raw, 61.0 kB gzip before | Pass |
+| `site/eventline.js` | Bundle | 2026-12-15 | 158,303 bytes raw, 49,229 bytes gzip, minified with terser; 214,038 bytes raw, 59,405 bytes gzip before (comments and indentation stripped) | Pass |
 | Per-function CC and CRAP | All | 2026-11-20 | `node scripts/measure.js`: 757 functions in `lib/` and `scripts/`, 119 over their tier's limits, none above CC 30 (highest 29, `renderBoard`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.

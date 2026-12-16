@@ -99,7 +99,7 @@ A user runs `eventline-axi rules` or reads `docs/RULES.md` and sees each rule's 
 - **FR-009**: These docs MUST change:
   - PERFORMANCE-STANDARDS.md line 94: say that `scripts/build-site.js` minifies `site/eventline.js` with terser, which drops every comment, these blocks included, instead of naming `scripts/strip-comments.js`.
   - PERFORMANCE-STANDARDS.md line 5 (stack): add that terser is the one dev dependency the site build uses, and keep `commander` as the one runtime dependency.
-  - PERFORMANCE-STANDARDS.md line 115, the `site/eventline.js` row, which still gives 186.4 kB raw and 50,088 bytes gzip from before #88: replace it with the date, the measured size after this change, and the size before (214,015 bytes raw, 59,405 bytes gzip), measured per FR-004b.
+  - PERFORMANCE-STANDARDS.md line 115, the `site/eventline.js` row, which still gives 186.4 kB raw and 50,088 bytes gzip from before #88: replace it with the date, the measured size after this change, and the size before (214,038 bytes raw, 59,405 bytes gzip), measured per FR-004b.
   - `docs/ARCHITECTURE.md` line 102: say the build minifies the bundle with terser, instead of naming `scripts/strip-comments.js`.
 - **FR-010**: The PR body MUST give the bundle size before and after, raw and gzip per FR-004b, and MUST carry the release note; the version in `package.json` is not bumped in this change.
 - **FR-011**: The docs MUST stay one sentence per line with no em dashes.
@@ -113,7 +113,7 @@ A user runs `eventline-axi rules` or reads `docs/RULES.md` and sees each rule's 
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` measures at or under 50,000 bytes gzip per FR-004b, with the before and after sizes in the PR. A prototype with exactly the FR-001 options measured 158,280 bytes raw and 49,229 bytes gzip (771 bytes inside the target), from 214,015 raw and 59,405 gzip.
+- **SC-001**: `site/eventline.js` measures at or under 50,000 bytes gzip per FR-004b, with the before and after sizes in the PR. Built with exactly the FR-001 options, the committed file measures 158,303 bytes raw and 49,229 bytes gzip (771 bytes inside the target), from 214,038 raw and 59,405 gzip on `main`.
 - **SC-002**: `npm test` passes, including the four-example bundle comparison in three profiles and the budget test.
 - **SC-003**: `docs/RULES.md` and the output of `eventline-axi rules` do not change.
 - **SC-004**: `window.eventline.RULES` in the bundle deep-equals the library's `RULES`.
@@ -121,11 +121,11 @@ A user runs `eventline-axi rules` or reads `docs/RULES.md` and sees each rule's 
 
 ## Measurements (2026-12-14, `main` at the start of this work)
 
-All sizes are `zlib.gzipSync` bytes of the whole bundle; each variant was run through the four examples and matched the library in `parse`, `check` (core, eventmodeling, slicerm) and `render`.
+All sizes are `zlib.gzipSync` bytes of the whole bundle (the before and chosen rows are the committed files; the other rows were measured on the bundle text in memory, about 23 bytes shorter raw); each variant was run through the four examples and matched the library in `parse`, `check` (core, eventmodeling, slicerm) and `render`.
 
 | Variant | Raw | Gzip | Under 60,000 by |
 |---|---|---|---|
-| Today (comments and indentation stripped) | 214,015 | 59,405 | 595 |
+| Today (comments and indentation stripped) | 214,038 | 59,405 | 595 |
 | Catalogue without `example` | 209,556 | 58,378 | 1,622 |
 | Catalogue with only `id`, `profile`, `severity`, `category`, `slicerm` | 191,009 | 52,932 | 7,068 |
 | esbuild 0.28.2, whitespace only | 191,453 | 56,858 | 3,142 |
@@ -134,7 +134,7 @@ All sizes are `zlib.gzipSync` bytes of the whole bundle; each variant was run th
 | terser 5.51.4, compress and mangle | 157,632 | 49,139 | 10,861 |
 | Slim catalogue, then esbuild full minify | 136,944 | 46,446 | 13,554 |
 | Slim catalogue, then terser | 134,680 | 42,606 | 17,394 |
-| terser with exactly the FR-001 options, no comment-stripping pre-pass (chosen) | 158,280 | 49,229 | 10,771 |
+| terser with exactly the FR-001 options, no comment-stripping pre-pass (chosen) | 158,303 | 49,229 | 10,771 |
 
 Largest modules after today's stripping, gzip on their own: `parser.js` 9.6 kB, `rules/catalogue.js` 8.1 kB, `diagram/geometry.js` 6.9 kB, `diagram/board.js` 6.7 kB, `rules/core.js` 6.4 kB, `rules/profile.js` 6.3 kB, `diagram/svg.js` 5.4 kB.
 

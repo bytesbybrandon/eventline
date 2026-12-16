@@ -3,7 +3,7 @@
 1. Run `npm ci`.
 2. Run `node scripts/build-site.js`.
 3. Run `node -e "const b=require('fs').readFileSync('site/eventline.js');console.log(b.length, require('zlib').gzipSync(b).length)"`.
-   Expected: about 158,280 raw and at most 50,000 gzip.
+   Expected: about 158,303 raw and at most 50,000 gzip.
 4. Run `node scripts/build-site.js` again, then `git diff --stat -- site/eventline.js`.
    Expected: no output.
 5. Run `head -c 80 site/eventline.js`.

@@ -4,17 +4,27 @@
  *   site/twitter-pure.dsl          the file the page tells visitors to download
  *   site/assets/eventmodel.svg     the Event Modeling board, derived by eventline itself
  *   site/examples/*.dsl            the models the playground starts from
- *   site/eventline.js              lib/index.js bundled for the browser, so the playground runs the real parser
+ *   site/eventline.js              lib/index.js bundled for the browser and minified with terser, so the playground runs the real parser
  *   site/playground.js             only its HEAD line, the keyword pattern, so keywords color before the bundle loads
  */
 const fs = require('fs');
 const path = require('path');
+
+let minify;
+try {
+  ({ minify } = require('terser'));
+} catch {
+  console.error('build-site: terser is not installed. It is a dev dependency of the site build: run npm ci.');
+  process.exit(1);
+}
 const { parse } = require('../lib/parser');
 const { render } = require('../lib/diagram');
-const { stripComments } = require('./strip-comments');
 const { declarationPattern } = require('../lib/keywords');
 
 const root = path.join(__dirname, '..');
+const BANNER = '/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */';
+// quote_style 3 keeps each string's own quotes and keep_classnames keeps ParseError's name, so the bundle reads like lib/.
+const MINIFY = { compress: true, mangle: true, keep_classnames: true, format: { preamble: BANNER, quote_style: 3, comments: false } };
 
 
 /* A dependency-free CommonJS bundler. lib/ is pure (no I/O), so a module table and a require shim are enough. */
@@ -31,27 +41,34 @@ function bundle(entry) {
     const id = ids.size;
     ids.set(file, id);
     bodies[id] = null;
-    // Comments are for contributors; the browser bundle leaves them out to stay in its 60 kB gzip budget.
-    const src = stripComments(fs.readFileSync(file, 'utf8'), { indent: true }).replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
+    const src = fs.readFileSync(file, 'utf8').replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
     bodies[id] = `function (module, exports, __r) {\n${src}\n}`;
     return id;
   };
   visit(entry);
-  return `/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */\n(function () {\n'use strict';\nvar defs = [\n${bodies.join(',\n')}\n];\nvar cache = [];\nfunction __r(i) {\n  if (cache[i]) return cache[i].exports;\n  var m = cache[i] = { exports: {} };\n  defs[i].call(m.exports, m, m.exports, __r);\n  return m.exports;\n}\nwindow.eventline = __r(0);\n})();\n`;
+  return `(function () {\n'use strict';\nvar defs = [\n${bodies.join(',\n')}\n];\nvar cache = [];\nfunction __r(i) {\n  if (cache[i]) return cache[i].exports;\n  var m = cache[i] = { exports: {} };\n  defs[i].call(m.exports, m, m.exports, __r);\n  return m.exports;\n}\nwindow.eventline = __r(0);\n})();\n`;
 }
 
-const src = path.join(root, 'examples', 'twitter-pure.dsl');
-const text = fs.readFileSync(src, 'utf8');
-const model = parse(text);
+async function main() {
+  const src = path.join(root, 'examples', 'twitter-pure.dsl');
+  const text = fs.readFileSync(src, 'utf8');
+  const model = parse(text);
 
-fs.copyFileSync(src, path.join(root, 'site', 'twitter-pure.dsl'));
-fs.mkdirSync(path.join(root, 'site', 'assets'), { recursive: true });
-fs.writeFileSync(path.join(root, 'site', 'assets', 'eventmodel.svg'), render(model, 'eventmodel', 'svg', 'dark'));
-fs.mkdirSync(path.join(root, 'site', 'examples'), { recursive: true });
-for (const f of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), path.join(root, 'site', 'examples', `${f}.dsl`));
-fs.writeFileSync(path.join(root, 'site', 'eventline.js'), bundle(path.join(root, 'lib', 'index.js')));
-// RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
-const pg = path.join(root, 'site', 'playground.js');
-const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
-fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
-console.log('site: twitter-pure.dsl, assets/eventmodel.svg and eventline.js rebuilt');
+  fs.copyFileSync(src, path.join(root, 'site', 'twitter-pure.dsl'));
+  fs.mkdirSync(path.join(root, 'site', 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'site', 'assets', 'eventmodel.svg'), render(model, 'eventmodel', 'svg', 'dark'));
+  fs.mkdirSync(path.join(root, 'site', 'examples'), { recursive: true });
+  for (const f of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), path.join(root, 'site', 'examples', `${f}.dsl`));
+  const { code } = await minify(bundle(path.join(root, 'lib', 'index.js')), MINIFY);
+  fs.writeFileSync(path.join(root, 'site', 'eventline.js'), `${code}\n`);
+  // RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
+  const pg = path.join(root, 'site', 'playground.js');
+  const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
+  fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
+  console.log('site: twitter-pure.dsl, assets/eventmodel.svg and eventline.js rebuilt');
+}
+
+main().catch((err) => {
+  console.error(err.message);
+  process.exitCode = 1;
+});

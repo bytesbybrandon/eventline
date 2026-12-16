@@ -26,8 +26,8 @@
 
 | Variant | Raw | Gzip |
 |---|---|---|
-| Before (`main`, comments and indentation stripped) | 214,015 | 59,405 |
-| terser, FR-001 options, no pre-pass | 158,280 | 49,229 |
+| Before (`main`, comments and indentation stripped) | 214,038 | 59,405 |
+| terser, FR-001 options, no pre-pass | 158,303 | 49,229 |
 
 ## R6: Missing terser
 
