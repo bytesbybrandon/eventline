@@ -1,0 +1,111 @@
+# Feature Specification: Report a position wait on an inline read model
+
+**Feature Directory**: `specs/033-inline-await`
+
+**Created**: 2026-12-16
+
+**Status**: Draft
+
+**Input**: User description: "Issue #125 (https://github.com/bytesbybrandon/eventline/issues/125): report `@awaits` on a read model declared `@update(inline)`, on the read model's line, with a fix that says to drop the wait or declare the read model `@update(async)`; leave a read model with no `@update` unchecked; decide the severity and profile in the spec; regenerate `docs/RULES.md` and rebuild the site within the 60 kB bundle budget."
+It follows #88 ([specs/023-read-your-writes](../023-read-your-writes/spec.md)), which added `@position` on commands and `@awaits(...)` on read models, and #86 ([specs/022-readmodel-update](../022-readmodel-update/spec.md)), which added `@update(inline|async)` on read models.
+A read model declared `@update(inline)` is updated in the same transaction as the write that records its events, so it is already current when the command returns.
+A position wait on it waits for nothing, so the model states two things that do not fit together.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Be told when a read model waits for a write it already holds (Priority: P1)
+
+A modeler declares `readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(inline) @awaits(swipeRight)`.
+The read model is current as soon as `swipeRight` returns, so the wait does nothing.
+`validate` reports it on the read model's line, names the read model and its awaited commands, and says to drop the wait or declare the read model `@update(async)`.
+
+**Why this priority**: This is the contradiction the issue asks the checker to catch.
+
+**Independent Test**: Check the model below and read the finding.
+
+```text
+// fragment: dating swipe with an inline read model that waits
+actor user
+event pair-matched { swiperId, targetId }
+
+user -> swipeRight(swiperId, targetId) @position
+  --[default]--> [pair-matched { swiperId, targetId }]
+
+readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(inline)
+  @awaits(swipeRight)
+```
+
+**Acceptance Scenarios**:
+
+1. **Given** the model above, **When** it is checked, **Then** exactly one finding of the new rule [NEEDS CLARIFICATION: rule name, severity, profile and category; see Q1] is reported on the read model's line, naming `Matches` and `swipeRight`, and giving the fix: drop `@awaits`, or declare the read model `@update(async)`.
+2. **Given** the same read model with `@awaits(swipeRight, likeProfile)`, **When** it is checked, **Then** the new rule reports [NEEDS CLARIFICATION: one finding for the read model naming both commands, or one finding per awaited command; see Q2].
+3. **Given** the read model carries `@accept(rule="<new rule>", reason="...")`, **When** it is checked, **Then** the finding is accepted as for any rule, and no `accept-unused` is reported.
+
+---
+
+### User Story 2 - Waits on async or undeclared read models stay quiet (Priority: P1)
+
+A modeler declares `@awaits` on a read model declared `@update(async)`, as `examples/swipe-right.dsl` and `docs/CONSISTENCY.md` do, or on a read model with no `@update`, as the "Read your own writes" block of `docs/LANGUAGE.md` does.
+No finding of the new rule is reported, because an async read model can lag and a read model with no `@update` does not state how it keeps up.
+
+**Why this priority**: The check rests only on what the model states, and every shipped model that waits must stay as it is.
+
+**Independent Test**: Check every shipped example and docs code block and confirm no finding of the new rule.
+
+**Acceptance Scenarios**:
+
+1. **Given** the model of User Story 1 with `@update(async)`, **When** it is checked, **Then** no finding of the new rule is reported.
+2. **Given** the model of User Story 1 with no `@update`, **When** it is checked, **Then** no finding of the new rule is reported.
+3. **Given** a read model declared `@update(inline)` with no `@awaits`, **When** it is checked, **Then** no finding of the new rule is reported.
+4. **Given** a model with no read model that is both `@update(inline)` and `@awaits`, **When** it is checked, drawn and listed, **Then** every output is byte for byte the same as before this change, except the `rules` listing and `docs/RULES.md`, which gain the new rule.
+
+---
+
+### Edge Cases
+
+- The awaited name is no command, or a command without `@position`: [NEEDS CLARIFICATION: does `unknown-await` still fire next to the new rule; see Q3].
+- The awaited command records no event the read model folds: [NEEDS CLARIFICATION: does `unrelated-await` still fire next to the new rule; see Q3].
+- An inline read model that waits and also folds an event from another store gets `inline-foreign-event` as today; [NEEDS CLARIFICATION: whether the new rule also fires; see Q3].
+- `@position` on a command that only inline read models await is not reported: the command still returns its position, and the caller may use it elsewhere.
+- Several read model lines of the same name are checked each on its own line, as `unknown-await` and `unrelated-await` are.
+- A `from [...]` read of the read model, `@strong` or otherwise, does not change the check; `strong-async-read`, `lagging-guard` and `freshness` behave as today.
+- The board and the `triggers` listing keep showing `awaits ...` on the read model as today; the check adds a finding only.
+
+## Clarifications
+
+### Session 2026-12-16
+
+- (pending: Q1 to Q3)
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: A new rule MUST report a read model that is declared `@update(inline)` and carries `@awaits(...)`. [NEEDS CLARIFICATION: name, severity, profile and category; see Q1]
+- **FR-002**: The finding MUST be reported on the read model's line, MUST name the read model and the awaited commands, and MUST say to drop the wait or declare the read model `@update(async)`. [NEEDS CLARIFICATION: one finding per read model or one per awaited command; see Q2]
+- **FR-003**: A read model declared `@update(async)`, or with no `@update`, MUST NOT be checked by the new rule.
+- **FR-004**: `@accept(rule="<new rule>", reason="...")` on the read model MUST accept the finding like any other rule.
+- **FR-005**: [NEEDS CLARIFICATION: interaction with `unknown-await`, `unrelated-await` and `inline-foreign-event` on the same read model; see Q3] For one read model, the new rule's finding MUST come before that read model's `unknown-await` and `unrelated-await` findings.
+- **FR-006**: The rule MUST be in `lib/rules/catalogue.js` with a bad and good example, with `docs/RULES.md` regenerated by `node scripts/build-rules-doc.js` and the site rebuilt by `node scripts/build-site.js`.
+- **FR-007**: The language reference MUST say, in "Read your own writes" next to `unknown-await` and `unrelated-await`, that a wait on a read model declared `@update(inline)` is reported and why, and the consistency guide's sentence that names the wait checks in "Reading your own write" MUST name the new rule too.
+- **FR-008**: Every shipped example and every docs code block, including `examples/swipe-right.dsl` and the `docs/CONSISTENCY.md` models, MUST produce no finding of the new rule, and their models MUST stay unchanged; a docs block that starts with `// counterexample`, such as the rule's own bad example in `docs/RULES.md`, is meant to report and is skipped, as `test/docs-examples.test.js` skips it.
+- **FR-009**: The library path stays pure. After `node scripts/build-site.js`, `site/eventline.js` MUST stay under the 60,000-byte gzip budget that `test/site.test.js` measures, and the PR MUST state its exact gzip size in bytes.
+
+### Key Entities
+
+- **Inline wait**: a read model line that states both `@update(inline)` and `@awaits(...)`.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: In `test/inline-await.test.js`, which counts only findings of the new rule (other rules may land in parallel), the User Story 1 model produces exactly the findings FR-002 sets, on the read model's line, and the same model with `@update(async)`, with no `@update`, or with no `@awaits` produces none.
+- **SC-002**: In `test/inline-await.test.js`, `@accept` with a reason accepts the finding, and the `unknown-await`, `unrelated-await` and `inline-foreign-event` findings on an inline read model match what FR-005 sets.
+- **SC-003**: In `test/inline-await.test.js`, no shipped example and no docs code block other than a `// counterexample` produces a finding of the new rule; `test/read-your-writes.test.js`, `test/readmodel-update.test.js` and `test/consistency-guide.test.js` pass unchanged; and `npm test` passes with no golden regenerated.
+- **SC-004**: The P0 edit loop stays under 50 ms at 30 kB of DSL, as `node scripts/bench.js` measures, run before and after with both tables in the PR.
+
+## Assumptions
+
+- The check reads only what the model states: the read model's `@update` and `@awaits`.
+- No new syntax is needed: both annotations already parse.
+- An existing model that states `@update(inline)` and `@awaits` on one read model gains a finding; the release note says so. No shipped model does.
