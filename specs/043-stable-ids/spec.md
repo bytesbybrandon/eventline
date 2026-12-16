@@ -77,9 +77,9 @@ An error names both elements and their lines.
 
 **Acceptance Scenarios**:
 
-1. **Given** a command and a policy that both write `@id(pay-invoice)` (fixture F1), **When** `validate` runs, **Then** one `duplicate-id` error says `id pay-invoice is used by command payInvoice (line 5) and policy PayLater (line 30)`.
+1. **Given** a command and a policy that both write `@id(pay-invoice)` (fixture F1), **When** `validate` runs, **Then** one `duplicate-id` error says `id pay-invoice is used by command payInvoice (line 1) and policy PayLater (line 3)` at line 3.
 2. **Given** two blocks of one command in the same context, or both outside any context, that each write `@id(pay-invoice)` (fixture F2), **When** `validate` runs, **Then** no `duplicate-id` or `id-conflict` finding.
-3. **Given** two blocks of one command that write `@id(pay-invoice)` and `@id(pay)` (fixture F3), **When** `validate` runs, **Then** one `id-conflict` error says `command payInvoice has two ids: pay-invoice (line 5) and pay (line 30)`.
+3. **Given** two blocks of one command that write `@id(pay-invoice)` and `@id(pay)` (fixture F3), **When** `validate` runs, **Then** one `id-conflict` error says `command payInvoice has two ids: pay-invoice (line 1) and pay (line 3)` at line 3.
 4. **Given** one block of a command that writes `@id(pay-invoice)` and another block that writes none (fixture F4), **When** `validate` runs, **Then** no `duplicate-id` or `id-conflict` finding, and only the block that writes it has an `id` in the parse output.
 5. **Given** `payInvoice` in context Billing with `@id(pay)` and `payInvoice` in context Refunds with `@id(pay)` (fixture F5), **When** `validate` runs, **Then** one `duplicate-id` error, because they are two commands.
 6. **Given** an actor declared as `actor Customer @id(c)` and `actor customer @id(d)` (fixture F6), **When** `validate` runs, **Then** one `id-conflict` error, because they are one actor.
