@@ -1,6 +1,6 @@
 # Feature Specification: Show every route that records a shared event
 
-**Feature Directory**: `specs/034-shared-event-guards`
+**Feature Directory**: `specs/035-shared-event-guards`
 
 **Created**: 2026-12-16
 
