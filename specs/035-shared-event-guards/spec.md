@@ -42,7 +42,7 @@ The board, SVG, Mermaid and DOT show every one of those routes, so nobody reads 
 1. **Given** the issue's model, **When** the event model diagram is drawn in SVG, Mermaid or DOT, **Then** `choice-made` shows the `small`, `large` and default routes of `choose`, in branch order (FR-001, FR-002).
 2. **Given** `examples/swipe-right.dsl`, **When** the board is built, **Then** `swiped-right` shows both the `liked(pairSwipes, targetId)` route and the default route, and `pair-matched` still shows only `liked(pairSwipes, targetId)` (FR-001, FR-002).
 3. **Given** two blocks of the same command, one recording `choice-made` on `small` and one on `large`, **When** the board is built, **Then** `choice-made` shows both routes (FR-001).
-4. **Given** a command that records `choice-made` with `always` and also on `small`, **When** the board is built, **Then** `choice-made` does not read as recorded only when `small` holds (FR-004).
+4. **Given** a command that records `choice-made` with `always` and also on `small`, **When** the board is built, **Then** `choice-made` reads `always` (FR-004).
 
 ---
 
@@ -57,8 +57,8 @@ The routes of the second command reach the event and stay readable, including it
 
 **Acceptance Scenarios**:
 
-1. **Given** `choose` records `choice-made` on `small` and `override` records it on `urgent`, `later` and `default`, **When** the diagram is drawn in SVG, **Then** each of the three `override` routes is readable and none is hidden under another (FR-003).
-2. **Given** the same model, **When** it is drawn in Mermaid or DOT, **Then** the routes of `choose` and of `override` are each shown and attributed to their own command (FR-003).
+1. **Given** `choose` records `choice-made` on `small` and `override` records it on `urgent`, `later` and `default`, **When** the diagram is drawn in SVG, **Then** one arrow from `override` labelled `urgent · later · default` reaches the event or its repeat, and the box still reads `if small` (FR-003).
+2. **Given** the same model, **When** it is drawn in Mermaid or DOT, **Then** the `choice-made` node reads `if small` and one arrow from `override` is labelled `urgent · later · default` (FR-003).
 
 ---
 
@@ -73,14 +73,21 @@ The routes of the second command reach the event and stay readable, including it
 
 ## Clarifications
 
+### Session 2026-12-16
+
+- Q: How are several routes of the owning command to one event drawn? → A: One combined condition on the event box, such as `if small · large · default`, keeping the single tree line.
+- Q: Which word shows the default route beside other routes? → A: `default`, the keyword the model uses.
+- Q: How are several routes from a second command to an event it did not place drawn? → A: One arrow per command and event, labelled with that command's combined routes; the box condition describes only the owning command.
+- Q: When `always` is among a command's routes to an event, what does the condition read? → A: `always` alone, as assumed in the draft.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: When one command records an event on more than one route, the diagram MUST show every such route of that command, in branch order, with no route dropped as a duplicate. [NEEDS CLARIFICATION: How are several routes of the owning command to one event drawn? Options: one combined condition on the event box such as `if small · large · default` with the single tree line kept; one labelled arrow per route in place of the tree line; or a neutral box condition such as `3 routes` with the routes listed in the command's notes.]
-- **FR-002**: A default route that records the event together with guarded routes MUST be shown as its own route, never left blank and never folded into the guarded routes. [NEEDS CLARIFICATION: Which word shows the default route? Options: `default`, the keyword the model uses; `otherwise`; or `else`.]
-- **FR-003**: When another command records an event that a different command placed, every route of that other command MUST stay visible and readable in SVG, Mermaid and DOT, including its default route. [NEEDS CLARIFICATION: How are several routes from a second command drawn? Options: one arrow per command and event whose label combines that command's routes in the FR-001 and FR-002 format, with the box condition describing only the owning command; one arrow per route as today, with the default arrow labelled and spread so arrows do not overlap; or the first option plus, in Mermaid and DOT, moving the owning command's condition from the node onto its arrow.]
-- **FR-004**: When a command records an event with `always` and on a guarded route, the diagram MUST show the `always` route and MUST NOT show the event as recorded only on the guarded route.
+- **FR-001**: When the owning command records an event on more than one route, the event box MUST carry one combined condition listing every such route of that command in branch order, written `if ` followed by the routes joined by ` · `, such as `if small · large · default`, and the single tree line from the command MUST stay as today.
+- **FR-002**: A default route that records the event together with other routes MUST appear in the combined condition or label as the word `default`, never left blank and never folded into the guarded routes; an event that a command records only on its default route keeps today's blank condition or label.
+- **FR-003**: A command other than the owning command that records the event MUST draw one arrow to it (or to its repeat), labelled with that command's routes joined by ` · ` with no `if`, such as `urgent · later · default`, in SVG, Mermaid and DOT; the event box condition MUST describe only the owning command's routes.
+- **FR-004**: When `always` is among a command's routes to an event, its condition MUST read `always` alone on the box (owning command) or on the arrow (other command), because `always` already covers every route that records anything.
 - **FR-005**: A model in which no command records any event on more than one route MUST produce byte-identical board, SVG, Mermaid and DOT output to main.
 - **FR-006**: Routes MUST be compared by their full guard text before any clipping, so two distinct guards never merge because their clipped text is equal.
 - **FR-007**: Box ids MUST stay `evt:<event name>`, so links and anchors into the board keep working.
@@ -101,14 +108,13 @@ The routes of the second command reach the event and stay readable, including it
 
 - **SC-001**: For the issue's model, the words `small`, `large` and the default word each appear for `choice-made` in SVG, Mermaid and DOT output.
 - **SC-002**: For `examples/swipe-right.dsl`, no format shows `swiped-right` as conditional on `liked(pairSwipes, targetId)` alone.
-- **SC-003**: For the two-command model, each of the four routes into `choice-made` can be found in the SVG at a distinct position, and in Mermaid and DOT on an element tied to its own command.
+- **SC-003**: For the two-command model, every format shows `if small` on `choice-made` and exactly one arrow from `override` to it, labelled `urgent · later · default`.
 - **SC-004**: Every example and guarantee model other than the two swipe-right models gives byte-identical output to main in all formats.
 - **SC-005**: All existing tests pass, apart from the two swipe-right goldens regenerated on purpose.
 
 ## Assumptions
 
 - Guards are clipped as today (30 characters on a box condition, 24 on an arrow label), each guard on its own, before they are combined.
-- When `always` is among a command's routes to an event, the condition reads `always` alone, because `always` already covers every route that records anything; this is a reading of what the model states, and the owner may override it at the spec review.
 - The order of routes is the order of the branches in the source, with `always` last as the model lists it.
 - The change is a board change only and ships as a patch release; the release note goes in the PR body.
 - Issue #62 (repeated command names across actors) changes command identity in the same file at the same time; this feature changes only how routes to an event are shown and keeps today's command identity, and whichever lands second rebases.
