@@ -29,7 +29,7 @@ No example or fixture puts `@confidence` anywhere else, so every model in the re
 
 ### User Story 1 - Be told when @confidence is not on a recorded event (Priority: P1)
 
-A modeler writes `@confidence(...)` on a command, boundary, read model, policy trigger or event declaration and runs `validate`.
+A modeler writes `@confidence(...)` on a command, boundary, read model, policy (event-triggered or timer, named or not) or event declaration and runs `validate`.
 A finding names the statement at its line and says confidence belongs on the event where it is recorded.
 
 **Why this priority**: docs/LANGUAGE.md normative rule 4 says confidence MUST be on an event emission, not a command; anywhere else it is kept, means nothing and is drawn nowhere.
@@ -77,7 +77,7 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 
 **Acceptance Scenarios**:
 
-1. **Given** docs/LANGUAGE.md, **When** a reader looks up `@confidence`, **Then** the grammar, normative rule 4 and the rules `confidence-placement` and `confidence-level` say the same placements and levels, and no example shows `@confidence` where `confidence-placement` reports it.
+1. **Given** docs/LANGUAGE.md, **When** a reader looks up `@confidence`, **Then** the grammar, normative rule 4 and the rules `confidence-placement` and `confidence-level` say the same placements and levels, and no docs fragment, in docs/LANGUAGE.md or docs/GLOSSARY.md, shows `@confidence` where `confidence-placement` reports it.
 2. **Given** every `@confidence` in docs and examples, **When** read against the grammar, **Then** each one fits it, because the grammar lets `asOf` take any expression or quoted text.
 
 ---
@@ -125,7 +125,7 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
   |---|---|---|---|---|---|
   | `confidence-placement` | @confidence is not on a recorded event | Confidence says how certain one recording of an event is, so it belongs on the event where a command or policy records it. Anywhere else it is kept and means nothing. | Move @confidence to the event in the branch that records it. | `user -> place(id) @confidence(level="low")\n  --[default]--> [order-placed { id }]` | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="low")]` |
   | `confidence-level` | A @confidence that cannot be read | A confidence has one level, high, medium or low, and may add reason and asOf. Any other level or key says nothing a reader or tool can rely on. | Write @confidence(level="low") once, with an optional reason="..." and asOf=... | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="banana")]` | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="low")]` |
-- **FR-006a**: The messages MUST be these, where `<what>` names the statement as `command "actor -> name"`, `boundary "Name"`, `read model "Name"`, `policy on "<trigger>"` for an unnamed policy or `policy <Name> on "<trigger>"` for a named one (with `<trigger>` the event name or the timer as written, such as `every 5 minutes`, as `Model.policyLabel` gives it; for example `policy Ship on "order-placed"`), or `event declaration "name"`, and `<problems>` lists, joined by `; `, in this order: `a value without a key` (once, for any positional or angle-bracket value), `the level is missing`, `level "<value>" is not high, medium or low`, `unknown key <k>` (one per key, in written order), and `@confidence is written more than once` (which replaces every other problem):
+- **FR-006a**: The messages MUST be these, where `<what>` names the statement as `command "actor -> name"`, `boundary "Name"`, `read model "Name"`, `policy <who>`, where `<who>` is what `policyWho` in `lib/rules/core.js` gives, as existing policy findings use it (`on "order-placed"` or `on "every 5 minutes"` for an unnamed policy, the bare name such as `Ship` for a named one, so `policy Ship`), or `event declaration "name"`, and `<problems>` lists, joined by `; `, in this order: `a value without a key` (once, for any positional or angle-bracket value), `the level is missing`, `level "<value>" is not high, medium or low`, `unknown key <k>` (one per key, in written order), and `@confidence is written more than once` (which replaces every other problem):
   - `confidence-placement`: `@confidence on <what> means nothing there; confidence belongs on an event where it is recorded, as in [event { ... } @confidence(level="low")].`
   - `confidence-level`: `@confidence on event "<event>" cannot be read: <problems>. Write @confidence(level="high" | "medium" | "low") with an optional reason and asOf.`
 - **FR-007**: docs/LANGUAGE.md MUST change as follows, one sentence per line with no em dashes:
@@ -139,6 +139,8 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 
     followed by the sentence: `asOf` takes any expression up to the next top-level comma or closing parenthesis, or quoted text.
   - The fragment at docs/LANGUAGE.md line 374, `event-name { payload } @confidence(level="low", reason="stale_read")`, is rewritten as a recording in brackets, `--[guard]--> [event-name { payload } @confidence(level="low", reason="stale_read")]`, so the docs never show a placement `confidence-placement` reports.
+  - The docs/GLOSSARY.md fragment near line 408 (`request-logged { userId, requestMinute, requestAt }` with `@confidence(...)` on the next line) is rewritten as a recording in brackets, `--[guard]--> [request-logged { userId, requestMinute, requestAt } @confidence(level="low", reason="stale_quota", asOf=cache.timestamp)]`.
+  - The intent: no docs fragment shows `@confidence` in a placement `confidence-placement` reports.
   - Normative rule 4 becomes: `@confidence(...)` MUST be attached to an event where it is recorded, in a command branch, a policy rule or an always edge; it MUST NOT be written on a command, a boundary, a read model, a policy or an event declaration.
   - The `asOf` values in docs/GLOSSARY.md, docs/EXAMPLES.md, docs/INTERVIEW_SIMULATION.md, `examples/rate-limiter.dsl` and `site/examples/rate-limiter.dsl` stay as written, since the widened grammar accepts them.
 - **FR-008**: Existing findings, the board, Mermaid, DOT and SVG output MUST NOT change, and the guarantee goldens MUST NOT change.
