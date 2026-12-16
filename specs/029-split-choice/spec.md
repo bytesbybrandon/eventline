@@ -36,7 +36,7 @@ A modeler of a multi-region system writes `@split(refuse)` or `@split(accept)` o
 2. **Given** a command with no boundary that writes `@split(accept)`, **When** `parse -f json` runs, **Then** the command carries `"split": "accept"` (FR-002).
 3. **Given** any model that does not write `@split`, **When** any command or diagram runs, **Then** the output is byte for byte what main produces (FR-008).
 4. **Given** `@split(maybe)`, `@split()`, `@split(refuse, accept)`, or `@split` written twice on one statement, **When** the model parses, **Then** a parse error names the form `@split(refuse)` or `@split(accept)` (FR-003).
-5. **Given** a command that has a boundary and also writes `@split(...)`, **When** the model parses, **Then** [NEEDS CLARIFICATION: Q4, recommended a parse error that says to state it on the boundary] (FR-004).
+5. **Given** a command that has a boundary and also writes `@split(...)`, **When** the model parses, **Then** a parse error says to state it on that boundary (FR-004).
 
 ---
 
@@ -72,8 +72,8 @@ A reviewer reads the `boundaries` listing or the deployment diagram and sees wha
 
 1. **Given** at least one boundary states `@split`, **When** `eventline-axi boundaries` runs, **Then** a `split` column shows each boundary's stated value, empty where none is stated (FR-007).
 2. **Given** no boundary states `@split`, **When** `eventline-axi boundaries` runs, **Then** the listing is byte for byte today's, with no `split` column (FR-007, FR-008).
-3. **Given** `boundary Username(username) @split(refuse)` in two regions, **When** the deployment diagram draws, **Then** the shard caption reads `by username · in 2 regions · refuses writes when cut off` [NEEDS CLARIFICATION: Q3, wording and the one-region case] (FR-007).
-4. **Given** a command-level `@split`, **When** the listings run, **Then** [NEEDS CLARIFICATION: Q5, recommended a conditional `split` column in the `commands` listing] (FR-007).
+3. **Given** `boundary Username(username) @split(refuse)` in two regions, **When** the deployment diagram draws, **Then** the shard caption reads `by username · in 2 regions · refuses writes when cut off`, and a one-region boundary reads `by username · this region only · refuses writes when cut off` (FR-007).
+4. **Given** a command-level `@split`, **When** the listings run, **Then** the `commands` listing shows a `split` column with that value, present only when some command states `@split` (FR-007).
 
 ---
 
@@ -100,7 +100,7 @@ The language reference documents `@split` and the glossary and system context pa
 - `@split` with a key, such as `@split(mode=accept)`, or any value other than exactly `refuse` or `accept`: a parse error naming the form.
 - `@split` on a read model, event, policy or system block: stays a free annotation, as today, and nothing reads it.
 - A boundary that states `@split` but that no command uses: shown in the listing and caption; the rule has nothing to check.
-- Several commands in one accept boundary that each reject from history: one finding per command [NEEDS CLARIFICATION: Q2, per command or per reject branch].
+- Several commands in one accept boundary that each reject from history: one finding per command, naming its first such guard.
 - A reject branch whose guard names nothing the command reads, such as a check on a parameter: no finding.
 - A command that already accepts `guard-outside-append` for the same guard: the new rule still reports, because it has a different cause (two regions, not two concurrent requests in one region); one more `@accept` covers it.
 - A model that wrote `@split(...)` before this change: the value moves out of `annotations` into `split` in `parse -f json`, and out of the `annotations` column into the `split` column of the listing.
@@ -117,7 +117,14 @@ Settled by the owner on issue #126, recorded here so the spec does not reopen th
 - Docs: PACELC mapping; `@replication` stays uninterpreted and the docs say so.
 - Consistency-first across async-replicated regions is a valid design, not a finding.
 
-Open questions for the owner are listed in the run report and marked inline.
+Answered by the owner at clarify:
+
+- Q: What is the rule id and its fix text? -> A: `split-guard`, with the fix "State @split(refuse) on the boundary, keep it in one region with @cost(regions=1), or accept the finding with a reason."
+- Q: What counts as rejecting on history the command reads? -> A: A reject branch whose guard names any `on [...]` event or alias, or any `from [...]` read model or alias; one finding per command, naming the first such guard.
+- Q: What does the deployment caption say? -> A: It ends with " · refuses writes when cut off" or " · accepts writes when cut off", shown even on a single-region boundary.
+- Q: What if a command that has a boundary states `@split`? -> A: A parse error that points to the boundary.
+- Q: Where does a command-level statement show, and how many regions does it run in? -> A: A `split` column in the `commands` listing, present only when some command states `@split`; `@cost(regions=n)` on a boundary-less command is read the same way as on a boundary.
+- Q: Where do the demonstrating models live? -> A: Test fixtures and the docs only; the existing examples stay unchanged.
 
 ## Requirements *(mandatory)*
 
@@ -126,22 +133,22 @@ Open questions for the owner are listed in the run report and marked inline.
 - **FR-001**: The parser MUST read `@split(refuse)` and `@split(accept)` on a boundary declaration and on a command line, and MUST NOT read it anywhere else.
 - **FR-002**: A boundary or command that states `@split` MUST carry `split: "refuse" | "accept"` in the parsed model and in `parse -f json`, and the `split` key MUST be removed from its `annotations`; a statement without `@split` MUST carry no `split` key (absent, not null).
 - **FR-003**: `@split` with no value, more than one value, a key-value form, a value other than `refuse` or `accept`, or written twice on one statement MUST be a parse error whose message names the form `@split(refuse)` or `@split(accept)`.
-- **FR-004**: A command that has a boundary (`in B(...)`) and states `@split` MUST [NEEDS CLARIFICATION: Q4, recommended be a parse error saying to state it on boundary B].
-- **FR-005**: A new core rule [NEEDS CLARIFICATION: Q1, rule id, recommended `split-guard`] with severity warn MUST report a command when all of these hold:
+- **FR-004**: A command that has a boundary (`in B(...)`) and states `@split` MUST be a parse error saying to state `@split` on boundary B.
+- **FR-005**: A new core rule `split-guard` with severity warn MUST report a command, at most once, when all of these hold:
   - its write scope accepts during a split: its boundary states `@split(accept)`, or it has no boundary and states `@split(accept)` itself;
-  - its scope runs in two or more regions: for a boundary, `@cost(regions=n)` if stated, else every region the system block declares, capped at that count, as the deployment diagram counts it; for a boundary-less command, [NEEDS CLARIFICATION: Q5, recommended every declared region, with `@cost(regions=n)` on the command read the same way];
-  - one of its branches rejects (`reject CODE`) and that branch's guard names, as a whole word, a fact the command reads: an event or alias in `on [...]`, [NEEDS CLARIFICATION: Q2, recommended also a read model or alias in `from [...]`].
-  The message MUST name the command, the reject code and the read fact, and say that two regions can each pass the check during a split.
-- **FR-006**: The rule MUST be listed once in `lib/rules/catalogue.js` (profile core, severity warn, category boundary), with a fix text naming `@split(refuse)`, `@cost(regions=1)` and `@accept` with a reason [NEEDS CLARIFICATION: Q1, exact wording]; `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js`; `@accept(rule=..., reason=...)` MUST acknowledge it like any other rule.
+  - its scope runs in two or more regions: for a boundary, `@cost(regions=n)` if stated, else every region the system block declares, capped at that count, as the deployment diagram counts it; for a boundary-less command, `@cost(regions=n)` on the command read the same way, else every declared region;
+  - one of its branches rejects (`reject CODE`) and that branch's guard names, as a whole word, a fact the command reads: an event or alias in `on [...]`, or a read model or alias in `from [...]`.
+  The message MUST name the command, the first such guard, its reject code and the read fact, and say that two regions can each pass the check during a split.
+- **FR-006**: The rule MUST be listed once in `lib/rules/catalogue.js` (profile core, severity warn, category boundary), with the fix text "State @split(refuse) on the boundary, keep it in one region with @cost(regions=1), or accept the finding with a reason."; `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js`; `@accept(rule=..., reason=...)` MUST acknowledge it like any other rule.
 - **FR-007**: Readers MUST see only the stated value, never a derived label:
   - the `boundaries` listing MUST add a `split` column after `shardKey` only when at least one boundary states `@split`, as the `commands` listing adds `returns` only when some command states it;
-  - the deployment shard caption of a boundary that states `@split` MUST end with ` · refuses writes when cut off` or ` · accepts writes when cut off` [NEEDS CLARIFICATION: Q3];
-  - a command-level statement MUST appear in `parse -f json` and [NEEDS CLARIFICATION: Q5].
+  - the deployment shard caption of a boundary that states `@split` MUST end with ` · refuses writes when cut off` or ` · accepts writes when cut off`, including a boundary captioned `this region only`;
+  - a command-level statement MUST appear in `parse -f json` and in a `split` column of the `commands` listing, added after the last column only when at least one command states `@split`, as `returns` is; a command-level statement draws nothing on the deployment diagram, which has no box for a boundary-less command.
 - **FR-008**: For any model that does not write `@split`, every output MUST be byte for byte what main produces. This is shown by `npm test` passing with no existing test, fixture or guarantee golden changed or regenerated, and by `node scripts/build-site.js` changing no built file other than `site/eventline.js` and the files that embed the rule catalogue or generated docs.
 - **FR-009**: `docs/CONSISTENCY.md` MUST gain one PACELC section that maps the else side to the read stances and `@update`, the partition side to `@split`, says eventline states the choice per write scope and derives no system-wide label, and works the two-region username example with both values and the finding; `docs/LANGUAGE.md` MUST document `@split`, where it attaches, and its parse errors.
 - **FR-010**: `docs/GLOSSARY.md`, `docs/SYSTEM-CONTEXT.md` and `docs/INTERVIEW_SIMULATION.md` MUST say, where they show `@replication(...)`, that it is a free annotation nothing checks, and point to `@split` for the partition choice.
 - **FR-011**: A doc MUST NOT quote a paper or name a product's PACELC classification unless the claim was checked against the source during this build and the source is cited; unverified claims are left out.
-- **FR-012**: The new rule and the parsing MUST be covered by tests: the two-region username model with accept, refuse, `@cost(regions=1)`, one region, and `@accept`; a boundary-less command with accept; every parse error of FR-003 and FR-004; the conditional listing column; and the caption. The models live in [NEEDS CLARIFICATION: Q6, recommended test fixtures and the docs, with the existing examples unchanged].
+- **FR-012**: The new rule and the parsing MUST be covered by tests: the two-region username model with accept, refuse, `@cost(regions=1)`, one region, and `@accept`; a boundary-less command with accept; every parse error of FR-003 and FR-004; the conditional `boundaries` and `commands` listing columns; the caption, including a one-region boundary; `@cost(regions=1)` on a boundary-less command; and a `from [...]` read model guard. The models live in test fixtures and the docs; the files under `examples/` and `site/examples/` stay unchanged.
 - **FR-013**: The changed P0 functions (the parser's command and boundary paths, the core rule pass and `regionShards` or `shardSub`) MUST keep or gain their Performance & Risk Budget blocks, and the PR MUST carry `node scripts/bench.js` before and after.
 
 ### Key Entities
