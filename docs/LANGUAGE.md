@@ -654,6 +654,9 @@ user -> signUp(email: text)
 ```
 
 `reject CODE` refuses the command and records nothing.
+The board writes each code under its command box with the guards that produce it, such as `rejects EMAIL_TAKEN if an account with this em…`, one line per code.
+A code produced by several guards lists them joined by ` · `, with `default` last; each guard is cut at 24 characters, and ` · …` marks guards left out of a long line.
+Mermaid and DOT add the same lines to the command's label, after its sub-label, and never draw a refusal as a node.
 The guard text is the reason in plain words, and the code is stable and written in capitals.
 A refusal is not an event, so it never appears in the event list.
 If a refusal should be remembered as a fact, for example for an audit trail, emit an event instead.

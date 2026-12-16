@@ -528,9 +528,11 @@
       ]
      ],
      "notes": [
-      "rejects DAILY_LIMIT",
       "append #pair; retry 3",
       "returns Match | swiped-right + position"
+     ],
+     "refusals": [
+      "rejects DAILY_LIMIT if count(today) >= 100"
      ],
      "fullNotes": [],
      "checks": []

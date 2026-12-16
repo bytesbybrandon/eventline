@@ -101,9 +101,10 @@ test('board: a timer is drawn as its own node, rejections and planned work show 
   assert.deepEqual([timer.lane, timer.label], ['actor', 'every 1 hours']);
   const cmd = b.nodes.find((n) => n.id === 'cmd:go');
   assert.ok(cmd.planned && cmd.sub === 'planned');
-  assert.deepEqual(cmd.notes, ['rejects NOPE']);
+  assert.deepEqual(cmd.notes, []);
+  assert.deepEqual(cmd.refusals, ['rejects NOPE if bad']);
   assert.deepEqual(cmd.fullNotes, ['hi']);
-  assert.equal(b.nodes.some((n) => /NOPE/.test(n.label)), false, 'a rejection is a note, not a node');
+  assert.equal(b.nodes.some((n) => /NOPE/.test(n.label)), false, 'a rejection is a refusal line, not a node');
 });
 
 test('context map: events crossing contexts become arrows, unpublished ones dashed', () => {

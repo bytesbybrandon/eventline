@@ -917,8 +917,9 @@
        23
       ]
      ],
-     "notes": [
-      "rejects AMOUNT_INVALID"
+     "notes": [],
+     "refusals": [
+      "rejects AMOUNT_INVALID if the amount is not posit…"
      ],
      "fullNotes": [],
      "checks": []
@@ -953,8 +954,9 @@
        28
       ]
      ],
-     "notes": [
-      "rejects ALREADY_REFUNDED"
+     "notes": [],
+     "refusals": [
+      "rejects ALREADY_REFUNDED if the invoice was refunde…"
      ],
      "fullNotes": [],
      "checks": []

@@ -247,8 +247,10 @@
       ]
      ],
      "notes": [
-      "rejects TAKEN",
       "retry 1"
+     ],
+     "refusals": [
+      "rejects TAKEN if count(username-claimed)…"
      ],
      "fullNotes": [],
      "checks": []

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #64 (https://github.com/bytesbybrandon/eventline/issues/64): Show refusal guards and codes consistently in board exports. The board drops the condition that selects each refusal; text exporters drop the refusal codes as well. Show which guard produces each refusal in SVG, Mermaid and DOT. Keep refusals distinct from events, since `reject CODE` records nothing. A command note is sufficient if it preserves the guard-to-code mapping; no synthetic domain event is needed. Test multiple refusals and a normal event branch in every format."
 
