@@ -24,4 +24,4 @@
 
 - [X] T009 Run the bench three times and the 50x CLI timing three times on the branch; check SC-001 to SC-003
 - [X] T010 Update `PERFORMANCE-STANDARDS.md` as FR-007 lists, with board and edit loop at 50x recorded as "Fail, superlinear (`outlineCrossings`), see #127"
-- [ ] T011 Run `npm test` and the quickstart; open the PR with the bench tables, CLI timings and machine, comparison summary and bundle size; no version bump
+- [X] T011 Run `npm test` and the quickstart; open the PR with the bench tables, CLI timings and machine, comparison summary and bundle size; no version bump

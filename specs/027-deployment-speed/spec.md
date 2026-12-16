@@ -129,6 +129,7 @@ A contributor runs `node scripts/bench.js` before and after a diagram change and
 - **SC-001**: `node scripts/bench.js --write <file>` then `/usr/bin/time -f %e node bin/eventline-axi diagram deployment <file> -o <out>` takes under 0.300 s in three of three runs.
 - **SC-002**: The `50x-shared` row's `deploy ms` is under 400 in three of three bench runs (main: about 1,800; the trial measured 268 to 283, about 30% headroom). The PR names the machine, OS and Node version the timings come from.
 - **SC-003**: In each of three bench runs, the 50x `deploy ms` is at most 10 times the 10x `deploy ms` (today 50 times on the old model).
+  - Result (2026-12-14): missed, owner-accepted. The ratio was 11.9, 10.3 and 10.8 on the branch (about 12 on main). The `deploy ms` column includes the source ranges every system SVG builds, and 81 of 111 ms at 50x is `buildBoard`'s `g.insert` inside `sourceRanges`, out of scope here and tracked in #127. The deployment path alone (`deployment()` plus `renderGraph`) takes 0.65, 2.47 and 18.8 ms at 1x, 10x and 50x, a ratio of 7.6.
 - **SC-004**: The FR-002 comparison script reports 0 differing SVGs, and `npm test` passes.
 - **SC-005**: No new runtime dependency, and `site/eventline.js` grows by at most 100 bytes gzip, with `test/site.test.js` (the 60,000-byte limit) passing.
 
