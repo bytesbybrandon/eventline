@@ -21,7 +21,7 @@
 ## Consistency
 
 - [x] CHK009 Do the Clarifications, FR-001, FR-002, FR-004 and SC-003 agree that no board changes, with no leftover text from the rejected options? [Consistency]
-- [ ] CHK010 Do the measured counts (58 rule-breaking arrows; 36,047 tries falling to about 1,600) agree between Measured cause, User Story 1 and SC-002? [Consistency] (Reviewer: Measured cause says "All 58 rule-breaking arrows (1 on 2x, 2 on 3x, 9 on 10x, 49 on each 50x row)", but those parts sum to 61, or 159 across the three 50x rows; 58 is only 9 plus 49.)
+- [x] CHK010 Do the measured counts (58 rule-breaking arrows; 36,047 tries falling to about 1,600) agree between Measured cause, User Story 1 and SC-002? [Consistency]
 
 ## Measurability
 
@@ -32,5 +32,5 @@
 ## Edge Cases and Scenario Coverage
 
 - [x] CHK014 Are ties covered, so the arrow keeps the earliest route that reaches the floor, as today? [Coverage, Edge Cases]
-- [ ] CHK015 Are same-column, tree and one-column-apart arrows, and walls that cover more lane rows than the bracket holding both ends, covered? [Coverage, Edge Cases] (Reviewer: Edge Cases cover same-column, tree and wider walls, but never name an arrow between adjacent columns, where no column lies strictly between the ends and the floor is 0.)
-- [ ] CHK016 Is the cost of computing the floor itself bounded, so it cannot add superlinear time to arrows that keep the rule? [Coverage, FR-006, SC-001] (Reviewer: FR-003 states no complexity budget for the floor itself, and its claim that arrows keeping the rule pay nothing is false: on 50x with unused read models shown 100 arrows break the rule on their first try and 51 of them later keep it, and with them hidden 50 do.)
+- [x] CHK015 Are same-column, tree and one-column-apart arrows, and walls that cover more lane rows than the bracket holding both ends, covered? [Coverage, Edge Cases]
+- [x] CHK016 Is the cost of computing the floor itself bounded, so it cannot add superlinear time to arrows that keep the rule? [Coverage, FR-006, SC-001]
