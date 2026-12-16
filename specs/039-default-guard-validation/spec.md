@@ -1,0 +1,149 @@
+# Feature Specification: Report duplicate defaults, non-final defaults, empty guards and repeated guards
+
+**Feature Directory**: `specs/039-default-guard-validation`
+
+**Created**: 2026-12-16
+
+**Status**: Draft
+
+**Input**: User description: "Issue #65 (https://github.com/bytesbybrandon/eventline/issues/65): the checker only asks whether some default exists, so structurally contradictory branch lists pass. Report duplicate defaults, a default before another outcome, and empty guards. Report exact duplicate guards where they express competing outcomes, without attempting to solve arbitrary predicates. Add structural branch checks at the command and variant grouping boundary and give findings their branch lines. Preserve the documented repeated actor and name variant feature, deciding explicitly how defaults across variants are handled. Keep these checks separate from the always edge of #57."
+
+## Reproduction on main (2026-12-16, eventline-axi 1.19.0)
+
+Every case in the issue still reproduces.
+
+- `user -> choose(id) --[default]--> [choice-made { id }] --[default]--> [other-made { id }] --[later]--> [later-made { id }]`: `validate -f json` exits 0 with only `command-inputs`, `unknown-actor` and `boundaries` (all info).
+  The parser keeps three branches: two with `default: true` and one guarded `later`.
+  Mermaid draws all three events from `choose`, with `later-made` marked `if later` and neither default distinguished.
+- `user -> choose(id) --[]--> [choice-made { id }]`: the parser keeps a branch with guard `""` and `default: false`.
+  `validate` reports `missing-default` (warn) because no default exists, and nothing about the empty guard.
+- `--[ ]-->` (blank guard) followed by `--[default]-->` reports nothing; the blank guard squashes to `""`.
+- `--[small]--> [choice-made] --[small]--> [other-made] --[default]--> [later-made]`: no finding about the repeated `small`.
+- On a policy, `--[]-->` is kept as `guard: ""` and reported as `policy-guard` ("has an unguarded rule", info), the same as a rule with no guard.
+
+No example or fixture in the repository (`examples/`, `site/examples/`, `test/fixtures/`) has a duplicate default, a non-final default, an empty guard or a repeated guard inside one command block.
+Repeated blocks of one command that each end in their own `--[default]-->` are common in tests, such as `test/board-crossings.test.js` (`issue-62`, `issue-62-callers`, and two `user -> choose(id)` blocks each with a default).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Be told when a command has two defaults (Priority: P1)
+
+A modeler writes `--[default]-->` twice in one command block and runs `validate`.
+A finding names the second default at its line.
+
+**Why this priority**: only the first default can ever run, so the second branch's events are drawn but never recorded, which breaks "a diagram draws only what the model states".
+
+**Independent Test**: Validate the issue's reproduction model and check for one duplicate-default finding at the second default.
+
+**Acceptance Scenarios**:
+
+1. **Given** a command block with two `--[default]-->` branches, **When** `validate` runs, **Then** one finding names the command and points at the second default's line.
+2. **Given** three defaults in one block, **When** `validate` runs, **Then** each default after the first gets its own finding.
+3. **Given** a command written in two blocks that each have one default, **When** `validate` runs, **Then** [NEEDS CLARIFICATION: Q3, whether defaults are counted per block, per actor or per command name] (recommended: no finding).
+
+---
+
+### User Story 2 - Be told when a default is not the last branch (Priority: P1)
+
+A modeler writes a guarded branch or a refusal after `--[default]-->` and runs `validate`.
+A finding names each branch that follows the default.
+
+**Why this priority**: the language says default is the final happy path; a branch after it is unreachable, yet the diagram draws it as a real outcome.
+
+**Independent Test**: Validate the reproduction model and check for one finding at the `later` branch.
+
+**Acceptance Scenarios**:
+
+1. **Given** `--[default]--> [a] --[later]--> [b]`, **When** `validate` runs, **Then** one finding names the `later` branch at its line.
+2. **Given** `--[default]--> [a] --[bad]--> reject BAD`, **When** `validate` runs, **Then** the refusing branch after the default gets the same finding.
+3. **Given** `--[default]--> [a] --[always]--> [b]`, **When** `validate` runs, **Then** no finding, because `always` is not a branch (docs/LANGUAGE.md "Always").
+4. **Given** the issue's model (default, default, later), **When** `validate` runs, **Then** the second default gets the duplicate-default finding and only the `later` branch gets the non-final finding, so no branch is reported twice.
+
+---
+
+### User Story 3 - Be told when a guard is empty (Priority: P1)
+
+A modeler writes `--[]-->` or `--[ ]-->` on a command and runs `validate`.
+A finding says the guard is empty and suggests a condition or `default`.
+
+**Why this priority**: an empty guard reads as neither a condition nor the default, so a reader cannot tell when the branch runs.
+
+**Independent Test**: Validate `user -> choose(id) --[]--> [choice-made { id }]`.
+
+**Acceptance Scenarios**:
+
+1. **Given** a command branch with an empty or blank guard, **When** the model is checked, **Then** it is reported [NEEDS CLARIFICATION: Q1, as a validate finding or as a parse error] (recommended: a validate finding at the branch line).
+2. **Given** `--[]-->` as the only branch, **When** `validate` runs, **Then** the empty-guard finding and today's `missing-default` both appear.
+3. **Given** a policy rule `--[]--> worker -> cmd()`, **When** the model is checked, **Then** [NEEDS CLARIFICATION: Q5, whether policy rules are in scope] (recommended: out of scope; `policy-guard` keeps reporting it).
+
+---
+
+### User Story 4 - Be told when the same guard is written twice (Priority: P2)
+
+A modeler writes `--[small]-->` twice in one command block and runs `validate`.
+A finding names the second branch with that guard.
+
+**Why this priority**: the second branch can never run, but it is a narrower and less common mistake than the default cases.
+
+**Independent Test**: Validate the `small`, `small`, `default` model.
+
+**Acceptance Scenarios**:
+
+1. **Given** two branches in one block whose guard text is identical after whitespace is collapsed, **When** `validate` runs, **Then** the later branch gets one finding at its line.
+2. **Given** `--[x > 1]-->` and `--[x>1]-->`, **When** `validate` runs, **Then** no finding: guards are compared as text, never as predicates.
+3. **Given** two identical guards that record the same events, **When** `validate` runs, **Then** [NEEDS CLARIFICATION: Q4, whether only competing outcomes are reported] (recommended: reported, because the second is unreachable either way).
+
+---
+
+### Edge Cases
+
+- Branches written on one line share that line, so findings on the same line are told apart by their message (the guard text or the events).
+- The short form `-[default]->` and `-[]->` are the same as the long form.
+- A default that refuses still counts as a default for these checks; `default-rejects` keeps reporting the refusal.
+- Repeated blocks of one command and one command name written by several actors (#62, specs/034) are counted [NEEDS CLARIFICATION: Q3].
+- The `always` edge is never counted as a branch, a default or a guard (#57).
+- A guard with only a block comment inside, such as `--[ /* todo */ ]-->`, is empty: the parser already reads it as `""`.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: `check` MUST report each default branch after the first in a command block, at that branch's line, naming the command (rule name and severity per Q2).
+- **FR-002**: `check` MUST report each non-default branch (guarded or refusing) that follows the first default in a command block, at that branch's line, naming the command and the branch's guard.
+  A default after the first default gets only FR-001's finding.
+- **FR-003**: A command branch whose guard is empty after whitespace is collapsed MUST be reported at the branch's line, as Q1 decides.
+- **FR-004**: `check` MUST report each branch whose guard text, after whitespace is collapsed, equals an earlier branch's guard in the same command block, at the later branch's line, without interpreting the guard (scope per Q4).
+  Empty guards are left to FR-003.
+- **FR-005**: These checks MUST group branches as Q3 decides; the recommended grouping is one command block (one entry of `model.commands`), so repeated blocks and several callers of one name each keep their own default.
+- **FR-006**: The `always` edge MUST NOT count as a branch, a default or a guard for FR-001 to FR-004.
+- **FR-007**: New rules MUST be listed in `lib/rules/catalogue.js` in the `core` profile and category `structure`, with `docs/RULES.md` regenerated by `node scripts/build-rules-doc.js`, and `docs/LANGUAGE.md` MUST state that a command block has at most one default, written last, and that guards are not empty, one sentence per line with no em dashes.
+- **FR-008**: Existing findings MUST NOT change: `missing-default`, `default-rejects` and `policy-guard` keep their behavior, and the board, Mermaid, DOT and SVG output are unchanged.
+- **FR-009**: The checks MUST be linear in the number of branches, since `lib/rules/` is P0 (PERFORMANCE-STANDARDS.md), and the PR carries `node scripts/bench.js` tables from before and after.
+
+### Key Entities
+
+- **Command block**: one entry of `model.commands`, with `branches: [{ guard, default, emits, reject, line }]` in source order and an optional `always` edge outside `branches`.
+- **Branch line**: `branch.line`, already set by the parser and already used by `default-rejects`.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: The issue's reproduction model gives exactly one duplicate-default finding and one non-final-default finding, at the second default and at the `later` branch.
+- **SC-002**: `--[]-->` and `--[ ]--> ` on a command each give one empty-guard finding (or the parse error Q1 picks).
+- **SC-003**: The `small`, `small`, `default` model gives exactly one repeated-guard finding, at the second `small`.
+- **SC-004**: Every example and fixture in the repository validates with the same findings as on main, and the guarantee goldens do not change.
+- **SC-005**: All existing tests pass; new tests in `test/rules.test.js` cover each user story's scenarios.
+
+## Assumptions
+
+- The checks are validation rules in `lib/rules/core.js`, next to `default-rejects` and `missing-default`, unless Q1 moves the empty guard to the parser.
+- "Exact duplicate" means equal text after the parser's whitespace collapse, compared with case kept.
+- Policy rules, `--[default]-->` inside policies and the order of policy rules are out of scope (Q5).
+- The release note names the new rules; the version is set at merge.
+
+## Overlap with other open work
+
+- #64 (refusal guards on board exports) changes how the diagram shows `reject` branches; this feature changes no diagram output, so the overlap is limited to tests that build models with refusing branches.
+- #67 (boundary binding labels) touches the board and boundary rules; overlap is limited to `lib/rules/catalogue.js` and the generated `docs/RULES.md` if #67 adds a rule, which is a text merge.
+- #57 (always edge) has landed; FR-006 keeps these checks apart from it.
