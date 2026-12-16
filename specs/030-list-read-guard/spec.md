@@ -68,7 +68,7 @@ No `list-read-guard` warning fires, because the guard does not pretend the set i
 - Several guards read fields of the same `list` read: one warning for the read, naming the first such guard.
 - One guard reads fields of two `list` reads: one warning for each read.
 - An alias inside a longer word, such as `m` inside `mm.targetId` or `room.targetId`, does not count.
-- A guard that uses the alias with no dot after it, such as `m == targetId` or `m != null`, stays quiet; this rule's limit, unlike `lagging-guard`, which counts any use of the alias.
+- A guard that uses the alias with no dot after it, such as `m == targetId` or `m != null`, stays quiet; this is a limit of this rule; `lagging-guard` counts any use of the alias.
 - A policy's `from [...]` reads are not checked, because a policy processes a list read model row by row (see Clarifications).
 - A `from [...]` read of a name no read model declares already gets `from-facts` and is not checked here.
 - A `@query` whose `returns` is neither `one`, `list` nor `page` already gets `query-returns` and is not checked here.
@@ -103,7 +103,7 @@ No `list-read-guard` warning fires, because the guard does not pretend the set i
 ### Key Entities
 
 - **Set read**: a command's `from [...]` read of a read model declared `@query(returns=list)` or `@query(returns=page)`.
-- **Field read**: the alias of a read, or the read model name when there is no alias, followed by `.` and a field name, inside a guard.
+- **Field read**: the alias of a read, or the read model name when there is no alias, followed by `.` and a word, inside a guard.
 
 ## Success Criteria *(mandatory)*
 
