@@ -24,7 +24,7 @@
 - [X] T008 Describe the drawing of differing bindings in "Primitive 4: Boundaries" of `docs/LANGUAGE.md`
 - [X] T009 Run `node scripts/build-site.js` and confirm no golden, example or docs model output changed
 - [X] T010 Run `npm test`, the quickstart, `node scripts/bench.js`, and measure the gzip bytes of `site/eventline.js`
-- [ ] T011 Open the PR against main with "Closes #67", both bench tables, the bundle size and the release note, and watch CI
+- [X] T011 Open the PR against main with "Closes #67", both bench tables, the bundle size and the release note, and watch CI
 
 ## Dependencies
 
