@@ -381,6 +381,7 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
   The read model must be fed by that event, as `OrdersToShip` is fed by `order-placed`.
 - The second form starts on the read model alone, meaning "whenever these read models change".
   Guards and every rule shape work as for other policies, such as `from [OrdersToShip] --[guard]--> worker -> command()`.
+  A policy processes a list read model row by row, so its guards may read a field of one row, and `list-read-guard` does not check policies.
 - The shorthand `order-placed { cartId } -> fulfilment-worker -> shipOrder(cartId)` is legal and valid.
   The automation reacts to the event, and the command it calls checks consistency against events.
   The board draws an arrow from the event straight into the processor.
@@ -801,6 +802,8 @@ readmodel Totals(accountId: id) = [invoice-opened*(accountId)] => { sum: number 
 `@query(returns, spec)` says how a read model is read: `returns` is `one`, `list` or `page`, and `spec` is a line of plain words.
 `@projection` marks a read model that other parts of the model read and no screen ever shows.
 `validate` warns when a `@projection` read model has a `@trigger`, or a `@query` has another `returns` value.
+A command guard that reads a field of a `list` or `page` read, such as `m.targetId` with `from [Matches(swiperId) as m]`, gets a `list-read-guard` warning, because one key finds a set of rows and the guard treats it as one record.
+Ask about the whole set with `count(m)`, read a `returns=one` read model keyed by both values, or decide from the events; a read model with no `@query` is not checked.
 
 A read that can find nothing the first time is marked `@optional`, as in `from [Existing(id) @optional]`.
 A duplicate check should read the events instead; see [Absence checks](#absence-checks).
