@@ -18,20 +18,20 @@ Contributions should stay focused on clarity, correctness and examples.
 ## Standards
 
 - Prefer concrete examples over abstract prose.
-- Keep the examples in `examples/` valid: `npx eventline-axi validate examples/<file>` should report no errors.
-- Keep the README, `docs/LANGUAGE.md` and `docs/EXAMPLES.md` consistent with the examples they quote.
-- After changing an example, the diagram code or anything in `lib/`, run `node scripts/build-site.js`. The site tests fail if you forget.
-- A new statement keyword goes in `lib/keywords.js` only, with its parser support. `node scripts/build-site.js` writes it into the editor highlighter in `site/playground.js`, and the docs grammar and editor completion read the list directly.
-- A new validation rule needs an entry in `lib/rules/catalogue.js` and a test. Then run `node scripts/build-rules-doc.js`; the tests fail if `docs/RULES.md` is stale.
+- Keep the examples in `products/eventline/examples/` valid: `npx eventline-axi validate products/eventline/examples/<file>` should report no errors.
+- Keep the README, `docs/LANGUAGE.md` and `docs/EXAMPLES.md` in `products/eventline/` consistent with the examples they quote.
+- After changing an example, the diagram code or anything in `products/eventline/lib/`, run `node products/eventline/scripts/build-site.js`. The site tests fail if you forget.
+- A new statement keyword goes in `products/eventline/lib/keywords.js` only, with its parser support. `node products/eventline/scripts/build-site.js` writes it into the editor highlighter in `products/eventline/site/playground.js`, and the docs grammar and editor completion read the list directly.
+- A new validation rule needs an entry in `products/eventline/lib/rules/catalogue.js` and a test. Then run `node products/eventline/scripts/build-rules-doc.js`; the tests fail if `products/eventline/docs/RULES.md` is stale.
 - Write documentation with one sentence per line.
 - Building the docs site in `docs-site/` needs Node 22.23.4 or newer, the minimum its astro version states; the tests and the CLI do not need it.
 - Keep local machine paths, secrets and session artifacts out of the repo.
-- A new file in `docs/` also needs a page entry for the docs site; see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md). The tests tell you what is missing.
+- A new file in `products/eventline/docs/` also needs a page entry for the docs site; see [ARCHITECTURE.md](./products/eventline/docs/ARCHITECTURE.md). The tests tell you what is missing.
 
 ## Where things are
 
-[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) maps the code.
-[docs/README.md](./docs/README.md) maps the documentation.
+[ARCHITECTURE.md](./products/eventline/docs/ARCHITECTURE.md) maps the code.
+[docs/README.md](./products/eventline/docs/README.md) maps the documentation.
 
 ## Pull requests
 

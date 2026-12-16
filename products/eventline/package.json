@@ -1,0 +1,52 @@
+{
+  "name": "eventline-axi",
+  "version": "1.21.0",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "description": "System design DSL that uses concepts from event modeling and DCB to discuss architecture. Includes eventline-axi, an agent-ergonomic CLI for inspecting DSL models.",
+  "keywords": [
+    "event-modeling",
+    "event-storming",
+    "dcb",
+    "dynamic-consistency-boundary",
+    "system-design",
+    "event-sourcing",
+    "cqrs",
+    "dsl",
+    "diagrams",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "Brandon D. Phillips",
+  "homepage": "https://bytesbybrandon.github.io/eventline/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytesbybrandon/eventline.git",
+    "directory": "products/eventline"
+  },
+  "bugs": {
+    "url": "https://github.com/bytesbybrandon/eventline/issues"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "examples"
+  ],
+  "bin": {
+    "eventline-axi": "bin/eventline-axi"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "build": "node -e \"console.log('No build step required for this static documentation repo.');\"",
+    "axi": "node bin/eventline-axi"
+  },
+  "dependencies": {
+    "commander": "^15.0.0"
+  },
+  "devDependencies": {
+    "terser": "5.51.4"
+  }
+}

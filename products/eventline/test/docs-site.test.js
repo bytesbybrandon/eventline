@@ -7,13 +7,13 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const root = path.join(__dirname, '..');
-const load = () => import(pathToFileURL(path.join(root, 'docs-site', 'scripts', 'sync-docs.mjs')).href);
+const load = () => import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'scripts', 'sync-docs.mjs')).href);
 
 test('every doc in the repo has a page on the docs site, and every page is in the sidebar', async () => {
   const { PAGES, LABELS } = await load();
-  const docs = fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`);
+  const docs = fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `products/eventline/docs/${f}`);
   for (const d of docs) assert.ok(PAGES[d], `${d} has no page: add it to PAGES in docs-site/scripts/sync-docs.mjs`);
-  const config = fs.readFileSync(path.join(root, 'docs-site', 'astro.config.mjs'), 'utf8');
+  const config = fs.readFileSync(path.join(root, '..', '..', 'docs-site', 'astro.config.mjs'), 'utf8');
   const inSidebar = new Set([...config.slice(config.indexOf('sidebar:')).matchAll(/'([a-z-]+)'/g)].map((m) => m[1]));
   for (const slug of Object.values(PAGES)) {
     assert.ok(inSidebar.has(slug), `${slug} is missing from the sidebar in astro.config.mjs`);
@@ -23,19 +23,19 @@ test('every doc in the repo has a page on the docs site, and every page is in th
 
 test('links between docs become site routes, and links to other repo files become GitHub links', async () => {
   const { rewriteLink } = await load();
-  assert.equal(rewriteLink('./LANGUAGE.md', 'docs/README.md'), '/eventline/docs/language/');
-  assert.equal(rewriteLink('../EVENTLINE-AXI.md#derived-diagrams', 'docs/README.md'), '/eventline/docs/eventline-axi/#derived-diagrams');
-  assert.equal(rewriteLink('./docs/README.md', 'CONTRIBUTING.md'), '/eventline/docs/');
-  assert.equal(rewriteLink('../examples/billing.dsl', 'docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/blob/main/examples/billing.dsl');
-  assert.equal(rewriteLink('../examples', 'docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/tree/main/examples');
-  for (const same of ['https://eventmodeling.org', '#section', 'mailto:a@b.c']) assert.equal(rewriteLink(same, 'docs/README.md'), null);
+  assert.equal(rewriteLink('./LANGUAGE.md', 'products/eventline/docs/README.md'), '/eventline/docs/language/');
+  assert.equal(rewriteLink('../EVENTLINE-AXI.md#derived-diagrams', 'products/eventline/docs/README.md'), '/eventline/docs/eventline-axi/#derived-diagrams');
+  assert.equal(rewriteLink('./products/eventline/docs/README.md', 'CONTRIBUTING.md'), '/eventline/docs/');
+  assert.equal(rewriteLink('../examples/billing.dsl', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/blob/main/products/eventline/examples/billing.dsl');
+  assert.equal(rewriteLink('../examples', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/tree/main/products/eventline/examples');
+  for (const same of ['https://eventmodeling.org', '#section', 'mailto:a@b.c']) assert.equal(rewriteLink(same, 'products/eventline/docs/README.md'), null);
 });
 
 test('a page takes its title from the first heading, and a link written as a file name reads as the page name', async () => {
   const { convert } = await load();
-  const titles = { 'docs/GLOSSARY.md': 'Glossary of terms' };
-  const out = convert('# My page\r\n\r\nSee [GLOSSARY.md](./GLOSSARY.md) and [the guide](./LANGUAGE.md#x).\r\n', 'docs/README.md', titles);
-  assert.match(out, /^---\ntitle: "My page"\ndescription: "[^"]+"\neditUrl: https:\/\/github.com\/bytesbybrandon\/eventline\/edit\/main\/docs\/README.md\nsidebar:\n {2}label: "Overview"\nhead:\n/);
+  const titles = { 'products/eventline/docs/GLOSSARY.md': 'Glossary of terms' };
+  const out = convert('# My page\r\n\r\nSee [GLOSSARY.md](./GLOSSARY.md) and [the guide](./LANGUAGE.md#x).\r\n', 'products/eventline/docs/README.md', titles);
+  assert.match(out, /^---\ntitle: "My page"\ndescription: "[^"]+"\neditUrl: https:\/\/github.com\/bytesbybrandon\/eventline\/edit\/main\/products\/eventline\/docs\/README.md\nsidebar:\n {2}label: "Overview"\nhead:\n/);
   assert.match(out, /type: application\/ld\+json\n {4}content: "\{\\"@context\\":\\"https:\/\/schema.org\\",\\"@type\\":\\"TechArticle\\"/);
   assert.ok(!/^# /m.test(out), 'the heading becomes the title and leaves the body');
   assert.match(out, /\[Glossary of terms\]\(\/eventline\/docs\/glossary\/\)/);
@@ -68,7 +68,7 @@ test('every docs page has its own search snippet of a usable length, and the key
 });
 
 test('every docs page shares the social image', () => {
-  const config = fs.readFileSync(path.join(root, 'docs-site', 'astro.config.mjs'), 'utf8');
+  const config = fs.readFileSync(path.join(root, '..', '..', 'docs-site', 'astro.config.mjs'), 'utf8');
   assert.ok(config.includes("property: 'og:image', content: 'https://bytesbybrandon.github.io/eventline/og.png'"));
   assert.ok(config.includes("name: 'twitter:image'"));
   assert.ok(fs.existsSync(path.join(root, 'site', 'og.png')));
@@ -84,7 +84,7 @@ test('fenced blocks that hold eventline source are tagged for highlighting, and 
 });
 
 test('the playground link carries the model as base64url that decodes back to the exact text', async () => {
-  const { playgroundHref, isDrawable } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { playgroundHref, isDrawable } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   const text = 'user -> postTweet(content) in UserTimeline(userId)\non [user-authenticated(userId)]\n  --[default]--> [tweet-created { userId, note: "h\u00e9llo" }]\n';
   const href = playgroundHref(text);
   assert.match(href, /^\/eventline\/app\/#play=[A-Za-z0-9_-]+$/);
@@ -94,10 +94,10 @@ test('the playground link carries the model as base64url that decodes back to th
 });
 
 test('docs grammar and code-shape check know readmodel and from [', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('readmodel A(id) = [x-y*(id)] => { id }'));
   assert.ok(looksLikeEventline('from [A] -> worker -> go()'));
-  const { grammar } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href);
+  const { grammar } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href);
   assert.match(grammar.repository.declaration.match, /readmodel/);
 });
 
@@ -111,24 +111,24 @@ test('the docs explain read models, screens and both automation forms', () => {
 });
 
 test('the code-shape check knows the short guard', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('x\n  -[default]-> [x-done { id }]'));
 });
 
 test('docs grammar and code-shape check know a named policy', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('policy Fan = x-done -> w -> go()'));
-  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
+  const grammar = (await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   const decl = new RegExp(grammar.repository.declaration.match);
   assert.deepEqual([...decl.exec('policy Fan = x-done -> w -> go()')].slice(2), ['policy', 'Fan']);
   assert.equal(decl.exec('policy -> go(id)'), null);
 });
 
 test('docs grammar and code-shape check know an event declaration', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('event item-added { cartId }'));
   assert.ok(looksLikeEventline('event order-placed'));
-  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
+  const grammar = (await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   const decl = new RegExp(grammar.repository.eventDeclaration.match);
   assert.equal(decl.exec('event item-added { cartId }')[2], 'event');
   assert.equal(decl.exec('event -> go(id)'), null);
@@ -153,7 +153,7 @@ test('sync writes a page per doc, the splash home, the 404 page, the fonts and t
   const { sync, PAGES } = await load();
   t.mock.method(console, 'log', () => {});
   sync();
-  const site = path.join(root, 'docs-site');
+  const site = path.join(root, '..', '..', 'docs-site');
   const out = path.join(site, 'src', 'content', 'docs');
   const pages = fs.readdirSync(out).sort();
   const slugs = Object.values(PAGES).filter((s) => s !== 'index');
@@ -186,10 +186,10 @@ test('a board marker becomes the light and dark board of its example, and an unk
 });
 
 test('docs grammar and code-shape check know a service declaration', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   assert.ok(looksLikeEventline('service Billing { kind: internal }'));
   assert.ok(looksLikeEventline('service Billing'), 'braces are optional');
-  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
+  const grammar = (await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   const decl = new RegExp(grammar.repository.declaration.match);
   assert.deepEqual([...decl.exec('service Billing { kind: internal }')].slice(2), ['service', 'Billing']);
   assert.equal(decl.exec('service -> go(id)'), null);
@@ -197,17 +197,17 @@ test('docs grammar and code-shape check know a service declaration', async () =>
 
 test('the docs code-block link is labeled Open in the app', () => {
   // Read as text: the plugin imports astro-expressive-code, which only docs-site/ installs.
-  const src = fs.readFileSync(path.join(root, 'docs-site', 'src', 'code', 'open-in-playground.mjs'), 'utf8');
+  const src = fs.readFileSync(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'open-in-playground.mjs'), 'utf8');
   assert.equal(src.match(/'Open in the app'/g).length, 2, 'plugin name and link text');
   assert.doesNotMatch(src, /Open in playground/);
 });
 
 test('docs grammar and code-shape check know a block comment', async () => {
-  const { looksLikeEventline, isDrawable } = await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline, isDrawable } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   const sample = '/* a note\n   over two lines */\nuser -> add(id)\n  --[ok]--> [item-added { id }]\nevent item-added /* why */ { id }';
   assert.ok(looksLikeEventline(sample));
   assert.ok(isDrawable(sample));
-  const grammar = (await import(pathToFileURL(path.join(root, 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
+  const grammar = (await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-grammar.mjs')).href)).grammar;
   assert.equal(grammar.patterns[0].include, '#blockComment');
   const rule = grammar.repository.blockComment;
   assert.equal(rule.name, 'comment.block.eventline');

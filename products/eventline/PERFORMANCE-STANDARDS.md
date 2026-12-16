@@ -67,9 +67,9 @@ CRAP(m) = comp(m)² × (1 − cov(m))³ + comp(m), where comp is cyclomatic comp
 | P2 (`scripts/`, `lib/folder.js`) | 15 | 70% | 25 |
 
 The hard ceiling is CRAP 30 everywhere, so any function with CC above 30 must be split.
-CI enforces the CC part for `lib/`: the build job runs `node scripts/measure.js lib --max-cc 30 --no-coverage` and fails above it.
+CI enforces the CC part for `lib/`: the build job runs `node products/eventline/scripts/measure.js lib --max-cc 30 --no-coverage` and fails above it.
 Measure CC, coverage and CRAP per function with `node scripts/measure.js`.
-Every rule already needs a test (see [CONTRIBUTING.md](./CONTRIBUTING.md)); a new branch in a rule needs a case in that test.
+Every rule already needs a test (see [CONTRIBUTING.md](../../CONTRIBUTING.md)); a new branch in a rule needs a case in that test.
 
 ## Annotation format
 

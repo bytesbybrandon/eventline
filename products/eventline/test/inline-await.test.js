@@ -88,7 +88,7 @@ test('FR-006: the catalogue entry, its clean good example and its bad example', 
 });
 
 test('FR-008: no example and no complete docs block reports inline-await', async () => {
-  const { looksLikeEventline } = await import(pathToFileURL(path.join(ROOT, 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
+  const { looksLikeEventline } = await import(pathToFileURL(path.join(ROOT, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   const MARKER = /^\s*\/\/ (fragment|counterexample)\b/;
   const sources = fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f, fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8')]);
   for (const f of fs.readdirSync(path.join(ROOT, 'docs')).filter((x) => x.endsWith('.md'))) {

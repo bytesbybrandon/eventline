@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const lib = createRequire(import.meta.url)(path.join(here, '..', '..', '..', 'lib', 'index.js'));
+const lib = createRequire(import.meta.url)(path.join(here, '..', '..', '..', 'products', 'eventline', 'lib', 'index.js'));
 const base = JSON.parse(readFileSync(path.join(here, 'eventline.tmLanguage.json'), 'utf8'));
 const isEvent = (k) => k.word === 'event';
 
