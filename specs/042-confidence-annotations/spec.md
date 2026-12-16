@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #68 (https://github.com/bytesbybrandon/eventline/issues/68): the normative language restricts confidence to event emissions and the levels high, medium and low, but these known semantics are not checked. Report confidence attached to a command, and report an event confidence level outside high, medium and low. Continue accepting unrelated extension annotations. Add targeted checks for the documented confidence annotation rather than restricting every extension annotation. Validate placement, required fields and the level enumeration at useful source lines, and reconcile the confidence examples with the normative grammar. Cover valid emissions and invalid command, boundary, read-model and policy placements."
 
@@ -59,8 +59,10 @@ A finding names the event and its level and lists the allowed levels.
 1. **Given** `@confidence(level="banana")` on a recording, **When** `validate` runs, **Then** one level finding names the event and `banana` at the branch's line.
 2. **Given** `@confidence` with no arguments, or `@confidence(reason="x")` with no level, **When** `validate` runs, **Then** one level finding says the level is missing.
 3. **Given** `level="high"`, `level="medium"` or `level="low"`, with or without `reason` and `asOf`, **When** `validate` runs, **Then** no finding.
-4. **Given** `level="LOW"`, **When** `validate` runs, **Then** [NEEDS CLARIFICATION: Q5, are levels case-sensitive?].
+4. **Given** `level="LOW"`, **When** `validate` runs, **Then** one level finding, because levels are lower case.
 5. **Given** the issue's model, where the command and its recording both carry `level="banana"`, **When** `validate` runs, **Then** the command gets one placement finding and the recording one level finding; a misplaced annotation is not also checked for its level.
+6. **Given** a valid level with an unknown key, such as `@confidence(level="low", colour="red")`, **When** `validate` runs, **Then** one level finding names the unknown key.
+7. **Given** a recording with two `@confidence` annotations, **When** `validate` runs, **Then** one level finding says confidence is written more than once.
 
 ---
 
@@ -76,14 +78,16 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 **Acceptance Scenarios**:
 
 1. **Given** docs/LANGUAGE.md, **When** a reader looks up `@confidence`, **Then** the grammar, normative rule 4 and the new rules say the same placements and levels.
-2. **Given** every `@confidence` in docs and examples, **When** read against the grammar, **Then** each one fits it [NEEDS CLARIFICATION: Q6, widen the grammar or change the examples?].
+2. **Given** every `@confidence` in docs and examples, **When** read against the grammar, **Then** each one fits it, because the grammar lets `asOf` take any expression or quoted text.
 
 ---
 
 ### Edge Cases
 
-- A recording with two `@confidence` annotations is kept as a list by the parser; it gets one level finding saying confidence is written more than once. [NEEDS CLARIFICATION: Q5 covers whether this is its own finding.]
-- Unknown keys inside a valid confidence, such as `colour="red"`: [NEEDS CLARIFICATION: Q5].
+- A recording with two `@confidence` annotations is kept as a list by the parser; it gets one `confidence-level` finding saying confidence is written more than once, and the values are not checked further.
+- Unknown keys inside a confidence, such as `colour="red"`, are reported by `confidence-level`; the known keys are `level`, `reason` and `asOf`.
+- Positional values, such as `@confidence("low")`, count as unknown keys and the level as missing.
+- One confidence with several problems (missing or wrong level and unknown keys) gets one finding whose message names each problem.
 - `level=low` without quotes is accepted like `level="low"`, as the parser does for every annotation.
 - `reason` and `asOf` values are not checked.
 - A recording has no line of its own, so its findings point at the line of its branch, rule or `always` edge, as `tags-on-recording` does, and the message names the event to tell recordings on one line apart.
@@ -91,18 +95,38 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 - An annotation after a policy's command call is already a parse error and does not change.
 - Under `--profile workshop` the rules keep their core severity, as every core rule does.
 
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: Parse error or validation rule? → A: Validation rules in the `core` profile; the model still parses and draws.
+- Q: Severity? → A: `warn` for both rules.
+- Q: Rule names? → A: Two rules, `confidence-placement` and `confidence-level`.
+- Q: Which placements are valid? → A: Recordings only (command branches, policy rules, the `always` edge); an event declaration is reported.
+- Q: What does a valid confidence hold? → A: `level` is required and exactly `high`, `medium` or `low` in lower case; unknown keys and a repeated `@confidence` are reported.
+- Q: Reconcile the grammar and the examples? → A: Widen the grammar so `asOf` takes any expression or quoted text, and keep the examples.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: `check` MUST report `@confidence` written on a command, a boundary, a read model, a policy trigger or an event declaration, at that statement's line, naming the statement, as rule [NEEDS CLARIFICATION: Q3, rule names] with severity [NEEDS CLARIFICATION: Q2, severity].
-  [NEEDS CLARIFICATION: Q4, is an event declaration a valid place?]
+- **FR-001**: `check` MUST report `@confidence` written on a command, a boundary, a read model, a policy trigger or an event declaration, at that statement's line, naming the statement, as rule `confidence-placement` with severity `warn`.
+  An event declaration is not a valid place, because confidence describes one recording, not the event type.
 - **FR-002**: `check` MUST NOT report `@confidence` on a recording in a command branch, a policy rule or the `always` edge for its placement.
-- **FR-003**: `check` MUST report a recording's `@confidence` whose `level` is missing or is not one of `high`, `medium` and `low`, at the line of the branch, policy rule or `always` edge, naming the event, as rule [NEEDS CLARIFICATION: Q3] with severity [NEEDS CLARIFICATION: Q2].
-- **FR-004**: The checks MUST be validation rules in `lib/rules/core.js`; the parser keeps accepting every placement and level it accepts today. [NEEDS CLARIFICATION: Q1, rule or parse error?]
+- **FR-003**: `check` MUST report a recording's `@confidence` whose `level` is missing or is not exactly `high`, `medium` or `low` (lower case), that has a key other than `level`, `reason` and `asOf`, or that is written more than once, at the line of the branch, policy rule or `always` edge, naming the event, as one rule `confidence-level` with severity `warn`, one finding per recording.
+- **FR-004**: The checks MUST be validation rules in `lib/rules/core.js`; the parser keeps accepting every placement and level it accepts today.
 - **FR-005**: No other annotation is checked or rejected by this feature.
-- **FR-006**: The new rules MUST be listed in `lib/rules/catalogue.js` in the `core` profile with a bad and good example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`.
-- **FR-007**: docs/LANGUAGE.md MUST state the placements and levels the rules check, one sentence per line with no em dashes, and its grammar and every `@confidence` example in docs and examples MUST agree (Q6).
+- **FR-006**: The two rules MUST be listed in `lib/rules/catalogue.js` in the `core` profile, category `structure`, severity `warn`, after `source-system`, with a bad and good example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`.
+  The entries are:
+
+  | Rule | Title | Why | Fix | Bad example | Good example |
+  |---|---|---|---|---|---|
+  | `confidence-placement` | @confidence is not on a recorded event | Confidence says how certain one recording of an event is, so it belongs on the event where a command or policy records it. Anywhere else it is kept and means nothing. | Move @confidence to the event in the branch that records it. | `user -> place(id) @confidence(level="low")\n  --[default]--> [order-placed { id }]` | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="low")]` |
+  | `confidence-level` | A @confidence that cannot be read | A confidence has one level, high, medium or low, and may add reason and asOf. Any other level or key says nothing a reader or tool can rely on. | Write @confidence(level="low") once, with an optional reason="..." and asOf=... | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="banana")]` | `user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level="low")]` |
+- **FR-006a**: The messages MUST be these, where `<what>` names the statement as `command "actor -> name"`, `boundary "Name"`, `read model "Name"`, `policy on "event"` or `event declaration "name"`, and `<problems>` lists, joined by `; `, each of `the level is missing`, `level "<value>" is not high, medium or low`, `unknown key <k>` (one per key, in written order) and `@confidence is written more than once`:
+  - `confidence-placement`: `@confidence on <what> means nothing there; confidence belongs on an event where it is recorded, as in [event { ... } @confidence(level="low")].`
+  - `confidence-level`: `@confidence on event "<event>" cannot be read: <problems>. Write @confidence(level="high" | "medium" | "low") with an optional reason and asOf.`
+- **FR-007**: docs/LANGUAGE.md MUST state the placements and levels the rules check, one sentence per line with no em dashes, and its grammar and every `@confidence` example in docs and examples MUST agree: the grammar's `asOf` takes any expression or quoted text, and the examples stay as written.
 - **FR-008**: Existing findings, the board, Mermaid, DOT and SVG output MUST NOT change, and the guarantee goldens MUST NOT change.
 - **FR-009**: The checks MUST be linear in the number of statements and recordings, since `lib/rules/` is P0 (PERFORMANCE-STANDARDS.md), and the PR carries `node scripts/bench.js` tables from before and after.
 
@@ -126,29 +150,6 @@ They agree on where `@confidence` goes and what `reason` and `asOf` may hold.
 - Normative rule 6 (stale fallbacks SHOULD carry confidence) is not checked; no model says which reads are stale.
 - Diagrams keep not drawing `@confidence`; drawing it is a separate decision.
 - The release note names the new rules; the version is set at merge.
-
-## Open questions
-
-1. **Q1 Parse error or validation rule?**
-   A (recommended): validation rules, so the model still parses and draws; this matches `tags-on-recording`, `trigger-type` and `query-returns`, which report misplaced or out-of-range annotation values as findings.
-   B: parse errors, as for `@conflict`, `@returns` and `@update`; stricter, but a model that parses today would stop parsing.
-2. **Q2 Severity?**
-   A (recommended): `warn` for both, like `tags-on-recording` and `trigger-type`.
-   B: `error` for placement (normative rule 4 says MUST) and `warn` for the level.
-   C: `error` for both.
-3. **Q3 Rule names?**
-   A (recommended): two rules, `confidence-placement` and `confidence-level`, so a tool can filter or `@accept` each one.
-   B: one rule `confidence-invalid`, like `accept-invalid` and `hotspot-invalid`.
-4. **Q4 Which placements are valid?**
-   A (recommended): only recordings (command branches, policy rules, the `always` edge); an event declaration is reported too, because confidence describes one recording, not the event type.
-   B: recordings and event declarations.
-5. **Q5 What does a valid confidence hold?**
-   A (recommended): `level` is required and exactly `high`, `medium` or `low`, lower case; `LOW` is reported; unknown keys and a repeated `@confidence` are reported in the level rule's message as well.
-   B: as A, but unknown keys are allowed, so teams can add their own fields.
-   C: levels compared without case, unknown keys allowed.
-6. **Q6 Reconcile the grammar and the examples (`asOf=cache.timestamp`, `asOf="5m ago"`)?**
-   A (recommended): widen the grammar so `asOf` takes any expression or quoted text, and keep the examples, since `asOf` is not checked.
-   B: keep the grammar and rewrite the examples to `asOf=clock.wall()`.
 
 ## Overlap with other open work
 
