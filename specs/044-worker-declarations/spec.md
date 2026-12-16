@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #155 (https://github.com/bytesbybrandon/eventline/issues/155): a worker exists only inline, inside a policy rule, so a model cannot say anything about it and eventline cannot tell a typo in a worker name from a second worker. Add an optional `worker Name [{ key: value, ... }] [@annotations]` statement, parsed like `actor` and `service`, exposed as `model.workers`, listed by `eventline-axi actors`, drawn on the event model board, and checked by a duplicate-declaration parse error and the rules `worker-kind-conflict`, `worker-unused` and `worker-undeclared`."
 
@@ -80,11 +80,11 @@ The listing shows each declared worker after the services, and the board draws a
 
 **Acceptance Scenarios**:
 
-1. **Given** declared workers, **When** `eventline-axi actors` runs, **Then** a `workers` table follows the `actors` table, one row per declared worker in written order [NEEDS CLARIFICATION: Q1, the workers table's columns and its shape under `-f json`, where `actors` prints one JSON array today]; **Given** no declared worker, **Then** the output is byte for byte unchanged in every format.
+1. **Given** declared workers, **When** `eventline-axi actors` runs, **Then** a `workers` table follows the `actors` table, one row per declared worker in written order, with columns `name`, `attributes` (`key: value` pairs joined by `, `, a bare attribute as `key: true`) and `notes` (joined by `; `); under `-f json` the output is `{"actors": [...], "workers": [...]}`; **Given** no declared worker, **Then** the output is byte for byte unchanged in every format.
 2. **Given** a declared worker that an unnamed policy rule runs, **When** the board is built, **Then** it has the one box `pol:<name>` it has on 1.21.0, in the same place.
-3. **Given** a declared worker that no policy runs, **When** the board is built, **Then** it has a processor box `pol:<name>` in the actor lane after the last column, with no edges [NEEDS CLARIFICATION: Q2, what the box says under its name (today a processor box says `automation`) and whether it shows the worker's `@note` text].
+3. **Given** a declared worker that no policy runs, **When** the board is built, **Then** it has a processor box `pol:<name>` in the actor lane after the last column, with no edges; the box says `worker` under its name and shows the worker's `@note` text as its notes.
 4. **Given** a declared worker that only named policies run, **When** the board is built, **Then** it has no box of its own; the named policy's `policy:<Name>` box lists it, as on 1.21.0.
-5. **Given** a board drawn with unused elements hidden (`showUnused: false`, which today drops only read models nothing reads), **Then** a declared worker no policy runs is [NEEDS CLARIFICATION: Q3, hidden with the unused read models, or always drawn].
+5. **Given** a board drawn with unused elements hidden (`showUnused: false`, which today drops only read models nothing reads), **Then** a declared worker no policy runs hidden with the unused read models; with unused elements shown it is drawn.
 
 ---
 
@@ -126,7 +126,10 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 
 ### Session 2026-12-16
 
-No answers recorded yet; the open questions are the three NEEDS CLARIFICATION markers (Q1 workers table columns and JSON shape, Q2 the unused worker box's label and notes, Q3 hiding unused workers).
+- Q: What does the workers table in `eventline-axi actors` hold, and what does `-f json` print? → A: A separate `workers{name,attributes,notes}` table after the `actors` table; `attributes` is `key: value` joined by `, `, `notes` joined by `; `. With `-f json` and a declared worker, `{"actors":[...],"workers":[...]}`; with none, the same array as today.
+- Q: What does the board box of a declared worker that no policy runs say? → A: Sub-label `worker`, with the worker's `@note` text as its notes; boxes of workers a policy runs are unchanged.
+- Q: Does hiding unused elements hide a declared worker no policy runs? → A: Yes; it is hidden when show-unused is off and drawn when it is on.
+- Q: Other calls in this spec (exact-name duplicates, rule categories, one `worker-undeclared` per policy and worker, `parse` text and summary unchanged, `@link` resolving to the new box)? → A: Accepted as written.
 
 ## Requirements *(mandatory)*
 
@@ -146,8 +149,9 @@ No answers recorded yet; the open questions are the three NEEDS CLARIFICATION ma
 - **FR-009**: Worker declarations MUST be statements for findings (subject `{ kind: 'worker', name, line, endLine }`, `endLine` equal to `line`), and `@accept(rule=..., reason=...)` on a worker MUST mark its findings accepted and be checked by `accept-invalid` and `accept-unused`, as on commands.
 - **FR-010**: The three rules MUST be listed in `lib/rules/catalogue.js` with a title, why, fix and bad and good example: `worker-kind-conflict` and `worker-unused` in `core` after `service-kind`, categories `references` and `hints`; `worker-undeclared` in `eventmodeling` after `event-declared-unused`, category `references`.
   `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js`.
-- **FR-011**: `eventline-axi actors` MUST print a `workers` table after the `actors` table when the model declares a worker, one row per worker in written order, and print exactly what 1.21.0 prints in every format when none is declared [NEEDS CLARIFICATION: Q1 decides the columns and the `-f json` shape].
-- **FR-012**: The board MUST draw a declared worker that no policy runs as a processor box `pol:<name>` in the actor lane, each in its own column after the last column, in written order, with no edges; a declared worker that a policy runs MUST keep its 1.21.0 box, and a worker run only by named policies MUST get no box of its own [NEEDS CLARIFICATION: Q2, the box's sub-label and notes; Q3, whether `showUnused: false` hides it].
+- **FR-011**: `eventline-axi actors` MUST print a `workers` table after the `actors` table when the model declares a worker, one row per worker in written order, and print exactly what 1.21.0 prints in every format when none is declared, with columns `name`, `attributes` and `notes` as in User Story 3; under `-f json` it MUST print `{"actors": [...], "workers": [...]}` when a worker is declared and today's array otherwise.
+- **FR-012**: The board MUST draw a declared worker that no policy runs as a processor box `pol:<name>` in the actor lane, each in its own column after the last column, in written order, with no edges; a declared worker that a policy runs MUST keep its 1.21.0 box, and a worker run only by named policies MUST get no box of its own.
+  The unused worker's box MUST say `worker` under its name and show its `@note` text as notes, and MUST be dropped with unused read models when `showUnused` is false.
 - **FR-013**: docs/LANGUAGE.md MUST describe the statement (form, keyword table, model fields, effects) in prose and grammar; docs/ACTORS.md "Services" MUST say when to write `worker X` and when `service X { kind: worker }`; EVENTLINE-AXI.md MUST describe the actors output for workers.
   Docs use one sentence per line and no em dashes.
 - **FR-014**: For every model without a worker declaration, parse output, JSON, findings, the board and every other diagram MUST be unchanged, and the guarantee goldens MUST NOT change.
