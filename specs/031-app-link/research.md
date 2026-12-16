@@ -6,7 +6,7 @@ Measured with headless Playwright on a copy of `site/` with the new label, via a
 At 375 px the button spans x 216 to 355 on one line and the page does not scroll sideways; at 1280 px it fits on one line.
 At 320 px the button's right edge is at 342.6 px, 22.6 px past the viewport, so it is clipped (today's "Write one" ends at 315.5 px).
 
-- **Decision**: below 361 px wide, visually hide "Open the " inside the link so it reads "app", while its accessible name stays "Open the app"; measured at 320 px the button then ends at 300 px. [Owner decision requested, see the plan report; FR-004 only requires 375 px, so this is the recommended default and not a spec change.]
+- **Decision**: below 361 px wide, visually hide "Open the " inside the link so it reads "app", while its accessible name stays "Open the app"; measured at 320 px the button then ends at 300 px. The owner chose this on 2026-12-16 (see the spec Clarifications).
 - **Rationale**: keeps one link in one place, keeps the accessible name, and satisfies WCAG 2.5.3 Label in Name because the visible "app" is part of the name.
 - **Alternatives considered**: accept the clip at 320 px (out of spec scope, but a real phone width); shrink the Event log button (changes an unrelated control); tighten bar padding (saves about 13 px, not enough).
 

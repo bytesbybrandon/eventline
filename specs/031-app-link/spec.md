@@ -98,6 +98,7 @@ The owner approved a rider on the five open Dependabot alerts on `docs-site/pack
 - Q: What is the one name for the app? → A: "app": the docs header reads "App", buttons read "Open the app", docs code blocks read "Open in the app", and prose says "the app" or "the eventline app".
 - Q: What do the calls to action do? → A: The top bar's "Write one" becomes "Open the app" and goes to `app/`; the hero's "Write your own" stays on the section; the footer gets "Write one" (section) and "App" (app).
 - Q: How far does the Dependabot rider go? → A: Move astro to 7.4.7 or later within major 7, closing alerts #1 and #2; leave the three css-what alerts open, not dismissed, and say why in the PR.
+- Q: What does the top bar button show on phones narrower than 375 px, where "Open the app" clips at 320 px? → A: Below 361 px wide the button visibly shows "app" while its accessible name stays "Open the app" (the visible text is contained in the name).
 
 ## Requirements *(mandatory)*
 
@@ -114,7 +115,7 @@ The owner approved a rider on the five open Dependabot alerts on `docs-site/pack
   - `PERFORMANCE-STANDARDS.md`: "the playground and the modeling app" becomes "the Write one section and the app", and "the playground and app edit loop" becomes "the Write one section and app edit loop".
   - `CONTRIBUTING.md`: "writes it into the playground highlighter" becomes "writes it into the editor highlighter in `site/playground.js`".
   - `site/app/index.html`: the title "eventline app" already uses the name and stays.
-- **FR-004**: The top bar's main call to action ("Write one" today) MUST read "Open the app" and link to `app/`; the hero's "Write your own" MUST keep linking to `#play`; the footer MUST link "Write one" to `#play` and "App" to `app/`. "Open the app" MUST fit on one line in the top bar at 375 px, with no wrapping and no horizontal overflow of the page.
+- **FR-004**: The top bar's main call to action ("Write one" today) MUST read "Open the app" and link to `app/`; the hero's "Write your own" MUST keep linking to `#play`; the footer MUST link "Write one" to `#play` and "App" to `app/`. "Open the app" MUST fit on one line in the top bar at 375 px, with no wrapping and no horizontal overflow of the page. Below 361 px wide the button MUST visibly read "app" and keep the accessible name "Open the app", and MUST stay inside the viewport at 320 px.
 - **FR-005**: The section's element id MUST stay `play`, and `/eventline/#play`, `/eventline/#play=<base64url>` and `/eventline/app/#play=<base64url>` links MUST open as they do today.
 - **FR-006**: Only user-visible text and links MAY change; internal names MUST stay: the files `site/playground.js`, `site/playground.css` and `docs-site/src/code/open-in-playground.mjs`, `window.EventlinePlayground`, the `pg-*` classes and ids, `openInPlayground` and `playgroundHref`.
 - **FR-007**: `lib/` and `site/eventline.js` MUST NOT change.
