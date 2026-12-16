@@ -18,6 +18,7 @@ Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 b
 ### Scaling targets for P0
 
 Sizes are copies of `examples/twitter-pure.dsl` (2.7 kB), made by `scripts/bench.js`.
+Each copy renames its events, commands and boundaries, so 10x is 26.0 kB and 50x is 132.4 kB.
 
 | Size | Budget for parse + check + board |
 |---|---|
@@ -105,16 +106,18 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 
 | Component | Tier | Last measured | Result | Status |
 |---|---|---|---|---|
-| `parse` | P0 | 2026-11-20 | 0.7 ms at 3 kB, 2 ms at 30 kB, 7 to 9 ms at 130 kB | Pass |
-| board (`render` eventmodel) | P0 | 2026-11-20 | 0.7 ms at 3 kB, 10 ms at 30 kB, 130 ms at 130 kB | Pass, superlinear |
-| `check` | P0 | 2026-11-20 | 0.5 to 0.6 ms at 3 kB, 2.7 to 3.9 ms at 30 kB, 13 to 16 ms at 130 kB (no `@link`) | Pass |
-| edit loop (parse, check, board on one model) | P0 | 2026-11-20 | 0.7 to 0.9 ms at 3 kB, 10 to 11 ms at 30 kB, 142 to 178 ms at 130 kB (no `@link`) | Pass |
-| CLI `validate` | P1 | 2026-11-20 | 40 to 70 ms | Pass |
-| CLI `diagrams` | P2 | 2026-11-20 | 50 ms | Pass |
-| CI build job (`npm test`, docs site build) | P3 | 2026-11-20 | 29 s | Pass |
-| `site/eventline.js` | Bundle | 2026-12-15 | 158,303 bytes raw, 49,229 bytes gzip, minified with terser; 214,038 bytes raw, 59,405 bytes gzip before (comments and indentation stripped) | Pass |
-| Per-function CC and CRAP | All | 2026-11-20 | `node scripts/measure.js`: 757 functions in `lib/` and `scripts/`, 119 over their tier's limits, none above CC 30 (highest 29, `renderBoard`) | Pass at the hard ceiling; tier limits still exceeded |
+| `parse` | P0 | 2026-12-14 | 0.6 ms at 3 kB, 1.6 ms at 30 kB, 6 to 7.5 ms at 130 kB | Pass |
+| board (`render` eventmodel) | P0 | 2026-12-14 | 1.8 ms at 3 kB, 28 to 31 ms at 30 kB, 1,111 to 1,142 ms at 130 kB | Fail, superlinear (`outlineCrossings`), see #127 |
+| `check` | P0 | 2026-12-14 | 0.4 to 0.5 ms at 3 kB, 1.6 to 1.7 ms at 30 kB, 8 to 9.5 ms at 130 kB (no `@link`) | Pass |
+| edit loop (parse, check, board on one model) | P0 | 2026-12-14 | 1.3 to 1.4 ms at 3 kB, 27 to 28 ms at 30 kB, 1,115 to 1,340 ms at 130 kB (no `@link`) | Fail, superlinear (`outlineCrossings`), see #127 |
+| deployment (`render` deployment) | P0 | 2026-12-14 | 1.4 to 1.5 ms at 3 kB, 10 to 11 ms at 30 kB, 108 to 119 ms at 130 kB; 235 to 245 ms at 130 kB with boundary names shared across copies (`50x-shared`); 50x CLI `diagram deployment` 0.19 to 0.20 s | Pass |
+| CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
+| CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
+| CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
+| `site/eventline.js` | Bundle | 2026-12-16 | 158,347 bytes raw, 49,248 bytes gzip, minified with terser; 214,038 bytes raw, 59,405 bytes gzip before terser (comments and indentation stripped) | Pass |
+| Per-function CC and CRAP | All | 2026-12-14 | `node scripts/measure.js`: 1,124 functions in `lib/` and `scripts/`, 132 over their tier's limits, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.
 `check` builds a diagram only for an `@link` that names it.
-`deployment` indexes boundaries by the events they emit, so a model with an `@link` to it checks in 40 to 60 ms at 130 kB.
+`deployment` indexes boundaries by the events they emit, so a model with an `@link` to it checks in 12 to 15 ms at 130 kB.
+The `deploy ms` column of the bench includes the source ranges every system diagram SVG builds, which build the board; at 130 kB most of the 108 to 119 ms is that board build, and the deployment diagram itself takes about 19 ms.
