@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #154 (https://github.com/bytesbybrandon/eventline/issues/154): let an element state a stable id with `@id(x)`, so a tool can key its data by an id that survives a rename. One syntax for every element: commands, read models, boundaries, policies (event, timer and read-model starts), event declarations, actors, services, contexts and, with #155, workers. The id is lowercase kebab case, at most 64 characters, unique across the model and optional. It moves out of `annotations` into an `id` field that is present only when written. Checks: malformed id, `@id` twice on one block and `@id` on an emission or fact are parse errors; `duplicate-id` and `id-conflict` are core errors; `id-coverage` is eventmodeling info."
 
@@ -99,7 +99,7 @@ An info finding counts the commands without one and names the first.
 **Acceptance Scenarios**:
 
 1. **Given** 5 commands of which 2 have ids, **When** `validate --profile eventmodeling` runs, **Then** one `id-coverage` info says `3 of 5 commands have no id, starting with "x"` at the line of the first command without one.
-2. **Given** the same model, **When** `validate` runs under `core`, **Then** no `id-coverage` finding.
+2. **Given** the same model, **When** `validate` runs under `core`, **Then** no `id-coverage` finding; under `workshop` it gives the same info.
 3. **Given** a model with no ids at all, **When** `validate --profile eventmodeling` or `--profile slicerm` runs, **Then** no `id-coverage` finding.
 4. **Given** a kind where every element has an id, or none does, **When** `validate --profile eventmodeling` runs, **Then** no `id-coverage` finding for that kind.
 
@@ -133,6 +133,7 @@ A reader opens docs/LANGUAGE.md to learn where `@id` goes, what an id looks like
 - An element whose blocks write different ids gets one `id-conflict` finding, and each of those ids still counts as that element's for `duplicate-id`.
 - A command block inside context Billing and a block of the same name outside any context are two commands.
 - A command written by several actors in one context is one command, as the board draws it.
+- A read model or context written twice under one name is one element: the same id on both is fine, and different ids give `id-conflict`.
 - An actor and a service with the same name are two elements; ids are unique across kinds, so the same id on both is a `duplicate-id`.
 - In a folder model the line numbers inside a message are the lines of the joined text, as in the existing messages of `command-signature-mismatch` and `event-contract-mismatch`; the finding's own `line` is mapped to its file as for every finding.
 - With the read-model start now keeping annotations, `@confidence` written there gets a `confidence-placement` finding, because that rule already reads every policy's annotations.
@@ -144,7 +145,9 @@ A reader opens docs/LANGUAGE.md to learn where `@id` goes, what an id looks like
 
 ### Session 2026-12-16
 
-Pending.
+- Q: Is a read model or a context written more than once under one name one element or two? → A: One element, as a boundary is; repeating the same id is fine, different ids give `id-conflict`, and a reopened context is the same context.
+- Q: Does `id-coverage` run under `workshop`? → A: Yes, as info, by the existing mechanism that runs every eventmodeling rule under `workshop`; the issue's criterion reads as "not under `core`".
+- Q: Are the spec's own readings of the issue (ids kept per block, `id-coverage` counting elements and only declared events, the extended malformed-id message, the read-model fact message, the mixed policy slot, `@confidence` on a read-model start) accepted? → A: Yes.
 
 ## Requirements *(mandatory)*
 
@@ -183,21 +186,22 @@ Pending.
   - A boundary: its name; every `boundary` statement with that name is one boundary.
   - An actor or a service: its name matched without regard to case, within its kind.
   - A policy: each policy statement, named or not.
-  - A read model and a context: [NEEDS CLARIFICATION: Is a read model or context written more than once under one name one element, as a boundary is, or is each statement its own element? Today both parse as two entries with no finding.]
+  - A read model: its name; every read model statement with that name is one read model.
+  - A context: its name; a context written again under the same name is the same context.
   - An event: its declaration; an event is declared at most once.
   - A worker, once #155 lands: its exact name, compared with case; #155 makes declaring one name twice a parse error, so each worker declaration is one element.
 - **FR-010a**: A `<user>` in a message is the element's kind and name: `command payInvoice`, `read model OpenInvoices`, `boundary Invoice`, `policy <who>` where `<who>` is what `policyWho` in `lib/rules/core.js` gives, `event invoice-paid`, `actor Customer`, `service Stripe`, `context Billing`, and `worker notification-worker` once #155 lands, using the name as written on the block that carries the id.
-- **FR-011**: `check` MUST report, under the `eventmodeling` and `slicerm` profiles and not under `core`, each kind of element where at least one element has an id and at least one has none, as rule `id-coverage`, severity `info`, one finding per kind at the line of the first element without an id, with the message `<n> of <total> <kind plural> have no id, starting with "<name>"`.
+- **FR-011**: `check` MUST report, under the `eventmodeling`, `slicerm` and `workshop` profiles and not under `core`, each kind of element where at least one element has an id and at least one has none, as rule `id-coverage`, severity `info`, one finding per kind at the line of the first element without an id, with the message `<n> of <total> <kind plural> have no id, starting with "<name>"`.
   The kinds and plurals are commands, read models, boundaries, policies, events, actors, services, contexts and, once #155 lands, workers.
   An element counts as having an id when any of its blocks writes one.
   Only declared events count as events, since only a declaration can carry an event's id.
-  [NEEDS CLARIFICATION: The `workshop` profile runs every eventmodeling rule as info, so by the existing mechanism `id-coverage` would also fire under `workshop`. Should it, or should it be kept out of `workshop` as the issue's acceptance criterion reads?]
+  It also runs under `workshop`, as info, because `workshop` runs every eventmodeling rule.
 - **FR-012**: The three rules MUST be listed in `lib/rules/catalogue.js` with a title, why, fix and bad and good example, and docs/RULES.md regenerated with `node scripts/build-rules-doc.js`:
 
   | Rule | Profile | Severity | Category | Title | Why | Fix | Bad example | Good example |
   |---|---|---|---|---|---|---|---|---|
   | `duplicate-id` | core | error | references | Two elements share an id | An id names one element across the whole model, so a tool that keeps data by id can find it again after a rename. Two elements with one id leave the tool unable to tell which is meant. | Give each element its own id, and never reuse an id once tools may have used it. | `user -> place(id) @id(order)\n  --[default]--> [order-placed { id }]\nboundary Order(id) @id(order)` | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nboundary Order(id) @id(order)` |
-  | `id-conflict` | core | error | references | One element has two ids | A command or boundary written in several blocks is one element, so it has one id. Blocks that state different ids leave a tool unsure which one to keep. | Write the same @id on every block that states one, or on one block only. | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nadmin -> place(id) @id(place)\n  --[default]--> [order-placed { id }]` | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nadmin -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]` |
+  | `id-conflict` | core | error | references | One element has two ids | A command, boundary, read model, context, actor or service written in several blocks is one element, so it has one id. Blocks that state different ids leave a tool unsure which one to keep. | Write the same @id on every block that states one, or on one block only. | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nadmin -> place(id) @id(place)\n  --[default]--> [order-placed { id }]` | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nadmin -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]` |
   | `id-coverage` | eventmodeling | info | hints | Some elements of a kind have ids, others do not | Ids are optional, but a tool keyed by id loses track of the elements without one when they are renamed. This counts them once a model has started using ids for a kind. | Add @id(...) to the elements without one, or leave them if no tool keeps data about them. | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nuser -> cancel(id)\n  --[default]--> [order-cancelled { id }]` | `user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nuser -> cancel(id) @id(cancel-order)\n  --[default]--> [order-cancelled { id }]` |
 
   `duplicate-id` and `id-conflict` go after the `core` rules of category `references`, and `id-coverage` after `slice-no-scenario`.
