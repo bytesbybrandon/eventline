@@ -52,7 +52,7 @@ The board redraws on every edit within the P0 budget and looks exactly as it doe
 
 **Acceptance Scenarios**:
 
-1. **Given** the 50x bench model, **When** the bench runs, **Then** `loop ms` and `board ms` are under 250 in three of three runs (SC-001).
+1. **Given** the 50x bench model, **When** the bench runs, **Then** `loop ms` and `board ms` are under 250 in each 50x row in three of three runs (SC-001).
 2. **Given** every input FR-003 lists, **When** the comparison draws them on main and on the branch, **Then** every output is byte for byte the same (SC-004).
 3. **Given** every model in `test/board-crossings.test.js`, **When** the test runs, **Then** it passes unchanged (SC-004).
 
@@ -89,22 +89,25 @@ Its SVG builds the board to map boxes to source lines, and that board build no l
 - Q: The issue names `outlineCrossings`, and the comment adds `g.insert`; the profile also shows label placement (`blockers`) as a second cost, and fixing routing alone leaves the 50x loop at about 330 to 370 ms. Which steps does this ticket change? -> A (decided from the profile, see Measured cause): routing, label placement and board layout, because the issue's acceptance (50x board and loop under 250 ms) and the comment's (#120's SC-003) cannot be met without all three.
 - Q: Besides the 250 ms budget, must the board meet a scaling ratio, like #120's SC-003 for the deployment diagram? -> A: No ratio cap on the board; the bar is SC-001 (50x `loop ms` and `board ms` under 250 in three of three bench runs) with SC-002 and SC-003. The remaining superlinearity (the route search of arrows that cannot meet the bracket rule) is noted in the board and edit loop audit rows of `PERFORMANCE-STANDARDS.md`, with a reference to #133.
 - Q: What happens to the 49 arrows that break the bracket rule on the 50x bench model? -> A: They stay byte for byte unchanged here; making them meet the rule is tracked in #133.
+- Q (spec review): How much may the bundle grow, given that the standards let it grow only with a feature? -> A: Up to 300 bytes gzip, as a recorded owner exception, measured as exact `zlib.gzipSync` bytes of `site/eventline.js` against main.
+- Q (spec review): Which bench rows does SC-001 bind, and on which machine? -> A: All three 50x rows (`50x`, `50x+@link`, `50x+@board`), board and loop each under 250 ms in three of three runs on a Ryzen 9 7945HX under WSL2 with Node 22.23.3; the board and edit loop audit rows then read "Pass" with a note citing #133 for the remaining superlinearity.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Arrow routing on the board MUST choose, for every arrow, the same shape and run offsets as today, while its cost no longer grows with the number of brackets an arrow cannot reach; on the 50x bench model it MUST take a small share of the 250 ms budget.
-- **FR-002**: Label placement and board layout MUST each give the same positions as today, while their cost no longer grows with every obstacle on the board (labels) or every taken cell (layout) per step.
+- **FR-001**: Arrow routing on the board MUST choose, for every arrow, the same shape and run offsets as today, counting the same excess for every try in today's try order. The cost removed is the outline crossing count against every bracket on every try: a try MUST count crossings only for brackets its route can reach horizontally, with no allocation per segment. Listing each run's offsets (`runOptions`) still loops over every bracket per run and stays as it is. There is no separate routing target; SC-001 is the binding timing target.
+- **FR-002**: Label placement and board layout MUST each give the same positions as today. The costs removed are: for label placement, the scan of every box, note and segment on the board for each label (a label MUST look only at obstacles whose vertical extent can reach its band, seen in today's order); for board layout, re-keying every taken cell through string split and sort on each inserted column. An insert still shifts every later box, and still moves the later taken cells of each lane (an array splice); both stay.
 - **FR-003**: Byte identity MUST be shown by a one-off comparison script, run on main and on the branch, whose summary (inputs, outputs compared, differences found) goes in the PR body; it is not committed and no SVG goldens are added. It MUST cover:
-  - kinds and formats: the `eventmodel` board as `svg` in `light` and `dark`, and as `mermaid` and `dot`; every system diagram kind (`context`, `containers`, `dataflow`, `deployment`, `contextmap`) as `svg` in both themes, since each builds the board in `sourceRanges`; a kind that throws records its error message as its output;
-  - board options: every rule set in `PROFILES`, with unused read models shown and hidden;
-  - inputs: every `.dsl` file under `examples/`, `site/examples/`, `site/` and `test/fixtures/`; the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`; the 1x, 10x and 50x bench models and the `50x-shared` model;
-  - test recording: as in #120 (specs/027-deployment-speed, research R4), a hook loaded in every `node --test` child through `NODE_OPTIONS=--require <hook>` records a hash of every SVG `renderBoard` and `renderGraph` draw during `npm test`, grouped per test file in call order, compared between one `npm test` run on each side;
-  - bundle path: as in #120 (research R5), the script builds `site/eventline.js` on each side with `node scripts/build-site.js` and draws every input above through it as well.
+  - board: the `eventmodel` kind as `svg` in `light` and `dark`, and as `mermaid` and `dot`, for every rule set in `PROFILES`, with unused read models shown and hidden, each with links off and with links on (`opts.links` and an `opts.href` function, as `site/playground.js` draws it). Rule set and unused options apply to all three `eventmodel` formats;
+  - system kinds: `context`, `containers`, `dataflow`, `deployment`, `contextmap` as `svg` in both themes, with links off and on. Rule set and unused options do not apply to them: `sourceRanges` builds the board with defaults. These kinds read only box ids from that board, so they check that the ids do not change; layout coverage comes from the `eventmodel` outputs and the guarantee goldens;
+  - errors: a kind that throws records its error message as its output;
+  - inputs: every `.dsl` file under `examples/`, `site/examples/`, `site/` and `test/fixtures/`; the inline models of `test/board-crossings.test.js` and `test/guarantee.test.js`; all six bench models of `scripts/bench.js` (`1x`, `10x`, `50x`, `50x+@link`, `50x+@board`, `50x-shared`). The `50x` model with unused read models shown MUST be kept: it is the only input with the 49 arrows that take the route search's tie path;
+  - test recording: as in #120 (specs/027-deployment-speed, research R4), a hook loaded in every `node --test` child through `NODE_OPTIONS=--require <hook>` MUST wrap both `renderBoard` and `renderGraph` on the `lib/diagram/svg.js` exports before `lib/diagram/index.js` loads, and record a hash of every SVG drawn during `npm test`, grouped per test file in call order, compared between one `npm test` run on each side. `test/board-crossings.test.js` calls `boardGeometry` directly, so its models are covered by the inputs above;
+  - bundle path: as in #120 (research R5), the script builds `site/eventline.js` on each side with `node scripts/build-site.js` and draws every input above through it with the same options, since the `vm` bundle tests (`test/site.test.js`, `test/playground.test.js`) bypass the hook.
 - **FR-004**: `node scripts/build-site.js` MUST change no built file other than `site/eventline.js`.
-- **FR-005**: Every function this change adds or changes MUST carry a Performance & Risk Budget block, with Complexity lines that name the new costs and CC and coverage from `node scripts/measure.js`; no changed function may rise above CC 8 where it is at or under 8 today.
-- **FR-006**: These parts of `PERFORMANCE-STANDARDS.md` MUST be re-measured and updated with the date of measurement: the board and edit loop audit rows (today "Fail, superlinear (`outlineCrossings`), see #127"), which MUST also note the remaining superlinear step (the route search of arrows that cannot meet the bracket rule) and reference #133, the deployment row, the `site/eventline.js` bundle row, and the note under the audit table on how much of `deploy ms` is the board build.
+- **FR-005**: Every function this change adds or changes MUST carry a Performance & Risk Budget block whose Complexity line names the cost that remains (for example, routing still lists offsets against every bracket per run, and an insert still shifts every later box), with CC and coverage from `node scripts/measure.js`; no changed function may rise above CC 8 where it is at or under 8 today.
+- **FR-006**: These parts of `PERFORMANCE-STANDARDS.md` MUST be re-measured and updated with the date of measurement: the board and edit loop audit rows (today "Fail, superlinear (`outlineCrossings`), see #127"), which MUST read "Pass" and note the remaining superlinear step (the route search of arrows that cannot meet the bracket rule) and reference #133, the deployment row, the `site/eventline.js` bundle row (recording the growth as the owner exception of SC-005), and the note under the audit table on how much of `deploy ms` is the board build.
 - **FR-007**: The PR MUST carry the `node scripts/bench.js` table for main and for the branch, three runs each, run back to back on one machine, naming the machine, OS and Node version.
 - **FR-008**: `specs/027-deployment-speed/spec.md` SC-003 MUST gain a line recording its result with this change, citing this spec.
 
@@ -112,17 +115,17 @@ Its SVG builds the board to map boxes to source lines, and that board build no l
 
 - **Bracket**: the dashed outline of one boundary on the board, spanning the columns and lane rows of its boxes.
 - **Bracket rule**: an arrow crosses a bracket's outline once when exactly one of its ends is inside, and never otherwise (#102); the router prefers the first route that keeps it and otherwise takes the one that breaks it least.
-- **Bench model**: the 1x, 10x and 50x copies of `examples/twitter-pure.dsl` built by `scripts/bench.js`, with distinct boundary names per copy, and the `50x-shared` model with shared names.
+- **Bench model**: the six models `scripts/bench.js` builds from copies of `examples/twitter-pure.dsl` with distinct boundary names per copy: `1x`, `10x`, `50x`, `50x+@link` and `50x+@board` (the 50x model plus one command with an `@link` to the deployment diagram or the board), and `50x-shared`, whose copies share the boundary names.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: In each of three `node scripts/bench.js` runs, the 50x row's `loop ms` and `board ms` are under 250 (main: about 1,250 to 1,530).
+- **SC-001**: In each of three `node scripts/bench.js` runs on the named machine (Ryzen 9 7945HX, WSL2, Node 22.23.3), each of the `50x`, `50x+@link` and `50x+@board` rows has `board ms` and `loop ms` under 250 (main: about 1,100 to 1,530). This is the binding timing target.
 - **SC-002**: In each of three bench runs, the 50x `deploy ms` is at most 10 times the 10x `deploy ms` (main: about 10 to 12; trial: about 7).
 - **SC-003**: The 10x `loop ms` stays under 50 and the 1x under 5 in each of three bench runs.
 - **SC-004**: The FR-003 comparison reports 0 differing outputs, and `npm test` passes, `test/board-crossings.test.js` included, with no test changed to pass.
-- **SC-005**: No new runtime dependency, and `site/eventline.js` grows by at most 300 bytes gzip, with `test/site.test.js` (the 60,000-byte limit) passing.
+- **SC-005**: No new runtime dependency. `site/eventline.js` grows by at most 300 bytes gzip against main, measured as the exact byte length of `zlib.gzipSync` of the whole built file on each side (not the bench's 0.1 kB figure), and `test/site.test.js` (the 60,000-byte limit) passes. This growth is a recorded owner exception to the rule in `PERFORMANCE-STANDARDS.md` that the bundle grows only with a feature; the PR states the exact delta.
 
 ## Assumptions
 
