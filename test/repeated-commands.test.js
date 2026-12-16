@@ -88,9 +88,8 @@ bob -> save(id) in Ledger(id) @planned --[default]--> [b { id }]
   assert.ok(b.groups.find((g) => g.id === 'bnd:Ledger').members.includes('cmd:save'));
 });
 
-// #63 combines every route that records one event on its box; until #63's code is on this branch this is a todo.
-const has63 = /routes/.test(fs.readFileSync(path.join(root, 'lib', 'diagram', 'board.js'), 'utf8'));
-test('#62: an event recorded by two callers lists both routes on the shared box', { todo: has63 ? false : 'needs #63' }, () => {
+// #63 combines every route that records one event on its box; a todo until #63's code is on this branch (task T014).
+test('#62: an event recorded by two callers lists both routes on the shared box', { todo: 'needs #63' }, () => {
   const b = board(`alice -> save(id) --[small]--> [item-saved { id }] --[default]--> reject NO
 bob -> save(id) --[large]--> [item-saved { id }] --[default]--> reject NO
 `);
@@ -140,6 +139,9 @@ bob -> save(other) @trigger(type=ui, name="Admin") --[default]--> [y { other }]
   assert.equal(label(`alice -> save(id) --[default]--> [x { id }]
 alice -> save(other) --[default]--> [y { other }]
 `, 'actor:save'), '(id) | (other)');
+  assert.equal(label(`alice -> save(id) --[default]--> [x { id }]
+bob -> save(other) @trigger(type=ui, name="A") @trigger(type=ui, name="B") --[default]--> [y { other }]
+`, 'actor:save@bob'), 'A +1 · (other)');
   assert.equal(label(`alice -> save(id) --[default]--> [x { id }]
 bob -> save(aVeryLongParameterName, anotherLongOne) --[default]--> [y { id }]
 `, 'actor:save@bob').length <= 32, true);

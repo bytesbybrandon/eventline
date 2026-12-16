@@ -24,6 +24,8 @@ policy NightlyReport = every 1 days -> reporter -> buildReport()
 `;
 const MODELS = {
   'issue-102': ISSUE,
+  'issue-62': 'alice -> save(id) --[default]--> [item-saved { id }]\nbob -> save(other) --[default]--> [other-saved { other }]\n',
+  'issue-62-callers': 'alice -> save(id) @trigger(type=ui, name="Form") --[default]--> [a { id }]\nalice -> save(other) --[default]--> [b { other }]\ncarol -> save(n: number) --[default]--> [c { n }]\nbob -> save(id) --[default]--> [d { id }]\nd { id } -> worker -> save(id)\n',
   ...Object.fromEntries(fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [`example-${f.slice(0, -4)}`, fs.readFileSync(path.join(root, 'examples', f), 'utf8')])),
   forms: fs.readFileSync(path.join(__dirname, 'fixtures', 'guarantee', 'forms.dsl'), 'utf8'),
   unscoped: 'system Plain {\n  region: a, b\n}\nuser -> go(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id }\nx-done { id } -> w -> other(id)\n',
