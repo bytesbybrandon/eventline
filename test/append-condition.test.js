@@ -108,9 +108,10 @@ test('US4: guard-outside-append reports a guard reading a left-out fact', () => 
 });
 
 test('US5: the board notes the condition and marks left-out facts', () => {
-  assert.deepEqual(swipeBox(DATING).notes, ['rejects DAILY_LIMIT', 'append #pair; retry 3']);
+  assert.deepEqual(swipeBox(DATING).notes, ['append #pair; retry 3']);
+  assert.deepEqual(swipeBox(DATING).refusals, ['rejects DAILY_LIMIT if count(today) >= 100']);
   assert.deepEqual(decides(DATING), ['*, #pair, as pairSwipes; *, #swiper, window 1d, as today, not in append']);
-  assert.deepEqual(swipeBox(SWIPE('@conflict(fail)')).notes, ['rejects DAILY_LIMIT', 'fail']);
+  assert.deepEqual(swipeBox(SWIPE('@conflict(fail)')).notes, ['fail']);
   const noBox = SWIPE('@append(#pair)', `${ON}, audit-logged*(swiperId)`);
   assert.deepEqual(swipeBox(noBox).checks, ['audit-logged* (assumed) (not in append)']);
   for (const fmt of ['mermaid', 'dot']) assert.match(render(parse(DATING), 'eventmodel', fmt), /not in append/);
@@ -119,12 +120,13 @@ test('US5: the board notes the condition and marks left-out facts', () => {
 
 test('US5: two lines of one command keep their own conditions and notes', () => {
   const text = `${SWIPE('@append(#pair) @conflict(retry=3)')}user -> swipeRight(swiperId, targetId) @append(today)\n  on [swiped-right*(#swiper: swiperId) as today, swiped-right*(#pair: sorted(swiperId, targetId)) as other]\n  --[default]--> [swiped-right { swiperId, targetId }]\n`;
-  assert.deepEqual(swipeBox(text).notes, ['rejects DAILY_LIMIT', 'append #pair; retry 3', 'append today']);
+  assert.deepEqual(swipeBox(text).notes, ['append #pair; retry 3', 'append today']);
   assert.deepEqual(decides(text), ['*, #pair, as pairSwipes; *, #swiper, window 1d, as today, not in append; *, #swiper, as today; *, #pair, as other, not in append']);
 });
 
 test('US5: models with no annotation draw as before, and examples are unchanged', () => {
-  assert.deepEqual(swipeBox(SWIPE('')).notes, ['rejects DAILY_LIMIT']);
+  assert.deepEqual(swipeBox(SWIPE('')).notes, []);
+  assert.deepEqual(swipeBox(SWIPE('')).refusals, ['rejects DAILY_LIMIT if count(today) >= 100']);
   // the models from before this syntax; the consistency examples use it on purpose
   for (const f of ['billing.dsl', 'payment-webhook.dsl', 'rate-limiter.dsl', 'twitter-pure.dsl']) {
     const m = parse(fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8'));

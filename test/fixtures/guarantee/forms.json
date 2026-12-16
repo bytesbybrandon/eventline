@@ -2255,8 +2255,9 @@
        31
       ]
      ],
-     "notes": [
-      "rejects CART_EMPTY"
+     "notes": [],
+     "refusals": [
+      "rejects CART_EMPTY if cart.empty"
      ],
      "fullNotes": [],
      "checks": []
