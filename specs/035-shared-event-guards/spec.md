@@ -71,7 +71,7 @@ The routes of the second command reach the event and stay readable, including it
 - One branch records the same event twice: it is one route, not two.
 - A branch that refuses with `reject CODE` records nothing and adds no route.
 - One command box written in several declarations (same-name blocks, and same-name commands from different actors, which share one box) lists its routes from all of them in declaration order, then branch order.
-- When two of those declarations each have a default route, or the same guard text, the route appears once, at its first place.
+- When two of those declarations have the same guard text, the guard appears once, at its first place; `default` appears once and always last, such as `if small · large · default`, because a default in the middle would read as if it came before a guard.
 - A repeat of a shared event box keeps today's `repeat` condition; the routes sit on the arrows into it.
 
 ## Clarifications
@@ -87,7 +87,7 @@ The routes of the second command reach the event and stay readable, including it
 
 ### Functional Requirements
 
-- **FR-001**: When the command box that owns an event records it on more than one route, the event box MUST carry one combined condition listing every such route in order, written `if ` followed by the routes joined by ` · `, such as `if small · large · default`, and the single tree line from the command MUST stay as today; the one exception is FR-004, where `always` replaces the list.
+- **FR-001**: When the command box that owns an event records it on more than one route, the event box MUST carry one combined condition listing every such route in declaration order then branch order, with `default` once and last, written `if ` followed by the routes joined by ` · `, such as `if small · large · default`, and the single tree line from the command MUST stay as today; the one exception is FR-004, where `always` replaces the list.
 - **FR-002**: A default route that records the event together with other routes MUST appear in the combined condition or label as the word `default`, never left blank and never folded into the guarded routes; an event that a command records only on its default route keeps today's blank condition or label.
 - **FR-003**: A command other than the owning command that records the event MUST draw one arrow to it (or to its repeat), labelled with that command's routes joined by ` · ` with no `if`, such as `urgent · later · default`, in SVG, Mermaid and DOT; the event box condition MUST describe only the owning command's routes.
 - **FR-004**: When `always` is among a command's routes to an event, its condition MUST read `always` alone on the box (owning command) or on the arrow (other command), because `always` already covers every route that records anything.
