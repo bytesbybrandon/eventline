@@ -3,6 +3,7 @@ import { ok, fail } from '../domain/result.js';
 import { DOC_VERSION } from '../domain/decider.js';
 import { MODES } from '../domain/graph.js';
 import { REQUIREMENTS } from '../domain/requirements.js';
+import { project } from '../domain/projection.js';
 
 export function decodeDocument(text) {
   let doc;
@@ -12,6 +13,7 @@ export function decodeDocument(text) {
   if (!MODES.includes(doc.mode) || !Array.isArray(doc.requirements) || typeof doc.positions !== 'object') return fail('document-invalid', 'document is missing mode, requirements or positions');
   const unknown = doc.requirements.find((r) => !REQUIREMENTS[r.name] || !REQUIREMENTS[r.name].params(r.params || {}).ok);
   if (unknown) return fail('document-invalid', `invalid requirement in document: ${unknown.name}`, { requirement: unknown });
+  try { project(doc); } catch (e) { return fail('document-invalid', `document draft cannot be drawn: ${e.message}`); }
   return ok(doc);
 }
 

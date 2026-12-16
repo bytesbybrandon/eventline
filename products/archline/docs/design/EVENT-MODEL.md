@@ -6,13 +6,14 @@ Events follow `entity[-qualifier]-verb`, past tense, one concept per segment.
 
 | Step | Screen or trigger | Command | Event | View |
 |------|-------------------|---------|-------|------|
-| 1 | App load (no model) | CreateBaseline | `architecture-baseline-created` | Baseline diagram (client->api-server->database) |
+| 1 | App load (no model) | (none: initial state) | (none) | Baseline diagram (client->api->store) |
 | 2 | Event panel submit | RecordRequirement | `architecture-users-grown` | Updated diagram + timeline |
 | 3 | Event panel submit | RecordRequirement | `architecture-latency-increased` | Updated diagram + timeline |
 | 4 | Event panel submit | RecordRequirement | `architecture-faulttolerance-required` | Updated diagram + timeline |
 | 5 | Event panel submit | RecordRequirement | `architecture-availabilitytarget-set` | Updated diagram + timeline |
 | 6 | Event panel submit | RecordRequirement | `architecture-trafficburst-detected` | Updated diagram + timeline |
 | 7 | Import eventline DSL | ImportDraft | `architecture-draft-imported` | Draft arch diagram + source refs |
+| 7b | EDA toggle | ChangeStyle | `architecture-style-changed` | Same facts re-projected for the mode |
 | 8 | Select node/entity | InspectTrace | `architecture-trace-viewed` | Highlighted linked nodes/entities |
 | 9 | Share/export/save | PersistModel | `architecture-model-saved` | Share link/file/localStorage confirmation |
 

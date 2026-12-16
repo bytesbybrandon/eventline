@@ -34,7 +34,8 @@ test('declared service merges with its same-name policy worker', { skip: svc.ok 
 });
 
 test('documents round-trip through the share hash, including non-ASCII', () => {
-  const doc = { version: 2, mode: 'eda', draft: { source: { kind: 'eventline', name: 'café ✓' } }, requirements: [], positions: {} };
+  const draft = { source: { kind: 'eventline', name: 'café ✓' }, nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [] };
+  const doc = { version: 2, mode: 'eda', draft, requirements: [], positions: {} };
   assert.deepEqual(decodeShare(encodeShare(doc)), { ok: true, value: doc });
 });
 
@@ -44,6 +45,8 @@ test('document boundary rejects old versions, junk and invalid requirements', ()
   const bad = { version: 2, mode: 'eda', draft: null, positions: {}, requirements: [{ name: 'architecture-users-grown', params: { to_rps: -1 } }] };
   assert.equal(decodeDocument(JSON.stringify(bad)).error.code, 'document-invalid');
   assert.equal(decodeShare('%%%').error.code, 'document-unreadable');
+  const brokenDraft = { version: 2, mode: 'eda', draft: { source: {}, nodes: 'x' }, positions: {}, requirements: [] };
+  assert.equal(decodeDocument(JSON.stringify(brokenDraft)).error.code, 'document-invalid');
 });
 
 test('uuidv7 ids are version 7, variant 10 and time ordered', async () => {

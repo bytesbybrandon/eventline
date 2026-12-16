@@ -20,15 +20,20 @@ export function translateEventlineModel(model) {
   let usesStore = false;
 
   for (const s of model.services || []) node('service', 'service', s.name);
-  for (const a of model.actors || []) edge(node('actor', 'client', a.name), '@api', 'command', 'command');
+  // One edge per participant into the API, labelled with the commands it sends.
+  const sends = new Map();
+  for (const a of model.actors || []) sends.set(node('actor', 'client', a.name), []);
   for (const b of model.boundaries || []) {
     if (!draft.groups.some((g) => g.label === b.name)) draft.groups.push({ key: key('boundary', b.name), label: b.name });
     draft.apiRefs.push(b.name);
   }
   for (const c of model.commands || []) {
     draft.apiRefs.push(c.name);
-    if (c.actor) edge(participant(c.actor), '@api', 'command', c.name);
+    if (!c.actor) continue;
+    const k = participant(c.actor);
+    sends.set(k, [...(sends.get(k) || []), c.name]);
   }
+  for (const [k, cmds] of sends) edge(k, '@api', 'command', cmds.length ? cmds.join(', ') : 'command');
   const events = [...(model.events?.values?.() || [])].map((e) => e.name);
   if (events.length) { usesStore = true; draft.storeRefs.push(...events); }
   for (const v of model.views || []) {

@@ -1421,12 +1421,7 @@
     "edges": [
       "client:Admin -[command]-> service:API Server",
       "client:Client -[request]-> service:API Server",
-      "client:User -[command]-> service:API Server",
-      "client:User -[deleteTweet]-> service:API Server",
-      "client:User -[followUser]-> service:API Server",
-      "client:User -[likeTweet]-> service:API Server",
-      "client:User -[postTweet]-> service:API Server",
-      "client:User -[retweet]-> service:API Server",
+      "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> service:API Server",
       "client:Visitor -[command]-> service:API Server",
       "event-store:Event Store -[project]-> read-model:TweetDetails",
       "event-store:Event Store -[project]-> read-model:UserProfile",
@@ -1473,12 +1468,7 @@
     "edges": [
       "client:Admin -[command]-> service:Service API",
       "client:Client -[request]-> service:Service API",
-      "client:User -[command]-> service:Service API",
-      "client:User -[deleteTweet]-> service:Service API",
-      "client:User -[followUser]-> service:Service API",
-      "client:User -[likeTweet]-> service:Service API",
-      "client:User -[postTweet]-> service:Service API",
-      "client:User -[retweet]-> service:Service API",
+      "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> service:Service API",
       "client:Visitor -[command]-> service:Service API",
       "database:Database -[read]-> read-model:TweetDetails",
       "database:Database -[read]-> read-model:UserProfile",
@@ -1528,12 +1518,7 @@
     "edges": [
       "client:Admin -[command]-> lb:Load Balancer",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:User -[command]-> lb:Load Balancer",
-      "client:User -[deleteTweet]-> lb:Load Balancer",
-      "client:User -[followUser]-> lb:Load Balancer",
-      "client:User -[likeTweet]-> lb:Load Balancer",
-      "client:User -[postTweet]-> lb:Load Balancer",
-      "client:User -[retweet]-> lb:Load Balancer",
+      "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
       "client:Visitor -[command]-> lb:Load Balancer",
       "event-store:Event Store -[project]-> read-model:TweetDetails",
       "event-store:Event Store -[project]-> read-model:UserProfile",
@@ -1587,8 +1572,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 28,
-          "edgesRemoved": 9,
+          "edgesAdded": 23,
+          "edgesRemoved": 4,
           "groupsAdded": []
         }
       }
@@ -1617,9 +1602,7 @@
     "edges": [
       "client:Admin -[command]-> service:API Server",
       "client:Client -[request]-> service:API Server",
-      "client:User -[authenticate]-> service:API Server",
-      "client:User -[command]-> service:API Server",
-      "client:User -[makeRequest]-> service:API Server",
+      "client:User -[authenticate, makeRequest]-> service:API Server",
       "client:Visitor -[command]-> service:API Server",
       "event-store:Event Store -[project]-> read-model:TierLimit",
       "event-store:Event Store -[project]-> read-model:UserQuota",
@@ -1661,9 +1644,7 @@
     "edges": [
       "client:Admin -[command]-> service:Service API",
       "client:Client -[request]-> service:Service API",
-      "client:User -[authenticate]-> service:Service API",
-      "client:User -[command]-> service:Service API",
-      "client:User -[makeRequest]-> service:Service API",
+      "client:User -[authenticate, makeRequest]-> service:Service API",
       "client:Visitor -[command]-> service:Service API",
       "database:Database -[read]-> read-model:TierLimit",
       "database:Database -[read]-> read-model:UserQuota",
@@ -1708,9 +1689,7 @@
     "edges": [
       "client:Admin -[command]-> lb:Load Balancer",
       "client:Client -[request]-> lb:Load Balancer",
-      "client:User -[authenticate]-> lb:Load Balancer",
-      "client:User -[command]-> lb:Load Balancer",
-      "client:User -[makeRequest]-> lb:Load Balancer",
+      "client:User -[authenticate, makeRequest]-> lb:Load Balancer",
       "client:Visitor -[command]-> lb:Load Balancer",
       "event-store:Event Store -[project]-> read-model:TierLimit",
       "event-store:Event Store -[project]-> read-model:UserQuota",
@@ -1758,8 +1737,8 @@
             "Load Balancer"
           ],
           "nodesRemoved": [],
-          "edgesAdded": 23,
-          "edgesRemoved": 6,
+          "edgesAdded": 21,
+          "edgesRemoved": 4,
           "groupsAdded": []
         }
       }
@@ -1784,7 +1763,7 @@
     ],
     "edges": [
       "client:Client -[request]-> service:API Server",
-      "client:stripe-webhook -[ingestCharge]-> service:API Server",
+      "client:stripe-webhook -[ingestCharge, ingestCharge]-> service:API Server",
       "event-store:Event Store -[payment-captured]-> worker:fraud-worker",
       "event-store:Event Store -[project]-> read-model:PaymentStatusView",
       "event-store:Event Store -[project]-> read-model:WebhookDedupView",
@@ -1818,7 +1797,7 @@
     ],
     "edges": [
       "client:Client -[request]-> service:Service API",
-      "client:stripe-webhook -[ingestCharge]-> service:Service API",
+      "client:stripe-webhook -[ingestCharge, ingestCharge]-> service:Service API",
       "database:Database -[read]-> read-model:PaymentStatusView",
       "database:Database -[read]-> read-model:WebhookDedupView",
       "read-model:PaymentStatusView -[query]-> service:Service API",
@@ -1855,7 +1834,7 @@
     ],
     "edges": [
       "client:Client -[request]-> lb:Load Balancer",
-      "client:stripe-webhook -[ingestCharge]-> lb:Load Balancer",
+      "client:stripe-webhook -[ingestCharge, ingestCharge]-> lb:Load Balancer",
       "event-store:Event Store -[payment-captured]-> worker:fraud-worker",
       "event-store:Event Store -[project]-> read-model:PaymentStatusView",
       "event-store:Event Store -[project]-> read-model:WebhookDedupView",
