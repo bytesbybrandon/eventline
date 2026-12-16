@@ -269,6 +269,7 @@ It is how a caller reads its own write from a read model updated after the write
 
 `unknown-await` is an error for an awaited name that is no command, or whose command does not state `@position` or never records.
 `unrelated-await` warns when the read model folds none of the events that command records, because the projection never moves for that write.
+`inline-await` warns when the read model is declared `@update(inline)`, because it is already current when the write returns, so the wait waits for nothing; drop `@awaits`, or declare the read model `@update(async)`.
 The board notes `+ position` on the command's response, such as `returns Match | swiped-right + position`, and `awaits swipeRight` on the read model; the `triggers` listing gains an `awaits` column when some read model has one.
 
 ---

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #125 (https://github.com/bytesbybrandon/eventline/issues/125): report `@awaits` on a read model declared `@update(inline)`, on the read model's line, with a fix that says to drop the wait or declare the read model `@update(async)`; leave a read model with no `@update` unchecked; decide the severity and profile in the spec; regenerate `docs/RULES.md` and rebuild the site within the 60 kB bundle budget."
 It follows #88 ([specs/023-read-your-writes](../023-read-your-writes/spec.md)), which added `@position` on commands and `@awaits(...)` on read models, and #86 ([specs/022-readmodel-update](../022-readmodel-update/spec.md)), which added `@update(inline|async)` on read models.
