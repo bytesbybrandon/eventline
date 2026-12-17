@@ -518,6 +518,7 @@ const SOURCE_ID = (name) => `An id goes where ${name} is declared, not where a r
  * - Caching: none
  */
 function idFrom(ann, line) {
+  if (!('id' in ann)) return {}; // no delete when not written, so other statements' annotations keep their shape
   const v = takeOnce(ann, 'id', 'Write the id once as @id(name)', line);
   if (v === undefined) return {};
   if (typeof v === 'string') throw new ParseError(`Write the id in parentheses, as @id(${v})`, line);

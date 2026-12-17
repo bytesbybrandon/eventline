@@ -42,6 +42,9 @@ function idElements(model) {
   return out.sort((a, b) => a.line - b.line);
 }
 
+/* Most models write no id, so both rules stop after one cheap scan of the statements. */
+const anyId = (model) => KINDS.some(([list]) => model[list].some((x) => x.id));
+
 const listed = (xs) => (xs.length === 2 ? `${xs[0]} and ${xs[1]}` : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line: line || '' });
 
@@ -50,12 +53,13 @@ const finding = (severity, rule, message, line) => ({ severity, rule, message, l
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(s log s) for idElements, then O(s) with two Maps (derived by reading the code)
+ * - Complexity: O(s) to find no id, the common case; otherwise O(s log s) for idElements, then O(s) with two Maps (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - Caching: none
  */
 function idIssues(model) {
+  if (!anyId(model)) return [];
   const users = new Map(); // id -> the first block of each element that writes it
   const ids = new Map(); // element key -> the first block writing each of its ids
   for (const b of idElements(model)) {
@@ -80,12 +84,13 @@ function idIssues(model) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(s log s) for idElements, then O(s) (derived by reading the code)
+ * - Complexity: O(s) to find no id, the common case; otherwise O(s log s) for idElements, then O(s) (derived by reading the code)
  * - Cyclomatic Complexity (CC): 5 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - Caching: none
  */
 function idCoverage(model) {
+  if (!anyId(model)) return [];
   const elements = new Map(); // element key -> its first block, with id set when any block writes one
   for (const b of idElements(model)) {
     const e = elements.get(b.key);
