@@ -11,7 +11,7 @@
 ## Reproduction on main (2026-12-16, eventline-axi 1.22.0)
 
 - `parseAnnotations()` in `products/eventline/lib/parser.js` keeps any `@name`, `@name(...)` or `@name<...>`; nothing checks the name, so `@slcie("Checkout")` on a command parses and validates clean.
-- `@arch.op(rps=2000)` on a command is a parse error today: the annotation name stops at `.`, and the parser then fails on `.op(...)` with a message that does not mention annotations.
+- `@arch.op(rps=2000)` on a command is a parse error today: the annotation name stops at `.`, and the parser fails with `Command "go" needs at least one --[guard]--> [events] or --[guard]--> reject CODE branch ...`; on a fact it fails with `Unexpected text in fact, found ".y"`.
 - Annotations on a fact (`on [x @fresh<1s>]`) are read for `@fresh`, `@eventual`, `@strong` and `@optional`, and any other name there is dropped; annotations on an emission (`[x { id } @y]`) are kept in `annotations` on the emission.
 - `@productline/kernel` (#156, merged in #170) provides `runCarrier`, which already reports an undeclared annotation name (`@arch.sl0 is not an annotation of arch; did you mean @arch.slo?`) and a wrong element kind, `ids.createIndex` with `keyOf` for an element a fact is written on, and `createRegistry`.
 - `site/eventline.js` is 58,807 bytes gzip, 1,193 bytes under the 60,000-byte budget; `test/site.test.js` asserts the bundle holds none of the kernel's registry and carrier messages (`is not an annotation of` among them).
@@ -124,7 +124,14 @@ A modeler opens a model with `@arch.*` annotations in the playground, which load
 
 ### Session 2026-12-16
 
-Pending: Q1 to Q3 below.
+Pending, measured on a throwaway prototype of the bundle-reachable parts (parser branch, known list, the two rules with a nearest-match, two catalogue entries): `site/eventline.js` went from 58,807 to 59,833 bytes gzip (+1,026: parser 256, known list 166, rules with nearest-match 398, catalogue entries 206), leaving about 167 bytes.
+Bundling the kernel's registry and carrier as well measured about 64,231 bytes gzip (a rough upper bound), so that code cannot enter the bundle.
+With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet reported `unknown-annotation`, and only the rules reference and the stale bundle tests failed.
+
+- Q1: How does `check(model, { extensions })` run the kernel's registry and carrier while `site/eventline.js` stays free of them (`test/site.test.js` forbids their messages, `test/api.test.js` allows only `@productline/kernel/id-form` from the pure entry)?
+- Q2: Which `rule` and namespace do the kernel's and an extension's findings carry in `check` output before #160?
+- Q3: Does `unknown-annotation` also cover annotations on emissions and facts?
+- Q4: Where does the nearest-match suggestion come from in the browser bundle (the kernel's `nearest` is in `lib/words.js`, which its `exports` map does not expose)?
 
 ## Requirements *(mandatory)*
 
@@ -146,11 +153,12 @@ Pending: Q1 to Q3 below.
 
 - **FR-009**: eventline MUST keep one exported, frozen list of the annotation names it knows, in `lib/keywords.js` beside the keyword list, exported from the pure entry as `ANNOTATIONS`.
   It MUST hold every annotation the library reads, every annotation the language reference documents, and the free annotations the docs describe: today `accept`, `append`, `awaits`, `bergcache`, `cache`, `confidence`, `conflict`, `correlate`, `cost`, `dedupe`, `description`, `eventual`, `fresh`, `hotspot`, `id`, `leader`, `link`, `note`, `ops`, `optional`, `partition`, `planned`, `position`, `projection`, `query`, `replication`, `returns`, `slice`, `slo`, `source`, `split`, `state`, `story`, `strong`, `tags`, `time`, `trigger` and `update`; the implementation confirms the list against the code and the docs.
-- **FR-010**: A test MUST fail when the library reads an annotation name that is not on the list.
+- **FR-010**: A test MUST fail when the library reads an annotation name that is not on the list: it scans `lib/` for the ways the code reads an annotation (`ann.x`, `annotations.x`, `'x' in ann`, `takeOnce(ann, 'x', ...)`) and checks each name against the list.
 
 #### Checks
 
 - **FR-011**: A new catalogue rule `unknown-annotation` (profile `core`, severity `warn`) MUST report each un-namespaced annotation name on an element that is not on the known list, once per name per element, at the element's line: `@<name> is not an eventline annotation; did you mean @<known>?` when a known name is within edit distance 2, else `@<name> is not an eventline annotation; if a tool reads it, give it a namespace, as in @<tool>.<name>`.
+  [NEEDS CLARIFICATION: Where does the nearest-match come from in the bundle? See Q4.]
 - **FR-012**: A new catalogue rule `unchecked-namespace` (profile `core`, severity `info`) MUST report each namespace that has namespaced annotations and no loaded extension, once, at the line of its first annotation in written order: `not checked: <ns> (<n> annotation[s]); load the <ns> extension to check them`.
 - **FR-013**: `check(model, { extensions })` MUST accept a list of extension definitions (`defineExtension` results) and, for each namespaced annotation whose namespace is loaded, call the kernel's `runCarrier(registry, ns, 'annotation', { name, raw, element, kind }, { model, index, line })` with the element key from `ids.createIndex(...).keyOf(element)`, adding the kernel's and the extension's findings as errors.
   [NEEDS CLARIFICATION: How does `check` reach the kernel's registry and carrier code while `site/eventline.js` stays free of it? See Q1.]
