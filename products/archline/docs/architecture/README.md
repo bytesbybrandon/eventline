@@ -7,6 +7,8 @@ Requirement events and an imported eventline draft are folded into a document; t
 
 - `src/domain/` - pure decider, requirement catalogue, graph rules, projection and metrics.
 - `src/features/archline.js` - handlers that stamp commands from the clock and id ports and fold decider events.
+- `src/arch/` - the `.arch` text: style, service groupings and fixed counts (ADR-0008).
+- `src/kernel/` - temporary extension kernel (ADR-0010).
 - `src/adapters/` - eventline translation, document codec for storage/share/file, default clock and UUIDv7 ids.
 - `site/` - browser UI (composition root).
 - `bin/archline.mjs` - CLI (composition root).
@@ -14,7 +16,8 @@ Requirement events and an imported eventline draft are folded into a document; t
 ## Core flow
 
 ```text
-command (RecordRequirement | ImportDraft | ChangeStyle) + id + at
+command (RecordRequirement | ImportDraft | UpdateModel | ChangeStyle | ChangePersistence | ChangeTopology
+         | GroupServices | UngroupServices | ScaleService | ResetServiceScale | EditArch) + id + at
   -> decide(doc, command) => Result<events>
   -> evolve(doc, event)   => doc
 project(doc) => { nodes, edges, groups, timeline }
@@ -34,6 +37,9 @@ Entity: `architecture`.
 ## Decisions
 
 - `docs/adr/0007-decider-and-projection.md`
+- `docs/adr/0008-arch-text-and-document-format.md`
+- `docs/adr/0009-style-axes-and-topology.md`
+- `docs/adr/0010-local-kernel.md`
 
 ## Detailed design
 

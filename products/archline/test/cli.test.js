@@ -29,3 +29,13 @@ test('cli: a business rejection exits 1 with its code', () => {
   assert.match(r.stderr, /requirement-unknown/);
   fs.rmSync(dir, { recursive: true });
 });
+
+test('cli: a document of another version is refused', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archline-'));
+  const doc = path.join(dir, 'doc.json');
+  fs.writeFileSync(doc, JSON.stringify({ ...JSON.parse(run('baseline')), version: 4 }));
+  const r = spawnSync(process.execPath, [bin, 'view', doc], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /document-version-unsupported/);
+  fs.rmSync(dir, { recursive: true });
+});
