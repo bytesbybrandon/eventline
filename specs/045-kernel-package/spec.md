@@ -231,8 +231,8 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
 
 #### Carriers, overlays and views
 
-- **FR-009**: `runCarrier(registry, namespace, carrier, input, { model, index, file, line })` MUST run one parser of one loaded extension and return `{ entries, findings }`.
-  - `carrier` is `annotation`, `block` or `sidecar`; for `annotation`, `input` is `{ name, raw, element, kind }`, and the parser's return value becomes the entry `{ element, name, value }`; an undeclared name gives `annotation-unknown` (`@<ns>.<name> is not an annotation of <ns>`, plus `; did you mean @<ns>.<x>?` within edit distance 2) and a kind outside `on` gives `annotation-kind` (`@<ns>.<name> goes on a <kinds>, not on a <kind>`).
+- **FR-009**: `runCarrier(registry, namespace, carrier, input, { model, index, file, line })` MUST run one parser of one loaded extension and return `{ entries, findings }`; for a namespace that is not loaded it throws a `KernelError` naming the namespace.
+  - `carrier` is `annotation`, `block` or `sidecar`; for `annotation`, `input` is `{ name, raw, element, kind }`, and the parser's return value becomes the entry `{ element, name, value }`; an undeclared name gives `annotation-unknown` (`@<ns>.<name> is not an annotation of <ns>`, plus `; did you mean @<ns>.<x>?` within edit distance 2) and a kind outside `on` gives `annotation-kind` (`@<ns>.<name> goes on <kinds>, not on <kind>`), each kind written with FR-005's kind words and `a` or `an`, and the allowed kinds joined with `or`: `@example.owner goes on a command or a read model, not on a boundary`.
   - For `block` and `sidecar`, `input` is the text and the parser returns a list; an entry with `element` (a key from `ctx.ref`), `name` and `value` is an element fact, and any other entry is a statement, a plain object whose `kind`, when written, is a bare name.
   - `ctx` is `{ model, ref(text, kinds?), report(fields), file, line }`: `model` is read only; `ref` returns the key, or `null` after reporting the broken or ambiguous reference at the text's position; `report` adds a finding in the extension's namespace with tier `invariant`, severity `error` and rule `parse`.
   - An entry may carry `line` and `endLine`, counted from 1 within the parsed text; `runCarrier` replaces them with `source: { file, line, endLine }` in the file's own numbering, and an entry with no `line` gets the text's first line.
@@ -241,9 +241,11 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   `sources` is `{ <key>: { <name>: source } }`, the source of each element fact, kept outside the overlay.
   The same fact (element key and name) written twice, in one carrier or two, gives `fact-twice` and keeps the first.
 - **FR-010**: `createView(registry, namespace, { model, overlays })` MUST return `{ namespace, model, overlay(ns) }`, with the model and every overlay read only; `overlay(ns)` returns the overlay of a namespace in `registry.readable(namespace)`, or an empty overlay when none was built, and throws a `KernelError` naming both namespaces for any other.
-- **FR-010a**: `runRules(registry, { model, overlays })` MUST run every rule that has a `check`, host rules included, each on its own namespace's view, and return findings completed with `rule`, `namespace`, `tier`, the rule's default `severity` and `category`.
-  A rule returns a list of `{ message, line?, endLine?, subject?, source? }`; a returned finding that names another namespace in `namespace` throws a `KernelError`.
-  Rule activation and severity by profile are applied by the host with `resolveProfiles`, not by `runRules`.
+- **FR-010a**: `runRules(registry, { model, overlays, profiles? })` MUST run every rule that has a `check`, host rules included, each on its own namespace's view, and return findings completed with `rule`, `namespace`, `tier`, `severity` and `category`.
+  A rule returns a list of `{ message, rule?, line?, endLine?, subject?, source? }`.
+  A returned `rule` names another rule of the same namespace, whose tier, severity, category and profile then apply, so one check pass can report several rules (as eventline's `eventmodelingIssues` does today, for #161); a `rule` that is not a rule of that namespace, or a `namespace` other than the rule's own, throws a `KernelError`.
+  `profiles` (optional) is a `resolveProfiles` result: when given, findings of inactive rules are dropped and each finding's severity is `profiles.severity(namespace, rule)`; without it, every rule runs at its default severity.
+  `resolveProfiles` stays the only place profiles are composed.
 
 #### Diagnostics
 
@@ -281,7 +283,8 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   - `names` is the apply order: for each listed profile, its `includes` first (depth first, in written order), then itself; a profile already applied is not applied again.
   - Always-on rules are a rule with no `profile` and a rule with `profile: 'core'`, in any namespace; they run whatever the list, so eventline's core rules run with or without `eventline:core`.
   - Any other rule is active when its profile is in `names`.
-  - Severity starts at the rule's default; then, for each profile in `names`, `demote: 'info'` sets `info` on the rules made active by that profile's `includes`, except always-on rules, and then the profile's `severity` map applies; later entries win.
+  - Includes are transitive: a profile included by an included profile is applied too, before the profile that includes it.
+  - Severity starts at the rule's default; then, for each profile in `names`, `demote: 'info'` sets `info` on the rules made active by that profile's `includes`, transitively, except always-on rules, and then the profile's `severity` map applies; later entries win.
 
 #### Conformance and the example
 
@@ -293,12 +296,12 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   - Carrier equivalence: the `elements` of the overlays built from `inline`, from `block` and from `sidecar` alone are deep-equal, and the `statements` from `block` and from `sidecar` are deep-equal once `source` is removed.
   - Purity: the extension's files load in a bare `vm` sandbox where only relative files and `@productline/kernel` resolve, and its parsers and rules run from that sandboxed copy; any other `require`, or any use of `process`, fails naming the module or `process`.
   The suite lives outside `index.js`, because it uses Node's `vm` and `assert`; the pure entry and the browser never load it.
-- **FR-016**: `require('@productline/kernel/example')` MUST give a definition with namespace `example`, version `1.0.0` and `requires: { eventline: '^1.22' }`, so it loads against eventline 1.22.0 throughout development and against 1.23:
+- **FR-016**: `require('@productline/kernel/example')` MUST give a definition with namespace `example`, version `1.0.0` and `requires: { eventline: '^1.22' }`, so it loads against eventline 1.22.0 throughout development and against 1.23.0; under FR-008, `^1.22` rejects a pre-release host such as `1.23.0-rc.0`, so the example is used only with release hosts:
   - annotation `owner` on `command` and `view`: `@example.owner(team-a)` gives `{ team: 'team-a' }`, and a raw value that is not in the id form is reported;
   - block and sidecar syntax, one statement per line, `//` comments and blank lines skipped: `owner <reference> <team>` gives the element fact `owner` with `{ team }`, and `note <text>` gives the statement `{ kind: 'note', text }`;
   - rule `unowned-command` (tier `extension`, severity `info`, category `ownership`, no profile): a command in `model.commands` with no `owner` fact;
   - profile `strict`: `{ includes: ['eventline:eventmodeling'], severity: { 'example.unowned-command': 'warn', 'eventline.many-events': 'warn' } }`.
-  The package's own tests MUST run the suite against it, with a host definition whose version is read from `products/eventline/package.json`.
+  The package's own tests MUST run the suite against it with a fixed host definition at version `1.22.0`, so the kernel's tests read nothing from eventline.
 
 #### eventline
 
@@ -311,7 +314,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   `.github/workflows/publish.yml` MUST refuse to publish `eventline-axi` when the kernel version it depends on is not on npm.
   The kernel's `package.json` MUST set `publishConfig.access` to `public`, since a scoped package publishes as restricted by default.
   `specs/constitution.md`'s Additional Constraints MUST name `@productline/kernel` beside `commander` as a PATCH amendment (1.0.1), with the motivation in the PR.
-- **FR-020**: CONTRIBUTING.md MUST give the release order: the 1.23 release PR removes `private: true` from the kernel and sets its version to 0.1.0 and eventline's dependency to match; the owner publishes `@productline/kernel@0.1.0` once by hand with two-factor authentication (the `productline` npm organisation exists since 2026-12-16); `eventline-axi` publishes after it; later kernel releases use the per-package tag `@productline/kernel@<version>`.
+- **FR-020**: CONTRIBUTING.md MUST give the release order: the 1.23 release PR removes `private: true` from the kernel and sets its version to 0.1.0 and eventline's dependency to match; the owner publishes `@productline/kernel@0.1.0` once by hand with two-factor authentication (the `productline` npm organisation exists since 2026-12-16); `eventline-axi` publishes after it; right after that first publish, the owner adds `bytesbybrandon/eventline` with workflow `publish.yml` as a trusted publisher for `@productline/kernel` on npmjs.com, or tag-driven kernel releases fail at OIDC; later kernel releases use the per-package tag `@productline/kernel@<version>`.
 - **FR-021**: The disclosure check MUST keep scanning `packages/kernel` as a package.
 - **FR-022**: `products/eventline/docs/ARCHITECTURE.md` MUST describe the package, its parts and the contract (namespace, element kinds, element key, reference, overlay, view, tiers), and the package MUST have a README for its npm page; no new file goes in `docs/`, so the docs site page map is unchanged.
   Docs use one sentence per line and no em dashes.
