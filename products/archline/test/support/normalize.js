@@ -23,7 +23,6 @@ export function normalizeDocument(doc) {
   const saved = JSON.parse(encodeDocument(doc));
   return {
     ...saved,
-    draft: saved.draft && { ...saved.draft, source: { kind: saved.draft.source?.kind, name: saved.draft.source?.name } },
     requirements: saved.requirements.map(({ id, at, ...r }) => r),
   };
 }

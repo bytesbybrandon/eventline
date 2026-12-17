@@ -62,7 +62,11 @@ export function scenarios(api) {
     'ctx.unit': api.scale(api.group(ctx, 'Fulfilment', ['Payments', 'Shipping'], 'deployment'), 'og:fulfilment', 3),
     'ctx.scaled': api.scale(ctx, 'el:microservice:orders', 4),
   };
-  for (const [name, doc] of Object.entries(variants)) { out[name] = doc; out[`${name}.all`] = all(doc); }
+  for (const [name, doc] of Object.entries(variants)) {
+    out[name] = doc;
+    out[`${name}.all`] = all(doc);
+    for (const [key, params] of REQUIREMENTS) out[`${name}.${key}`] = api.apply(doc, key, params);
+  }
   out['ctx.all'] = all(ctx);
   out['ctx.ungroup-store'] = api.ungroup(variants['ctx.store-group'], 'commerce');
   out['ctx.ungroup-unit'] = api.ungroup(variants['ctx.unit'], 'fulfilment');
@@ -70,6 +74,7 @@ export function scenarios(api) {
 
   // Model updates: identical, orphaning a grouped service, leaving a grouping one service, and bringing it back.
   out['update.same'] = api.update(variants['ctx.scaled'], dsl('contexts.dsl'), 'contexts');
+  out['update.keeps-work'] = api.update(api.move(api.apply(variants['ctx.scaled'], 'users', { from_rps: 20, to_rps: 800 }), 'el:microservice:orders', { x: 40, y: 60 }), dsl('contexts-shrunk.dsl'), 'contexts');
   out['update.orphan'] = api.update(api.group(ctx, 'Everything', ['Orders', 'Payments', 'Shipping'], 'store'), dsl('contexts-shrunk.dsl'), 'contexts');
   out['update.one-left'] = api.update(api.group(ctx, 'Back', ['Payments', 'Shipping'], 'store'), dsl('contexts-shrunk.dsl'), 'contexts');
   out['update.back'] = api.update(out['update.one-left'], dsl('contexts.dsl'), 'contexts');

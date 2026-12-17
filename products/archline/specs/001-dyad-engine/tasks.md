@@ -62,3 +62,10 @@ Setup, then Foundational, then US1, US2, US3 in order (recordings come after the
 ## Strategy
 
 One PR. MVP is Phases 1 to 4. Total 24 tasks.
+
+## Phase 10: Convergence
+
+- [X] T025 Add a recorded scenario where a scaled document with a requirement and a position takes a real model update, and assert requirements, positions, `.arch` text and the fixed count are kept per US1/AC3 (partial)
+- [X] T026 Assert the vendored bundle's release identity (its SHA-256, from eventline `182f928`) in `test/vendor.test.js` per US5/AC2 (partial)
+- [X] T027 Keep the draft's source text in the recorded document per spec Key Entities, Recording (partial)
+- [X] T028 Record each requirement alone on the store-grouped, unit and scaled contexts variants per spec Appendix C (partial)

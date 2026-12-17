@@ -83,3 +83,13 @@ test('EditArch: arch-invalid names the line; the same text records nothing', () 
 test('any other command: command-unknown', () => {
   refused(empty, { type: 'Explode' }, 'command-unknown');
 });
+
+test('a real model update keeps requirements, positions, the .arch text and fixed counts', () => {
+  const before = api.move(api.apply(api.scale(ctx, key('orders'), 4), 'users', { from_rps: 20, to_rps: 800 }), key('orders'), { x: 40, y: 60 });
+  const after = api.update(before, dsl('contexts-shrunk.dsl'), 'contexts');
+  assert.deepEqual(after.requirements, before.requirements);
+  assert.deepEqual(after.positions, before.positions);
+  assert.equal(after.arch, before.arch);
+  assert.equal(after.scaling[key('orders')], 4);
+  assert.notDeepEqual(after.draft, before.draft);
+});

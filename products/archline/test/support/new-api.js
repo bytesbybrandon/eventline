@@ -1,4 +1,4 @@
-import { createArchline } from '../../src/features/archline.js';
+import { createArchline, movePosition } from '../../src/features/archline.js';
 import { project } from '../../src/domain/projection.js';
 import { importEventlineDsl } from '../../src/adapters/eventline.js';
 import { parse } from './scenarios.js';
@@ -25,5 +25,6 @@ export const api = {
   scale: (doc, key, instances) => must(app.scaleService(doc, { service: key, instances })),
   resetScale: (doc, key) => must(app.resetServiceScale(doc, key)),
   editArch: (doc, text) => must(app.editArch(doc, text)),
+  move: (doc, id, xy) => movePosition(doc, id, xy),
 };
 export const view = (doc) => project(doc);
