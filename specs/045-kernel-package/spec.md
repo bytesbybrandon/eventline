@@ -246,6 +246,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   A returned `rule` names another rule of the same namespace, whose tier, severity, category and profile then apply, so one check pass can report several rules (as eventline's `eventmodelingIssues` does today, for #161); a `rule` that is not a rule of that namespace, or a `namespace` other than the rule's own, throws a `KernelError`.
   `profiles` (optional) is a `resolveProfiles` result: when given, findings of inactive rules are dropped and each finding's severity is `profiles.severity(namespace, rule)`; without it, every rule runs at its default severity.
   `resolveProfiles` stays the only place profiles are composed.
+  Passing `profiles` drops the findings of inactive rules, but their checks still run; real savings on the edit path come from grouping checks by profile in #161.
 
 #### Diagnostics
 

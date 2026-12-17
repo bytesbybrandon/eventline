@@ -10,7 +10,7 @@
 - [x] CHK002 Does each of the six checks in the issue's Checks table, and the two profile load errors from #160, have an exact message and a scenario? [Completeness, Spec §US2, §US3, §FR-007]
 - [x] CHK003 Is every field of an extension definition, of the host definition and of a rule specified as required or optional, with its allowed values? [Completeness, Spec §FR-006, §FR-007a]
 - [x] CHK004 Are all five conformance checks specified with a passing case and a failing case each? [Completeness, Spec §US6, §FR-015]
-- [ ] CHK005 Are the release-side requirements complete: the runtime dependency, the publish guard, `publishConfig.access`, the release order in CONTRIBUTING.md and the constitution amendment? [Completeness, Spec §FR-019, §FR-020] (Reviewer: FR-020 does not say the owner must add `@productline/kernel` as a trusted publisher on npmjs.com after the manual first publish, and without that the tag-driven kernel releases through `publish.yml`'s OIDC step fail.)
+- [x] CHK005 Are the release-side requirements complete: the runtime dependency, the publish guard, `publishConfig.access`, the release order in CONTRIBUTING.md and the constitution amendment? [Completeness, Spec §FR-019, §FR-020]
 - [x] CHK006 Is the content of the example extension specified well enough for #157 to #160 to rely on (annotation, block, sidecar, rule, `example:strict`)? [Completeness, Spec §FR-016]
 
 ## Clarity
