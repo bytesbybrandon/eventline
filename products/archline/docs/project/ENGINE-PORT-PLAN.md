@@ -66,9 +66,10 @@ Each PR branches from `mvp`, is reviewed and merged before the next starts, and 
 
 - Bump the exact pin and the vendored bundle when 1.23.0 is released; map any new language feature to archline as used, shown, or ignored, in the PR.
 
-### After PR 1: point Dyad at archline
+### After PR 1: run Dyad on archline's engine
 
-- The Dyad workbench imports archline's `src/` (a git dependency or workspace link) instead of `src/engine/`, and its engine folder is deleted.
+- Dyad is archline's UI/UX design workbench; archline's own UI is built in this repository from its guidance (https://github.com/bytesbybrandon/archline/issues/11).
+- The Dyad workbench imports archline's `src/` (a git dependency or workspace link) instead of `src/engine/`, and its engine folder is deleted, so its mockups run on the real engine.
 - Dyad's 8 Playwright tests must pass against the archline engine; any failure is fixed in archline, not in Dyad.
 - From then on, engine changes are archline PRs; Dyad only changes UI.
 
