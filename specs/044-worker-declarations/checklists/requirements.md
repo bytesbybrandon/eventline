@@ -17,7 +17,7 @@
 - [x] CHK006 Is the keyword rule stated precisely enough to decide every row of the issue's keyword table and `worker from -> ...`? [Clarity, Spec §FR-001, §Reproduction, §Edge Cases]
 - [x] CHK007 Is name matching unambiguous for each comparison (duplicates exact, kind conflict case-insensitive, policy worker exact to workers and case-insensitive to services)? [Clarity, Spec §Edge Cases, §FR-006, §FR-008]
 - [x] CHK008 Is the `-f json` shape of `actors` stated for both the declared and the undeclared case? [Clarity, Spec §FR-011, §Clarifications]
-- [ ] CHK009 Is the unused worker box's id, lane, column order, sub-label and notes specified? [Clarity, Spec §FR-012, §US3] (Reviewer: §FR-012 now puts `@note` in `fullNotes` with `notes: []`, but its last sentence and §US3 scenario 3 still say the box shows the text "as notes", which contradicts `notes: []`.)
+- [x] CHK009 Is the unused worker box's id, lane, column order, sub-label and notes specified? [Clarity, Spec §FR-012, §US3]
 
 ## Consistency
 

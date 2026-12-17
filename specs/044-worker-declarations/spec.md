@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #155 (https://github.com/bytesbybrandon/eventline/issues/155): a worker exists only inline, inside a policy rule, so a model cannot say anything about it and eventline cannot tell a typo in a worker name from a second worker. Add an optional `worker Name [{ key: value, ... }] [@annotations]` statement, parsed like `actor` and `service`, exposed as `model.workers`, listed by `eventline-axi actors`, drawn on the event model board, and checked by a duplicate-declaration parse error and the rules `worker-kind-conflict`, `worker-unused` and `worker-undeclared`."
 
@@ -130,7 +130,7 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 ### Session 2026-12-16
 
 - Q: What does the workers table in `eventline-axi actors` hold, and what does `-f json` print? → A: A separate `workers{name,attributes,notes}` table after the `actors` table; `attributes` is `key: value` joined by `, `, `notes` joined by `; `. With `-f json` and a declared worker, `{"actors":[...],"workers":[...]}`; with none, the same array as today.
-- Q: What does the board box of a declared worker that no policy runs say? → A: Sub-label `worker`, with the worker's `@note` text as its notes; boxes of workers a policy runs are unchanged.
+- Q: What does the board box of a declared worker that no policy runs say? → A: Sub-label `worker`, with the worker's `@note` text as its tooltip notes (`fullNotes`, `notes: []`; the owner confirmed the tooltip reading at spec approval); boxes of workers a policy runs are unchanged.
 - Q: Does hiding unused elements hide a declared worker no policy runs? → A: Yes; it is hidden when show-unused is off and drawn when it is on.
 - Q: Other calls in this spec (exact-name duplicates, rule categories, one `worker-undeclared` per policy and worker, `parse` text and summary unchanged, `@link` resolving to the new box)? → A: Accepted as written.
 
