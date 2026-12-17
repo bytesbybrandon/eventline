@@ -91,7 +91,8 @@ A declared annotation reaches the extension's value parser; an undeclared one, o
 4. **Given** `@example.owner(Team A)`, **When** checked, **Then** the extension's own report is an error at the annotation's line.
 5. **Given** two commands named `save` in two contexts with no id, one carrying `@example.owner(team-a)`, **When** checked, **Then** the kernel's ambiguous-reference error asks for an id.
 6. **Given** one command `save` written by two actors in one context (two blocks, one command), one block carrying `@example.owner(team-a)`, **When** checked, **Then** the annotation reaches the parser with the key `command:save` and no ambiguity is reported.
-7. **Given** the same model checked under `workshop`, **When** an extension or kernel error is reported, **Then** it stays an error.
+7. **Given** `policy NotifyBuyer = order-placed` and `policy NotifySeller = order-placed`, one carrying `@example.owner(team-a)`, **When** checked, **Then** each policy is its own element keyed by its name (`policy:NotifyBuyer`), and no ambiguity is reported.
+8. **Given** the same model checked under `workshop`, **When** an extension or kernel error is reported, **Then** it stays an error.
 
 ---
 
@@ -187,7 +188,7 @@ Every parse error below is a `ParseError`, whose message ends in ` (line N)` as 
   The host is used only to load and validate extensions in this issue; eventline's rules keep running as today, and #160 extends the host (final tiers, profile severities, `check` functions) without changing this boundary.
   The kernel's example extension (`requires: { eventline: '^1.22' }`, profile `example:strict` including `eventline:eventmodeling` and setting `eventline.many-events`) MUST load against it.
 - **FR-014b**: The element list given to `ids.createIndex` MUST hold one element per element of the model, identified as #154's FR-010 identifies it (`lib/rules/ids.js`): a command, boundary or read model by name and context; an actor or service by name without regard to case; a policy per statement; a context by name; an event by its declaration; a worker by name.
-  Each element is `{ kind, name, id?, context?, line }` with the kernel kind (`command`, `view`, `boundary`, `policy`, `event`, `actor`, `service`, `context`, `worker`), the first block's name and line in source order, the first id any block writes, and a policy named by `Model.policyLabel`.
+  Each element is `{ kind, name, id?, context?, line }` with the kernel kind (`command`, `view`, `boundary`, `policy`, `event`, `actor`, `service`, `context`, `worker`), the first block's name and line in source order, the first id any block writes; a policy is named `p.name` when written (`policy Name = ...`), else `Model.policyLabel(p)`: the choice `Model.policyName` and #154's `policyWho` make, without their `policy ` prefix or quotes, so the key is `policy:NotifyBuyer`.
   A namespaced annotation on any block of an element is checked against that element's key.
 - **FR-015**: An element with a namespaced annotation for a loaded namespace whose key is ambiguous (same kind and name, no id) MUST get the kernel's ambiguous-reference error, and its annotation MUST NOT reach the parser.
 - **FR-016**: Without `extensions`, `check` MUST behave as today except for the two new rules.
@@ -204,7 +205,7 @@ Every parse error below is a `ParseError`, whose message ends in ` (line N)` as 
 
 - **Namespaced annotation**: `{ namespace, name, raw, line }` on an element's `namespaced` list.
 - **Known list**: `ANNOTATIONS`, the frozen list of annotation names eventline knows.
-- **Element** (for the kernel): `{ kind, name, id?, context?, line }`, one per element of the model, kinds as in the kernel's `ids.KINDS`, policies named by `Model.policyLabel`.
+- **Element** (for the kernel): `{ kind, name, id?, context?, line }`, one per element of the model, kinds as in the kernel's `ids.KINDS`, a policy named `p.name` when written, else `Model.policyLabel(p)` (FR-014b).
 
 ## Success Criteria *(mandatory)*
 
