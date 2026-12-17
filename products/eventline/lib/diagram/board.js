@@ -660,6 +660,27 @@ function placePolicies(model, g, h, todo) {
   }
 }
 
+/**
+ * Declared workers no policy runs: the model states them, so each gets a processor box after everything else, in written order, with no edges.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(N + p·r + w) where N = boxes placed, p·r = policy rules, w = workers (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function placeUnusedWorkers(model, g) {
+  const run = Model.runWorkers(model);
+  let col = Math.max(g.end, ...[...g.nodes.values()].map((n) => n.col + 1));
+  for (const w of model.workers) {
+    if (run.has(w.name)) continue;
+    g.put(`pol:${w.name}`, 'actor', w.name, col, { kind: 'policy', sub: 'worker', slice: 'automation', planned: false, fullNotes: w.notes, notes: [], ranges: [[w.line, w.line]] });
+    g.bump(col++);
+  }
+}
+
 /* A repeat's sub-label: "repeat", plus the original's when that is what draws the box dashed (assumed, planned, not modeled...). */
 const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat · ${o.sub}` : 'repeat');
 
@@ -829,14 +850,25 @@ function layoutBoard(model, todo) {
   placePolicies(model, g, h, todo);
   placeDecides(g, h, cmds);
   placeRepeats(g);
+  placeUnusedWorkers(model, g);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(...list.map((n) => n.col)) + 1;
   return { title: model.system ? model.system.name : 'eventline model', lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, h, cmds, membersOf), cols };
 }
 
-/* Read models are unused when nothing reads them and no trigger reaches them. */
-function unusedReadModelIds(model) {
+/**
+ * Read models are unused when nothing reads them and no trigger reaches them; declared workers when no policy runs them.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c·f + v·t + p·f + w + p·r) where f = from reads, t = triggers per read model, w = workers, p·r = policy rules (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget
+ * - Branch Coverage: 91.7% measured; target >= 90%
+ * - CRAP Score: 12.1 measured; threshold <= 10, over budget
+ * - Caching: none
+ */
+function unusedIds(model) {
   const used = new Set();
   for (const cmd of model.commands) for (const f of cmd.from) used.add(`view:${f.name}`);
   for (const v of model.views) if ((v.triggers || []).length) used.add(`view:${v.name}`);
@@ -846,11 +878,13 @@ function unusedReadModelIds(model) {
     const id = `view:${v.name}`;
     if (!used.has(id)) out.add(id);
   }
+  const run = Model.runWorkers(model);
+  for (const w of model.workers) if (!run.has(w.name)) out.add(`pol:${w.name}`);
   return out;
 }
 
 function pruneBoard(board, model) {
-  const drop = unusedReadModelIds(model);
+  const drop = unusedIds(model);
   if (drop.size === 0) return board;
   const nodes = board.nodes.filter((n) => !drop.has(n.id));
   const edges = board.edges.filter((e) => !drop.has(e.from) && !drop.has(e.to));

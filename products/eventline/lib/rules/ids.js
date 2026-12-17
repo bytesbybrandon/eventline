@@ -17,6 +17,7 @@ const KINDS = [
   ['declarations', 'event', 'events', (d) => d.name],
   ['actors', 'actor', 'actors', (a) => a.name.toLowerCase()],
   ['services', 'service', 'services', (s) => s.name.toLowerCase()],
+  ['workers', 'worker', 'workers', (w) => w.name],
   ['contexts', 'context', 'contexts', (c) => c.name],
 ];
 

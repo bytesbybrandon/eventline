@@ -398,7 +398,7 @@ function hotspotIssues(model, open) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(c + v + p + b + h) where h = @accept annotations (derived by reading the code)
+ * - Complexity: O(c + v + p + b + w + h) where w = workers, h = @accept annotations (derived by reading the code)
  * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 10.0 measured; threshold <= 10
@@ -406,12 +406,43 @@ function hotspotIssues(model, open) {
  */
 function acceptIssues(model, known) {
   const out = [];
-  for (const c of carriers(model)) {
+  for (const c of [...carriers(model), ...model.workers.filter((w) => w.annotations)]) { // workers carry @accept, not @hotspot
     for (const a of asList(c.annotations.accept)) {
       const o = a && typeof a === 'object' ? a : {};
       const who = whom(c);
       if (!o.rule || !known.has(o.rule)) out.push(issue('accept-invalid', `An @accept on ${who} needs rule="..." naming a rule in the catalogue${o.rule ? `, and "${o.rule}" is not one` : ''}`, c.line));
       else if (!String(o.reason || '').trim()) out.push(issue('accept-invalid', `The @accept of ${o.rule} on ${who} needs a reason="..."`, c.line));
+    }
+  }
+  return out;
+}
+
+/* A policy as findings name it, as policyWho in core.js: its name, its from [...] list, or on "trigger". */
+const policyWho = (p) => p.name || (p.trigger.readModels ? Model.policyLabel(p) : `on "${Model.policyLabel(p)}"`);
+
+/**
+ * worker-undeclared: a policy runs a worker that is neither a declared worker (exact name) nor a declared service (case ignored),
+ * once per policy and worker, and only when the model declares at least one worker.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(w + s + p·r) where w = workers, s = services, p·r = policy rules (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function workerUndeclared(model) {
+  if (!model.workers.length) return [];
+  const workers = new Set(model.workers.map((w) => w.name));
+  const services = new Set(model.services.map((s) => s.name.toLowerCase()));
+  const known = (w) => workers.has(w) || services.has(w.toLowerCase());
+  const out = [];
+  for (const p of model.policies) {
+    const seen = new Set();
+    for (const r of p.rules.filter((x) => x.worker && !known(x.worker))) {
+      if (!seen.has(r.worker)) out.push(issue('worker-undeclared', `policy ${policyWho(p)} runs ${r.worker}, which is not declared`, r.line));
+      seen.add(r.worker);
     }
   }
   return out;
@@ -482,7 +513,7 @@ module.exports = {
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...hints(model), ...idCoverage(model)],
+  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...workerUndeclared(model), ...hints(model), ...idCoverage(model)],
   /**
    * All slicerm-profile rules.
    *

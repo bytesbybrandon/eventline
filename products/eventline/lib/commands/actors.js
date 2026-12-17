@@ -2,15 +2,15 @@
 
 module.exports = {
   /**
-   * Prints the actors, then the services.
+   * Prints the actors, then the services, then a workers table when any worker is declared.
    *
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
-   * - Complexity: O(a + s) where a = actors, s = services (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 1 measured; target <= 12
+   * - Complexity: O(a + s + w) where a = actors, s = services, w = workers (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 1.0 measured; threshold <= 15
-   * - Largest nested function: CC 5 measured (branch cov 80%, CRAP 5.2), `const rows = model.actors.map(a => (`
+   * - CRAP Score: 3.0 measured; threshold <= 15
+   * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `...model.actors.map(a => ({`
    * - Caching: none
    */
   run(model, opts) {
@@ -31,6 +31,10 @@ module.exports = {
       })),
       ...model.services.map(s => ({ kind: 'service', name: s.name, auth: '', tier: '', mfa: '', scope: '', team: serviceTeam(s), component: serviceKind(s), attributes: serviceAttributes(s) }))
     ];
-    console.log(fmt.formatOutput('actors', rows, ['kind', 'name', 'auth', 'tier', 'mfa', 'scope', 'team', 'component', 'attributes']));
+    const fields = ['kind', 'name', 'auth', 'tier', 'mfa', 'scope', 'team', 'component', 'attributes'];
+    if (!model.workers.length) { console.log(fmt.formatOutput('actors', rows, fields)); return; }
+    const workers = model.workers.map((w) => ({ name: w.name, attributes: Object.entries(w.attributes).map(([k, v]) => `${k}: ${v}`).join(', '), notes: w.notes.join('; ') }));
+    if (opts.format === 'json') { console.log(fmt.json({ actors: rows, workers })); return; }
+    console.log(fmt.formatOutput('actors', rows, fields) + '\n' + fmt.formatOutput('workers', workers, ['name', 'attributes', 'notes']));
   }
 };

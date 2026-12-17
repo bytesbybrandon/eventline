@@ -11,6 +11,7 @@ class Model {
     this.contexts = [];
     this.actors = [];
     this.services = [];
+    this.workers = [];
     this.boundaries = [];
     this.views = [];
     this.commands = [];
@@ -118,9 +119,9 @@ class Model {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(e) where e = distinct events (the statement arrays are passed by reference) (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 1 measured; target <= 12
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 1.0 measured; threshold <= 15
+   * - CRAP Score: 2.0 measured; threshold <= 15
    * - Caching: none
    */
   toJSON() {
@@ -129,6 +130,7 @@ class Model {
       contexts: this.contexts,
       actors: this.actors,
       services: this.services,
+      ...(this.workers.length ? { workers: this.workers } : {}),
       boundaries: this.boundaries,
       views: this.views,
       commands: this.commands,
@@ -140,6 +142,9 @@ class Model {
 
 /* An event's tags as one line, name: expr joined by ", "; blank when it has none. */
 Model.tagText = (e) => (e.declared && e.declared.tags ? e.declared.tags.map((t) => `${t.name}: ${t.expr}`).join(', ') : '');
+
+/* The worker names any policy rule runs, named policy or not: what makes a declared worker used. */
+Model.runWorkers = (model) => new Set(model.policies.flatMap((p) => p.rules.map((r) => r.worker).filter(Boolean)));
 
 /* How a policy's trigger reads: its event, its timer, or from [ReadModel, ...]. */
 /* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */

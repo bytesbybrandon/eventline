@@ -636,6 +636,62 @@ A service kind says what sort of component it is, and only api, worker, schedule
 
 How to fix it: Use one of api, worker, scheduler or gateway, or remove kind.
 
+### worker-kind-conflict
+
+**A name is declared as a worker and as an actor or service.**
+Severity: error.
+Category: references.
+
+A worker declaration says the name is a processor a policy runs; an actor or service declaration says it is someone or something of its own.
+One name cannot be both, and names are compared without regard to case.
+
+How to fix it: Keep one declaration: worker Name for a processor, or service Name { kind: worker } for a component of its own.
+
+Instead of:
+
+```text
+// counterexample
+worker mailer
+service Mailer
+
+order-placed { orderId } -> mailer -> sendReceipt(orderId)
+```
+
+write:
+
+```text
+service Mailer { kind: worker }
+
+order-placed { orderId } -> mailer -> sendReceipt(orderId)
+```
+
+### worker-unused
+
+**A declared worker no policy runs.**
+Severity: warn.
+Category: hints.
+
+worker Name declares a processor, and no policy rule names it as its worker, so it does nothing in the model.
+It is often a typo in the worker name of a policy.
+
+How to fix it: Run it from a policy, fix the name in the policy, or remove the declaration.
+
+Instead of:
+
+```text
+worker notification-worker
+
+invoice-paid { invoiceId } -> notifcation-worker -> sendReceipt(invoiceId)
+```
+
+write:
+
+```text
+worker notification-worker
+
+invoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)
+```
+
 ### trigger-type
 
 **A trigger has an unknown type.**
@@ -1496,6 +1552,36 @@ write:
 event item-added { cartId, sku }
 user -> addItem(cartId, sku)
   --[default]--> [item-added { cartId, sku }]
+```
+
+### worker-undeclared
+
+**A policy runs a worker that is not declared.**
+Severity: info.
+Category: references.
+
+The model declares some workers, so a worker name it does not declare, as a worker or as a service, is likely a typo or a worker left out.
+Only checked when the model declares at least one worker.
+
+How to fix it: Declare it with worker Name, or fix the name.
+
+Instead of:
+
+```text
+worker notification-worker
+
+invoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)
+invoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)
+```
+
+write:
+
+```text
+worker notification-worker
+worker fanout-worker
+
+invoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)
+invoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)
 ```
 
 ### view-many-sources

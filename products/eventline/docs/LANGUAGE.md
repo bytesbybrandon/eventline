@@ -502,6 +502,7 @@ Before modeling commands, declare your actors and system context.
 
 **Actors** are the people, and the outside programs acting like people, that issue commands: `actor User { auth: session }`.
 **Services** are components inside your own system that issue commands or run policies: `service Billing { kind: api }`.
+**Workers** are the processors policies name, declared when the model has something to say about one: `worker notification-worker { concurrency: 4 }`; see [Workers](#workers).
 A service's `kind` is one of the [service kinds](./ACTORS.md#syntax): `api`, `worker`, `scheduler` or `gateway`.
 **Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
 See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
@@ -556,6 +557,7 @@ boundary          = "boundary" boundary_name "(" [ key { "," key } ] ")" [ annot
 event_declaration = "event" event_name [ "{" fields "}" [ tags ] ] [ annotations ]
 actor             = "actor" Name [ "{" attributes "}" ] [ annotations ]
 service           = "service" Name [ "{" attributes "}" ] [ annotations ]
+worker            = "worker" worker_name [ "{" attributes "}" ] [ annotations ]   // worker_name on the same line as "worker"
 context           = "context" Name [ annotations ] "{" { attribute_line | statement } "}"
 read_model_start  = "from" "[" read_model_facts "]" [ annotations ] rule+
 id                = "@id(" id_value ")"   // id_value: a lowercase letter, then lowercase letters, digits and -, at most 64 characters
@@ -714,6 +716,45 @@ An unnamed policy is drawn as before, with one processor per worker.
 Only `policy` followed by a name and `=` is a named policy.
 `policy -> cmd(...)` is still an actor called `policy`, and `policy { ... } -> ...` is still a policy on an event named `policy`.
 
+### Workers
+
+```eventline
+worker notification-worker { concurrency: 4, runtime: lambda } @note("sends receipts and emails")
+
+invoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)
+```
+
+`worker Name` declares a worker, the processor a policy names after its trigger, so the model can say things about it.
+The `{ key: value, ... }` block and the annotations after it are optional, so `worker notification-worker` alone is valid.
+Attributes are free key-value pairs, as on actors and services; eventline keeps them and does not interpret them.
+`@note("...")` fills the worker's notes, and `@accept(rule=..., reason=...)` accepts a finding about it.
+A worker declared inside a context belongs to that context.
+A worker is declared once across the model; declaring one name twice is a parse error.
+
+Declaring workers is optional, and a policy that runs an undeclared worker works as before.
+A declaration changes four things:
+
+- `parse -f json` lists it in `workers`, with `name`, `attributes`, `notes`, `line`, and `annotations`, `context` and `id` when written; a model that declares no worker has no `workers` key.
+- `eventline-axi actors` prints a `workers` table after the actors.
+- The event model board draws it even when no policy runs it: as a processor box labelled `worker`, after the last column, with its notes as a tooltip, hidden with other unused elements when those are hidden.
+  A worker that a policy runs keeps the box it has without a declaration.
+- Three checks read it: `worker-kind-conflict` when the name is also an actor or service, `worker-unused` when no policy runs it, and, with `--profile eventmodeling`, `worker-undeclared` for a policy that runs a worker the model does not declare, when it declares at least one; see the [rules reference](./RULES.md).
+
+Worker names in policies match a declaration exactly; only `worker-kind-conflict` compares names without regard to case.
+A policy that runs a declared service, such as `mailer` under `service Mailer`, counts as running a declared worker.
+Write `service Mailer { kind: worker }` when the worker is a component of its own that the containers and deployment diagrams should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
+
+Only `worker` followed by a name on the same line is a declaration.
+These keep their old meaning, a policy on an event named `worker`:
+
+| Text | Meaning |
+|---|---|
+| `worker -> x -> cmd()` | a policy on an event called `worker` |
+| `worker { a } -> x -> cmd(a)` | the same, with a payload |
+| `worker @planned -> x -> cmd()` or `worker --[g]--> [y-done]` | a policy on an event called `worker` |
+| `worker from [View] -> x -> cmd()` | a policy on `worker` reading a read model |
+| `worker notification-worker` | a worker declaration |
+
 ### Predefined events
 
 ```eventline
@@ -818,7 +859,7 @@ user -> postTweet(content: text) @note("the retry is safe because the id is a cl
   --[default]--> [tweet-created { tweetId, content }]
 ```
 
-`@note("...")` attaches free text to a command, read model, policy, boundary, actor, service or context.
+`@note("...")` attaches free text to a command, read model, policy, boundary, actor, service, worker or context.
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
 `@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
 `@returns(...)` on a command says what its caller receives; see [Responses](#responses).
@@ -866,6 +907,7 @@ The id belongs to the element and the name stays the human label: renaming chang
 | Policy that starts from read models | `from [ReadModel] @id(x) -> ...` | `policies[].id` |
 | Event declaration | `event name [{ fields }] @id(x)` | `events[].declared.id` |
 | Actor, service | `actor Name [{ attrs }] @id(x)` | `actors[].id`, `services[].id` |
+| Worker | `worker Name [{ attrs }] @id(x)` | `workers[].id` |
 | Context | `context Name @id(x) { ... }` | `contexts[].id` |
 
 Annotations follow an element's header, including its `{ ... }` block, except on a context, whose annotations go between its name and `{`.
@@ -882,6 +924,7 @@ Some elements are written in several places, and the id belongs to the element, 
 - A boundary or read model written more than once under one name in one context, or outside any context, is one element.
 - A context written again under the same name is the same context.
 - An actor or service declared twice under one name, matched without regard to case, is one element.
+- A worker is declared once, so each worker declaration is one element.
 - Every policy statement is its own element, named or not.
 - An event is identified by its declaration.
 
@@ -1008,7 +1051,7 @@ Both can list several names, and both count as supplying those fields to the eve
 
 ### Accepting a finding, and open questions
 
-`@accept(rule="many-events", reason="One fact told in two parts")` on a command, read model, policy or boundary says the team knows a rule reports something there, and why.
+`@accept(rule="many-events", reason="One fact told in two parts")` on a command, read model, policy, boundary or worker says the team knows a rule reports something there, and why.
 The finding stays in the list with its reason, and its severity does not change.
 `validate` warns about an `@accept` with no reason or an unknown rule, and notes one that accepts nothing.
 
