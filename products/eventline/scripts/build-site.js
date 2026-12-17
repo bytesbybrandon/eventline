@@ -27,11 +27,14 @@ const BANNER = '/* eventline, bundled from lib/ by scripts/build-site.js. Do not
 const MINIFY = { compress: true, mangle: true, keep_classnames: true, format: { preamble: BANNER, quote_style: 3, comments: false } };
 
 
-/* A dependency-free CommonJS bundler. lib/ is pure (no I/O), so a module table and a require shim are enough. */
+/* A dependency-free CommonJS bundler. lib/ is pure (no I/O), so a module table and a require shim are enough.
+ * It follows relative requires and @productline/kernel subpaths, the only package lib/ may reach. */
 function bundle(entry) {
   const ids = new Map();
   const bodies = [];
   const resolve = (from, spec) => {
+    // The kernel is a workspace package: Node's resolution follows its exports map, and realpath keeps one id per file.
+    if (!spec.startsWith('.')) return fs.realpathSync(require.resolve(spec, { paths: [path.dirname(from)] }));
     const base = path.resolve(path.dirname(from), spec);
     for (const c of [base, `${base}.js`, path.join(base, 'index.js')]) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
     throw new Error(`cannot resolve ${spec} from ${from}`);
@@ -41,7 +44,7 @@ function bundle(entry) {
     const id = ids.size;
     ids.set(file, id);
     bodies[id] = null;
-    const src = fs.readFileSync(file, 'utf8').replace(/require\((['"])(\.[^'"]+)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
+    const src = fs.readFileSync(file, 'utf8').replace(/require\((['"])(\.[^'"]+|@productline\/kernel(?:\/[^'"]+)?)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
     bodies[id] = `function (module, exports, __r) {\n${src}\n}`;
     return id;
   };

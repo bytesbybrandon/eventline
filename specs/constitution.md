@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-Version change: none -> 1.0.0 (initial adoption)
+Version change: 1.0.0 -> 1.0.1 (PATCH: Additional Constraints names @productline/kernel as a runtime dependency, #156)
 Renamed principles: none
 Added sections: Core Principles, Additional Constraints, Development Workflow, Governance
 Removed sections: none
@@ -47,7 +47,7 @@ Rationale: eventline ships to strangers, and the verification list is the only s
 
 ## Additional Constraints
 
-The runtime is plain CommonJS on Node 22 with `commander` as the only runtime dependency.
+The runtime is plain CommonJS on Node 22 with `commander` and `@productline/kernel`, this repository's own pure kernel package, as the only runtime dependencies.
 There is no server, database or cache in the product.
 The docs site is Astro Starlight and builds from the Markdown in `docs/`, `EVENTLINE-AXI.md` and `CONTRIBUTING.md`.
 The disclosure check in `.github/workflows/ci.yml` MUST scan the site, the docs site and the npm package and MUST NOT be removed or made optional.
@@ -69,4 +69,4 @@ The version follows semantic versioning: MAJOR for a removed or redefined princi
 Compliance is reviewed at pull request time against the principles above; a deviation MUST be justified in the pull request and approved by the owner.
 Runtime development guidance lives in `AGENTS.md`, `docs/ARCHITECTURE.md` and `PERFORMANCE-STANDARDS.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-17

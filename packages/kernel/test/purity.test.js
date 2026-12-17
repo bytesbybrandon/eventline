@@ -31,6 +31,15 @@ test('the kernel loads with no Node modules and no process', () => {
   assert.deepEqual(Object.keys(loadPure(entry)), Object.keys(require('..')));
 });
 
+test('the example extension loads with no Node modules and no process', () => {
+  const entry = require.resolve('../example.js');
+  assert.equal(loadPure(entry).namespace, 'example');
+});
+
+test('the id form loads alone, requiring nothing', () => {
+  assert.equal(loadPure(require.resolve('../lib/id-form.js')).ID.source, '^[a-z][a-z0-9-]{0,63}$');
+});
+
 test('the sandbox refuses a Node module and has no process', () => {
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kernel-purity-'));
   try {

@@ -40,6 +40,17 @@ jobs:
           fi
           echo "PKG=$name" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Refuse an eventline-axi release whose kernel is not on npm
+        # eventline-axi depends on @productline/kernel at an exact version; publishing it first would ship a package nobody can install.
+        if: env.PKG == 'eventline-axi'
+        run: |
+          kernel=$(npm pkg get 'dependencies.@productline/kernel' --workspace eventline-axi | node -p 'Object.values(JSON.parse(require("fs").readFileSync(0, "utf8")))[0]')
+          # npm view can print nothing for a missing version, so the check reads its output, not only its exit code.
+          found=$(npm view "@productline/kernel@$kernel" version 2>/dev/null || true)
+          if [ -z "$found" ]; then
+            echo "eventline-axi needs @productline/kernel@$kernel, which is not on npm; publish the kernel first" >&2
+            exit 1
+          fi
       - run: npm ci
       - run: npm test --workspace "$PKG"
       - name: Publish

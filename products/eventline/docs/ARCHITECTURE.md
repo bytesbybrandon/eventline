@@ -143,6 +143,36 @@ To preview locally, run `npm ci && npm run build` in `docs-site/` and serve `dis
 A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.
 `test/docs-site.test.js` fails if either is missing.
 
+## The kernel
+
+`@productline/kernel`, at `packages/kernel` in this repository's workspace, is the contract that lets other tools add their own facts and rules to an event model.
+It has no dependencies, imports nothing from eventline, and stays pure: no file system, network or process, so it can run in the browser.
+eventline depends on it; an extension depends on the kernel and never on eventline's internals.
+
+| Part | Exports | Job |
+| :--- | :--- | :--- |
+| ids | `ids` | The id form, the element kinds, element keys, and resolving `#id` and name references, with broken and ambiguous ones reported. |
+| extension | `defineExtension`, `createRegistry` | Checks a definition and a set of them, sorts them by `requires`, and checks version ranges (exact, `^` and `~`). |
+| overlay | `runCarrier`, `buildOverlay`, `createView`, `runRules` | Runs an extension's parsers, merges their facts into its overlay, and runs its rules on a view that holds only what it may read. |
+| diagnostics | `finding`, `TIERS`, `SEVERITIES`, `acceptRule`, `canAccept`, `KernelError`, `createSourceMap` | The finding shape and tiers, `@accept` rule text, and mapping lines back to files. |
+| profiles | `resolveProfiles` | Which rules run under a list of profiles, and at what severity. |
+| conformance | `@productline/kernel/conformance` | A Node-only test helper every extension runs; it is not reachable from the pure entry. |
+
+The words every later issue uses:
+
+- A namespace is the one id an extension owns, such as `arch`; `eventline` and `kernel` are reserved.
+- The element kinds are `command`, `view`, `policy`, `boundary`, `event`, `context`, `actor`, `service` and `worker`.
+- An element key is `<kind>:#<id>` when the element has an id, otherwise `<kind>:<name>`; it is not a diagram box id.
+- A reference names an element by `#id` or by name; one that matches nothing, or several elements, is an error, never a guess.
+- An overlay is plain data an extension produces, keyed by element key, that sits beside the model and never changes it.
+- A view is what a rule sees: the model and the overlays of its own namespace and the ones it requires.
+- A tier is `invariant` (the model cannot be read; no profile or `@accept` changes it), `core` or `extension`.
+- eventline is the host: its namespace reaches the registry only through the host definition, never through `defineExtension`.
+
+The package ships an example extension, `@productline/kernel/example`, which the kernel's tests and eventline's later tests load.
+Only `@productline/kernel/id-form`, which the parser reads, is in `site/eventline.js`; `scripts/build-site.js` resolves it through the kernel's `exports`.
+`test/site.test.js` fails if registry, overlay or profile code reaches the bundle.
+
 ## Tests
 
 `npm test` runs the parser, diagram, CLI and site tests with Node's built-in runner.

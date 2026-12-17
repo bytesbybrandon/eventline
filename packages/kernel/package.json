@@ -7,10 +7,16 @@
   "main": "index.js",
   "exports": {
     ".": "./index.js",
+    "./id-form": "./lib/id-form.js",
+    "./example": "./example.js",
+    "./conformance": "./conformance.js",
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js"
+    "index.js",
+    "lib",
+    "example.js",
+    "conformance.js"
   ],
   "repository": {
     "type": "git",
@@ -19,5 +25,8 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\""
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

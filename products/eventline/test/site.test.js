@@ -58,6 +58,13 @@ test('the browser bundle carries no comments from lib/ and keeps every literal',
   for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'Write https://... or a path.'"]) assert.ok(bundle.includes(literal), literal);
 });
 
+test('the browser bundle holds the kernel id form and none of its registry, overlay or profile code', () => {
+  const bundle = fs.readFileSync(path.join(root, 'site/eventline.js'), 'utf8');
+  assert.ok(bundle.includes('[a-z0-9-]{0,63}'), 'the id form is bundled');
+  // terser renames functions, so the check looks for message texts, which survive minification.
+  for (const s of ['require each other', 'is written twice', 'names no element', 'is not an annotation of', 'cannot read the overlay']) assert.ok(!bundle.includes(s), s);
+});
+
 test('the browser bundle stays within the 60 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
   const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
   assert.ok(gzip <= 60000, `site/eventline.js is ${gzip} bytes gzip, over the 60 kB (60,000 bytes) budget in PERFORMANCE-STANDARDS.md`);

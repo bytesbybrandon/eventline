@@ -22,7 +22,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: docs-site/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            docs-site/package-lock.json
+      # The docs build loads eventline's lib/, which requires @productline/kernel from the workspace.
+      - run: npm ci
       - run: npm ci
         working-directory: docs-site
       # The build fails on a broken link between pages.

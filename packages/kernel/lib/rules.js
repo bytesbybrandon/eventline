@@ -1,0 +1,37 @@
+'use strict';
+
+/* runRules: every rule with a check, each on its own namespace's view. */
+const { KernelError, kernel, finding } = require('./diagnostics');
+const { createView } = require('./overlay');
+
+/**
+ * A check returns [{ message, rule?, line?, endLine?, subject?, source? }]; rule may name another rule of its namespace,
+ * so one pass can report several rules. With profiles, findings of inactive rules are dropped (their checks still run).
+ */
+function runRules(registry, { model, overlays = {}, profiles } = {}) {
+  const all = registry.rules();
+  const byKey = new Map(all.map((r) => [`${r.namespace}.${r.id}`, r]));
+  const out = [];
+  for (const r of all) {
+    if (typeof r.check !== 'function') continue;
+    const view = createView(registry, r.namespace, { model, overlays });
+    for (const f of r.check(view) || []) {
+      if (f.namespace !== undefined && f.namespace !== r.namespace) throw new KernelError([kernel(`Rule ${r.namespace}.${r.id} reported a finding for ${f.namespace}`, 'rule-outside')]);
+      const id = f.rule || r.id;
+      const rule = byKey.get(`${r.namespace}.${id}`);
+      if (!rule) throw new KernelError([kernel(`Rule ${r.namespace}.${r.id} reported ${id}, which is not a rule of ${r.namespace}`, 'rule-outside')]);
+      if (profiles && !profiles.active(r.namespace, id)) continue;
+      out.push(finding({
+        ...f,
+        rule: id,
+        namespace: r.namespace,
+        tier: rule.tier,
+        severity: profiles ? profiles.severity(r.namespace, id) : rule.severity,
+        category: rule.category,
+      }));
+    }
+  }
+  return out;
+}
+
+module.exports = { runRules };
