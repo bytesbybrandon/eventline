@@ -93,6 +93,7 @@ export function decide(state, command) {
     case 'UpdateModel':
       // A new version of the imported model: swaps the draft, keeps requirements, positions and the .arch text.
       if (!state.draft) return fail('model-missing', 'there is no imported model to update; import one first');
+      if (command.source?.name === state.draft.source?.name && command.source?.text === state.draft.source?.text) return ok([]);
       return ok([{ ...meta, name: MODEL_UPDATED, source: command.source, draft: command.draft }]);
     case 'ChangeStyle':
       if (!MODES.includes(command.mode)) return fail('mode-unknown', `unknown mode: ${command.mode}`, { mode: command.mode });
