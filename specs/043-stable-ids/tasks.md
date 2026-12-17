@@ -49,7 +49,7 @@ Paths below are under `products/eventline/` unless they start with `specs/`.
 
 - [X] T021 Run `node scripts/build-site.js`, commit `site/eventline.js`, and measure its gzip size (FR-015)
 - [X] T022 Run `npm test` from the repository root
-- [ ] T023 Run `node scripts/bench.js` three times after the change, at a quiet window cleared by the team lead, and put both median tables and the bundle size in the PR (FR-016)
+- [X] T023 Run `node scripts/bench.js` three times after the change, at a quiet window cleared by the team lead, and put both median tables and the bundle size in the PR (FR-016)
 - [ ] T024 Open the PR to main with a release note in the body and no version bump, and watch CI with `gh pr checks --watch`
 
 ## Dependencies
