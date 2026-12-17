@@ -113,4 +113,4 @@ function idCoverage(model) {
   return out;
 }
 
-module.exports = { idElements, idIssues, idCoverage, policyWho };
+module.exports = { KINDS, idElements, idIssues, idCoverage, policyWho };

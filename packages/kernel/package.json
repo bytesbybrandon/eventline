@@ -8,6 +8,7 @@
   "exports": {
     ".": "./index.js",
     "./id-form": "./lib/id-form.js",
+    "./nearest": "./lib/nearest.js",
     "./example": "./example.js",
     "./conformance": "./conformance.js",
     "./package.json": "./package.json"

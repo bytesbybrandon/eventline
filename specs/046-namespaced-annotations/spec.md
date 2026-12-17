@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "Issue #157 (https://github.com/bytesbybrandon/eventline/issues/157): Namespaced annotations `@ns.name(...)`, and a warning for unknown annotations. An annotation name may carry a namespace (`@arch.op(rps=2000)`); eventline keeps its raw text in a `namespaced` field, hands it to a loaded extension's value parser through `@productline/kernel`, notes namespaces that are not loaded with `unchecked-namespace`, and warns on an un-namespaced annotation it does not know with `unknown-annotation` and the nearest known name."
 
@@ -159,7 +159,7 @@ Every parse error below is a `ParseError`, whose message ends in ` (line N)` as 
 - **FR-007**: At the line of the annotation's `@`:
   - a namespace not in the id form (`@Arch.op`) MUST be the parse error `"<ns>" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters`;
   - a namespaced annotation followed by `<` (`@arch.op<1s>`) MUST be the parse error `Write @<ns>.<name>(...) with parentheses; the <...> form is eventline's own`;
-  - a `.` not followed by a name (`@arch.`) MUST be the scanner's `Expected an annotation name` error, as for `@` alone today.
+  - a `.` not followed directly by a name (`@arch.`, `@arch. op`) MUST be the parse error `Expected an annotation name after the namespace`, with the scanner's usual `, found ...` ending.
   The checks run in that order, and the namespace form is checked before the reserved name, so `@Eventline.x` reports the namespace form.
 - **FR-008**: `parse -f json` MUST be unchanged for every model without namespaced annotations, and every guarantee golden MUST stay unchanged.
 

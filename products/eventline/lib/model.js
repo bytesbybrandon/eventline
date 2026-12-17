@@ -69,6 +69,7 @@ class Model {
       e.declared = { fields: d.fields && d.fields.map((f) => f.name), line: d.line, context: d.context };
       if (d.tags) e.declared.tags = d.tags;
       if (d.id) e.declared.id = d.id;
+      if (d.namespaced) e.declared.namespaced = d.namespaced;
       if (d.fields) e.fields = d.fields;
     }
   }

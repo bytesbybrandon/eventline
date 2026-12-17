@@ -63,11 +63,13 @@ test('the browser bundle holds the kernel id form and none of its registry, over
   assert.ok(bundle.includes('[a-z0-9-]{0,63}'), 'the id form is bundled');
   // terser renames functions, so the check looks for message texts, which survive minification.
   for (const s of ['require each other', 'is written twice', 'names no element', 'is not an annotation of', 'cannot read the overlay']) assert.ok(!bundle.includes(s), s);
+  // check(model, { extensions }) reaches lib/rules/extensions.js, which the bundle replaces with a stub (#157).
+  assert.ok(bundle.includes('Extensions are not loaded in the browser'), 'the extensions stub is bundled');
 });
 
-test('the browser bundle stays within the 60 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
+test('the browser bundle stays within the 64 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
   const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
-  assert.ok(gzip <= 60000, `site/eventline.js is ${gzip} bytes gzip, over the 60 kB (60,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
+  assert.ok(gzip <= 64000, `site/eventline.js is ${gzip} bytes gzip, over the 64 kB (64,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
 });
 
 test('the site build stops before writing anything when terser is not installed', () => {

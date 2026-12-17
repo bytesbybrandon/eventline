@@ -608,6 +608,8 @@ time_fields = "window=\"" text "\""
 cost_annotation = "@cost(" key_values ")"
 ops_annotation  = "@ops(" key_values ")"
 
+namespaced_annotation = "@" namespace "." Name [ "(" raw_text ")" ]   // namespace: [a-z][a-z0-9-]*, not "eventline"
+
 // Comments
 line_comment  = "//" { any character but a line break }
 block_comment = "/*" { any character } "*/"    (no nesting: the first "*/" closes)
@@ -871,6 +873,44 @@ Other useful annotations on commands, read models and policies are `@planned` fo
 A slice has one command, which can record several events, and one read model it defines.
 A slice may read any number of read models that other slices define.
 `validate --profile eventmodeling` hints when one `@slice` name holds several read models, and warns when it holds several commands; the [rules reference](./RULES.md) explains each.
+
+eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@bergcache`, `@cache`, `@confidence`, `@conflict`, `@correlate`, `@cost`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@leader`, `@link`, `@note`, `@ops`, `@optional`, `@partition`, `@planned`, `@position`, `@projection`, `@query`, `@replication`, `@returns`, `@slice`, `@slo`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
+The library exports the list as `ANNOTATIONS`.
+Some of them, such as `@cost`, `@ops`, `@replication` and `@leader`, are free annotations that nothing checks.
+Any other name on an element is kept and draws an [`unknown-annotation`](./RULES.md#unknown-annotation) warning with the nearest known name, so a typo such as `@slcie` does not pass silently.
+The warning does not fail `validate`.
+
+### Namespaced annotations
+
+```text
+boundary Tweet(tweetId)
+
+user -> postTweet(text) in Tweet(tweetId) @id(post-tweet) @arch.op(rps=2000, p99=100ms)
+  --[default]--> [tweet-posted { tweetId, text }]
+```
+
+A tool attaches its own facts to an element with a namespaced annotation, `@<namespace>.<name>`, optionally followed by `( ... )`.
+The namespace is the tool's, written like an id: lowercase letters, digits and `-`, starting with a letter.
+`eventline` is reserved, so `@eventline.slice` is a parse error: eventline's own annotations have no namespace.
+
+A namespaced annotation goes wherever an element takes annotations: a command, read model, boundary, policy, event declaration, actor, service, context or worker.
+On an event in a list, such as `on [cart-opened @arch.y]` or `[item-added { id } @arch.y]`, it is a parse error, because a tool keys its facts by element.
+
+eventline does not read the value.
+It keeps the text between the parentheses exactly as written, comments and spacing included; the value only has to balance its brackets and quotes.
+`parse -f json` lists the element's namespaced annotations in written order, beside its `annotations`, which never hold them:
+
+```text
+"namespaced": [{ "namespace": "arch", "name": "op", "raw": "rps=2000, p99=100ms", "line": 3 }]
+```
+
+`raw` is `null` for a bare `@arch.flag`.
+An event declaration's list is at `events[].declared.namespaced`.
+
+An extension built on `@productline/kernel` checks its own namespace when it is loaded with `check(model, { extensions: [arch] })`.
+An annotation the extension does not declare, or one on an element kind it does not allow, is an error, and the extension reports errors in the value.
+The browser playground loads no extension.
+A namespace that no loaded extension checks draws one [`unchecked-namespace`](./RULES.md#unchecked-namespace) note, such as `not checked: arch (3 annotations); load the arch extension to check them`.
 
 ### Stable ids
 

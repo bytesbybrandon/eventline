@@ -1283,6 +1283,26 @@ user -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position
 readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(async) @awaits(swipeRight)
 ```
 
+### unknown-annotation
+
+**An annotation eventline does not know.**
+Severity: warn.
+Category: references.
+
+eventline keeps any @name it does not know and nothing reads it, so a typo such as @slcie passes silently.
+
+How to fix it: Fix the name, or give a tool's annotation its namespace, as in @arch.op(...).
+
+### unchecked-namespace
+
+**Namespaced annotations no loaded extension checks.**
+Severity: info.
+Category: references.
+
+eventline keeps @ns.name annotations for the extension that owns ns; without that extension loaded, nothing checks them.
+
+How to fix it: Load the extension to check them, or leave them for the tool that reads them.
+
 ## Event Modeling rules
 
 These apply the Event Modeling guidelines.

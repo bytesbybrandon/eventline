@@ -13,7 +13,7 @@ test('the entry exports exactly the contract', () => {
 test('the package publishes public, with no dependencies, and ships every entry', () => {
   assert.deepEqual(pkg.publishConfig, { access: 'public' });
   assert.equal(pkg.dependencies, undefined);
-  assert.deepEqual(Object.keys(pkg.exports), ['.', './id-form', './example', './conformance', './package.json']);
+  assert.deepEqual(Object.keys(pkg.exports), ['.', './id-form', './nearest', './example', './conformance', './package.json']);
   for (const target of Object.values(pkg.exports)) assert.ok(pkg.files.some((f) => target === `./${f}` || target.startsWith(`./${f}/`)) || target === './package.json', target);
 });
 
