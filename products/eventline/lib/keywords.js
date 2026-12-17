@@ -14,6 +14,7 @@ const KEYWORDS = Object.freeze([
   { word: 'context', after: NAME, sample: 'context Billing {\n}', declares: 'contexts' },
   { word: 'actor', after: NAME, sample: 'actor User { auth: session }', declares: 'actors' },
   { word: 'service', after: NAME, sample: 'service Mailer', declares: 'services' },
+  { word: 'worker', after: String.raw`[ \t]+(?!from\s*\[)[A-Za-z_]`, sample: 'worker mailer { concurrency: 4 }', declares: 'workers' },
   { word: 'boundary', after: NAME, sample: 'boundary Cart(cartId)', declares: 'boundaries' },
   { word: 'view', after: NAME, sample: VIEW('view', 'Totals'), declares: 'views' },
   { word: 'readmodel', after: String.raw`\s+(?!from\s*\[)[A-Za-z_]`, sample: VIEW('readmodel', 'Totals'), declares: 'views' },

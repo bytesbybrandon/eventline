@@ -121,8 +121,8 @@ They learn the form, the keyword rule, what the declaration changes, and when to
 - Attributes are kept as written and not interpreted; `id:` inside the block is an ordinary attribute.
 - `@id(...)` on a worker stays in `annotations` until #154 moves it to an `id` field.
 - `@hotspot` and other annotations on a worker are kept in `annotations` and not checked; only `@accept` and `@note` mean something.
-- `@link(eventmodel, worker:<name>)` resolves to `pol:<name>` through `boxesOf` in `lib/diagram/links.js`; for a declared worker no policy runs, that box now exists, so the link resolves to it.
-  The box's own link to the containers diagram is dropped, because the containers diagram does not draw an unused worker (links to a missing box are already dropped).
+- `@link(to="eventmodel", node="pol:<name>")` on a statement checks that the board draws that box; for a declared worker no policy runs, the box now exists, so the link resolves where 1.21.0 reports `link-target`.
+  The box links to no other diagram, because the containers and dataflow diagrams do not draw an unused worker (links to a missing box are already dropped).
 - A worker that a command names as its actor (`notification-worker -> go()`) is not matched to the worker declaration; `unknown-actor` keeps its 1.21.0 behaviour.
 
 ## Clarifications

@@ -11,6 +11,7 @@ class Model {
     this.contexts = [];
     this.actors = [];
     this.services = [];
+    this.workers = [];
     this.boundaries = [];
     this.views = [];
     this.commands = [];
@@ -129,6 +130,7 @@ class Model {
       contexts: this.contexts,
       actors: this.actors,
       services: this.services,
+      ...(this.workers.length ? { workers: this.workers } : {}),
       boundaries: this.boundaries,
       views: this.views,
       commands: this.commands,
@@ -140,6 +142,9 @@ class Model {
 
 /* An event's tags as one line, name: expr joined by ", "; blank when it has none. */
 Model.tagText = (e) => (e.declared && e.declared.tags ? e.declared.tags.map((t) => `${t.name}: ${t.expr}`).join(', ') : '');
+
+/* The worker names any policy rule runs, named policy or not: what makes a declared worker used. */
+Model.runWorkers = (model) => new Set(model.policies.flatMap((p) => p.rules.map((r) => r.worker).filter(Boolean)));
 
 /* How a policy's trigger reads: its event, its timer, or from [ReadModel, ...]. */
 /* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */

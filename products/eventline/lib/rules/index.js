@@ -13,7 +13,7 @@ const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(S) where S = statements (derived by reading the code)
+ * - Complexity: O(S) where S = statements, workers included (derived by reading the code)
  * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 7.0 measured; threshold <= 10
@@ -28,6 +28,7 @@ function statements(model) {
   for (const b of model.boundaries) add('boundary', b.name, b);
   for (const c of model.contexts) add('context', c.name, c);
   for (const a of model.actors) add('actor', a.name, a);
+  for (const w of model.workers) add('worker', w.name, w);
   return list.filter((s) => Number.isInteger(s.line));
 }
 
@@ -76,7 +77,7 @@ function enrich(found, list, profile) {
  */
 function accepted(model, issues, list) {
   const marks = new Map();
-  for (const x of [...model.commands, ...model.views, ...model.policies, ...model.boundaries]) {
+  for (const x of [...model.commands, ...model.views, ...model.policies, ...model.boundaries, ...model.workers]) {
     const rules = [].concat((x.annotations && x.annotations.accept) || []).filter((a) => a && typeof a === 'object' && a.rule && BY_ID.has(a.rule) && String(a.reason || '').trim());
     if (rules.length) marks.set(x.line, rules);
   }
