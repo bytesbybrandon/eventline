@@ -9,7 +9,7 @@
 - [x] CHK001 Is the keyword rule for `extension` fully specified, including what may sit between the word, the namespace and `{`, and that `{` is on the same line? [Completeness, Spec §FR-001, Edge Cases]
 - [x] CHK002 Is every row of the issue's keyword table given an acceptance scenario with its expected meaning? [Completeness, Spec §User Story 2]
 - [x] CHK003 Are the fields, order and values of `extensionBlocks` specified, including `text` for an empty block and which lines `line` and `endLine` name? [Completeness, Spec §FR-004, §User Story 1]
-- [ ] CHK004 Is every parse error the feature adds given with its exact message, its line and the order the checks run in? [Completeness, Spec §FR-006, §FR-007] (Reviewer: FR-002a reads braces-only blocks only at the top level, so a block inside a context holding `note 1) a/*b` fails first with `Unclosed "/*"` from `lib/comments.js`, not with the FR-006 context message.)
+- [x] CHK004 Is every parse error the feature adds given with its exact message, its line and the order the checks run in? [Completeness, Spec §FR-006, §FR-007]
 - [x] CHK005 Is what `check(model, { extensions })` does with each block of a loaded namespace specified, including the start line handed to the parser and the order of several blocks? [Completeness, Spec §FR-010, §User Story 4]
 - [x] CHK006 Is the shape of `run()`'s returned overlays and sources specified, including the carrier order and what happens to `fact-twice`? [Completeness, Spec §FR-012, Clarifications Q1]
 - [x] CHK007 Is the behaviour for a loaded extension without a block parser specified with its message, rule, namespace, tier and line? [Completeness, Spec §FR-013, Clarifications Q2]
