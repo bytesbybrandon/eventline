@@ -42,4 +42,4 @@
 - [X] T014 `EVENTLINE-AXI.md` section "Extensions and sidecars"; `docs/ARCHITECTURE.md` row, extensions paragraph and the lone `\r` limit
 - [X] T015 `node scripts/build-site.js`, `git diff --exit-code site/eventline.js`, `npm test`
 - [X] T016 Bench after, alternating with main; time `validate --extension @productline/kernel/example` on a 50x folder model, median of several runs
-- [ ] T017 PR to `main` with the bench tables, the timing, the bundle size and the release note; no version bump
+- [X] T017 PR to `main` with the bench tables, the timing, the bundle size and the release note; no version bump
