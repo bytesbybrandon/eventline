@@ -88,7 +88,7 @@ A tool reading `validate -f json` on a folder model goes to `source.file`, `sour
 
 1. **Given** the reproduction folder above, **When** `validate -p eventmodeling -f json` runs, **Then** the `unsourced-view-field` finding has `source: { file: 'b.dsl', line: 2, endLine: 3 }`, and `file`, `line`, `endLine` and `subject` keep today's values.
 2. **Given** a single-file model, **When** `validate -f json` runs, **Then** every finding with a line has `source` naming that file, and `line`, `endLine` and `subject` are unchanged.
-3. **Given** a finding with no line, such as the model-wide `boundaries` note, **When** validated, **Then** it has no `source`.
+3. **Given** a finding with no line, such as the model-wide `boundaries` note, **When** validated, **Then** its `source` is `null`.
 4. **Given** a finding at a line inside an extension block, **When** validated, **Then** its `source` names the `.dsl` file holding the block and the line inside that file.
 
 ---
@@ -115,7 +115,7 @@ A tool author writes `require('eventline-axi/node').load('shop/', { extensions: 
 - A single-file model named `shop.example` with the example extension loaded would be its own sidecar; it is not read as one.
 - An extension in the namespace `dsl` would claim the model's own files as sidecars; for it no sidecar is read.
 - A sidecar holding nothing, or only blank lines, still goes to the parser, which returns no entries.
-- A sidecar's `\r\n` and `\r` line endings become `\n` before it is parsed, as a `.dsl` file's do.
+- A sidecar's text is prepared exactly as a folder part is today (FR-004a): `\r\n` becomes `\n`, trailing line breaks are dropped and one `\n` is added; a lone `\r` is left as it is, as in a folder part.
 - A sidecar of a namespace that is not loaded is not read, so it never counts toward `unchecked-namespace`; that note keeps counting annotations and blocks only.
 - A folder with sidecars and no `.dsl` file is still `No .dsl files in <folder>`.
 - A sidecar that cannot be read (permissions) stops the command with the file system's error, as an unreadable `.dsl` file does today.
@@ -124,6 +124,7 @@ A tool author writes `require('eventline-axi/node').load('shop/', { extensions: 
 - The `rules` command takes no model and does not take `--extension`; listing a loaded extension's rules is #160.
 - A sidecar finding has no line in the joined text, so its `line`, `endLine` and `subject` are `null` and only `source` places it; the issue's "sidecar lines are not in the joined text, so they are addressed only through `sources`".
 - `check(model, { extensions })` on a model from `parse()` has no files, so it reads no sidecar, its findings have no `source`, and `fact-twice` stays unreported, as today.
+- A namespace passed to `check()` that was not passed to the `load()` the model came from has no sidecars read.
 
 ## Clarifications
 
@@ -134,6 +135,10 @@ A tool author writes `require('eventline-axi/node').load('shop/', { extensions: 
 - Q2: Does a sidecar the extension cannot parse stop commands other than `validate`? → A: no; every model command loads the extensions and reads the sidecars, so a bad module or a registry error stops it, but carrier findings (sidecar, block and annotation alike) are reported only by `validate`; the other commands print as today.
 - Q3: Name collisions for sidecars? → A: a model file with no extension gives `<name>.<ns>`; a single-file model is never its own sidecar; a namespace called `dsl` has no sidecars, since `*.dsl` files are the model.
 - Q4: What counts as "not an extension" for `--extension`? → A: the module's export, or its `default` export when it has one, must be an object with a string `namespace`; anything else is `<module> does not export an extension definition`; an object with a namespace that `defineExtension` rejects stops with the registry's message; a module that throws while loading is `Cannot load extension <module>: <message>`.
+- Review follow-up (team lead decision): every `validate` finding on a file or folder model carries a `source` key, and it is `null` when the finding has no line.
+- Review follow-up (team lead decision): a finding's `line` is always in the joined model's numbering, or `null`; it is never a file's own line. `fact-twice`'s `source` is the second place's `{ file, line, endLine }` in that file's numbering, and its `line` is the joined-model line when the second place is in a `.dsl` file (inline or block) and `null` when it is in a sidecar.
+- Review follow-up (team lead decision): `check()` itself puts `source` on sidecar findings and on `fact-twice` in this issue; `source` on every other finding is added by `validate`.
+- Review follow-up (team lead decision): `load()` runs the carriers to build overlays and drops their findings; findings come only from `check()` and `validate`. `check()` runs the carriers itself and may reuse `load()`'s run when given the same extensions array; the results are identical either way.
 - The drafted calls stand: the entry is `eventline-axi/node` (`lib/node.js`) exporting `load` only; `sources` is the kernel's `createSourceMap()` with origin `model` for the joined `.dsl` text and each sidecar's name as its origin; `validate`'s text output prints `file:line` from `source` when the model read more than one file, sidecars counted, and the plain line otherwise; the existing `file` field and rewritten `line` of a folder of several `.dsl` files stay as today, with `source` beside them.
 
 ## Requirements *(mandatory)*
@@ -145,22 +150,26 @@ A tool author writes `require('eventline-axi/node').load('shop/', { extensions: 
 - **FR-001**: For a single-file model, the sidecar of a loaded namespace `ns` MUST be the file in the model's folder named as the model's file with its last extension replaced by `ns`, or with `.<ns>` appended when the file has no extension; a single-file model is never its own sidecar, and the namespace `dsl` has no sidecars, single-file or folder (Q3).
 - **FR-002**: For a folder model, every file directly in the folder whose name ends in `.<ns>` and does not start with a dot MUST be a sidecar of `ns`, sorted by name with the comparison `files()` uses; subfolders are not read.
 - **FR-003**: Sidecars MUST be read only for namespaces loaded through `extensions`; any other file stays ignored, as today.
-- **FR-004**: Each sidecar's text, with line endings turned into `\n`, MUST go to `runCarrier(registry, ns, 'sidecar', text, { model, index, file: <sidecar name>, line: 1 })` with the registry, host and element index #157 builds, so entry and finding sources name the sidecar and its own lines.
+- **FR-004a**: Today `load()` prepares each part of a folder model by turning `\r\n` (not a lone `\r`) into `\n`, dropping every trailing line break and adding one `\n`; a single-file model's text is used as read, and `parse()` turns `\r\n` and `\r` into `\n`. A sidecar's text MUST be prepared by the same rule as a folder part, for single-file and folder models alike, and that prepared text is what the parser gets.
+- **FR-004**: Each sidecar's prepared text (FR-004a) MUST go to `runCarrier(registry, ns, 'sidecar', text, { model, index, file: <sidecar name>, line: 1 })` with the registry, host and element index #157 builds, so entry and finding sources name the sidecar and its own lines.
 - **FR-005**: For each loaded namespace the overlay MUST be built with `buildOverlay` from its entries in carrier order: inline annotations in written order, then blocks in written order, then sidecars in name order.
+- **FR-005a**: Sidecar and block carrier failures MUST be caught per carrier, so one sidecar or block that fails never stops the others, in `load()` and in `check()` alike.
 - **FR-006**: A sidecar whose extension has no sidecar parser, whose parser returns no list, or whose parser throws MUST become one error finding for that sidecar, with source line 1, exactly as #158's FR-013 words and classifies the three block cases; every other sidecar and block MUST still be read.
 
 #### Sources and findings
 
-- **FR-007**: `load()` MUST build `sources` with the kernel's `createSourceMap()`: for each `.dsl` file, `add('model', { line: <start in the joined text>, count: <its lines>, file: <name>, fileLine: 1 })`, and for each sidecar read, `add(<name>, { line: 1, count: <its lines>, file: <name>, fileLine: 1 })`.
-- **FR-008**: When the model came from `load()` (Q1), inline and block entries MUST have their sources mapped through `sources.locate('model', line, endLine)` before `buildOverlay`, so overlay sources and `fact-twice` messages name the file and its own lines; `buildOverlay`'s `fact-twice` findings MUST then be reported as kernel errors, tier `invariant`.
+- **FR-007**: `load()` MUST build `sources` with the kernel's `createSourceMap()`: for each `.dsl` file, `add('model', { line: <start in the joined text>, count, file: <name>, fileLine: 1 })`, and for each sidecar read, `add(<name>, { line: 1, count, file: <name>, fileLine: 1 })`, where `count` is the number of lines of the text as joined or as parsed: for a folder part and a sidecar, the prepared text's `split('\n').length - 1` (the `files` entry's `end - start + 1`); for a single-file model, `text.split('\n').length`, its `files` entry's `end`.
+- **FR-008**: When the model came from `load()` (Q1), inline and block entries MUST have their sources mapped through `sources.locate('model', line, endLine)` before `buildOverlay`, so overlay sources and `fact-twice` messages name the file and its own lines; `buildOverlay`'s `fact-twice` findings MUST then be reported by `check()` as kernel errors, tier `invariant`, with `source` the second place's `{ file, line, endLine }` in its file's numbering and `line` the second place's joined-model line when it is in a `.dsl` file (inline or block), or `null` when it is in a sidecar.
+- **FR-008b**: A finding's `line` MUST always be in the joined model's numbering or `null`, never a file's own line; `at()` in `lib/rules/extensions.js` MUST convert a source back to the joined line rather than copy `source.line`.
 - **FR-008a**: `check(model, { extensions })` on a model that did not come from `load()` MUST read no sidecar, give entry sources no file and leave `fact-twice` unreported, as today; `EVENTLINE-AXI.md` and `docs/ARCHITECTURE.md` MUST say that such a model can check differently from the same text loaded with `load()`, and that `load()` is the path for file and folder models (Q1).
-- **FR-009**: A sidecar finding MUST carry `source: { file, line, endLine }` in the sidecar's numbering and `line: null`, `endLine: null`, `subject: null`, so no joined-text statement is attached to it.
-- **FR-010**: `validate` on a file or folder model MUST give every finding with an integer `line` a `source` from `sources.locate('model', line, endLine)`, computed before the existing folder rewrite of `line`; a finding with no line has no `source`; a sidecar finding keeps the `source` it has.
+- **FR-009**: A sidecar finding from `check()` MUST carry `source: { file, line, endLine }` in the sidecar's numbering and `line: null`, `endLine: null`, `subject: null`, so no joined-text statement is attached to it.
+- **FR-010**: `validate` on a file or folder model MUST give every finding with an integer `line` a `source` from `sources.locate('model', line, endLine)`, computed before the existing folder rewrite of `line`; a finding with no line MUST carry `source: null`, so every finding has the key; a sidecar finding and `fact-twice` keep the `source` `check()` gave them.
 - **FR-011**: `validate`'s existing fields MUST keep today's values: `line`, `endLine` and `subject` as today, and for a folder of several `.dsl` files the `file` field and the rewritten `line` as today.
 - **FR-012**: `validate`'s text output MUST print `source.file:source.line` when the model read more than one file, sidecars counted, and the plain `line` otherwise.
 
 #### `load()` and the Node entry
 
+- **FR-012a**: `load(target, { extensions })` MUST read the sidecars of the namespaces it was given, run all three carriers per FR-004 to FR-006 to build the overlays, and drop the carriers' findings; it MUST record the sidecar texts and the source map against the returned model in the `WeakMap` of Q1. `check()` MUST run the carriers itself; it may reuse `load()`'s run when given the same extensions array, and its findings and overlays MUST be identical either way. Without that reuse each parser runs twice per `validate`, once in `load()` and once in `check()`.
 - **FR-013**: `load(target, { extensions })` MUST return `{ model, text, files, locate, overlays, sources }`: the first four unchanged, `overlays` one overlay per loaded namespace from all three carriers (`{}` without extensions), and `sources` per FR-007.
 - **FR-014**: `load()` MUST load the extensions through `createRegistry` with eventline's host definition, so a load-time error (a missing requirement, a version out of range, a namespace defined twice) throws the kernel's `KernelError`.
 - **FR-015**: `products/eventline/package.json` MUST export `./node` as `lib/node.js`, which exports `load`; `lib/index.js` MUST NOT export `load`.
@@ -169,8 +178,8 @@ A tool author writes `require('eventline-axi/node').load('shop/', { extensions: 
 
 - **FR-016**: Every command that takes a model (the default command, `parse`, `actors`, `commands`, `events`, `readmodels`, `boundaries`, `policies`, `triggers`, `scenarios`, `deps`, `validate`, `diagram`, `diagrams`) MUST take `--extension <module>`, repeatable, and load the model with `load(target, { extensions })`.
 - **FR-017**: Each module MUST be resolved with Node's resolution from the current directory (`require.resolve(name, { paths: [process.cwd()] })`), then required.
-- **FR-018**: A module that cannot be found MUST stop the command with `error: Cannot load extension <module>: module not found` and exit code 1; one that throws while loading with `error: Cannot load extension <module>: <message>`; one whose export, or whose `default` export when it has one, is not an object with a string `namespace` (Q4) with `error: <module> does not export an extension definition`.
-- **FR-019**: A `KernelError` from loading MUST stop the command with `error: <the registry's message>` and exit code 1.
+- **FR-018**: Each of these MUST print to stderr, as `error: parse failed` does today, and exit with code 1: a module that cannot be found, `error: Cannot load extension <module>: module not found`; one that throws while loading, `error: Cannot load extension <module>: <message>`; one whose export, or whose `default` export when it has one, is not an object with a string `namespace` (Q4), `error: <module> does not export an extension definition`.
+- **FR-019**: A `KernelError` from loading MUST stop the command with `error: <the registry's message>` on stderr and exit code 1.
 - **FR-020**: `validate` MUST report carrier findings through `check(model, { profile, extensions })`; the other commands MUST print as today (Q2).
 - **FR-021**: Without `--extension`, every command MUST read the same files and print the same output as today, except `validate -f json`'s `source` (FR-010).
 
@@ -198,7 +207,7 @@ A tool author writes `require('eventline-axi/node').load('shop/', { extensions: 
 ## Assumptions
 
 - A config file listing extensions, sidecars in subfolders, a sidecar shared by several single-file models and sidecars in the playground are out of scope, as the issue says.
-- `findings` gaining `namespace`, `tier` and `source` from `check` itself, `--profile` lists and extension rules running are #160; here `source` is added by `validate`.
+- `findings` gaining `namespace` and `tier` from `check`, `source` from `check` on findings other than sidecar findings and `fact-twice`, `--profile` lists and extension rules running are #160; here `check` gives `source` to sidecar findings and `fact-twice`, and `validate` adds it to the rest.
 - Extension rules do not run in this issue, so a loaded extension's rules report nothing yet.
 
 ## Overlap with other open work
