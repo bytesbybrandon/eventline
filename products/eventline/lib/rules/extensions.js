@@ -1,11 +1,11 @@
 'use strict';
 
 /*
- * Extensions in check (#157): loads extension definitions with the kernel and hands each namespaced annotation of a loaded namespace to its parser.
+ * Extensions in check (#157, #158): loads extension definitions with the kernel and hands each namespaced annotation and each extension block of a loaded namespace to its parser.
  * check() requires this module only when extensions are given, and scripts/build-site.js replaces it with a stub,
  * so the kernel's registry and carrier code never enter the browser bundle.
  */
-const { createRegistry, runCarrier, ids } = require('@productline/kernel');
+const { createRegistry, runCarrier, buildOverlay, KernelError, ids } = require('@productline/kernel');
 const Model = require('../model');
 const { RULES } = require('./catalogue');
 const { KINDS } = require('./ids');
@@ -59,16 +59,78 @@ function elements(model) {
   return [...byKey.values()];
 }
 
+/* A kernel or extension finding, its line taken from its source. */
+const at = (f, line) => ({ ...f, line: f.source ? f.source.line : line });
+
 /**
- * Loads the extensions (a KernelError when the set cannot load) and runs every namespaced annotation of a loaded namespace through the kernel.
- * Returns the loaded namespaces and the kernel's and the extensions' findings, with line taken from their source.
+ * Every namespaced annotation of a loaded namespace through its parser; the entries in written order (by the offset of the "@"), the findings in element order.
  *
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
- * - Complexity: O(s + n) plus the extensions' parsers, where s = statements and n = namespaced annotations (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
- * - Branch Coverage: 90.9% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - Complexity: O(s + n log n) plus the extensions' parsers, where s = statements and n = namespaced annotations (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function inline(registry, model, list, index, loaded, found) {
+  const entries = [];
+  for (const el of list) {
+    const mine = el.namespaced.filter((a) => loaded.has(a.namespace));
+    if (!mine.length) continue;
+    const k = index.keyOf(el);
+    if (k.finding) { found.push({ ...k.finding, line: mine[0].line }); continue; }
+    for (const a of mine) {
+      const r = runCarrier(registry, a.namespace, 'annotation', { name: a.name, raw: a.raw, element: k.key, kind: el.kind }, { model, index, line: a.line });
+      for (const f of r.findings) found.push(at(f, a.line));
+      for (const e of r.entries) entries.push([a.at, a.namespace, e]);
+    }
+  }
+  return entries.sort((x, y) => x[0] - y[0]).map(([, ns, e]) => [ns, e]);
+}
+
+/**
+ * Every extension block of a loaded namespace through its block parser, in written order.
+ * A block whose parser is missing, returns no list or throws is one error at the block's line, and gives no entries.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
+ * - Complexity: O(b) plus the extensions' parsers, where b = blocks (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function blocks(registry, model, index, loaded, found) {
+  const entries = [];
+  for (const b of model.extensionBlocks) {
+    if (!loaded.has(b.namespace)) continue;
+    let r;
+    try {
+      r = runCarrier(registry, b.namespace, 'block', b.text, { model, index, line: b.line });
+    } catch (e) {
+      // what the parser reported before it threw is dropped with the throw; the error stands for the block
+      found.push(e instanceof KernelError ? { ...e.findings[0], line: b.line } : { severity: 'error', rule: 'parse', namespace: b.namespace, tier: 'invariant', message: e.message, line: b.line });
+      continue;
+    }
+    for (const f of r.findings) found.push(at(f, b.line));
+    for (const e of r.entries) entries.push([b.namespace, e]);
+  }
+  return entries;
+}
+
+/**
+ * Loads the extensions (a KernelError when the set cannot load) and runs every namespaced annotation and extension block of a loaded namespace through the kernel.
+ * Returns the loaded namespaces, the kernel's and the extensions' findings with line taken from their source,
+ * and per loaded namespace its overlay and the sources of its element facts (inline first, then blocks; #159 adds sidecars and returns them from load()).
+ * The overlay merge's fact-twice findings wait for #159, which gives sources a file.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
+ * - Complexity: O(s + n log n + b) plus the extensions' parsers, where s = statements, n = namespaced annotations, b = blocks (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: the host definition is built once
  */
 function run(model, extensions) {
@@ -77,17 +139,15 @@ function run(model, extensions) {
   const list = elements(model);
   const index = ids.createIndex(list);
   const found = [];
-  for (const el of list) {
-    const mine = el.namespaced.filter((a) => loaded.has(a.namespace));
-    if (!mine.length) continue;
-    const k = index.keyOf(el);
-    if (k.finding) { found.push({ ...k.finding, line: mine[0].line }); continue; }
-    for (const a of mine) {
-      const r = runCarrier(registry, a.namespace, 'annotation', { name: a.name, raw: a.raw, element: k.key, kind: el.kind }, { model, index, line: a.line });
-      for (const f of r.findings) found.push({ ...f, line: f.source ? f.source.line : a.line });
-    }
+  const entries = [...inline(registry, model, list, index, loaded, found), ...blocks(registry, model, index, loaded, found)];
+  const overlays = {};
+  const factSources = {};
+  for (const ns of loaded) {
+    const built = buildOverlay(ns, entries.filter(([n]) => n === ns).map(([, e]) => e));
+    overlays[ns] = built.overlay;
+    factSources[ns] = built.sources;
   }
-  return { loaded, findings: found.map(({ severity, rule, namespace, tier, message, line }) => ({ severity, rule, namespace, tier, message, line })) };
+  return { loaded, findings: found.map(({ severity, rule, namespace, tier, message, line }) => ({ severity, rule, namespace, tier, message, line })), overlays, factSources };
 }
 
 module.exports = { run, elements };

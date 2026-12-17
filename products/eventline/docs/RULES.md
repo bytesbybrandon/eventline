@@ -1295,11 +1295,11 @@ How to fix it: Fix the name, or give a tool's annotation its namespace, as in @a
 
 ### unchecked-namespace
 
-**Namespaced annotations no loaded extension checks.**
+**Namespaced annotations or extension blocks no loaded extension checks.**
 Severity: info.
 Category: references.
 
-eventline keeps @ns.name annotations for the extension that owns ns; without that extension loaded, nothing checks them.
+eventline keeps @ns.name annotations and extension ns { ... } blocks for the extension that owns ns; without that extension loaded, nothing checks them.
 
 How to fix it: Load the extension to check them, or leave them for the tool that reads them.
 

@@ -23,6 +23,7 @@ const KEYWORDS = Object.freeze([
   { word: 'event', after: String.raw`[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\/\*|\n|$)`, sample: 'event item-added { id }', declares: 'events' },
   { word: 'every', after: String.raw`\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b`, sample: 'every 5 minutes\n  -> w -> go()', declares: 'policies' },
   { word: 'cron', after: String.raw`\s*"`, sample: 'cron "0 * * * *"\n  -> w -> go()', declares: 'policies' },
+  { word: 'extension', after: String.raw`[ \t]+[\w-]+[ \t]*\{`, sample: 'extension arch {\n}', declares: 'extensionBlocks' },
   { word: 'from', after: String.raw`\s*\[`, setup: VIEW('view', 'Cart'), sample: 'from [Cart] -> w -> go()', declares: 'policies' },
 ].map((k) => Object.freeze({ setup: '', asName: CMD(k.word), ...k })));
 

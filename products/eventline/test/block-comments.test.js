@@ -337,3 +337,26 @@ test('completion and auto-pairing stay quiet inside a block, and bracket matchin
   assert.equal(inBlock('/* a', 4), true);
   assert.equal(inBlock('x /* a */', 2), false);
 });
+
+/* ------------------------------------------------------------------ extension blocks (#158) -- */
+
+test('in an extension block only braces count: a stray ) does not end it, and a block comment holding } stays inside', () => {
+  const src = 'extension arch {\n  note see 1) here /* a } b */\n}\n/* after */';
+  assert.deepEqual(texts(src), ['/* a } b */', '/* after */']);
+  assert.equal(blockComments(src).unclosed, -1);
+  assert.equal(parse(src).extensionBlocks[0].text, '\n  note see 1) here /* a } b */\n');
+});
+
+test('a stray ( in an extension block does not hide a later block comment', () => {
+  const src = 'extension arch {\n  note (x\n}\n/* hidden? */\nuser -> go()\n  --[default]--> [x-done { id }]';
+  assert.deepEqual(texts(src), ['/* hidden? */']);
+  assert.equal(parse(src).commands.length, 1);
+});
+
+test('an extension block inside a context is read braces-only too', () => {
+  assert.deepEqual(texts('context C {\n  extension arch {\n    note 1) a /*b*/\n  }\n  /* in */\n}'), ['/*b*/', '/* in */']);
+});
+
+test('extension: as a context attribute stays an attribute', () => {
+  assert.deepEqual(texts('context C {\n  extension: a/*b /* c */\n}'), ['/* c */']);
+});

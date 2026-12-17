@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "Issue #158 (https://github.com/bytesbybrandon/eventline/issues/158): Extension blocks: `extension ns { ... }`. A top-level statement holding a block of text another namespace owns; eventline finds the closing `}` with its own brace, string and comment rules, keeps the original inner text and its lines in `model.extensionBlocks`, hands each block of a loaded namespace to its extension's block parser through `@productline/kernel`, and counts blocks of namespaces that are not loaded in `unchecked-namespace`."
 

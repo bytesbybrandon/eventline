@@ -12,6 +12,7 @@ class Model {
     this.actors = [];
     this.services = [];
     this.workers = [];
+    this.extensionBlocks = []; // extension ns { ... } in written order (#158)
     this.boundaries = [];
     this.views = [];
     this.commands = [];
@@ -132,6 +133,7 @@ class Model {
       actors: this.actors,
       services: this.services,
       ...(this.workers.length ? { workers: this.workers } : {}),
+      ...(this.extensionBlocks.length ? { extensionBlocks: this.extensionBlocks } : {}),
       boundaries: this.boundaries,
       views: this.views,
       commands: this.commands,
