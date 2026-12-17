@@ -31,9 +31,10 @@ eventline warns `@slcie is not an eventline annotation; did you mean @slice?`, a
 **Acceptance Scenarios**:
 
 1. **Given** `@slcie("x")` on a command, **When** the model is checked, **Then** one `unknown-annotation` warning names `@slcie` and suggests `@slice`, on the command's line.
-2. **Given** an unknown name with no known name close to it (`@rps(2000)`), **When** checked, **Then** the warning suggests a namespace instead of a name.
-3. **Given** any annotation on the known list, on any element, **When** checked, **Then** no `unknown-annotation` is reported.
-4. **Given** every file in `examples/` and every eventline snippet the docs site checks, **When** checked, **Then** none reports `unknown-annotation`.
+2. **Given** `@plannd` on a read model, **When** checked, **Then** the warning is `@plannd is not an eventline annotation; did you mean @planned?`.
+3. **Given** an unknown name with no known name within edit distance 2 (`@p99(100ms)`), **When** checked, **Then** the warning is `@p99 is not an eventline annotation; if a tool reads it, give it a namespace, as in @<tool>.p99` and names no known annotation.
+4. **Given** any annotation on the known list, on any element, **When** checked, **Then** no `unknown-annotation` is reported.
+5. **Given** every file in `examples/` and every eventline snippet the docs site checks, **When** checked, **Then** none reports `unknown-annotation`.
 
 ---
 
@@ -89,6 +90,8 @@ A declared annotation reaches the extension's value parser; an undeclared one, o
 3. **Given** `@example.owner(team-a)` on a boundary, **When** checked, **Then** an error says it goes on a command or a read model, not on a boundary.
 4. **Given** `@example.owner(Team A)`, **When** checked, **Then** the extension's own report is an error at the annotation's line.
 5. **Given** two commands named `save` in two contexts with no id, one carrying `@example.owner(team-a)`, **When** checked, **Then** the kernel's ambiguous-reference error asks for an id.
+6. **Given** one command `save` written by two actors in one context (two blocks, one command), one block carrying `@example.owner(team-a)`, **When** checked, **Then** the annotation reaches the parser with the key `command:save` and no ambiguity is reported.
+7. **Given** the same model checked under `workshop`, **When** an extension or kernel error is reported, **Then** it stays an error.
 
 ---
 
@@ -143,11 +146,20 @@ With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet
 - **FR-001**: An annotation name MAY be `@<namespace>.<name>`, optionally followed by `( ... )`, where the namespace is in the kernel's id form (`[a-z][a-z0-9-]*`, at most 64 characters) and the name is in eventline's name form.
 - **FR-002**: A namespaced annotation MUST be accepted wherever an element takes annotations: commands, read models, boundaries, policies (all trigger forms, including `from [...]`), event declarations, actors, services, contexts and workers.
 - **FR-003**: A namespaced annotation MUST NOT be put in `annotations`; an element with at least one gets `namespaced: [{ namespace, name, raw, line }]` in written order, and an element with none has no `namespaced` key.
+  `line` is the line of the annotation's `@`.
+  In `parse -f json` the list appears on the element's own entry: `commands[]`, `views[]`, `boundaries[]`, `policies[]`, `actors[]`, `services[]`, `contexts[]` and `workers[]`, and for an event declaration on `events[].declared.namespaced`, as #154 placed `events[].declared.id`.
+  A command written in several blocks keeps one list per block, on that block's entry.
 - **FR-004**: `raw` MUST be the original text between the parentheses, comments and spacing kept, or `null` for a bare annotation; it is plain data and appears in JSON output.
   The value only has to balance brackets and quotes the way `balanced()` reads them, and is never split into `key=value` pairs.
-- **FR-005**: A namespaced annotation on a fact or an emission MUST be a parse error: `@<ns>.<name> goes on the command, read model, policy or declaration, not on an event in a list`.
-- **FR-006**: `@eventline.<name>` MUST be a parse error in every position: `eventline's own annotations have no namespace; write @<name>`.
-- **FR-007**: A namespace not in the id form MUST be a parse error naming the form; a namespaced annotation written with `<...>` MUST be a parse error asking for `( ... )`.
+Every parse error below is a `ParseError`, whose message ends in ` (line N)` as every parse error does today.
+- **FR-005**: A namespaced annotation on a fact or an emission MUST be the parse error `@<ns>.<name> goes on the command, read model, policy or declaration, not on an event in a list`.
+  For an emission the line is the line of the annotation's `@`; for a fact it is the line the parser gives any other error in that fact today.
+- **FR-006**: `@eventline.<name>` MUST be the parse error `eventline's own annotations have no namespace; write @<name>` in every position, including facts and emissions, at the line of its `@`.
+- **FR-007**: At the line of the annotation's `@`:
+  - a namespace not in the id form (`@Arch.op`) MUST be the parse error `"<ns>" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters`;
+  - a namespaced annotation followed by `<` (`@arch.op<1s>`) MUST be the parse error `Write @<ns>.<name>(...) with parentheses; the <...> form is eventline's own`;
+  - a `.` not followed by a name (`@arch.`) MUST be the scanner's `Expected an annotation name` error, as for `@` alone today.
+  The checks run in that order, and the namespace form is checked before the reserved name, so `@Eventline.x` reports the namespace form.
 - **FR-008**: `parse -f json` MUST be unchanged for every model without namespaced annotations, and every guarantee golden MUST stay unchanged.
 
 #### The known list
@@ -159,12 +171,24 @@ With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet
 #### Checks
 
 - **FR-011**: A new catalogue rule `unknown-annotation` (profile `core`, severity `warn`) MUST report each un-namespaced annotation name on an element that is not on the known list, once per name per element, at the element's line: `@<name> is not an eventline annotation; did you mean @<known>?` when a known name is within edit distance 2, else `@<name> is not an eventline annotation; if a tool reads it, give it a namespace, as in @<tool>.<name>`.
-  The suggestion uses the kernel's `nearest` through `@productline/kernel/nearest` (Q4).
+  The suggestion uses the kernel's `nearest` through `@productline/kernel/nearest` (Q4): the candidates are `ANNOTATIONS` in list order (alphabetical), the closest within Levenshtein distance 2 wins, and a tie goes to the earlier candidate in that order.
 - **FR-012**: A new catalogue rule `unchecked-namespace` (profile `core`, severity `info`) MUST report each namespace that has namespaced annotations and no loaded extension, once, at the line of its first annotation in written order: `not checked: <ns> (<n> annotation[s]); load the <ns> extension to check them`.
 - **FR-013**: `check(model, { extensions })` MUST accept a list of extension definitions (`defineExtension` results) and, for each namespaced annotation whose namespace is loaded, call the kernel's `runCarrier(registry, ns, 'annotation', { name, raw, element, kind }, { model, index, line })` with the element key from `ids.createIndex(...).keyOf(element)`, adding the kernel's and the extension's findings as errors.
   The extension step lives in one module that requires `@productline/kernel`; the site bundle replaces it with a stub that throws `Extensions are not loaded in the browser` when `extensions` is given (Q1).
-  These findings keep the kernel's `rule` (`annotation-unknown`, `annotation-kind`, `reference-ambiguous`, or the extension's `parse`), gain `namespace` (`kernel` or the extension's), skip the catalogue and carry no docs link; they still get eventline's `subject` and `endLine` (Q2).
-- **FR-014**: The registry MUST be built with eventline's host definition at eventline's own version, so an extension's `requires: { eventline: ... }` is checked; a load-time error (missing requirement, version out of range, a namespace claimed twice) MUST throw the kernel's `KernelError` from `check`, not become a finding.
+  These findings keep the kernel's `rule` (`annotation-unknown`, `annotation-kind`, `reference-ambiguous`, or the extension's `parse`), gain `namespace` (`kernel` or the extension's), skip the catalogue and carry no docs link (Q2).
+- **FR-013a**: A kernel or extension finding MUST map to eventline's finding shape as `{ severity, rule, namespace, tier, message, line, endLine, subject }`: `severity`, `rule`, `namespace`, `tier` and `message` as the kernel gives them, `line` from `source.line`, and `endLine` and `subject` found from the statement list as `enrich()` finds them.
+  `source` is dropped, since a single text has no file (#159 adds `source` to every finding); `category`, `profile`, `slice` and `docs` are absent.
+  These findings MUST bypass `enrich()`, the `workshop` demotion to info and `@accept`: they keep their severity under every profile, and an invariant stays an error.
+- **FR-014**: The registry MUST be built as `createRegistry(extensions, { host })` with eventline's host definition, so an extension's `requires: { eventline: ... }` and its profiles' references to `eventline:` profiles and rules are checked; a load-time error (missing requirement, version out of range, a namespace claimed twice, a profile naming an unknown eventline rule or profile) MUST throw the kernel's `KernelError` from `check`, not become a finding.
+- **FR-014a**: The host definition MUST be the minimal one the registry accepts, built once from `lib/rules/catalogue.js`:
+  - `namespace: 'eventline'`, `version` from eventline's `package.json`;
+  - `rules`: every catalogue rule's `id`, `severity`, `category`, `title`, `why`, `fix` and `profile`, with `tier: 'core'` for a rule whose profile is `core` and `tier: 'extension'` otherwise, and no `check`;
+  - `profiles`: `core: {}`, `workshop: { includes: ['eventline:eventmodeling'] }`, `eventmodeling: {}` and `slicerm: { includes: ['eventline:eventmodeling'] }`.
+  The host is used only to load and validate extensions in this issue; eventline's rules keep running as today, and #160 extends the host (final tiers, profile severities, `check` functions) without changing this boundary.
+  The kernel's example extension (`requires: { eventline: '^1.22' }`, profile `example:strict` including `eventline:eventmodeling` and setting `eventline.many-events`) MUST load against it.
+- **FR-014b**: The element list given to `ids.createIndex` MUST hold one element per element of the model, identified as #154's FR-010 identifies it (`lib/rules/ids.js`): a command, boundary or read model by name and context; an actor or service by name without regard to case; a policy per statement; a context by name; an event by its declaration; a worker by name.
+  Each element is `{ kind, name, id?, context?, line }` with the kernel kind (`command`, `view`, `boundary`, `policy`, `event`, `actor`, `service`, `context`, `worker`), the first block's name and line in source order, the first id any block writes, and a policy named by `Model.policyLabel`.
+  A namespaced annotation on any block of an element is checked against that element's key.
 - **FR-015**: An element with a namespaced annotation for a loaded namespace whose key is ambiguous (same kind and name, no id) MUST get the kernel's ambiguous-reference error, and its annotation MUST NOT reach the parser.
 - **FR-016**: Without `extensions`, `check` MUST behave as today except for the two new rules.
 
@@ -172,7 +196,7 @@ With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet
 
 - **FR-017**: The browser bundle budget MUST rise from 60,000 to 64,000 bytes gzip in `test/site.test.js` and in the bundle row of `PERFORMANCE-STANDARDS.md`, which records 58,807 before, the measured size after, and the reason: room for 1.23's #158, #160 and #161.
   `site/eventline.js` MUST stay within the budget, MUST still contain none of the kernel's registry or carrier messages, and loading extensions MUST add nothing to it beyond the stub.
-- **FR-017a**: `@productline/kernel` MUST expose `distance` and `nearest` from their own file as the subpath `@productline/kernel/nearest`, with `lib/words.js` re-exporting them so the kernel's existing exports are unchanged; the kernel's purity test covers the new file.
+- **FR-017a**: `@productline/kernel` MUST expose `distance` and `nearest` from their own file as the subpath `@productline/kernel/nearest`, with `lib/words.js` re-exporting them so the kernel's existing exports are unchanged; `packages/kernel/test/exports.test.js`, which pins the `exports` map, MUST add `./nearest`, and the kernel's purity test covers the new file.
 - **FR-018**: `docs/LANGUAGE.md` MUST document namespaced annotations (form, positions, `namespaced` output, the errors) and the known list; `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js` so it documents the two new rules; the playground highlighter and editor completion MUST accept `@ns.name`.
 - **FR-019**: The PR MUST carry `node scripts/bench.js` before and after, since `parseAnnotations()` and `check()` are P0.
 
