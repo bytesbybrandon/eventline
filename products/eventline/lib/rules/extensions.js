@@ -94,9 +94,9 @@ function carry(registry, ns, carrier, text, opts, where, found) {
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(c) plus the extensions' parsers, where c = sidecars (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 90.9% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function sidecars(registry, model, index, loaded, record, found) {
@@ -117,14 +117,15 @@ function sidecars(registry, model, index, loaded, record, found) {
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(n log F) where n = entries, F = files (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 measured; threshold <= 10
+ * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
 function toFiles(entries, sources, joined) {
   return entries.map(([ns, e, line]) => {
-    const source = line === null ? e.source : sources.locate('model', e.source.line, e.source.endLine);
+    // a line no range covers (a single file with lone \r endings, a known limit) keeps its joined source
+    const source = line === null ? e.source : sources.locate('model', e.source.line, e.source.endLine) || e.source;
     joined.set(source, line);
     return [ns, { ...e, source }];
   });
@@ -164,9 +165,9 @@ function inline(registry, model, list, index, loaded, found) {
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(b) plus the extensions' parsers, where b = blocks (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function blocks(registry, model, index, loaded, found) {

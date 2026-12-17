@@ -16,9 +16,9 @@ const { createSourceMap } = require('@productline/kernel');
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
  * - Complexity: O(F log F) where F = directory entries (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 measured; target <= 15
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 1.0 measured; threshold <= 25
+ * - CRAP Score: 2.0 measured; threshold <= 25
  * - Largest nested function: CC 4 measured (branch cov 100%, CRAP 4.0), `.filter((e) => (e.isFile() || e.isSymbolicLink()) && e.name.`
  * - Caching: none
  */
@@ -40,9 +40,9 @@ const lines = (text) => text.split('\n').length - 1;
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
  * - Complexity: O(N·F log F + s) where N = namespaces, F = directory entries, s = sidecar characters (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 5.0 measured; threshold <= 25
+ * - CRAP Score: 6.0 measured; threshold <= 25
  * - Caching: none
  */
 function sidecarsOf(target, isDir, namespaces) {
@@ -63,9 +63,9 @@ function sidecarsOf(target, isDir, namespaces) {
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
  * - Complexity: O(1) plus Node's resolution and the module's own load (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 5.0 measured; threshold <= 25
+ * - CRAP Score: 6.0 measured; threshold <= 25
  * - Caching: Node's module cache
  */
 function requireExtension(name, cwd) {
@@ -87,9 +87,9 @@ function requireExtension(name, cwd) {
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
  * - Complexity: O(n·F) where n = characters, F = files (each file parsed alone, then all together); locate is O(F) per line; with extensions, plus the sidecars and the extensions' parsers (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 15
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 15
  * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 5.0 measured; threshold <= 25
+ * - CRAP Score: 7.0 measured; threshold <= 25
  * - Caching: none; each file is parsed twice to name the file a parse error is in
  */
 function load(target, { extensions = [] } = {}) {

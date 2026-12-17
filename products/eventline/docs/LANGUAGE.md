@@ -908,7 +908,7 @@ It keeps the text between the parentheses exactly as written, comments and spaci
 `raw` is `null` for a bare `@arch.flag`.
 An event declaration's list is at `events[].declared.namespaced`.
 
-An extension built on `@productline/kernel` checks its own namespace when it is loaded with `check(model, { extensions: [arch] })`.
+An extension built on `@productline/kernel` checks its own namespace when it is loaded with `check(model, { extensions: [arch] })`, or on the command line with `--extension` (see [EVENTLINE-AXI.md](../EVENTLINE-AXI.md#extensions-and-sidecars)).
 An annotation the extension does not declare, or one on an element kind it does not allow, is an error, and the extension reports errors in the value.
 The browser playground loads no extension.
 A namespace that no loaded extension checks draws one [`unchecked-namespace`](./RULES.md#unchecked-namespace) note, such as `not checked: arch (3 annotations); load the arch extension to check them`.
@@ -949,7 +949,8 @@ eventline only finds where the block ends: at the `}` that matches its `{`, coun
 ```
 
 The key appears only when a model has a block, and the diagrams ignore blocks.
-An extension built on `@productline/kernel` reads its blocks when it is loaded with `check(model, { extensions: [arch] })`.
+An extension built on `@productline/kernel` reads its blocks when it is loaded with `check(model, { extensions: [arch] })` or `--extension`.
+A namespace's text can also live in a sidecar file beside the model, such as `shop.arch`, which the command line reads when the extension is loaded.
 Its errors are reported at the line inside the block, and a block the extension cannot take at all, because it has no block parser or its parser fails, is one error at the block's line.
 The playground highlights the lines inside a block as eventline text.
 

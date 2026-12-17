@@ -12,7 +12,7 @@ const { check, PROFILES } = require('../rules');
  * - Cyclomatic Complexity (CC): 2 measured; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
  * - CRAP Score: 2.0 measured; threshold <= 15
- * - Largest nested function: CC 4 measured, the source of one finding
+ * - Largest nested function: CC 3 measured (branch cov 75%, CRAP 3.1), `at`
  * - Caching: none
  */
 function locate(issues, loaded) {
@@ -37,8 +37,8 @@ module.exports = {
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(check + f) where f = findings (derived by reading the code)
    * - Cyclomatic Complexity (CC): 7 measured; target <= 12
-   * - Branch Coverage: 43% measured; target >= 80%
-   * - CRAP Score: 12.7 measured; threshold <= 15
+   * - Branch Coverage: 57.1% measured; target >= 80%
+   * - CRAP Score: 10.9 measured; threshold <= 15
    * - Caching: none
    */
   run(model, opts) {
