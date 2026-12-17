@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
-**Input**: User description: "Issue #158 (https://github.com/bytesbybrandon/eventline/issues/158): Extension blocks: `extension ns { ... }`. A top-level statement holding a block of text another namespace owns; eventline finds the closing `}` with its own bracket, string and comment rules, keeps the original inner text and its lines in `model.extensionBlocks`, hands each block of a loaded namespace to its extension's block parser through `@productline/kernel`, and counts blocks of namespaces that are not loaded in `unchecked-namespace`."
+**Input**: User description: "Issue #158 (https://github.com/bytesbybrandon/eventline/issues/158): Extension blocks: `extension ns { ... }`. A top-level statement holding a block of text another namespace owns; eventline finds the closing `}` with its own brace, string and comment rules, keeps the original inner text and its lines in `model.extensionBlocks`, hands each block of a loaded namespace to its extension's block parser through `@productline/kernel`, and counts blocks of namespaces that are not loaded in `unchecked-namespace`."
 
 ## Reproduction on main (2026-12-16, eventline-axi 1.22.0)
 
@@ -77,7 +77,7 @@ Each is a parse error that says what to do.
 
 1. **Given** `extension eventline { ... }`, **When** parsed, **Then** the parse error is `extension eventline is reserved; eventline's own statements need no block` at the block's line.
 2. **Given** a block inside `context Billing { ... }`, **When** parsed, **Then** the parse error is `An extension block goes at the top level, outside any context` at the block's line.
-3. **Given** `extension Arch { ... }` or `extension 1arch { ... }`, **When** parsed, **Then** the parse error names the namespace and the id form [NEEDS CLARIFICATION: Q3, the wording].
+3. **Given** `extension Arch { ... }` or `extension 1arch { ... }`, **When** parsed, **Then** the parse error is `"Arch" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters`, the message #157 gives `@Arch.op` (Q3).
 4. **Given** `extension arch {` with no matching `}`, **When** parsed, **Then** the parse error is `Unclosed "{"` at the line of the opening brace, worded as every unclosed bracket is today.
 
 ---
@@ -93,11 +93,11 @@ Each `arch` block goes to the extension's block parser with its text and start l
 
 **Acceptance Scenarios**:
 
-1. **Given** an `example` block on lines 10 to 13 holding `note hello` on line 11 and `owner postTweet team-a` on line 12, with the example extension loaded, **When** checked, **Then** no finding is reported for the block, and the `example` overlay holds the statement `{ kind: 'note', text: 'hello' }` with source line 11 and the fact `owner` on `command:postTweet` with source line 12 [NEEDS CLARIFICATION: Q1, where the overlay is returned].
+1. **Given** an `example` block on lines 10 to 13 holding `note hello` on line 11 and `owner postTweet team-a` on line 12, with the example extension loaded, **When** checked, **Then** no finding is reported for the block, and the `example` overlay that the extension step returns beside its findings holds the statement `{ kind: 'note', text: 'hello' }` with source line 11 and the fact `owner` on `command:postTweet` with source line 12 (Q1).
 2. **Given** a block line the extension cannot read (`own postTweet`), **When** checked, **Then** the extension's error is reported as an error at that line of the model.
 3. **Given** a block line naming an element that does not exist or is ambiguous, **When** checked, **Then** the kernel's reference error is reported at that line.
 4. **Given** two blocks of one namespace, **When** checked, **Then** they reach the parser in written order, each with its own start line.
-5. **Given** a block for a loaded extension that has no block parser, **When** checked, **Then** [NEEDS CLARIFICATION: Q2].
+5. **Given** a block for a loaded extension that has no block parser, **When** checked, **Then** one error at the block's line says `Extension example has no block parser`, with rule `carrier-unsupported`, namespace `kernel` and tier `invariant`, and `check` does not throw (Q2).
 6. **Given** the same model checked under `workshop`, **When** an extension or kernel error is reported for a block, **Then** it stays an error, as #157's extension findings do.
 
 ---
@@ -121,10 +121,11 @@ A modeler opens a model with `arch` blocks in the playground, which loads no ext
 
 ### Edge Cases
 
-- The block is read by `balanced()`'s rules, so it is not a free text region:
-  - one depth counter serves `( )`, `{ }` and `[ ]`, so a stray closer in the text, such as `note see 1) here`, ends the block early, and the parse then fails on the rest of the line (`Unexpected "here" ...`);
-  - an odd `"` starts a string that runs on, so the block reports `Unclosed "{"`;
-  - `//` starts a comment only at the start of the text or after a space or an opener, so in `http://x/}` the `}` closes the block.
+- Only `{` and `}` decide where a block ends (owner decision); strings and comments are respected as `balanced()` respects them:
+  - a stray `)` or `]` in the text, such as `note see 1) here`, does not end the block; it stays in `text`, and the extension's own parser reports unbalanced brackets if its syntax cares;
+  - `{` and `}` inside a quoted string, a `//` comment or a block comment do not count;
+  - an odd `"` starts a string that runs on to the end of the model, so the block reports `Unclosed "{"`;
+  - `//` starts a comment only at the start of the text or after a space or an opener, as everywhere else, so in `http://x/}` the `//` is not a comment and that `}` closes the block.
   The language reference says so, and a test pins each.
 - The `{` must be on the line of `extension <namespace>`, as the keyword rule and the line-based highlighters read it; `extension arch` with `{` on the next line is not a block and stays today's `Unexpected "extension"` error.
   So the text's first line is the block's `line`.
@@ -142,11 +143,11 @@ A modeler opens a model with `arch` blocks in the playground, which loads no ext
 Measured on a throwaway prototype of the bundle-reachable parts (the `extension` statement, the raw reader, the model field and JSON key, the keyword entry and the block count in `unchecked-namespace`): `site/eventline.js` went from 60,218 to 60,490 bytes gzip (+272), leaving 3,510 bytes under the 64,000-byte budget.
 The extension step stays in `lib/rules/extensions.js`, which the site build replaces with its stub, so the kernel's carrier and overlay code add nothing to the bundle.
 
-Open questions for the owner, each with a recommendation:
-
-- Q1: Where do a block's statements and facts go, since `check` returns findings only and #157 drops `runCarrier`'s entries? `buildOverlay` also reports a fact written twice as `at <file>:<line> and <file>:<line>`, and `check` has no file name, so it would print `undefined:4`.
-- Q2: What happens when a loaded extension has no block parser and the model has a block for it? The kernel's `runCarrier` throws `KernelError` (`Extension arch has no block parser`).
-- Q3: The issue's message for a namespace not in the id form is `"Arch" is not a namespace; use lowercase letters, digits and -`, shorter than the one #157 shipped for `@Arch.op` (`... and -, starting with a letter, at most 64 characters`). One message for both, or the issue's text for blocks?
+- Q1: Where do a block's statements and facts go, since `check` returns findings only and #157 drops `runCarrier`'s entries, and `buildOverlay`'s fact-twice message names a file `check` does not have? → A: `run()` in `lib/rules/extensions.js` builds one overlay per loaded namespace from its inline annotations, then its blocks, and returns `{ overlays, sources }` beside its findings; `check()` stays findings-only; tests read the overlay from `run()`, and #159's `load()` returns it; `fact-twice` is not reported by `check` until #159 gives sources a file.
+- Q2: What happens when a loaded extension has no block parser and the model has a block for it? → A: an error finding at the block's line with the kernel's message `Extension <ns> has no block parser`, rule `carrier-unsupported`, namespace `kernel`, tier `invariant`; `check` does not throw.
+- Q3: Which message for a namespace not in the id form? → A: one message for annotations and blocks, #157's: `"<ns>" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters`.
+- Owner change to the drafted edge cases: inside an extension block only `{` and `}` decide where the block ends, still respecting quoted strings and comments; a stray `)` or `]` no longer closes the block, and the extension's own parser reports unbalanced brackets in its text.
+- The other drafted calls (the `{` on the keyword's line, `extension kernel` counted as unchecked, `subject: null` inside a block, the mixed `unchecked-namespace` wording) are accepted.
 
 ## Requirements *(mandatory)*
 
@@ -156,14 +157,14 @@ Open questions for the owner, each with a recommendation:
 
 - **FR-001**: `extension <namespace> {` at the top level of a model MUST start an extension block, with the `{` on the same line; `extension` is a keyword only when followed by spaces or tabs, a namespace word (`[A-Za-z0-9_-]+`) and `{` on that line.
   Every other use of the word keeps today's meaning (User Story 2).
-- **FR-002**: The block MUST end at the `}` that matches its `{` under `balanced()`'s rules: brackets inside strings, `//` comments and block comments do not count, and one depth counter serves all three bracket kinds.
-- **FR-003**: A new scanner method MUST read a bracketed region exactly as `balanced()` does and return the original text between the brackets, comments, spacing and line breaks kept; `balanced()` MUST stay unchanged, and `namespacedAnnotation()` MUST use the new method for `raw`, with its output unchanged.
+- **FR-002**: The block MUST end at the `}` that matches its `{`, counting only `{` and `}`; braces inside quoted strings, `//` comments and block comments do not count, with strings and comments recognised exactly as `balanced()` recognises them; `(`, `)`, `[` and `]` never affect where a block ends.
+- **FR-003**: A new scanner method MUST read a bracketed region as `balanced()` does and return the original text between the brackets, comments, spacing and line breaks kept, and for an extension block MUST count only braces (FR-002); `balanced()`'s output MUST stay unchanged for every current caller, and `namespacedAnnotation()` MUST use the new method for `raw`, with its output unchanged.
 - **FR-004**: `model.extensionBlocks` MUST list every block in written order as `{ namespace, text, line, endLine }`: `text` the original text between the braces, `line` the line of `extension`, `endLine` the line of the closing `}`.
   It is `[]` on a model with no blocks.
 - **FR-005**: `parse -f json` (`Model.toJSON`) MUST include `extensionBlocks`, after `workers`, only when the list is not empty, so the output of every model without a block is unchanged and every guarantee golden stays unchanged.
 - **FR-006**: At the block's line:
   - inside a context, the parse error MUST be `An extension block goes at the top level, outside any context`;
-  - a namespace not in the kernel's id form MUST be the parse error [NEEDS CLARIFICATION: Q3];
+  - a namespace not in the kernel's id form MUST be the parse error `"<ns>" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters`, the message #157 gives a namespaced annotation (Q3);
   - `eventline` MUST be the parse error `extension eventline is reserved; eventline's own statements need no block`.
   The checks run in that order.
 - **FR-007**: A block with no matching `}` MUST be the parse error `Unclosed "{"` at the line of the opening brace, with the scanner's usual `, found ...` ending.
@@ -175,8 +176,9 @@ Open questions for the owner, each with a recommendation:
   The message of a namespace with annotations only stays as today.
 - **FR-010**: `check(model, { extensions })` MUST hand each block of a loaded namespace, in written order, to `runCarrier(registry, ns, 'block', text, { model, index, line })` with the same registry, host definition and element index #157 builds, `line` being the block's `line`.
 - **FR-011**: The kernel's and the extension's findings for a block MUST be mapped as #157's FR-013a maps annotation findings: `{ severity, rule, namespace, tier, message, line, endLine, subject }`, `line` from the finding's `source.line`, bypassing `enrich()`, the `workshop` demotion and `@accept`.
-- **FR-012**: The entries a block parser returns MUST reach the namespace's overlay, with `source` lines in the model's numbering that point inside the block, merged after the namespace's inline annotations as the kernel's `buildOverlay` orders carriers [NEEDS CLARIFICATION: Q1].
-- **FR-013**: A block for a loaded extension with no block parser MUST [NEEDS CLARIFICATION: Q2].
+- **FR-012**: `run()` in `lib/rules/extensions.js` MUST return `{ loaded, findings, overlays, sources }`: for each loaded namespace, `buildOverlay(ns, entries)` over the entries of its inline annotations, then of its blocks in written order, with `source` lines in the model's numbering that point inside the block (Q1).
+  `overlays` and `sources` are keyed by namespace; `check()` keeps returning findings only, and `buildOverlay`'s `fact-twice` findings are not added to them until #159 gives sources a file.
+- **FR-013**: A block for a loaded extension with no block parser MUST be one error finding at the block's line, mapped as FR-011 maps findings, with the kernel's message `Extension <ns> has no block parser`, rule `carrier-unsupported`, namespace `kernel` and tier `invariant`; `check` MUST NOT throw for it, and the namespace's other blocks are still read (Q2).
 - **FR-014**: Without `extensions`, `check` MUST behave as today except that blocks count toward `unchecked-namespace`.
 
 #### Browser bundle, docs and verification
