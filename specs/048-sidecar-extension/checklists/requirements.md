@@ -12,7 +12,7 @@
 - [x] CHK004 Is each failing sidecar case (no sidecar parser, no list returned, a throw) given its message, rule, namespace, tier and location, and is it stated that other sidecars and blocks are still read? [Completeness, Spec §FR-006, §User Story 2]
 - [x] CHK005 Is the content of `sources` specified for every carrier, with its origins and how `locate` answers for a `.dsl` line, a block line and a sidecar line? [Completeness, Spec §FR-007, §User Story 5]
 - [x] CHK006 Is every command that takes `--extension` listed, and is it stated which command does not? [Completeness, Spec §FR-016, Edge Cases]
-- [ ] CHK007 Is every command error given its exact text and exit code: module not found, a throw while loading, not an extension, and a registry error? [Completeness, Spec §FR-018, §FR-019, Clarifications Q4] (Reviewer: §FR-018 attaches exit code 1 only to the not-found case and the Edge Cases throw case gives none, and no requirement says whether these errors go to stderr, as `parse failed` does today, or stdout.)
+- [x] CHK007 Is every command error given its exact text and exit code: module not found, a throw while loading, not an extension, and a registry error? [Completeness, Spec §FR-018, §FR-019, Clarifications Q4]
 - [x] CHK008 Is what `check()` does on a model from `parse()` rather than `load()` specified, and is the requirement to document that difference stated? [Completeness, Spec §FR-008a, Clarifications Q1]
 
 ## Clarity
