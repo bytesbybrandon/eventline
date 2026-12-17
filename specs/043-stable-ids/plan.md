@@ -40,7 +40,18 @@ After design: unchanged.
 ## Baseline (before)
 
 `node scripts/bench.js` on this branch before the first code change, three runs, median per cell.
-The machine is shared with the #155 lane, so the run waits for the team lead to clear a quiet window; the table is filled in here and copied to the PR.
+The machine is shared with the #155 lane, so the run used a quiet window the team lead cleared.
+
+```text
+scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms
+1x         2646     0.62      0.48      1.94      2.05      1.18
+10x        26019    1.96      1.75      14.44     13.23     7.51
+50x        132419   7.27      8.87      132.93    127.64    49.35
+50x+@link  132501   5.40      12.71     135.78    140.49    53.36
+50x+@board 132501   6.24      20.43     141.42    132.09    45.56
+50x-shared 131177   5.84      7.01      52.80     59.17     191.61
+site/eventline.js: 180.5 kB raw, 56.0 kB gzip
+```
 
 `zlib.gzipSync` of the whole `site/eventline.js` on main: 56,004 bytes.
 
