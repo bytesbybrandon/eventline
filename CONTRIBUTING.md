@@ -43,6 +43,19 @@ Each package publishes to npm on its own tag, `<npm name>@<version>`.
 A version with a hyphen, such as `1.22.0-rc.0`, publishes under the `next` dist-tag.
 Plain version tags such as `1.22.0` no longer publish.
 
+### The kernel and eventline-axi
+
+`eventline-axi` depends on `@productline/kernel` at an exact version, so the kernel version it names must be on npm first.
+`publish.yml` refuses an `eventline-axi` tag when that version is not on npm.
+The `productline` npm organisation exists; the kernel stays `private: true` until its first release.
+The first release, with 1.23, goes in this order:
+1. The release pull request removes `private: true` from `packages/kernel/package.json`, sets the kernel's version to `0.1.0`, and sets `eventline-axi`'s dependency on it to `0.1.0`.
+2. The owner publishes `@productline/kernel@0.1.0` once by hand with two-factor authentication: `npm publish --workspace @productline/kernel`.
+3. Right after, the owner adds `bytesbybrandon/eventline` with workflow `publish.yml` as a trusted publisher for `@productline/kernel` on npmjs.com, or later tag-driven kernel releases fail at the OIDC step.
+4. Then `eventline-axi` publishes on its tag as usual.
+
+Later kernel releases use their own tag, for example `@productline/kernel@0.2.0`, and publish before any `eventline-axi` release that needs them.
+
 ## Pull requests
 
 Include a short summary of what changed, why, and which examples or docs you updated.

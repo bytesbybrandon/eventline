@@ -38,7 +38,7 @@ Shapes are in [data-model.md](../data-model.md); messages and behaviour are in [
 
 ## `@productline/kernel/conformance`
 
-`conformance({ file, host?, requires?, samples })` returns nothing on success and throws `AssertionError` naming the check (`namespacing`, `isolation`, `determinism`, `carrier equivalence`, `purity`) and the offending part.
+`conformance({ file, host?, requires?, samples })`, where `host` is `true` (file is the host definition) or the module file of a host definition, returns nothing on success and throws `AssertionError` naming the check (`namespacing`, `isolation`, `determinism`, `carrier equivalence`, `purity`) and the offending part.
 `samples`: `{ model, elements, inline, block, sidecar, overlays }`.
 
 ## Stability

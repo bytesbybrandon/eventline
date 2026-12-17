@@ -531,7 +531,7 @@ function takeOnce(ann, name, form, line) {
   return v;
 }
 
-const ID = /^[a-z][a-z0-9-]{0,63}$/;
+const { ID } = require('@productline/kernel/id-form'); // the id form every namespace shares (#156)
 const EVENT_ID = (name) => `An event's id goes on its declaration: event ${name} { ... } @id(...)`;
 const VIEW_ID = (name) => `A read model's id goes on its definition: view ${name}(...) = ... @id(...)`;
 const SOURCE_ID = (name) => `An id goes where ${name} is declared, not where a read model reads it`;

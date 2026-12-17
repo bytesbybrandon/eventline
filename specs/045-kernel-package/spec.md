@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #156 (https://github.com/bytesbybrandon/eventline/issues/156): Kernel package: ids, extension registry, overlays, diagnostics, profiles and a conformance suite. Fill the pure, dependency-free package `@productline/kernel` at `packages/kernel` with the contract later issues build on: the id form, element keys and reference resolution; `defineExtension()` and `createRegistry()` with load-order sorting, version ranges and load-time errors; the overlay shape, merging and scoped reads; the finding shape, tiers, `@accept` handling and a source map; profile composition and severity resolution; a conformance suite and an example extension. eventline's parser uses the package's id form, the site bundler resolves the package, and the browser bundle gains no registry or loading code."
 
@@ -207,7 +207,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   `keyOf` returns `{ key }` for an element, or `{ finding }` when the element has no id and another element of its kind has its name (Q3).
   Messages:
   - broken: `<text> names no element`, plus `; did you mean <suggestion>?` when one is within edit distance 2;
-  - ambiguous, one kind: `<text> names <count> <kind plural>, <items>; use an id`, where an item is `in <Context> (line <n>)` or, outside a context, `on line <n>`;
+  - ambiguous, one kind: `<text> names <count> <kind plural>, <items>; use an id`, where an item is `in <Context> (line <n>)` or, outside a context, `on line <n>`; when every match is in a context, `in` is written once: `in Billing (line 5) and Social (line 30)`;
   - ambiguous, several kinds: `<text> names <count> elements, <items>; use an id`, where an item starts with `a` or `an` and the kind word;
   - `<count>` is a word up to ten (`two`, `three`), then digits; `<items>` reads `a and b` or `a, b and c`; kind words are `command`, `read model`, `policy`, `boundary`, `event`, `context`, `actor`, `service`, `worker`.
 
@@ -234,7 +234,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
 - **FR-009**: `runCarrier(registry, namespace, carrier, input, { model, index, file, line })` MUST run one parser of one loaded extension and return `{ entries, findings }`; for a namespace that is not loaded it throws a `KernelError` naming the namespace.
   - `carrier` is `annotation`, `block` or `sidecar`; for `annotation`, `input` is `{ name, raw, element, kind }`, and the parser's return value becomes the entry `{ element, name, value }`; an undeclared name gives `annotation-unknown` (`@<ns>.<name> is not an annotation of <ns>`, plus `; did you mean @<ns>.<x>?` within edit distance 2) and a kind outside `on` gives `annotation-kind` (`@<ns>.<name> goes on <kinds>, not on <kind>`), each kind written with FR-005's kind words and `a` or `an`, and the allowed kinds joined with `or`: `@example.owner goes on a command or a read model, not on a boundary`.
   - For `block` and `sidecar`, `input` is the text and the parser returns a list; an entry with `element` (a key from `ctx.ref`), `name` and `value` is an element fact, and any other entry is a statement, a plain object whose `kind`, when written, is a bare name.
-  - `ctx` is `{ model, ref(text, kinds?), report(fields), file, line }`: `model` is read only; `ref` returns the key, or `null` after reporting the broken or ambiguous reference at the text's position; `report` adds a finding in the extension's namespace with tier `invariant`, severity `error` and rule `parse`.
+  - `ctx` is `{ model, ref(text, kinds?), report(fields), file, line }`: `model` is read only; `ref(text, kinds?, line?)` returns the key, or `null` after reporting the broken or ambiguous reference at `line` within the text (the text's first line when not given); `report` adds a finding in the extension's namespace with tier `invariant`, severity `error` and rule `parse`.
   - An entry may carry `line` and `endLine`, counted from 1 within the parsed text; `runCarrier` replaces them with `source: { file, line, endLine }` in the file's own numbering, and an entry with no `line` gets the text's first line.
 - **FR-009a**: `buildOverlay(namespace, entries)` MUST merge entries from every carrier, in the order given (inline, then blocks, then sidecars), into `{ overlay, sources, findings }`.
   `overlay` is plain data `{ namespace, elements: { <key>: { <name>: value } }, statements }`, never a change to the model; statements keep their `source`.
@@ -273,6 +273,12 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   | `annotation-unknown` | FR-009 |
   | `annotation-kind` | FR-009 |
   | `fact-twice` | `owner on command:#post-tweet is written twice, at shop.dsl:4 and shop.example:2` |
+  | `definition-invalid` | from `defineExtension` and host validation, naming the malformed part |
+  | `finding-shape` | from `finding`, naming the missing field or the unknown tier or severity |
+  | `namespace-unknown` | `Extension arch is not loaded`, from `runCarrier` |
+  | `carrier-unsupported` | `Extension bare has no sidecar parser`, or a parser that does not return a list |
+  | `overlay-denied` | `Extension arch cannot read the overlay of front; it does not require front` |
+  | `rule-outside` | `Rule arch.a reported a finding for front`, or `reported zz, which is not a rule of arch` |
 
   An extension parser's own reports use rule `parse` in the extension's namespace (FR-009).
 - **FR-013**: `createSourceMap()` MUST return `{ add(origin, { line, count, file, fileLine }), locate(origin, line, endLine?) }`.
@@ -289,7 +295,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
 
 #### Conformance and the example
 
-- **FR-015**: `require('@productline/kernel/conformance')` MUST export `conformance({ file, host?, requires?, samples })`, which loads the extension (or, with `host: true`, the host definition) exported by `file`, runs the five checks, and throws an `AssertionError` naming the check and the offending part on the first failure.
+- **FR-015**: `require('@productline/kernel/conformance')` MUST export `conformance({ file, host?, requires?, samples })`, which loads the extension (or, with `host: true`, the host definition) exported by `file`, with `host` otherwise the module file of the host definition the extension requires, runs the five checks, and throws an `AssertionError` naming the check and the offending part on the first failure.
   - `requires` lists module files of the extensions the one under test requires; `samples` is `{ model, elements, inline, block, sidecar, overlays }`, where `inline` is a list of `{ element, kind, name, raw, line }`, `block` and `sidecar` are texts stating the same element facts as `inline`, and `overlays` holds the overlays of required namespaces.
   - Namespacing: every finding and entry the extension produces is in its own namespace, and no statement `kind` names another namespace.
   - Isolation: its rules read only `registry.readable(namespace)`; an attempt to read another overlay fails the check even if the rule catches the error.

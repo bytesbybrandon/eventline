@@ -15,7 +15,7 @@ test('the package entry parses, checks and draws a model', () => {
   assert.throws(() => api.parse('user -> go('), api.ParseError);
 });
 
-test('the package entry pulls in no Node built-ins or dependencies, so it bundles for a browser', () => {
+test('the package entry pulls in no Node built-ins or dependencies but the kernel id form, so it bundles for a browser', () => {
   const lib = path.join(__dirname, '..', 'lib');
   for (const key of Object.keys(require.cache)) if (key.startsWith(lib)) delete require.cache[key];
   const external = [];
@@ -25,5 +25,6 @@ test('the package entry pulls in no Node built-ins or dependencies, so it bundle
     return load.call(this, request, ...rest);
   };
   try { require('../lib/index.js'); } finally { Module._load = load; }
-  assert.deepEqual(external, []);
+  // The kernel's id form requires nothing, and scripts/build-site.js bundles it; anything else would break the browser bundle.
+  assert.deepEqual(external, ['@productline/kernel/id-form']);
 });
