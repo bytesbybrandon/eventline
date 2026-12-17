@@ -237,3 +237,28 @@ test('worker-undeclared names a from [...] policy by its read models', () => {
   const text = 'worker known\nview Todo(id) = [x-done*(id)] => { id }\nfrom [Todo] -> stray -> go(id)';
   assert.deepEqual(rules(text, 'eventmodeling').filter((i) => i.rule === 'worker-undeclared').map((i) => i.message), ['policy from [Todo] runs stray, which is not declared']);
 });
+
+/* ------------------------------------------------------------ stable ids (#154) */
+
+const ID_RULES = ['duplicate-id', 'id-conflict', 'id-coverage'];
+const idFindings = (text, profile = 'core') => check(parse(text), { profile }).filter((i) => ID_RULES.includes(i.rule)).map((i) => [i.rule, i.line, i.message]);
+
+test('@id on a worker becomes its id and leaves its annotations', () => {
+  const [a, b] = json(parse('worker a @id(notifier)\nworker b { runtime: lambda } @id(fanout) @note("x")')).workers;
+  assert.deepEqual(a, { name: 'a', attributes: {}, notes: [], line: 1, id: 'notifier' });
+  assert.equal(b.id, 'fanout');
+  assert.deepEqual(Object.keys(b.annotations), ['note']);
+  assert.ok(!('id' in json(parse('worker c')).workers[0]));
+});
+
+test('a malformed or repeated @id on a worker is a parse error', () => {
+  assert.throws(() => parse('worker a @id(Not An Id)'), /is not an id/);
+  assert.throws(() => parse('worker a @id(x) @id(y)'), (e) => e.line === 1);
+});
+
+test('the id rules count workers', () => {
+  assert.deepEqual(idFindings('worker a @id(shared)\nservice S @id(shared)\nx-done { id } -> a -> go(id)').map(([r, l]) => [r, l]), [['duplicate-id', 2]]);
+  assert.match(idFindings('worker a @id(shared)\nservice S @id(shared)\nx-done { id } -> a -> go(id)')[0][2], /worker a \(line 1\)/);
+  const cov = idFindings('worker a @id(one)\nworker b\nx-done { id } -> a -> go(id)\nx-done { id } -> b -> go(id)', 'eventmodeling');
+  assert.deepEqual(cov, [['id-coverage', 2, '1 of 2 workers has no id, starting with worker b (line 2)']]);
+});

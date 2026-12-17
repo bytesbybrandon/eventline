@@ -734,7 +734,7 @@ A worker is declared once across the model; declaring one name twice is a parse 
 Declaring workers is optional, and a policy that runs an undeclared worker works as before.
 A declaration changes four things:
 
-- `parse -f json` lists it in `workers`, with `name`, `attributes`, `notes`, `line`, and `annotations` and `context` when written; a model that declares no worker has no `workers` key.
+- `parse -f json` lists it in `workers`, with `name`, `attributes`, `notes`, `line`, and `annotations`, `context` and `id` when written; a model that declares no worker has no `workers` key.
 - `eventline-axi actors` prints a `workers` table after the actors.
 - The event model board draws it even when no policy runs it: as a processor box labelled `worker`, after the last column, with its notes as a tooltip, hidden with other unused elements when those are hidden.
   A worker that a policy runs keeps the box it has without a declaration.
@@ -907,6 +907,7 @@ The id belongs to the element and the name stays the human label: renaming chang
 | Policy that starts from read models | `from [ReadModel] @id(x) -> ...` | `policies[].id` |
 | Event declaration | `event name [{ fields }] @id(x)` | `events[].declared.id` |
 | Actor, service | `actor Name [{ attrs }] @id(x)` | `actors[].id`, `services[].id` |
+| Worker | `worker Name [{ attrs }] @id(x)` | `workers[].id` |
 | Context | `context Name @id(x) { ... }` | `contexts[].id` |
 
 Annotations follow an element's header, including its `{ ... }` block, except on a context, whose annotations go between its name and `{`.
@@ -923,6 +924,7 @@ Some elements are written in several places, and the id belongs to the element, 
 - A boundary or read model written more than once under one name in one context, or outside any context, is one element.
 - A context written again under the same name is the same context.
 - An actor or service declared twice under one name, matched without regard to case, is one element.
+- A worker is declared once, so each worker declaration is one element.
 - Every policy statement is its own element, named or not.
 - An event is identified by its declaration.
 

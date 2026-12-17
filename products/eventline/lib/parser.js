@@ -443,9 +443,10 @@ function parseWorker(sc, model) {
     else attributes[part] = true;
   }
   const annotations = parseAnnotations(sc);
+  const id = idFrom(annotations, line);
   const twice = sc.workers.get(name);
   if (twice) throw new ParseError(`worker ${name} is declared twice (first on line ${twice.line}); a worker is declared once across the model`, line);
-  const w = { name, attributes, ...(Object.keys(annotations).length ? { annotations } : {}), notes: notesFrom(annotations), line };
+  const w = { name, attributes, ...(Object.keys(annotations).length ? { annotations } : {}), notes: notesFrom(annotations), line, ...id };
   sc.workers.set(name, w);
   model.workers.push(w);
 }
