@@ -24,11 +24,12 @@ const found = (text, rule, profile) => check(parse(text), profile ? { profile } 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eventline-dcb-'));
 const write = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
 
-test('foundational: an untagged model has no tags or annotations keys, and event name @other keeps its meaning', () => {
+test('foundational: an untagged model has no tags or annotations keys, and event name @other is a bare declaration with annotations', () => {
   const m = parse(PLAIN);
   assert.deepEqual(Object.keys(m.declarations[0]).sort(), ['context', 'fields', 'line', 'name']);
   assert.deepEqual(Object.keys(m.toJSON().events[0].declared).sort(), ['context', 'fields', 'line']);
-  assert.throws(() => parse('event cart-abandoned @note("x")'), ParseError);
+  // #154: a bare declaration takes any annotation, not only @tags
+  assert.deepEqual(parse('event cart-abandoned @note("x")').declarations[0].annotations.note._, ['x']);
 });
 
 test('US1: a declaration carries its tags as { name, expr, fields }', () => {

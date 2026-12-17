@@ -547,6 +547,64 @@ user -> place(id)
   --[default]--> [order-placed { id } @confidence(level="low")]
 ```
 
+### duplicate-id
+
+**Two elements share an id.**
+Severity: error.
+Category: references.
+
+An id names one element across the whole model, so a tool that keeps data by id can find it again after a rename.
+Two elements with one id leave the tool unable to tell which is meant.
+
+How to fix it: Give each element its own id, and never reuse an id once tools may have used it.
+
+Instead of:
+
+```text
+// counterexample
+user -> place(id) @id(order)
+  --[default]--> [order-placed { id }]
+boundary Order(id) @id(order)
+```
+
+write:
+
+```text
+user -> place(id) @id(place-order)
+  --[default]--> [order-placed { id }]
+boundary Order(id) @id(order)
+```
+
+### id-conflict
+
+**One element has two ids.**
+Severity: error.
+Category: references.
+
+A command, boundary, read model, context, actor or service written in several blocks is one element, so it has one id.
+Blocks that state different ids leave a tool unsure which one to keep.
+
+How to fix it: Write the same @id on every block that states one, or on one block only.
+
+Instead of:
+
+```text
+// counterexample
+user -> place(id) @id(place-order)
+  --[default]--> [order-placed { id }]
+admin -> place(id) @id(place)
+  --[default]--> [order-placed { id }]
+```
+
+write:
+
+```text
+user -> place(id) @id(place-order)
+  --[default]--> [order-placed { id }]
+admin -> place(id) @id(place-order)
+  --[default]--> [order-placed { id }]
+```
+
 ### command-trigger
 
 **A command does not say what is used to reach it.**
@@ -1344,6 +1402,35 @@ This counts the commands and read models that have none.
 Models that keep scenarios elsewhere can ignore it.
 
 How to fix it: Add scenario "name" { ... } under the command or read model.
+
+### id-coverage
+
+**Some elements of a kind have ids, others do not.**
+Severity: info.
+Category: hints.
+
+Ids are optional, but a tool keyed by id loses track of the elements without one when they are renamed.
+This counts them once a model has started using ids for a kind.
+
+How to fix it: Add @id(...) to the elements without one, or leave them if no tool keeps data about them.
+
+Instead of:
+
+```text
+user -> place(id) @id(place-order)
+  --[default]--> [order-placed { id }]
+user -> cancel(id)
+  --[default]--> [order-cancelled { id }]
+```
+
+write:
+
+```text
+user -> place(id) @id(place-order)
+  --[default]--> [order-placed { id }]
+user -> cancel(id) @id(cancel-order)
+  --[default]--> [order-cancelled { id }]
+```
 
 ### translation-no-dedupe
 

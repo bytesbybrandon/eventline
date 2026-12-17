@@ -9,6 +9,7 @@
 const Model = require('../model');
 const { needsImpliedReadModel } = require('../diagram/board');
 const { BY_ID } = require('./catalogue');
+const { idCoverage } = require('./ids');
 
 const issue = (rule, message, line) => ({ severity: BY_ID.get(rule).severity, rule, message, line: line || '' });
 const bare = (n) => String(n).replace(/\?$/, '');
@@ -481,7 +482,7 @@ module.exports = {
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...hints(model)],
+  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...hints(model), ...idCoverage(model)],
   /**
    * All slicerm-profile rules.
    *
