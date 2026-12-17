@@ -8,6 +8,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "eventline-axi": "^1.8.1"
+    "eventline-axi": "1.22.0"
   }
 }
