@@ -228,7 +228,8 @@ $('btn-share').addEventListener('click', async () => {
   setErr('import-error', '');
   const hash = '#m=' + encodeShare(doc);
   const url = location.origin + location.pathname + hash;
-  if (url.length > 6000) {
+  // The link lives in the fragment, which is never sent to a server; 32k characters opens in every current browser.
+  if (url.length > 32000) {
     location.hash = '';
     setErr('import-error', `Share link too large (${url.length} chars). Use Export JSON.`);
     setStatus('Share link not created; use Export JSON.');
