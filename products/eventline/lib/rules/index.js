@@ -39,9 +39,9 @@ function statements(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S log S) per finding where S = statements (filters and sorts all statements); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
- * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over budget
- * - Branch Coverage: 94% measured; target >= 90%
- * - CRAP Score: 11.0 measured; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: none
  */
 function enrich(found, list, profile) {
@@ -63,13 +63,33 @@ function enrich(found, list, profile) {
   };
 }
 
-/* The innermost statement that holds a line, or null. */
+/**
+ * The innermost statement that holds a line, or null.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(S log S) where S = statements (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function subjectAt(line, list) {
   const inside = line === null ? [] : list.filter((s) => line >= s.line && line <= s.endLine).sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line));
   return inside[0] || null;
 }
 
-/* A kernel or extension finding (#157): its own rule, namespace and tier, eventline's subject, no catalogue fields. */
+/**
+ * A kernel or extension finding (#157): its own rule, namespace and tier, eventline's subject, no catalogue fields.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(S log S) where S = statements, through subjectAt (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, under target
+ * - CRAP Score: 4.3 measured; threshold <= 10
+ * - Caching: none
+ */
 function extensionFinding(f, list) {
   const subject = subjectAt(f.line, list);
   return { ...f, endLine: subject && f.line === subject.line ? subject.endLine : f.line, subject: subject ? { kind: subject.kind, name: subject.name, line: subject.line, endLine: subject.endLine } : null };
@@ -118,9 +138,9 @@ function accepted(model, issues, list) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(model size + f·S log S + L) where c = commands, v = read models, p = policies, e = distinct events, f = findings, S = statements, L = linkIssues cost (it builds only the diagrams an @link names, see lib/diagram/links.js); budget O(model size) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget
+ * - Cyclomatic Complexity (CC): 14 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 12.0 measured; threshold <= 10, over budget
+ * - CRAP Score: 14.0 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function check(model, opts = {}) {

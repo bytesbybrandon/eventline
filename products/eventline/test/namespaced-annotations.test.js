@@ -198,6 +198,28 @@ user -> go()
   assert.deepEqual(calls, ['a', 'b', 'c']);
 });
 
+test('the element list has one element per element, keyed as the kernel keys them', () => {
+  const { ids } = require('@productline/kernel');
+  const { elements } = require('../lib/rules/extensions.js');
+  const m = parse(`alice -> save(id) @spy.o(a)
+  --[default]--> [item-saved { id }]
+bob -> save(id) @spy.o(b)
+  --[default]--> [item-saved { id }]
+policy NotifyBuyer = item-saved @spy.o(c)
+  -> mailer -> go()
+policy NotifySeller = item-saved
+  -> mailer -> go()
+item-saved
+  -> mailer -> go()
+actor Shopper @id(shopper) @my-tool.flag
+event item-saved { id }`);
+  const list = elements(m);
+  assert.deepEqual(list.map(ids.elementKey).sort(), ['actor:#shopper', 'command:save', 'event:item-saved', 'policy:NotifyBuyer', 'policy:NotifySeller', 'policy:item-saved'].sort());
+  const save = list.find((e) => e.kind === 'command');
+  assert.deepEqual([save.line, save.namespaced.map((a) => a.raw)], [1, ['a', 'b']]);
+  assert.deepEqual(list.find((e) => e.kind === 'actor').namespaced.map((a) => `${a.namespace}.${a.name}`), ['my-tool.flag']);
+});
+
 test('extension and kernel errors keep their severity under workshop and are not covered by @accept', () => {
   const src = 'user -> go() @example.ownr(team-a) @accept(rule=annotation-unknown, reason="x")\n  --[default]--> [x-done { id }]';
   const [f] = extFindings(src, [example], 'workshop');

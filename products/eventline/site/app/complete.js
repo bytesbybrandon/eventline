@@ -85,9 +85,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(L + N log N + log B) where L = length of the caret line, N = names, B = block comments, plus one O(t) scan per edit shared through editing.js's memo (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over budget (the service kind branch and the block comment check add 1 each)
-   * - Branch Coverage: 94.1% measured; target >= 90%
-   * - CRAP Score: 11.0 measured; threshold <= 10, over budget
+   * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget (the service kind branch, the block comment check and the annotation name check add 1 each)
+   * - Branch Coverage: 94.7% measured; target >= 90%
+   * - CRAP Score: 12.0 measured; threshold <= 10, over budget
    * - Caching: none
    */
   function suggest(o) {
@@ -99,6 +99,8 @@
     var from = caret;
     while (from > 0 && /[A-Za-z0-9_-]/.test(text[from - 1])) from--;
     var word = text.slice(from, caret);
+    // an annotation name, @name or @ns.name, is not a statement or an element: offer nothing there (#157)
+    if (/@(?:[a-z][a-z0-9-]*\.)?$/.test(text.slice(lineStart, from))) return null;
     // a kind value needs only one typed character, and offers nothing but the kinds
     var kinds = kindValues(text.slice(lineStart, from), word, o.forced, from, caret);
     if (kinds !== undefined) return kinds;

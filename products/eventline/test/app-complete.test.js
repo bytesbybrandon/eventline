@@ -91,3 +91,9 @@ test('service kind: the values come from lib/keywords.js, not a copy', () => {
   assert.deepEqual(suggest({ text: 'service B { kind: ', caret: 18, names: [], forced: true }).items.map((i) => i.label), [...SERVICE_KINDS].sort());
 });
 
+
+test('nothing is offered inside an annotation name, namespaced or not', () => {
+  const names = [{ label: 'policyX', kind: 'command' }];
+  for (const text of ['user -> go() @arch.po', 'user -> go() @my-tool.po', 'user -> go() @po']) assert.equal(suggest({ text, caret: text.length, names, forced: true }), null, text);
+  assert.ok(suggest({ text: 'user -> go() po', caret: 15, names, forced: false }).items.length);
+});

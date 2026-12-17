@@ -9,7 +9,7 @@ const LISTS = ['contexts', 'actors', 'services', 'workers', 'boundaries', 'decla
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line });
 
 /**
- * One unknown-annotation per unknown name per element, and one unchecked-namespace per namespace not in loaded.
+ * unknown-annotation: one finding per unknown name per element, with the nearest known name or a hint to add a namespace.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -19,9 +19,8 @@ const finding = (severity, rule, message, line) => ({ severity, rule, message, l
  * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: KNOWN, a Set of ANNOTATIONS, for the lookup; near, the suggestion per unknown name within one call
  */
-function annotationIssues(model, loaded) {
+function unknownAnnotations(model) {
   const out = [];
-  const unchecked = new Map(); // namespace -> { n, line } of its first annotation
   const near = new Map(); // unknown name -> its suggestion, so a repeated typo is matched once
   for (const list of LISTS) {
     for (const el of model[list]) {
@@ -31,6 +30,26 @@ function annotationIssues(model, loaded) {
         const known = near.get(name);
         out.push(finding('warn', 'unknown-annotation', `@${name} is not an eventline annotation; ${known ? `did you mean @${known}?` : `if a tool reads it, give it a namespace, as in @<tool>.${name}`}`, el.line));
       }
+    }
+  }
+  return out;
+}
+
+/**
+ * unchecked-namespace: one finding per namespace that no loaded extension checks, with its count, at its first annotation.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(s + n) where s = elements, n = namespaced annotations (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 9.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function uncheckedNamespaces(model, loaded) {
+  const unchecked = new Map(); // namespace -> { n, line } of its first annotation
+  for (const list of LISTS) {
+    for (const el of model[list]) {
       for (const a of el.namespaced || []) {
         if (loaded && loaded.has(a.namespace)) continue;
         const u = unchecked.get(a.namespace);
@@ -39,8 +58,10 @@ function annotationIssues(model, loaded) {
       }
     }
   }
-  for (const [ns, { n, line }] of unchecked) out.push(finding('info', 'unchecked-namespace', `not checked: ${ns} (${n} annotation${n === 1 ? '' : 's'}); load the ${ns} extension to check them`, line));
-  return out;
+  return [...unchecked].map(([ns, { n, line }]) => finding('info', 'unchecked-namespace', `not checked: ${ns} (${n} annotation${n === 1 ? '' : 's'}); load the ${ns} extension to check them`, line));
 }
+
+/* Both rules; loaded is the set of namespaces whose extension is loaded, if any. */
+const annotationIssues = (model, loaded) => [...unknownAnnotations(model), ...uncheckedNamespaces(model, loaded)];
 
 module.exports = { annotationIssues };

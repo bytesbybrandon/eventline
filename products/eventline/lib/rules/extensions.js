@@ -32,10 +32,11 @@ function host() {
  * One element per element of the model, as lib/rules/ids.js identifies it (#154), with the namespaced annotations of all its blocks.
  *
  * # Performance & Risk Budget
- * - Tier: P1 (runs only when extensions are given; the browser never runs it)
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(s) where s = statements, with one Map (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
 function elements(model) {
@@ -63,10 +64,11 @@ function elements(model) {
  * Returns the loaded namespaces and the kernel's and the extensions' findings, with line taken from their source.
  *
  * # Performance & Risk Budget
- * - Tier: P1 (runs only when extensions are given; the browser never runs it)
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(s + n) plus the extensions' parsers, where s = statements and n = namespaced annotations (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 90.9% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: the host definition is built once
  */
 function run(model, extensions) {
@@ -88,4 +90,4 @@ function run(model, extensions) {
   return { loaded, findings: found.map(({ severity, rule, namespace, tier, message, line }) => ({ severity, rule, namespace, tier, message, line })) };
 }
 
-module.exports = { run };
+module.exports = { run, elements };

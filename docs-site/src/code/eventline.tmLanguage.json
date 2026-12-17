@@ -7,7 +7,7 @@
     "blockComment": { "name": "comment.block.eventline", "begin": "/\\*", "end": "\\*/" },
     "comment": { "name": "comment.line.double-slash.eventline", "match": "//.*$" },
     "string": { "name": "string.quoted.double.eventline", "begin": "\"", "end": "\"", "patterns": [{ "match": "\\\\.", "name": "constant.character.escape.eventline" }] },
-    "annotation": { "name": "storage.type.annotation.eventline", "match": "[@#][A-Za-z_][\\w]*(?:\\.[A-Za-z_][\\w-]*)?" },
+    "annotation": { "name": "storage.type.annotation.eventline", "match": "[@#][A-Za-z_][\\w-]*(?:\\.[A-Za-z_][\\w-]*)?" },
     "eventDeclaration": { "captures": { "2": { "name": "keyword.control.eventline" } } },
     "declaration": {
       "captures": { "2": { "name": "keyword.control.eventline" }, "3": { "name": "entity.name.type.eventline" } }
