@@ -2,7 +2,8 @@
 // so draft keys are namespaced names: shortcut: renames in eventline break trace identity, upgrade when eventline has ids.
 import { ok, fail } from '../domain/result.js';
 
-const key = (role, name) => `el:${role}:${String(name).toLowerCase()}`;
+export const elementKey = (role, name) => `el:${role}:${String(name).toLowerCase()}`;
+const key = elementKey;
 
 export function translateEventlineModel(model) {
   const draft = { nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [] };
@@ -39,7 +40,8 @@ export function translateEventlineModel(model) {
   for (const v of model.views || []) {
     const k = node('read-model', 'read-model', v.name);
     usesStore = true;
-    edge('@store', k, 'project');
+    // The events it reads, so a microservice split can project it from the stores that record them.
+    draft.edges.push({ from: '@store', to: k, rel: 'project', label: 'project', events: (v.sources || []).map((s) => s.name) });
     edge(k, '@api', 'query', 'query');
   }
   for (const p of model.policies || []) {
@@ -56,6 +58,28 @@ export function translateEventlineModel(model) {
     }
   }
   if (usesStore) edge('@api', '@store', 'append');
+  // Microservice candidates: one per eventline context (a bounded context), else one per boundary for commands
+  // outside any context. Each owns its commands and the events they record. Only microservices topology uses this.
+  const owned = new Map();
+  const serviceOf = (c) => c.context || c.boundary?.name || null;
+  for (const c of model.commands || []) {
+    const name = serviceOf(c);
+    if (!name) continue;
+    const s = owned.get(name) || owned.set(name, { boundaries: new Set(), commands: new Set(), events: new Set() }).get(name);
+    s.commands.add(c.name);
+    if (c.boundary?.name && c.boundary.name !== name) s.boundaries.add(c.boundary.name);
+    for (const br of [...(c.branches || []), ...(c.always ? [c.always] : [])]) {
+      if (br.reject) continue;
+      for (const em of br.emits || []) s.events.add(em.event);
+    }
+  }
+  // Events a context's policies record belong to that context's service too.
+  for (const p of model.policies || []) {
+    const s = p.context && owned.get(p.context);
+    if (s) for (const r of p.rules || []) for (const em of r.emits || []) s.events.add(em.event);
+  }
+  draft.services = [...owned].map(([name, s]) => ({ key: key('microservice', name), label: name, boundaries: [...s.boundaries], commands: [...s.commands], events: [...s.events] }));
+  draft.unboundCommands = [...new Set((model.commands || []).filter((c) => !serviceOf(c)).map((c) => c.name))];
   draft.apiRefs = [...new Set(draft.apiRefs)];
   draft.storeRefs = [...new Set(draft.storeRefs)];
   return draft;
@@ -67,5 +91,6 @@ const normalizeDsl = (dsl) => String(dsl).replace(/^(\s*)readmodel\b/gm, '$1view
 export function importEventlineDsl(dsl, { parse, name }) {
   let model;
   try { model = parse(normalizeDsl(dsl)); } catch (e) { return fail('eventline-dsl-invalid', e.message, { name }); }
-  return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model' }, draft: translateEventlineModel(model) });
+  // The text is kept as written so the document can show and re-translate it later.
+  return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model', text: String(dsl) }, draft: translateEventlineModel(model) });
 }

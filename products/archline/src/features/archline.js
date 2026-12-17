@@ -11,7 +11,15 @@ export function createArchline({ clock, ids, decider = defaultDecider }) {
     initialState: decider.initialState,
     recordRequirement: (state, { name, params }) => handle(state, { type: 'RecordRequirement', name, params }),
     importDraft: (state, { source, draft }) => handle(state, { type: 'ImportDraft', source, draft }),
+    updateModel: (state, { source, draft }) => handle(state, { type: 'UpdateModel', source, draft }),
     changeStyle: (state, mode) => handle(state, { type: 'ChangeStyle', mode }),
+    changePersistence: (state, persistence) => handle(state, { type: 'ChangePersistence', persistence }),
+    changeTopology: (state, topology) => handle(state, { type: 'ChangeTopology', topology }),
+    groupServices: (state, { label, services, share }) => handle(state, { type: 'GroupServices', label, services, share }),
+    ungroupServices: (state, groupId) => handle(state, { type: 'UngroupServices', groupId }),
+    scaleService: (state, { service, instances }) => handle(state, { type: 'ScaleService', service, instances }),
+    resetServiceScale: (state, service) => handle(state, { type: 'ResetServiceScale', service }),
+    editArch: (state, text) => handle(state, { type: 'EditArch', text }),
   };
 }
 

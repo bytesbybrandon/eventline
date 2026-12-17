@@ -1,5 +1,5 @@
 // Read side: the architecture view is a pure fold of the document. Mode, draft and requirements in, graph out.
-import { baseline, applyDraft, apis, one, byRole } from './graph.js';
+import { baseline, applyDraft, backends, one, byRole } from './graph.js';
 import { REQUIREMENTS } from './requirements.js';
 
 function diff(before, after) {
@@ -15,8 +15,8 @@ function diff(before, after) {
 }
 
 export function project(doc) {
-  let g = baseline(doc.mode);
-  if (doc.draft) applyDraft(g, doc.draft);
+  let g = baseline(doc.mode, doc.persistence, doc.topology);
+  if (doc.draft) applyDraft(g, doc.draft, { groupings: doc.groupings, scaling: doc.scaling });
   const timeline = [];
   for (const r of doc.requirements) {
     const next = structuredClone(g);
@@ -38,7 +38,8 @@ export function metrics(doc, view = project(doc)) {
   return {
     targetRps, p95BudgetMs, availability, burst,
     zones: view.groups.filter((g) => g.kind === 'zone').length,
-    services: apis(view).length,
+    // Monolith: API replicas. Microservices: distinct services behind the gateway.
+    services: backends(view).length,
     replicas: byRole(view, 'db-replica').length + byRole(view, 'read-replica').length,
     hasCache: Boolean(one(view, 'cache')),
     hasQueue: Boolean(one(view, 'queue')),

@@ -1,6 +1,9 @@
 // Requirement catalogue: each entry is a smart constructor for its params, a summary and a pure rule on the graph.
+// The entry tier (role 'api') is the API in a monolith and the API gateway in microservices; backends(g) are the nodes
+// that touch a store (the API, or each microservice). Store infrastructure (cache, replicas, burst queue) is added once
+// per store and used by every backend that writes to it (storeOwners), so services sharing a store share it too.
 import { ok, fail } from './result.js';
-import { addNode, addEdge, apis, one, dropEdges, label } from './graph.js';
+import { addNode, addEdge, apis, one, dropEdges, label, apiLabel, byRole, storeOwners, scoped, setInstances } from './graph.js';
 
 const num = (v) => Number(v);
 
@@ -15,14 +18,17 @@ function ensureLoadBalancer(g) {
   for (const e of entering) addEdge(g, e.from, 'r:lb', e.label);
 }
 
-// Sets the API replica count; replicas copy every edge of replica 1 so earlier rules stay applied.
+// Sets the entry-tier replica count; replicas copy every edge of replica 1 so earlier rules stay applied.
+// In microservices every service that follows traffic runs the same number of instances, shown as "×n" on the
+// service; a service with a fixed count in the document keeps it.
 function scaleApi(g, count) {
   const [first, ...rest] = apis(g);
   for (const r of rest) { g.nodes = g.nodes.filter((n) => n.id !== r.id); dropEdges(g, (e) => e.from === r.id || e.to === r.id); }
   const n = Math.max(1, count);
   for (let i = 2; i <= n; i++) addNode(g, { ...first, id: `b:api-${i}`, replica: i });
-  const base = label(g.mode, 'api');
+  const base = apiLabel(g);
   for (const a of apis(g)) a.label = n > 1 ? `${base} ${a.replica}` : base;
+  for (const s of byRole(g, 'microservice')) if (!s.fixed) setInstances(s, n);
   if (one(g, 'lb')) addEdge(g, 'r:lb', first.id, 'route');
   const template = g.edges.filter((e) => e.from === first.id || e.to === first.id);
   for (const a of apis(g).slice(1)) {
@@ -34,9 +40,11 @@ function ensureZones(g, zones) {
   const have = g.groups.filter((x) => x.kind === 'zone').length;
   for (let i = have + 1; i <= zones; i++) g.groups.push({ id: `r:zone-${i}`, kind: 'zone', label: `Zone ${i}` });
   if (apis(g).length < zones) scaleApi(g, zones);
-  const store = one(g, 'store').id;
-  addNode(g, { id: 'r:db-replica', role: 'db-replica', kind: 'database', label: 'DB Replica' });
-  addEdge(g, store, 'r:db-replica', 'replicate');
+  for (const { store } of storeOwners(g)) {
+    const replica = scoped(g, store, 'r:db-replica', 'DB Replica');
+    addNode(g, { id: replica.id, role: 'db-replica', kind: 'database', label: replica.label });
+    addEdge(g, store.id, replica.id, 'replicate');
+  }
 }
 
 export const REQUIREMENTS = {
@@ -63,18 +71,23 @@ export const REQUIREMENTS = {
     },
     summary: (p) => `Cut read latency (p95 ${p.p95_ms}ms) with cache${p.read_heavy ? ' + read replica' : ''}.`,
     apply(g, p) {
-      const store = one(g, 'store').id;
-      addNode(g, { id: 'r:cache', role: 'cache', kind: 'cache', label: 'Cache' });
-      for (const a of apis(g)) {
-        dropEdges(g, (e) => e.from === a.id && e.to === store);
-        addEdge(g, a.id, 'r:cache', 'read');
-        addEdge(g, a.id, store, 'write');
-      }
-      addEdge(g, 'r:cache', store, 'miss/fill');
-      if (p.read_heavy) {
-        addNode(g, { id: 'r:read-replica', role: 'read-replica', kind: 'database', label: 'Read Replica' });
-        addEdge(g, store, 'r:read-replica', 'replicate');
-        addEdge(g, 'r:cache', 'r:read-replica', 'read');
+      // One cache in front of each store, read by every backend that writes to that store.
+      // Per owner, in the same order as before groupings existed; addNode/addEdge skip what is already there.
+      for (const { store, owners } of storeOwners(g)) {
+        const cache = scoped(g, store, 'r:cache', 'Cache');
+        const replica = scoped(g, store, 'r:read-replica', 'Read Replica');
+        for (const a of owners) {
+          addNode(g, { id: cache.id, role: 'cache', kind: 'cache', label: cache.label });
+          dropEdges(g, (e) => e.from === a.id && e.to === store.id);
+          addEdge(g, a.id, cache.id, 'read');
+          addEdge(g, a.id, store.id, 'write');
+          addEdge(g, cache.id, store.id, 'miss/fill');
+          if (p.read_heavy) {
+            addNode(g, { id: replica.id, role: 'read-replica', kind: 'database', label: replica.label });
+            addEdge(g, store.id, replica.id, 'replicate');
+            addEdge(g, cache.id, replica.id, 'read');
+          }
+        }
       }
     },
   },
@@ -114,13 +127,19 @@ export const REQUIREMENTS = {
     },
     summary: (p) => `Absorb ${p.multiplier}x burst for ${p.duration_min} min with queue + worker + autoscaling.`,
     apply(g, p) {
-      const store = one(g, 'store').id;
-      addNode(g, { id: 'r:queue', role: 'queue', kind: 'queue', label: label(g.mode, 'queue') });
-      addNode(g, { id: 'r:worker', role: 'burst-worker', kind: 'worker', label: label(g.mode, 'worker') });
+      // One queue and worker per store, buffering the writes of every backend that writes to it.
+      for (const { store, owners } of storeOwners(g)) {
+        const queue = scoped(g, store, 'r:queue', label(g.mode, 'queue'));
+        const worker = scoped(g, store, 'r:worker', label(g.mode, 'worker'));
+        for (const a of owners) {
+          addNode(g, { id: queue.id, role: 'queue', kind: 'queue', label: queue.label });
+          addNode(g, { id: worker.id, role: 'burst-worker', kind: 'worker', label: worker.label });
+          addEdge(g, a.id, queue.id, 'enqueue');
+          addEdge(g, queue.id, worker.id, 'dequeue');
+          addEdge(g, worker.id, store.id, 'write');
+        }
+      }
       addNode(g, { id: 'r:autoscaling', role: 'autoscaling', kind: 'ops', label: 'Autoscaling', meta: { multiplier: p.multiplier, duration_min: p.duration_min } });
-      for (const a of apis(g)) addEdge(g, a.id, 'r:queue', 'enqueue');
-      addEdge(g, 'r:queue', 'r:worker', 'dequeue');
-      addEdge(g, 'r:worker', store, 'write');
     },
   },
 };
