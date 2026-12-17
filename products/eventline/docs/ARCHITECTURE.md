@@ -19,7 +19,8 @@ A short map of the code, for people changing it.
 | Layout | `lib/diagram/layout.js` | Layering shared by the diagrams. Edges that close a loop are set aside, so loops never break placement. |
 | Board geometry | `lib/diagram/geometry.js` | Works out where the board's boxes, notes, brackets, arrows and labels go, in pixels. |
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
-| Folder models | `lib/folder.js` | Reads a folder of `.dsl` files as one model and maps a line back to its file. Node only. |
+| Folder models | `lib/folder.js` | Reads a file or a folder of `.dsl` files as one model, with the sidecars of loaded extensions and a source map back to each file. Node only. |
+| Node entry | `lib/node.js` | `eventline-axi/node`: exports `load`, so file reading stays out of the pure entry. |
 | Rules | `lib/rules/` | The validation rules. `core.js` is the language, `profile.js` the Event Modeling and stricter rules, `catalogue.js` says what each rule means. |
 | Comments | `lib/comments.js` | Finds the block comments of a model text. The parser reads through them, and the playground and the app editor paint and skip the same ones. |
 | Library entry | `lib/index.js`, `lib/diagram/index.js` | The public API: `parse`, `check`, `render`. Nothing in this path touches the file system. |
@@ -176,7 +177,12 @@ Only `@productline/kernel/id-form`, which the parser reads, and `@productline/ke
 `check(model, { extensions })` loads extensions through `lib/rules/extensions.js`.
 That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
 A block whose parser is missing, returns no list or throws becomes one error at the block's line, so a block never stops `check`.
-Its `run()` also merges each loaded namespace's entries, inline annotations in written order and then blocks, into an overlay with the kernel's `buildOverlay`, and returns `overlays` and `factSources` beside the findings; `check()` returns only the findings, and #159's `load()` returns the overlays.
+Its `run()` also merges each loaded namespace's entries, inline annotations in written order, then blocks, then sidecars, into an overlay with the kernel's `buildOverlay`, and returns `overlays` and `factSources` beside the findings; `check()` returns only the findings, and `load()` returns the overlays.
+`load(target, { extensions })` in `lib/folder.js` reads the sidecars of the loaded namespaces, builds a source map with the kernel's `createSourceMap()` (origin `model` for the joined `.dsl` text, each sidecar's file name for its own lines), and records both against the model in a `WeakMap` inside `lib/rules/extensions.js`.
+For a model with that record, `run()` hands each sidecar to the kernel's `runCarrier`, maps inline and block sources to each file's own numbering, and reports `buildOverlay`'s `fact-twice` findings; a sidecar finding has no joined line and carries `source` instead.
+A model from `parse()` has no record, so `check()` reads no sidecar for it, and the bundle and `check()`'s signature stay unchanged.
+`load()` and `check()` each run the carriers, so each extension parser runs twice per `validate`.
+Known limit: a single-file model is read as written, and `parse()` turns a lone `\r` into a line break that the file's line count does not, so the `source` lines of a model with lone `\r` line endings can be off.
 `check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
 The findings it returns keep the kernel's rule, namespace and tier, skip the catalogue, the `workshop` downgrade and `@accept`, and carry no docs link.
 

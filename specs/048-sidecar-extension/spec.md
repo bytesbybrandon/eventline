@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "Issue #159 (https://github.com/bytesbybrandon/eventline/issues/159): Sidecar files, extension loading on the command line, and a source map. A sidecar holds one namespace's text for a model (`shop.arch` beside `shop.dsl`; every `*.arch` in a folder model), read only for loaded namespaces and parsed by the extension's sidecar parser into that namespace's overlay. Every command that takes a model takes a repeatable `--extension <module>`, resolved from the current directory and loaded through the kernel registry. `folder.load(target, { extensions })` returns `overlays` and a `sources` source map; every `validate` finding on a file or folder model carries `source: { file, line, endLine }`. A Node-only entry, `eventline-axi/node`, exports `load`; the browser bundle does not change."
 

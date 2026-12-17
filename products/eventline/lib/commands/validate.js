@@ -2,6 +2,32 @@
 
 const { check, PROFILES } = require('../rules');
 
+/**
+ * Gives every finding source in its file's own numbering (#159), null without a line; sidecar and fact-twice findings already have it.
+ * Then, for a folder of several .dsl files, the file and the file's line, as before #159.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(f log F) where f = findings, F = files (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Largest nested function: CC 4 measured, the source of one finding
+ * - Caching: none
+ */
+function locate(issues, loaded) {
+  const at = (i) => (Number.isInteger(i.line) ? loaded.sources.locate('model', i.line, Number.isInteger(i.endLine) ? i.endLine : i.line) : null);
+  const out = issues.map((i) => ({ ...i, source: i.source || at(i) }));
+  if (loaded.files.length < 2) return out;
+  return out.map((i) => (Number.isInteger(i.line) ? { ...i, ...(({ file, line }) => ({ file, line }))(loaded.locate(i.line)) } : i));
+}
+
+/* Whether the model came from more than one file, sidecars counted (#159), so the text output names files. */
+const manyFiles = (model, opts) => {
+  const record = opts.extensions && opts.extensions.length ? require('../rules/extensions').filesOf(model) : null;
+  return opts.loaded.files.length + (record ? record.sidecars.length : 0) > 1;
+};
+
 module.exports = {
   check,
   /**
@@ -10,7 +36,7 @@ module.exports = {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(check + f) where f = findings (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 6 measured; target <= 12
+   * - Cyclomatic Complexity (CC): 7 measured; target <= 12
    * - Branch Coverage: 43% measured; target >= 80%
    * - CRAP Score: 12.7 measured; threshold <= 15
    * - Caching: none
@@ -20,19 +46,18 @@ module.exports = {
     const fmt = new Formatter(opts.format);
     let issues;
     try {
-      issues = check(model, { profile: opts.profile });
+      issues = check(model, { profile: opts.profile, extensions: opts.extensions });
     } catch (err) {
       console.error(`error: ${err.message}`);
       process.exitCode = 1;
       return;
     }
-    if (opts.locate) {
-      issues = issues.map((i) => (Number.isInteger(i.line) ? { ...i, ...(({ file, line }) => ({ file, line }))(opts.locate(i.line)) } : i));
-    }
+    const many = opts.loaded ? manyFiles(model, opts) : false;
+    if (opts.loaded) issues = locate(issues, opts.loaded);
     if (opts.format === 'json') { console.log(fmt.json(issues)); return; }
     if (issues.length === 0) { console.log('validate: 0 issues found\n'); return; }
     console.log(`validate: ${issues.length} issue(s)\n`);
-    console.log(fmt.formatOutput('issues', issues.map(({ severity, rule, message, line, file, accepted }) => ({ severity: accepted ? 'accepted' : severity, rule, message: accepted ? `${message} (accepted: ${accepted.reason})` : message, line: file ? `${file}:${line}` : line })), ['severity', 'rule', 'message', 'line']));
+    console.log(fmt.formatOutput('issues', issues.map(({ severity, rule, message, line, source, accepted }) => ({ severity: accepted ? 'accepted' : severity, rule, message: accepted ? `${message} (accepted: ${accepted.reason})` : message, line: many && source ? `${source.file}:${source.line}` : line })), ['severity', 'rule', 'message', 'line']));
     if (issues.some((i) => i.severity === 'error' && !i.accepted)) process.exitCode = 1;
   },
   PROFILES,

@@ -75,6 +75,48 @@ There is no `include`, subfolders and dot files are ignored, and findings and pa
 npx eventline-axi validate model/ --profile eventmodeling
 ```
 
+## Extensions and sidecars
+
+Every command that takes a model also takes `--extension <module>`, as often as you need.
+The module is resolved with Node's resolution from the current directory, so it can be a path such as `./extensions/arch.js` or an installed package name, and it must export a `defineExtension(...)` result from `@productline/kernel`, directly or as its default export.
+
+```bash
+npx eventline-axi validate shop/ --extension ./extensions/arch.js --extension @productline/kernel/example
+```
+
+A command stops with exit code 1 and a message on stderr when a module cannot be loaded:
+
+- `error: Cannot load extension ./extensions/arch.js: module not found`
+- `error: Cannot load extension ./extensions/arch.js: <the error the module threw>`
+- `error: ./extensions/arch.js does not export an extension definition`
+- the kernel's own message when the set cannot load, such as a missing requirement or an eventline version out of range.
+
+Without `--extension`, no extension is loaded and every command behaves as before.
+Only `validate` reports what an extension finds; the other commands load the extensions and print as without them.
+
+A sidecar holds one namespace's text for a model, in a file named after the namespace, so another team edits its own file instead of the model's:
+
+- for `shop.dsl`, the sidecar of `arch` is `shop.arch` beside it: the model's file name with its last extension replaced by the namespace, or with `.arch` added when the file has no extension;
+- for a folder model, every `*.arch` file directly in the folder, in name order, with the rules of `*.dsl` files: no dot files, no subfolders;
+- a model file is never its own sidecar, and a namespace called `dsl` has no sidecars, since `*.dsl` files are the model.
+
+Only the namespaces of loaded extensions are read, and every other file is ignored.
+Each sidecar goes to its extension's sidecar parser, after the namespace's inline annotations and extension blocks, and its facts join the same overlay.
+`\r\n` becomes `\n` and trailing blank lines are dropped, as in a folder model's files.
+
+```
+shop/
+  orders.dsl
+  payments.dsl
+  ops.arch        // read when the arch extension is loaded
+  notes.txt       // ignored
+```
+
+Every finding from `validate` on a file or folder model has `source: { file, line, endLine }` in that file's own numbering, for `.dsl` files and sidecars alike, and `source: null` when the finding has no line.
+`line`, `endLine` and `subject` keep their values, so `source` is the field to use for files.
+A finding in a sidecar has `line`, `endLine` and `subject` set to `null`, since a sidecar is not part of the joined model text.
+The text output prints `file:line` from `source` whenever the model was read from more than one file, sidecars counted.
+
 ## Derived diagrams
 
 The notation is enough to draw the system.
@@ -133,6 +175,23 @@ A tool can show a finding next to the right slice without mapping lines itself.
 The rules and profiles are in [RULES.md](./docs/RULES.md).
 
 These are pure functions with no I/O, no Node built-ins and no dependencies, so they bundle for a browser.
+
+Loading a file or folder model reads files, so it has its own Node-only entry:
+
+```js
+const { load } = require('eventline-axi/node');
+const { check } = require('eventline-axi');
+
+const { model, text, files, locate, overlays, sources } = load('shop/', { extensions: [arch] });
+const issues = check(model, { extensions: [arch] }); // includes the sidecars' findings
+sources.locate('model', 12, 15);  // { file, line, endLine } for lines of the joined model text
+sources.locate('ops.arch', 4);    // the same for a sidecar's own lines
+```
+
+`overlays` holds one overlay per loaded namespace, from inline annotations, extension blocks and sidecars.
+`load()` throws the parse error naming the file, or the kernel's `KernelError` when the extensions cannot load, and returns no findings: `check(model, { extensions })` on the model it returned reports them.
+`check()` reads sidecars only for a model `load()` returned, and only for the namespaces `load()` was given.
+A model from `parse()` has no files, so `check()` on it reads no sidecar and names no file, and the same text can check differently from the same model loaded with `load()`; use `load()` for file and folder models.
 `render` throws an error with `code` `NO_REGIONS` or `NO_CONTEXTS` when there is nothing to draw.
 
 ## Output Formats
