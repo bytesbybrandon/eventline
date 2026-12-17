@@ -219,7 +219,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
   `.github/workflows/publish.yml` MUST refuse to publish `eventline-axi` when the kernel version it depends on is not on npm, so no release installs a missing package.
   The kernel's `package.json` MUST set `publishConfig.access` to `public`, since a scoped package publishes as restricted by default; `private: true` stays.
   `specs/constitution.md`'s Additional Constraints MUST name `@productline/kernel` beside `commander` as a PATCH amendment (1.0.1), with the motivation in the PR.
-- **FR-020**: CONTRIBUTING.md MUST say that `@productline/kernel` publishes before `eventline-axi`, that the owner creates the `@productline` npm organisation, and that the first kernel publish may be manual with two-factor authentication.
+- **FR-020**: CONTRIBUTING.md MUST say that `@productline/kernel` publishes before `eventline-axi`, that the `productline` npm organisation exists (created by the owner on 2026-12-16), and that the first kernel publish, at the 1.23 release, may be manual with two-factor authentication.
 - **FR-021**: The disclosure check MUST keep scanning `packages/kernel` as a package; the kernel's `files` MUST list every module the package ships.
 - **FR-022**: `products/eventline/docs/ARCHITECTURE.md` MUST describe the package, its parts and the contract (namespace, element kinds, element key, reference, overlay, view, tiers), and the package MUST have a README for its npm page; no new file goes in `docs/`, so the docs site page map is unchanged.
   Docs use one sentence per line and no em dashes.
