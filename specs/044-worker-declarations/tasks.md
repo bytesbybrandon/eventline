@@ -5,7 +5,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Run `node scripts/bench.js` three times on origin/main in the quiet slot the team lead gives, and record the medians and the gzip bytes of `site/eventline.js` in plan.md "Baseline (before)"
+- [X] T001 Run `node scripts/bench.js` three times on origin/main in the quiet slot the team lead gives, and record the medians and the gzip bytes of `site/eventline.js` in plan.md "Baseline (before)"
 
 ## Phase 2: Foundational
 

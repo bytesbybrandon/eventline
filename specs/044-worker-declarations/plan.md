@@ -40,7 +40,18 @@ After design: unchanged.
 
 ## Baseline (before)
 
-`node scripts/bench.js` on origin/main runs when the team lead clears a quiet slot (the #154 lane benches on the same machine), median of three runs per cell, and is recorded here before implementation starts.
+`node scripts/bench.js` on origin/main (bf1437a), this machine in a quiet slot, median of three runs per cell:
+
+```text
+scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms
+1x         2646     0.61      0.54      2.24      2.19      1.22
+10x        26019    1.94      1.93      16.52     13.78     7.61
+50x        132419   8.06      9.85      142.87    136.78    50.11
+50x+@link  132501   5.30      14.15     151.38    142.34    50.82
+50x+@board 132501   5.57      19.96     146.17    138.21    52.18
+50x-shared 131177   6.29      7.33      61.75     68.40     192.84
+site/eventline.js: 180.5 kB raw, 56.0 kB gzip
+```
 
 `zlib.gzipSync` of the whole `site/eventline.js` on origin/main (bf1437a): 56,004 bytes.
 
