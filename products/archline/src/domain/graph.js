@@ -7,7 +7,7 @@ export const MODES = ['eda', 'request-response'];
 export const PERSISTENCES = ['event-sourced', 'state'];
 export const TOPOLOGIES = ['monolith', 'microservices'];
 
-// The persistence a version 2 document implied by its mode (eda was always event-sourced).
+// The default persistence for a mode when none is given (eda pairs with event sourcing).
 export const persistenceForMode = (mode) => (mode === 'eda' ? 'event-sourced' : 'state');
 
 const LABELS = {

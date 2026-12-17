@@ -61,11 +61,3 @@ export function clearDeployment(text) {
   const { overlay } = parseArch(text);
   return edit(text, [...groupingsOf(overlay), ...overlay.deploy.scales].map((st) => replace(st, [])));
 }
-
-// The whole text for a document that had none (an upgrade from version 3).
-export function printArch({ style, groupings, scales }) {
-  const lines = ['arch 1', 'uses style, deploy', '', styleLine(style)];
-  if (groupings.length || scales.length) lines.push('');
-  lines.push(...groupings.map(groupingLine), ...scales.map((s) => scaleLine(s.name, s.instances)));
-  return `${lines.join('\n')}\n`;
-}

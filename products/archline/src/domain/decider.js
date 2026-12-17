@@ -1,9 +1,9 @@
 // Decider over the archline document: decide(state, command) -> Result<events>, evolve(state, event) -> state.
 // Pure: ids and timestamps arrive inside the command.
 //
-// Version 4: the .arch text (`arch`) is the source of truth for style, groupings and fixed instance counts. `mode`,
+// Version 5: the .arch text (`arch`) is the source of truth for style, groupings and fixed instance counts. `mode`,
 // `persistence`, `topology`, `groupings` and `scaling` are what that text decides, recomputed whenever it changes
-// (and by the codec on load), so readers can keep using them. UI choices are written into the text as line edits.
+// (and by the codec on load), so readers can keep using them; they are never saved. UI choices are written into the text as line edits.
 import { ok, fail } from './result.js';
 import { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES } from './graph.js';
 import { REQUIREMENTS } from './requirements.js';
@@ -13,7 +13,7 @@ import { GROUP_LABEL_MAX, slug } from '../arch/groupings.js';
 
 export { GROUP_LABEL_MAX };
 
-export const DOC_VERSION = 4;
+export const DOC_VERSION = 5;
 export const DRAFT_IMPORTED = 'architecture-draft-imported';
 export const STYLE_CHANGED = 'architecture-style-changed';
 export const PERSISTENCE_CHANGED = 'architecture-persistence-changed';
