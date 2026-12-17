@@ -115,5 +115,12 @@ test('the highlighter colors @tags as an annotation', () => {
 test('the highlighter colors a #tag query like an annotation', () => {
   const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
   assert.deepEqual('on [swiped-right*(#pair: sorted(a, b)) as t]'.match(TOKEN).filter((t) => /^[@#]/.test(t)), ['#pair']);
-  assert.ok(read('../../docs-site/src/code/eventline.tmLanguage.json').includes('"match": "[@#][A-Za-z_][\\\\w]*"'));
+  assert.ok(read('../../docs-site/src/code/eventline.tmLanguage.json').includes('"match": "[@#][A-Za-z_][\\\\w-]*(?:\\\\.[A-Za-z_][\\\\w-]*)?"'));
+});
+
+test('the highlighter colors a namespaced annotation as one annotation', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  assert.deepEqual('user -> go() @arch.op(rps=2000) @my-tool.op @note("x")'.match(TOKEN).filter((t) => t.startsWith('@')), ['@arch.op', '@my-tool.op', '@note']);
+  const grammar = JSON.parse(read('../../docs-site/src/code/eventline.tmLanguage.json'));
+  assert.equal('@arch.op(rps=2)'.match(new RegExp(grammar.repository.annotation.match))[0], '@arch.op');
 });

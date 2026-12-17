@@ -5,8 +5,8 @@ const { parse, ParseError } = require('./parser');
 const { check, RULES } = require('./rules');
 const { render, KINDS } = require('./diagram');
 const { linkMap } = require('./diagram/links');
-const { KEYWORDS, SERVICE_KINDS, declarationPattern } = require('./keywords');
+const { KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern } = require('./keywords');
 const { responseOf } = require('./model');
 const { blockComments } = require('./comments');
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, declarationPattern, responseOf, blockComments };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern, responseOf, blockComments };

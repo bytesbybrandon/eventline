@@ -31,6 +31,7 @@ module.exports = defineExtension({
 | :--- | :--- |
 | `@productline/kernel` | `ids`, `defineExtension`, `createRegistry`, `runCarrier`, `buildOverlay`, `createView`, `runRules`, `finding`, `TIERS`, `SEVERITIES`, `acceptRule`, `canAccept`, `KernelError`, `createSourceMap`, `resolveProfiles` |
 | `@productline/kernel/id-form` | the id form alone, for bundles |
+| `@productline/kernel/nearest` | `distance` and `nearest`, the "did you mean" match, alone, for bundles |
 | `@productline/kernel/example` | a small example extension, namespace `example` |
 | `@productline/kernel/conformance` | the test helper every extension runs; Node only |
 

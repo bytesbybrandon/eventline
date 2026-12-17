@@ -31,8 +31,8 @@ P0 must stay close to linear in model size: the work per edit grows with the mod
 ### Bundle budget
 
 `site/eventline.js` is loaded by the landing page and the app before anything can be checked.
-Keep it at or under 60 kB gzip.
-`test/site.test.js` enforces it: the test fails when the gzipped bundle is over 60,000 bytes, and `node scripts/bench.js` rounds to 0.1 kB, so near the limit the test is the authority.
+Keep it at or under 64 kB gzip.
+`test/site.test.js` enforces it: the test fails when the gzipped bundle is over 64,000 bytes, and `node scripts/bench.js` rounds to 0.1 kB, so near the limit the test is the authority.
 It may only grow when `lib/` gains a feature, and the PR says by how much.
 
 ## How each budget is measured
@@ -114,7 +114,7 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
-| `site/eventline.js` | Bundle | 2026-12-17 | 190,422 bytes raw, 58,807 bytes gzip after #156, which bundles the kernel's id form (+34 bytes gzip from 58,773, owner-approved); earlier: 180,479 bytes raw, 56,004 bytes gzip, minified with terser, after #145, #66 and #68 (each adds a feature); #133 added 101 bytes gzip and #127 added 197, both performance work with no feature and both owner-approved exceptions to the rule that the bundle grows only with a feature; 214,038 bytes raw, 59,405 bytes gzip before terser at #127 (comments and indentation stripped) | Pass |
+| `site/eventline.js` | Bundle | 2026-12-17 | 194,694 bytes raw, 60,218 bytes gzip after #157 (namespaced annotations, the known annotation list, unknown-annotation and unchecked-namespace, and the kernel's nearest-match; +1,411 from 58,807); the owner raised the budget from 60,000 to 64,000 bytes gzip in #157 to leave room for 1.23's #158, #160 and #161; earlier: 190,422 bytes raw, 58,807 bytes gzip after #156, which bundles the kernel's id form (+34 bytes gzip from 58,773, owner-approved); earlier: 180,479 bytes raw, 56,004 bytes gzip, minified with terser, after #145, #66 and #68 (each adds a feature); #133 added 101 bytes gzip and #127 added 197, both performance work with no feature and both owner-approved exceptions to the rule that the bundle grows only with a feature; 214,038 bytes raw, 59,405 bytes gzip before terser at #127 (comments and indentation stripped) | Pass |
 | Per-function CC and CRAP | All | 2026-12-14 | `node scripts/measure.js`: 1,124 functions in `lib/` and `scripts/`, 132 over their tier's limits, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass at the hard ceiling; tier limits still exceeded |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.

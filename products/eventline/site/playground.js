@@ -38,7 +38,7 @@
   const safeHref = (href) => /^[\u0000- ]*(https?:|\/|\.\.?\/|#)/i.test(href);
 
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const TOKEN = /([@#][A-Za-z_]\w*)|("(?:[^"\\]|\\.)*")|(->\s*)([A-Za-z_]\w*)(?=\()|(\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\*?)|(\bon(?=\s*\[)|\bfrom(?=\s*\[)|\bin(?=\s+[A-Z])|\b(?:default|always|reject)\b)/g;
+  const TOKEN = /([@#][A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?)|("(?:[^"\\]|\\.)*")|(->\s*)([A-Za-z_]\w*)(?=\()|(\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\*?)|(\bon(?=\s*\[)|\bfrom(?=\s*\[)|\bin(?=\s+[A-Z])|\b(?:default|always|reject)\b)/g;
   const HEAD = /^(\s*)(system(?=\s+[A-Za-z_])|context(?=\s+[A-Za-z_])|actor(?=\s+[A-Za-z_])|service(?=\s+[A-Za-z_])|worker(?=[ \t]+(?!from\s*\[)[A-Za-z_])|boundary(?=\s+[A-Za-z_])|view(?=\s+[A-Za-z_])|readmodel(?=\s+(?!from\s*\[)[A-Za-z_])|scenario(?=\s*")|policy(?=\s+[A-Za-z_][\w-]*\s*=(?![=>]))|event(?=[ \t]+(?!from(?![\w-]))[A-Za-z_][\w-]*[ \t]*(?:\{|\/\/|\/\*|\n|$))|every(?=\s+\d+\s+(?:seconds?|minutes?|hours?|days?)\b)|cron(?=\s*")|from(?=\s*\[))/;
   function hlLine(line) {
     let code = line; let cm = '';

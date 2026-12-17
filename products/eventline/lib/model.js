@@ -26,9 +26,9 @@ class Model {
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(c·o + c·m + v·s + p·r·m + d) where o = on facts, m = emits per branch, s = sources per read model, r = rules per policy, d = declarations; linear in model size (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 17 measured; target <= 8, over budget
+   * - Cyclomatic Complexity (CC): 19 measured; target <= 8, over budget
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 17.0 measured; threshold <= 10, over budget
+   * - CRAP Score: 19.0 measured; threshold <= 10, over budget
    * - Caching: builds this.events, the index check and render read instead of rescanning
    */
   finalize() {
@@ -69,6 +69,7 @@ class Model {
       e.declared = { fields: d.fields && d.fields.map((f) => f.name), line: d.line, context: d.context };
       if (d.tags) e.declared.tags = d.tags;
       if (d.id) e.declared.id = d.id;
+      if (d.namespaced) e.declared.namespaced = d.namespaced;
       if (d.fields) e.fields = d.fields;
     }
   }

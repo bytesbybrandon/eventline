@@ -8,6 +8,7 @@ Shapes are in [data-model.md](../data-model.md); messages and behaviour are in [
 |---|---|---|
 | `@productline/kernel` | everything below except `conformance` and the example | yes |
 | `@productline/kernel/id-form` | `ID`, `isId` | yes, requires nothing |
+| `@productline/kernel/nearest` | `distance`, `nearest` | yes, requires nothing |
 | `@productline/kernel/example` | the example extension definition (FR-016) | yes |
 | `@productline/kernel/conformance` | `conformance` (FR-015) | no, Node only |
 

@@ -101,7 +101,7 @@ node scripts/build-site.js
 ```
 
 The Write one section on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
-The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 60 kB gzip.
+The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 64 kB gzip.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
@@ -170,8 +170,13 @@ The words every later issue uses:
 - eventline is the host: its namespace reaches the registry only through the host definition, never through `defineExtension`.
 
 The package ships an example extension, `@productline/kernel/example`, which the kernel's tests and eventline's later tests load.
-Only `@productline/kernel/id-form`, which the parser reads, is in `site/eventline.js`; `scripts/build-site.js` resolves it through the kernel's `exports`.
+Only `@productline/kernel/id-form`, which the parser reads, and `@productline/kernel/nearest`, which suggests the nearest known annotation, are in `site/eventline.js`; `scripts/build-site.js` resolves them through the kernel's `exports`.
 `test/site.test.js` fails if registry, overlay or profile code reaches the bundle.
+
+`check(model, { extensions })` loads extensions through `lib/rules/extensions.js`.
+That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation of a loaded namespace through the kernel's `runCarrier`.
+`check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
+The findings it returns keep the kernel's rule, namespace and tier, skip the catalogue, the `workshop` downgrade and `@accept`, and carry no docs link.
 
 ## Tests
 

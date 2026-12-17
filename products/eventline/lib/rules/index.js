@@ -3,6 +3,7 @@
 const Model = require('../model');
 const { RULES, BY_ID, CATEGORIES, PROFILES } = require('./catalogue');
 const { coreIssues } = require('./core');
+const { annotationIssues } = require('./annotations');
 const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmodelingIssues, slicermIssues, sliceOf } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
@@ -38,17 +39,16 @@ function statements(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S log S) per finding where S = statements (filters and sorts all statements); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
- * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over budget
- * - Branch Coverage: 94% measured; target >= 90%
- * - CRAP Score: 11.0 measured; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 9.0 measured; threshold <= 10
  * - Caching: none
  */
 function enrich(found, list, profile) {
   const meta = BY_ID.get(found.rule);
   if (!meta) throw new Error(`Rule "${found.rule}" is not in the catalogue (lib/rules/catalogue.js)`);
   const line = Number.isInteger(found.line) ? found.line : null;
-  const inside = line === null ? [] : list.filter((s) => line >= s.line && line <= s.endLine).sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line));
-  const subject = inside[0] || null;
+  const subject = subjectAt(line, list);
   return {
     severity: profile === 'slicerm' && meta.slicerm ? meta.slicerm : found.severity,
     rule: found.rule,
@@ -61,6 +61,38 @@ function enrich(found, list, profile) {
     slice: subject ? subject.slice : null,
     docs: DOCS + found.rule,
   };
+}
+
+/**
+ * The innermost statement that holds a line, or null.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(S log S) where S = statements (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function subjectAt(line, list) {
+  const inside = line === null ? [] : list.filter((s) => line >= s.line && line <= s.endLine).sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line));
+  return inside[0] || null;
+}
+
+/**
+ * A kernel or extension finding (#157): its own rule, namespace and tier, eventline's subject, no catalogue fields.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(S log S) where S = statements, through subjectAt (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, under target
+ * - CRAP Score: 4.3 measured; threshold <= 10
+ * - Caching: none
+ */
+function extensionFinding(f, list) {
+  const subject = subjectAt(f.line, list);
+  return { ...f, endLine: subject && f.line === subject.line ? subject.endLine : f.line, subject: subject ? { kind: subject.kind, name: subject.name, line: subject.line, endLine: subject.endLine } : null };
 }
 
 /* A finding on a statement that carries @accept for its rule stays in the list, marked with the reason. Severity does not change. */
@@ -98,6 +130,7 @@ function accepted(model, issues, list) {
 /*
  * What is wrong with a model. profile is core (default), workshop, eventmodeling or slicerm; workshop is eventmodeling with everything reported as info, and slicerm includes eventmodeling.
  * Every finding says what kind of problem it is, which statement it belongs to, and where that statement ends.
+ * opts.extensions, a list of @productline/kernel extension definitions, checks the namespaced annotations of their namespaces (#157); Node only.
  */
 /**
  * Runs every rule for a profile and returns the findings.
@@ -105,22 +138,26 @@ function accepted(model, issues, list) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(model size + f·S log S + L) where c = commands, v = read models, p = policies, e = distinct events, f = findings, S = statements, L = linkIssues cost (it builds only the diagrams an @link names, see lib/diagram/links.js); budget O(model size) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Cyclomatic Complexity (CC): 14 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 9.0 measured; threshold <= 10
+ * - CRAP Score: 14.0 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function check(model, opts = {}) {
   const profile = opts.profile || 'core';
   if (!PROFILES.includes(profile)) throw new Error(`Unknown profile "${profile}". Choose one of: ${PROFILES.join(', ')}`);
   const guidelines = profile !== 'core';
-  const found = [...coreIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...hotspotIssues(model, guidelines), ...acceptIssues(model, BY_ID)];
+  // Required here, not at the top, so the pure entry never loads the kernel's registry; the browser bundle holds a stub (#157).
+  const ext = opts.extensions && opts.extensions.length ? require('./extensions').run(model, opts.extensions) : null;
+  const found = [...coreIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...hotspotIssues(model, guidelines), ...acceptIssues(model, BY_ID), ...annotationIssues(model, ext && ext.loaded)];
   if (guidelines) found.push(...eventmodelingIssues(model));
   if (profile === 'slicerm') found.push(...slicermIssues(model));
   const list = statements(model);
   const issues = found.map((f) => enrich(f, list, profile));
   if (profile === 'workshop') for (const i of issues) if (i.profile !== 'core') i.severity = 'info';
-  return accepted(model, issues, list);
+  const out = accepted(model, issues, list);
+  if (ext) for (const f of ext.findings) out.push(extensionFinding(f, list)); // after accepted() and the workshop step: neither applies to them
+  return out;
 }
 
 module.exports = { check, RULES, CATEGORIES, PROFILES };
