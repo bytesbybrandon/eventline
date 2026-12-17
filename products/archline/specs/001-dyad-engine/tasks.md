@@ -53,7 +53,7 @@ Tests are included: the spec requires recordings and a test per refusal code.
 - [X] T021 [P] ADR-0008 (`.arch` text, format 5, exact eventline pin), ADR-0009 (style axes and topology), ADR-0010 (local kernel, temporary) in `docs/adr/`, indexed in `docs/adr/README.md`
 - [X] T022 [P] Update `docs/design/EVENT-MODEL.md` (every Appendix A command and event), `docs/guardrails/ARCHITECTURE.md` (new layout, known principle III violations), `docs/architecture/README.md`, `README.md` if commands changed
 - [X] T023 Amend `specs/constitution.md` to 1.1.0: composition roots may import the adapters they wire
-- [ ] T024 Commit `docs/project/ENGINE-PORT-PLAN.md`; run `node --test`; open the PR closing #3 with the difference table; after merge run `docs-steward maintain`
+- [X] T024 Commit `docs/project/ENGINE-PORT-PLAN.md`; run `node --test`; open the PR closing #3 with the difference table; after merge run `docs-steward maintain`
 
 ## Dependencies
 
