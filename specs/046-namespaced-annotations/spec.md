@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #157 (https://github.com/bytesbybrandon/eventline/issues/157): Namespaced annotations `@ns.name(...)`, and a warning for unknown annotations. An annotation name may carry a namespace (`@arch.op(rps=2000)`); eventline keeps its raw text in a `namespaced` field, hands it to a loaded extension's value parser through `@productline/kernel`, notes namespaces that are not loaded with `unchecked-namespace`, and warns on an un-namespaced annotation it does not know with `unknown-annotation` and the nearest known name."
 
@@ -118,20 +118,21 @@ A modeler opens a model with `@arch.*` annotations in the playground, which load
 - A known annotation used where eventline does not read it (`@fresh` on a command): not reported by `unknown-annotation`, which checks names, not positions.
 - An unknown name on an element that eventline takes out of `annotations` (`@id`, `@append`, ...) cannot occur, since those names are known.
 - `@cache` and `@bergcache` stay known: `lib/diagram/system.js` draws any read-model annotation whose name contains `cache`.
-- [NEEDS CLARIFICATION: Does `unknown-annotation` also cover annotations on emissions and facts, which are not elements? See Q3.]
+- Unknown annotations on an emission or a fact are not reported (Q3): emissions keep their annotations unchecked, and a fact's unknown annotations stay dropped, as today.
 
 ## Clarifications
 
 ### Session 2026-12-16
 
-Pending, measured on a throwaway prototype of the bundle-reachable parts (parser branch, known list, the two rules with a nearest-match, two catalogue entries): `site/eventline.js` went from 58,807 to 59,833 bytes gzip (+1,026: parser 256, known list 166, rules with nearest-match 398, catalogue entries 206), leaving about 167 bytes.
+Measured on a throwaway prototype of the bundle-reachable parts (parser branch, known list, the two rules with a nearest-match, two catalogue entries): `site/eventline.js` went from 58,807 to 59,833 bytes gzip (+1,026: parser 256, known list 166, rules with nearest-match 398, catalogue entries 206), leaving about 167 bytes.
 Bundling the kernel's registry and carrier as well measured about 64,231 bytes gzip (a rough upper bound), so that code cannot enter the bundle.
 With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet reported `unknown-annotation`, and only the rules reference and the stale bundle tests failed.
 
-- Q1: How does `check(model, { extensions })` run the kernel's registry and carrier while `site/eventline.js` stays free of them (`test/site.test.js` forbids their messages, `test/api.test.js` allows only `@productline/kernel/id-form` from the pure entry)?
-- Q2: Which `rule` and namespace do the kernel's and an extension's findings carry in `check` output before #160?
-- Q3: Does `unknown-annotation` also cover annotations on emissions and facts?
-- Q4: Where does the nearest-match suggestion come from in the browser bundle (the kernel's `nearest` is in `lib/words.js`, which its `exports` map does not expose)?
+- Q1: How does `check(model, { extensions })` run the kernel's registry and carrier while `site/eventline.js` stays free of them (`test/site.test.js` forbids their messages, `test/api.test.js` allows only `@productline/kernel/id-form` from the pure entry)? → A: `check(model, { extensions })` exactly as the issue writes it; the extension step lives in one module that requires `@productline/kernel`; `scripts/build-site.js` swaps that module for a stub that throws when extensions are given in the browser; `test/api.test.js` allows the kernel's main entry from that one module only, and `test/site.test.js` keeps its ban on the kernel's messages.
+- Q2: Which `rule` and namespace do the kernel's and an extension's findings carry in `check` output before #160? → A: The kernel's own rule ids (`annotation-unknown`, `annotation-kind`, `reference-ambiguous`, and an extension's `parse`) with a `namespace` field (`kernel` or the extension's) on these findings only; they skip the catalogue and carry no docs link; #160 generalises the field.
+- Q3: Does `unknown-annotation` also cover annotations on emissions and facts? → A: No, elements only, as the issue's problem statement says.
+- Q4: Where does the nearest-match suggestion come from in the browser bundle (the kernel's `nearest` is in `lib/words.js`, which its `exports` map does not expose)? → A: `distance` and `nearest` move to their own kernel file, which `lib/words.js` re-exports, exposed as the subpath `@productline/kernel/nearest`; `test/api.test.js` allows that subpath from the pure entry.
+- Budget: the owner raises the browser bundle budget from 60,000 to 64,000 bytes gzip in this PR, in `test/site.test.js` and the bundle row of `PERFORMANCE-STANDARDS.md`, recording 58,807 before, the measured after, and the reason: room for 1.23's #158, #160 and #161.
 
 ## Requirements *(mandatory)*
 
@@ -158,19 +159,20 @@ With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet
 #### Checks
 
 - **FR-011**: A new catalogue rule `unknown-annotation` (profile `core`, severity `warn`) MUST report each un-namespaced annotation name on an element that is not on the known list, once per name per element, at the element's line: `@<name> is not an eventline annotation; did you mean @<known>?` when a known name is within edit distance 2, else `@<name> is not an eventline annotation; if a tool reads it, give it a namespace, as in @<tool>.<name>`.
-  [NEEDS CLARIFICATION: Where does the nearest-match come from in the bundle? See Q4.]
+  The suggestion uses the kernel's `nearest` through `@productline/kernel/nearest` (Q4).
 - **FR-012**: A new catalogue rule `unchecked-namespace` (profile `core`, severity `info`) MUST report each namespace that has namespaced annotations and no loaded extension, once, at the line of its first annotation in written order: `not checked: <ns> (<n> annotation[s]); load the <ns> extension to check them`.
 - **FR-013**: `check(model, { extensions })` MUST accept a list of extension definitions (`defineExtension` results) and, for each namespaced annotation whose namespace is loaded, call the kernel's `runCarrier(registry, ns, 'annotation', { name, raw, element, kind }, { model, index, line })` with the element key from `ids.createIndex(...).keyOf(element)`, adding the kernel's and the extension's findings as errors.
-  [NEEDS CLARIFICATION: How does `check` reach the kernel's registry and carrier code while `site/eventline.js` stays free of it? See Q1.]
-  [NEEDS CLARIFICATION: Which `rule` and namespace do these findings carry before #160 gives every finding a namespace and tier? See Q2.]
+  The extension step lives in one module that requires `@productline/kernel`; the site bundle replaces it with a stub that throws `Extensions are not loaded in the browser` when `extensions` is given (Q1).
+  These findings keep the kernel's `rule` (`annotation-unknown`, `annotation-kind`, `reference-ambiguous`, or the extension's `parse`), gain `namespace` (`kernel` or the extension's), skip the catalogue and carry no docs link; they still get eventline's `subject` and `endLine` (Q2).
 - **FR-014**: The registry MUST be built with eventline's host definition at eventline's own version, so an extension's `requires: { eventline: ... }` is checked; a load-time error (missing requirement, version out of range, a namespace claimed twice) MUST throw the kernel's `KernelError` from `check`, not become a finding.
 - **FR-015**: An element with a namespaced annotation for a loaded namespace whose key is ambiguous (same kind and name, no id) MUST get the kernel's ambiguous-reference error, and its annotation MUST NOT reach the parser.
 - **FR-016**: Without `extensions`, `check` MUST behave as today except for the two new rules.
 
 #### Browser bundle, docs and verification
 
-- **FR-017**: `site/eventline.js` MUST stay within 60,000 bytes gzip, its size before and after in the PR, and MUST still contain none of the kernel's registry or carrier messages; loading extensions MUST add nothing to it.
-  If the feature cannot fit, work stops and the measured options go to the owner.
+- **FR-017**: The browser bundle budget MUST rise from 60,000 to 64,000 bytes gzip in `test/site.test.js` and in the bundle row of `PERFORMANCE-STANDARDS.md`, which records 58,807 before, the measured size after, and the reason: room for 1.23's #158, #160 and #161.
+  `site/eventline.js` MUST stay within the budget, MUST still contain none of the kernel's registry or carrier messages, and loading extensions MUST add nothing to it beyond the stub.
+- **FR-017a**: `@productline/kernel` MUST expose `distance` and `nearest` from their own file as the subpath `@productline/kernel/nearest`, with `lib/words.js` re-exporting them so the kernel's existing exports are unchanged; the kernel's purity test covers the new file.
 - **FR-018**: `docs/LANGUAGE.md` MUST document namespaced annotations (form, positions, `namespaced` output, the errors) and the known list; `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js` so it documents the two new rules; the playground highlighter and editor completion MUST accept `@ns.name`.
 - **FR-019**: The PR MUST carry `node scripts/bench.js` before and after, since `parseAnnotations()` and `check()` are P0.
 
@@ -187,7 +189,7 @@ With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet
 - **SC-001**: Each acceptance scenario above has a test, and each parse error message is asserted verbatim.
 - **SC-002**: No file in `examples/` and no checked docs snippet reports `unknown-annotation`.
 - **SC-003**: `parse -f json` for every file in `examples/` is identical to main, and no guarantee golden changes.
-- **SC-004**: `npm test` passes; `site/eventline.js` is at most 60,000 bytes gzip, its size before and after in the PR.
+- **SC-004**: `npm test` passes; `site/eventline.js` is at most 64,000 bytes gzip, its size before and after in the PR.
 - **SC-005**: The bench tables before and after are in the PR and show no P0 function over its budget because of this change.
 
 ## Assumptions
@@ -197,7 +199,7 @@ With the prototype, no file in `examples/`, `test/fixtures/` or any docs snippet
 - Extension rules (`rules` in a definition) and profiles do not run in this issue; #160 runs them.
 - The CLI's `--extension` option is #159; this issue delivers the API only.
 - `unknown-annotation` checks names, not positions: a known annotation on an element that does not read it is not reported.
-- Findings keep today's fields; `namespace`, `tier` and `source` arrive on every finding with #160.
+- eventline's own findings keep today's fields; `namespace`, `tier` and `source` arrive on every finding with #160.
 
 ## Overlap with other open work
 
