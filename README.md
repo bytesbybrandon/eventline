@@ -15,3 +15,5 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+Exception: the modeling app served at `/app` ([`products/eventline/site/app/`](./products/eventline/site/app/)) is AGPL-3.0-only. See [its LICENSE](./products/eventline/site/app/LICENSE).
