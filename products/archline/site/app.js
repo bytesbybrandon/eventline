@@ -1,4 +1,4 @@
-import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeShare, decodeShare, decodeDocument } from '../src/index.js';
+import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument } from '../src/index.js';
 
 const STORAGE_KEY = 'archline.document';
 const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
@@ -27,7 +27,7 @@ function loadInitial() {
 }
 
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doc)); } catch { /* quota or private mode: the model still works in memory */ }
+  try { localStorage.setItem(STORAGE_KEY, encodeDocument(doc)); } catch { /* quota or private mode: the model still works in memory */ }
 }
 
 // Every change goes through here: keep the document, re-project the view, persist.
@@ -214,7 +214,7 @@ $('eda').addEventListener('change', () => {
   run(archline.changeStyle(doc, mode), 'event-error', `Mode: ${mode}`);
 });
 $('btn-export').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(JSON.parse(encodeDocument(doc)), null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'archline-model.json'; a.click(); URL.revokeObjectURL(a.href);
 });
 $('file-json').addEventListener('change', async (e) => {
