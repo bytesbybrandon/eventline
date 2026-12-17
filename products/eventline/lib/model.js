@@ -67,6 +67,7 @@ class Model {
       const e = ev(d.name);
       e.declared = { fields: d.fields && d.fields.map((f) => f.name), line: d.line, context: d.context };
       if (d.tags) e.declared.tags = d.tags;
+      if (d.id) e.declared.id = d.id;
       if (d.fields) e.fields = d.fields;
     }
   }

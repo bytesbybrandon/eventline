@@ -553,7 +553,12 @@ branch = ( "--[" guard "]-->" | "-[" guard "]->" ) ( "[" emitted_events "]" | "r
 
 named_policy      = "policy" PolicyName "=" policy
 boundary          = "boundary" boundary_name "(" [ key { "," key } ] ")" [ annotations ]
-event_declaration = "event" event_name [ "{" fields "}" [ tags ] ]
+event_declaration = "event" event_name [ "{" fields "}" [ tags ] ] [ annotations ]
+actor             = "actor" Name [ "{" attributes "}" ] [ annotations ]
+service           = "service" Name [ "{" attributes "}" ] [ annotations ]
+context           = "context" Name [ annotations ] "{" { attribute_line | statement } "}"
+read_model_start  = "from" "[" read_model_facts "]" [ annotations ] rule+
+id                = "@id(" id_value ")"   // id_value: a lowercase letter, then lowercase letters, digits and -, at most 64 characters
 tags              = "@tags(" tag { "," tag } ")"
 tag               = tag_name [ ":" ( field | "sorted(" field "," field { "," field } ")" ) ]
 
@@ -813,7 +818,7 @@ user -> postTweet(content: text) @note("the retry is safe because the id is a cl
   --[default]--> [tweet-created { tweetId, content }]
 ```
 
-`@note("...")` attaches free text to a command, read model, policy or boundary.
+`@note("...")` attaches free text to a command, read model, policy, boundary, actor, service or context.
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
 `@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
 `@returns(...)` on a command says what its caller receives; see [Responses](#responses).
@@ -825,6 +830,67 @@ Other useful annotations on commands, read models and policies are `@planned` fo
 A slice has one command, which can record several events, and one read model it defines.
 A slice may read any number of read models that other slices define.
 `validate --profile eventmodeling` hints when one `@slice` name holds several read models, and warns when it holds several commands; the [rules reference](./RULES.md) explains each.
+
+### Stable ids
+
+```text
+context Billing @id(billing) {
+  boundary Invoice(invoiceId) @id(invoice)
+
+  Customer -> payInvoice(invoiceId) in Invoice(invoiceId) @id(pay-invoice)
+    --[default]--> [invoice-paid { invoiceId }]
+}
+
+actor Customer { auth: session } @id(customer)
+service Stripe @id(stripe)
+
+event invoice-paid { invoiceId, amount } @id(invoice-paid)
+
+view OpenInvoices(accountId) = [invoice-paid] => { invoiceId } @id(open-invoices)
+
+policy NotifyOnPayment = invoice-paid @id(notify-on-payment)
+  -> notification-worker -> sendReceipt(invoiceId)
+
+from [OpenInvoices] @id(chase-open-invoices) -> reminder-worker -> sendReminder(invoiceId)
+```
+
+`@id(...)` gives an element a stable id, so a tool that keeps data about the element, such as diagram positions, review comments or generated code, can find it again after a rename.
+The id belongs to the element and the name stays the human label: renaming changes the name and keeps the id.
+
+| Element | Where `@id` goes | In `parse -f json` |
+|---|---|---|
+| Command | `actor -> name(params) [in Boundary(args)] @id(x)` | `commands[].id` |
+| Read model | `view Name(params) = [...] => { shape } @id(x)` | `views[].id` |
+| Boundary | `boundary Name(params) @id(x)` | `boundaries[].id` |
+| Policy on an event or a timer | `<trigger> @id(x) -> ...` | `policies[].id` |
+| Policy that starts from read models | `from [ReadModel] @id(x) -> ...` | `policies[].id` |
+| Event declaration | `event name [{ fields }] @id(x)` | `events[].declared.id` |
+| Actor, service | `actor Name [{ attrs }] @id(x)` | `actors[].id`, `services[].id` |
+| Context | `context Name @id(x) { ... }` | `contexts[].id` |
+
+Annotations follow an element's header, including its `{ ... }` block, except on a context, whose annotations go between its name and `{`.
+A named policy takes `@id` in the same place: `policy P = <trigger> @id(x) -> ...`.
+
+An id is a lowercase letter followed by lowercase letters, digits and `-`, at most 64 characters, such as `pay-invoice`.
+It is unique across the whole model, not per kind, so an id never names two things.
+Never change an id once other tools may have used it, and never reuse a deleted element's id.
+Ids are optional: an element without one is identified by its name, as before, and has no `id` field.
+
+Some elements are written in several places, and the id belongs to the element, not to the block:
+
+- A command written in several blocks, by one actor or several, is one command; the same name in two contexts is two commands.
+- A boundary or read model written more than once under one name in one context, or outside any context, is one element.
+- A context written again under the same name is the same context.
+- An actor or service declared twice under one name, matched without regard to case, is one element.
+- Every policy statement is its own element, named or not.
+- An event is identified by its declaration.
+
+Blocks of one element may each write the same `@id`, or only one of them may; `validate` reports two different ids on one element (`id-conflict`) and one id on two elements (`duplicate-id`).
+With `--profile eventmodeling`, `id-coverage` counts the elements of a kind without an id once some element of that kind has one.
+
+An `id:` attribute on an actor or service, or an `id:` line in a context, is an ordinary attribute, not an id.
+`@id` on an emission, on a fact in `on [...]` or `from [...]`, on a name in a read model's source list or on an event in a scenario step is a parse error, because an element's id goes where the element is declared.
+An id is not a diagram box id such as `cmd:postTweet` or `pol:mailer`, and diagrams keep keying boxes by name.
 
 ### Types
 

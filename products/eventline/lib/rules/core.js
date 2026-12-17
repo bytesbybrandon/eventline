@@ -6,6 +6,7 @@ const { names: argNames, keys: sourceKeys } = require('./profile');
 const { SERVICE_KINDS } = require('../keywords');
 const { serviceKind } = require('../summary');
 const { splitTop } = require('../parser');
+const { idIssues, policyWho } = require('./ids');
 
 const NAMING = {
   kebab: { re: /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/, hint: '{aggregate}-{verb}' },
@@ -300,7 +301,6 @@ function inlineIssues(model, view, f) {
 }
 
 /* How a policy's findings name it. */
-const policyWho = (pol) => (pol.name ? pol.name : pol.trigger.readModels ? Model.policyLabel(pol) : `on "${Model.policyLabel(pol)}"`);
 
 /* from-facts and policy-guard for every policy. */
 function policyIssues(model, f) {
@@ -721,7 +721,7 @@ function signatureIssues(model) {
 
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...splitIssues(model)];
+  return [...namingIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...splitIssues(model), ...idIssues(model)];
 }
 
 module.exports = { coreIssues: check };
