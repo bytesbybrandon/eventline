@@ -55,6 +55,38 @@ site/eventline.js: 180.5 kB raw, 56.0 kB gzip
 
 `zlib.gzipSync` of the whole `site/eventline.js` on origin/main (bf1437a): 56,004 bytes.
 
+## After
+
+`node scripts/bench.js` alternating origin/main after #154 (5dbb402) and this branch, three pairs in one quiet window, median of three runs per cell.
+
+origin/main (5dbb402):
+
+```text
+scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms
+1x         2646     0.59      0.49      1.97      1.86      1.13
+10x        26019    1.74      1.95      15.32     13.10     7.48
+50x        132419   7.27      9.12      143.99    132.52    51.93
+50x+@link  132501   5.89      15.08     153.47    141.41    51.81
+50x+@board 132501   5.54      20.35     139.16    137.11    48.25
+50x-shared 131177   6.20      7.28      52.56     64.15     188.15
+site/eventline.js: 185.8 kB raw, 57.6 kB gzip
+```
+
+This branch:
+
+```text
+scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms
+1x         2646     0.59      0.48      1.83      1.90      1.19
+10x        26019    1.70      1.85      15.44     13.83     6.74
+50x        132419   6.83      8.66      136.75    133.96    50.98
+50x+@link  132501   5.07      13.72     139.67    136.12    47.47
+50x+@board 132501   5.97      17.98     148.98    135.50    45.93
+50x-shared 131177   5.07      7.43      57.41     64.05     186.60
+site/eventline.js: 190.3 kB raw, 58.8 kB gzip
+```
+
+Every cell is within run-to-run noise of main. `zlib.gzipSync` of the whole `site/eventline.js`: 58,773 bytes (main after #154: 57,636).
+
 ## Project Structure
 
 ### Documentation (this feature)

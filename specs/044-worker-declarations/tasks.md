@@ -40,8 +40,8 @@
 
 - [X] T016 Run `node scripts/build-rules-doc.js` to regenerate `docs/RULES.md` and `node scripts/build-site.js` to rebuild the site
 - [X] T017 Run `npm test` from the repository root and the quickstart; confirm every example's `parse -f json`, findings and board match main
-- [ ] T018 After #154 merges: rebase onto main, call `idFrom(annotations, line)` in `parseWorker`, add workers to #154's id element list (`worker <name>`, plural `workers`) with tests, rerun T016 and T017
-- [ ] T019 Run `node scripts/bench.js` three times on the branch (after the baseline slot), and measure the gzip bytes of `site/eventline.js`
+- [X] T018 After #154 merges: rebase onto main, call `idFrom(annotations, line)` in `parseWorker`, add workers to #154's id element list (`worker <name>`, plural `workers`) with tests, rerun T016 and T017
+- [X] T019 Run `node scripts/bench.js` three times on the branch (after the baseline slot), and measure the gzip bytes of `site/eventline.js`
 - [ ] T020 Open a draft PR against main with "Closes #155", both bench tables, the bundle bytes, the golden explanation and the release note; watch CI
 
 ## Dependencies
