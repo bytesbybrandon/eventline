@@ -558,6 +558,7 @@ event_declaration = "event" event_name [ "{" fields "}" [ tags ] ] [ annotations
 actor             = "actor" Name [ "{" attributes "}" ] [ annotations ]
 service           = "service" Name [ "{" attributes "}" ] [ annotations ]
 worker            = "worker" worker_name [ "{" attributes "}" ] [ annotations ]   // worker_name on the same line as "worker"
+extension_block   = "extension" namespace "{" text "}"   // top level only; "extension", namespace and "{" on one line; only braces end the text
 context           = "context" Name [ annotations ] "{" { attribute_line | statement } "}"
 read_model_start  = "from" "[" read_model_facts "]" [ annotations ] rule+
 id                = "@id(" id_value ")"   // id_value: a lowercase letter, then lowercase letters, digits and -, at most 64 characters
@@ -911,6 +912,46 @@ An extension built on `@productline/kernel` checks its own namespace when it is 
 An annotation the extension does not declare, or one on an element kind it does not allow, is an error, and the extension reports errors in the value.
 The browser playground loads no extension.
 A namespace that no loaded extension checks draws one [`unchecked-namespace`](./RULES.md#unchecked-namespace) note, such as `not checked: arch (3 annotations); load the arch extension to check them`.
+Extension blocks of that namespace count in the same note, as in `not checked: arch (3 annotations, 1 block)`.
+
+### Extension blocks
+
+```text
+boundary Tweet(tweetId)
+
+user -> postTweet(text) in Tweet(tweetId) @id(post-tweet)
+  --[default]--> [tweet-posted { tweetId, text }]
+
+extension arch {
+  // one deployable unit for the social features
+  unit Social { services: TweetFeed, UserTimeline }
+}
+```
+
+A fact that spans elements, such as which services deploy together, goes in an extension block: `extension <namespace> {`, the tool's own text, and `}`.
+The namespace is written like a namespaced annotation's, and `extension eventline` is a parse error, since eventline's own statements need no block.
+A block goes at the top level of a model file; inside a context it is a parse error.
+`extension`, the namespace and `{` go on one line, with only spaces or tabs between them; anywhere else `extension` is an ordinary name, so `extension -> w -> go()` is still a policy on an event called `extension`.
+A model may hold several blocks, for one namespace or several.
+
+eventline does not read the text inside a block; the tool that owns the namespace does.
+eventline only finds where the block ends: at the `}` that matches its `{`, counting only `{` and `}`.
+
+- A `(`, `)`, `[` or `]` in the text never ends the block, so `note see 1) here` is safe; the tool reports brackets its own syntax needs balanced.
+- A `{` or `}` inside a quoted string, a `//` comment or a block comment does not count.
+- Comments open as they do inside any brackets: at the start of a line or after a space, `(`, `{`, `[` or `,`, so in `link http://x/}` the `}` closes the block.
+- An odd `"` starts a string that runs on, so the block is reported as `Unclosed "{"` at its opening line.
+
+`parse -f json` lists the blocks in written order, with the text between the braces exactly as written, comments and spacing included:
+
+```text
+"extensionBlocks": [{ "namespace": "arch", "text": "\n  // one deployable unit ...\n", "line": 6, "endLine": 9 }]
+```
+
+The key appears only when a model has a block, and the diagrams ignore blocks.
+An extension built on `@productline/kernel` reads its blocks when it is loaded with `check(model, { extensions: [arch] })`.
+Its errors are reported at the line inside the block, and a block the extension cannot take at all, because it has no block parser or its parser fails, is one error at the block's line.
+The playground highlights the lines inside a block as eventline text.
 
 ### Stable ids
 
@@ -1109,6 +1150,7 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
   So `paths: src/*.dsl` stays a value, and `/*` inside a quoted string is never a comment.
 - Inside a block comment, quotes are plain text, so the first `*/` closes it even inside quotes: switching off `cron "*/5 * * * *"` or a value such as `src/**/*.dsl` with a block closes the block early; use `//` on those lines.
 - Scenario prose is kept as written, comments included; inside a typed step's brackets a block comment closes on its own line.
+- An extension block reads comments as brackets do, but only `{` and `}` count toward its end, so a stray `)` in its text neither ends it nor hides a comment (see [Extension blocks](#extension-blocks)).
 - A block comment that is never closed stops the parse with `Unclosed "/*"` at the line where it opened.
 - A command written twice with the same actor and name is one command with more branches and facts.
   Each block keeps its own annotations, such as its own `@slice`, and the board draws one command.

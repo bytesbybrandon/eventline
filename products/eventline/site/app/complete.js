@@ -22,6 +22,7 @@
     snip('command', 'Actor -> (id) in Boundary(id)\non [fact-name(id)]\n  --[default]--> [\n    event-name { id }\n  ]', 9),
     snip('policy', 'policy Name = event-name { id }\n  -> worker-name -> nextCommand(id)', 7),
     snip('event', 'event event-name { id }', 6),
+    snip('extension', 'extension  {\n}', 10),
   ];
   // any keyword without a template above gets a plain one, so a new keyword is offered without an edit here
   KEYWORDS.forEach(function (k) {
