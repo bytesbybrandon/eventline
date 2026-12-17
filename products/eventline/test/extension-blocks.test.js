@@ -234,3 +234,21 @@ test('without blocks run returns empty overlays for each loaded namespace', () =
   assert.deepEqual(r.overlays, { example: { namespace: 'example', elements: {}, statements: [] } });
   assert.deepEqual(r.factSources, { example: {} });
 });
+
+test('extension kernel {} parses and counts as not checked, as @kernel.x does', () => {
+  assert.equal(blocks('extension kernel {}')[0].namespace, 'kernel');
+  assert.deepEqual(unchecked('extension kernel {}'), [['not checked: kernel (1 block); load the kernel extension to check them', 1]]);
+});
+
+test('a finding inside a block has no subject, and ends on its own line', () => {
+  const f = check(parse(`${MODEL}extension example {\n  own postTweet\n}`), { extensions: [example] }).find((x) => x.namespace === 'example');
+  assert.deepEqual([f.line, f.endLine, f.subject], [5, 5, null]);
+});
+
+test('an ambiguous reference inside a block is the kernel\'s error at that line', () => {
+  const src = `context A {\n  user -> save() --[default]--> [a-done { id }]\n}\ncontext B {\n  user -> save() --[default]--> [b-done { id }]\n}\nextension example {\n  owner save team-a\n}`;
+  const f = extFindings(src, [example]);
+  assert.equal(f.length, 1);
+  assert.deepEqual([f[0].namespace, f[0].tier, f[0].line], ['kernel', 'invariant', 8]);
+  assert.match(f[0].message, /use an id/);
+});

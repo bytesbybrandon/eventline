@@ -360,3 +360,7 @@ test('an extension block inside a context is read braces-only too', () => {
 test('extension: as a context attribute stays an attribute', () => {
   assert.deepEqual(texts('context C {\n  extension: a/*b /* c */\n}'), ['/* c */']);
 });
+
+test('an extension block inside a context with a stray ) and a /* reports the context error, not Unclosed "/*"', () => {
+  assert.throws(() => parse('context C {\n  extension arch {\n    note 1) a/*b\n  }\n}'), { message: 'An extension block goes at the top level, outside any context (line 2)' });
+});

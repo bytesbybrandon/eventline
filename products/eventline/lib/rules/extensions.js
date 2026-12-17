@@ -68,9 +68,9 @@ const at = (f, line) => ({ ...f, line: f.source ? f.source.line : line });
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(s + n log n) plus the extensions' parsers, where s = statements and n = namespaced annotations (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function inline(registry, model, list, index, loaded, found) {
@@ -96,9 +96,9 @@ function inline(registry, model, list, index, loaded, found) {
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(b) plus the extensions' parsers, where b = blocks (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function blocks(registry, model, index, loaded, found) {

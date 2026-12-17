@@ -8,7 +8,8 @@
  *   inside ( ), { }, [ ]  it opens only at a line start or after whitespace, "(", "{", "[" or ",";
  *   a context attribute   it opens at the value start or after whitespace, outside quotes, and the value runs on
  *                         to the end of the line where the block closes;
- *   a scenario body       prose has no comments; a typed step reads its brackets, and a block there closes on its line.
+ *   a scenario body       prose has no comments; a typed step reads its brackets, and a block there closes on its line;
+ *   an extension block    as inside brackets, but only "{" and "}" count, so a stray ")" in a tool's text changes nothing (#158).
  * Blocks do not nest: the first close ends a block.
  */
 
@@ -73,9 +74,9 @@ function skipText(st, t, limit) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(r) where r = characters of the region (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 function brackets(st, limit, re = BRACKET) {

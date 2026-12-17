@@ -1150,6 +1150,7 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
   So `paths: src/*.dsl` stays a value, and `/*` inside a quoted string is never a comment.
 - Inside a block comment, quotes are plain text, so the first `*/` closes it even inside quotes: switching off `cron "*/5 * * * *"` or a value such as `src/**/*.dsl` with a block closes the block early; use `//` on those lines.
 - Scenario prose is kept as written, comments included; inside a typed step's brackets a block comment closes on its own line.
+- An extension block reads comments as brackets do, but only `{` and `}` count toward its end, so a stray `)` in its text neither ends it nor hides a comment (see [Extension blocks](#extension-blocks)).
 - A block comment that is never closed stops the parse with `Unclosed "/*"` at the line where it opened.
 - A command written twice with the same actor and name is one command with more branches and facts.
   Each block keeps its own annotations, such as its own `@slice`, and the board draws one command.

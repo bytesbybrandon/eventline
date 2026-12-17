@@ -174,7 +174,9 @@ Only `@productline/kernel/id-form`, which the parser reads, and `@productline/ke
 `test/site.test.js` fails if registry, overlay or profile code reaches the bundle.
 
 `check(model, { extensions })` loads extensions through `lib/rules/extensions.js`.
-That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation of a loaded namespace through the kernel's `runCarrier`.
+That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
+A block whose parser is missing, returns no list or throws becomes one error at the block's line, so a block never stops `check`.
+Its `run()` also merges each loaded namespace's entries, inline annotations in written order and then blocks, into an overlay with the kernel's `buildOverlay`, and returns `overlays` and `factSources` beside the findings; `check()` returns only the findings, and #159's `load()` returns the overlays.
 `check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
 The findings it returns keep the kernel's rule, namespace and tier, skip the catalogue, the `workshop` downgrade and `@accept`, and carry no docs link.
 
