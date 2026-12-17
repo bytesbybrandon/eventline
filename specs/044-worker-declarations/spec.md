@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Approved
+**Status**: Implemented
 
 **Input**: User description: "Issue #155 (https://github.com/bytesbybrandon/eventline/issues/155): a worker exists only inline, inside a policy rule, so a model cannot say anything about it and eventline cannot tell a typo in a worker name from a second worker. Add an optional `worker Name [{ key: value, ... }] [@annotations]` statement, parsed like `actor` and `service`, exposed as `model.workers`, listed by `eventline-axi actors`, drawn on the event model board, and checked by a duplicate-declaration parse error and the rules `worker-kind-conflict`, `worker-unused` and `worker-undeclared`."
 
