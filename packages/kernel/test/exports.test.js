@@ -10,9 +10,7 @@ test('the entry exports exactly the contract', () => {
   assert.deepEqual(Object.keys(kernel.ids).sort(), ['ID', 'KINDS', 'createIndex', 'elementKey', 'isId']);
 });
 
-test('the package is private, public on publish, with no dependencies, and ships every entry', () => {
-  assert.equal(pkg.private, true);
-  assert.equal(pkg.version, '0.0.0');
+test('the package publishes public, with no dependencies, and ships every entry', () => {
   assert.deepEqual(pkg.publishConfig, { access: 'public' });
   assert.equal(pkg.dependencies, undefined);
   assert.deepEqual(Object.keys(pkg.exports), ['.', './id-form', './example', './conformance', './package.json']);

@@ -59,6 +59,25 @@ function checkProfile(name, p, bad) {
   if (p.demote !== undefined && p.demote !== 'info') bad(`Profile ${name}: demote can only be info`);
 }
 
+function checkRequires(requires, bad) {
+  if (requires === undefined) return;
+  if (!isObject(requires)) return bad('requires maps a namespace to a version range');
+  for (const [k, v] of Object.entries(requires)) {
+    if (!isId(k)) bad(`requires names "${k}", which is not a namespace`);
+    if (!parseRange(v)) bad(`Range "${v}" for ${k} is not a version, ^range or ~range`);
+  }
+}
+
+function checkAnnotations(annotations, bad) {
+  if (annotations === undefined) return;
+  if (!isObject(annotations)) return bad('annotations maps a name to { on, parse }');
+  for (const [name, a] of Object.entries(annotations)) {
+    if (!NAME.test(name)) bad(`Annotation ${name} needs a name of letters, digits, _ and -`);
+    parser(`Annotation ${name}`, a, bad);
+    if (isObject(a) && a.on !== undefined && !(Array.isArray(a.on) && a.on.length && a.on.every((k) => KINDS.includes(k)))) bad(`Annotation ${name}: on lists element kinds from ${KINDS.join(', ')}`);
+  }
+}
+
 /* Validates a definition; host allows a reserved namespace, invariant rules and rules with no check. */
 function validate(def, host) {
   const problems = [];
@@ -68,21 +87,8 @@ function validate(def, host) {
   if (!isId(ns)) bad(`"${ns}" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters`);
   else if (host ? ns === 'kernel' : RESERVED.includes(ns)) bad(`Namespace ${ns} is reserved`);
   if (!parseVersion(def.version)) bad(`Version "${def.version}" of ${ns} is not major.minor.patch`);
-  if (def.requires !== undefined) {
-    if (!isObject(def.requires)) bad('requires maps a namespace to a version range');
-    else for (const [k, v] of Object.entries(def.requires)) {
-      if (!isId(k)) bad(`requires names "${k}", which is not a namespace`);
-      if (!parseRange(v)) bad(`Range "${v}" for ${k} is not a version, ^range or ~range`);
-    }
-  }
-  if (def.annotations !== undefined) {
-    if (!isObject(def.annotations)) bad('annotations maps a name to { on, parse }');
-    else for (const [name, a] of Object.entries(def.annotations)) {
-      if (!NAME.test(name)) bad(`Annotation ${name} needs a name of letters, digits, _ and -`);
-      parser(`Annotation ${name}`, a, bad);
-      if (isObject(a) && a.on !== undefined && !(Array.isArray(a.on) && a.on.length && a.on.every((k) => KINDS.includes(k)))) bad(`Annotation ${name}: on lists element kinds from ${KINDS.join(', ')}`);
-    }
-  }
+  checkRequires(def.requires, bad);
+  checkAnnotations(def.annotations, bad);
   if (def.block !== undefined) parser('block', def.block, bad);
   if (def.sidecar !== undefined) parser('sidecar', def.sidecar, bad);
   const seen = new Set();

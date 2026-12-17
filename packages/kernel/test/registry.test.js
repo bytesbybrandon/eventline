@@ -36,7 +36,12 @@ test('the host meets a requirement on its namespace by its version', () => {
 
 test('a namespace defined twice, also against the host', () => {
   assert.deepEqual(load([ext('arch'), ext('arch')]), ['Namespace arch is defined twice']);
-  assert.deepEqual(load([{ ...host, namespace: 'eventline' }], { host }).slice(0, 1), ['Namespace eventline is reserved']);
+  assert.deepEqual(load([{ ...host, namespace: 'eventline' }], { host }), ['Namespace eventline is defined twice']);
+  assert.deepEqual(load([ext('kernel'), ext('Bad'), ext('front', { requires: { arch: '^1' } })]), [
+    'Namespace kernel is reserved',
+    '"Bad" is not a namespace; use lowercase letters, digits and -, starting with a letter, at most 64 characters',
+    'Extension front requires arch ^1, and arch is not loaded',
+  ]);
 });
 
 test('definitions outside the namespace', () => {

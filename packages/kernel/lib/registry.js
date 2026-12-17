@@ -48,9 +48,27 @@ const cycleMessage = (c) => (c.length === 2
  * host is the definition of the namespace the host supplies (eventline), the only way into a reserved namespace.
  */
 function createRegistry(extensions, { host } = {}) {
-  const defs = extensions.map(defineExtension);
-  const hostDef = host ? defineHost(host) : null;
   const problems = [];
+  // Every definition is checked, so one error lists every problem in the set.
+  const valid = (define, def) => {
+    try {
+      return define(def);
+    } catch (err) {
+      if (err.name !== 'KernelError') throw err;
+      problems.push(...err.findings);
+      return null;
+    }
+  };
+  const hostDef = host ? valid(defineHost, host) : null;
+  const defs = [];
+  for (const e of extensions) {
+    // Claiming the host's (reserved) namespace is a namespace defined twice, not a malformed definition.
+    if (hostDef && e && e.namespace === hostDef.namespace) problems.push(kernel(`Namespace ${e.namespace} is defined twice`, 'namespace-twice'));
+    else {
+      const d = valid(defineExtension, e);
+      if (d) defs.push(d);
+    }
+  }
   const all = hostDef ? [hostDef, ...defs] : defs;
   const byNs = new Map();
   for (const d of all) {
