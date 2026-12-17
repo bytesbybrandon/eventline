@@ -161,13 +161,19 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
 - A namespace required at two different ranges by two extensions: each range is checked on its own.
 - Version ranges: `1.2.3` exact; `^1`, `^1.23`, `^1.23.0` and `~1.2`, `~1.2.3` follow npm's meaning, including `^0.x` staying within its minor; a pre-release version satisfies a range only when the range names the same `major.minor.patch` with a pre-release, as in npm.
 - Element keys are not diagram box ids and never appear in diagram output.
-- [NEEDS CLARIFICATION: Q3 - the element key of two elements of one kind that share a name and have no id, such as `postTweet` in two contexts, when a fact is written directly on one of them (an inline annotation in #157), not through a reference.]
+- Two elements of one kind share a name and neither has an id (`postTweet` in `Billing` and in `Social`): a fact written directly on one of them (an inline annotation in #157) is reported as ambiguous in the reference form (`postTweet names two commands, in Billing (line 5) and Social (line 30); use an id`), so such an element needs an id before it holds facts; keys are never context-qualified.
 
 ## Clarifications
 
 ### Session 2026-12-16
 
-(pending)
+- Q1: How does eventline reach the kernel, and how does eventline-axi release while the kernel is private? → A: `@productline/kernel` is a real runtime dependency of eventline-axi, required by package name; the site bundler resolves workspace packages; eventline-axi cannot publish until the kernel publishes, which waits on the owner creating the `productline` npm organisation; `publish.yml` refuses to publish eventline-axi when the kernel version it depends on is not on npm; the constitution's runtime-dependency line gets a PATCH amendment (1.0.1) in this PR. The 34 bytes gzip the id form adds to `site/eventline.js` are accepted.
+- Q2: What may an extension require under the conformance purity check? → A: Strict: its files load in a bare sandbox where only relative files and `@productline/kernel` resolve; any other `require`, or any use of `process`, fails the check.
+- Q3: What is the element key of two same-kind elements that share a name and have no id, when a fact is written directly on one of them? → A: The kernel reports it as ambiguous, with `use an id`; keys keep the issue's form.
+- Q4: How do block and sidecar parsers state facts about an element, and what happens when one fact is written in two carriers? → A: An entry with `element` (a key from `ctx.ref`), `name` and `value` is an element fact; any other entry is a statement; the same fact in two carriers is an invariant error naming both sources.
+- Q5: How does a profile choose which rules run? → A: Each rule may name the profile that turns it on, as today's catalogue does; a rule with no profile runs whenever its extension is loaded; a resolved profile list turns on the rules of every profile it includes.
+- Q6: What does the registry's `host` option hold? → A: A host definition, validated like an extension but allowed the reserved name, carrying version, rule metadata (`id`, `tier`, `profile`, `severity`) and profiles; it is the only way into `eventline`, so a second `eventline` definition fails to load.
+- Q: Other calls (exact name matching with suggestions within edit distance 2, one load error whose `findings` list every problem, `defineExtension` rejecting `eventline`, no new fields on eventline's findings until #160)? → A: Accepted as written.
 
 ## Requirements *(mandatory)*
 
@@ -187,26 +193,32 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
 - **FR-008**: Version checks MUST support exact versions, `^` and `~` ranges with one to three numeric parts, implemented in the package, with npm's meaning for `^0.x` and pre-releases.
 - **FR-009**: The overlay MUST be plain data `{ namespace, elements, statements }`, never a change to the model.
   Merging MUST combine facts from inline annotations, blocks and sidecars for one namespace into one overlay, keyed by element key, with statements in carrier order and each statement's `source` kept.
-  [NEEDS CLARIFICATION: Q4 - how block and sidecar parsers, which return a list, give facts about an element, and what happens when one fact is written in two carriers.]
+  An annotation parser's return value is the fact for that annotation's name on its element.
+  A block or sidecar parser returns a list; an entry with `element` (a key from `ctx.ref`), `name` and `value` is an element fact, and any other entry is a statement.
+  The same fact (namespace, element key, name) written in two carriers, or twice in one, MUST be an invariant error naming both sources: `<name> on <element key> is written twice, at <file>:<line> and <file>:<line>`.
 - **FR-010**: A rule MUST run on a view holding the model (read only), its own overlay and the overlays of the namespaces it requires, directly or through their requirements; reading any other namespace's overlay MUST throw an error naming the reader and the namespace.
 - **FR-011**: A carrier parser's `ctx` MUST give the parsed model (read only), `ref(text, kinds?)`, `report(finding)` and the source position (`file`, `line`) of the text it parses; a reference error reported through `ref` MUST be an invariant finding at that position.
 - **FR-012**: A finding MUST have `severity`, `rule`, `namespace`, `tier` and `message`, and MAY have `line`, `endLine`, `subject` and `source: { file, line, endLine }`; tiers are `invariant`, `core` and `extension`.
   The kernel MUST resolve `@accept` rule text (`rule`, `eventline.rule`, `ns.rule`) to `{ namespace, rule }`, and MUST say that an `invariant` finding cannot be accepted.
 - **FR-013**: The source map MUST record, for each carrier, ranges of lines and the file and first line they came from, and MUST map a line or a line range of a carrier back to `{ file, line, endLine }` in that file's own numbering.
 - **FR-014**: Profile resolution MUST take a registry and a list of profile names (`namespace:name`, or a bare name meaning `eventline:name`) and give each rule's severity, applying `includes` first and the list in order with later entries winning, `severity` maps, and `demote: 'info'` as in User Story 5; an unknown profile MUST be an error listing the loaded profiles.
-  [NEEDS CLARIFICATION: Q5 - how a profile selects which rules run, as opposed to their severity.]
+  A rule MAY name the profile that turns it on (`profile: 'strict'`, in its own namespace); a rule with no profile runs whenever its extension is loaded; a resolved list turns on the rules of every profile it names or includes.
 - **FR-015**: The conformance suite MUST check namespacing, isolation, determinism, carrier equivalence and purity for an extension and sample inputs, and fail with a message naming the check and the offending part.
   The suite lives at its own subpath, outside `index.js`, because it uses Node's `vm` and `assert`; the pure entry and the browser never load it.
-  [NEEDS CLARIFICATION: Q2 - what an extension may require under the purity check.]
+  The purity check MUST load the extension's files in a bare sandbox where only relative files and `@productline/kernel` resolve; any other `require`, or any use of `process`, fails with the module or `process` named.
 - **FR-016**: The package MUST ship an example extension in namespace `example`, with at least one annotation, a block parser, a sidecar parser, one rule and one profile `example:strict` that sets a severity for a rule eventline ships, so #157 to #160 can load it.
   The suite MUST run against it in the package's own tests.
-- **FR-007a**: [NEEDS CLARIFICATION: Q6 - what `host` holds: only the host namespace's version, or also its rules (id, tier, profile) and profiles, so that `example:strict` can be checked against eventline's rules, bare profile names resolve, and #161 can register eventline's rule sets as the only definition of `eventline`.]
+- **FR-007a**: `host` MUST be a host definition validated like an extension definition but allowed the reserved namespace `eventline`, carrying `version`, rule metadata (`id`, `tier`, `profile`, `severity`, with no `check` required) and `profiles`; it is the only way to supply `eventline`, so an extension in the list claiming `eventline` fails to load as a namespace defined twice.
+  Profile checks (rules exist, invariants untouched) and bare profile names resolve against it.
 - **FR-017**: eventline's parser MUST read the id form from the kernel's id module and keep its own messages; nothing else in eventline uses the kernel in this issue.
-  How eventline reaches the module depends on Q1.
-- **FR-018**: `products/eventline/scripts/build-site.js` MUST bundle the kernel modules `lib/index.js` reaches, and only those; under Q1's option A it resolves `require('@productline/kernel/...')` to the workspace package.
+  eventline requires it by package name (FR-019).
+- **FR-018**: `products/eventline/scripts/build-site.js` MUST bundle the kernel modules `lib/index.js` reaches, and only those; it resolves `require('@productline/kernel/...')` to the workspace package.
   `site/eventline.js` MUST contain no registry, overlay, profile, diagnostics, example or conformance code, and MUST stay within 60,000 bytes gzip.
   Measured on a prototype: the id form as its own module adds 34 bytes gzip (58,773 to 58,807), leaving about 1,193 bytes for #157 to #161.
-- **FR-019**: [NEEDS CLARIFICATION: Q1 - how eventline reaches the kernel and how eventline-axi releases while the kernel stays private and unpublished: a runtime dependency (which also needs the constitution's "commander as the only runtime dependency" line amended), a copy checked against the kernel by a test, or the kernel bundled into the eventline-axi package.]
+- **FR-019**: `products/eventline/package.json` MUST list `@productline/kernel` as a runtime dependency at the kernel's version, and eventline MUST require it by package name.
+  `.github/workflows/publish.yml` MUST refuse to publish `eventline-axi` when the kernel version it depends on is not on npm, so no release installs a missing package.
+  The kernel's `package.json` MUST set `publishConfig.access` to `public`, since a scoped package publishes as restricted by default; `private: true` stays.
+  `specs/constitution.md`'s Additional Constraints MUST name `@productline/kernel` beside `commander` as a PATCH amendment (1.0.1), with the motivation in the PR.
 - **FR-020**: CONTRIBUTING.md MUST say that `@productline/kernel` publishes before `eventline-axi`, that the owner creates the `@productline` npm organisation, and that the first kernel publish may be manual with two-factor authentication.
 - **FR-021**: The disclosure check MUST keep scanning `packages/kernel` as a package; the kernel's `files` MUST list every module the package ships.
 - **FR-022**: `products/eventline/docs/ARCHITECTURE.md` MUST describe the package, its parts and the contract (namespace, element kinds, element key, reference, overlay, view, tiers), and the package MUST have a README for its npm page; no new file goes in `docs/`, so the docs site page map is unchanged.
@@ -236,7 +248,7 @@ eventline's parser reads `@id(...)` with the id form from `@productline/kernel`,
 
 - eventline's side of the contract (turning its model into the element list, loading extensions in `check`, carriers, `--extension`) is #157 to #160; this issue gives the kernel functions they call and tests them with hand-written element lists.
 - The kernel's `elementKey` and reference resolution take the element list the host builds; merging of several blocks into one element (a command written twice in one context) is the host's job, as `lib/rules/ids.js` does it today.
-- `eventline` is reserved in `defineExtension`; only the registry's `host` option can supply it (Q6).
+- `eventline` is reserved in `defineExtension`; only the registry's `host` option can supply it (FR-007a).
 - The finding fields the kernel adds (`namespace`, `tier`, `source`) are not added to eventline's findings here; #160 does that.
 - The release note names the new package and says eventline behaves as before; the version is set at merge.
 
