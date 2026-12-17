@@ -85,12 +85,9 @@ export function translateEventlineModel(model) {
   return draft;
 }
 
-// shortcut: older eventline-axi parsers accept `view` not `readmodel`; removed when archline pins eventline >= 1.16.
-const normalizeDsl = (dsl) => String(dsl).replace(/^(\s*)readmodel\b/gm, '$1view');
-
 export function importEventlineDsl(dsl, { parse, name }) {
   let model;
-  try { model = parse(normalizeDsl(dsl)); } catch (e) { return fail('eventline-dsl-invalid', e.message, { name }); }
+  try { model = parse(String(dsl)); } catch (e) { return fail('eventline-dsl-invalid', e.message, { name }); }
   // The text is kept as written so the document can show and re-translate it later.
   return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model', text: String(dsl) }, draft: translateEventlineModel(model) });
 }
