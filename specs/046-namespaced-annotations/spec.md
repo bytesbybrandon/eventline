@@ -1,0 +1,198 @@
+# Feature Specification: Namespaced annotations and a warning for unknown annotations
+
+**Feature Directory**: `specs/046-namespaced-annotations`
+
+**Created**: 2026-12-16
+
+**Status**: Draft
+
+**Input**: User description: "Issue #157 (https://github.com/bytesbybrandon/eventline/issues/157): Namespaced annotations `@ns.name(...)`, and a warning for unknown annotations. An annotation name may carry a namespace (`@arch.op(rps=2000)`); eventline keeps its raw text in a `namespaced` field, hands it to a loaded extension's value parser through `@productline/kernel`, notes namespaces that are not loaded with `unchecked-namespace`, and warns on an un-namespaced annotation it does not know with `unknown-annotation` and the nearest known name."
+
+## Reproduction on main (2026-12-16, eventline-axi 1.22.0)
+
+- `parseAnnotations()` in `products/eventline/lib/parser.js` keeps any `@name`, `@name(...)` or `@name<...>`; nothing checks the name, so `@slcie("Checkout")` on a command parses and validates clean.
+- `@arch.op(rps=2000)` on a command is a parse error today: the annotation name stops at `.`, and the parser then fails on `.op(...)` with a message that does not mention annotations.
+- Annotations on a fact (`on [x @fresh<1s>]`) are read for `@fresh`, `@eventual`, `@strong` and `@optional`, and any other name there is dropped; annotations on an emission (`[x { id } @y]`) are kept in `annotations` on the emission.
+- `@productline/kernel` (#156, merged in #170) provides `runCarrier`, which already reports an undeclared annotation name (`@arch.sl0 is not an annotation of arch; did you mean @arch.slo?`) and a wrong element kind, `ids.createIndex` with `keyOf` for an element a fact is written on, and `createRegistry`.
+- `site/eventline.js` is 58,807 bytes gzip, 1,193 bytes under the 60,000-byte budget; `test/site.test.js` asserts the bundle holds none of the kernel's registry and carrier messages (`is not an annotation of` among them).
+- The shipped examples use `@bergcache`, `@cache`, `@cost`, `@ops` and `@time`, which nothing in the language reference lists as eventline annotations except as free annotations that nothing checks.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Be told about a mistyped annotation (Priority: P1)
+
+A modeler writes `@slcie("Checkout")` on a command and runs `validate`.
+eventline warns `@slcie is not an eventline annotation; did you mean @slice?`, and `validate` still exits 0 because the warning is not an error.
+
+**Why this priority**: an unchecked typo is the most common silent mistake a model carries, and this is the one change every user sees.
+
+**Independent Test**: validate a model with `@slcie("x")` on a command and a model that uses every known annotation.
+
+**Acceptance Scenarios**:
+
+1. **Given** `@slcie("x")` on a command, **When** the model is checked, **Then** one `unknown-annotation` warning names `@slcie` and suggests `@slice`, on the command's line.
+2. **Given** an unknown name with no known name close to it (`@rps(2000)`), **When** checked, **Then** the warning suggests a namespace instead of a name.
+3. **Given** any annotation on the known list, on any element, **When** checked, **Then** no `unknown-annotation` is reported.
+4. **Given** every file in `examples/` and every eventline snippet the docs site checks, **When** checked, **Then** none reports `unknown-annotation`.
+
+---
+
+### User Story 2 - Attach a tool's own facts to an element without colliding with eventline (Priority: P1)
+
+A tool author writes `@arch.op(rps=2000, p99=100ms)` on a command.
+eventline parses it, keeps it out of `annotations`, and records it in the command's `namespaced` list with its namespace, name, raw text and line, so the tool reads exactly what was written.
+
+**Why this priority**: it is the carrier every extension (#156 to #161) uses for facts on one element.
+
+**Independent Test**: parse a model with namespaced annotations on each element kind and compare `parse -f json`.
+
+**Acceptance Scenarios**:
+
+1. **Given** `@arch.op(rps=2000)` on a command, **When** parsed, **Then** the command has `namespaced: [{ namespace: 'arch', name: 'op', raw: 'rps=2000', line }]` and no `arch` key in `annotations`.
+2. **Given** a bare `@arch.flag`, **When** parsed, **Then** its `raw` is `null`.
+3. **Given** a value with `//` and block comments and extra spacing, **When** parsed, **Then** `raw` is the text between the parentheses exactly as written.
+4. **Given** namespaced annotations on a command, read model, boundary, policy, event declaration, actor, service, context and worker, **When** parsed, **Then** each element has its own `namespaced` list in written order.
+5. **Given** a model with no namespaced annotation, **When** `parse -f json` runs, **Then** the output is byte-identical to main.
+
+---
+
+### User Story 3 - Be stopped when a namespaced annotation is in the wrong place (Priority: P1)
+
+A modeler writes `on [cart-opened @arch.y]`, `[item-added { id } @arch.y]` or `@eventline.slice("x")`.
+Each is a parse error that says where the annotation goes, or that eventline's own annotations have no namespace.
+
+**Why this priority**: overlays are keyed by element, so a fact on an event in a list has nowhere to go, and `eventline` is reserved.
+
+**Independent Test**: parse each form and compare the message.
+
+**Acceptance Scenarios**:
+
+1. **Given** `@arch.op` on a fact or an emission, **When** parsed, **Then** the parse error is `@arch.op goes on the command, read model, policy or declaration, not on an event in a list` at that line.
+2. **Given** `@eventline.slice(x)` anywhere, **When** parsed, **Then** the parse error is `eventline's own annotations have no namespace; write @slice`.
+3. **Given** a namespace not in the id form (`@Arch.op`), **When** parsed, **Then** it is a parse error that names the id form.
+
+---
+
+### User Story 4 - Check a tool's annotations when its extension is loaded (Priority: P1)
+
+A tool author passes their extension to `check(model, { extensions: [arch] })`.
+A declared annotation reaches the extension's value parser; an undeclared one, or one on an element kind the extension does not allow, is an error with the kernel's message.
+
+**Why this priority**: without it, a namespaced typo (`@arch.sl0`) is as silent as an un-namespaced one.
+
+**Independent Test**: check a model against the kernel's example extension (`@example.owner`).
+
+**Acceptance Scenarios**:
+
+1. **Given** `@example.owner(team-a)` on a command and the example extension loaded, **When** checked, **Then** the extension's parser receives `team-a` and no finding is reported for it.
+2. **Given** `@example.ownr(team-a)`, **When** checked, **Then** an error says `@example.ownr is not an annotation of example; did you mean @example.owner?`.
+3. **Given** `@example.owner(team-a)` on a boundary, **When** checked, **Then** an error says it goes on a command or a read model, not on a boundary.
+4. **Given** `@example.owner(Team A)`, **When** checked, **Then** the extension's own report is an error at the annotation's line.
+5. **Given** two commands named `save` in two contexts with no id, one carrying `@example.owner(team-a)`, **When** checked, **Then** the kernel's ambiguous-reference error asks for an id.
+
+---
+
+### User Story 5 - See which namespaces nobody checked (Priority: P2)
+
+A modeler opens a model with `@arch.*` annotations in the playground, which loads no extension.
+`validate` reports one note per namespace, `not checked: arch (3 annotations); load the arch extension to check them`, on the first annotation's line.
+
+**Why this priority**: it tells a reader the tool's facts were kept but not verified, without one line of noise per annotation.
+
+**Independent Test**: check a model with annotations in two namespaces, with and without one of them loaded.
+
+**Acceptance Scenarios**:
+
+1. **Given** three `@arch.*` annotations and no extensions, **When** checked, **Then** exactly one `unchecked-namespace` info names `arch` and the count 3, at the first one's line.
+2. **Given** `@arch.*` and `@example.*` with only the example extension loaded, **When** checked, **Then** only `arch` is reported as not checked.
+
+---
+
+### Edge Cases
+
+- A namespaced annotation whose value holds `)` inside a string or a comment: `raw` keeps it and the annotation still ends at the matching `)`.
+- An unclosed `(` after `@arch.op`: `Unclosed "("` at the opening line, as for any annotation.
+- `@arch.op<...>`: the `<...>` form is an eventline form (`@fresh<10s>`); written with a namespace it is a parse error that asks for parentheses.
+- The same namespaced annotation written twice on one element: both entries are kept in written order; whether a repeat is allowed is the extension's call.
+- A command written in several blocks (by several actors): each block's `namespaced` list stays on its own block, and the extension sees one element key for all of them.
+- A known annotation used where eventline does not read it (`@fresh` on a command): not reported by `unknown-annotation`, which checks names, not positions.
+- An unknown name on an element that eventline takes out of `annotations` (`@id`, `@append`, ...) cannot occur, since those names are known.
+- `@cache` and `@bergcache` stay known: `lib/diagram/system.js` draws any read-model annotation whose name contains `cache`.
+- [NEEDS CLARIFICATION: Does `unknown-annotation` also cover annotations on emissions and facts, which are not elements? See Q3.]
+
+## Clarifications
+
+### Session 2026-12-16
+
+Pending: Q1 to Q3 below.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+#### Syntax and parse output
+
+- **FR-001**: An annotation name MAY be `@<namespace>.<name>`, optionally followed by `( ... )`, where the namespace is in the kernel's id form (`[a-z][a-z0-9-]*`, at most 64 characters) and the name is in eventline's name form.
+- **FR-002**: A namespaced annotation MUST be accepted wherever an element takes annotations: commands, read models, boundaries, policies (all trigger forms, including `from [...]`), event declarations, actors, services, contexts and workers.
+- **FR-003**: A namespaced annotation MUST NOT be put in `annotations`; an element with at least one gets `namespaced: [{ namespace, name, raw, line }]` in written order, and an element with none has no `namespaced` key.
+- **FR-004**: `raw` MUST be the original text between the parentheses, comments and spacing kept, or `null` for a bare annotation; it is plain data and appears in JSON output.
+  The value only has to balance brackets and quotes the way `balanced()` reads them, and is never split into `key=value` pairs.
+- **FR-005**: A namespaced annotation on a fact or an emission MUST be a parse error: `@<ns>.<name> goes on the command, read model, policy or declaration, not on an event in a list`.
+- **FR-006**: `@eventline.<name>` MUST be a parse error in every position: `eventline's own annotations have no namespace; write @<name>`.
+- **FR-007**: A namespace not in the id form MUST be a parse error naming the form; a namespaced annotation written with `<...>` MUST be a parse error asking for `( ... )`.
+- **FR-008**: `parse -f json` MUST be unchanged for every model without namespaced annotations, and every guarantee golden MUST stay unchanged.
+
+#### The known list
+
+- **FR-009**: eventline MUST keep one exported, frozen list of the annotation names it knows, in `lib/keywords.js` beside the keyword list, exported from the pure entry as `ANNOTATIONS`.
+  It MUST hold every annotation the library reads, every annotation the language reference documents, and the free annotations the docs describe: today `accept`, `append`, `awaits`, `bergcache`, `cache`, `confidence`, `conflict`, `correlate`, `cost`, `dedupe`, `description`, `eventual`, `fresh`, `hotspot`, `id`, `leader`, `link`, `note`, `ops`, `optional`, `partition`, `planned`, `position`, `projection`, `query`, `replication`, `returns`, `slice`, `slo`, `source`, `split`, `state`, `story`, `strong`, `tags`, `time`, `trigger` and `update`; the implementation confirms the list against the code and the docs.
+- **FR-010**: A test MUST fail when the library reads an annotation name that is not on the list.
+
+#### Checks
+
+- **FR-011**: A new catalogue rule `unknown-annotation` (profile `core`, severity `warn`) MUST report each un-namespaced annotation name on an element that is not on the known list, once per name per element, at the element's line: `@<name> is not an eventline annotation; did you mean @<known>?` when a known name is within edit distance 2, else `@<name> is not an eventline annotation; if a tool reads it, give it a namespace, as in @<tool>.<name>`.
+- **FR-012**: A new catalogue rule `unchecked-namespace` (profile `core`, severity `info`) MUST report each namespace that has namespaced annotations and no loaded extension, once, at the line of its first annotation in written order: `not checked: <ns> (<n> annotation[s]); load the <ns> extension to check them`.
+- **FR-013**: `check(model, { extensions })` MUST accept a list of extension definitions (`defineExtension` results) and, for each namespaced annotation whose namespace is loaded, call the kernel's `runCarrier(registry, ns, 'annotation', { name, raw, element, kind }, { model, index, line })` with the element key from `ids.createIndex(...).keyOf(element)`, adding the kernel's and the extension's findings as errors.
+  [NEEDS CLARIFICATION: How does `check` reach the kernel's registry and carrier code while `site/eventline.js` stays free of it? See Q1.]
+  [NEEDS CLARIFICATION: Which `rule` and namespace do these findings carry before #160 gives every finding a namespace and tier? See Q2.]
+- **FR-014**: The registry MUST be built with eventline's host definition at eventline's own version, so an extension's `requires: { eventline: ... }` is checked; a load-time error (missing requirement, version out of range, a namespace claimed twice) MUST throw the kernel's `KernelError` from `check`, not become a finding.
+- **FR-015**: An element with a namespaced annotation for a loaded namespace whose key is ambiguous (same kind and name, no id) MUST get the kernel's ambiguous-reference error, and its annotation MUST NOT reach the parser.
+- **FR-016**: Without `extensions`, `check` MUST behave as today except for the two new rules.
+
+#### Browser bundle, docs and verification
+
+- **FR-017**: `site/eventline.js` MUST stay within 60,000 bytes gzip, its size before and after in the PR, and MUST still contain none of the kernel's registry or carrier messages; loading extensions MUST add nothing to it.
+  If the feature cannot fit, work stops and the measured options go to the owner.
+- **FR-018**: `docs/LANGUAGE.md` MUST document namespaced annotations (form, positions, `namespaced` output, the errors) and the known list; `docs/RULES.md` MUST be regenerated with `node scripts/build-rules-doc.js` so it documents the two new rules; the playground highlighter and editor completion MUST accept `@ns.name`.
+- **FR-019**: The PR MUST carry `node scripts/bench.js` before and after, since `parseAnnotations()` and `check()` are P0.
+
+### Key Entities
+
+- **Namespaced annotation**: `{ namespace, name, raw, line }` on an element's `namespaced` list.
+- **Known list**: `ANNOTATIONS`, the frozen list of annotation names eventline knows.
+- **Element** (for the kernel): `{ kind, name, id?, context?, line }`, one per element of the model, kinds as in the kernel's `ids.KINDS`, policies named by `Model.policyLabel`.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Each acceptance scenario above has a test, and each parse error message is asserted verbatim.
+- **SC-002**: No file in `examples/` and no checked docs snippet reports `unknown-annotation`.
+- **SC-003**: `parse -f json` for every file in `examples/` is identical to main, and no guarantee golden changes.
+- **SC-004**: `npm test` passes; `site/eventline.js` is at most 60,000 bytes gzip, its size before and after in the PR.
+- **SC-005**: The bench tables before and after are in the PR and show no P0 function over its budget because of this change.
+
+## Assumptions
+
+- `check` returns findings only; it does not return overlays.
+  The parsed values an extension produces are kept by the kernel's overlay functions, and `folder.load(target, { extensions })` (#159) is where overlays are returned.
+- Extension rules (`rules` in a definition) and profiles do not run in this issue; #160 runs them.
+- The CLI's `--extension` option is #159; this issue delivers the API only.
+- `unknown-annotation` checks names, not positions: a known annotation on an element that does not read it is not reported.
+- Findings keep today's fields; `namespace`, `tier` and `source` arrive on every finding with #160.
+
+## Overlap with other open work
+
+- #158 (extension blocks) and #159 (sidecars, `--extension`, `load()` overlays) count toward `unchecked-namespace` and reuse the host registry this issue builds.
+- #160 gives findings a namespace and tier and may rename the rule field these findings use.
+- #161 decides whether any registry code enters the browser bundle.
