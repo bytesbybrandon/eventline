@@ -348,23 +348,29 @@ function serviceIssues(model) {
   });
 }
 
+/* Actor and service declarations by lower-case name: [{ kind: 'an actor' | 'a service', line }]. */
+function declaredKinds(model) {
+  const out = new Map();
+  const add = (kind) => (x) => { const k = x.name.toLowerCase(); out.set(k, [...(out.get(k) || []), { kind, line: x.line }]); };
+  model.actors.forEach(add('an actor'));
+  model.services.forEach(add('a service'));
+  return out;
+}
+
 /**
  * worker-kind-conflict: a worker name also declared as an actor or service (case ignored); worker-unused: no policy rule runs it.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a + s + w + p·r) where a = actors, s = services, w = workers, p·r = policy rules (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 derived; threshold <= 10
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function workerIssues(model) {
   if (!model.workers.length) return [];
-  const others = new Map();
-  for (const [kind, list] of [['an actor', model.actors], ['a service', model.services]]) {
-    for (const x of list) { const k = x.name.toLowerCase(); others.set(k, [...(others.get(k) || []), { kind, line: x.line }]); }
-  }
+  const others = declaredKinds(model);
   const run = Model.runWorkers(model);
   const out = [];
   for (const w of model.workers) {

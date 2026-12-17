@@ -7,10 +7,10 @@ module.exports = {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(a + s + w) where a = actors, s = services, w = workers (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 1 measured; target <= 12
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 1.0 measured; threshold <= 15
-   * - Largest nested function: CC 5 measured (branch cov 80%, CRAP 5.2), `const rows = model.actors.map(a => (`
+   * - CRAP Score: 3.0 measured; threshold <= 15
+   * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `...model.actors.map(a => ({`
    * - Caching: none
    */
   run(model, opts) {

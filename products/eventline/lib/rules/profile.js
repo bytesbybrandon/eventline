@@ -417,6 +417,9 @@ function acceptIssues(model, known) {
   return out;
 }
 
+/* A policy as findings name it, as policyWho in core.js: its name, its from [...] list, or on "trigger". */
+const policyWho = (p) => p.name || (p.trigger.readModels ? Model.policyLabel(p) : `on "${Model.policyLabel(p)}"`);
+
 /**
  * worker-undeclared: a policy runs a worker that is neither a declared worker (exact name) nor a declared service (case ignored),
  * once per policy and worker, and only when the model declares at least one worker.
@@ -424,23 +427,22 @@ function acceptIssues(model, known) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(w + s + p·r) where w = workers, s = services, p·r = policy rules (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 derived; threshold <= 10
+ * - CRAP Score: 5.0 measured; threshold <= 10
  * - Caching: none
  */
 function workerUndeclared(model) {
   if (!model.workers.length) return [];
   const workers = new Set(model.workers.map((w) => w.name));
   const services = new Set(model.services.map((s) => s.name.toLowerCase()));
+  const known = (w) => workers.has(w) || services.has(w.toLowerCase());
   const out = [];
   for (const p of model.policies) {
-    const who = p.name || (p.trigger.readModels ? Model.policyLabel(p) : `on "${Model.policyLabel(p)}"`); // as policyWho in core.js
     const seen = new Set();
-    for (const r of p.rules) {
-      if (!r.worker || seen.has(r.worker) || workers.has(r.worker) || services.has(r.worker.toLowerCase())) continue;
+    for (const r of p.rules.filter((x) => x.worker && !known(x.worker))) {
+      if (!seen.has(r.worker)) out.push(issue('worker-undeclared', `policy ${policyWho(p)} runs ${r.worker}, which is not declared`, r.line));
       seen.add(r.worker);
-      out.push(issue('worker-undeclared', `policy ${who} runs ${r.worker}, which is not declared`, r.line));
     }
   }
   return out;

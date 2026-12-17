@@ -219,3 +219,21 @@ test('each worker rule has a bad example that reports it and a good one that doe
     assert.ok(!check(parse(r.example.good), { profile }).some((i) => i.rule === id), `${id} good`);
   }
 });
+
+test('the unused worker box renders in every format, with its notes as the SVG tooltip', () => {
+  const { render } = require('../lib');
+  const m = parse(BOARD);
+  for (const links of [false, true]) {
+    const svg = render(m, 'eventmodel', 'svg', 'dark', { links });
+    assert.ok(svg.includes('<title>audits nightly</title>'));
+    assert.ok(/>idle</.test(svg));
+    assert.match(render(m, 'eventmodel', 'mermaid', 'dark', { links }), /idle<br\/><i>worker<\/i>/);
+    assert.match(render(m, 'eventmodel', 'dot', 'dark', { links }), /label="idle\\nworker"/);
+  }
+  assert.ok(render(parse('worker x'), 'eventmodel', 'svg', 'dark', {}).includes('>x<'));
+});
+
+test('worker-undeclared names a from [...] policy by its read models', () => {
+  const text = 'worker known\nview Todo(id) = [x-done*(id)] => { id }\nfrom [Todo] -> stray -> go(id)';
+  assert.deepEqual(rules(text, 'eventmodeling').filter((i) => i.rule === 'worker-undeclared').map((i) => i.message), ['policy from [Todo] runs stray, which is not declared']);
+});

@@ -119,9 +119,9 @@ class Model {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(e) where e = distinct events (the statement arrays are passed by reference) (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 1 measured; target <= 12
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 1.0 measured; threshold <= 15
+   * - CRAP Score: 2.0 measured; threshold <= 15
    * - Caching: none
    */
   toJSON() {

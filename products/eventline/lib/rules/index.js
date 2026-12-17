@@ -14,9 +14,9 @@ const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S) where S = statements, workers included (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 function statements(model) {
@@ -71,8 +71,8 @@ function enrich(found, list, profile) {
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S + f + u·S) where S = statements, f = findings, u = unused accepts (derived by reading the code)
  * - Cyclomatic Complexity (CC): 16 measured; target <= 8, over budget
- * - Branch Coverage: 78% measured; target >= 90%
- * - CRAP Score: 18.8 measured; threshold <= 10, over budget
+ * - Branch Coverage: 80% measured; target >= 90%, under target
+ * - CRAP Score: 18.0 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function accepted(model, issues, list) {

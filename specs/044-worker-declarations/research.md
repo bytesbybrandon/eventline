@@ -45,11 +45,11 @@
 
 ## R7: The board box
 
-- Decision: `placeUnusedWorkers(model, g)` in `layoutBoard`, after `placeRepeats`, for each declared worker that no policy rule runs (named or not, the same test as `worker-unused`), in written order: `g.put('pol:' + name, 'actor', name, g.next('actor', g.end - 1), { kind: 'policy', sub: 'worker', slice: null, planned: false, fullNotes: w.notes, notes: [], ranges: [[w.line, w.line]] })`, then `g.bump`.
+- Decision: `placeUnusedWorkers(model, g)` in `layoutBoard`, after `placeRepeats`, for each declared worker that no policy rule runs (named or not, the same test as `worker-unused`), in written order: `g.put('pol:' + name, 'actor', name, g.next('actor', g.end - 1), { kind: 'policy', sub: 'worker', slice: 'automation', planned: false, fullNotes: w.notes, notes: [], ranges: [[w.line, w.line]] })`, then `g.bump`.
   `unusedReadModelIds` becomes `unusedIds` and also returns those box ids, so `pruneBoard`'s early return holds only when neither kind is unused.
 - Rationale: spec FR-012; `g.end` is the first column past everything placed, so the boxes sit after the last column; `kind: 'policy'` gives the processor look, and `fullNotes` is the tooltip svg.js draws.
   The board and `worker-unused` use the same test for "run", so they always agree.
-  The exact options `g.put` takes are confirmed against `placeProcessor` during implementation; the result must match an ordinary processor box except for `sub`, `fullNotes` and having no edges.
+  The box carries `slice: 'automation'` like every processor box (no renderer reads it) and appears in no slice; it matches an ordinary processor box except for `sub`, `ranges`, `fullNotes` and having no edges.
 - Alternatives considered: placing the boxes in `placePolicies`. Rejected: later inserts could put other boxes after them.
 
 ## R8: Version and goldens

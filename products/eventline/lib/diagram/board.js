@@ -666,9 +666,9 @@ function placePolicies(model, g, h, todo) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(N + p·r + w) where N = boxes placed, p·r = policy rules, w = workers (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none
  */
 function placeUnusedWorkers(model, g) {
@@ -857,7 +857,17 @@ function layoutBoard(model, todo) {
   return { title: model.system ? model.system.name : 'eventline model', lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, h, cmds, membersOf), cols };
 }
 
-/* Read models are unused when nothing reads them and no trigger reaches them; declared workers when no policy runs them. */
+/**
+ * Read models are unused when nothing reads them and no trigger reaches them; declared workers when no policy runs them.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c·f + v·t + p·f + w + p·r) where f = from reads, t = triggers per read model, w = workers, p·r = policy rules (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget
+ * - Branch Coverage: 91.7% measured; target >= 90%
+ * - CRAP Score: 12.1 measured; threshold <= 10, over budget
+ * - Caching: none
+ */
 function unusedIds(model) {
   const used = new Set();
   for (const cmd of model.commands) for (const f of cmd.from) used.add(`view:${f.name}`);
