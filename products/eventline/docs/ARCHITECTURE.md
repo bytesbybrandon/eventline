@@ -178,7 +178,7 @@ Only `@productline/kernel/id-form`, which the parser reads, `@productline/kernel
 `test/site.test.js` fails if registry, carrier or overlay code reaches the bundle.
 
 `check(model, { extensions })` loads extensions through `lib/rules/extensions.js`.
-That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, every one `core`, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
+That module takes eventline's host definition from `lib/rules/host.js` and adds the package version, builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
 A block whose parser is missing, returns no list or throws becomes one error at the block's line, so a block never stops `check`.
 Its `run()` also merges each loaded namespace's entries, inline annotations in written order, then blocks, then sidecars, into an overlay with the kernel's `buildOverlay`, and returns `overlays` and `factSources` beside the findings; `check()` returns only the findings, and `load()` returns the overlays.
 `load(target, { extensions })` in `lib/folder.js` reads the sidecars of the loaded namespaces, builds a source map with the kernel's `createSourceMap()` (origin `model` for the joined `.dsl` text, each sidecar's file name for its own lines), and records both against the model in a `WeakMap` inside `lib/rules/extensions.js`.
@@ -188,6 +188,11 @@ A model from `parse()` has no record, so `check()` reads no sidecar for it, and 
 Known limit: a single-file model is read as written, and `parse()` turns a lone `\r` into a line break that the file's line count does not, so the `source` lines of a model with lone `\r` line endings can be off.
 `check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
 It then resolves the profile list against the registry and runs the loaded extensions' rules with the kernel's `runRules`, which turns a rule that throws or reports outside its namespace into one `rule-failed` finding with a `cause`.
+eventline's host definition, in `lib/rules/host.js`, holds every catalogue rule, each `core`, and the four profiles (#161).
+The eventmodeling and slicerm rule sets are checks in an extension's shape: each is one `check(view)` on its set's first rule (`hotspot-open`, `rejection-uncovered`), reads only `view.model`, and reports only rules of its own profile; the core rules have no check and run built in.
+With extensions, `runRules` runs the sets beside the extensions' rules, skipping a rule the profiles leave off.
+Without them, `runSets` in the same module runs the active checks on the plain model, so the browser loads neither the registry nor the read-only view; `test/rulesets.test.js` pins the two paths to the same findings.
+The kernel's conformance suite runs on the host definition for every example.
 An extension rule's finding gets eventline's shape (category, its rule's profile, subject, slice) without a docs link, takes its severity from the resolved profiles, and can be accepted.
 The carrier and kernel findings keep the kernel's rule, namespace and tier, skip the catalogue and `@accept`, and carry no docs link.
 

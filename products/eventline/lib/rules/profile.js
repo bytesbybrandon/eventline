@@ -7,7 +7,6 @@
  */
 
 const Model = require('../model');
-const { needsImpliedReadModel } = require('../diagram/board');
 const { BY_ID } = require('./catalogue');
 const { idCoverage } = require('./ids');
 const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
@@ -337,7 +336,8 @@ function scenarioCoverage(model) {
 function dedupeCoverage(model) {
   const out = [];
   for (const c of model.commands) {
-    if (model.actorKind(c.actor) !== 'external' || keys(c.annotations).length) continue;
+    // through the prototype: the conformance suite checks a cloned model, which has no methods (#161)
+    if (Model.prototype.actorKind.call(model, c.actor) !== 'external' || keys(c.annotations).length) continue;
     if (c.annotations.dedupe || c.annotations.correlate) continue;
     out.push(issue('translation-no-dedupe', `Command "${c.name}" comes from outside system "${c.actor}", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)`, c.line));
   }
@@ -370,26 +370,50 @@ function carriers(model) {
   return [...model.commands, ...model.views, ...model.policies, ...model.boundaries].filter((x) => x.annotations);
 }
 const whom = (c) => (c.trigger ? (c.name ? Model.policyName(c) : `"${Model.policyLabel(c)}"`) : `"${c.name}"`);
+/* What is wrong with one @hotspot, or null. */
+function hotspotProblem(h) {
+  const q = text(h).trim();
+  const o = h && typeof h === 'object' ? h : {};
+  return !q ? 'has no question' : o.kind && !KINDS.includes(o.kind) ? `has kind "${o.kind}", which is not one of ${KINDS.join(', ')}` : o.category && !CATEGORIES.includes(o.category) ? `has category "${o.category}", which is not one of ${CATEGORIES.join(', ')}` : o.status && !['open', 'resolved'].includes(o.status) ? `has status "${o.status}", which is not open or resolved` : o.kind === 'request' && !o.concerns ? 'is a request, which says what must change with concerns="..."' : o.kind !== 'request' && o.concerns ? 'has concerns, which only a request has' : null;
+}
 /**
- * Reports malformed @hotspot annotations, and open ones when asked.
+ * Reports malformed @hotspot annotations (core); open ones are hotspot-open, in the eventmodeling set (#161).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c + v + p + b + h) where h = @hotspot annotations (derived by reading the code)
- * - Cyclomatic Complexity (CC): 21 measured; target <= 8, over budget
- * - Branch Coverage: 92% measured; target >= 90%
- * - CRAP Score: 21.2 measured; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 3 derived by reading the code (the checks moved to hotspotProblem, CC 14); target <= 8
+ * - Branch Coverage: 100% derived; target >= 90%
+ * - CRAP Score: 3.0 derived; threshold <= 10
  * - Caching: none
  */
-function hotspotIssues(model, open) {
+function hotspotIssues(model) {
   const out = [];
   for (const c of carriers(model)) {
     for (const h of asList(c.annotations.hotspot)) {
-      const q = text(h).trim();
-      const o = h && typeof h === 'object' ? h : {};
-      const bad = !q ? 'has no question' : o.kind && !KINDS.includes(o.kind) ? `has kind "${o.kind}", which is not one of ${KINDS.join(', ')}` : o.category && !CATEGORIES.includes(o.category) ? `has category "${o.category}", which is not one of ${CATEGORIES.join(', ')}` : o.status && !['open', 'resolved'].includes(o.status) ? `has status "${o.status}", which is not open or resolved` : o.kind === 'request' && !o.concerns ? 'is a request, which says what must change with concerns="..."' : o.kind !== 'request' && o.concerns ? 'has concerns, which only a request has' : null;
+      const bad = hotspotProblem(h);
       if (bad) out.push(issue('hotspot-invalid', `A @hotspot on ${whom(c)} ${bad}`, c.line));
-      else if (open && (o.status || 'open') === 'open') out.push(issue('hotspot-open', `Open ${o.kind || 'question'}: ${q}`, c.line));
+    }
+  }
+  return out;
+}
+/**
+ * hotspot-open: every well-formed @hotspot whose status is open, the first rule of the eventmodeling set (#161).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c + v + p + b + h) where h = @hotspot annotations (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 derived by reading the code; target <= 8
+ * - Branch Coverage: 100% derived; target >= 90%
+ * - CRAP Score: 4.0 derived; threshold <= 10
+ * - Caching: none
+ */
+function hotspotOpen(model) {
+  const out = [];
+  for (const c of carriers(model)) {
+    for (const h of asList(c.annotations.hotspot)) {
+      const o = h && typeof h === 'object' ? h : {};
+      if (!hotspotProblem(h) && (o.status || 'open') === 'open') out.push(issue('hotspot-open', `Open ${o.kind || 'question'}: ${text(h).trim()}`, c.line));
     }
   }
   return out;
@@ -502,7 +526,7 @@ function routeDuplicates(model) {
 
 /* Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable. Same test the board uses to draw an implied one under those rule sets. */
 const pascal = (n) => String(n).split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
-const automationReadsEvent = (model) => model.policies.filter((p) => needsImpliedReadModel(model, p)).map((p) => {
+const automationReadsEvent = (model) => model.policies.filter((p) => Model.needsImpliedReadModel(model, p)).map((p) => {
   const ev = p.trigger.event;
   const worker = (p.rules.find((r) => r.worker) || {}).worker;
   const rm = `Pending${pascal(p.name || worker || ev)}`;
@@ -514,7 +538,7 @@ const automationReadsEvent = (model) => model.policies.filter((p) => needsImplie
 module.exports = {
   names,
   keys,
-  scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues,
+  scheduleIssues, scenarioStepIssues, hotspotIssues, hotspotOpen, acceptIssues,
   /**
    * All eventmodeling-profile rules.
    *

@@ -37,24 +37,8 @@ const clip = (s, n = 34) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 /* "AuditScreen > Fail button": the thing someone uses, and the part of it. */
 const triggerLabel = (t) => `${t.name || 'unnamed'}${t.part ? ` > ${t.part}` : ''}`;
 
-/* An event-triggered policy needs an implied read model unless it already reads, with
-   from [...], a read model fed by its trigger event. The automation-reads-event rule agrees,
-   and the board draws one only under the rule sets that teach the to-do read model. */
-/**
- * Whether a policy needs an implied read model.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(f·(v + s)) where f = from reads, v = read models, s = sources per read model (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
- * - Caching: none
- */
-const needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => {
-  const v = model.views.find((x) => x.name === f.name);
-  return v && v.sources.some((s) => s.name === pol.trigger.event);
-});
+/* Whether a policy needs an implied read model: Model.needsImpliedReadModel, shared with the automation-reads-event rule (#161). */
+const { needsImpliedReadModel } = Model;
 
 /**
  * One entry per command name; a second block with the same name is a variant (for example a fallback path, or another

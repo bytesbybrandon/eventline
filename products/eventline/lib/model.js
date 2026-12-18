@@ -288,4 +288,23 @@ Model.regionCount = (x, all) => {
  */
 Model.paramKey = (cmd) => cmd.paramDefs.map((p) => `${p.name}${p.optional ? '?' : ''}:${p.type || ''}`).join(',');
 
+/* An event-triggered policy needs an implied read model unless it already reads, with
+   from [...], a read model fed by its trigger event. The automation-reads-event rule and
+   the board share it (#161); the board draws one only under the rule sets that teach the to-do read model. */
+/**
+ * Whether a policy needs an implied read model.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(f·(v + s)) where f = from reads, v = read models, s = sources per read model (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+Model.needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => {
+  const v = model.views.find((x) => x.name === f.name);
+  return v && v.sources.some((s) => s.name === pol.trigger.event);
+});
+
 module.exports = Model;

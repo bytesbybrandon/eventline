@@ -7,7 +7,7 @@
  */
 const { createRegistry, runCarrier, buildOverlay, runRules, KernelError, ids } = require('@productline/kernel');
 const Model = require('../model');
-const { RULES, PROFILE_DEFS } = require('./catalogue');
+const { HOST: DEFINITION } = require('./host');
 const { resolve } = require('./profiles');
 const { KINDS } = require('./ids');
 const { version } = require('../../package.json');
@@ -21,16 +21,9 @@ const attach = (model, record) => FILES.set(model, record);
 const filesOf = (model) => FILES.get(model) || null;
 
 let HOST = null;
-/* eventline as the registry's host: the catalogue's rules, every one core (no checks; they run in check()), and the four profiles (#160). */
+/* eventline as the registry's host: lib/rules/host.js's definition, with its rule-set checks (#161), and this package's version. */
 function host() {
-  if (!HOST) {
-    HOST = {
-      namespace: 'eventline',
-      version,
-      rules: RULES.map((r) => ({ id: r.id, severity: r.severity, category: r.category, title: r.title, why: r.why, fix: r.fix, profile: r.profile, tier: r.tier })),
-      profiles: PROFILE_DEFS,
-    };
-  }
+  if (!HOST) HOST = { ...DEFINITION, version };
   return HOST;
 }
 
@@ -196,7 +189,7 @@ function registryFor(extensions) {
  * and per loaded namespace its overlay and the sources of its element facts (inline first, then blocks, then the sidecars load() read).
  * For a model load() read, sources are in each file's numbering and the overlay merge's fact-twice findings are reported (#159).
  * Then the profile list resolves against the registry and the loaded extensions' rules run on the overlays (#160):
- * their findings come back in ruleFindings with the rule's profile, a rule that failed as a rule-failed finding in findings.
+ * their findings come back in ruleFindings with the rule's profile, eventline's rule sets' in sets (#161), a rule that failed as a rule-failed finding in findings.
  *
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
@@ -227,12 +220,14 @@ function run(model, extensions, names = ['core']) {
   }
   const profiles = resolve(names, registry);
   const ruleFindings = [];
+  const sets = { found: [], failed: [] }; // a failed set check is a rule-failed in found, as any rule's
   for (const f of runRules(registry, { model, overlays, profiles })) {
     if (f.rule === 'rule-failed') found.push(f);
+    else if (f.namespace === 'eventline') sets.found.push(f);
     else ruleFindings.push({ ...f, profile: registry.get(f.namespace).rules.find((r) => r.id === f.rule).profile || 'core' });
   }
   const rule = (ns, id) => { const d = registry.get(ns); return d ? d.rules.find((r) => r.id === id) : undefined; };
-  return { loaded, findings: found.map(shape), overlays, factSources, profiles, ruleFindings, rule };
+  return { loaded, findings: found.map(shape), overlays, factSources, profiles, ruleFindings, sets, rule };
 }
 
 /* eventline's view of a kernel or extension finding; source only where check() has it (sidecars and fact-twice, #159). */
