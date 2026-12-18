@@ -28,6 +28,9 @@ const RELATIONS = {
 
 export const label = (mode, role) => LABELS[mode][role];
 
+// The label of a relation for the graph's persistence (append or write, project or read).
+export const relation = (g, rel) => RELATIONS[g.persistence][rel];
+
 export const isMicro = (g) => g.topology === 'microservices';
 
 // The entry tier (role 'api'): the API itself in a monolith, the API gateway in microservices.
