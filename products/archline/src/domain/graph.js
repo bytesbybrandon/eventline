@@ -23,7 +23,7 @@ const STORES = {
 // How a draft relation reads for each persistence. Anything not listed keeps its draft label.
 const RELATIONS = {
   'event-sourced': { append: 'append', project: 'project' },
-  state: { append: 'write', project: 'read' },
+  state: { append: 'write', project: 'project' },
 };
 
 export const label = (mode, role) => LABELS[mode][role];
@@ -174,7 +174,7 @@ function ownership(draft, micro, api) {
   const policyOwners = new Map();
   const policyOwner = (p) => {
     if (!policyOwners.has(p.key)) {
-      policyOwners.set(p.key, ofContext(p.context) ?? (p.calls.length ? commandOwner(p.calls[0]) : undefined) ?? (p.trigger && events.get(p.trigger)) ?? core());
+      policyOwners.set(p.key, ofContext(p.context) ?? (p.calls.length ? commandOwner(p.calls[0]) : undefined) ?? p.records.map((ev) => events.get(ev)).find(Boolean) ?? (p.trigger && events.get(p.trigger)) ?? core());
     }
     return policyOwners.get(p.key);
   };
@@ -214,6 +214,12 @@ function placeServices(g, draft, own, groupings, scaling) {
     const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
     addMicroservice(g, { id: s.key, name: s.label, routes: s.commands, sourceRefs: [s.label, ...(s.boundaries || []), ...s.commands], store, instances: scaling[s.key] });
   }
+  if (own.coreUsed) {
+    // The gateway routes to the core service only the outside commands it owns.
+    const coreCommands = [...new Set(draft.edges.filter((e) => e.rel === 'command').flatMap((e) => e.label.split(', ')).filter((c) => own.commandOwner(c) === CORE))];
+    dropEdges(g, (e) => e.from === apis(g)[0].id && e.to === CORE && e.label === 'route');
+    if (coreCommands.length) addEdge(g, apis(g)[0].id, CORE, coreCommands.join(', '));
+  }
   for (const gr of active.filter((x) => x.share === 'deployment')) g.groups.push({ id: `og:${gr.id}`, kind: 'unit', label: gr.label, members: gr.services, sourceRefs: [gr.label] });
   const storeOf = (svc) => stores(g).find((s) => s.owners.includes(svc));
   return storeOf;
@@ -246,6 +252,9 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
     const owner = own.eventOwner(ev);
     addNode(g, { id: owner ? storeOf(owner).id : bus.id, sourceRefs: [ev] });
   }
+  // The core service writes its store only when it records something.
+  const coreStore = micro && g.nodes.find((n) => n.id === `${CORE}/store`);
+  if (coreStore && !coreStore.sourceRefs.length) dropEdges(g, (e) => e.from === CORE && e.to === coreStore.id && e.label === rel.append);
   // Model-stated commands from outside: issuer to the entry tier.
   for (const e of draft.edges) if (e.rel === 'command') addEdge(g, e.from, api, e.label);
 
@@ -254,7 +263,8 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
     const owner = own.readModelOwner(rm);
     if (micro) addEdge(g, api, owner, 'query');
     addEdge(g, owner, rm.key, 'query');
-    const mine = rm.sources.filter((ev) => micro && own.eventOwner(ev) === owner);
+    // A read model's own events are those already in its owner's store (a shared store counts as its own).
+    const mine = rm.sources.filter((ev) => micro && own.eventOwner(ev) && storeOf(own.eventOwner(ev)) === storeOf(owner));
     if (micro) {
       if (mine.length || !rm.sources.length) addEdge(g, storeOf(owner).id, rm.key, rel.project);
       if (rm.sources.some((ev) => !mine.includes(ev))) addEdge(g, bus.id, rm.key, 'project');

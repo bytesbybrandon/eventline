@@ -104,7 +104,11 @@ export const REQUIREMENTS = {
             dropEdges(g, (e) => e.from === o.id && e.to === store.id && e.label === 'query');
             addEdge(g, o.id, cache.id, 'query');
           }
-          addEdge(g, cache.id, (replica || store).id, 'miss/fill');
+          // One backing source: the replica when one exists (from this or an earlier requirement), else the store.
+          const existing = scoped(g, store, 'r:read-replica', 'Read Replica').id;
+          const source = g.nodes.some((n) => n.id === existing) ? existing : store.id;
+          dropEdges(g, (e) => e.from === cache.id && e.label === 'miss/fill' && [store.id, existing].includes(e.to));
+          addEdge(g, cache.id, source, 'miss/fill');
         }
       }
     },

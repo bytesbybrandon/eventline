@@ -1481,7 +1481,6 @@
         "store/event-store:Event Store x1 refs=[]"
       ],
       "edges": [
-        "cache:Cache -[miss/fill]-> event-store:Event Store",
         "cache:Cache -[miss/fill]-> event-store:Read Replica",
         "client:Client -[request]-> lb:Load Balancer",
         "event-store:Event Store -[replicate]-> event-store:DB Replica",
@@ -1554,7 +1553,7 @@
           "changes": {
             "nodesAdded": [],
             "nodesRemoved": [],
-            "edgesAdded": 1,
+            "edgesAdded": 0,
             "edgesRemoved": 0,
             "groupsAdded": []
           }
@@ -1707,7 +1706,6 @@
         "store/event-store:Event Store x1 refs=[]"
       ],
       "edges": [
-        "cache:Cache -[miss/fill]-> event-store:Event Store",
         "cache:Cache -[miss/fill]-> event-store:Read Replica",
         "client:Client -[request]-> lb:Load Balancer",
         "event-store:Event Store -[replicate]-> event-store:DB Replica",
@@ -1780,7 +1778,7 @@
           "changes": {
             "nodesAdded": [],
             "nodesRemoved": [],
-            "edgesAdded": 1,
+            "edgesAdded": 0,
             "edgesRemoved": 0,
             "groupsAdded": []
           }
@@ -1933,7 +1931,6 @@
         "store/event-store:Event Store x1 refs=[]"
       ],
       "edges": [
-        "cache:Cache -[miss/fill]-> event-store:Event Store",
         "cache:Cache -[miss/fill]-> event-store:Read Replica",
         "client:Client -[request]-> lb:Load Balancer",
         "event-store:Event Store -[replicate]-> event-store:DB Replica",
@@ -2006,7 +2003,7 @@
           "changes": {
             "nodesAdded": [],
             "nodesRemoved": [],
-            "edgesAdded": 1,
+            "edgesAdded": 0,
             "edgesRemoved": 0,
             "groupsAdded": []
           }
@@ -5422,7 +5419,6 @@
         "store/event-store:Core Event Store x1 refs=[]"
       ],
       "edges": [
-        "cache:Core Cache -[miss/fill]-> event-store:Core Event Store",
         "cache:Core Cache -[miss/fill]-> event-store:Core Read Replica",
         "client:Client -[request]-> lb:Load Balancer",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
@@ -5496,7 +5492,7 @@
           "changes": {
             "nodesAdded": [],
             "nodesRemoved": [],
-            "edgesAdded": 1,
+            "edgesAdded": 0,
             "edgesRemoved": 0,
             "groupsAdded": []
           }
@@ -5914,8 +5910,6 @@
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
         "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[query]-> service:UserTimeline Service",
-        "gateway:API Gateway -[route]-> service:Core Service",
-        "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:Core Service -[query]-> read-model:UserProfile",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
@@ -6179,7 +6173,7 @@
         "worker/worker:waf-bot x1 refs=[rate-limit-reached,waf-bot]"
       ],
       "edges": [
-        "automation:unavailable-shard-request-received policy -[append]-> event-store:Core Event Store",
+        "automation:unavailable-shard-request-received policy -[append]-> event-store:UserRateLimit Event Store",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]-> read-model:TierLimit",
         "event-bus:Event Bus -[project]-> read-model:UserQuota",
@@ -6188,10 +6182,10 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserRateLimit Event Store -[project]-> read-model:UserQuota",
         "event-store:UserRateLimit Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[authenticate]-> service:Core Service",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
         "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[query]-> service:UserRateLimit Service",
-        "gateway:API Gateway -[route]-> service:Core Service",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:Core Service -[query]-> read-model:TierLimit",
@@ -7383,9 +7377,9 @@
         "database:Core Database -[read outbox]-> relay:Core Outbox Relay",
         "database:TweetFeed Database -[read outbox]-> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[read outbox]-> relay:UserFollows Outbox Relay",
+        "database:UserTimeline Database -[project]-> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]-> read-model:UserTimeline",
         "database:UserTimeline Database -[read outbox]-> relay:UserTimeline Outbox Relay",
-        "database:UserTimeline Database -[read]-> read-model:TweetDetails",
-        "database:UserTimeline Database -[read]-> read-model:UserTimeline",
         "event-bus:Event Bus -[project]-> read-model:UserProfile",
         "event-bus:Event Bus -[project]-> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]-> worker:trending-analyzer",
@@ -7395,14 +7389,12 @@
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
         "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[query]-> service:UserTimeline Service",
-        "gateway:API Gateway -[route]-> service:Core Service",
         "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[query]-> read-model:UserProfile",
-        "service:Core Service -[write]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
@@ -7711,7 +7703,7 @@
         "event-bus:Event Bus -[orphan-event]-> automation:orphan-event policy",
         "event-bus:Event Bus -[user-created]-> service:UserCreator",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[route]-> service:Core Service",
+        "gateway:API Gateway -[CreateUser]-> service:Core Service",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:UserCreator -[SendWelcome]-> service:Core Service"
@@ -18769,7 +18761,6 @@
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]-> worker:charger",
-        "event-bus:Event Bus -[project]-> read-model:OrderStatus",
         "event-store:Everything Event Store -[project]-> read-model:OrderStatus",
         "event-store:Everything Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",

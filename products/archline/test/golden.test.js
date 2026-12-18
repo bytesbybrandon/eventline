@@ -41,6 +41,10 @@ test('no repeated names and no invoke arrows in any recording', () => {
     const v = view(doc);
     for (const e of v.edges) { const parts = e.label.split(', '); assert.equal(new Set(parts).size, parts.length, `${name}: ${e.label}`); }
     assert.deepEqual(v.edges.filter((e) => e.label === 'invoke'), [], name);
+    for (const c of v.nodes.filter((n) => n.role === 'cache')) {
+      const fills = v.edges.filter((e) => e.from === c.id && e.label === 'miss/fill' && ['store', 'read-replica'].includes(v.nodes.find((n) => n.id === e.to)?.role));
+      assert(fills.length <= 1, `${name}: ${c.label} has ${fills.length} backing sources`);
+    }
     for (const n of v.nodes) assert.equal(new Set(n.sourceRefs).size, n.sourceRefs.length, `${name}: ${n.label}`);
   }
 });
