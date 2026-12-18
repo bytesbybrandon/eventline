@@ -23,6 +23,7 @@ module.exports = defineExtension({
 - A namespace is one id the extension owns; `eventline` and `kernel` are reserved.
 - Parsers and rules are pure functions; `ctx` gives a parser the model (read only), `ref(text)` to name an element, `report(finding)` and the text's position.
 - A rule sees the model, its own overlay and the overlays of the namespaces it requires, and nothing else.
+- A check may report other rules of its namespace, but only rules of its own rule's profile (no profile counts as `core`); run with profiles, a rule that is off is skipped and its check is not called, so a report of another profile's rule gives `rule-failed` with cause `profile-outside`.
 - A rule that throws, or reports a finding outside its namespace or of a bad shape, gives one `rule-failed` finding (namespace `kernel`, with a `cause`), and the other rules still run.
 - An overlay is plain data keyed by element key (`command:#post-tweet`, or `command:postTweet` with no id) that never changes the model.
 

@@ -9,6 +9,7 @@ const refuse = () => {
   throw new TypeError('The model and overlays are read only');
 };
 const MUTATORS = new Set(['set', 'add', 'delete', 'clear']);
+const COLLECTION = /^\[object (Map|Set)\]$/;
 
 function* wrapped(iterator) {
   for (const x of iterator) yield readonly(x);
@@ -29,7 +30,8 @@ function collection(target, key) {
 
 const TRAPS = {
   get(target, key, receiver) {
-    if (target instanceof Map || target instanceof Set) return collection(target, key);
+    // By tag, not instanceof: a Map from another realm (the conformance sandbox) is still a Map.
+    if (COLLECTION.test(Object.prototype.toString.call(target))) return collection(target, key);
     const value = Reflect.get(target, key, receiver);
     if (value === null || typeof value !== 'object') return value;
     const d = Object.getOwnPropertyDescriptor(target, key);
