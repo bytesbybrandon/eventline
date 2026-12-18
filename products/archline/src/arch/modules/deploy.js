@@ -58,8 +58,13 @@ export default defineModule({
       },
     },
   ],
+  // A unit's count applies to each member that has no scale line of its own; the unit key stays for the UI.
   resolve(own, fields) {
     fields.groupings.push(...own.units.map(toGrouping));
     for (const s of own.scales) fields.scaling[targetKey(own.units, s.target)] = s.instances;
+    for (const u of own.units.map(toGrouping)) {
+      const n = fields.scaling[`og:${u.id}`];
+      if (n !== undefined) for (const k of u.services) if (fields.scaling[k] === undefined || !own.scales.some((s) => targetKey(own.units, s.target) === k)) fields.scaling[k] = n;
+    }
   },
 });

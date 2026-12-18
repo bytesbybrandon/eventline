@@ -1,63 +1,76 @@
-// Translation slice: an eventline model becomes a mode-neutral architecture draft. No ids from eventline exist,
-// so draft keys are namespaced names: shortcut: renames in eventline break trace identity, upgrade when eventline has ids.
+// Translation slice: an eventline model becomes a style-neutral architecture draft of facts. The graph draws every
+// arrow from these facts, so the same ownership rules apply to both topologies (spec 002, Conventions).
+// No ids from eventline yet, so draft keys are namespaced names: shortcut: renames in eventline break trace identity,
+// upgrade with eventline's stable ids (issue #5).
 import { ok, fail } from '../domain/result.js';
 
 export const elementKey = (role, name) => `el:${role}:${String(name).toLowerCase()}`;
 const key = elementKey;
+const uniq = (xs) => [...new Set(xs.filter((x) => x !== undefined && x !== null && x !== ''))];
+const lc = (s) => String(s).toLowerCase();
 
 export function translateEventlineModel(model) {
-  const draft = { nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [] };
-  const services = new Set((model.services || []).map((s) => String(s.name).toLowerCase()));
-  const isService = (name) => services.has(String(name).toLowerCase());
+  const draft = { nodes: [], edges: [], groups: [], policies: [], readModels: [], commandReads: [], apiRefs: [], storeRefs: [] };
   const node = (role, kind, name, refs = [name]) => {
     const k = key(role, name);
     const ex = draft.nodes.find((n) => n.key === k);
-    if (ex) ex.refs = [...new Set([...ex.refs, ...refs])];
-    else draft.nodes.push({ key: k, role, kind, label: String(name), refs: [...refs] });
+    if (ex) ex.refs = uniq([...ex.refs, ...refs]);
+    else draft.nodes.push({ key: k, role, kind, label: String(name), refs: uniq(refs) });
     return k;
   };
-  const participant = (name) => (isService(name) ? node('service', 'service', name) : node('actor', 'client', name));
-  const edge = (from, to, rel, label = rel) => draft.edges.push({ from, to, rel, label });
-  let usesStore = false;
+  const services = new Set((model.services || []).map((s) => lc(s.name)));
+  const policyWorkers = new Set((model.policies || []).flatMap((p) => (p.rules || []).map((r) => r.worker)).filter(Boolean).map(lc));
+  // One box per name: a declared service, else a policy worker, else an actor.
+  const box = (name) => (services.has(lc(name)) ? node('service', 'service', name) : policyWorkers.has(lc(name)) ? node('worker', 'worker', name) : node('actor', 'client', name));
 
   for (const s of model.services || []) node('service', 'service', s.name);
-  // One edge per participant into the API, labelled with the commands it sends.
+  for (const w of model.policies || []) for (const r of w.rules || []) if (r.worker) box(r.worker);
   const sends = new Map();
-  for (const a of model.actors || []) sends.set(node('actor', 'client', a.name), []);
+  for (const a of model.actors || []) if (!policyWorkers.has(lc(a.name)) && !services.has(lc(a.name))) sends.set(node('actor', 'client', a.name), []);
   for (const b of model.boundaries || []) {
     if (!draft.groups.some((g) => g.label === b.name)) draft.groups.push({ key: key('boundary', b.name), label: b.name });
     draft.apiRefs.push(b.name);
   }
+  const workerCalls = [];
   for (const c of model.commands || []) {
     draft.apiRefs.push(c.name);
+    if (c.from?.length) draft.commandReads.push({ command: c.name, reads: uniq(c.from.map((f) => f.name)) });
     if (!c.actor) continue;
-    const k = participant(c.actor);
+    const k = box(c.actor);
+    // A policy worker that issues a command itself calls it like its policy would; it is not an outside client.
+    if (policyWorkers.has(lc(c.actor)) && !services.has(lc(c.actor))) { workerCalls.push({ worker: k, command: c.name }); continue; }
     sends.set(k, [...(sends.get(k) || []), c.name]);
   }
-  for (const [k, cmds] of sends) edge(k, '@api', 'command', cmds.length ? cmds.join(', ') : 'command');
+  // Only stated interactions: an issuer with no commands gets no arrow.
+  for (const [k, cmds] of sends) if (cmds.length) draft.edges.push({ from: k, to: '@api', rel: 'command', label: uniq(cmds).join(', ') });
   const events = [...(model.events?.values?.() || [])].map((e) => e.name);
-  if (events.length) { usesStore = true; draft.storeRefs.push(...events); }
+  draft.storeRefs.push(...events);
+  draft.events = uniq(events);
   for (const v of model.views || []) {
     const k = node('read-model', 'read-model', v.name);
-    usesStore = true;
-    // The events it reads, so a microservice split can project it from the stores that record them.
-    draft.edges.push({ from: '@store', to: k, rel: 'project', label: 'project', events: (v.sources || []).map((s) => s.name) });
-    edge(k, '@api', 'query', 'query');
+    draft.readModels.push({ key: k, name: v.name, context: v.context || null, sources: uniq((v.sources || []).map((s) => s.name)) });
   }
-  for (const p of model.policies || []) {
-    const name = p.name || p.trigger?.event || 'policy';
-    const trigger = p.trigger?.event;
-    const workers = [...new Set((p.rules || []).map((r) => r.worker).filter(Boolean))];
-    for (const w of workers.length ? workers : [name]) {
-      const k = isService(w) ? node('service', 'service', w, [w, name]) : node('worker', 'worker', w, [w, name]);
-      if (trigger) { usesStore = true; draft.storeRefs.push(trigger); }
-      edge('@store', k, 'trigger', trigger || 'schedule');
-      edge(k, '@api', 'invoke', 'invoke');
-      const cmd = (p.rules || []).find((r) => r.worker === w && r.command?.name)?.command?.name;
-      if (cmd) edge(k, '@api', 'call', cmd);
+  (model.policies || []).forEach((p, i) => {
+    const trigger = p.trigger?.event || null;
+    const schedule = p.trigger?.schedule || null;
+    const reads = uniq((p.from || []).map((f) => f.name));
+    const workers = uniq((p.rules || []).map((r) => r.worker));
+    const facts = (rules) => ({ calls: uniq(rules.map((r) => r.command?.name)), records: uniq(rules.flatMap((r) => (r.emits || []).map((e) => e.event))) });
+    if (!workers.length) {
+      // A policy with no worker is an automation, named after its policy, else its trigger or schedule.
+      const labelOf = p.name || `${trigger || schedule || 'scheduled'} policy`;
+      const k = node('automation', 'automation', labelOf, uniq([trigger || schedule, p.name]));
+      draft.policies.push({ key: `policy:${i}`, name: p.name || null, context: p.context || null, trigger, schedule, worker: k, reads, ...facts(p.rules || []) });
+      return;
     }
-  }
-  if (usesStore) edge('@api', '@store', 'append');
+    for (const w of workers) {
+      const k = box(w);
+      const n = draft.nodes.find((x) => x.key === k);
+      n.refs = uniq([...n.refs, p.name || trigger || schedule]);
+      draft.policies.push({ key: `policy:${i}:${lc(w)}`, name: p.name || null, context: p.context || null, trigger, schedule, worker: k, reads, ...facts((p.rules || []).filter((r) => r.worker === w)) });
+    }
+  });
+  for (const c of workerCalls) draft.policies.push({ key: `direct:${c.worker}:${c.command}`, name: null, context: null, trigger: null, schedule: null, worker: c.worker, reads: [], calls: [c.command], records: [] });
   // Microservice candidates: one per eventline context (a bounded context), else one per boundary for commands
   // outside any context. Each owns its commands and the events they record. Only microservices topology uses this.
   const owned = new Map();
@@ -73,15 +86,12 @@ export function translateEventlineModel(model) {
       for (const em of br.emits || []) s.events.add(em.event);
     }
   }
-  // Events a context's policies record belong to that context's service too.
-  for (const p of model.policies || []) {
-    const s = p.context && owned.get(p.context);
-    if (s) for (const r of p.rules || []) for (const em of r.emits || []) s.events.add(em.event);
-  }
   draft.services = [...owned].map(([name, s]) => ({ key: key('microservice', name), label: name, boundaries: [...s.boundaries], commands: [...s.commands], events: [...s.events] }));
-  draft.unboundCommands = [...new Set((model.commands || []).filter((c) => !serviceOf(c)).map((c) => c.name))];
-  draft.apiRefs = [...new Set(draft.apiRefs)];
-  draft.storeRefs = [...new Set(draft.storeRefs)];
+  // What each command records, so the graph can place recorded events in their owner's store.
+  draft.commandRecords = (model.commands || []).map((c) => ({ command: c.name, records: uniq([...(c.branches || []), ...(c.always ? [c.always] : [])].filter((b) => !b.reject).flatMap((b) => (b.emits || []).map((e) => e.event))) }));
+  draft.unboundCommands = uniq((model.commands || []).filter((c) => !serviceOf(c)).map((c) => c.name));
+  draft.apiRefs = uniq(draft.apiRefs);
+  draft.storeRefs = uniq(draft.storeRefs);
   return draft;
 }
 

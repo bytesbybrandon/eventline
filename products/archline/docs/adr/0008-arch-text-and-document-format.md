@@ -1,6 +1,6 @@
 # ADR-0008: The .arch text holds architecture choices; documents save facts only
 
-Status: accepted (2026-12-17)
+Status: accepted (2026-12-17), amended 2026-12-17 (version 6)
 
 ## Context
 
@@ -14,7 +14,7 @@ archline is unreleased, and no saved document needs to survive.
 - UI and API choices are written into the text as line edits that keep the rest of it, comments included.
 - Mode, persistence, topology, groupings and scaling are derived from the text in memory and never saved.
 - A saved document holds `version`, `arch`, `draft` (with the imported model's source text), `requirements` and `positions`, and nothing else; `encodeDocument` writes it and `decodeDocument` refuses any other field.
-- The format is version 5, a number neither earlier engine used; every other version is refused, with no upgrade code.
+- The format is version 6 (from 2026-12-17, when the saved draft began carrying facts instead of pre-wired arrows; version 5 before that); every other version is refused, with no upgrade code.
 - `eventline-axi` is pinned to an exact version (1.22.0), and the vendored browser bundle is tested to parse every fixture exactly as the package does.
 
 ## Consequences
