@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "3951a3f20eaa35729ad0884df30b2fab9f2f31d7c702d60eafbd7fc92320a4c5",
-  "source_fingerprint": "58dcd8dbd0969e5c6f367175ea8ab924b7e4ffb4deb8e0a811a7f9fbe07d35cb",
-  "checkpoint_hash": null,
+  "plan_hash": "7dc4052b46b3f17d7e13ee6dcbc6b51e1b8ece0791f4b9dbedfbe17f5672c899",
+  "source_fingerprint": "a99e22fd04cb0e2ba6d5a5170474c0d4181e6b8677fd5641dd475510c53a2c4d",
+  "checkpoint_hash": "18f56f7d98f654a6b5860ae2e293529b0b6b0fa5c176872a8741f40c0c87f863",
   "status": "verified",
   "operations": [
     {
@@ -10,21 +10,42 @@
       "type": "edit",
       "path": "README.md",
       "status": "completed",
-      "output_hash": "b4edf434997b4064279e359930e428be55a34414f0f89c580bd520d825aa7d19"
+      "output_hash": "a1bd47a816ca4f6f787dda5c1b63e85aa2e0c1ea61316ca6f15f85a0faf3dfe4"
     },
     {
       "id": "OP-002",
-      "type": "create",
-      "path": "docs/architecture/README.md",
+      "type": "edit",
+      "path": "docs/guardrails/TEST-STRATEGY.md",
       "status": "completed",
-      "output_hash": "205ba3fa37fd03925c7ba8983c76b95035ee3d3ec1a107f7522816bdf5a44bd5"
+      "output_hash": "b37240c0c5a704550162d68ba894a6c6b46886dd0963f941b419baac88dc2f69"
     },
     {
       "id": "OP-003",
-      "type": "create",
-      "path": "docs/adr/README.md",
+      "type": "edit",
+      "path": "docs/guardrails/FRONTEND.md",
       "status": "completed",
-      "output_hash": "e35436e1e52352d0a4790eb969bd07296c314adf4290f89ebf84c857df5fcc59"
+      "output_hash": "9f88dc0a8eec2ab73869a32e1c8e604e3c250ce1a10197fae2273167c8232740"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "docs/design/DESIGN.md",
+      "status": "completed",
+      "output_hash": "99cb1260e4ca73b2fd17154d8729ae3a1d81a4e01c86456592a19b9b83f593e5"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "docs/spec/REQUIREMENTS.md",
+      "status": "completed",
+      "output_hash": "8514334f405b27ac1f01d79f3090b59e18217faf7baf49a49235a286080a710d"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "docs/spec/VERIFICATION.md",
+      "status": "completed",
+      "output_hash": "5902c5f279a2386f87d36be8b281b4afe14603c26f642189fec46ba2f621ddec"
     }
   ]
 }

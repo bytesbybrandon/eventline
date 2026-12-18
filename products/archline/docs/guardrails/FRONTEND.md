@@ -4,7 +4,7 @@
 
 - Browser-first, static app (eventline-style).
 - Main layout: diagram canvas + requirement-event panel + import/trace panel.
-- Baseline visible on load. Actions visible: apply event, replay, reset, import, share/export.
+- Baseline visible on load. Actions visible: record a requirement, reset, import, share/export.
 
 ## Interaction
 

@@ -1,3 +1,5 @@
+> **Superseded (2026-12-17).** This was the MVP design. The current structure is in [docs/architecture/README.md](../architecture/README.md) and ADR-0007 to ADR-0010 in [docs/adr/](../adr/README.md).
+
 # Design: archline
 
 ## Module map
