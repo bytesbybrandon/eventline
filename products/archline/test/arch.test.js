@@ -56,7 +56,7 @@ test('UI edits round-trip through parseArch and keep comments', () => {
   assert.match(t, /\/\/ keep me/);
   assert.deepEqual([r.fields.mode, r.fields.persistence, r.fields.topology], ['request-response', 'state', 'microservices']);
   assert.deepEqual(r.fields.groupings.map((g) => [g.id, g.share]), [['commerce', 'store'], ['ship-it', 'deployment']]);
-  assert.deepEqual(r.fields.scaling, { 'og:ship-it': 4, 'el:microservice:orders': 2 });
+  assert.deepEqual(r.fields.scaling, { 'og:ship-it': 4, 'el:microservice:orders': 2, 'el:microservice:shipping': 4, 'el:microservice:returns': 4 });
 
   t = removeScale(t, 'el:microservice:orders');
   t = removeGrouping(t, 'ship-it');

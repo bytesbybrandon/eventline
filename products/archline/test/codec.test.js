@@ -9,7 +9,7 @@ import { dsl } from './support/scenarios.js';
 const sample = () => api.apply(api.group(api.importInto(api.setTopology(api.baseline(), 'microservices'), dsl('contexts.dsl'), 'café ✓'), 'Commerce', ['Orders', 'Payments'], 'store'), 'users', { from_rps: 20, to_rps: 800 });
 const recording = (doc) => ({ document: normalizeDocument(doc), view: normalizeView(view(doc)) });
 
-test('the format is version 5', () => assert.equal(DOC_VERSION, 5));
+test('the format is version 6', () => assert.equal(DOC_VERSION, 6));
 
 test('a saved document holds only facts', () => {
   assert.deepEqual(Object.keys(JSON.parse(encodeDocument(sample()))).sort(), ['arch', 'draft', 'positions', 'requirements', 'version']);
@@ -22,7 +22,7 @@ test('a current document reopens as the same recording, from a file and from a s
 });
 
 test('documents of any other version are refused, and nothing is upgraded', () => {
-  for (const version of [1, 2, 3, 4, 6, undefined]) {
+  for (const version of [1, 2, 3, 4, 5, 7, undefined]) {
     const r = decodeDocument(JSON.stringify({ ...JSON.parse(encodeDocument(initialState())), version }));
     assert.equal(r.error.code, 'document-version-unsupported', String(version));
   }
