@@ -509,6 +509,9 @@ See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how 
 
 **System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification.
 See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
+The system block's `slo`, `region` and `data-classification` describe how the system is run rather than what it does.
+Each will move to an extension once its replacement is published, and keeps working at least until 2.0.
+The `deprecated-construct` rule says so under the eventmodeling profiles once that replacement exists; see [RULES.md](./RULES.md#deprecated-construct).
 
 These declarations make the "who can do what" and "what happens if X fails" questions impossible to ignore.
 
@@ -849,6 +852,9 @@ A command or read model can have several `@trigger` annotations.
 Two commands can use the same screen with different parts and routes, because a route belongs to the use and not to the screen.
 A job that starts on a schedule is not a trigger.
 Write it as a timer policy.
+
+`@trigger(type=ui, ...)` and `@trigger(route=...)` describe how a system is shown and served rather than what it does.
+Each will move to an extension once its replacement is published, and keeps working at least until 2.0.
 
 `eventline-axi triggers <file>` lists every trigger, its part and route, who uses it and what it reaches.
 The board writes the trigger on the arrow from the actor to the command, and under a read model that is read through one.

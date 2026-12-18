@@ -46,3 +46,30 @@ test('a rule that throws, reports outside its namespace or reports a bad shape i
     assert.deepEqual(out.map((f) => [f.rule, f.namespace, f.tier, f.cause, f.message]), [['rule-failed', 'kernel', 'invariant', cause, message], ['b', 'arch', 'extension', undefined, 'from b']], cause);
   }
 });
+
+test('with profiles, a rule that is off is skipped without calling its check (#161)', () => {
+  const calls = [];
+  const spy = (id) => () => { calls.push(id); return [{ message: id }]; };
+  const registry = createRegistry([], { host: { ...host, rules: host.rules.map((r) => (r.id === 'many-events' || r.id === 'missing-event' ? { ...r, check: spy(r.id) } : r)) } });
+  assert.deepEqual(runRules(registry, { model, profiles: resolveProfiles(registry, ['core']) }).map((f) => f.rule), ['missing-event']);
+  assert.deepEqual(calls, ['missing-event']);
+  calls.length = 0;
+  assert.deepEqual(runRules(registry, { model, profiles: resolveProfiles(registry, ['eventmodeling']) }).map((f) => f.rule), ['missing-event', 'many-events']);
+  assert.deepEqual(calls, ['missing-event', 'many-events']);
+  calls.length = 0;
+  runRules(registry, { model });
+  assert.deepEqual(calls, ['missing-event', 'many-events'], 'without profiles every check runs');
+});
+
+test('a check that reports a rule of another profile is one rule-failed with cause profile-outside, and the next rule runs (#161)', () => {
+  const registry = createRegistry([], { host: { ...host, rules: host.rules.map((r) => {
+    if (r.id === 'many-events') return { ...r, check: () => [{ message: 'ok', rule: 'slice-multiple-views' }, { message: 'x', rule: 'route-duplicate' }] };
+    if (r.id === 'route-duplicate') return { ...r, check: () => [{ message: 'dup' }] };
+    return r;
+  }) } });
+  assert.deepEqual(runRules(registry, { model, profiles: resolveProfiles(registry, ['slicerm']) }), [
+    { severity: 'error', rule: 'rule-failed', namespace: 'kernel', tier: 'invariant', message: 'Rule eventline.many-events failed: Rule eventline.many-events reported eventline.route-duplicate, which is in profile slicerm, not eventmodeling', line: null, endLine: null, subject: null, category: null, cause: 'profile-outside' },
+    { severity: 'warn', rule: 'route-duplicate', namespace: 'eventline', tier: 'core', message: 'dup', category: 'hints' },
+  ]);
+  assert.equal(runRules(registry, { model })[0].cause, 'profile-outside', 'enforced without profiles too');
+});

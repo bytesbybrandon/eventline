@@ -33,9 +33,10 @@ test('every catalogue entry is eventline core', () => {
   }
 });
 
-test('RULES equals 1.22 apart from namespace and tier, slicerm and key order included', () => {
+test('RULES equals 1.22 apart from namespace and tier, plus exactly deprecated-construct (#161), slicerm and key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
-  assert.equal(JSON.stringify(RULES.map((r) => without(r, 'namespace', 'tier'))), JSON.stringify(main));
+  assert.equal(JSON.stringify(RULES.filter((r) => r.id !== 'deprecated-construct').map((r) => without(r, 'namespace', 'tier'))), JSON.stringify(main));
+  assert.deepEqual(without(RULES.find((r) => r.id === 'deprecated-construct'), 'why', 'fix', 'title'), { id: 'deprecated-construct', namespace: 'eventline', tier: 'core', profile: 'eventmodeling', severity: 'info', category: 'hints' });
   assert.deepEqual(RULES.filter((r) => r.slicerm).map((r) => [r.id, r.slicerm]), [['event-contract-mismatch', 'warn'], ['slice-multiple-views', 'warn'], ['automation-reads-event', 'warn']]);
 });
 

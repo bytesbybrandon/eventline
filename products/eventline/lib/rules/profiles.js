@@ -6,11 +6,11 @@
  * so the pure entry and the browser never load the kernel's registry. With extensions, lib/rules/extensions.js passes its registry.
  */
 const { resolveProfiles } = require('@productline/kernel/profiles');
-const { RULES, PROFILE_DEFS } = require('./catalogue');
+const { HOST: DEFINITION } = require('./host');
 
 const HOST = {
-  profiles: () => new Map(Object.entries(PROFILE_DEFS).map(([name, def]) => [`eventline:${name}`, def])),
-  rules: () => RULES.map((r) => ({ namespace: 'eventline', id: r.id, severity: r.severity, profile: r.profile })),
+  profiles: () => new Map(Object.entries(DEFINITION.profiles).map(([name, def]) => [`eventline:${name}`, def])),
+  rules: () => DEFINITION.rules.map((r) => ({ namespace: 'eventline', id: r.id, severity: r.severity, profile: r.profile })),
 };
 const CACHE = new Map();
 

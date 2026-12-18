@@ -32,3 +32,17 @@ test('Map and Set read through, iterate read only, and refuse mutation', () => {
   for (const x of r.tags) assert.throws(() => { x.t = 2; }, /read only/);
   assert.equal(events.size, 1);
 });
+
+test('a Map and a Set from another realm read through and refuse writes (#161)', () => {
+  const vm = require('node:vm');
+  const { map, set } = vm.runInNewContext('({ map: new Map([["a", { n: 1 }]]), set: new Set(["x"]) })');
+  const r = readonly({ map, set });
+  assert.equal(r.map.get('a').n, 1);
+  assert.ok(r.map.has('a'));
+  assert.equal(r.map.size, 1);
+  assert.ok(r.set.has('x'));
+  assert.deepEqual([...r.set], ['x']);
+  assert.throws(() => r.map.set('b', 2), /read only/);
+  assert.throws(() => r.set.add('y'), /read only/);
+  assert.throws(() => { r.map.get('a').n = 2; }, /read only/);
+});

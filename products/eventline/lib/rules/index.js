@@ -2,11 +2,12 @@
 
 const Model = require('../model');
 const { RULES, BY_ID, CATEGORIES, PROFILES } = require('./catalogue');
-const { listOf, resolve, todo } = require('./profiles');
+const { listOf, resolve } = require('./profiles');
+const { runSets } = require('./host');
 const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 const { coreIssues } = require('./core');
 const { annotationIssues } = require('./annotations');
-const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, eventmodelingIssues, slicermIssues, sliceOf } = require('./profile');
+const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
 
 const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
 
@@ -41,16 +42,17 @@ function statements(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S log S) per finding where S = statements (filters and sorts all statements); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 derived by reading the code (the slicerm branch moved into the resolved profiles); target <= 8
+ * - Cyclomatic Complexity (CC): 8 derived by reading the code (a carried subject, #161); target <= 8
  * - Branch Coverage: 92.9% measured on 1.22; target >= 90%
- * - CRAP Score: 7.0 derived; threshold <= 10
+ * - CRAP Score: 8.0 derived; threshold <= 10
  * - Caching: none
  */
 function enrich(found, list, profiles) {
   const meta = BY_ID.get(found.rule);
   if (!meta) throw new Error(`Rule "${found.rule}" is not in the catalogue (lib/rules/catalogue.js)`);
   const line = Number.isInteger(found.line) ? found.line : null;
-  const subject = subjectAt(line, list);
+  // a finding may carry its subject: deprecated-construct on the system block, which no statement holds (#161)
+  const subject = found.subject || subjectAt(line, list);
   return {
     severity: profiles.severity('eventline', found.rule),
     rule: found.rule,
@@ -181,9 +183,9 @@ const ONLY_EVENTLINE = new Set(['eventline']);
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(model size + f·S log S + L) where c = commands, v = read models, p = policies, e = distinct events, f = findings, S = statements, L = linkIssues cost (it builds only the diagrams an @link names, see lib/diagram/links.js); profiles resolve once per list (cached); budget O(model size) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 10 derived by reading the code; target <= 8, over budget
+ * - Cyclomatic Complexity (CC): 9 derived by reading the code (the rule sets run through runSets or the kernel, #161); target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 10.0 derived; threshold <= 10
+ * - CRAP Score: 9.0 derived; threshold <= 10
  * - Caching: resolved profiles per list (lib/rules/profiles.js)
  */
 function check(model, opts = {}) {
@@ -191,18 +193,18 @@ function check(model, opts = {}) {
   // Required here, not at the top, so the pure entry never loads the kernel's registry; the browser bundle holds a stub (#157).
   const ext = opts.extensions && opts.extensions.length ? require('./extensions').run(model, opts.extensions, names) : null;
   const profiles = ext ? ext.profiles : resolve(names);
-  const guidelines = todo(profiles);
   const rule = ext ? ext.rule : eventlineRule;
   const loaded = ext ? new Set(['eventline', ...ext.loaded]) : ONLY_EVENTLINE;
-  const found = [...coreIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...hotspotIssues(model, guidelines), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded)];
-  if (guidelines) found.push(...eventmodelingIssues(model));
-  if (profiles.names.includes('eventline:slicerm')) found.push(...slicermIssues(model));
+  // eventline's rule sets (#161): the kernel ran them with the extensions' rules, or runSets runs them here without the registry
+  const sets = ext ? ext.sets : runSets(model, profiles);
+  const found = [...coreIssues(model), ...scheduleIssues(model), ...scenarioStepIssues(model), ...hotspotIssues(model), ...acceptIssues(model, rule, loaded), ...annotationIssues(model, ext && ext.loaded), ...sets.found];
   const list = statements(model);
   const issues = found.map((f) => enrich(f, list, profiles));
   if (ext) for (const f of ext.ruleFindings) issues.push(ruleFinding(f, list));
   const out = accepted(model, issues, list, rule, loaded);
   if (ext) for (const f of ext.findings) out.push(extensionFinding(f, list)); // invariants, after accepted(): nothing accepts them
+  out.push(...sets.failed); // a set check that threw, where the kernel path puts it
   return out;
 }
 
-module.exports = { check, RULES, CATEGORIES, PROFILES };
+module.exports = { check, RULES, CATEGORIES, PROFILES, enrich, statements }; // enrich and statements for tests (#161); lib/index.js does not export them
