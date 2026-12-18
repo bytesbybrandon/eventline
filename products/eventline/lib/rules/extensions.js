@@ -5,9 +5,10 @@
  * check() requires this module only when extensions are given, and scripts/build-site.js replaces it with a stub,
  * so the kernel's registry and carrier code never enter the browser bundle.
  */
-const { createRegistry, runCarrier, buildOverlay, KernelError, ids } = require('@productline/kernel');
+const { createRegistry, runCarrier, buildOverlay, runRules, KernelError, ids } = require('@productline/kernel');
 const Model = require('../model');
-const { RULES } = require('./catalogue');
+const { RULES, PROFILE_DEFS } = require('./catalogue');
+const { resolve } = require('./profiles');
 const { KINDS } = require('./ids');
 const { version } = require('../../package.json');
 
@@ -20,14 +21,14 @@ const attach = (model, record) => FILES.set(model, record);
 const filesOf = (model) => FILES.get(model) || null;
 
 let HOST = null;
-/* eventline as the registry's host: the catalogue's rules (no checks; they run as before) and the four profiles. #160 extends it. */
+/* eventline as the registry's host: the catalogue's rules, every one core (no checks; they run in check()), and the four profiles (#160). */
 function host() {
   if (!HOST) {
     HOST = {
       namespace: 'eventline',
       version,
-      rules: RULES.map((r) => ({ id: r.id, severity: r.severity, category: r.category, title: r.title, why: r.why, fix: r.fix, profile: r.profile, tier: r.profile === 'core' ? 'core' : 'extension' })),
-      profiles: { core: {}, workshop: { includes: ['eventline:eventmodeling'] }, eventmodeling: {}, slicerm: { includes: ['eventline:eventmodeling'] } },
+      rules: RULES.map((r) => ({ id: r.id, severity: r.severity, category: r.category, title: r.title, why: r.why, fix: r.fix, profile: r.profile, tier: r.tier })),
+      profiles: PROFILE_DEFS,
     };
   }
   return HOST;
@@ -182,11 +183,20 @@ function blocks(registry, model, index, loaded, found) {
   return entries;
 }
 
+/* The registry of a set of extensions, for the board (#160), built once per list. */
+const REGISTRIES = new WeakMap();
+function registryFor(extensions) {
+  if (!REGISTRIES.has(extensions)) REGISTRIES.set(extensions, createRegistry(extensions, { host: host() }));
+  return REGISTRIES.get(extensions);
+}
+
 /**
  * Loads the extensions (a KernelError when the set cannot load) and runs every namespaced annotation and extension block of a loaded namespace through the kernel.
  * Returns the loaded namespaces, the kernel's and the extensions' findings with line taken from their source,
  * and per loaded namespace its overlay and the sources of its element facts (inline first, then blocks, then the sidecars load() read).
  * For a model load() read, sources are in each file's numbering and the overlay merge's fact-twice findings are reported (#159).
+ * Then the profile list resolves against the registry and the loaded extensions' rules run on the overlays (#160):
+ * their findings come back in ruleFindings with the rule's profile, a rule that failed as a rule-failed finding in findings.
  *
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
@@ -196,7 +206,7 @@ function blocks(registry, model, index, loaded, found) {
  * - CRAP Score: 5.0 measured; threshold <= 10
  * - Caching: the host definition is built once
  */
-function run(model, extensions) {
+function run(model, extensions, names = ['core']) {
   const registry = createRegistry(extensions, { host: host() });
   const loaded = new Set(extensions.map((e) => e.namespace));
   const list = elements(model);
@@ -215,10 +225,21 @@ function run(model, extensions) {
     // fact-twice names file:line, so it is reported only when load() gave the sources a file
     if (record) for (const f of built.findings) found.push({ ...f, line: joined.get(f.source) });
   }
-  return { loaded, findings: found.map(shape), overlays, factSources };
+  const profiles = resolve(names, registry);
+  const ruleFindings = [];
+  for (const f of runRules(registry, { model, overlays, profiles })) {
+    if (f.rule === 'rule-failed') found.push(f);
+    else ruleFindings.push({ ...f, profile: registry.get(f.namespace).rules.find((r) => r.id === f.rule).profile || 'core' });
+  }
+  const rule = (ns, id) => { const d = registry.get(ns); return d ? d.rules.find((r) => r.id === id) : undefined; };
+  return { loaded, findings: found.map(shape), overlays, factSources, profiles, ruleFindings, rule };
 }
 
 /* eventline's view of a kernel or extension finding; source only where check() has it (sidecars and fact-twice, #159). */
-const shape = ({ severity, rule, namespace, tier, message, line, source }) => (source && source.file ? { severity, rule, namespace, tier, message, line, source } : { severity, rule, namespace, tier, message, line });
+const shape = (f) => {
+  if (f.rule === 'rule-failed') return f;
+  const { severity, rule, namespace, tier, message, line, source } = f;
+  return source && source.file ? { severity, rule, namespace, tier, message, line, source } : { severity, rule, namespace, tier, message, line };
+};
 
-module.exports = { run, elements, attach, filesOf };
+module.exports = { run, elements, attach, filesOf, registryFor };

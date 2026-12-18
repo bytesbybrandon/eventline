@@ -1,6 +1,6 @@
 # Validation rules
 
-`eventline-axi validate` checks a model against these rules, and `check(model, { profile })` does the same in code.
+`eventline-axi validate` checks a model against these rules, and `check(model, { profile })` or `check(model, { profiles })` does the same in code.
 Each finding says what is wrong, where, and why it matters.
 
 ## Profiles
@@ -17,16 +17,140 @@ npx -y eventline-axi validate model.dsl --profile eventmodeling
 npx -y eventline-axi rules --profile slicerm
 ```
 
+A profile belongs to a namespace and is written `namespace:name`, so `eventline:slicerm`; a bare name means `eventline`.
+`--profile` can be given more than once, and `check` takes `profiles: [...]`: profiles apply in order, and later ones win.
+An extension can add its own profiles, such as `arch:design`, which can include eventline's.
+
+| Profile | Definition |
+| :--- | :--- |
+| `eventline:core` | `{}` |
+| `eventline:workshop` | `{ includes: ['eventline:eventmodeling'], demote: 'info' }` |
+| `eventline:eventmodeling` | `{}` |
+| `eventline:slicerm` | `{ includes: ['eventline:eventmodeling'], severity: { 'eventline.event-contract-mismatch': 'warn', 'eventline.slice-multiple-views': 'warn', 'eventline.automation-reads-event': 'warn' } }` |
+
+`includes` applies other profiles first, `severity` sets the level of a rule written `namespace.rule`, and `demote: 'info'` reports every rule the includes turn on as info, leaving core rules alone.
+Which rules a profile turns on is each rule's own profile.
+The `slicerm` field that `RULES` and `eventline-axi rules --format json` give the three rules `eventline:slicerm` raises repeats its `severity` map, and is deprecated in favour of the profile.
+
 ## What a finding holds
 
 | Field | Meaning |
 | :--- | :--- |
 | `severity` | `error` cannot mean what it says, `warn` is almost always a mistake, `info` is worth a second look |
 | `rule`, `category`, `profile` | which rule, what kind of problem, and which profile it belongs to |
+| `namespace`, `tier` | who owns the rule (`eventline`, or an extension's namespace) and its tier |
 | `line`, `endLine` | where it starts and ends in the file |
 | `subject` | the command, view, policy or boundary it is about, with its own `line` and `endLine` |
 | `slice` | the `@slice` name of that statement, when it has one |
 | `docs` | the link to this page |
+
+`validate` also gives each finding `source`, its file and line, and prints an extension's rule as `namespace.rule`.
+
+## Namespaces and tiers
+
+Every rule here is in the `eventline` namespace and the `core` tier.
+An extension's rules have its namespace and the `extension` tier, and run only when it is loaded.
+The `invariant` tier holds errors that mean the model cannot be read, such as parse errors and the kernel's load errors; no profile can change them and no `@accept` can cover them.
+
+| Tier | What it is | A profile can change its severity | `@accept` can cover it |
+| :--- | :--- | :--- | :--- |
+| `invariant` | the model cannot be read | no | no |
+| `core` | eventline's rules | yes | yes |
+| `extension` | rules an extension adds | yes | yes |
+
+`@accept(rule="many-events", reason="...")` and `@accept(rule="eventline.many-events", reason="...")` are the same; `@accept(rule="arch.x", reason="...")` names an extension's rule.
+An `@accept` for a namespace that is not loaded is counted in `unchecked-namespace`.
+
+## All rules
+
+| Rule | Namespace | Tier | Profile | Severity | Category |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [`on-facts`](#on-facts) | eventline | core | core | error | references |
+| [`from-facts`](#from-facts) | eventline | core | core | warn | references |
+| [`unknown-boundary`](#unknown-boundary) | eventline | core | core | error | boundary |
+| [`boundary-arity`](#boundary-arity) | eventline | core | core | warn | boundary |
+| [`view-from-view`](#view-from-view) | eventline | core | core | error | references |
+| [`view-sources`](#view-sources) | eventline | core | core | warn | structure |
+| [`no-events`](#no-events) | eventline | core | core | warn | structure |
+| [`missing-default`](#missing-default) | eventline | core | core | warn | structure |
+| [`command-signature-mismatch`](#command-signature-mismatch) | eventline | core | core | warn | structure |
+| [`default-rejects`](#default-rejects) | eventline | core | core | warn | structure |
+| [`duplicate-default`](#duplicate-default) | eventline | core | core | warn | structure |
+| [`default-not-last`](#default-not-last) | eventline | core | core | warn | structure |
+| [`empty-guard`](#empty-guard) | eventline | core | core | warn | structure |
+| [`duplicate-guard`](#duplicate-guard) | eventline | core | core | warn | structure |
+| [`rejection-as-event`](#rejection-as-event) | eventline | core | core | info | structure |
+| [`optional-on`](#optional-on) | eventline | core | core | warn | references |
+| [`command-inputs`](#command-inputs) | eventline | core | core | info | structure |
+| [`command-boundary`](#command-boundary) | eventline | core | core | info | boundary |
+| [`boundaries`](#boundaries) | eventline | core | core | info | boundary |
+| [`unknown-actor`](#unknown-actor) | eventline | core | core | info | references |
+| [`lagging-guard`](#lagging-guard) | eventline | core | core | warn | references |
+| [`list-read-guard`](#list-read-guard) | eventline | core | core | warn | references |
+| [`freshness`](#freshness) | eventline | core | core | info | references |
+| [`policy-guard`](#policy-guard) | eventline | core | core | info | structure |
+| [`unpublished-event`](#unpublished-event) | eventline | core | core | warn | boundary |
+| [`assumed-events`](#assumed-events) | eventline | core | core | info | references |
+| [`event-naming`](#event-naming) | eventline | core | core | warn | naming |
+| [`query-returns`](#query-returns) | eventline | core | core | warn | structure |
+| [`projection-trigger`](#projection-trigger) | eventline | core | core | warn | triggers |
+| [`source-system`](#source-system) | eventline | core | core | warn | structure |
+| [`confidence-placement`](#confidence-placement) | eventline | core | core | warn | structure |
+| [`confidence-level`](#confidence-level) | eventline | core | core | warn | structure |
+| [`duplicate-id`](#duplicate-id) | eventline | core | core | error | references |
+| [`id-conflict`](#id-conflict) | eventline | core | core | error | references |
+| [`command-trigger`](#command-trigger) | eventline | core | core | info | triggers |
+| [`trigger-name`](#trigger-name) | eventline | core | core | warn | triggers |
+| [`service-kind`](#service-kind) | eventline | core | core | warn | attributes |
+| [`worker-kind-conflict`](#worker-kind-conflict) | eventline | core | core | error | references |
+| [`worker-unused`](#worker-unused) | eventline | core | core | warn | hints |
+| [`trigger-type`](#trigger-type) | eventline | core | core | warn | triggers |
+| [`trigger-route`](#trigger-route) | eventline | core | core | warn | routes |
+| [`scenario-name`](#scenario-name) | eventline | core | core | warn | scenarios |
+| [`scenario-empty`](#scenario-empty) | eventline | core | core | warn | scenarios |
+| [`scenario-duplicate`](#scenario-duplicate) | eventline | core | core | warn | scenarios |
+| [`link-target`](#link-target) | eventline | core | core | warn | links |
+| [`link-url`](#link-url) | eventline | core | core | warn | links |
+| [`scenario-steps`](#scenario-steps) | eventline | core | core | warn | scenarios |
+| [`scenario-unknown-event`](#scenario-unknown-event) | eventline | core | core | warn | scenarios |
+| [`scenario-then-mismatch`](#scenario-then-mismatch) | eventline | core | core | warn | scenarios |
+| [`schedule-invalid`](#schedule-invalid) | eventline | core | core | warn | schedule |
+| [`accept-invalid`](#accept-invalid) | eventline | core | core | warn | structure |
+| [`accept-unused`](#accept-unused) | eventline | core | core | info | hints |
+| [`hotspot-invalid`](#hotspot-invalid) | eventline | core | core | warn | structure |
+| [`hotspot-open`](#hotspot-open) | eventline | core | eventmodeling | info | hints |
+| [`unsourced-tag-value`](#unsourced-tag-value) | eventline | core | core | warn | fields |
+| [`tags-on-recording`](#tags-on-recording) | eventline | core | core | warn | fields |
+| [`unknown-tag-query`](#unknown-tag-query) | eventline | core | core | warn | fields |
+| [`unsourced-tag-query`](#unsourced-tag-query) | eventline | core | core | warn | fields |
+| [`unknown-append-item`](#unknown-append-item) | eventline | core | core | error | boundary |
+| [`split-guard`](#split-guard) | eventline | core | core | warn | boundary |
+| [`guard-outside-append`](#guard-outside-append) | eventline | core | core | warn | boundary |
+| [`unknown-return`](#unknown-return) | eventline | core | core | error | references |
+| [`unsourced-return-field`](#unsourced-return-field) | eventline | core | core | warn | fields |
+| [`inline-foreign-event`](#inline-foreign-event) | eventline | core | core | warn | references |
+| [`strong-async-read`](#strong-async-read) | eventline | core | core | warn | references |
+| [`unknown-await`](#unknown-await) | eventline | core | core | error | references |
+| [`unrelated-await`](#unrelated-await) | eventline | core | core | warn | references |
+| [`inline-await`](#inline-await) | eventline | core | core | warn | references |
+| [`unknown-annotation`](#unknown-annotation) | eventline | core | core | warn | references |
+| [`unchecked-namespace`](#unchecked-namespace) | eventline | core | core | info | references |
+| [`unsourced-event-field`](#unsourced-event-field) | eventline | core | eventmodeling | warn | fields |
+| [`unsourced-view-field`](#unsourced-view-field) | eventline | core | eventmodeling | warn | fields |
+| [`event-contract-mismatch`](#event-contract-mismatch) | eventline | core | eventmodeling | warn | fields |
+| [`dependency-cycle`](#dependency-cycle) | eventline | core | eventmodeling | warn | order |
+| [`slice-multiple-commands`](#slice-multiple-commands) | eventline | core | eventmodeling | warn | slices |
+| [`slice-multiple-views`](#slice-multiple-views) | eventline | core | eventmodeling | info | slices |
+| [`automation-reads-event`](#automation-reads-event) | eventline | core | eventmodeling | info | slices |
+| [`slice-no-scenario`](#slice-no-scenario) | eventline | core | eventmodeling | info | scenarios |
+| [`id-coverage`](#id-coverage) | eventline | core | eventmodeling | info | hints |
+| [`translation-no-dedupe`](#translation-no-dedupe) | eventline | core | eventmodeling | info | fields |
+| [`many-events`](#many-events) | eventline | core | eventmodeling | info | hints |
+| [`event-declared-unused`](#event-declared-unused) | eventline | core | eventmodeling | info | hints |
+| [`worker-undeclared`](#worker-undeclared) | eventline | core | eventmodeling | info | references |
+| [`view-many-sources`](#view-many-sources) | eventline | core | eventmodeling | info | hints |
+| [`rejection-uncovered`](#rejection-uncovered) | eventline | core | slicerm | warn | scenarios |
+| [`route-duplicate`](#route-duplicate) | eventline | core | slicerm | warn | routes |
 
 ## Categories
 

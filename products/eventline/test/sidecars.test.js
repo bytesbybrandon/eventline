@@ -27,7 +27,7 @@ const tmp = (files) => {
 
 const GO = 'user -> go(id) @example.owner(team-a)\n  --[default]--> [x-done { id }]\n';
 const SAVE = 'user -> save(id)\n  --[default]--> [x-saved { id }]\n';
-const ext = (findings) => findings.filter((f) => f.namespace);
+const ext = (findings) => findings.filter((f) => f.tier === 'invariant');
 const withSidecar = (parse) => defineExtension({ ...example, sidecar: parse === undefined ? undefined : { parse } });
 
 /* ------------------------------------------------------------------ load() and sources -- */
@@ -170,11 +170,11 @@ test('--extension loads a module by package name and by path, repeatably', () =>
   const dir = tmp({ 'shop.dsl': SAVE, [EXT]: 'own save\n' });
   const byName = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']);
   assert.equal(byName.status, 1);
-  assert.match(byName.stdout, /error,parse,"Expected ""owner <element> <team>"" or ""note <text>""",shop\.example:1\n/);
+  assert.match(byName.stdout, /error,example\.parse,"Expected ""owner <element> <team>"" or ""note <text>""",shop\.example:1\n/);
   const mod = tmp({ 'ext/arch.js': `module.exports = require(${JSON.stringify(require.resolve('@productline/kernel/example'))});\n`, 'ext/other.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = { default: defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^1.22' } }) };\n` });
   const byPath = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', './ext/arch.js', '--extension', './ext/other.js', '-f', 'json'], mod);
   assert.equal(byPath.status, 0, byPath.stderr); // -f json exits 0, as today
-  assert.deepEqual(JSON.parse(byPath.stdout).filter((f) => f.namespace).map((f) => f.source), [{ file: 'shop.example', line: 1, endLine: 1 }]);
+  assert.deepEqual(JSON.parse(byPath.stdout).filter((f) => f.tier === 'invariant').map((f) => f.source), [{ file: 'shop.example', line: 1, endLine: 1 }]);
 });
 
 test('--extension errors go to stderr with exit 1', () => {
@@ -232,7 +232,7 @@ test('text output prints file:line when more than one file was read, and plain l
   assert.match(plain, /command-inputs,.*,1\n/);
   const both = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']).stdout;
   assert.match(both, /command-inputs,.*,shop\.dsl:1\n/);
-  assert.match(both, /error,parse,.*,shop\.example:1\n/);
+  assert.match(both, /error,example\.parse,.*,shop\.example:1\n/);
 });
 
 /* ------------------------------------------------------------------ User Story 5: eventline-axi/node -- */

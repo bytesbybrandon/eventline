@@ -1,0 +1,923 @@
+[
+ {
+  "id": "on-facts",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "A read model listed in on [...]",
+  "why": "on [...] lists the events a command needs. A read model is read with from [...], not on.",
+  "fix": "Move the read model to from [...], or list the event the read model is built from."
+ },
+ {
+  "id": "from-facts",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "Reads a read model that is not declared",
+  "why": "from [...] names a read model that no declaration defines, so nothing says what it holds.",
+  "fix": "Declare the read model, or fix the name."
+ },
+ {
+  "id": "unknown-boundary",
+  "profile": "core",
+  "severity": "error",
+  "category": "boundary",
+  "title": "Command is in a boundary that is not declared",
+  "why": "in Name(key) scopes a command to a boundary, and no boundary statement defines it.",
+  "fix": "Add boundary Name(key), or fix the name."
+ },
+ {
+  "id": "boundary-arity",
+  "profile": "core",
+  "severity": "warn",
+  "category": "boundary",
+  "title": "A command binds a boundary with the wrong number of keys",
+  "why": "in Name(...) gives one argument per key the boundary declares, in order, as any expression. A binding with more or fewer arguments than every declaration of Name has keys names a consistency scope the model does not define. Commas inside brackets or strings do not separate arguments, and argument names are not compared with key names.",
+  "fix": "Give one argument per declared key, or change the boundary declaration.",
+  "example": {
+   "bad": "// counterexample\nactor user\nevent order-placed { orderId, tenantId }\nboundary Order(orderId, tenantId)\n\nuser -> place(orderId, tenantId) in Order(orderId)\n  on [order-placed*(orderId)]\n  --[default]--> [order-placed { orderId, tenantId }]",
+   "good": "actor user\nevent order-placed { orderId, tenantId }\nboundary Order(orderId, tenantId)\n\nuser -> place(orderId, tenantId) in Order(orderId, tenantId)\n  on [order-placed*(orderId)]\n  --[default]--> [order-placed { orderId, tenantId }]"
+  }
+ },
+ {
+  "id": "view-from-view",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "A read model projects from a read model",
+  "why": "Read models are folds over events. A read model cannot be built from another read model.",
+  "fix": "List the events the second read model needs, not the read model."
+ },
+ {
+  "id": "view-sources",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A read model has no source events",
+  "why": "A read model with no events folds nothing.",
+  "fix": "List the events it projects from between the brackets."
+ },
+ {
+  "id": "no-events",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A command never records an event",
+  "why": "Every command records at least one event on its happy path, or nothing happened.",
+  "fix": "Add events to the --[default]--> branch."
+ },
+ {
+  "id": "missing-default",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A command has no default branch",
+  "why": "The default branch is the happy path. Without it a reader cannot tell what success looks like.",
+  "fix": "Add --[default]--> [ ... ] as the last branch."
+ },
+ {
+  "id": "command-signature-mismatch",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "Two declarations of one command take different parameters",
+  "why": "A command written by several actors, or written twice, is one command, so it takes one parameter list. A different list usually means two commands that need two names.",
+  "fix": "Give every declaration the same parameters, or rename one command.",
+  "example": {
+   "bad": "alice -> save(id)\n  --[default]--> [item-saved { id }]\nbob -> save(other)\n  --[default]--> [other-saved { other }]",
+   "good": "alice -> save(id)\n  --[default]--> [item-saved { id }]\nbob -> save(id)\n  --[default]--> [item-saved { id }]"
+  }
+ },
+ {
+  "id": "default-rejects",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "The default branch refuses",
+  "why": "The default branch should record events. A refusal belongs on a guarded branch.",
+  "fix": "Put the refusal on a --[guard]--> reject CODE branch."
+ },
+ {
+  "id": "duplicate-default",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A command has more than one default branch",
+  "why": "Branches are tried in order and the first one that matches runs, so only the first default can ever run.",
+  "fix": "Keep one --[default]--> branch, or give the others a guard.",
+  "example": {
+   "bad": "user -> choose(id)\n  --[default]--> [choice-made { id }]\n  --[default]--> [other-made { id }]",
+   "good": "user -> choose(id)\n  --[other]--> [other-made { id }]\n  --[default]--> [choice-made { id }]"
+  }
+ },
+ {
+  "id": "default-not-last",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A branch comes after the default branch",
+  "why": "Branches are tried in order and the default always matches, so a branch after it can never run.",
+  "fix": "Move the --[default]--> branch to the end.",
+  "example": {
+   "bad": "user -> choose(id)\n  --[default]--> [choice-made { id }]\n  --[later]--> [later-made { id }]",
+   "good": "user -> choose(id)\n  --[later]--> [later-made { id }]\n  --[default]--> [choice-made { id }]"
+  }
+ },
+ {
+  "id": "empty-guard",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A branch has an empty guard",
+  "why": "An empty guard states no condition and is not the default, so a reader cannot tell when the branch runs.",
+  "fix": "Write the condition between the brackets, or write --[default]--> for the happy path.",
+  "example": {
+   "bad": "user -> choose(id)\n  --[]--> [choice-made { id }]\n  --[default]--> [other-made { id }]",
+   "good": "user -> choose(id)\n  --[default]--> [choice-made { id }]"
+  }
+ },
+ {
+  "id": "duplicate-guard",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "Two branches of one command have the same guard",
+  "why": "Branches are tried in order, so the first branch with a guard always wins and the later one with the same guard can never run.",
+  "fix": "Merge the two branches, or write the condition each one needs.",
+  "example": {
+   "bad": "user -> choose(id)\n  --[small]--> [choice-made { id }]\n  --[small]--> [other-made { id }]\n  --[default]--> [later-made { id }]",
+   "good": "user -> choose(id)\n  --[small]--> [choice-made { id }]\n  --[tiny]--> [other-made { id }]\n  --[default]--> [later-made { id }]"
+  }
+ },
+ {
+  "id": "rejection-as-event",
+  "profile": "core",
+  "severity": "info",
+  "category": "structure",
+  "title": "A rejection written as an event",
+  "why": "An event named ...-rejected usually means nothing was recorded, and then it is a refusal, not an event.",
+  "fix": "Write --[guard]--> reject CODE when nothing is recorded."
+ },
+ {
+  "id": "optional-on",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "An on fact marked optional",
+  "why": "A plain fact in on [...], written without *, must have happened. A * fact reads every matching event and may read none, so it needs no @optional either.",
+  "fix": "To decide on something that may not have happened, read it as a * fact and branch on its count, as in username-claimed*(username) with --[count(username-claimed) > 0]-->. Or read a read model with from [...]. On a * fact, drop @optional."
+ },
+ {
+  "id": "command-inputs",
+  "profile": "core",
+  "severity": "info",
+  "category": "structure",
+  "title": "A command lists no facts it needs",
+  "why": "Fine for a command that starts something. Worth a look for one that should depend on what happened before.",
+  "fix": "Add on [...] or from [...], or leave it if the command creates something."
+ },
+ {
+  "id": "command-boundary",
+  "profile": "core",
+  "severity": "info",
+  "category": "boundary",
+  "title": "A command states no boundary, tag query or append condition",
+  "why": "When the model has boundaries, each command should state the consistency scope of its decision: a boundary, a tag query, which in a dynamic consistency boundary is the decision's boundary, or an append condition.",
+  "fix": "Add in BoundaryName(key), query the events it decides from by tag: on [event*(#tag: value)], or state @append(...)."
+ },
+ {
+  "id": "boundaries",
+  "profile": "core",
+  "severity": "info",
+  "category": "boundary",
+  "title": "No boundary, tag query or append condition declared",
+  "why": "Commands have no stated consistency scope: no boundary is declared, no command queries events by tag and none states an append condition.",
+  "fix": "Add boundary Name(key) and put commands in it, query the events a decision reads by tag: on [event*(#tag: value)], or state @append(...)."
+ },
+ {
+  "id": "unknown-actor",
+  "profile": "core",
+  "severity": "info",
+  "category": "references",
+  "title": "A command actor is not declared",
+  "why": "The actor is neither a declared actor nor a system external.",
+  "fix": "Declare it with actor Name { ... } or list it under external in the system block."
+ },
+ {
+  "id": "lagging-guard",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "A rule guarded by a read model that may lag",
+  "why": "A guard that decides from a read model value alone, read without @strong, can let two requests both pass, because the read model may not have caught up with the events. A guard that also counts events the command reads in on [...] is reference data and stays quiet.",
+  "fix": "Read the events with a * fact in on [...] and branch on count(...), as in Absence checks. Or, if the read model is updated in the same write, declare it @update(inline), or mark the read @strong."
+ },
+ {
+  "id": "list-read-guard",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "A guard reads a field off a list read model",
+  "why": "A read model declared @query(returns=list) or @query(returns=page) gives a set of rows per key, so a guard that reads a field through its alias, such as m.targetId, treats the set as one record. A read model with no @query states no size and is not checked. A policy processes a list read model row by row, so its guards are not checked. A guard that uses the alias with no dot after it, such as m == targetId, is not caught.",
+  "fix": "Ask about the whole set with count(alias), read a @query(returns=one) read model keyed by both values, or decide from the events with a * fact in on [...] and count(...), as in Absence checks.",
+  "example": {
+   "bad": "// counterexample\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list)\nuser -> message(swiperId, targetId, text)\n  from [Matches(swiperId) @strong as m]\n  --[m.targetId != targetId]--> reject NOT_MATCHED\n  --[default]--> [message-sent { swiperId, targetId, text }]",
+   "good": "user -> message(swiperId, targetId, text)\n  on [pair-matched*(swiperId, targetId) as match]\n  --[count(match) == 0]--> reject NOT_MATCHED\n  --[default]--> [message-sent { swiperId, targetId, text }]"
+  }
+ },
+ {
+  "id": "freshness",
+  "profile": "core",
+  "severity": "info",
+  "category": "references",
+  "title": "A read model is read without a freshness stance",
+  "why": "A command that reads a read model decides on something that may be stale.",
+  "fix": "Add @fresh<10s>, @eventual or @strong to the fact."
+ },
+ {
+  "id": "policy-guard",
+  "profile": "core",
+  "severity": "info",
+  "category": "structure",
+  "title": "A policy rule has no guard",
+  "why": "An event-triggered rule with no guard runs on every occurrence.",
+  "fix": "Add --[condition]--> or leave it if that is intended."
+ },
+ {
+  "id": "unpublished-event",
+  "profile": "core",
+  "severity": "warn",
+  "category": "boundary",
+  "title": "An event crosses a context without being published",
+  "why": "A context reads an event another context records but does not list in publishes.",
+  "fix": "Add the event to publishes of the context that records it, or stop reading it."
+ },
+ {
+  "id": "assumed-events",
+  "profile": "core",
+  "severity": "info",
+  "category": "references",
+  "title": "Events nothing records",
+  "why": "No command or policy records these, so the model assumes the facts exist.",
+  "fix": "Fine for facts from outside. Otherwise add the command that records them."
+ },
+ {
+  "id": "event-naming",
+  "profile": "core",
+  "severity": "warn",
+  "category": "naming",
+  "title": "An event name breaks the convention",
+  "why": "The system block sets event-naming (kebab or pascal) and this event does not follow it.",
+  "fix": "Rename the event, or set event-naming: none."
+ },
+ {
+  "id": "query-returns",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "@query returns is not one, list or page",
+  "why": "The cardinality of a query has three values.",
+  "fix": "Use returns=one, list or page."
+ },
+ {
+  "id": "projection-trigger",
+  "profile": "core",
+  "severity": "warn",
+  "category": "triggers",
+  "title": "A projection with a trigger",
+  "why": "A @projection is never shown, so nothing reaches it through a screen or endpoint.",
+  "fix": "Remove @trigger or @projection."
+ },
+ {
+  "id": "source-system",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "@source has no system",
+  "why": "A translation says where it comes from.",
+  "fix": "Add system=\"Name\" to @source."
+ },
+ {
+  "id": "confidence-placement",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "@confidence is not on a recorded event",
+  "why": "Confidence says how certain one recording of an event is, so it belongs on the event where a command or policy records it. Anywhere else it is kept and means nothing.",
+  "fix": "Move @confidence to the event in the branch that records it.",
+  "example": {
+   "bad": "user -> place(id) @confidence(level=\"low\")\n  --[default]--> [order-placed { id }]",
+   "good": "user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level=\"low\")]"
+  }
+ },
+ {
+  "id": "confidence-level",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A @confidence that cannot be read",
+  "why": "A confidence has one level, high, medium or low, and may add reason and asOf. Any other level or key says nothing a reader or tool can rely on.",
+  "fix": "Write @confidence(level=\"low\") once, with an optional reason=\"...\" and asOf=...",
+  "example": {
+   "bad": "user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level=\"banana\")]",
+   "good": "user -> place(id)\n  --[default]--> [order-placed { id } @confidence(level=\"low\")]"
+  }
+ },
+ {
+  "id": "duplicate-id",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "Two elements share an id",
+  "why": "An id names one element across the whole model, so a tool that keeps data by id can find it again after a rename. Two elements with one id leave the tool unable to tell which is meant.",
+  "fix": "Give each element its own id, and never reuse an id once tools may have used it.",
+  "example": {
+   "bad": "// counterexample\nuser -> place(id) @id(order)\n  --[default]--> [order-placed { id }]\nboundary Order(id) @id(order)",
+   "good": "user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nboundary Order(id) @id(order)"
+  }
+ },
+ {
+  "id": "id-conflict",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "One element has two ids",
+  "why": "A command, boundary, read model, context, actor or service written in several blocks is one element, so it has one id. Blocks that state different ids leave a tool unsure which one to keep.",
+  "fix": "Write the same @id on every block that states one, or on one block only.",
+  "example": {
+   "bad": "// counterexample\nuser -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nadmin -> place(id) @id(place)\n  --[default]--> [order-placed { id }]",
+   "good": "user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nadmin -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]"
+  }
+ },
+ {
+  "id": "command-trigger",
+  "profile": "core",
+  "severity": "info",
+  "category": "triggers",
+  "title": "A command does not say what is used to reach it",
+  "why": "Other commands in the model say. This one does not, and no policy calls it.",
+  "fix": "Add @trigger(type=ui, name=\"...\")."
+ },
+ {
+  "id": "trigger-name",
+  "profile": "core",
+  "severity": "warn",
+  "category": "triggers",
+  "title": "A trigger has no name",
+  "why": "A @trigger names the screen, endpoint, command or agent.",
+  "fix": "Add name=\"...\""
+ },
+ {
+  "id": "service-kind",
+  "profile": "core",
+  "severity": "warn",
+  "category": "attributes",
+  "title": "A service kind is not one of the allowed values",
+  "why": "A service kind says what sort of component it is, and only api, worker, scheduler and gateway are defined, so the diagrams cannot show any other value.",
+  "fix": "Use one of api, worker, scheduler or gateway, or remove kind."
+ },
+ {
+  "id": "worker-kind-conflict",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "A name is declared as a worker and as an actor or service",
+  "why": "A worker declaration says the name is a processor a policy runs; an actor or service declaration says it is someone or something of its own. One name cannot be both, and names are compared without regard to case.",
+  "fix": "Keep one declaration: worker Name for a processor, or service Name { kind: worker } for a component of its own.",
+  "example": {
+   "bad": "// counterexample\nworker mailer\nservice Mailer\n\norder-placed { orderId } -> mailer -> sendReceipt(orderId)",
+   "good": "service Mailer { kind: worker }\n\norder-placed { orderId } -> mailer -> sendReceipt(orderId)"
+  }
+ },
+ {
+  "id": "worker-unused",
+  "profile": "core",
+  "severity": "warn",
+  "category": "hints",
+  "title": "A declared worker no policy runs",
+  "why": "worker Name declares a processor, and no policy rule names it as its worker, so it does nothing in the model. It is often a typo in the worker name of a policy.",
+  "fix": "Run it from a policy, fix the name in the policy, or remove the declaration.",
+  "example": {
+   "bad": "worker notification-worker\n\ninvoice-paid { invoiceId } -> notifcation-worker -> sendReceipt(invoiceId)",
+   "good": "worker notification-worker\n\ninvoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)"
+  }
+ },
+ {
+  "id": "trigger-type",
+  "profile": "core",
+  "severity": "warn",
+  "category": "triggers",
+  "title": "A trigger has an unknown type",
+  "why": "Types are ui, endpoint, cli and agent.",
+  "fix": "Use one of them."
+ },
+ {
+  "id": "trigger-route",
+  "profile": "core",
+  "severity": "warn",
+  "category": "routes",
+  "title": "A trigger route is not METHOD /path",
+  "why": "Only ui and endpoint triggers have a route, written as METHOD /path.",
+  "fix": "Write route=\"POST /audits/{id}/fail\", or drop it."
+ },
+ {
+  "id": "scenario-name",
+  "profile": "core",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "A scenario has no name",
+  "why": "Names make scenarios findable.",
+  "fix": "Name it: scenario \"name\" {"
+ },
+ {
+  "id": "scenario-empty",
+  "profile": "core",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "A scenario has no lines",
+  "why": "An empty scenario checks nothing.",
+  "fix": "Add its Given, When and Then lines."
+ },
+ {
+  "id": "scenario-duplicate",
+  "profile": "core",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "Two scenarios share a name under one command or read model",
+  "why": "Names must tell scenarios apart.",
+  "fix": "Rename one."
+ },
+ {
+  "id": "link-target",
+  "profile": "core",
+  "severity": "warn",
+  "category": "links",
+  "title": "An @link cannot work",
+  "why": "It names a diagram or box that is not there, or none at all, or a diagram this model cannot draw yet.",
+  "fix": "Check to= and node= against the diagram."
+ },
+ {
+  "id": "link-url",
+  "profile": "core",
+  "severity": "warn",
+  "category": "links",
+  "title": "An @link url is not an address",
+  "why": "A url is an http(s) address or a path.",
+  "fix": "Write https://... or a path."
+ },
+ {
+  "id": "scenario-steps",
+  "profile": "core",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "A scenario with steps is not complete",
+  "why": "A scenario written as steps has any number of given steps, exactly one when naming the command it sits under, and one then. Read models and policies take prose scenarios for now.",
+  "fix": "Add the missing step, or point when at the command above."
+ },
+ {
+  "id": "scenario-unknown-event",
+  "profile": "core",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "A scenario names an event the model does not have",
+  "why": "A given or then step lists an event that no command or policy records or reads.",
+  "fix": "Fix the name, or add the command that records the event."
+ },
+ {
+  "id": "scenario-then-mismatch",
+  "profile": "core",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "A scenario expects something the command cannot do",
+  "why": "then lists an event the command never records, or rejects with a code the command does not have.",
+  "fix": "Fix the then step, or add the branch to the command.",
+  "example": {
+   "bad": "user -> other(id)\n  --[default]--> [other { id }]\nuser -> go(id)\n  --[default]--> [went { id }]\n  scenario \"x\" {\n    when go(id: 1)\n    then [other { id: 1 }]\n  }",
+   "good": "user -> other(id)\n  --[default]--> [other { id }]\nuser -> go(id)\n  --[default]--> [went { id }]\n  scenario \"x\" {\n    when go(id: 1)\n    then [went { id: 1 }]\n  }"
+  }
+ },
+ {
+  "id": "schedule-invalid",
+  "profile": "core",
+  "severity": "warn",
+  "category": "schedule",
+  "title": "A timer cannot fire",
+  "why": "An interval needs a whole number above zero. A cron expression has five fields, each in range.",
+  "fix": "Write every 5 minutes, or cron \"0 9 * * 1\" (minute hour day-of-month month day-of-week).",
+  "example": {
+   "bad": "every 0 minutes\n  -> reminder -> sendReminder()",
+   "good": "every 5 minutes\n  -> reminder -> sendReminder()"
+  }
+ },
+ {
+  "id": "accept-invalid",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "An @accept that cannot work",
+  "why": "An @accept says the team knowingly keeps something a rule reports, and why. It needs rule=\"...\" naming a rule in the catalogue, and a reason.",
+  "fix": "Write @accept(rule=\"many-events\", reason=\"One fact told in two parts\")."
+ },
+ {
+  "id": "accept-unused",
+  "profile": "core",
+  "severity": "info",
+  "category": "hints",
+  "title": "An @accept that accepts nothing",
+  "why": "The rule it names reports nothing on this statement, so the acceptance is out of date or on the wrong statement.",
+  "fix": "Remove it, or move it to the statement the rule reports on."
+ },
+ {
+  "id": "hotspot-invalid",
+  "profile": "core",
+  "severity": "warn",
+  "category": "structure",
+  "title": "A @hotspot that cannot work",
+  "why": "A hotspot is an open question: @hotspot(\"text\") with an optional kind (question, assumption, request), category (`action`, `data`, `next`, `rule`, `example`, `view`, `who`, `time`) and status (open, resolved). A request says what must change with concerns=\"...\".",
+  "fix": "Write @hotspot(\"Does the guest lose the deposit?\", kind=assumption, category=rule)."
+ },
+ {
+  "id": "hotspot-open",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "hints",
+  "title": "A hotspot is still open",
+  "why": "Someone wrote down something the model does not answer yet.",
+  "fix": "Answer it in the model, then set status=resolved, or keep it as a known gap."
+ },
+ {
+  "id": "unsourced-tag-value",
+  "profile": "core",
+  "severity": "warn",
+  "category": "fields",
+  "title": "A tag reads a name the event does not carry",
+  "why": "A store computes an event's tags from its payload when the event is appended, so a tag value can only read the fields the declaration lists. A field only a recording computes does not count.",
+  "fix": "Add the name to the event's field list, or change the tag.",
+  "example": {
+   "bad": "event swiped-right { swiperId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId }]",
+   "good": "event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId)\n  --[default]--> [swiped-right { swiperId, targetId }]"
+  }
+ },
+ {
+  "id": "tags-on-recording",
+  "profile": "core",
+  "severity": "warn",
+  "category": "fields",
+  "title": "Tags written where an event is recorded",
+  "why": "Tags belong to the event, so they are read only from its declaration. @tags on a recording is kept as written and means nothing.",
+  "fix": "Move the tags to the event's declaration, or declare the event with them: event name { fields } @tags(...).",
+  "example": {
+   "bad": "user -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId } @tags(swiper: swiperId)]",
+   "good": "event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  --[default]--> [swiped-right { swiperId }]"
+  }
+ },
+ {
+  "id": "unknown-tag-query",
+  "profile": "core",
+  "severity": "warn",
+  "category": "fields",
+  "title": "A decision queries a tag the event does not declare",
+  "why": "A store finds events by the tags their declaration states, so a query on any other tag, or on an event with no declaration, reads nothing.",
+  "fix": "Query a tag the event declares, or add it to the declaration: event name { fields } @tags(...).",
+  "example": {
+   "bad": "event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#pair: swiperId)]\n  --[default]--> [swiped-right { swiperId }]",
+   "good": "event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: swiperId)]\n  --[default]--> [swiped-right { swiperId }]"
+  }
+ },
+ {
+  "id": "unsourced-tag-query",
+  "profile": "core",
+  "severity": "warn",
+  "category": "fields",
+  "title": "A tag query reads a name the command does not have",
+  "why": "A decision computes its query before it reads anything, so a query value can only read the command's parameters, its in boundary arguments and its @dedupe or @correlate keys.",
+  "fix": "Add the name to the command's parameters, or compute the query from what it has.",
+  "example": {
+   "bad": "event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: userId)]\n  --[default]--> [swiped-right { swiperId }]",
+   "good": "event swiped-right { swiperId } @tags(swiper: swiperId)\n\nuser -> swipeRight(swiperId)\n  on [swiped-right*(#swiper: swiperId)]\n  --[default]--> [swiped-right { swiperId }]"
+  }
+ },
+ {
+  "id": "unknown-append-item",
+  "profile": "core",
+  "severity": "error",
+  "category": "boundary",
+  "title": "An append condition names nothing the command reads",
+  "why": "An append condition can only check what the decision read: its tag queries, the aliases and events in on [...], and its boundary. A name that selects nothing, an alias several facts share, an @append or @conflict on a command that reads nothing, and an @conflict with no append condition protect nothing.",
+  "fix": "Name a #tag, an alias, an event or the boundary the command reads, give each fact its own alias, or read the events the decision relies on.",
+  "example": {
+   "bad": "// counterexample\nevent swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#match)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]",
+   "good": "event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId))\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId))]\n  --[default]--> [swiped-right { swiperId, targetId }]"
+  }
+ },
+ {
+  "id": "split-guard",
+  "profile": "core",
+  "severity": "warn",
+  "category": "boundary",
+  "title": "A check two regions can each pass during a split",
+  "why": "A scope that accepts writes while its regions cannot reach each other lets each region decide alone. A reject decided from history the command reads, such as a name already taken, can then pass in both regions.",
+  "fix": "State @split(refuse), keep the scope in one region with @cost(regions=1), or accept the finding with a reason: @accept(rule=\"split-guard\", reason=\"...\")."
+ },
+ {
+  "id": "guard-outside-append",
+  "profile": "core",
+  "severity": "warn",
+  "category": "boundary",
+  "title": "A guard decides from a read the append condition leaves out",
+  "why": "The append condition makes a write fail when a matching event was appended after the decision read. A guard that relies on a fact outside it can let two concurrent requests both pass, as a lagging read model can.",
+  "fix": "Add the fact to @append, or accept the finding with a reason when the overshoot is acceptable: @accept(rule=\"guard-outside-append\", reason=\"...\").",
+  "example": {
+   "bad": "event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]",
+   "good": "event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)\n\nuser -> swipeRight(swiperId, targetId) @append(#pair, today)\n  on [swiped-right*(#pair: sorted(swiperId, targetId)), swiped-right*(#swiper: swiperId, window: 1d) as today]\n  --[count(today) >= 100]--> reject DAILY_LIMIT\n  --[default]--> [swiped-right { swiperId, targetId }]"
+  }
+ },
+ {
+  "id": "unknown-return",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "A command returns an event it never records",
+  "why": "A command returns what its write recorded, so its caller learns the result without waiting for a read model. An alternative in @returns whose event no branch of the command records can never be returned. A refusing branch records nothing, so its always events do not count.",
+  "fix": "Return an event a branch of the command records, or record the event on the branch that should return it.",
+  "example": {
+   "bad": "// counterexample\nuser -> swipeRight(swiperId, targetId) @returns(match-created)\n  --[default]--> [swiped-right { swiperId, targetId }]",
+   "good": "user -> swipeRight(swiperId, targetId) @returns(swiped-right)\n  --[default]--> [swiped-right { swiperId, targetId }]"
+  }
+ },
+ {
+  "id": "unsourced-return-field",
+  "profile": "core",
+  "severity": "warn",
+  "category": "fields",
+  "title": "A returned shape has a field its recording lacks",
+  "why": "A shape in @returns is built from the recording of its event on the branch that returns it, so each field must be in that recording: one it lists, plain or computed, or, for a recording with no field list, one its event declaration lists.",
+  "fix": "Record the field on every branch that returns the shape, or drop it from the shape.",
+  "example": {
+   "bad": "// counterexample\nuser -> swipeRight(swiperId, targetId) @returns(Match { matchId } from pair-matched)\n  --[default]--> [pair-matched { swiperId, targetId }]",
+   "good": "user -> swipeRight(swiperId, targetId) @returns(Match { swiperId, targetId } from pair-matched)\n  --[default]--> [pair-matched { swiperId, targetId }]"
+  }
+ },
+ {
+  "id": "inline-foreign-event",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "An inline read model folds an event from another store",
+  "why": "An inline read model is updated in the same transaction as the write that records its events, so every event it folds must be recorded in its own store: its context, or the model outside any context. An event recorded only in another context arrives later, and one nothing in the model records arrives from outside, so no write could update the read model in the same transaction.",
+  "fix": "Declare the read model @update(async), or fold only events its own context records.",
+  "example": {
+   "bad": "// counterexample\ncontext Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(inline)\n}",
+   "good": "context Billing {\n  user -> openInvoice(invoiceId)\n    --[default]--> [invoice-opened { invoiceId }]\n}\ncontext Shipping {\n  readmodel Labels(invoiceId) = [invoice-opened*(invoiceId)] => { invoiceId } @update(async)\n}"
+  }
+ },
+ {
+  "id": "strong-async-read",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "A @strong read of an async read model",
+  "why": "@strong asks for data current up to every committed write, which only an inline read model provides. An async read model is updated by a projector after the write commits, so it can lag, and waiting for a position gives read-your-own-writes, not @strong.",
+  "fix": "Declare the read model @update(inline) if it is updated in the same write, or read it @eventual or @fresh<...> and decide from events in on [...].",
+  "example": {
+   "bad": "// counterexample\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(async)",
+   "good": "user -> follow(key)\n  --[default]--> [short-url-followed { key }]\nuser -> report(key)\n  from [ClickStats(key) @strong as stats]\n  --[stats.clicks > 1000]--> reject TOO_POPULAR\n  --[default]--> [short-url-reported { key }]\nreadmodel ClickStats(key) = [short-url-followed*(key)] => { clicks: number } @update(inline)"
+  }
+ },
+ {
+  "id": "unknown-await",
+  "profile": "core",
+  "severity": "error",
+  "category": "references",
+  "title": "A read model awaits a command that returns no position",
+  "why": "A read model with @awaits lets a query carry the position a named command returned and wait until the projection reaches it. A name that is no command, or a command that does not state @position or never records, gives the caller no position to pass.",
+  "fix": "Name a command that states @position and records an event, or add @position to the command.",
+  "example": {
+   "bad": "// counterexample\nuser -> swipeRight(swiperId, targetId)\n  --[default]--> [pair-matched { swiperId, targetId }]\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)",
+   "good": "user -> swipeRight(swiperId, targetId) @position\n  --[default]--> [pair-matched { swiperId, targetId }]\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @awaits(swipeRight)"
+  }
+ },
+ {
+  "id": "unrelated-await",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "A read model awaits a command whose events it does not fold",
+  "why": "A position wait ends when the projection reaches the write. A read model that folds none of the events the named command records never moves for that write, so the wait tells the caller nothing about its own write.",
+  "fix": "Name a command whose events the read model folds, or fold the event the command records.",
+  "example": {
+   "bad": "// counterexample\nuser -> swipeRight(swiperId, targetId) @position\n  --[default]--> [swiped-right { swiperId, targetId }]\nreadmodel Views(swiperId) = [profile-viewed*(swiperId)] => { targetId } @awaits(swipeRight)",
+   "good": "user -> swipeRight(swiperId, targetId) @position\n  --[default]--> [swiped-right { swiperId, targetId }]\nreadmodel Swipes(swiperId) = [swiped-right*(swiperId)] => { targetId } @awaits(swipeRight)"
+  }
+ },
+ {
+  "id": "inline-await",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "A read model updated inline waits for a position",
+  "why": "A read model declared @update(inline) is updated in the same transaction as the write that records its events, so it is already current when the command returns. A position wait on it waits for nothing.",
+  "fix": "Drop @awaits, or declare the read model @update(async) if a projector updates it after the write.",
+  "example": {
+   "bad": "// counterexample\nactor user\nevent pair-matched { swiperId, targetId }\nboundary Swiper(swiperId)\n\nuser -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position\n  on [pair-matched*(swiperId) as matches]\n  --[default]--> [pair-matched { swiperId, targetId }]\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(inline) @awaits(swipeRight)",
+   "good": "actor user\nevent pair-matched { swiperId, targetId }\nboundary Swiper(swiperId)\n\nuser -> swipeRight(swiperId, targetId) in Swiper(swiperId) @position\n  on [pair-matched*(swiperId) as matches]\n  --[default]--> [pair-matched { swiperId, targetId }]\nreadmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @update(async) @awaits(swipeRight)"
+  }
+ },
+ {
+  "id": "unknown-annotation",
+  "profile": "core",
+  "severity": "warn",
+  "category": "references",
+  "title": "An annotation eventline does not know",
+  "why": "eventline keeps any @name it does not know and nothing reads it, so a typo such as @slcie passes silently.",
+  "fix": "Fix the name, or give a tool's annotation its namespace, as in @arch.op(...)."
+ },
+ {
+  "id": "unchecked-namespace",
+  "profile": "core",
+  "severity": "info",
+  "category": "references",
+  "title": "Namespaced annotations or extension blocks no loaded extension checks",
+  "why": "eventline keeps @ns.name annotations and extension ns { ... } blocks for the extension that owns ns; without that extension loaded, nothing checks them.",
+  "fix": "Load the extension to check them, or leave them for the tool that reads them."
+ },
+ {
+  "id": "unsourced-event-field",
+  "profile": "eventmodeling",
+  "severity": "warn",
+  "category": "fields",
+  "title": "An event carries a field nothing supplies",
+  "why": "Information flows one way. An event can only hold what its command was given: its parameters, the boundary key, the facts it needs, or a value it computes.",
+  "fix": "Add the field to the command, to a fact it needs, or compute it with name: expression.",
+  "example": {
+   "bad": "boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]",
+   "good": "boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]"
+  }
+ },
+ {
+  "id": "unsourced-view-field",
+  "profile": "eventmodeling",
+  "severity": "warn",
+  "category": "fields",
+  "title": "A read model shows a field no event carries",
+  "why": "A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.",
+  "fix": "Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).",
+  "example": {
+   "bad": "user -> addItem(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]\nreadmodel Cart(cartId) = [item-added*(cartId)] => { cartId, total }",
+   "good": "user -> addItem(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]\nreadmodel Cart(cartId) = [item-added*(cartId)] => { cartId, items: count(item-added*(cartId)) }"
+  }
+ },
+ {
+  "id": "event-contract-mismatch",
+  "profile": "eventmodeling",
+  "severity": "warn",
+  "category": "fields",
+  "title": "A recording does not match its event declaration",
+  "why": "An event declared with a field list has one payload. Each place that records it must carry every declared field and no plain field the declaration lacks. A computed field (name: expression) counts as carrying the declared field of that name, and computed fields the declaration lacks are allowed.",
+  "fix": "Change the recording to carry the declared fields, or change the declaration.",
+  "slicerm": "warn",
+  "example": {
+   "bad": "event item-added { cartId, sku }\nuser -> add(cartId, colour)\n  --[default]--> [item-added { cartId, colour }]",
+   "good": "event item-added { cartId, sku }\nuser -> add(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]"
+  }
+ },
+ {
+  "id": "dependency-cycle",
+  "profile": "eventmodeling",
+  "severity": "warn",
+  "category": "order",
+  "title": "Commands depend on each other in a loop",
+  "why": "Commands wait for events that others record. If they wait on each other in a loop, no order of work can start. A command that reads events it records itself is fine: that is how a decision checks what already happened.",
+  "fix": "Break the loop with an event that does not depend on the others, or mark one fact as coming from outside."
+ },
+ {
+  "id": "slice-multiple-commands",
+  "profile": "eventmodeling",
+  "severity": "warn",
+  "category": "slices",
+  "title": "One slice holds several commands",
+  "why": "A write slice has one command. A command can record several events. Two commands are two slices.",
+  "fix": "Give each command its own @slice name."
+ },
+ {
+  "id": "slice-multiple-views",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "slices",
+  "title": "One slice defines several read models",
+  "why": "A slice owns one query. Several read models in one slice invite several queries where one shaped for the reader would do. Reading read models that other slices define is always fine.",
+  "fix": "Fold them into one read model shaped for how it is read, or give each its own @slice.",
+  "slicerm": "warn"
+ },
+ {
+  "id": "automation-reads-event",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "slices",
+  "title": "An automation starts straight from an event",
+  "why": "Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart. Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.",
+  "fix": "Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: \"x-happened from [PendingWorker] -> worker -> go(id)\", or \"from [PendingWorker] -> worker -> go(id)\" to start from the read model alone.",
+  "slicerm": "warn",
+  "example": {
+   "bad": "user -> start(id)\n  --[default]--> [x-happened { id }]\nx-happened { id } -> w -> go(id)",
+   "good": "user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)"
+  }
+ },
+ {
+  "id": "slice-no-scenario",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "scenarios",
+  "title": "Commands and read models have no scenario",
+  "why": "A slice is specified with a given, when, then example. This counts the commands and read models that have none. Models that keep scenarios elsewhere can ignore it.",
+  "fix": "Add scenario \"name\" { ... } under the command or read model."
+ },
+ {
+  "id": "id-coverage",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "hints",
+  "title": "Some elements of a kind have ids, others do not",
+  "why": "Ids are optional, but a tool keyed by id loses track of the elements without one when they are renamed. This counts them once a model has started using ids for a kind.",
+  "fix": "Add @id(...) to the elements without one, or leave them if no tool keeps data about them.",
+  "example": {
+   "bad": "user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nuser -> cancel(id)\n  --[default]--> [order-cancelled { id }]",
+   "good": "user -> place(id) @id(place-order)\n  --[default]--> [order-placed { id }]\nuser -> cancel(id) @id(cancel-order)\n  --[default]--> [order-cancelled { id }]"
+  }
+ },
+ {
+  "id": "translation-no-dedupe",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "fields",
+  "title": "An outside fact has no deduplication key",
+  "why": "A command issued by an outside system is a fact someone else recorded. It can be delivered twice, so the model says which field tells a repeat from a new one. @dedupe names it, and @correlate names the field that ties the fact to something here. Both count as supplying that field to the events and read models that carry it.",
+  "fix": "Add @dedupe(eventId) to the command, read model or policy that consumes the fact.",
+  "example": {
+   "bad": "system S { external: carrier (translator) }\ncarrier -> scanReceived(parcelId)\n  --[default]--> [parcel-scanned { parcelId }]",
+   "good": "system S { external: carrier (translator) }\ncarrier -> scanReceived(parcelId) @dedupe(scanId)\n  --[default]--> [parcel-scanned { parcelId, scanId }]"
+  }
+ },
+ {
+  "id": "many-events",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "hints",
+  "title": "A happy path records several events",
+  "why": "Right when they are one fact told in parts. If they are two steps, a policy can take the second.",
+  "fix": "Keep them if they are one fact, otherwise split the second into a policy."
+ },
+ {
+  "id": "event-declared-unused",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "hints",
+  "title": "A declared event nothing uses",
+  "why": "event name { fields } writes an event down before anything records it. Nothing records this one, checks it with on [...], folds it in a read model or starts an automation from it yet.",
+  "fix": "Record it from a command or policy, read it, or remove the declaration.",
+  "example": {
+   "bad": "event item-added { cartId, sku }\nuser -> openCart(cartId)\n  --[default]--> [cart-opened { cartId }]",
+   "good": "event item-added { cartId, sku }\nuser -> addItem(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]"
+  }
+ },
+ {
+  "id": "worker-undeclared",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "references",
+  "title": "A policy runs a worker that is not declared",
+  "why": "The model declares some workers, so a worker name it does not declare, as a worker or as a service, is likely a typo or a worker left out. Only checked when the model declares at least one worker.",
+  "fix": "Declare it with worker Name, or fix the name.",
+  "example": {
+   "bad": "worker notification-worker\n\ninvoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)\ninvoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)",
+   "good": "worker notification-worker\nworker fanout-worker\n\ninvoice-paid { invoiceId } -> notification-worker -> sendReceipt(invoiceId)\ninvoice-paid { invoiceId } -> fanout-worker -> fanOut(invoiceId)"
+  }
+ },
+ {
+  "id": "view-many-sources",
+  "profile": "eventmodeling",
+  "severity": "info",
+  "category": "hints",
+  "title": "Four or more events feed one read model",
+  "why": "Combining streams is fine, but each event ties the read model to the command that records it, so fewer is easier to change.",
+  "fix": "Check that every source is needed."
+ },
+ {
+  "id": "rejection-uncovered",
+  "profile": "slicerm",
+  "severity": "warn",
+  "category": "scenarios",
+  "title": "A rejection code has no scenario",
+  "why": "Each way a command can refuse is a behaviour to specify. Only checked when the model has scenarios at all.",
+  "fix": "Add a scenario whose text names the code."
+ },
+ {
+  "id": "route-duplicate",
+  "profile": "slicerm",
+  "severity": "warn",
+  "category": "routes",
+  "title": "Two commands or read models share a method and route",
+  "why": "One route in one context should reach one thing. Two triggers reaching the same command are fine.",
+  "fix": "Give one of them its own route."
+ }
+]

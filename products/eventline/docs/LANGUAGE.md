@@ -1136,6 +1136,9 @@ Both can list several names, and both count as supplying those fields to the eve
 `@accept(rule="many-events", reason="One fact told in two parts")` on a command, read model, policy, boundary or worker says the team knows a rule reports something there, and why.
 The finding stays in the list with its reason, and its severity does not change.
 `validate` warns about an `@accept` with no reason or an unknown rule, and notes one that accepts nothing.
+`rule` may name a namespace: `rule="eventline.many-events"` is the same as `rule="many-events"`, and `rule="arch.x"` names the `arch` extension's rule `x`.
+An `@accept` for a namespace that is not loaded is not checked; `unchecked-namespace` counts it, as in `not checked: arch (1 accept)`.
+Nothing accepts an invariant, such as a parse error or a `kernel` finding, so an `@accept` naming one is invalid.
 
 `@hotspot("Does the guest lose the deposit?", kind=assumption, category=rule)` records something the model does not answer yet.
 `kind` is `question` (the default), `assumption` or `request`; a request says what must change with `concerns="scenario"`.

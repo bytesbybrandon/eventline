@@ -15,7 +15,7 @@ test('the package entry parses, checks and draws a model', () => {
   assert.throws(() => api.parse('user -> go('), api.ParseError);
 });
 
-test('the package entry pulls in no Node built-ins or dependencies but the kernel id form and nearest-match, so it bundles for a browser', () => {
+test('the package entry pulls in no Node built-ins or dependencies but the kernel id form, nearest-match, profiles and diagnostics, so it bundles for a browser', () => {
   const lib = path.join(__dirname, '..', 'lib');
   for (const key of Object.keys(require.cache)) if (key.startsWith(lib)) delete require.cache[key];
   const external = [];
@@ -25,9 +25,9 @@ test('the package entry pulls in no Node built-ins or dependencies but the kerne
     return load.call(this, request, ...rest);
   };
   try { require('../lib/index.js'); } finally { Module._load = load; }
-  // The kernel's id form and nearest-match require nothing, and scripts/build-site.js bundles them; anything else would break the browser bundle.
+  // The kernel's id form, nearest-match, profiles and diagnostics are pure, and scripts/build-site.js bundles them (#160); anything else would break the browser bundle.
   // check() requires lib/rules/extensions.js, and through it the kernel's registry, only when extensions are given.
-  assert.deepEqual(external, ['@productline/kernel/id-form', '@productline/kernel/nearest']);
+  assert.deepEqual([...new Set(external)].sort(), ['@productline/kernel/diagnostics', '@productline/kernel/id-form', '@productline/kernel/nearest', '@productline/kernel/profiles']);
 });
 
 test('only lib/rules/extensions.js and the Node-only lib/folder.js require the kernel entry, and check loads it only when extensions are given', () => {

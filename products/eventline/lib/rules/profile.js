@@ -10,6 +10,7 @@ const Model = require('../model');
 const { needsImpliedReadModel } = require('../diagram/board');
 const { BY_ID } = require('./catalogue');
 const { idCoverage } = require('./ids');
+const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 
 const issue = (rule, message, line) => ({ severity: BY_ID.get(rule).severity, rule, message, line: line || '' });
 const bare = (n) => String(n).replace(/\?$/, '');
@@ -394,27 +395,39 @@ function hotspotIssues(model, open) {
   return out;
 }
 /**
- * Reports @accept annotations with an unknown rule or no reason.
+ * Reports @accept annotations that cannot accept anything: rule text that names no rule of eventline or a loaded namespace,
+ * a kernel rule or an invariant (#160), or no reason. A namespace that is not loaded is left to unchecked-namespace.
+ * rule(ns, id) gives a rule of a loaded namespace or nothing; loaded holds eventline and every loaded namespace.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c + v + p + b + w + h) where w = workers, h = @accept annotations (derived by reading the code)
- * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
+ * - Cyclomatic Complexity (CC): 8 derived by reading the code; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 10.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 derived; threshold <= 10
  * - Caching: none
  */
-function acceptIssues(model, known) {
+function acceptIssues(model, rule, loaded) {
   const out = [];
   for (const c of [...carriers(model), ...model.workers.filter((w) => w.annotations)]) { // workers carry @accept, not @hotspot
     for (const a of asList(c.annotations.accept)) {
       const o = a && typeof a === 'object' ? a : {};
-      const who = whom(c);
-      if (!o.rule || !known.has(o.rule)) out.push(issue('accept-invalid', `An @accept on ${who} needs rule="..." naming a rule in the catalogue${o.rule ? `, and "${o.rule}" is not one` : ''}`, c.line));
-      else if (!String(o.reason || '').trim()) out.push(issue('accept-invalid', `The @accept of ${o.rule} on ${who} needs a reason="..."`, c.line));
+      const ref = acceptRule(o.rule);
+      if (ref && ref.namespace !== 'kernel' && !loaded.has(ref.namespace)) continue;
+      const known = ref && ref.namespace !== 'kernel' && rule(ref.namespace, ref.rule);
+      const message = acceptProblem(o, ref, known, whom(c));
+      if (message) out.push(issue('accept-invalid', message, c.line));
     }
   }
   return out;
+}
+
+/* What is wrong with one @accept, or null. */
+function acceptProblem(o, ref, known, who) {
+  if (ref && (ref.namespace === 'kernel' || (known && !canAccept(known)))) return `An @accept on ${who} names ${ref.namespace}.${ref.rule}, which cannot be accepted`;
+  if (!known) return `An @accept on ${who} needs rule="..." naming a rule in the catalogue${o.rule ? `, and "${o.rule}" is not one` : ''}`;
+  if (!String(o.reason || '').trim()) return `The @accept of ${o.rule} on ${who} needs a reason="..."`;
+  return null;
 }
 
 /* A policy as findings name it, as policyWho in core.js: its name, its from [...] list, or on "trigger". */

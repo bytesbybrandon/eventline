@@ -144,14 +144,14 @@ view Totals(id) = [x-done*(id)] => { n: count(x-done*(id)) } @arch.cache`;
 
 const { defineExtension, KernelError } = require('@productline/kernel');
 const example = require('@productline/kernel/example');
-const extFindings = (src, extensions, profile) => check(parse(src), { extensions, profile }).filter((f) => f.namespace);
+const extFindings = (src, extensions, profile) => check(parse(src), { extensions, profile }).filter((f) => f.tier === 'invariant');
 
 test('a declared annotation of a loaded extension reaches its parser with the raw text as written', () => {
   const calls = [];
   const spy = defineExtension({ namespace: 'spy', version: '1.0.0', annotations: { op: { on: ['command'], parse: (raw, ctx) => { calls.push(raw); return { raw }; } } } });
   const all = check(parse(CMD('@spy.op( rps=2000 ) @example.owner(team-a)')), { extensions: [spy, example] });
   assert.deepEqual(calls, [' rps=2000 ']);
-  assert.deepEqual(all.filter((f) => f.namespace || f.rule === 'unchecked-namespace'), []);
+  assert.deepEqual(all.filter((f) => f.tier === 'invariant' || f.rule === 'unchecked-namespace'), []);
 });
 
 test('an undeclared annotation of a loaded extension is an error with the nearest declared name', () => {

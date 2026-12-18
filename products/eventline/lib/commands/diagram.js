@@ -3,7 +3,10 @@
 const fs = require('fs');
 const path = require('path');
 const { KINDS, FORMATS, render } = require('../diagram');
-const { PROFILES } = require('../rules/catalogue');
+const { buildBoard } = require('../diagram/board');
+
+/* What render needs from the command's options: links, and the profile list (repeatable --profile) with the loaded extensions (#160). */
+const view = (opts) => ({ links: !!opts.links, linkBase: opts.linkBase, profiles: [].concat(opts.profile || []), extensions: opts.extensions });
 
 module.exports = {
   /**
@@ -19,7 +22,7 @@ module.exports = {
    */
   run(model, opts, kind) {
     try {
-      const text = render(model, kind, opts.format, opts.theme, { links: !!opts.links, linkBase: opts.linkBase, profile: opts.profile });
+      const text = render(model, kind, opts.format, opts.theme, view(opts));
       if (opts.out) { fs.writeFileSync(opts.out, text); console.error(`wrote ${opts.out}`); } else process.stdout.write(text);
     } catch (err) {
       console.error(`error: ${err.message}`);
@@ -38,8 +41,10 @@ module.exports = {
    * - Caching: none
    */
   runAll(model, opts) {
-    if (opts.profile && !PROFILES.includes(opts.profile)) {
-      console.error(`error: Unknown profile "${opts.profile}". Choose one of: ${PROFILES.join(', ')}`);
+    try {
+      buildBoard(model, view(opts)); // an unknown profile stops before anything is written
+    } catch (err) {
+      console.error(`error: ${err.message}`);
       process.exitCode = 1;
       return;
     }
@@ -50,7 +55,7 @@ module.exports = {
       for (const [format, ext] of Object.entries(FORMATS)) {
         try {
           const file = path.join(dir, `${kind}.${ext}`);
-          fs.writeFileSync(file, render(model, kind, format, opts.theme, { links: !!opts.links, linkBase: opts.linkBase, profile: opts.profile }));
+          fs.writeFileSync(file, render(model, kind, format, opts.theme, view(opts)));
           written.push(file);
         } catch (err) {
           if (err.code === 'NO_REGIONS' || err.code === 'NO_CONTEXTS') { console.error(`skipped ${kind}: ${err.message}`); break; }

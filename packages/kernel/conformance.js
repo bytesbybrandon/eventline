@@ -6,7 +6,7 @@
  *     host      true when file exports the host definition, or the module file of a host definition the extension requires
  *     requires  module files of the extensions it requires
  *     samples   { model, elements, inline: [{ element, kind, name, raw, line }], block, sidecar, overlays }
- * Throws an AssertionError naming the check: namespacing, isolation, determinism, carrier equivalence or purity.
+ * Throws an AssertionError naming the check: namespacing, isolation, determinism, carrier equivalence, purity, or rules (a rule that failed).
  */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -84,12 +84,12 @@ function conformance({ file, host, requires = [], samples }) {
     }
     const own = overlays.inline || overlays.block || overlays.sidecar || { namespace: ns, elements: {}, statements: [] };
     const all = { ...(s.overlays || {}), [ns]: own };
-    let ruleFindings;
-    try {
-      ruleFindings = k.runRules(registry, { model: s.model, overlays: all });
-    } catch (err) {
-      if (err && err.name === 'KernelError' && err.findings.some((f) => f.rule === 'rule-outside')) fail('namespacing', err.message);
-      throw err;
+    const ruleFindings = k.runRules(registry, { model: s.model, overlays: all });
+    for (const f of ruleFindings) {
+      if (f.rule !== 'rule-failed') continue;
+      // rule-failed keeps the kernel's own message after "failed: "; its cause says which check broke.
+      if (f.cause === 'rule-outside') fail('namespacing', f.message.slice(f.message.indexOf('failed: ') + 8));
+      fail('rules', f.message);
     }
     // Isolation: every overlay read is recorded, so a rule that catches the refusal still fails.
     const denied = [];

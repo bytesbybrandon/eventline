@@ -158,11 +158,37 @@ test('rules prints the catalogue, one profile of it, or an error for an unknown 
   assert.ok(em.length > 0 && em.length < all.length);
   assert.ok(em.every((r) => r.profile === 'eventmodeling'));
   const text = run('rules');
-  assert.match(text.stdout, /rules\[\d+\]\{id,profile,severity,category,title\}/);
+  assert.match(text.stdout, /rules\[\d+\]\{id,namespace,tier,profile,severity,category,title\}/);
+  assert.match(text.stdout, /\n  on-facts,eventline,core,core,error,/);
   assert.match(text.stdout, /--profile eventmodeling/);
   const bad = run('rules', '--profile', 'nope');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /Unknown profile "nope"/);
+  assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm');
+  assert.deepEqual(json('rules', '--profile', 'eventline:slicerm').map((r) => r.id), json('rules', '--profile', 'slicerm').map((r) => r.id));
+});
+
+test('rules --extension lists an extension\'s rules after eventline\'s, and --profile takes its ns:name', () => {
+  const all = json('rules', '--extension', '@productline/kernel/example');
+  assert.equal(all.length, json('rules').length + 1);
+  assert.deepEqual(all.at(-1), { id: 'unowned-command', namespace: 'example', tier: 'extension', profile: 'core', severity: 'info', category: 'ownership', title: 'A command has no owner', why: 'Every command should name the team that owns it.', fix: 'Add @example.owner(team) to the command, or an owner line in an example block or sidecar.' });
+  assert.deepEqual(json('rules', '--extension', '@productline/kernel/example', '--profile', 'example:strict'), []);
+  const bad = run('rules', '--profile', 'example:strict');
+  assert.equal(bad.status, 1);
+  assert.equal(bad.stderr.trim(), 'error: Unknown profile "example:strict". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm');
+  assert.match(run('rules', '--extension', './nowhere.js').stderr, /^error: Cannot load extension \.\/nowhere\.js: module not found/);
+});
+
+test('validate takes --profile more than once, later ones winning, and prints another namespace\'s rule as ns.rule', () => {
+  const f = path.join(dir, 'mixed.dsl');
+  fs.writeFileSync(f, 'actor user\nuser -> place(id) @example.owner(team-a)\n  --[default]--> [order-placed { id }, order-noted { id }, order-logged { id }]\nuser -> cancel(id)\n  --[default]--> [order-cancelled { id }]\n');
+  const sev = (args, rule) => JSON.parse(run('validate', f, '-f', 'json', ...args).stdout).filter((i) => i.rule === rule).map((i) => [i.severity, i.namespace, i.tier]);
+  const ext = ['--extension', '@productline/kernel/example'];
+  assert.deepEqual(sev(['-p', 'eventmodeling'], 'many-events'), [['info', 'eventline', 'core']]);
+  assert.deepEqual(sev(['-p', 'eventmodeling', '-p', 'example:strict', ...ext], 'many-events'), [['warn', 'eventline', 'core']]);
+  assert.deepEqual(sev(['-p', 'example:strict', '-p', 'workshop', ...ext], 'many-events'), [['info', 'eventline', 'core']]);
+  const text = run('validate', f, ...ext).stdout;
+  assert.match(text, /\n  info,example\.unowned-command,Command cancel has no owner,4\n/);
+  assert.match(text, /\n  info,command-inputs,/);
 });
 
 test('diagrams writes every kind in every format, and skips a kind the model has nothing for', () => {
@@ -188,9 +214,13 @@ test('diagram and diagrams take a rule set: the to-do read model only under the 
   const out = path.join(dir, 'todo-diagrams');
   assert.equal(run('diagrams', f, '-o', out, '--profile', 'slicerm').status, 0);
   assert.match(fs.readFileSync(path.join(out, 'eventmodel.mmd'), 'utf8'), /implied/);
+  const listed = run('diagram', 'eventmodel', f, '-p', 'eventmodeling', '-p', 'example:strict', '--extension', '@productline/kernel/example');
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.equal(listed.stdout, em.stdout, 'a list through an extension profile draws as eventmodeling');
+  assert.match(run('diagram', 'eventmodel', f, '-p', 'example:strict', '--extension', '@productline/kernel/example').stdout, /implied:x-happened/);
   for (const args of [['diagram', 'eventmodel', f, '-p', 'nope'], ['diagrams', f, '-o', out, '-p', 'nope']]) {
     const bad = run(...args);
     assert.equal(bad.status, 1, args.join(' '));
-    assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Choose one of: core, workshop, eventmodeling, slicerm');
+    assert.equal(bad.stderr.trim(), 'error: Unknown profile "nope". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm');
   }
 });

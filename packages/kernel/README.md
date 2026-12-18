@@ -23,6 +23,7 @@ module.exports = defineExtension({
 - A namespace is one id the extension owns; `eventline` and `kernel` are reserved.
 - Parsers and rules are pure functions; `ctx` gives a parser the model (read only), `ref(text)` to name an element, `report(finding)` and the text's position.
 - A rule sees the model, its own overlay and the overlays of the namespaces it requires, and nothing else.
+- A rule that throws, or reports a finding outside its namespace or of a bad shape, gives one `rule-failed` finding (namespace `kernel`, with a `cause`), and the other rules still run.
 - An overlay is plain data keyed by element key (`command:#post-tweet`, or `command:postTweet` with no id) that never changes the model.
 
 ## Entries
@@ -32,6 +33,8 @@ module.exports = defineExtension({
 | `@productline/kernel` | `ids`, `defineExtension`, `createRegistry`, `runCarrier`, `buildOverlay`, `createView`, `runRules`, `finding`, `TIERS`, `SEVERITIES`, `acceptRule`, `canAccept`, `KernelError`, `createSourceMap`, `resolveProfiles` |
 | `@productline/kernel/id-form` | the id form alone, for bundles |
 | `@productline/kernel/nearest` | `distance` and `nearest`, the "did you mean" match, alone, for bundles |
+| `@productline/kernel/profiles` | `resolveProfiles` alone, for bundles |
+| `@productline/kernel/diagnostics` | `acceptRule`, `canAccept`, `finding`, `KernelError`, `TIERS` and `SEVERITIES` alone, for bundles |
 | `@productline/kernel/example` | a small example extension, namespace `example` |
 | `@productline/kernel/conformance` | the test helper every extension runs; Node only |
 

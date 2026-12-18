@@ -151,7 +151,7 @@ const MODEL = `user -> postTweet(text)
   --[default]--> [tweet-posted { text }]
 view Feed(id) = [tweet-posted*(id)] => { n: count(tweet-posted*(id)) }
 `;
-const extFindings = (src, extensions, profile) => check(parse(src), { extensions, profile }).filter((f) => f.namespace).map((f) => ({ severity: f.severity, rule: f.rule, namespace: f.namespace, tier: f.tier, message: f.message, line: f.line }));
+const extFindings = (src, extensions, profile) => check(parse(src), { extensions, profile }).filter((f) => f.tier === 'invariant').map((f) => ({ severity: f.severity, rule: f.rule, namespace: f.namespace, tier: f.tier, message: f.message, line: f.line }));
 
 test('a block reaches the parser, and its statement and fact reach the overlay with sources inside the block', () => {
   const src = `${MODEL}\n\n\n\n\n\nextension example {\n  note hello\n  owner postTweet team-a\n}`;
@@ -241,7 +241,7 @@ test('extension kernel {} parses and counts as not checked, as @kernel.x does', 
 });
 
 test('a finding inside a block has no subject, and ends on its own line', () => {
-  const f = check(parse(`${MODEL}extension example {\n  own postTweet\n}`), { extensions: [example] }).find((x) => x.namespace === 'example');
+  const f = check(parse(`${MODEL}extension example {\n  own postTweet\n}`), { extensions: [example] }).find((x) => x.namespace === 'example' && x.rule === 'parse');
   assert.deepEqual([f.line, f.endLine, f.subject], [5, 5, null]);
 });
 

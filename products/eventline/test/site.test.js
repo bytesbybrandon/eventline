@@ -58,9 +58,10 @@ test('the browser bundle carries no comments from lib/ and keeps every literal',
   for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'Write https://... or a path.'"]) assert.ok(bundle.includes(literal), literal);
 });
 
-test('the browser bundle holds the kernel id form and none of its registry, overlay or profile code', () => {
+test('the browser bundle holds the kernel id form and profile resolution (#160), and none of its registry, carrier or overlay code', () => {
   const bundle = fs.readFileSync(path.join(root, 'site/eventline.js'), 'utf8');
   assert.ok(bundle.includes('[a-z0-9-]{0,63}'), 'the id form is bundled');
+  assert.ok(bundle.includes('Loaded profiles: '), 'the kernel\'s profile resolution is bundled');
   // terser renames functions, so the check looks for message texts, which survive minification.
   for (const s of ['require each other', 'is written twice', 'names no element', 'is not an annotation of', 'cannot read the overlay']) assert.ok(!bundle.includes(s), s);
   // check(model, { extensions }) reaches lib/rules/extensions.js, which the bundle replaces with a stub (#157).
