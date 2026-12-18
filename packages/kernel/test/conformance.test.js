@@ -35,6 +35,7 @@ const broken = [
   ['equivalence', 'carrier equivalence', /^carrier equivalence: the block facts differ from the inline facts at command:#post-tweet/],
   ['purity-load', 'purity', /^purity: purity-load.js requires fs; an extension must stay pure/],
   ['purity-run', 'purity', /^purity: process is not defined/],
+  ['rule-throws', 'rules', /^rules: Rule example.unowned-command failed: no owners today/],
 ];
 for (const [name, check, message] of broken) {
   test(`a copy that breaks ${check} (${name}) fails naming it`, () => {

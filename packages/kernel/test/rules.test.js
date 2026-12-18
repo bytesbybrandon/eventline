@@ -29,6 +29,20 @@ test('with profiles, inactive rules are dropped and severity comes from the prof
 test('a check may report another rule of its namespace, but not one outside it', () => {
   const ext = (check) => createRegistry([{ namespace: 'arch', version: '1.0.0', rules: [rule('a', { check }), rule('b', { severity: 'error', category: 'other', check: undefined, tier: 'core' })].map((r) => (r.check ? r : { ...r, check: () => [] })) }]);
   assert.deepEqual(runRules(ext(() => [{ message: 'x', rule: 'b' }]), {}).map((f) => [f.rule, f.severity, f.tier, f.category]), [['b', 'error', 'core', 'other']]);
-  assert.throws(() => runRules(ext(() => [{ message: 'x', rule: 'zz' }]), {}), /Rule arch.a reported zz, which is not a rule of arch/);
-  assert.throws(() => runRules(ext(() => [{ message: 'x', namespace: 'front' }]), {}), /Rule arch.a reported a finding for front/);
+  const failed = (cause, message) => [{ severity: 'error', rule: 'rule-failed', namespace: 'kernel', tier: 'invariant', message, line: null, endLine: null, subject: null, category: null, cause }];
+  assert.deepEqual(runRules(ext(() => [{ message: 'x', rule: 'zz' }]), {}), failed('rule-outside', 'Rule arch.a failed: Rule arch.a reported zz, which is not a rule of arch'));
+  assert.deepEqual(runRules(ext(() => [{ message: 'x', namespace: 'front' }]), {}), failed('rule-outside', 'Rule arch.a failed: Rule arch.a reported a finding for front'));
+});
+
+test('a rule that throws, reports outside its namespace or reports a bad shape is one rule-failed, and the other rules still run', () => {
+  const two = (check) => createRegistry([{ namespace: 'arch', version: '1.0.0', rules: [rule('a', { check }), rule('b', { check: () => [{ message: 'from b' }] })] }]);
+  const cases = [
+    [() => { throw new Error('boom'); }, 'thrown', 'Rule arch.a failed: boom'],
+    [() => [{ message: 'kept?' }, { message: 'x', namespace: 'front' }], 'rule-outside', 'Rule arch.a failed: Rule arch.a reported a finding for front'],
+    [() => [{ message: 'kept?' }, { message: '' }], 'finding-shape', 'Rule arch.a failed: A finding needs message'],
+  ];
+  for (const [check, cause, message] of cases) {
+    const out = runRules(two(check), {});
+    assert.deepEqual(out.map((f) => [f.rule, f.namespace, f.tier, f.cause, f.message]), [['rule-failed', 'kernel', 'invariant', cause, message], ['b', 'arch', 'extension', undefined, 'from b']], cause);
+  }
 });
