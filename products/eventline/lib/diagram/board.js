@@ -28,7 +28,7 @@
  */
 
 const Model = require('../model');
-const { PROFILES } = require('../rules/catalogue');
+const { listOf, resolve, todo } = require('../rules/profiles');
 
 const LANES = ['actor', 'command', 'event'];
 const LANE_LABELS = { actor: 'ACTOR', command: 'COMMAND · READ MODEL', event: 'EVENT' };
@@ -902,22 +902,24 @@ const boards = new WeakMap();
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(1) after the first call for a model, rule set and showUnused; the first call for a rule set costs layoutBoard (derived by reading the code)
+ * - Complexity: O(1) after the first call for a model, resolved profile list and showUnused (the list resolves once, cached); the first call for a list costs layoutBoard (derived by reading the code)
  * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 8.0 measured; threshold <= 10
- * - Caching: WeakMap keyed by the model, then a Map keyed by rule set and showUnused, so boards are dropped with their model
+ * - Caching: WeakMap keyed by the model, then a Map keyed by the resolved profile names and showUnused, so boards are dropped with their model
  */
 function buildBoard(model, opts = {}) {
-  const profile = opts.profile || 'core';
-  if (!PROFILES.includes(profile)) throw new Error(`Unknown profile "${profile}". Choose one of: ${PROFILES.join(', ')}`);
+  const names = listOf(opts);
+  // The registry only with extensions, required here so the browser never loads it (#160); their profiles may include eventline:eventmodeling.
+  const profiles = opts.extensions && opts.extensions.length ? resolve(names, require('../rules/extensions').registryFor(opts.extensions)) : resolve(names);
   const showUnused = opts.showUnused !== false;
   if (!boards.has(model)) boards.set(model, new Map());
   const cache = boards.get(model);
-  const key = `${profile}|${showUnused}`;
+  const set = profiles.names.join(' ');
+  const key = `${set}|${showUnused}`;
   if (!cache.has(key)) {
-    const fullKey = `${profile}|true`;
-    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, profile !== 'core')); // workshop, eventmodeling and slicerm teach the to-do read model
+    const fullKey = `${set}|true`;
+    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, todo(profiles))); // a list that includes eventline:eventmodeling teaches the to-do read model
     if (!showUnused) cache.set(key, pruneBoard(cache.get(fullKey), model));
   }
   return cache.get(key);

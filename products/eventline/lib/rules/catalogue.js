@@ -9,7 +9,9 @@
  *             eventmodeling: Event Modeling guidelines. Opt in with --profile eventmodeling.
  *             slicerm: stricter, for tools that treat a slice as one unit of delivery. Includes eventmodeling.
  *   severity  error: the model cannot mean what it says. warn: a gap that is almost always a mistake.
- *             info: worth a second look. `slicerm` may raise a rule's severity (see `slicerm`).
+ *             info: worth a second look. The slicerm profile raises a few rules' severity (PROFILE_DEFS); a rule's
+ *             `slicerm` field repeats that level and is deprecated in favour of the profile.
+ *   namespace eventline for every rule here; tier core for every rule here (#160).
  *   category  the kind of thing that is wrong, so a tool can group findings.
  */
 
@@ -30,7 +32,20 @@ const CATEGORIES = {
   hints: 'Allowed, but often worth a second look',
 };
 
-const R = (id, profile, severity, category, title, why, fix, extra = {}) => ({ id, profile, severity, category, title, why, fix, ...extra });
+/*
+ * eventline's profiles, in the kernel's shape (#160): includes pulls other profiles in first, severity sets levels, and demote: 'info'
+ * reports every rule the includes turn on as info, leaving core alone. Which rules a profile turns on is each rule's profile.
+ */
+const PROFILE_DEFS = {
+  core: {},
+  workshop: { includes: ['eventline:eventmodeling'], demote: 'info' },
+  eventmodeling: {},
+  slicerm: { includes: ['eventline:eventmodeling'], severity: { 'eventline.event-contract-mismatch': 'warn', 'eventline.slice-multiple-views': 'warn', 'eventline.automation-reads-event': 'warn' } },
+};
+/* The slicerm field of a rule: deprecated, read from the slicerm profile, kept so no public field is lost. */
+const RAISED = PROFILE_DEFS.slicerm.severity;
+
+const R = (id, profile, severity, category, title, why, fix, extra = {}) => ({ id, namespace: 'eventline', tier: 'core', profile, severity, category, title, why, fix, ...(RAISED[`eventline.${id}`] ? { slicerm: RAISED[`eventline.${id}`] } : {}), ...extra });
 
 const RULES = [
   // ---- core: the language itself ----
@@ -139,12 +154,12 @@ const RULES = [
     { example: { bad: 'boundary Cart(cartId)\n\nuser -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]', good: 'boundary Cart(cartId)\n\nuser -> addItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('unsourced-view-field', 'eventmodeling', 'warn', 'fields', 'A read model shows a field no event carries', 'A read model is a fold over events, so every plain field must be in the payload of an event it projects from. Computed fields are exempt.', 'Add the field to an event it reads, or compute it, as in total: count(order-placed*(id)).',
     { example: { bad: 'user -> addItem(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]\nreadmodel Cart(cartId) = [item-added*(cartId)] => { cartId, total }', good: 'user -> addItem(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]\nreadmodel Cart(cartId) = [item-added*(cartId)] => { cartId, items: count(item-added*(cartId)) }' } }),
-  R('event-contract-mismatch', 'eventmodeling', 'warn', 'fields', 'A recording does not match its event declaration', 'An event declared with a field list has one payload. Each place that records it must carry every declared field and no plain field the declaration lacks. A computed field (name: expression) counts as carrying the declared field of that name, and computed fields the declaration lacks are allowed.', 'Change the recording to carry the declared fields, or change the declaration.', { slicerm: 'warn',
+  R('event-contract-mismatch', 'eventmodeling', 'warn', 'fields', 'A recording does not match its event declaration', 'An event declared with a field list has one payload. Each place that records it must carry every declared field and no plain field the declaration lacks. A computed field (name: expression) counts as carrying the declared field of that name, and computed fields the declaration lacks are allowed.', 'Change the recording to carry the declared fields, or change the declaration.', {
     example: { bad: 'event item-added { cartId, sku }\nuser -> add(cartId, colour)\n  --[default]--> [item-added { cartId, colour }]', good: 'event item-added { cartId, sku }\nuser -> add(cartId, sku)\n  --[default]--> [item-added { cartId, sku }]' } }),
   R('dependency-cycle', 'eventmodeling', 'warn', 'order', 'Commands depend on each other in a loop', 'Commands wait for events that others record. If they wait on each other in a loop, no order of work can start. A command that reads events it records itself is fine: that is how a decision checks what already happened.', 'Break the loop with an event that does not depend on the others, or mark one fact as coming from outside.'),
   R('slice-multiple-commands', 'eventmodeling', 'warn', 'slices', 'One slice holds several commands', 'A write slice has one command. A command can record several events. Two commands are two slices.', 'Give each command its own @slice name.'),
-  R('slice-multiple-views', 'eventmodeling', 'info', 'slices', 'One slice defines several read models', 'A slice owns one query. Several read models in one slice invite several queries where one shaped for the reader would do. Reading read models that other slices define is always fine.', 'Fold them into one read model shaped for how it is read, or give each its own @slice.', { slicerm: 'warn' }),
-  R('automation-reads-event', 'eventmodeling', 'info', 'slices', 'An automation starts straight from an event', 'Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart. Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.', 'Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.', { slicerm: 'warn',
+  R('slice-multiple-views', 'eventmodeling', 'info', 'slices', 'One slice defines several read models', 'A slice owns one query. Several read models in one slice invite several queries where one shaped for the reader would do. Reading read models that other slices define is always fine.', 'Fold them into one read model shaped for how it is read, or give each its own @slice.'),
+  R('automation-reads-event', 'eventmodeling', 'info', 'slices', 'An automation starts straight from an event', 'Event Modeling starts an automation from a to-do read model that lists the pending work, so the work is visible and the automation can resume it after a failure or a restart. Starting straight from the event is valid, because the command the automation calls checks consistency against events, but the pending work is then visible nowhere.', 'Write a to-do read model fed by the event and start from it, so pending work is visible and resumable: "x-happened from [PendingWorker] -> worker -> go(id)", or "from [PendingWorker] -> worker -> go(id)" to start from the read model alone.', {
     example: { bad: 'user -> start(id)\n  --[default]--> [x-happened { id }]\nx-happened { id } -> w -> go(id)', good: 'user -> start(id)\n  --[default]--> [x-happened { id }]\nreadmodel Todo(id) = [x-happened*(id)] => { id }\nx-happened from [Todo] -> w -> go(id)' } }),
   R('slice-no-scenario', 'eventmodeling', 'info', 'scenarios', 'Commands and read models have no scenario', 'A slice is specified with a given, when, then example. This counts the commands and read models that have none. Models that keep scenarios elsewhere can ignore it.', 'Add scenario "name" { ... } under the command or read model.'),
   R('id-coverage', 'eventmodeling', 'info', 'hints', 'Some elements of a kind have ids, others do not', 'Ids are optional, but a tool keyed by id loses track of the elements without one when they are renamed. This counts them once a model has started using ids for a kind.', 'Add @id(...) to the elements without one, or leave them if no tool keeps data about them.',
@@ -166,4 +181,4 @@ const RULES = [
 const BY_ID = new Map(RULES.map((r) => [r.id, r]));
 const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
 
-module.exports = { RULES, BY_ID, CATEGORIES, PROFILES };
+module.exports = { RULES, BY_ID, CATEGORIES, PROFILES, PROFILE_DEFS };

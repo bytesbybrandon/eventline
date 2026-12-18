@@ -100,7 +100,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -117,7 +119,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -129,7 +133,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -146,7 +152,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -163,7 +171,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "workshop": [
@@ -182,7 +192,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -199,7 +211,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -211,7 +225,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -228,7 +244,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -245,7 +263,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -262,7 +282,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -281,7 +303,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -298,7 +322,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -310,7 +336,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -327,7 +355,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -344,7 +374,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -361,7 +393,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -380,7 +414,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -397,7 +433,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -409,7 +447,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -426,7 +466,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -443,7 +485,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -460,7 +504,9 @@
      "endLine": 2
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ]
  },

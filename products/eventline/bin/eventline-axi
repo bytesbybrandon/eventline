@@ -112,7 +112,7 @@ program
   .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Validate DSL against checklist')
   .option('-f, --format <fmt>', 'Output format', 'toon')
-  .option('-p, --profile <name>', 'Which rules: core (default) | workshop | eventmodeling | slicerm. Each includes the one before.')
+  .option('-p, --profile <name>', 'Which rules: core (default) | workshop | eventmodeling | slicerm, or an extension\'s ns:name. Repeatable; later profiles win.', collect, [])
   .action((file, opts) => {
     const model = loadModel(file, opts);
     if (!model) return;
@@ -124,7 +124,8 @@ program
   .command('rules')
   .description('List every validation rule: what it checks, why, and how to fix it')
   .option('-f, --format <fmt>', 'Output format', 'toon')
-  .option('-p, --profile <name>', 'Only the rules this profile adds: core | eventmodeling | slicerm')
+  .option('-p, --profile <name>', 'Only the rules this profile adds: core | eventmodeling | slicerm, or an extension\'s ns:name')
+  .option(EXTENSION, 'Also list the rules of an extension module, resolved from the current directory (repeatable)', collect, [])
   .action((opts) => require(path.join(__dirname, '..', 'lib', 'commands', 'rules')).run(opts));
 
 program
@@ -134,13 +135,13 @@ program
   .option('-f, --format <fmt>', 'svg | mermaid | dot', 'svg')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <path>', 'Write to a file instead of stdout')
-  .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm. All but core draw the to-do read model an event-started automation implies.')
+  .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm, or an extension\'s ns:name. Repeatable. A list that includes eventmodeling draws the to-do read model an event-started automation implies.', collect, [])
   .option('--links', 'Link each box to the same thing in another diagram (<diagram>.<ext>#<box>, beside this file)')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a folder or a site path')
   .action((kind, file, opts) => {
     const model = loadModel(file, opts);
     if (!model) return;
-    require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).run(model, opts, kind);
+    require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).run(model, { ...opts, extensions: lastExtensions }, kind);
   });
 
 program
@@ -149,13 +150,13 @@ program
   .description('Write every diagram (svg, mermaid, dot) into a folder')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <dir>', 'Output folder', 'diagrams')
-  .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm. All but core draw the to-do read model an event-started automation implies.')
+  .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm, or an extension\'s ns:name. Repeatable. A list that includes eventmodeling draws the to-do read model an event-started automation implies.', collect, [])
   .option('--links', 'Link each box to the same thing in another diagram of the folder')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a site path')
   .action((file, opts) => {
     const model = loadModel(file, opts);
     if (!model) return;
-    require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).runAll(model, opts);
+    require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).runAll(model, { ...opts, extensions: lastExtensions });
   });
 
 program

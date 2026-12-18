@@ -477,7 +477,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -494,7 +496,9 @@
      "endLine": 28
     },
     "slice": "Refund an invoice",
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -511,7 +515,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "workshop": [
@@ -530,7 +536,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -547,7 +555,9 @@
      "endLine": 28
     },
     "slice": "Refund an invoice",
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -564,7 +574,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -581,7 +593,9 @@
      "endLine": 30
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -598,7 +612,9 @@
      "endLine": 32
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -615,7 +631,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -632,7 +650,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -651,7 +671,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -668,7 +690,9 @@
      "endLine": 28
     },
     "slice": "Refund an invoice",
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -685,7 +709,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -702,7 +728,9 @@
      "endLine": 30
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -719,7 +747,9 @@
      "endLine": 32
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -736,7 +766,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -753,7 +785,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -772,7 +806,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -789,7 +825,9 @@
      "endLine": 28
     },
     "slice": "Refund an invoice",
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -806,7 +844,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -823,7 +863,9 @@
      "endLine": 30
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -840,7 +882,9 @@
      "endLine": 32
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -857,7 +901,9 @@
      "endLine": 23
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -874,7 +920,9 @@
      "endLine": 45
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ]
  },

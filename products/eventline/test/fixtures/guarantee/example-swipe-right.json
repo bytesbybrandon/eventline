@@ -365,6 +365,8 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "namespace": "eventline",
+    "tier": "core",
     "accepted": {
      "reason": "The daily limit may overshoot by a few swipes"
     }
@@ -387,6 +389,8 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "namespace": "eventline",
+    "tier": "core",
     "accepted": {
      "reason": "The daily limit may overshoot by a few swipes"
     }
@@ -406,7 +410,9 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -426,6 +432,8 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "namespace": "eventline",
+    "tier": "core",
     "accepted": {
      "reason": "The daily limit may overshoot by a few swipes"
     }
@@ -445,7 +453,9 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -465,6 +475,8 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "namespace": "eventline",
+    "tier": "core",
     "accepted": {
      "reason": "The daily limit may overshoot by a few swipes"
     }
@@ -484,7 +496,9 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ]
  },

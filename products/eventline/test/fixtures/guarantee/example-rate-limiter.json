@@ -737,7 +737,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -749,7 +751,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "workshop": [
@@ -768,7 +772,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -780,7 +786,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -797,7 +805,9 @@
      "endLine": 71
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -814,7 +824,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -831,7 +843,9 @@
      "endLine": 75
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -848,7 +862,9 @@
      "endLine": 85
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -867,7 +883,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -879,7 +897,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -896,7 +916,9 @@
      "endLine": 71
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -913,7 +935,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -930,7 +954,9 @@
      "endLine": 75
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -947,7 +973,9 @@
      "endLine": 85
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -966,7 +994,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -978,7 +1008,9 @@
     "endLine": null,
     "subject": null,
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#assumed-events",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -995,7 +1027,9 @@
      "endLine": 71
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "info",
@@ -1012,7 +1046,9 @@
      "endLine": 28
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -1029,7 +1065,9 @@
      "endLine": 75
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    },
    {
     "severity": "warn",
@@ -1046,7 +1084,9 @@
      "endLine": 85
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event"
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ]
  },
