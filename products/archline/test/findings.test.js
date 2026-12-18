@@ -248,3 +248,47 @@ test('Q13: the baseline writes its store and the entry is API Server in both mod
     }
   }
 });
+
+// Second review of the new recordings
+test('N1: a cache keeps one backing source when both latency requirements are recorded', () => {
+  for (const topology of ['monolith', 'microservices']) {
+    const v = view(withReq(style('eda', 'event-sourced', topology), ['latency', { p95_ms: 900, read_heavy: true }], ['latency-light', { p95_ms: 300, read_heavy: false }]));
+    for (const c of v.nodes.filter((n) => n.role === 'cache')) {
+      const fills = from(v, c.id).filter((e) => e.label === 'miss/fill' && ['store', 'read-replica'].includes(roleOf(v, e.to)));
+      assert(fills.length <= 1, `${topology} ${c.label}: ${fills.length} sources`);
+    }
+  }
+});
+
+test('N2: a policy owner falls back to the service that records the same events before the core service', () => {
+  const v = micro('rate-limiter');
+  const auto = node(v, 'unavailable-shard-request-received policy');
+  const target = from(v, auto.id).find((e) => e.label === 'append').to;
+  assert(v.nodes.find((n) => n.id === target).sourceRefs.includes('request-logged'));
+});
+
+test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', () => {
+  const t = micro('twitter-pure');
+  const core = node(t, 'Core Service');
+  assert(!t.edges.some((e) => e.to === core.id && roleOf(t, e.from) === 'api' && e.label === 'route'));
+  assert(!from(t, core.id).some((e) => e.label === 'append'));
+  const r = micro('rate-limiter');
+  const rcore = node(r, 'Core Service');
+  assert(r.edges.some((e) => e.to === rcore.id && roleOf(r, e.from) === 'api' && e.label.split(', ').includes('authenticate')));
+});
+
+test('N4: projections are labelled project in both persistences', () => {
+  for (const persistence of ['event-sourced', 'state']) {
+    for (const topology of ['monolith', 'microservices']) {
+      const v = view(imported('twitter-pure', { persistence, topology }));
+      assert(!v.edges.some((e) => e.label === 'read' && roleOf(v, e.from) === 'store'), `${persistence} ${topology}`);
+    }
+  }
+});
+
+test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', () => {
+  const doc = api.group(imported('contexts', { topology: 'microservices' }), 'Everything', ['Orders', 'Payments', 'Shipping'], 'store');
+  const v = view(doc);
+  const sources = to(v, node(v, 'OrderStatus').id).filter((e) => e.label === 'project').map((e) => roleOf(v, e.from));
+  assert.deepEqual(sources, ['store']);
+});
