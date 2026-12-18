@@ -77,3 +77,5 @@ See [CONTRIBUTING.md](../../CONTRIBUTING.md).
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+Exception: the modeling app served at `/app` ([`site/app/`](./site/app/)) is AGPL-3.0-only. See [its LICENSE](./site/app/LICENSE).

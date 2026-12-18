@@ -8,7 +8,8 @@
  *   inside ( ), { }, [ ]  it opens only at a line start or after whitespace, "(", "{", "[" or ",";
  *   a context attribute   it opens at the value start or after whitespace, outside quotes, and the value runs on
  *                         to the end of the line where the block closes;
- *   a scenario body       prose has no comments; a typed step reads its brackets, and a block there closes on its line.
+ *   a scenario body       prose has no comments; a typed step reads its brackets, and a block there closes on its line;
+ *   an extension block    as inside brackets, but only "{" and "}" count, so a stray ")" in a tool's text changes nothing (#158).
  * Blocks do not nest: the first close ends a block.
  */
 
@@ -17,10 +18,13 @@ const SCENARIO_NAME = /"(?:[^"\\]|\\.)*"/y;
 const CONTEXT_HEAD = /[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*/y;
 // between tokens: a string, a comment, an opener, a closer, or a word that changes the regime
 // (a word's first group is the character before it: no lookbehind, for older browsers)
-const TOKEN = /"|\/\/|\/\*|[({[]|\}|(?:^|[^\w-])(context|scenario)(?![\w-])/g;
+// `extension` counts only with its head, `extension ns {` on one line, so `extension:` stays a context attribute
+const TOKEN = /"|\/\/|\/\*|[({[]|\}|(?:^|[^\w-])(context|scenario|extension(?=[ \t]+[\w-]+[ \t]*\{))(?![\w-])/g;
 // the same in a context body, where `name:` also starts an attribute value
-const CONTEXT_TOKEN = /"|\/\/|\/\*|[({[]|\}|(?:^|[^\w-])(context|scenario)(?![\w-])|(?:^|[^\w-])([a-z][a-z-]*)[ \t]*:[ \t]*/g;
+const CONTEXT_TOKEN = /"|\/\/|\/\*|[({[]|\}|(?:^|[^\w-])(context|scenario|extension(?=[ \t]+[\w-]+[ \t]*\{))(?![\w-])|(?:^|[^\w-])([a-z][a-z-]*)[ \t]*:[ \t]*/g;
 const BRACKET = /("|\/\/|\/\*)|([({[])|[\])}]/g;
+// in an extension block only braces count (#158)
+const BRACE = /("|\/\/|\/\*)|(\{)|\}/g;
 
 const lineEnd = (s, i) => { const n = s.indexOf('\n', i); return n < 0 ? s.length : n; };
 
@@ -65,26 +69,26 @@ function skipText(st, t, limit) {
 }
 
 /**
- * Inside ( ), { } or [ ]: from the opener at st.i to its partner, as Scanner.balanced() in lib/parser.js reads it.
+ * Inside ( ), { } or [ ]: from the opener at st.i to its partner, as Scanner.balanced() in lib/parser.js reads it; with BRACE, only braces count, as in an extension block.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(r) where r = characters of the region (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
-function brackets(st, limit) {
+function brackets(st, limit, re = BRACKET) {
   let depth = 0;
-  BRACKET.lastIndex = st.i;
-  for (let m; (m = BRACKET.exec(st.s)) && m.index < limit;) {
+  re.lastIndex = st.i;
+  for (let m; (m = re.exec(st.s)) && m.index < limit;) {
     st.i = m.index;
     st.i++;
     if (m[1]) { st.i--; if (!skipText(st, m[1], limit)) return; }
     else if (m[2]) depth++;
     else if (--depth === 0) return;
-    BRACKET.lastIndex = st.i;
+    re.lastIndex = st.i;
   }
   st.i = Math.max(st.i, limit);
 }
@@ -209,6 +213,7 @@ const ON = {
   '[': opener,
   context: (st) => { if (contextOpens(st)) tokens(st, true); return true; },
   scenario: (st) => { if (scenarioOpens(st)) scenario(st); return true; },
+  extension: (st) => { st.i = st.s.indexOf('{', st.i); brackets(st, st.s.length, BRACE); return true; },
   attribute: (st, m, inContext) => { if (inContext) attribute(st); return true; },
 };
 

@@ -36,29 +36,28 @@ function unknownAnnotations(model) {
 }
 
 /**
- * unchecked-namespace: one finding per namespace that no loaded extension checks, with its count, at its first annotation.
+ * unchecked-namespace: one finding per namespace that no loaded extension checks, with its counts of annotations and blocks, at the earliest of them.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(s + n) where s = elements, n = namespaced annotations (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Complexity: O(s + n + b) where s = elements, n = namespaced annotations, b = extension blocks (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 9.0 measured; threshold <= 10
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function uncheckedNamespaces(model, loaded) {
-  const unchecked = new Map(); // namespace -> { n, line } of its first annotation
-  for (const list of LISTS) {
-    for (const el of model[list]) {
-      for (const a of el.namespaced || []) {
-        if (loaded && loaded.has(a.namespace)) continue;
-        const u = unchecked.get(a.namespace);
-        if (!u) unchecked.set(a.namespace, { n: 1, line: a.line });
-        else { u.n++; if (a.line < u.line) u.line = a.line; }
-      }
-    }
-  }
-  return [...unchecked].map(([ns, { n, line }]) => finding('info', 'unchecked-namespace', `not checked: ${ns} (${n} annotation${n === 1 ? '' : 's'}); load the ${ns} extension to check them`, line));
+  const unchecked = new Map(); // namespace -> { n: [annotations, blocks], line } of its earliest one
+  const tally = (ns, line, i) => {
+    if (loaded && loaded.has(ns)) return;
+    const u = unchecked.get(ns) || unchecked.set(ns, { n: [0, 0], line }).get(ns);
+    u.n[i]++;
+    if (line < u.line) u.line = line;
+  };
+  for (const list of LISTS) for (const el of model[list]) for (const a of el.namespaced || []) tally(a.namespace, a.line, 0);
+  for (const b of model.extensionBlocks) tally(b.namespace, b.line, 1);
+  const count = (n, word) => (n ? [`${n} ${word}${n === 1 ? '' : 's'}`] : []);
+  return [...unchecked].map(([ns, { n, line }]) => finding('info', 'unchecked-namespace', `not checked: ${ns} (${[...count(n[0], 'annotation'), ...count(n[1], 'block')].join(', ')}); load the ${ns} extension to check them`, line));
 }
 
 /* Both rules; loaded is the set of namespaces whose extension is loaded, if any. */
