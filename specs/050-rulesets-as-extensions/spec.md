@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Issue #161 (https://github.com/bytesbybrandon/eventline/issues/161): eventline's eventmodeling and slicerm rule sets as extensions, and deprecation notes. eventline registers its eventmodeling and slicerm rule sets and its four profiles through the kernel registry for the reserved `eventline` namespace; `check` no longer wires them by hand; findings stay identical to 1.23; the rule sets pass the conformance suite; a second `eventline` extension fails to load; a `deprecated-construct` rule reports `system { slo, region, data-classification }`, `@trigger(type=ui)` and `@trigger(route=...)` only once a published replacement is recorded, which none is in this issue."
 
