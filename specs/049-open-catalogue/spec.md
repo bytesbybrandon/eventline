@@ -69,7 +69,7 @@ A modeller writes `@accept(rule="eventline.many-events", reason="...")` or `@acc
 
 1. **Given** `@accept(rule="many-events", ...)` and `@accept(rule="eventline.many-events", ...)`, **When** checked, **Then** both accept `many-events` alike.
 2. **Given** `@accept(rule="example.unowned-command", reason="...")` on a command with no owner and the example extension loaded, **When** checked, **Then** the `unowned-command` finding there has `accepted: { reason }`.
-3. **Given** the same `@accept` with the example extension not loaded, **When** checked, **Then** no `accept-invalid` is reported and `unchecked-namespace` counts it for `example` [NEEDS CLARIFICATION: Q6 wording].
+3. **Given** the same `@accept` with the example extension not loaded, **When** checked, **Then** no `accept-invalid` is reported and `unchecked-namespace` counts it for `example` [NEEDS CLARIFICATION: Q5 wording].
 4. **Given** the example extension loaded and `@accept(rule="example.no-such-rule", ...)`, **When** checked, **Then** it is `accept-invalid`.
 5. **Given** an `@accept` naming an invariant rule of a loaded extension, **When** checked, **Then** it is `accept-invalid`: `An @accept on "<who>" names <ns.rule>, which cannot be accepted`.
 6. **Given** an `@accept` of a loaded extension rule that reports nothing on that statement, **When** checked, **Then** `accept-unused` is reported as for an eventline rule, naming the rule as `ns.rule`.
@@ -164,7 +164,7 @@ Questions for the owner are listed under "Open questions" in the report; their a
 #### `@accept`
 
 - **FR-015**: `@accept`'s `rule` MUST be read with the kernel's `acceptRule`: `rule` and `eventline.rule` name eventline's rule, `ns.rule` names `ns`'s rule.
-- **FR-016**: An `@accept` MUST be `accept-invalid` when its text is not a rule reference, when it names `eventline` or a loaded namespace and no rule of it, when it names an invariant (`An @accept on <who> names <ns.rule>, which cannot be accepted`), or when it has no reason; an `@accept` naming a namespace that is not loaded MUST NOT be `accept-invalid` and MUST be counted by `unchecked-namespace` [NEEDS CLARIFICATION: Q6].
+- **FR-016**: An `@accept` MUST be `accept-invalid` when its text is not a rule reference, when it names `eventline` or a loaded namespace and no rule of it, when it names an invariant (`An @accept on <who> names <ns.rule>, which cannot be accepted`), or when it has no reason; an `@accept` naming a namespace that is not loaded MUST NOT be `accept-invalid` and MUST be counted by `unchecked-namespace` [NEEDS CLARIFICATION: Q5].
 - **FR-017**: An `@accept` of a loaded extension's rule MUST mark that rule's findings on that statement as accepted, and an unused one MUST be `accept-unused` naming the rule as `ns.rule`; `accept-unused` for eventline rules keeps today's message.
 
 #### Board, render and the command line
