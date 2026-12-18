@@ -43,8 +43,11 @@ That is how `in Boundary(key)` came to exist.
 
 ## Rules
 
-Every rule is listed once in `lib/rules/catalogue.js`, with its profile, severity, category, why and how to fix it.
-`check(model, { profile })` runs the core rules, then the profile's, and gives each finding its category, the statement it is about and where that statement ends.
+Every rule is listed once in `lib/rules/catalogue.js`, with its namespace (`eventline`), tier (`core`), profile, severity, category, why and how to fix it.
+eventline's four profiles are written there too, as kernel profile definitions (`PROFILE_DEFS`): `includes`, a `severity` map and `demote`.
+`lib/rules/profiles.js` turns `profile` or `profiles` into the kernel's resolved profiles with `resolveProfiles`: against the catalogue as a fixed host, cached per list, or against the registry when extensions are loaded.
+`check(model, { profile })` or `check(model, { profiles })` runs the core rules, then the rule sets the resolved list turns on, takes each finding's severity from it, and gives each finding its category, namespace, tier, the statement it is about and where that statement ends.
+`@accept` rule text is read with the kernel's `acceptRule`, so `rule`, `eventline.rule` and `ns.rule` all work.
 `docs/RULES.md` is generated from the catalogue: run `node scripts/build-rules-doc.js` after changing it.
 Tests fail if a rule reports an id that is not in the catalogue, if a catalogue example does not behave as it says, or if the page is stale.
 The editor shows the findings as marks beside the lines, badges on the boxes and a list; the profile is part of the shared address as `&p=`.
@@ -60,8 +63,8 @@ The board graph is internal and is not public API; the library API and the outpu
   Every rule hangs off that box, and each result edge carries its rule's guard.
   In the containers and data flow diagrams it links to each of its workers' boxes (`worker:<w>`), as `pol:<w>` does.
 - A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.
-- `buildBoard(model, { profile })` and `render(..., { profile })` take the rule set, `core` by default, and throw on an unknown one.
-  The board cache keys on the rule set and `showUnused`.
+- `buildBoard(model, { profile, profiles, extensions })` and `render(..., { profile, profiles, extensions })` take the rule set as `check` does, `core` by default, and throw on an unknown profile.
+  The board draws the to-do read model when the resolved list includes `eventline:eventmodeling`, and its cache keys on the resolved list and `showUnused`.
 - When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
   The arrow carries the rule's guard for an unnamed policy and no label for a named one.
 - Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor.
@@ -171,11 +174,11 @@ The words every later issue uses:
 - eventline is the host: its namespace reaches the registry only through the host definition, never through `defineExtension`.
 
 The package ships an example extension, `@productline/kernel/example`, which the kernel's tests and eventline's later tests load.
-Only `@productline/kernel/id-form`, which the parser reads, and `@productline/kernel/nearest`, which suggests the nearest known annotation, are in `site/eventline.js`; `scripts/build-site.js` resolves them through the kernel's `exports`.
-`test/site.test.js` fails if registry, overlay or profile code reaches the bundle.
+Only `@productline/kernel/id-form`, which the parser reads, `@productline/kernel/nearest`, which suggests the nearest known annotation, `@productline/kernel/profiles`, which composes profiles, and `@productline/kernel/diagnostics`, which reads `@accept` rule text, are in `site/eventline.js`; `scripts/build-site.js` resolves them through the kernel's `exports`.
+`test/site.test.js` fails if registry, carrier or overlay code reaches the bundle.
 
 `check(model, { extensions })` loads extensions through `lib/rules/extensions.js`.
-That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
+That module builds eventline's host definition from `lib/rules/catalogue.js` (the rules without their checks, every one `core`, and the four profiles), builds one element per element of the model as `lib/rules/ids.js` identifies it, and runs every namespaced annotation and extension block of a loaded namespace through the kernel's `runCarrier`.
 A block whose parser is missing, returns no list or throws becomes one error at the block's line, so a block never stops `check`.
 Its `run()` also merges each loaded namespace's entries, inline annotations in written order, then blocks, then sidecars, into an overlay with the kernel's `buildOverlay`, and returns `overlays` and `factSources` beside the findings; `check()` returns only the findings, and `load()` returns the overlays.
 `load(target, { extensions })` in `lib/folder.js` reads the sidecars of the loaded namespaces, builds a source map with the kernel's `createSourceMap()` (origin `model` for the joined `.dsl` text, each sidecar's file name for its own lines), and records both against the model in a `WeakMap` inside `lib/rules/extensions.js`.
@@ -184,7 +187,9 @@ A model from `parse()` has no record, so `check()` reads no sidecar for it, and 
 `load()` and `check()` each run the carriers, so each extension parser runs twice per `validate`.
 Known limit: a single-file model is read as written, and `parse()` turns a lone `\r` into a line break that the file's line count does not, so the `source` lines of a model with lone `\r` line endings can be off.
 `check()` requires it only when extensions are given, and `scripts/build-site.js` bundles a stub in its place that throws, so the browser runs no extension and the kernel's registry stays out of the bundle.
-The findings it returns keep the kernel's rule, namespace and tier, skip the catalogue, the `workshop` downgrade and `@accept`, and carry no docs link.
+It then resolves the profile list against the registry and runs the loaded extensions' rules with the kernel's `runRules`, which turns a rule that throws or reports outside its namespace into one `rule-failed` finding with a `cause`.
+An extension rule's finding gets eventline's shape (category, its rule's profile, subject, slice) without a docs link, takes its severity from the resolved profiles, and can be accepted.
+The carrier and kernel findings keep the kernel's rule, namespace and tier, skip the catalogue and `@accept`, and carry no docs link.
 
 ## Tests
 

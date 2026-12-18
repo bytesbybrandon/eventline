@@ -36,8 +36,12 @@ npx eventline-axi validate <file>
 npx eventline-axi validate <file> --profile eventmodeling
 npx eventline-axi validate <file> --profile slicerm
 
-# Every rule, with why and how to fix it
+# Several profiles, applied in order, later ones winning; an extension's profile is namespace:name
+npx eventline-axi validate <file> --profile eventmodeling --profile arch:design --extension ./extensions/arch.js
+
+# Every rule, with its namespace and tier, why and how to fix it; --extension adds an extension's rules
 npx eventline-axi rules
+npx eventline-axi rules --extension ./extensions/arch.js
 
 # What screens, endpoints and other triggers people and systems use
 npx eventline-axi triggers <file>
@@ -92,7 +96,23 @@ A command stops with exit code 1 and a message on stderr when a module cannot be
 - the kernel's own message when the set cannot load, such as a missing requirement or an eventline version out of range.
 
 Without `--extension`, no extension is loaded and every command behaves as before.
-Only `validate` reports what an extension finds; the other commands load the extensions and print as without them.
+Only `validate` reports what an extension finds; the other commands load the extensions and print as without them, except that `diagram`, `diagrams` and `rules` read their profiles and `rules` lists their rules.
+
+## Profiles, namespaces and tiers
+
+A profile belongs to a namespace and is written `namespace:name`, such as `eventline:slicerm` or `arch:design`; a bare name means `eventline`.
+`--profile` can be given more than once on `validate`, `diagram` and `diagrams`, and the profiles apply in order, later ones winning.
+An unknown profile stops the command with `error: Unknown profile "arch:desgin". Loaded profiles: eventline:core, eventline:workshop, eventline:eventmodeling, eventline:slicerm, ...`, listing every loaded profile.
+
+Every rule has a namespace, `eventline` for eventline's own, and a tier: `core` for eventline's rules, `extension` for an extension's, and `invariant` for errors that mean the model cannot be read.
+A loaded extension's rules run with `validate`, and its findings print as `namespace.rule`, such as `arch.unit-mixed-profile`; eventline's print as before.
+An extension rule that fails is one `error` finding, `kernel.rule-failed`, naming the rule and why, and every other rule still runs.
+
+`@accept(rule="many-events", reason="...")` and `@accept(rule="eventline.many-events", reason="...")` are the same, and `@accept(rule="arch.x", reason="...")` names an extension's rule.
+An `@accept` for a namespace that is not loaded is not invalid: `unchecked-namespace` counts it, as in `not checked: arch (1 accept)`.
+Nothing accepts an invariant or a `kernel` rule.
+
+The `slicerm` field that `rules --format json` gives three rules repeats the `eventline:slicerm` profile's severity map, and is deprecated in favour of the profile.
 
 A sidecar holds one namespace's text for a model, in a file named after the namespace, so another team edits its own file instead of the model's:
 
@@ -137,7 +157,7 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 
 Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.
-`-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it.
+`-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it, and can be given more than once.
 
 `--links` makes the diagrams navigable: each box that leads somewhere links to the same thing in another diagram, as `<diagram>.<ext>#<box>` beside the file.
 `diagrams <file> --links` writes the whole set so the links resolve, and `--link-base` puts a prefix in front of every link, such as a site path.
@@ -150,7 +170,7 @@ A command sits after the commands whose events or read models it reads.
 A read model sits right of the events that feed it, and a processor right of the read model it reads, or of the timer that starts it.
 When a policy starts on an event with no read model, the board draws the event's arrow straight into the processor.
 A box used before or after its place is drawn again there as a repeat marked `↻`, so no arrow runs back in time.
-`--profile eventmodeling`, `slicerm` or `workshop` draws an implied to-do read model between them instead, as Event Modeling does.
+A profile list that includes `eventline:eventmodeling`, directly or through another profile, such as `--profile eventmodeling`, `slicerm` or `workshop`, draws an implied to-do read model between them instead, as Event Modeling does.
 
 The diagrams only draw what the model says.
 Facts nobody emits show as a note under the command.
@@ -165,12 +185,15 @@ import { parse, check, render, linkMap, ParseError, KINDS } from 'eventline-axi'
 
 const model = parse(text);              // throws ParseError with .line on bad input
 const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds the guidelines
+check(model, { profiles: ['eventmodeling', 'arch:design'], extensions: [arch] }); // later profiles win; profile and profiles together throw
 const svg = render(model, 'contextmap'); // kinds: KINDS; formats: svg (default), mermaid, dot
 const linked = render(model, 'containers', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses
 const map = linkMap(model); // { diagram: { boxId: [{ diagram, node, label, url }] } }
 ```
 
-Each finding from `check` has `severity`, `rule`, `category`, `profile`, `message`, `line`, `endLine`, `subject` (the command, read model, policy or boundary it is about, with its own `line` and `endLine`), `slice` (its `@slice` name) and `docs`.
+Each finding from `check` has `severity`, `rule`, `category`, `profile`, `message`, `line`, `endLine`, `subject` (the command, read model, policy or boundary it is about, with its own `line` and `endLine`), `slice` (its `@slice` name), `docs`, `namespace` and `tier`.
+An extension rule's finding has the same fields but `docs`; `{ namespace, rule }` names a rule uniquely.
+`render(model, 'eventmodel', format, theme, { profiles, extensions })` draws the board under a profile list, as `check` takes it.
 A tool can show a finding next to the right slice without mapping lines itself.
 The rules and profiles are in [RULES.md](./docs/RULES.md).
 
