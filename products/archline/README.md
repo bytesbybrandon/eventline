@@ -35,14 +35,17 @@ npx -y serve .
 
 ## Manual install and configuration
 
-- Requires Node.js (tested with Node 24).
+- Requires Node.js 22 or later (CI uses Node 24).
 - No hosted storage, no auth, no AI provider/key in MVP.
 - UI is static: serve repo root and open `/site/`.
-- Eventline import in CLI uses `eventline-axi` dependency (installed locally).
+- Eventline import uses `eventline-axi`, pinned to an exact version; the browser loads the same release from `site/vendor/eventline.js`.
+- Documents are saved as facts only (format version 5); other versions are refused.
 
 ## Reference
 
-- Architecture: `docs/architecture/README.md` (decider core: `docs/adr/0007-decider-and-projection.md`)
+- Architecture: `docs/architecture/README.md`
+- Constitution (principles every change is checked against): `specs/constitution.md`
+- Feature specs and plans: `specs/`
 - ADRs: `docs/adr/README.md`
 - Design: `docs/design/DESIGN.md`
 - Event model: `docs/design/EVENT-MODEL.md`

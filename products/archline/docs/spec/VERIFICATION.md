@@ -7,7 +7,7 @@ One row per Must, frozen requirement, and NFR item. Evidence comes from the late
 | ID | Method | Evidence | Status |
 |----|--------|----------|--------|
 | R1 | test | `test/model.test.js` "creates single-server baseline" (local node --test 2026-12-09, CI run local-node-test-2026-12-09) | pass |
-| R2 | test | `test/model.test.js` reducer/replay/invalid params (local node --test 2026-12-09, CI run local-node-test-2026-12-09) | pass |
+| R2 | test | `test/golden.test.js` recorded scenarios and determinism, `test/commands.test.js` refusals and invalid params (CI on PR #10, 2026-12-17) | pass |
 | R3 | test | `test/import-eventline.test.js` imports twitter/rate-limiter/payment-webhook (local node --test 2026-12-09, CI run local-node-test-2026-12-09) | pass |
 | R4 | demo | UI trace panel click shows source refs and highlights nodes (local smoke 2026-12-09) | pass |
 | R5 | test | JSON export/import + hash share/localStorage implemented; manual local smoke (2026-12-09) | pass |
