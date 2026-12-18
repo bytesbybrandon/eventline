@@ -41,9 +41,9 @@ function statements(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S log S) per finding where S = statements (filters and sorts all statements); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
- * - Branch Coverage: 92.9% measured; target >= 90%
- * - CRAP Score: 9.0 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 7 derived by reading the code (the slicerm branch moved into the resolved profiles); target <= 8
+ * - Branch Coverage: 92.9% measured on 1.22; target >= 90%
+ * - CRAP Score: 7.0 derived; threshold <= 10
  * - Caching: none
  */
 function enrich(found, list, profiles) {
@@ -105,7 +105,7 @@ function extensionFinding(f, list) {
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(S log S) where S = statements, through subjectAt (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 6 derived by reading the code; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 4.0 derived; threshold <= 10
  * - Caching: none
@@ -135,9 +135,9 @@ function ruleFinding(f, list) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S + f + u·S) where S = statements, f = findings, u = unused accepts (derived by reading the code)
- * - Cyclomatic Complexity (CC): 16 measured; target <= 8, over budget
- * - Branch Coverage: 80% measured; target >= 90%, under target
- * - CRAP Score: 18.0 measured; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 18 derived by reading the code (namespaced references, #160); target <= 8, over budget
+ * - Branch Coverage: 80% measured on 1.22; target >= 90%, under target
+ * - CRAP Score: at least 18.0 derived; threshold <= 10, over budget
  * - Caching: none
  */
 function accepted(model, issues, list, rule, loaded) {

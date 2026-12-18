@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Approved
+**Status**: Implemented
 
 **Input**: User description: "Issue #160 (https://github.com/bytesbybrandon/eventline/issues/160): Open rule catalogue with tiers and namespaces, and composable profiles. Every catalogue entry gains `namespace` and `tier`; every finding gains `namespace`, `tier` and `source`; `@accept` takes `rule`, `eventline.rule` and `ns.rule`; a check runs under an ordered list of profiles written `namespace:name`, composed with `includes`, `severity` and `demote`; eventline's four profiles are written in that shape with today's behaviour; `--profile` is repeatable; the board draws the implied read model when the resolved list includes `eventline:eventmodeling`; `RULES`, `eventline-axi rules` and the rules reference show namespaces and tiers and a loaded extension's rules."
 
