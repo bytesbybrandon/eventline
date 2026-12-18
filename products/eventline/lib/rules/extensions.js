@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Extensions in check (#157, #158): loads extension definitions with the kernel and hands each namespaced annotation and each extension block of a loaded namespace to its parser.
+ * Extensions in check (#157, #158, #159): loads extension definitions with the kernel and hands each namespaced annotation, each extension block and each sidecar of a loaded namespace to its parser.
  * check() requires this module only when extensions are given, and scripts/build-site.js replaces it with a stub,
  * so the kernel's registry and carrier code never enter the browser bundle.
  */
@@ -13,6 +13,11 @@ const { version } = require('../../package.json');
 
 /* ids.js names kinds for messages; the kernel names them for element keys. */
 const KERNEL_KIND = { command: 'command', 'read model': 'view', boundary: 'boundary', policy: 'policy', event: 'event', actor: 'actor', service: 'service', worker: 'worker', context: 'context' };
+
+/* What load() read for a model (#159): its sidecars and its source map. A model from parse() has no record, so it reads no sidecar. */
+const FILES = new WeakMap();
+const attach = (model, record) => FILES.set(model, record);
+const filesOf = (model) => FILES.get(model) || null;
 
 let HOST = null;
 /* eventline as the registry's host: the catalogue's rules (no checks; they run as before) and the four profiles. #160 extends it. */
@@ -59,8 +64,72 @@ function elements(model) {
   return [...byKey.values()];
 }
 
-/* A kernel or extension finding, its line taken from its source. */
+/* A kernel or extension finding of an inline or block carrier, its joined line taken from its source (runCarrier gets the joined start line). */
 const at = (f, line) => ({ ...f, line: f.source ? f.source.line : line });
+
+/**
+ * runCarrier for one block or sidecar; what it throws becomes one error at where (#158's FR-013), and null is returned.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
+ * - Complexity: O(1) plus the extension's parser (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function carry(registry, ns, carrier, text, opts, where, found) {
+  try {
+    return runCarrier(registry, ns, carrier, text, opts);
+  } catch (e) {
+    // what the parser reported before it threw is dropped with the throw; the error stands for the block or sidecar
+    found.push(e instanceof KernelError ? { ...e.findings[0], ...where } : { severity: 'error', rule: 'parse', namespace: ns, tier: 'invariant', message: e.message, ...where });
+    return null;
+  }
+}
+
+/**
+ * Every sidecar load() read for a loaded namespace (#159), in its order; findings have no joined line, only their source in the sidecar.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
+ * - Complexity: O(c) plus the extensions' parsers, where c = sidecars (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 90.9% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function sidecars(registry, model, index, loaded, record, found) {
+  const entries = [];
+  for (const s of record ? record.sidecars : []) {
+    if (!loaded.has(s.namespace)) continue;
+    const r = carry(registry, s.namespace, 'sidecar', s.text, { model, index, file: s.name, line: 1 }, { line: null, source: { file: s.name, line: 1, endLine: 1 } }, found);
+    if (!r) continue;
+    for (const f of r.findings) found.push({ ...f, line: null });
+    for (const e of r.entries) entries.push([s.namespace, e, null]);
+  }
+  return entries;
+}
+
+/**
+ * For a model load() read, inline and block sources in their file's numbering (#159); joined keeps each new source's joined line for fact-twice.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
+ * - Complexity: O(n log F) where n = entries, F = files (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function toFiles(entries, sources, joined) {
+  return entries.map(([ns, e, line]) => {
+    // a line no range covers (a single file with lone \r endings, a known limit) keeps its joined source
+    const source = line === null ? e.source : sources.locate('model', e.source.line, e.source.endLine) || e.source;
+    joined.set(source, line);
+    return [ns, { ...e, source }];
+  });
+}
 
 /**
  * Every namespaced annotation of a loaded namespace through its parser; the entries in written order (by the offset of the "@"), the findings in element order.
@@ -86,7 +155,7 @@ function inline(registry, model, list, index, loaded, found) {
       for (const e of r.entries) entries.push([a.at, a.namespace, e]);
     }
   }
-  return entries.sort((x, y) => x[0] - y[0]).map(([, ns, e]) => [ns, e]);
+  return entries.sort((x, y) => x[0] - y[0]).map(([, ns, e]) => [ns, e, e.source.line]);
 }
 
 /**
@@ -96,25 +165,19 @@ function inline(registry, model, list, index, loaded, found) {
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
  * - Complexity: O(b) plus the extensions' parsers, where b = blocks (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function blocks(registry, model, index, loaded, found) {
   const entries = [];
   for (const b of model.extensionBlocks) {
     if (!loaded.has(b.namespace)) continue;
-    let r;
-    try {
-      r = runCarrier(registry, b.namespace, 'block', b.text, { model, index, line: b.line });
-    } catch (e) {
-      // what the parser reported before it threw is dropped with the throw; the error stands for the block
-      found.push(e instanceof KernelError ? { ...e.findings[0], line: b.line } : { severity: 'error', rule: 'parse', namespace: b.namespace, tier: 'invariant', message: e.message, line: b.line });
-      continue;
-    }
+    const r = carry(registry, b.namespace, 'block', b.text, { model, index, line: b.line }, { line: b.line }, found);
+    if (!r) continue;
     for (const f of r.findings) found.push(at(f, b.line));
-    for (const e of r.entries) entries.push([b.namespace, e]);
+    for (const e of r.entries) entries.push([b.namespace, e, e.source.line]);
   }
   return entries;
 }
@@ -122,15 +185,15 @@ function blocks(registry, model, index, loaded, found) {
 /**
  * Loads the extensions (a KernelError when the set cannot load) and runs every namespaced annotation and extension block of a loaded namespace through the kernel.
  * Returns the loaded namespaces, the kernel's and the extensions' findings with line taken from their source,
- * and per loaded namespace its overlay and the sources of its element facts (inline first, then blocks; #159 adds sidecars and returns them from load()).
- * The overlay merge's fact-twice findings wait for #159, which gives sources a file.
+ * and per loaded namespace its overlay and the sources of its element facts (inline first, then blocks, then the sidecars load() read).
+ * For a model load() read, sources are in each file's numbering and the overlay merge's fact-twice findings are reported (#159).
  *
  * # Performance & Risk Budget
  * - Tier: P0 by location in lib/rules/ (it runs only when extensions are given; the browser never runs it)
- * - Complexity: O(s + n log n + b) plus the extensions' parsers, where s = statements, n = namespaced annotations, b = blocks (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Complexity: O(s + n log n + b + c) plus the extensions' parsers, where s = statements, n = namespaced annotations, b = blocks, c = sidecars; with a load() record, O(n log F) more to map sources to F files (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
+ * - CRAP Score: 5.0 measured; threshold <= 10
  * - Caching: the host definition is built once
  */
 function run(model, extensions) {
@@ -138,16 +201,24 @@ function run(model, extensions) {
   const loaded = new Set(extensions.map((e) => e.namespace));
   const list = elements(model);
   const index = ids.createIndex(list);
+  const record = filesOf(model);
   const found = [];
-  const entries = [...inline(registry, model, list, index, loaded, found), ...blocks(registry, model, index, loaded, found)];
+  const all = [...inline(registry, model, list, index, loaded, found), ...blocks(registry, model, index, loaded, found), ...sidecars(registry, model, index, loaded, record, found)];
+  const joined = new Map();
+  const entries = record ? toFiles(all, record.sources, joined) : all;
   const overlays = {};
   const factSources = {};
   for (const ns of loaded) {
     const built = buildOverlay(ns, entries.filter(([n]) => n === ns).map(([, e]) => e));
     overlays[ns] = built.overlay;
     factSources[ns] = built.sources;
+    // fact-twice names file:line, so it is reported only when load() gave the sources a file
+    if (record) for (const f of built.findings) found.push({ ...f, line: joined.get(f.source) });
   }
-  return { loaded, findings: found.map(({ severity, rule, namespace, tier, message, line }) => ({ severity, rule, namespace, tier, message, line })), overlays, factSources };
+  return { loaded, findings: found.map(shape), overlays, factSources };
 }
 
-module.exports = { run, elements };
+/* eventline's view of a kernel or extension finding; source only where check() has it (sidecars and fact-twice, #159). */
+const shape = ({ severity, rule, namespace, tier, message, line, source }) => (source && source.file ? { severity, rule, namespace, tier, message, line, source } : { severity, rule, namespace, tier, message, line });
+
+module.exports = { run, elements, attach, filesOf };

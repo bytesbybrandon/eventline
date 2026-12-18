@@ -12,12 +12,18 @@ program
   // Without this the top-level -f swallows -f after a subcommand, so `diagram -f mermaid` was ignored.
   .enablePositionalOptions();
 
+// --extension <module>, repeatable, on every command that takes a model (#159).
+const EXTENSION = '--extension <module>';
+const EXTENSION_HELP = 'Load an extension module, resolved from the current directory (repeatable)';
+const collect = (v, list) => list.concat(v);
+
 program
   .argument('[file]', 'DSL file to load')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .option('-f, --format <fmt>', 'Output format (toon|json|text)', 'toon')
   .option('--fields <cols>', 'Comma-separated fields for list output')
   .action((file, opts) => {
-    const model = loadModel(file);
+    const model = loadModel(file, opts);
     if (!model) {
       printHelp();
       return;
@@ -27,10 +33,11 @@ program
 
 program
   .command('parse <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Parse a DSL file and show structure')
   .option('-f, --format <fmt>', 'Output format (toon|json|text)', 'toon')
   .action((file, opts) => {
-    const model = loadModel(file);
+    const model = loadModel(file, opts);
     if (!model) return;
     const cmd = require(path.join(__dirname, '..', 'lib', 'commands', 'parse'));
     cmd.run(model, opts, file);
@@ -38,24 +45,28 @@ program
 
 program
   .command('actors <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List actors in the loaded model')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('actors', file, opts));
 
 program
   .command('commands <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List commands in the loaded model')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('commands', file, opts));
 
 program
   .command('events <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List events referenced in the model')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('events', file, opts));
 
 program
   .command('readmodels <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .alias('views')
   .description('List read models in the model (views is an alias)')
   .option('-f, --format <fmt>', 'Output format', 'toon')
@@ -63,44 +74,50 @@ program
 
 program
   .command('boundaries <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List boundaries in the model')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('boundaries', file, opts));
 
 program
   .command('policies <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List policies in the model')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('policies', file, opts));
 
 program
   .command('triggers <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List the screens, endpoints and other triggers people and systems use')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('triggers', file, opts));
 
 program
   .command('scenarios <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('List the scenarios written under commands and read models')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, opts) => runSubcommand('scenarios', file, opts));
 
 program
   .command('deps <file> <entity>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Show dependencies for an entity (event|read model|command|policy name)')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .action((file, entity, opts) => runSubcommand('deps', file, opts, entity));
 
 program
   .command('validate <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Validate DSL against checklist')
   .option('-f, --format <fmt>', 'Output format', 'toon')
   .option('-p, --profile <name>', 'Which rules: core (default) | workshop | eventmodeling | slicerm. Each includes the one before.')
   .action((file, opts) => {
-    const model = loadModel(file);
+    const model = loadModel(file, opts);
     if (!model) return;
     const cmd = require(path.join(__dirname, '..', 'lib', 'commands', 'validate'));
-    cmd.run(model, { ...opts, locate: lastLoaded && lastLoaded.files.length > 1 ? lastLoaded.locate : null });
+    cmd.run(model, { ...opts, loaded: lastLoaded, extensions: lastExtensions });
   });
 
 program
@@ -112,6 +129,7 @@ program
 
 program
   .command('diagram <kind> <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Draw a diagram: eventmodel | context | containers | dataflow | deployment | contextmap')
   .option('-f, --format <fmt>', 'svg | mermaid | dot', 'svg')
   .option('-t, --theme <theme>', 'light | dark', 'light')
@@ -120,13 +138,14 @@ program
   .option('--links', 'Link each box to the same thing in another diagram (<diagram>.<ext>#<box>, beside this file)')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a folder or a site path')
   .action((kind, file, opts) => {
-    const model = loadModel(file);
+    const model = loadModel(file, opts);
     if (!model) return;
     require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).run(model, opts, kind);
   });
 
 program
   .command('diagrams <file>')
+  .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Write every diagram (svg, mermaid, dot) into a folder')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <dir>', 'Output folder', 'diagrams')
@@ -134,7 +153,7 @@ program
   .option('--links', 'Link each box to the same thing in another diagram of the folder')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a site path')
   .action((file, opts) => {
-    const model = loadModel(file);
+    const model = loadModel(file, opts);
     if (!model) return;
     require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).runAll(model, opts);
   });
@@ -151,7 +170,8 @@ program
   });
 
 let lastLoaded = null; // where the last model came from, so findings can name a file
-function loadModel(file) {
+let lastExtensions = []; // the extensions it was loaded with (#159)
+function loadModel(file, opts = {}) {
   if (!file || !fs.existsSync(file)) {
     if (file) {
       console.error(`error: file not found: ${file}`);
@@ -159,18 +179,27 @@ function loadModel(file) {
     }
     return null;
   }
+  const folder = require(path.join(__dirname, '..', 'lib', 'folder'));
+  let extensions;
   try {
-    const loaded = require(path.join(__dirname, '..', 'lib', 'folder')).load(file);
+    extensions = (opts.extension || []).map((name) => folder.requireExtension(name, process.cwd()));
+  } catch (err) {
+    console.error(`error: ${err.message}`);
+    process.exit(1);
+  }
+  try {
+    const loaded = folder.load(file, { extensions });
     lastLoaded = loaded;
+    lastExtensions = extensions;
     return loaded.model;
   } catch (err) {
-    console.error(`error: parse failed: ${err.message}`);
+    console.error(err.name === 'KernelError' ? `error: ${err.message}` : `error: parse failed: ${err.message}`);
     process.exit(1);
   }
 }
 
 function runSubcommand(name, file, opts, ...args) {
-  const model = loadModel(file);
+  const model = loadModel(file, opts);
   if (!model) {
     printHelp();
     return;
