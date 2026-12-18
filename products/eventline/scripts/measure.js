@@ -225,7 +225,9 @@ function parseArgs(argv) {
 /* A repo-relative path for a coverage URL, or null for a script outside the repo. */
 function fileOf(url) {
   if (!url.startsWith('file://')) return null;
-  const rel = path.relative(root, require('url').fileURLToPath(url)).split(path.sep).join('/');
+  let file;
+  try { file = require('url').fileURLToPath(url); } catch { return null; } // not a local path on this OS, e.g. file:///x on Windows
+  const rel = path.relative(root, file).split(path.sep).join('/');
   return rel.startsWith('..') ? null : rel;
 }
 
