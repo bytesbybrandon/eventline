@@ -8,7 +8,7 @@
 
 - [x] CHK001 Is each of eventline's four profiles given its full definition (`includes`, `severity`, `demote`), and is it stated where today's per-rule `slicerm` levels go? [Completeness, Spec §FR-002, §FR-007]
 - [x] CHK002 Is every finding kind (eventline rule, extension rule, kernel, extension parse, `rule-failed`, `accept-unused`) given its `namespace`, `tier` and remaining fields? [Completeness, Spec §FR-004, §FR-006, §FR-006a, §FR-013a]
-- [ ] CHK003 Is `source` specified for a `load()` model with and without a line, and for a `parse()` model? [Completeness, Spec §FR-005, Edge Cases] (Reviewer: FR-005 now gives `check()` a `source` only on carrier findings, but FR-006a still says an extension rule finding carries `source` "per FR-005" and parse findings get today's fields "plus `source`", and FR-013a puts `source: null` on `rule-failed` from `check()`.)
+- [x] CHK003 Is `source` specified for a `load()` model with and without a line, and for a `parse()` model? [Completeness, Spec §FR-005, Edge Cases]
 - [x] CHK004 Is every `@accept` outcome specified: bare name, `eventline.` name, loaded namespace with and without that rule, namespace not loaded, invariant, `kernel.`, malformed text and missing reason? [Completeness, Spec §FR-015, §FR-016, §User Story 3]
 - [x] CHK005 Is every error message (unknown profile, both options passed, profile outside its namespaces, profile changing an invariant, `rule-failed`) given its exact text and where it surfaces (API throw, CLI `error:` and exit code, finding)? [Completeness, Spec §FR-009, §FR-010, §FR-013a, Edge Cases]
 - [x] CHK006 Is every command whose `--profile` becomes repeatable listed, and is `rules`' `--profile` and `--extension` behaviour stated? [Completeness, Spec §FR-019, §FR-020]
