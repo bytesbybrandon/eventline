@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-17
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #160 (https://github.com/bytesbybrandon/eventline/issues/160): Open rule catalogue with tiers and namespaces, and composable profiles. Every catalogue entry gains `namespace` and `tier`; every finding gains `namespace`, `tier` and `source`; `@accept` takes `rule`, `eventline.rule` and `ns.rule`; a check runs under an ordered list of profiles written `namespace:name`, composed with `includes`, `severity` and `demote`; eventline's four profiles are written in that shape with today's behaviour; `--profile` is repeatable; the board draws the implied read model when the resolved list includes `eventline:eventmodeling`; `RULES`, `eventline-axi rules` and the rules reference show namespaces and tiers and a loaded extension's rules."
 
@@ -69,7 +69,7 @@ A modeller writes `@accept(rule="eventline.many-events", reason="...")` or `@acc
 
 1. **Given** `@accept(rule="many-events", ...)` and `@accept(rule="eventline.many-events", ...)`, **When** checked, **Then** both accept `many-events` alike.
 2. **Given** `@accept(rule="example.unowned-command", reason="...")` on a command with no owner and the example extension loaded, **When** checked, **Then** the `unowned-command` finding there has `accepted: { reason }`.
-3. **Given** the same `@accept` with the example extension not loaded, **When** checked, **Then** no `accept-invalid` is reported and `unchecked-namespace` counts it for `example` [NEEDS CLARIFICATION: Q5 wording].
+3. **Given** the same `@accept` with the example extension not loaded, **When** checked, **Then** no `accept-invalid` is reported and `unchecked-namespace` counts it for `example`: `not checked: example (1 accept); load the example extension to check them`.
 4. **Given** the example extension loaded and `@accept(rule="example.no-such-rule", ...)`, **When** checked, **Then** it is `accept-invalid`.
 5. **Given** an `@accept` naming an invariant rule of a loaded extension, **When** checked, **Then** it is `accept-invalid`: `An @accept on "<who>" names <ns.rule>, which cannot be accepted`.
 6. **Given** an `@accept` of a loaded extension rule that reports nothing on that statement, **When** checked, **Then** `accept-unused` is reported as for an eventline rule, naming the rule as `ns.rule`.
@@ -105,7 +105,7 @@ The rules reference shows both columns.
 
 1. **Given** `profiles: ['eventline:core']`, **When** the board is drawn, **Then** no implied to-do read model is drawn.
 2. **Given** `['eventline:workshop']`, `['eventline:slicerm']` or `['eventline:eventmodeling']`, **When** drawn, **Then** it is drawn, as for `profile` today.
-3. **Given** `['example:strict']` with the example extension, **When** drawn, **Then** it is drawn, because `example:strict` includes `eventline:eventmodeling` [NEEDS CLARIFICATION: Q4].
+3. **Given** `['example:strict']` with the example extension, **When** drawn, **Then** it is drawn, because `example:strict` includes `eventline:eventmodeling`.
 4. **Given** `--profile eventmodeling --profile example:strict --extension @productline/kernel/example` on `diagram eventmodel`, **When** run, **Then** the SVG equals the one drawn with `--profile eventmodeling`.
 
 ---
@@ -120,13 +120,21 @@ The rules reference shows both columns.
 - A finding with no line in a model from `load()`: `source: null`; a model from `parse()`: no `source` field.
 - `@accept(rule="kernel.<x>", ...)`: `accept-invalid`, since every kernel finding is an invariant.
 - `@accept` text that is not a rule in the id form (`rule="Arch.X"`, `rule="a.b.c"`): `accept-invalid` with today's message.
-- An extension rule's `check` that throws: `check` throws the error, as the kernel's `runRules` does [drafted, see Clarifications].
+- An extension rule's `check` that throws: one error finding, rule `rule-failed`, namespace `kernel`, tier `invariant`, message `Rule <ns>.<rule> failed: <the error's message>`, at no line; every other rule still runs (Q6).
 
 ## Clarifications
 
 ### Session 2026-12-17
 
-Questions for the owner are listed under "Open questions" in the report; their answers are recorded here.
+Measured on a throwaway prototype (Q1): exposing the kernel's `lib/profiles.js` as `@productline/kernel/profiles` and resolving eventline's four profiles through it from `lib/rules/index.js` took `site/eventline.js` from 60,547 to 61,443 bytes gzip (+896), before removing the code it replaces, leaving 2,557 bytes under the 64,000-byte budget.
+
+- Q1: How does the browser resolve profiles, since `test/site.test.js` bans the kernel's profile code from the bundle? → A: The kernel exposes `resolveProfiles` as the subpath `@productline/kernel/profiles`; the pure entry resolves eventline's profiles through it with the catalogue as a fixed host, and the bundle test allows that subpath; one implementation of composition.
+- Q2: Are the kernel's own findings prefixed in `validate` text output? → A: Yes: every namespace but `eventline` prints as `<namespace>.<rule>`, so `kernel.annotation-unknown` and `example.unowned-command`.
+- Q3: Which fields does a loaded extension rule's finding carry? → A: eventline's shape: `category` from the rule, `profile` as the rule declares it (bare, `core` when none), `subject`, `slice` and `endLine` as eventline computes them, and no `docs`; kernel and parse findings keep today's shape plus `source`.
+- Q4: How does the board know that an extension profile includes `eventline:eventmodeling`? → A: `render` and the board take `extensions` beside `profiles`, resolved on the Node-only path as `check` does; `diagram --extension` passes them; the browser resolves eventline's profiles only.
+- Q5: How does `unchecked-namespace` count an `@accept` of a namespace that is not loaded? → A: as `accept`: `not checked: arch (1 annotation, 1 accept); load the arch extension to check them`, or `(2 accepts)` alone.
+- Q6 (owner change to a drafted call): An extension rule whose `check` throws does not make `check` throw; it is one error finding, rule `rule-failed`, namespace `kernel`, tier `invariant`, naming the rule and the error, and every other rule still runs, as #158 and #159 catch per carrier.
+- The other drafted calls are accepted: the issue's unknown-profile message everywhere, replacing "Choose one of"; `source: null` for a finding with no line in a `load()` model and no `source` for a `parse()` model; `@accept(rule="kernel.<x>")` is `accept-invalid`; `rules --profile` keeps listing the rules a profile adds and takes `ns:name`.
 
 ## Requirements *(mandatory)*
 
@@ -143,7 +151,7 @@ Questions for the owner are listed under "Open questions" in the report; their a
 - **FR-004**: Every finding `check` returns MUST carry `namespace` and `tier`; eventline's findings `namespace: 'eventline'`, `tier: 'core'`; kernel and extension findings keep their own.
 - **FR-005**: For a model from `load()`, every finding MUST carry `source: { file, line, endLine }` in its file's own numbering, set by `check()` from the record `load()` attached (#159), or `source: null` when the finding has no line; a model from `parse()` gives no `source` field. `validate`'s JSON output is unchanged apart from `namespace` and `tier`.
 - **FR-006**: Every field eventline's findings have today MUST keep its value, including `profile` (`core`, `eventmodeling` or `slicerm`, un-prefixed) and `rule` (un-prefixed).
-- **FR-006a**: Findings of a loaded extension's rules MUST be [NEEDS CLARIFICATION: Q3, which fields they carry beyond `severity`, `rule`, `namespace`, `tier`, `message`, `line`, `endLine`, `subject`].
+- **FR-006a**: A finding of a loaded extension's rule MUST carry `severity`, `rule`, `category` (the rule's), `profile` (the rule's own, bare, `core` when it has none), `message`, `line`, `endLine`, `subject`, `slice`, `namespace`, `tier` and, per FR-005, `source`, and no `docs` (Q3); kernel and extension parse findings keep today's fields plus `source`.
 
 #### Profiles
 
@@ -154,22 +162,23 @@ Questions for the owner are listed under "Open questions" in the report; their a
 - **FR-009**: Passing both `profile` and `profiles` MUST throw `Pass profile or profiles, not both`.
 - **FR-010**: An unknown profile MUST throw the kernel's `Unknown profile "<name as given>". Loaded profiles: <every loaded profile, namespace:name, eventline's first>`, from `check`, the board and the CLI alike (the CLI prints it after `error: ` and exits 1).
 - **FR-011**: The rules a resolved list turns on MUST run, and each finding's severity MUST be the resolved one, for eventline's and a loaded extension's rules alike; `accepted()` MUST mark findings after severities are resolved, and never change a severity.
-- **FR-012**: How profile resolution reaches the browser bundle: [NEEDS CLARIFICATION: Q1].
+- **FR-012**: The kernel MUST expose `resolveProfiles` as `@productline/kernel/profiles` (its `exports` map and `packages/kernel/test/exports.test.js` updated); the pure entry MUST resolve eventline's profiles through it with the catalogue as a fixed host, without `createRegistry`; `test/api.test.js` MUST allow that subpath from the pure entry, and `test/site.test.js` MUST allow the profile code while still banning the registry, carrier and overlay messages (Q1).
 
 #### Extension rules
 
 - **FR-013**: With `extensions`, `check` MUST run every loaded extension's rules through the kernel's `runRules` with the overlays `run()` builds and the resolved profiles; findings of rules the list does not turn on are dropped.
-- **FR-014**: `validate`'s text output MUST print an eventline finding's rule as today and any other namespace's as `<namespace>.<rule>` [NEEDS CLARIFICATION: Q2, whether `kernel` findings are prefixed].
+- **FR-013a**: A loaded extension rule whose `check` throws MUST give one finding `{ severity: 'error', rule: 'rule-failed', namespace: 'kernel', tier: 'invariant', message: 'Rule <ns>.<rule> failed: <message>' }` with no line, and every other rule MUST still run (Q6).
+- **FR-014**: `validate`'s text output MUST print an eventline finding's rule as today and any other namespace's as `<namespace>.<rule>`, `kernel` included (Q2).
 
 #### `@accept`
 
 - **FR-015**: `@accept`'s `rule` MUST be read with the kernel's `acceptRule`: `rule` and `eventline.rule` name eventline's rule, `ns.rule` names `ns`'s rule.
-- **FR-016**: An `@accept` MUST be `accept-invalid` when its text is not a rule reference, when it names `eventline` or a loaded namespace and no rule of it, when it names an invariant (`An @accept on <who> names <ns.rule>, which cannot be accepted`), or when it has no reason; an `@accept` naming a namespace that is not loaded MUST NOT be `accept-invalid` and MUST be counted by `unchecked-namespace` [NEEDS CLARIFICATION: Q5].
+- **FR-016**: An `@accept` MUST be `accept-invalid` when its text is not a rule reference, when it names `eventline` or a loaded namespace and no rule of it, when it names an invariant (`An @accept on <who> names <ns.rule>, which cannot be accepted`), or when it has no reason; an `@accept` naming a namespace that is not loaded MUST NOT be `accept-invalid`, and MUST be counted by `unchecked-namespace` as `accept` (`1 accept`, `2 accepts`) after the annotation and block counts, at the earliest line of them (Q5).
 - **FR-017**: An `@accept` of a loaded extension's rule MUST mark that rule's findings on that statement as accepted, and an unused one MUST be `accept-unused` naming the rule as `ns.rule`; `accept-unused` for eventline rules keeps today's message.
 
 #### Board, render and the command line
 
-- **FR-018**: `render` and the board MUST take `profiles` as `check` does, keep `profile`, and draw the implied to-do read model exactly when the resolved list includes `eventline:eventmodeling`; the board's cache key MUST be the resolved list, so `profile: 'slicerm'` and `profiles: ['eventline:slicerm']` share one layout. Profiles of extensions: [NEEDS CLARIFICATION: Q4].
+- **FR-018**: `render` and the board MUST take `profiles` as `check` does, keep `profile`, and draw the implied to-do read model exactly when the resolved list includes `eventline:eventmodeling`; the board's cache key MUST be the resolved list, so `profile: 'slicerm'` and `profiles: ['eventline:slicerm']` share one layout., and MUST take `extensions` beside `profiles`, resolved on the Node-only path; `diagram` and `diagrams` MUST pass their `--extension` list (Q4).
 - **FR-019**: `--profile` MUST be repeatable on `validate`, `diagram` and `diagrams`, in the order written, a bare name meaning `eventline`; one `--profile` behaves as today.
 - **FR-020**: `eventline-axi rules` MUST show `namespace` and `tier` for every rule, MUST take `--extension` and list each loaded extension's rules after eventline's, in load order, and `--profile` MUST keep filtering to the rules whose own `profile` is the one named (a bare name meaning `eventline`, `ns:name` an extension's).
 - **FR-021**: The `RULES` export MUST list eventline's rules with `namespace` and `tier`; it is the catalogue and has no extension rules.
