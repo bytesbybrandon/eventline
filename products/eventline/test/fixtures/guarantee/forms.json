@@ -666,7 +666,12 @@
     "trigger": {
      "event": "readmodel",
      "readModels": false,
-     "fields": []
+     "fields": [
+      {
+       "name": "cartId"
+      }
+     ],
+     "payload": "cartId"
     },
     "annotations": {},
     "notes": [],
@@ -860,7 +865,11 @@
       "name": "readmodel"
      }
     ],
-    "fields": [],
+    "fields": [
+     {
+      "name": "cartId"
+     }
+    ],
     "declared": null
    }
   ],
@@ -1521,7 +1530,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
+    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
     "line": 56,
     "endLine": 56,
     "subject": {
@@ -1912,7 +1921,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
+    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
     "line": 56,
     "endLine": 56,
     "subject": {
@@ -2303,7 +2312,7 @@
     "rule": "automation-reads-event",
     "category": "slices",
     "profile": "eventmodeling",
-    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"readmodel from [PendingLister] -> ...\" or \"from [PendingLister] -> ...\"",
+    "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
     "line": 56,
     "endLine": 56,
     "subject": {

@@ -58,5 +58,15 @@
   "text": "user -> go(id\n",
   "error": "Unclosed \"(\", found \"(id\" (line 1)",
   "line": 1
+ },
+ {
+  "text": "readmodel from [X] -> w -> go()",
+  "error": "\"readmodel from [...]\" is not a statement; readmodel declares a read model, as in readmodel Name(id) = [event*(id)] => { ... }. To read read models in a policy, write \"from [ItemCount(listId)] -> worker -> command()\" to act whenever they change, \"item-added from [ItemCount(listId)] -> ...\" to act on an event, or \"every 1 hours from [ItemCount(listId)] -> ...\" to act on a schedule (line 1)",
+  "line": 1
+ },
+ {
+  "text": "view from [X] -> w -> go()",
+  "error": "\"view from [...]\" is not a statement; view declares a read model, as in view Name(id) = [event*(id)] => { ... }. To read read models in a policy, write \"from [ItemCount(listId)] -> worker -> command()\" to act whenever they change, \"item-added from [ItemCount(listId)] -> ...\" to act on an event, or \"every 1 hours from [ItemCount(listId)] -> ...\" to act on a schedule (line 1)",
+  "line": 1
  }
 ]

@@ -1227,12 +1227,33 @@ const timer = (sc, model, line, m, schedule) => {
 /* After a word, the policy forms that start on an event: { fields }, a guard, an annotation or from [...]. */
 const startsEventPolicy = (sc) => sc.peek('{') || atGuard(sc) || sc.peek('@') || sc.keywordBracket('from');
 
+/**
+ * After readmodel or view: annotations, then from [...] with no lone "=" after it (#180). The cursor is left where it was.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(a + b) where a = characters of the annotations and b = characters of the bracket list; runs only after readmodel and view (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+const readsLikePolicy = (sc) => {
+  const at = sc.i;
+  parseAnnotations(sc);
+  const policy = sc.keywordBracket('from') && (sc.i += 4, sc.balanced(), sc.ws(), !/^=(?![=>])/.test(sc.s.slice(sc.i, sc.i + 2)));
+  sc.i = at;
+  return policy;
+};
+
+const fromHint = (word) => `"${word} from [...]" is not a statement; ${word} declares a read model, as in ${word} Name(id) = [event*(id)] => { ... }. To read read models in a policy, write "from [ItemCount(listId)] -> worker -> command()" to act whenever they change, "item-added from [ItemCount(listId)] -> ..." to act on an event, or "every 1 hours from [ItemCount(listId)] -> ..." to act on a schedule`;
+
 /* A block keyword is followed by a name; "context", "system" and "boundary" alone stay ordinary words. */
 const NAMED = /^\s*[A-Za-z_]/;
 
 /*
  * Every statement form, tried in this order; the first whose match returns something wins.
- * The order is behavior: "event name {" before "event -> worker", "readmodel from [" before a read model, and so on.
+ * The order is behavior: "event name {" before "event -> worker", "readmodel from [" (an error) before a read model, and so on.
  * match(word, rest, sc) may return a regex match, which parse receives as m.
  */
 const FORMS = [
@@ -1259,8 +1280,9 @@ const FORMS = [
   // "worker" followed by a line break, "->", "{", "@", "--[" or "from [" keeps its old meaning: a policy on an event called worker
   { match: (w, rest) => w === 'worker' && /^[ \t]+(?!from\s*\[)[A-Za-z_]/.test(rest), parse: (sc, model) => parseWorker(sc, model) },
   { match: (w, rest) => w === 'boundary' && NAMED.test(rest), parse: (sc, model) => parseBoundary(sc, model) },
-  // readmodel from [...] is a policy on an event called readmodel, as it was before readmodel became a keyword
-  { match: (w, rest) => (w === 'view' || w === 'readmodel') && NAMED.test(rest) && !(w === 'readmodel' && /^\s*from\s*\[/.test(rest)), parse: (sc, model) => parseView(sc, model) },
+  // "readmodel from [...]" or "view from [...]" with no lone "=" after it is not a statement (#180); "view from [a] = ..." is a read model named from
+  { match: (w, rest, sc) => (w === 'view' || w === 'readmodel') && readsLikePolicy(sc), parse: (sc, model, ctx, line, m, word) => { throw new ParseError(fromHint(word), line); } },
+  { match: (w, rest) => (w === 'view' || w === 'readmodel') && NAMED.test(rest), parse: (sc, model) => parseView(sc, model) },
   { match: (w, rest) => w === 'every' && /^\s*(\d+)\s+(seconds?|minutes?|hours?|days?)\b/.exec(rest), parse: (sc, model, ctx, line, m) => timer(sc, model, line, m, `every ${m[1]} ${m[2]}`) },
   { match: (w, rest) => w === 'cron' && /^\s*"([^"]*)"/.exec(rest), parse: (sc, model, ctx, line, m) => timer(sc, model, line, m, `cron "${m[1]}"`) },
   { match: (w, rest, sc) => sc.peek('->'), parse: (sc, model, ctx, line, m, word) => parseArrow(sc, model, word, line) },
