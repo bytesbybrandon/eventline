@@ -54,7 +54,7 @@ specs/051-readmodel-from-error/
 ```text
 products/eventline/lib/parser.js                        # readsLikePolicy + fromHint; new FORMS entry; read model form loses its exclusion; FORMS comment
 products/eventline/lib/rules/profile.js                 # automation-reads-event: only "from [...]" for an event named readmodel or view
-products/eventline/docs/LANGUAGE.md                     # one short note in "Reading through a read model"
+products/eventline/docs/LANGUAGE.md                     # one short note in "Reading through a read model", naming readmodel and view
 products/eventline/test/parser.test.js                  # :157 loop and :162 assert; new tests for the error (one line, two lines, // comment, annotation, policy Name =, context, view) and the kept forms, including view from [a] with "= [E] => { a }" on the next line
 products/eventline/test/keywords.test.js                # :51 sample becomes readmodel { id } from [Cart] -> w -> go(id)
 products/eventline/test/rules.test.js                   # new case for an event named readmodel; :325 unchanged

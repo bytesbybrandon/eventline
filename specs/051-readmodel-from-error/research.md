@@ -2,11 +2,12 @@
 
 ## Where to detect the pattern
 
-- **Decision**: a `FORMS` entry before the read model form, whose match calls `readsLikePolicy(sc)`: remember the cursor, skip annotations with `parseAnnotations`, test `keywordBracket('from')`, read the list with `balanced()`, test `!peek('=')`, and put the cursor back.
+- **Decision**: a `FORMS` entry before the read model form, whose match calls `readsLikePolicy(sc)`: remember the cursor, skip annotations with `parseAnnotations`, test `keywordBracket('from')`, read the list with `balanced()`, test that no `=` follows with `/=(?![=>])/` after skipping whitespace and comments, as the `policy Name =` form does, and put the cursor back.
+  So `readmodel from [X] == 1` and `readmodel from [X] => ...` still get the hint, and only a lone `=` makes a read model named `from`.
 - **Rationale**: the scanner already reads through whitespace, line breaks, `//` and block comments (`ws()`), so `readmodel // c` then `from [X]` is caught, which the raw-text regular expression at `lib/parser.js:1244` misses.
   `keywordBracket` does not skip annotations, so they are skipped first with the same reader the policy path uses, which only moves the cursor.
   One check covers `readmodel` and `view`, top level, inside a context and after `policy Name =` (which calls `parseOne`).
-  A throwaway prototype passed every case of User Stories 1 and 2, and the only failing tests were the ones the spec names (the guarantee fixture line and `test/parser.test.js:157`).
+  A throwaway prototype passed every case of User Stories 1 and 2, and `npm test` failed 5 tests, all expected: `test/parser.test.js:157`, and four that read the `forms.dsl:56` line (the guarantee goldens, board crossings, and the two repeats tests: no arrow back in time, and counts, Mermaid and DOT seeing one element each).
 - **Alternatives considered**: checking inside `parsePolicy` when the trigger event is `readmodel` or `view` misses `view from [X]`, which goes to the read model form, and adds a branch to a function already over its CC budget; extending the regular expression cannot skip `//` comments or annotations without re-implementing the scanner.
 
 ## The error

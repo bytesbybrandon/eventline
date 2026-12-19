@@ -62,12 +62,12 @@ A model that uses `readmodel` or `view` as an event or actor name in any other f
 
 ### Edge Cases
 
-- The pattern is `readmodel` or `view`, then any whitespace, line breaks, `//` or block comments and annotations, then `from`, then optional whitespace, then `[`, with no `=` after the closing `]`.
+- The pattern is `readmodel` or `view`, then any whitespace, line breaks, `//` or block comments and annotations, then `from`, then optional whitespace, then `[`, with no lone `=` after the closing `]` (an `==` or `=>` there does not count, as in the `policy Name =` form).
   The parser's own scanner finds it, not a regular expression on the raw text: annotations are skipped first with the parser's annotation reader, since `keywordBracket` does not skip them, then `keywordBracket('from')` reads through whitespace, line breaks and comments to `from [`, and the check for `=` after the closing `]` reads through whitespace, line breaks and comments too.
   The regular expression `/^\s*from\s*\[/` that main uses at `lib/parser.js:1244` does not skip `//`.
   On main every such text is a policy on an event called `readmodel` or `view`, or, for `view from [` with nothing between, the error `Expected "=" after the read model name`.
 - A `{ fields }` payload between the word and `from [` is not the pattern: `readmodel { id } from [X] -> ...` names an event payload, so it is a policy on the event, as on main.
-- An `=` after the closing `]` is not the pattern: it declares a read model named `from` (User Story 2, scenarios 8 and 9).
+- A lone `=` after the closing `]` is not the pattern: it declares a read model named `from` (User Story 2, scenarios 8 and 9).
 - `readmodel from[X]` with no space before `[` is the same error.
 - `readmodel fromage` or `readmodel From [X]` is not the pattern; it stays what it is today (a read model declaration attempt with its own error).
 - `view from [X] -> w -> go()`, with nothing between `view` and `from`, is an error today with the misleading message `Expected "=" after the read model name`; it gets the same hint, since `view` is the short form of `readmodel` (Q1).
@@ -101,7 +101,7 @@ A model that uses `readmodel` or `view` as an event or actor name in any other f
 
 ### Functional Requirements
 
-- **FR-001**: The parser MUST reject a statement that starts with the word `readmodel` or `view` followed by the edge-case pattern (whitespace, comments or annotations, then `from [...]` with no `=` after it) with a parse error at the line of that word, wherever a statement may start: top level, inside a `context`, and after `policy Name =`.
+- **FR-001**: The parser MUST reject a statement that starts with the word `readmodel` or `view` followed by the edge-case pattern (whitespace, comments or annotations, then `from [...]` with no lone `=` after it) with a parse error at the line of that word, wherever a statement may start: top level, inside a `context`, and after `policy Name =`.
 - **FR-001a**: The error MUST be thrown as the nearby keyword errors are, as `extension`'s errors from #158 are: `throw new ParseError(message, line)` with the statement's line, so the text is the message followed by ` (line N)` and no `, found "..."` is appended.
 - **FR-002**: The error message MUST name the word written (`readmodel` or `view`), say that it declares a read model, and show, in this order, `from [...] -> ...` alone (whenever the read models change), `from [...]` after a trigger event, and `from [...]` after a schedule, using `ItemCount(listId)`-style placeholders taken from no particular model.
   Its shape is: `"<word> from [...]" is not a statement; <word> declares a read model, as in <word> Name(id) = [event*(id)] => { ... }. To read read models in a policy, write "from [ItemCount(listId)] -> worker -> command()" to act whenever they change, "item-added from [ItemCount(listId)] -> ..." to act on an event, or "every 1 hours from [ItemCount(listId)] -> ..." to act on a schedule`; the plan may reword it within that order and content.
