@@ -37,6 +37,14 @@ test('no file in examples/ reports unknown-annotation', () => {
   for (const f of walk(path.join(root, 'examples')).filter((x) => x.endsWith('.dsl'))) assert.deepEqual(unknown(fs.readFileSync(f, 'utf8')), [], f);
 });
 
+test('the 50x bench model keeps its annotation names and reports no unknown-annotation (#171)', () => {
+  const file = path.join(fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bench-')), '50x.dsl');
+  require('node:child_process').execFileSync(process.execPath, [path.join(root, 'scripts', 'bench.js'), '--write', file]);
+  const text = fs.readFileSync(file, 'utf8');
+  assert.equal(text.match(/@partition\(/g).length, 50 * fs.readFileSync(path.join(root, 'examples', 'twitter-pure.dsl'), 'utf8').match(/@partition\(/g).length);
+  assert.deepEqual(unknown(text), []);
+});
+
 test('no eventline example the docs site checks reports unknown-annotation', async () => {
   const { looksLikeEventline } = await import(pathToFileURL(path.join(root, '..', '..', 'docs-site', 'src', 'code', 'eventline-source.mjs')).href);
   const found = [];
