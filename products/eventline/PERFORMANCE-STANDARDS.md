@@ -18,7 +18,7 @@ Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 b
 ### Scaling targets for P0
 
 Sizes are copies of `examples/twitter-pure.dsl` (2.7 kB), made by `scripts/bench.js`.
-Each copy renames its events, commands and boundaries, so 10x is 26.0 kB and 50x is 132.4 kB.
+Each copy renames its events, commands and boundaries and keeps its annotation names, so 10x is 25.9 kB and 50x is 131.6 kB.
 
 | Size | Budget for parse + check + board |
 |---|---|
