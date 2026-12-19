@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #180 (https://github.com/bytesbybrandon/eventline/issues/180): archline found that `readmodel from [ItemCount(listId)]` followed by `-> counter -> recount(listId)` parses as a policy whose trigger event is named `readmodel`, while `every 1 hours` / `from [...]` parses as a scheduled policy that reads a read model. What should `readmodel from [...]` mean? Owner decision: a parse error with a hint to write `from [...]` after a trigger event or a schedule; a plain `readmodel -> ...` keeps working, as `extension` stayed usable as an event name in #158. A policy triggered by read model changes is out of scope."
 
@@ -63,7 +63,8 @@ A model that uses `readmodel` or `view` as an event or actor name in any other f
 ### Edge Cases
 
 - The pattern is `readmodel` or `view`, then any whitespace, line breaks, `//` or block comments and annotations, then `from`, then optional whitespace, then `[`, with no `=` after the closing `]`.
-  The parser's own scanner finds it (the `keywordBracket` check that already reads `on [` and `from [` through comments), not a regular expression on the raw text, so `//` comments are seen through; the regular expression `/^\s*from\s*\[/` that main uses at `lib/parser.js:1244` does not skip `//`.
+  The parser's own scanner finds it, not a regular expression on the raw text: annotations are skipped first with the parser's annotation reader, since `keywordBracket` does not skip them, then `keywordBracket('from')` reads through whitespace, line breaks and comments to `from [`, and the check for `=` after the closing `]` reads through whitespace, line breaks and comments too.
+  The regular expression `/^\s*from\s*\[/` that main uses at `lib/parser.js:1244` does not skip `//`.
   On main every such text is a policy on an event called `readmodel` or `view`, or, for `view from [` with nothing between, the error `Expected "=" after the read model name`.
 - A `{ fields }` payload between the word and `from [` is not the pattern: `readmodel { id } from [X] -> ...` names an event payload, so it is a policy on the event, as on main.
 - An `=` after the closing `]` is not the pattern: it declares a read model named `from` (User Story 2, scenarios 8 and 9).
@@ -107,7 +108,7 @@ A model that uses `readmodel` or `view` as an event or actor name in any other f
 - **FR-003**: Every other text that main reads as a policy on, or a command by, `readmodel` or `view`, and every read model named `from`, MUST parse to the same model as on main (User Story 2); `readmodel from [a] = ...`, an error on main, MUST declare a read model named `from`.
 - **FR-004**: The parser test `an event called readmodel still starts a policy, as on main` MUST drop the rejected form and keep the others; a new test MUST pin FR-001 and FR-002 for one-line, two-line, `//` comment, annotation, `policy Name =` and `view` input, and pin the kept forms of User Story 2.
 - **FR-004a**: For an event named `readmodel` or `view`, the `automation-reads-event` message MUST suggest only `"from [Pending...] -> ..."` (with `policy Name = ` before it for a named policy); for every other event it is unchanged.
-- **FR-005**: `docs/LANGUAGE.md` MUST say, next to the `worker` table of forms that keep their old meaning or next to the policy section on reading through a read model, that `readmodel from [...]` is a parse error and what to write instead; docs stay one sentence per line with no em dashes.
+- **FR-005**: `docs/LANGUAGE.md` MUST say, next to the `worker` table of forms that keep their old meaning or next to the policy section on reading through a read model, that `readmodel from [...]` and `view from [...]` are parse errors and what to write instead; docs stay one sentence per line with no em dashes.
 - **FR-006**: The keyword entries for `readmodel` and `view` in `lib/keywords.js` keep their shapes, so the highlighters (playground `HEAD` and docs grammar) and completion do not change; the parser comment and the FORMS entry that carried the old exception MUST be updated to the new meaning.
 - **FR-007**: The release note in the PR MUST name the removed form and its replacement; it ships as a minor version, set at merge.
 - **FR-008**: `site/eventline.js` stays under the 64,000-byte gzip budget, and the parser change, a P0 function, is benched against main.
