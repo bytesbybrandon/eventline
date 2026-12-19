@@ -190,7 +190,7 @@ test('readmodel or view from [...] with no lone = after it is an error with a hi
   }
 });
 test('readmodel or view from [...] = ... declares a read model named from', () => {
-  for (const src of ['view from [a] = [E] => { a }', 'view from[a] = [E] => { a }', 'view from [a]\n  = [E] => { a }', 'readmodel from [a] = [E] => { a }', 'readmodel from [a]\n  = [E] => { a }']) {
+  for (const src of ['view from [a] = [E] => { a }', 'view from[a] = [E] => { a }', 'view from [a]\n  = [E] => { a }', 'view from [a] // a read model named from\n  = [E] => { a }', 'readmodel from [a] = [E] => { a }', 'readmodel from [a]\n  = [E] => { a }']) {
     const m = parse(src);
     assert.deepEqual(m.views.map((v) => v.name), ['from'], src);
     assert.equal(m.policies.length, 0, src);
