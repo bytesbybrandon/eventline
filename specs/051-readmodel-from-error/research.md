@@ -36,3 +36,10 @@
 - **Decision**: bench with `node scripts/bench.js`, alternating main and branch in one window; 50x many-repeat if a cell moves more than 5%.
 - **Rationale**: the check runs only when the statement word is `readmodel` or `view`; for a declaration it stops at `keywordBracket('from')`, which fails on the name.
   The bundle grows by the helper and the message, a few hundred bytes at most against about 1,470 bytes of headroom; measured in the PR.
+
+## Compatibility with PR #187 (#69)
+
+- **Decision**: no design change; rebase onto #187 if it merges first.
+- **Rationale**: #187 replaces the two `parseFactList(..., VIEW_ID)` calls for `from [...]` in commands and policies with `parseReadFacts`, which rejects a `*` on a read model.
+  `readsLikePolicy` reads the list only with `balanced()` and never parses its facts, so it does not touch those call sites.
+  A rejected `readmodel from [X*] -> ...` reports this feature's hint, since the new form runs before the policy path; a kept `readmodel { id } from [X*] -> ...` reaches `parsePolicy` and reports #187's error, as any policy does.
