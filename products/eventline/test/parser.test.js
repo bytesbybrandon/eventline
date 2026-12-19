@@ -153,13 +153,49 @@ test('from without a list is an error that shows both automation forms', () => {
   assert.throws(() => parse('from OrdersToShip -> w -> go()'), /from \[/);
   assert.throws(() => parse('nonsense'), /readmodel/);
 });
-test('an event called readmodel still starts a policy, as on main', () => {
-  for (const src of ['readmodel from [X] -> w -> go(id)', 'readmodel { id } -> w -> go(id)', 'readmodel --[g]--> w -> go(id)', 'readmodel @note("x") -> w -> go(id)']) {
-    const p = parse(src).policies[0];
-    assert.equal(p.trigger.event, 'readmodel', src);
-    assert.equal(p.rules[0].worker, 'w', src);
+test('an event called readmodel or view still starts a policy, as on main', () => {
+  for (const word of ['readmodel', 'view']) {
+    for (const src of [`${word} -> w -> go(id)`, `${word} { id } -> w -> go(id)`, `${word} --[g]--> w -> go(id)`, `${word} @note("x") -> w -> go(id)`, `${word} { id } from [X] -> w -> go(id)`]) {
+      const p = parse(src).policies[0];
+      assert.equal(p.trigger.event, word, src);
+      assert.equal(p.rules[0].worker, 'w', src);
+    }
+    assert.deepEqual(parse(`${word} { id } from [X] -> w -> go(id)`).policies[0].from.map((f) => f.name), ['X']);
+    assert.equal(parse(`${word} -> refresh(id)\n  --[default]--> [x-refreshed { id }]`).commands[0].actor, word);
   }
-  assert.deepEqual(parse('readmodel from [X] -> w -> go(id)').policies[0].from.map((f) => f.name), ['X']);
+});
+test('readmodel or view from [...] with no lone = after it is an error with a hint (#180)', () => {
+  const hint = (word, line) => `"${word} from [...]" is not a statement; ${word} declares a read model, as in ${word} Name(id) = [event*(id)] => { ... }. To read read models in a policy, write "from [ItemCount(listId)] -> worker -> command()" to act whenever they change, "item-added from [ItemCount(listId)] -> ..." to act on an event, or "every 1 hours from [ItemCount(listId)] -> ..." to act on a schedule (line ${line})`;
+  for (const word of ['readmodel', 'view']) {
+    const cases = [
+      [`${word} from [ItemCount(listId)] -> counter -> recount(listId)`, 1],
+      [`${word} from [ItemCount(listId)]\n  -> counter -> recount(listId)`, 1],
+      [`${word}\n  from [ItemCount(listId)] -> counter -> recount(listId)`, 1],
+      [`${word} // the counter\nfrom [X] -> w -> go()`, 1],
+      [`${word} /* c */ from [X] -> w -> go()`, 1],
+      [`${word} @note("x") from [X] -> w -> go()`, 1],
+      [`${word} from[X] -> w -> go()`, 1],
+      [`${word} from [X] == 1`, 1],
+      [`${word} from [X] => { a }`, 1],
+      [`policy P = ${word} from [X] -> w -> go()`, 1],
+      [`context C {\n  ${word} from [X] -> w -> go()\n}`, 2],
+    ];
+    for (const [src, line] of cases) {
+      assert.throws(() => parse(src), (err) => {
+        assert.equal(err.message, hint(word, line), src);
+        assert.equal(err.line, line, src);
+        return true;
+      });
+    }
+  }
+});
+test('readmodel or view from [...] = ... declares a read model named from', () => {
+  for (const src of ['view from [a] = [E] => { a }', 'view from[a] = [E] => { a }', 'view from [a]\n  = [E] => { a }', 'readmodel from [a] = [E] => { a }', 'readmodel from [a]\n  = [E] => { a }']) {
+    const m = parse(src);
+    assert.deepEqual(m.views.map((v) => v.name), ['from'], src);
+    assert.equal(m.policies.length, 0, src);
+  }
+  assert.deepEqual(parse('readmodel Totals(id) = [x-done*(id)] => { id }').views.map((v) => v.name), ['Totals']);
 });
 test('from with an empty list is an error', () => {
   assert.throws(() => parse('from [] -> w -> go(id)'), /at least one/);

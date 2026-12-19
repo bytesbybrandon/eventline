@@ -403,6 +403,9 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 - Event Modeling starts an automation from a to-do read model, so pending work is visible and resumable.
   `eventmodeling` reports the shorthand at info and `slicerm` at warn (rule `automation-reads-event`), and under those rule sets and `workshop` the board draws the implied to-do read model.
   The second form satisfies it, and so does the first when the read model it reads is fed by the trigger event.
+- `readmodel from [...]` and `view from [...]` are parse errors, because `readmodel` and `view` declare read models.
+  Write one of the forms above, or `every 1 hours from [...] -> ...` to read on a schedule.
+  An event called `readmodel` or `view` still starts a policy in every other form, such as `readmodel { id } from [OrdersToShip] -> ...`, and `readmodel from [a] = ...` declares a read model named `from`.
 
 ---
 

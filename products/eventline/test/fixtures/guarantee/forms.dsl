@@ -53,4 +53,4 @@ from [CartView(cartId)]
   -> sweeper -> [cart-abandoned { cartId }]
 cron "0 * * * *" @link(to="dataflow", node="cmd:nope")
   -> reporter -> report()
-readmodel from [CartView] -> lister -> list(cartId)
+readmodel { cartId } from [CartView] -> lister -> list(cartId)
