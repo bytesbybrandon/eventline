@@ -66,7 +66,7 @@ function cronField(field, [low, high]) {
     if (!m) return false;
     const inRange = (n) => Number(n) >= low && Number(n) <= high;
     if (m[1] !== '*' && !inRange(m[1])) return false;
-    if (m[2] && !inRange(m[2])) return false;
+    if (m[2] && (!inRange(m[2]) || Number(m[2]) < Number(m[1]))) return false; // no wraparound: 20-10 is not a range
     return !m[3] || Number(m[3]) > 0;
   });
 }
