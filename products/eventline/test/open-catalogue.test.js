@@ -33,7 +33,7 @@ test('every catalogue entry is eventline core', () => {
   }
 });
 
-test('RULES equals 1.22 apart from namespace and tier, plus exactly deprecated-construct (#161), slicerm and key order included', () => {
+test('RULES equals 1.22 apart from namespace and tier, plus exactly deprecated-construct (#161) and always-repeated (#185), with four why and fix texts reworded (#185), slicerm and key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
   // #185: always-repeated is new, and these four keep everything but their why and fix text.
   const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await']);

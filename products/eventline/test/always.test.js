@@ -154,3 +154,8 @@ test('#185 SC-004: a policy name clashing with an event recorded only on an alwa
   assert.throws(() => parse('user -> go(id)\n  --[x]--> [a-done { id }]\n  --[always]--> [Ship { id }]\npolicy Ship = x-done { id } -> w -> go(id)'),
     (e) => e instanceof ParseError && e.line === 4 && /^Policy "Ship" has the same name as an event on line 3; give the policy another name/.test(e.message));
 });
+
+test('#185: each block decides its own always exemption from missing-default', () => {
+  const text = 'actor a\na -> go(id)\n  --[x]--> [e { id }]\n  --[always]--> [f { id }]\na -> go(id)\n  --[y]--> [g { id }]\n';
+  assert.deepEqual(rules185(text).map((f) => [f.rule, f.line]), [['missing-default', 5]]);
+});
