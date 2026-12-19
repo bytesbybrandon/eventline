@@ -71,6 +71,16 @@ products/eventline/site/eventline.js       # rebuilt
 2. FR-014: the reworded entries are still compared with 1.22 on `id`, `severity`, `category`, `profile` and `title`; only `why` and `fix` are left out.
 3. The `unsourced-return-field` message for the no-match case says "when no guarded branch matches, the always edge records ..." rather than "the branch \"always\"".
 
+## Review notes on the plan
+
+- `test/read-your-writes.test.js` line 111 asserts `/never records/` on `unknown-await`; it changes to `/can record nothing/` (FR-015).
+- The no-match `unsourced-return-field` check runs after the branch loop, so an existing `the branch "always"` finding for the same shape and field wins and the no-match one is deduplicated by the same key.
+- `test/always.test.js` gets a test for SC-004: a reserved name clashing with an event recorded only on an `always` edge names that edge's line.
+- `no-events` keeps firing when every outcome refuses, and its message changes from "every branch refuses, so its always events are never recorded" to "every outcome refuses, so its always events are never recorded" (FR-005).
+- The P0 budget headers (CC, branch coverage, CRAP) of `branchIssues`, `unsourcedReturns` and `Model.recordedEvents` are refreshed from measurement, with the bench before and after.
+- The docs-steward refresh of `.documentation/project.json` is skipped here, as tracked in #97, and the PR says so.
+- `test/command-returns.test.js` line 95 matches `/records nothing/`, which the reworded `unknown-return` message keeps.
+
 ## Bundle
 
 Main is 62,530 bytes gzip against a 64,000 budget.

@@ -110,6 +110,7 @@ A modeler whose command has no default and an `always` edge sees the `always` ev
   - Line 58: `nav` and `repeated` gave the same findings. Now `nav`'s findings MUST equal `repeated`'s with its `missing-default` removed, because only `repeated` lacks an `always` edge.
   - Line 65: the all-refusing command with a refusing default still gets `no-events`, and the assertion MUST match the new message (every outcome refuses) in place of "always events are never recorded".
   - Line 67: `nav` got `missing-default` ("always is not a default"). Now it MUST get none.
+  - `test/read-your-writes.test.js` line 111: the `unknown-await` message for a command whose every outcome refuses MUST match `/can record nothing/` in place of `/never records/`.
 
 ### Key Entities
 
