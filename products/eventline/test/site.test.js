@@ -50,6 +50,17 @@ test('the browser bundle the playground loads draws the same board as the librar
   assert.equal(JSON.stringify(b.RULES), JSON.stringify(lib.RULES), 'RULES: run node scripts/build-site.js');
 });
 
+test('the browser bundle rejects readmodel from [...] with the library\'s hint (#180)', () => {
+  const vm = require('node:vm');
+  const sandbox = { window: {} };
+  vm.runInNewContext(read('site/eventline.js'), sandbox);
+  const text = 'readmodel from [ItemCount(listId)]\n  -> counter -> recount(listId)';
+  const message = (p) => { try { p(text); } catch (err) { return err.message; } return null; };
+  const expected = message(require('../lib').parse);
+  assert.match(expected, /^"readmodel from \[\.\.\.\]" is not a statement/);
+  assert.equal(message(sandbox.window.eventline.parse), expected, 'run node scripts/build-site.js');
+});
+
 test('the browser bundle carries no comments from lib/ and keeps every literal', () => {
   const bundle = read('site/eventline.js');
   assert.ok(bundle.startsWith('/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */\n'), 'the build banner is the first line');
