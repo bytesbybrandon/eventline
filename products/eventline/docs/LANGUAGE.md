@@ -121,6 +121,7 @@ A plain fact in `on [...]` is one written without `*`, such as `user-authenticat
 The decision needs at least one matching event to have happened.
 A `*` fact, such as `username-claimed*(username)`, reads every matching event, and it may read none.
 A window narrows it: `request-logged*(userId, window: 60s)` reads only the last minute.
+Only an event fact takes `*`: a read model in `from [...]` is current state, not an event stream, so `Rows*(id)` there is a parse error and `Rows(id)` is the fix.
 To decide on something that may not have happened yet, read it as a `*` fact and branch on its count:
 
 ```text
@@ -480,7 +481,7 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 
 | Event Modeling Pattern       | Color Code                                        | DSL Representation                                | Architectural Role                                |
 | :--------------------------- | :------------------------------------------------ | :------------------------------------------------ | :------------------------------------------------ |
-| **State Change Slice** | Blue$\rightarrow$ Orange                        | `Actor -> Command() on [Events*] from [ReadModels*] -> [Events]` | Authoritative write path & invariant enforcement  |
+| **State Change Slice** | Blue$\rightarrow$ Orange                        | `Actor -> Command() on [Events*] from [ReadModels] -> [Events]` | Authoritative write path & invariant enforcement  |
 | **State View Slice**   | Orange$\rightarrow$ Green                       | `readmodel ReadModelName = [Events*] => { State } @cache` | Query optimization, caching, and read projections |
 | **Automation Slice**   | Orange$\rightarrow$ Purple $\rightarrow$ Blue | `event --[Guard]--> worker -> Command()`        | Background sagas, event-driven workflows          |
 | **Translation Slice**  | External$\leftrightarrow$ Domain                | `webhook -> adapter -> Command() -> [Event]`    | Inbound webhook ingest & outbound API push        |
@@ -697,6 +698,8 @@ cron "0 * * * *"
 ```
 
 A policy can start on a schedule instead of an event, with `every N seconds|minutes|hours|days` or `cron "..."`.
+A cron expression has the five standard fields, each a `*`, a number, a range such as `0-6`, a step such as `*/15` or `10-20/5`, or a comma list of these.
+A range runs from low to high, so `20-10` is reported, because there is no wraparound.
 Any policy can read read models first with `from [...]`, using the same facts and freshness as a command.
 
 ### Named policies

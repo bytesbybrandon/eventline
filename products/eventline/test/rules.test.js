@@ -107,7 +107,10 @@ test('timers that cannot fire are reported in every profile', () => {
   assert.ok(ids(timer('every 0 minutes'), 'core').includes('schedule-invalid'));
   assert.ok(ids(timer('cron "61 * * * *"'), 'core').includes('schedule-invalid'));
   assert.ok(ids(timer('cron "* * *"'), 'core').includes('schedule-invalid'));
-  for (const ok of ['every 5 minutes', 'cron "0 9 * * 1"', 'cron "*/15 0-6 * * *"']) assert.ok(!ids(timer(ok), 'core').includes('schedule-invalid'), ok);
+  for (const bad of ['20-10 * * * *', '* 5-1 * * *', '* * 20-10 * *', '* * * 12-1 *', '* * * * 5-1', '0,20-10 * * * *', '20-10/5 * * * *']) {
+    assert.ok(ids(timer(`cron "${bad}"`), 'core').includes('schedule-invalid'), bad);
+  }
+  for (const ok of ['every 5 minutes', 'cron "0 9 * * 1"', 'cron "*/15 0-6 * * *"', 'cron "10-10 * * * *"', 'cron "10-20/5 * * * *"', 'cron "0,15,30 * 1-31 1-12 0-7"']) assert.ok(!ids(timer(ok), 'core').includes('schedule-invalid'), ok);
 });
 
 test('routes: two things on one route in one context are reported, two triggers on one command are not', () => {
