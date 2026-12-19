@@ -108,7 +108,7 @@ test('US3: unknown-await for an unknown name, no @position, or a command that ne
   const refusing = `actor user\nuser -> swipeRight(a) @position\n  --[x]--> reject NO\n  --[default]--> reject ALSO\n${MATCHES()}`;
   const r = found(refusing, 'unknown-await');
   assert.equal(r.length, 1);
-  assert.match(r[0].message, /never records/);
+  assert.match(r[0].message, /can record nothing/);
   assert.equal(found(refusing, 'unrelated-await').length, 0);
 });
 

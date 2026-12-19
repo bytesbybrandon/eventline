@@ -73,6 +73,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`view-sources`](#view-sources) | eventline | core | core | warn | structure |
 | [`no-events`](#no-events) | eventline | core | core | warn | structure |
 | [`missing-default`](#missing-default) | eventline | core | core | warn | structure |
+| [`always-repeated`](#always-repeated) | eventline | core | core | warn | structure |
 | [`command-signature-mismatch`](#command-signature-mismatch) | eventline | core | core | warn | structure |
 | [`default-rejects`](#default-rejects) | eventline | core | core | warn | structure |
 | [`duplicate-default`](#duplicate-default) | eventline | core | core | warn | structure |
@@ -273,6 +274,7 @@ Severity: warn.
 Category: structure.
 
 Every command records at least one event on its happy path, or nothing happened.
+Its always events count unless every outcome refuses.
 
 How to fix it: Add events to the --[default]--> branch.
 
@@ -284,8 +286,19 @@ Category: structure.
 
 The default branch is the happy path.
 Without it a reader cannot tell what success looks like.
+A command with an always edge needs none, because its always events are recorded when no guarded branch matches.
 
 How to fix it: Add --[default]--> [ ... ] as the last branch.
+
+### always-repeated
+
+**A branch records an event its always edge records.**
+Severity: warn.
+Category: structure.
+
+An always edge records its events in the same write as whichever branch runs, so a branch that lists one of them too records it twice.
+
+How to fix it: Remove the event from the branch; the always edge already records it.
 
 ### command-signature-mismatch
 
@@ -1200,7 +1213,7 @@ Category: references.
 
 A command returns what its write recorded, so its caller learns the result without waiting for a read model.
 An alternative in @returns whose event no branch of the command records can never be returned.
-A refusing branch records nothing, so its always events do not count.
+Its always events count beside a branch that does not refuse and when no guarded branch matches; a refusing branch records nothing.
 
 How to fix it: Return an event a branch of the command records, or record the event on the branch that should return it.
 
@@ -1321,7 +1334,7 @@ Severity: error.
 Category: references.
 
 A read model with @awaits lets a query carry the position a named command returned and wait until the projection reaches it.
-A name that is no command, or a command that does not state @position or never records, gives the caller no position to pass.
+A name that is no command, or a command that does not state @position or can record nothing, gives the caller no position to pass.
 
 How to fix it: Name a command that states @position and records an event, or add @position to the command.
 
