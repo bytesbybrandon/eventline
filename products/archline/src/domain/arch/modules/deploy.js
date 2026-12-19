@@ -1,6 +1,6 @@
 // arch.deploy: services shipped as one unit, and fixed instance counts. Reads style's groups so names stay unique.
-import { defineModule } from '../../kernel/index.js';
-import { MAX_INSTANCES } from '../../domain/graph.js';
+import { defineModule } from '../../../kernel/index.js';
+import { MAX_INSTANCES } from '../../style.js';
 import { isName } from '../lexer.js';
 import { parseGrouping, groupingConflicts, unknownServices, toGrouping, serviceKey, knownServices, servicesHint } from '../groupings.js';
 

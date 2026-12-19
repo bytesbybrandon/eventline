@@ -1,14 +1,9 @@
 // Architecture graph: nodes carry a role; rules find nodes by role, never by parsing ids.
 // Ids are deterministic keys (same facts -> same ids) so layout positions survive replay.
 
-// Three independent style axes: how components talk (mode), what the store keeps (persistence),
-// and how the backend is split (topology).
-export const MODES = ['eda', 'request-response'];
-export const PERSISTENCES = ['event-sourced', 'state'];
-export const TOPOLOGIES = ['monolith', 'microservices'];
+import { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES, persistenceForMode } from './style.js';
 
-// The default persistence for a mode when none is given (eda pairs with event sourcing).
-export const persistenceForMode = (mode) => (mode === 'eda' ? 'event-sourced' : 'state');
+export { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES, persistenceForMode };
 
 const LABELS = {
   eda: { api: 'API Server', queue: 'Queue', worker: 'Worker' },
@@ -65,8 +60,6 @@ export const dropNode = (g, id) => { g.nodes = g.nodes.filter((n) => n.id !== id
 // The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
 export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g));
 
-// How services can be grouped by a document override: onto one store, or deployed together as a unit (each keeps its store).
-export const SHARES = ['store', 'deployment'];
 
 // Every store (role 'store'): the one shared store in a monolith; in microservices one per service, or one per
 // store-sharing grouping. A microservice store lists the services that write to it in `owners`.
@@ -92,8 +85,6 @@ function addOutboxRelay(g, store) {
   addEdge(g, relay.id, bus.id, 'publish');
 }
 
-// The most instances a service can be given by hand.
-export const MAX_INSTANCES = 20;
 
 // How many instances a microservice runs, shown as "×n" on its label.
 export function setInstances(service, n) {

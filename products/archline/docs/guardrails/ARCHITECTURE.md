@@ -2,9 +2,8 @@
 
 ## Boundaries
 
-- `src/domain/` (pure): decider (`decide`, `evolve`, `initialState`), requirement catalogue (param smart constructors + graph rules), graph helpers, projection (`project`, `metrics`), typed results. No DOM, storage, network, clock or randomness.
+- `src/domain/` (pure): decider (`decide`, `evolve`, `initialState`), requirement catalogue (param smart constructors + graph rules), graph helpers, projection (`project`, `metrics`), typed results, style vocabulary (`style.js`), draft keys (`keys.js`), and the `.arch` text language (`arch/`: lexer, modules `style` and `deploy`, line edits). No DOM, storage, network, clock or randomness.
 - `src/features/`: application handlers. Stamp commands from the clock and id ports, run the injected decider, fold its events. Viewer preferences (positions) live here, outside the decider.
-- `src/arch/` (pure): the `.arch` text language: lexer, modules (`style`, `deploy`) and line edits.
 - `src/kernel/` (pure, temporary): the shared extension shapes until eventline's kernel package is published (ADR-0010).
 - `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), default clock and UUIDv7 id adapters.
 - `site/` (browser UI) and `bin/` (CLI) are composition roots: they call `src/index.js` and wire the adapters they inject, such as the eventline parser.
@@ -25,9 +24,9 @@
 - No I/O, clock or randomness in `src/domain/`.
 - No code eval on imported DSL/model/document.
 
-## Known violations
+## Layer rules
 
-- Dependency direction (constitution principle III), carried over from the Dyad engine and fixed in issue #4: `src/domain/decider.js` imports `src/arch/`; `src/arch/groupings.js` imports `src/adapters/eventline.js`; `src/arch/modules/` import `src/domain/graph.js` while the domain imports `src/arch/`.
+`test/dependencies.test.js` enforces them: kernel imports nothing in `src/`; domain imports domain and kernel; features import features and domain; adapters import adapters, features, domain and kernel; `src/index.js` imports any layer; `bin/` and `site/` import `src/index.js` only, plus the eventline parser they inject (and Node built-ins in `bin/`). No import cycle between files or between folders under `src/`.
 
 ## Waivers
 

@@ -5,9 +5,8 @@ Requirement events and an imported eventline draft are folded into a document; t
 
 ## Durable boundaries
 
-- `src/domain/` - pure decider, requirement catalogue, graph rules, projection and metrics.
+- `src/domain/` - pure decider, requirement catalogue, graph rules, projection and metrics; `src/domain/arch/` is the `.arch` text (style, service groupings, fixed counts; ADR-0008).
 - `src/features/archline.js` - handlers that stamp commands from the clock and id ports and fold decider events.
-- `src/arch/` - the `.arch` text: style, service groupings and fixed counts (ADR-0008).
 - `src/kernel/` - temporary extension kernel (ADR-0010).
 - `src/adapters/` - eventline translation, document codec for storage/share/file, default clock and UUIDv7 ids.
 - `site/` - browser UI (composition root).
