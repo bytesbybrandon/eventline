@@ -48,7 +48,7 @@ test('a leading word before from [ is not a keyword, and from keeps its clause c
   const g = await grammar();
   const clause = new RegExp(g.clause.match);
   const pgToken = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
-  for (const line of ['readmodel from [Cart] -> w -> go()', 'event from [Cart] -> w -> go()']) {
+  for (const line of ['readmodel { id } from [Cart] -> w -> go(id)', 'event from [Cart] -> w -> go()']) {
     assert.equal(playgroundHead().exec(line), null, `playground: ${line}`);
     assert.equal(new RegExp(g.declaration.match).exec(line), null, `docs grammar: ${line}`);
     assert.equal(new RegExp(g.eventDeclaration.match).exec(line), null, `docs grammar: ${line}`);

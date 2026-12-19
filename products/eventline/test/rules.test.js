@@ -330,6 +330,17 @@ test('automation-reads-event keeps a named policy in its message and suggested r
     'Automation on "tweet-liked" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifier(...) fed by tweet-liked, and start from it: "tweet-liked from [PendingNotifier] -> ..." or "from [PendingNotifier] -> ..."');
 });
 
+test('automation-reads-event suggests only from [...] for an event named readmodel or view, whose own from [...] form is an error (#180)', () => {
+  for (const word of ['readmodel', 'view']) {
+    const rec = `user -> like(tweetId)\n  --[default]--> [${word} { tweetId }]\n`;
+    const msg = (t) => found(rec + t, 'eventmodeling').find((i) => i.rule === 'automation-reads-event').message;
+    assert.equal(msg(`${word} { tweetId } -> notifier -> notify(tweetId)`),
+      `Automation on "${word}" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifier(...) fed by ${word}, and start from it: "from [PendingNotifier] -> ..."`);
+    assert.equal(msg(`policy NotifyLiker = ${word} { tweetId } -> notifier -> notify(tweetId)`),
+      `Automation policy NotifyLiker on "${word}" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotifyLiker(...) fed by ${word}, and start from it: "policy NotifyLiker = from [PendingNotifyLiker] -> ..."`);
+  }
+});
+
 test('triggers, scenarios and read model rules each report once, on the statement they belong to', () => {
   const text = `user -> go(id) @trigger(type=ui) @trigger(name="X", type=cli, route="GET /x") @trigger(name="Y")
   -[default]-> [x-done { id }]

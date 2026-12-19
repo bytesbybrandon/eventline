@@ -64,6 +64,8 @@ const BROKEN = [
   'x-done --[a]-> w -> go()',
   'every 5 fortnights -> w -> go()',
   'user -> go(id\n',
+  'readmodel from [X] -> w -> go()',
+  'view from [X] -> w -> go()',
 ];
 
 test('guarantee: every parse error keeps its message and line', () => {

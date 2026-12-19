@@ -532,7 +532,9 @@ const automationReadsEvent = (model) => model.policies.filter((p) => Model.needs
   const rm = `Pending${pascal(p.name || worker || ev)}`;
   const head = p.name ? `policy ${p.name} = ` : '';
   const who = p.name ? `Automation ${Model.policyName(p)} on "${ev}"` : `Automation on "${ev}"`;
-  return issue('automation-reads-event', `${who} starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as ${rm}(...) fed by ${ev}, and start from it: "${head}${ev} from [${rm}] -> ..." or "${head}from [${rm}] -> ..."`, p.line);
+  // "readmodel from [" and "view from [" are parse errors (#180), so those events get only the from [...] form
+  const onEvent = ev === 'readmodel' || ev === 'view' ? '' : `"${head}${ev} from [${rm}] -> ..." or `;
+  return issue('automation-reads-event', `${who} starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as ${rm}(...) fed by ${ev}, and start from it: ${onEvent}"${head}from [${rm}] -> ..."`, p.line);
 });
 
 module.exports = {
