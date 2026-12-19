@@ -67,6 +67,7 @@ Examples:
 - **Guard as Transition:** Put the predicate on the edge, not as a detached statement block (`--[count > limit]-->`).
 - **Explicit Fallback:** Use `--[default]-->` for the final happy path.
   Never leave a branch implicit.
+  A command with an `always` edge needs no default, because its `always` events are recorded when no guarded branch matches.
 - **Branch Order:** Branches are tried in order, and the first one whose guard matches runs.
   A command block has at most one `--[default]-->`, and it is the last branch (`duplicate-default`, `default-not-last`).
   A guard is never empty (`empty-guard`), and one block never repeats a guard (`duplicate-guard`).
@@ -74,10 +75,13 @@ Examples:
 - **Multi-Condition Guards:** Use comma-separated conditions inside the guard: `--[count > limit, $tenant_id:xyz]-->`.
 - **Short Form:** `-[guard]->` means exactly what `--[guard]-->` means, wherever a guard is written: `-[default]-> [account-created { email }]`.
   Open and close a guard with the same form; `--[guard]->` and `-[guard]-->` are errors.
-- **Always:** `--[always]--> [events]` lists events recorded together with whichever branch runs, in the same write.
-  It is not a branch and not a guard: `default` is still needed when the other guards do not cover every case, and the short form `-[always]->` works too.
+- **Always:** `--[always]--> [events]` works like `finally`: its events are recorded in the same write as whichever branch runs, and also when no guarded branch matches.
+  It is not a branch and not a guard, and the short form `-[always]->` works too.
+  A command with an `always` edge needs no `default` (`missing-default` does not fire), and `-[default]-> []` stays legal.
   A command has at most one `always` edge, the edge cannot refuse, and a command cannot have an `always` edge alone.
   When the branch that runs refuses with `reject CODE`, nothing is recorded, including the `always` events.
+  A branch that also lists an `always` event records it twice in one write, and `always-repeated` warns about it.
+  Whether the `always` events can be recorded is read from the branches alone, never from the guards: they count beside any branch that does not refuse, and when the command has no default.
   `always` is a reserved guard word that stands alone in its guard, and it applies to commands, not policies.
 
 ```text
@@ -227,14 +231,15 @@ user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
 The swiper sees "It's a match" from the write itself.
 
 - Alternatives are separated by ` | `, and the caller receives the first one the branch that ran recorded, so the match branch returns `Match` and the default branch returns `swiped-right`.
+- When no guarded branch matches, the caller receives the first alternative the `always` edge recorded.
 - An alternative is an event the command records, or a named shape built from one: `Match { swiperId, targetId } from pair-matched`.
 - A shape takes its fields from the branch's first recording of the event, else from its `always` recording.
 - A branch that records none of the alternatives returns nothing.
 - A refusal returns its code, such as `DAILY_LIMIT`, and a write that fails on a conflict returns the conflict; neither is written in `@returns`.
 - A refusal records nothing, so `always` events never count on a refusing branch.
 
-`unknown-return` is an error for an alternative whose event no branch of that command line records.
-`unsourced-return-field` warns when a shape field is missing from the recording that builds it on a branch that returns it.
+`unknown-return` is an error for an alternative whose event that command line can never record, counting its `always` events beside a branch that does not refuse and when no guarded branch matches.
+`unsourced-return-field` warns when a shape field is missing from the recording that builds it on a branch that returns it, or on the `always` edge when no guarded branch matches.
 The board notes the response on the command, such as `returns Match | swiped-right`, and the `triggers` and `commands` listings gain a `returns` column when some command has one.
 
 #### Read your own writes
@@ -263,7 +268,7 @@ readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(r
 
 The swiper gets the match and a position from `POST /swipes`, passes the position to `GET /matches`, and sees the match in the list.
 
-- Every branch that records an event returns the position with its response; a refusal, a branch that records nothing and a failed write return none.
+- Every branch that records an event returns the position with its response, and so does the case where no guarded branch matches and the `always` edge records; a refusal, a branch that records nothing and a failed write return none.
 - `@position` does not need `@returns`; without it the caller receives the position alone.
 - `@awaits` names commands, separated by `,`, and a name covers every line of that command.
 - How the position is encoded, how the caller passes it and how long a query waits are not modeled.
@@ -272,7 +277,7 @@ The swiper gets the match and a position from `POST /swipes`, passes the positio
 A position wait does not: it makes the read current up to the caller's own write, not other callers' writes.
 It is how a caller reads its own write from a read model updated after the write.
 
-`unknown-await` is an error for an awaited name that is no command, or whose command does not state `@position` or never records.
+`unknown-await` is an error for an awaited name that is no command, or whose command does not state `@position` or can record nothing.
 `unrelated-await` warns when the read model folds none of the events that command records, because the projection never moves for that write.
 `inline-await` warns when the read model is declared `@update(inline)`, because it is already current when the write returns, so the wait waits for nothing; drop `@awaits`, or declare the read model `@update(async)`.
 The board notes `+ position` on the command's response, such as `returns Match | swiped-right + position`, and `awaits swipeRight` on the read model; the `triggers` listing gains an `awaits` column when some read model has one.

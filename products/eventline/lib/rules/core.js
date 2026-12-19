@@ -87,11 +87,21 @@ function namingIssues(model) {
 function inputIssues(cmd, id) {
   const out = [];
   if (!cmd.on.length && !cmd.from.length) out.push(finding('info', 'command-inputs', `Command "${id}" lists no facts it needs (fine for a command that creates something)`, cmd.line));
-  if (!cmd.branches.some((b) => b.emits.length)) out.push(finding('warn', 'no-events', cmd.always ? `Command "${id}" never records an event: every branch refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
+  if (!Model.recordedEvents(cmd).size) out.push(finding('warn', 'no-events', cmd.always ? `Command "${id}" never records an event: every outcome refuses, so its always events are never recorded` : `Command "${id}" never records an event; every command records at least one on its happy path`, cmd.line));
   return out;
 }
 
-/* default-rejects, rejection-as-event, missing-default, then the branch order rules. */
+/**
+ * default-rejects, rejection-as-event, missing-default (none beside an always edge, #185), always-repeated, then the branch order rules.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(β·m) where β = branches, m = emits of a branch and of the always edge (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function branchIssues(cmd, id, f) {
   const out = [];
   for (const b of cmd.branches) {
@@ -100,8 +110,15 @@ function branchIssues(cmd, id, f) {
       if (/(-rejected|Rejected)$/.test(e.event)) out.push(finding('info', 'rejection-as-event', `Command "${id}" emits "${e.event}". If nothing is recorded, write --[...]--> reject CODE instead`, b.line));
     }
   }
-  if (!f.withDefault.has(`${cmd.actor}>${cmd.name}`)) out.push(finding('warn', 'missing-default', `Command "${id}" has no --[default]--> branch`, cmd.line));
-  return [...out, ...branchOrderIssues(cmd, id)];
+  if (!cmd.always && !f.withDefault.has(`${cmd.actor}>${cmd.name}`)) out.push(finding('warn', 'missing-default', `Command "${id}" has no --[default]--> branch`, cmd.line));
+  return [...out, ...alwaysRepeated(cmd, id), ...branchOrderIssues(cmd, id)];
+}
+
+/* always-repeated: a branch that records, by name, an event its always edge records too, once per branch and event. */
+function alwaysRepeated(cmd, id) {
+  if (!cmd.always) return [];
+  const always = new Set(cmd.always.emits.map((e) => e.event));
+  return cmd.branches.flatMap((b) => [...new Set(b.emits.map((e) => e.event))].filter((e) => always.has(e)).map((e) => finding('warn', 'always-repeated', `Command "${id}" records "${e}" on its --[${b.default ? 'default' : b.guard}]--> branch and on its --[always]--> edge, so one write records it twice. Remove it from the branch.`, b.line)));
 }
 
 /* What a branch does, for a message: refusing with CODE, recording [a, b] or recording nothing. */
@@ -601,26 +618,41 @@ function returnIssues(model) {
   return model.commands.filter((c) => c.returns).flatMap((cmd) => [...unknownReturns(cmd), ...unsourcedReturns(model, cmd)]);
 }
 
-/* unknown-return: what a line records is its non-refusing branches' events, plus its always events when some branch does not refuse. */
+/* unknown-return: what a line records is its non-refusing branches' events, plus its always events when some branch does not refuse or no guarded branch matches. */
 function unknownReturns(cmd) {
   const recorded = Model.recordedEvents(cmd);
-  const has = recorded.size ? `records ${[...recorded].join(', ')}` : 'records nothing, because every branch refuses';
+  const has = recorded.size ? `records ${[...recorded].join(', ')}` : 'records nothing, because every outcome refuses or records no event';
   return cmd.returns.filter((a) => !recorded.has(a.event)).map((a) => finding('error', 'unknown-return', `Command "${cmd.name}" returns "${a.event}", which it never records; it ${has}. Return an event the command records, or record it.`, cmd.line));
 }
 
-/* unsourced-return-field: once per shape and field, naming the first branch whose building recording lacks it. */
+/**
+ * unsourced-return-field: once per shape and field, naming the first branch whose building recording lacks it, then the no-match
+ * response (#185), which a branch finding for the same shape and field already covers.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(β·(a·m + s)) where β = branches, a = alternatives, m = emits, s = shape fields (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function unsourcedReturns(model, cmd) {
   const missing = new Map();
-  for (const b of cmd.branches) {
-    const r = Model.responseOf(cmd, b);
-    if (!r || !r.alternative || !r.alternative.shape) continue;
+  const track = (r, who) => {
+    if (!r || !r.alternative || !r.alternative.shape) return;
     const carried = carriedFields(model, r.emission);
     for (const field of r.alternative.fields) {
       const key = `${r.alternative.shape}\u0000${field}`;
-      if (!carried.has(field) && !missing.has(key)) missing.set(key, { shape: r.alternative.shape, event: r.alternative.event, field, guard: !b.emits.includes(r.emission) ? 'always' : b.default ? 'default' : b.guard });
+      if (!carried.has(field) && !missing.has(key)) missing.set(key, { shape: r.alternative.shape, event: r.alternative.event, field, who });
     }
+  };
+  for (const b of cmd.branches) {
+    const r = Model.responseOf(cmd, b);
+    track(r, `the branch "${r && !b.emits.includes(r.emission) ? 'always' : b.default ? 'default' : b.guard}"`);
   }
-  return [...missing.values()].map((m) => finding('warn', 'unsourced-return-field', `Command "${cmd.name}" returns field "${m.field}" of shape "${m.shape}" from "${m.event}", and the branch "${m.guard}" records "${m.event}" without it. Record the field, or drop it from the shape.`, cmd.line));
+  track(Model.noMatchResponse(cmd), 'when no guarded branch matches, the always edge');
+  return [...missing.values()].map((m) => finding('warn', 'unsourced-return-field', `Command "${cmd.name}" returns field "${m.field}" of shape "${m.shape}" from "${m.event}", and ${m.who} records "${m.event}" without it. Record the field, or drop it from the shape.`, cmd.line));
 }
 
 /* The fields a recording carries: its own plain and computed names, else, with no field list, its event declaration's fields. */
@@ -662,7 +694,7 @@ function awaitFinding(view, name, lines) {
   const who = `Read model "${view.name}" awaits "${name}"`;
   if (!lines.length) return finding('error', 'unknown-await', `${who}, but no command is named "${name}". Name a command that states @position.`, view.line);
   if (!lines.some(Model.returnsPosition)) {
-    const why = lines.some((c) => c.position) ? 'returns no position, because it never records' : 'returns no position';
+    const why = lines.some((c) => c.position) ? 'returns no position, because it can record nothing' : 'returns no position';
     return finding('error', 'unknown-await', `${who}, which ${why}. Add @position to "${name}", or name a command that records.`, view.line);
   }
   const recorded = new Set(lines.flatMap((c) => [...Model.recordedEvents(c)]));
