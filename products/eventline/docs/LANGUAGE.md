@@ -695,6 +695,8 @@ cron "0 * * * *"
 ```
 
 A policy can start on a schedule instead of an event, with `every N seconds|minutes|hours|days` or `cron "..."`.
+A cron expression has the five standard fields, each a `*`, a number, a range such as `0-6`, a step such as `*/15` or `10-20/5`, or a comma list of these.
+A range runs from low to high, so `20-10` is reported, because there is no wraparound.
 Any policy can read read models first with `from [...]`, using the same facts and freshness as a command.
 
 ### Named policies
