@@ -8,8 +8,8 @@
 
 - [x] CHK001 Is the language change stated for every outcome: a branch that records, a branch that refuses, and no guarded branch matching? [Completeness, Spec §FR-001]
 - [x] CHK002 Is every rule whose result depends on what a command can record listed with the change it needs? [Completeness, Spec §FR-004, §FR-005, §FR-006]
-- [x] CHK003 Is every reader that does not change named, with the reason it already counts `always` events? [Completeness, Spec §FR-007] (Fixed: FR-007 lists every unchanged reader by kind, with confidence-level walked in place.)
-- [x] CHK004 Are the docs that change named: LANGUAGE.md sections, catalogue text, RULES.md? [Completeness, Spec §FR-001, §FR-008] (Fixed: FR-001 names the @returns and @position bullets; FR-008 and FR-013 name the unknown-return and unknown-await catalogue text.)
+- [x] CHK003 Is every reader that does not change named, with the reason it already counts `always` events? [Completeness, Spec §FR-007]
+- [x] CHK004 Are the docs that change named: LANGUAGE.md sections, catalogue text, RULES.md? [Completeness, Spec §FR-001, §FR-008]
 - [x] CHK005 Is the parser clash message fix specified with its expected output? [Completeness, Spec §FR-012]
 
 ## Clarity
