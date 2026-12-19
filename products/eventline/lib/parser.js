@@ -1293,6 +1293,7 @@ function parseOne(sc, model, ctx) {
 /* The first line that records or reads an event that nothing declares. */
 const eventLine = (model, name) => [
   ...model.commands.flatMap((c) => c.branches.filter((b) => b.emits.some((e) => e.event === name)).map((b) => b.line)),
+  ...model.commands.filter((c) => c.always && c.always.emits.some((e) => e.event === name)).map((c) => c.always.line),
   ...model.policies.flatMap((p) => p.rules.filter((r) => r.emits.some((e) => e.event === name)).map((r) => r.line)),
   ...model.commands.filter((c) => c.on.some((f) => f.name === name)).map((c) => c.line),
   ...model.views.filter((v) => v.sources.some((s) => s.name === name)).map((v) => v.line),
