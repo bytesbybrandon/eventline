@@ -29,7 +29,7 @@ Paths below are under `products/eventline/`.
 - [X] T012 Run `node scripts/build-site.js`, `npm test` from the root, and report the `site/eventline.js` gzip size
 - [X] T013 Run `node scripts/bench.js` on the branch alternating with main; 50x many-repeat if a cell moves more than 5%
 - [X] T014 Run the quickstart
-- [ ] T015 Open the PR to `main` with both bench tables, the bundle size, the golden explanations, the release-note line (minor: "`readmodel from [...]` and `view from [...]` are now parse errors with a hint; write `from [...] -> ...`, `<event> from [...] -> ...` or `every ... from [...] -> ...`; `readmodel from [a] = ...` declares a read model named `from`"), and a note that the docs-steward refresh is skipped (#97); no version bump
+- [X] T015 Open the PR to `main` with both bench tables, the bundle size, the golden explanations, the release-note line (minor: "`readmodel from [...]` and `view from [...]` are now parse errors with a hint; write `from [...] -> ...`, `<event> from [...] -> ...` or `every ... from [...] -> ...`; `readmodel from [a] = ...` declares a read model named `from`"), and a note that the docs-steward refresh is skipped (#97); no version bump
 
 ## Dependencies
 
