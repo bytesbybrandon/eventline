@@ -173,7 +173,7 @@ test('--extension loads a module by package name and by path, repeatably', () =>
   assert.match(byName.stdout, /error,example\.parse,"Expected ""owner <element> <team>"" or ""note <text>""",shop\.example:1\n/);
   const mod = tmp({ 'ext/arch.js': `module.exports = require(${JSON.stringify(require.resolve('@productline/kernel/example'))});\n`, 'ext/other.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = { default: defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^1.22' } }) };\n` });
   const byPath = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', './ext/arch.js', '--extension', './ext/other.js', '-f', 'json'], mod);
-  assert.equal(byPath.status, 0, byPath.stderr); // -f json exits 0, as today
+  assert.equal(byPath.status, 1, byPath.stderr); // -f json exits 1 on the same error as the text output (#177)
   assert.deepEqual(JSON.parse(byPath.stdout).filter((f) => f.tier === 'invariant').map((f) => f.source), [{ file: 'shop.example', line: 1, endLine: 1 }]);
 });
 
