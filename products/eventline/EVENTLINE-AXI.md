@@ -36,6 +36,8 @@ npx eventline-axi validate <file>
 npx eventline-axi validate <file> --profile eventmodeling
 npx eventline-axi validate <file> --profile slicerm
 
+# validate exits 1 when a finding is an unaccepted error and 0 otherwise, the same in every format (toon, text and json)
+
 # Several profiles, applied in order, later ones winning; an extension's profile is namespace:name
 npx eventline-axi validate <file> --profile eventmodeling --profile arch:design --extension ./extensions/arch.js
 

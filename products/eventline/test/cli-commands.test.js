@@ -191,6 +191,19 @@ test('validate takes --profile more than once, later ones winning, and prints an
   assert.match(text, /\n  info,command-inputs,/);
 });
 
+test('validate exits 1 on an error finding and 0 without one, in text and json alike (#177)', () => {
+  const ok = path.join(dir, 'clean.dsl');
+  const bad = path.join(dir, 'unknown-boundary.dsl');
+  fs.writeFileSync(ok, 'actor user\nuser -> place(id)\n  --[default]--> [order-placed { id }]\n');
+  fs.writeFileSync(bad, 'actor user\nuser -> place(id) in Nowhere(id)\n  --[default]--> [order-placed { id }]\n');
+  for (const format of [[], ['-f', 'json']]) {
+    assert.equal(run('validate', ok, ...format).status, 0, format.join(' '));
+    const r = run('validate', bad, ...format);
+    assert.equal(r.status, 1, format.join(' '));
+    assert.match(r.stdout, /unknown-boundary/);
+  }
+});
+
 test('diagrams writes every kind in every format, and skips a kind the model has nothing for', () => {
   const out = path.join(dir, 'diagrams');
   const r = run('diagrams', file, '-o', out);
