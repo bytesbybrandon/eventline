@@ -68,9 +68,9 @@ A modeler whose command has no default and an `always` edge sees the `always` ev
 
 ### Edge Cases
 
-- A command whose every guarded branch refuses, with an `always` edge and no default, reads "refuse if x, else record the `always` events" and gets no `no-events` or `missing-default` [NEEDS CLARIFICATION: Q2].
+- A command whose every guarded branch refuses, with an `always` edge and no default, reads "refuse if x, else record the `always` events" and gets no `no-events` or `missing-default`.
 - A command written as `-[default]-> []` beside an `always` edge stays legal and gets no finding.
-- A command with only an `always` edge stays a parse error [NEEDS CLARIFICATION: Q3].
+- A command with only an `always` edge stays a parse error, because a default branch already says "always record".
 - The same event recorded twice by a branch with different fields from the `always` edge still counts as repeated: the rule matches event names.
 - A command written in several blocks: each block is one write, so the new rule and the `always` exemption from `missing-default` look at the block's own `always` edge.
 - A shape in `@returns` built from an `always` event is checked for its fields in the no-match case too, when the command has no default.
@@ -79,7 +79,10 @@ A modeler whose command has no default and an `always` edge sees the `always` ev
 
 ### Session 2026-12-19
 
-(Open; questions Q1 to Q4 are listed in the report.)
+- Q: What is the new rule's id? → A: `always-repeated`.
+- Q: A command whose guarded branches all refuse, with `always` and no default: valid "refuse if x, else record", or still `no-events`? → A: Valid; `no-events` fires only when no outcome can record anything.
+- Q: Does a command with only an `always` edge stay a parse error? → A: Yes.
+- Q: Fix the parser's `eventLine` gap (a reserved-name clash with an event recorded only on an `always` edge reports "line undefined") here or in a follow-up? → A: Here, with one line and a test.
 
 ## Requirements *(mandatory)*
 
@@ -87,7 +90,7 @@ A modeler whose command has no default and an `always` edge sees the `always` ev
 
 - **FR-001**: LANGUAGE.md MUST define `always` like `finally`: its events are recorded in the same write as whichever branch runs, and also when no guarded branch matches. A refusing branch records nothing, including the `always` events. The sentence that says `default` is still needed beside `always` MUST go, and the guard rules MUST say a command with an `always` edge needs no default.
 - **FR-002**: `missing-default` MUST NOT fire on a command block that has an `always` edge. It MUST fire exactly as today on every other block. `-[default]-> []` stays legal.
-- **FR-003**: A new core rule [NEEDS CLARIFICATION: Q1, id] with severity `warn` MUST report each branch of a command block that records an event, by name, that the block's `always` edge also records. It reports once per branch and event, on the branch's line. The message MUST name the command, the event and the branch (`default`, or the guard as written) and suggest removing the event from the branch.
+- **FR-003**: A new core rule `always-repeated` with severity `warn` MUST report each branch of a command block that records an event, by name, that the block's `always` edge also records. It reports once per branch and event, on the branch's line. The message MUST name the command, the event and the branch (`default`, or the guard as written) and suggest removing the event from the branch.
 - **FR-004**: One model function MUST decide whether a command's `always` events can be recorded: yes when some branch does not refuse, or when the command has no default branch. `Model.recordedEvents` MUST use it, so `unknown-return`, `@position` and `unrelated-await` count the no-match case.
 - **FR-005**: `no-events` MUST fire only when the command can record no event at all, judged by `Model.recordedEvents`. Its `always` message MUST say that every outcome refuses, rather than that every branch refuses.
 - **FR-006**: `unsourced-return-field` MUST also check the no-match case of a command with an `always` edge and no default, where the response is built from the `always` recording, and name it `always`.
@@ -96,6 +99,7 @@ A modeler whose command has no default and an `always` edge sees the `always` ev
 - **FR-009**: Every example and every guarantee golden MUST stay unchanged. No shipped example has an `always` edge.
 - **FR-010**: The browser bundle MUST stay within its 64,000-byte gzip budget; the PR reports its size before and after.
 - **FR-011**: No version bump; the release note goes in the PR body. The change is a minor release: one rule fires less, one fires in a new case, and one rule is new.
+- **FR-012**: The parser's clash message for a reserved name that matches an undeclared event MUST give the line of an `always` edge that records the event, instead of `line undefined`.
 
 ### Key Entities
 
@@ -109,3 +113,4 @@ A modeler whose command has no default and an `always` edge sees the `always` ev
 - **SC-001**: The four acceptance rows of issue #185 each have a test that passes: the refund model has no `missing-default`; plus `-[default]-> [refund-requested { ... }]` gets exactly one new warning naming `refund-requested` and `default`; plus `-[default]-> []` gets neither; a command without `always` gets `missing-default` as today.
 - **SC-002**: `npm test` passes from the root with every guarantee golden byte for byte unchanged.
 - **SC-003**: The edit loop at 30 kB in `node scripts/bench.js` stays within 5% of main.
+- **SC-004**: A reserved name that clashes with an event recorded only on an `always` edge gets a parse error naming that edge's line.
