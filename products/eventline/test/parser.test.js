@@ -145,6 +145,27 @@ test('a policy can start from read models alone', () => {
   const g = parse('from [OrdersToShip] --[ready]--> fulfilment-worker -> shipOrder(cartId)');
   assert.equal(g.policies[0].rules[0].guard, 'ready');
 });
+test('#69: a read model fact in from [...] takes no *, at the line of its from', () => {
+  const rm = 'readmodel Rows(id) = [row-created*(id)] => { id }\n';
+  const msg = 'Read model "Rows*" in from [...] takes no *; * reads an event stream and applies only to events. Write Rows(id)';
+  const rejects = (text, line) => assert.throws(() => parse(rm + text), (e) => e instanceof ParseError && e.line === line && e.message === `${msg} (line ${line})`, text);
+  rejects('user -> select(id) from [Rows*(id) @strong] --[default]--> [row-selected { id }]', 2);
+  rejects('user -> select(id)\n  on [row-created(id)]\n  from [Rows*(id)]\n  --[default]--> [row-selected { id }]', 4);
+  rejects('row-created { id } from [Rows*(id)] -> w -> go(id)', 2);
+  rejects('from [Rows*(id)] -> w -> go(id)', 2);
+  assert.throws(() => parse('readmodel Rows() = [row-created] => { id }\nuser -> select() from [Rows*] --[default]--> [row-selected]'), /Write Rows \(line 2\)$/);
+});
+test('#69: event facts keep *, in on [...] and in read model sources', () => {
+  const m = parse('readmodel Rows(id) = [row-created*(id)] => { id }\nuser -> select(id) on [row-created*(id)] from [Rows(id)] --[default]--> [row-selected { id }]');
+  assert.equal(m.views[0].sources[0].wildcard, true);
+  assert.equal(m.commands[0].on[0].wildcard, true);
+  assert.equal(m.commands[0].from[0].wildcard, false);
+});
+test('#69: a read model with * in a read model\'s source list stays a view-from-view error', () => {
+  const { check } = require('../lib');
+  const found = check(parse('readmodel Rows(id) = [row-created*(id)] => { id }\nreadmodel Other(id) = [Rows*(id)] => { id }')).filter((f) => f.rule === 'view-from-view');
+  assert.deepEqual(found.map((f) => [f.severity, f.line]), [['error', 2]]);
+});
 test('event and timer triggers say they do not start from read models', () => {
   assert.equal(parse('x-happened { id } -> w -> go(id)').policies[0].trigger.readModels, false);
   assert.equal(parse('every 5 minutes -> w -> go()').policies[0].trigger.readModels, false);

@@ -421,6 +421,25 @@ function parseFactList(inner, line, queries, idMsg) {
 }
 
 /**
+ * from [...] lists read models, and * reads an event stream, so a read model fact never takes it (#69).
+ * Other fact errors stay on the statement line; this one names the line of its from.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(f) where f = characters of the fact list, one extra pass over the parsed facts (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function parseReadFacts(inner, line, fromLine) {
+  const facts = parseFactList(inner, line, false, VIEW_ID);
+  const star = facts.find((f) => f.wildcard);
+  if (star) throw new ParseError(`Read model "${star.name}*" in from [...] takes no *; * reads an event stream and applies only to events. Write ${star.name}${star.args ? `(${star.args})` : ''}`, fromLine);
+  return facts;
+}
+
+/**
  * [ event { payload } @annotations , ... ]: the cursor sits on the opening bracket.
  *
  * # Performance & Risk Budget
@@ -658,7 +677,7 @@ function parseCommand(sc, model, actor, line) {
       cmd.on.push(...parseFactList(sc.balanced(), line, true, EVENT_ID));
     } else if (sc.keywordBracket('from')) {
       sc.i += 4;
-      cmd.from.push(...parseFactList(sc.balanced(), line, false, VIEW_ID));
+      cmd.from.push(...parseReadFacts(sc.balanced(), line, sc.lineAt()));
     } else break;
   }
   while (atGuard(sc)) {
@@ -928,7 +947,7 @@ function parsePolicy(sc, model, trigger, line) {
   if (trigger.event && sc.peek('{')) { trigger.payload = squash(sc.balanced()); trigger.fields = parseFields(trigger.payload); }
   const annotations = parseAnnotations(sc);
   const policy = nsOn({ name: null, trigger, annotations, notes: notesFrom(annotations), from: [], rules: [], line, endLine: 0 }, annotations);
-  if (sc.keywordBracket('from')) { sc.i += 4; policy.from = parseFactList(sc.balanced(), line, false, VIEW_ID); }
+  if (sc.keywordBracket('from')) { sc.i += 4; policy.from = parseReadFacts(sc.balanced(), line, sc.lineAt()); }
   if (trigger.readModels) {
     const more = parseAnnotations(sc);
     Object.assign(annotations, more);
