@@ -185,6 +185,11 @@
       svg.classList.remove('is-tracing');
       $$('.is-on', svg).forEach((el) => el.classList.remove('is-on'));
       readout.textContent = idle;
+      const lit = opts.lit && opts.lit(); // the picked flow (#34) stays lit when tracing ends
+      if (!lit) return;
+      svg.classList.add('is-tracing');
+      for (const el of boxes) el.classList.toggle('is-on', lit.has(idOf(el)));
+      for (const e of edges) e.el.classList.toggle('is-on', lit.has(e.from) && lit.has(e.to));
     }
     const nodeOf = (t) => t.closest && t.closest('.nd');
     svg.addEventListener('pointerover', (ev) => { const n = nodeOf(ev.target); if (n && ev.pointerType !== 'touch') show(idOf(n), !!n.dataset.of); });
@@ -212,7 +217,7 @@
         });
       }
     }
-    return { nodes, copies, setBase(id) { base = id && nodes.has(id) ? id : null; paint(base); }, get base() { return base; } };
+    return { nodes, copies, setBase(id) { base = id && nodes.has(id) ? id : null; paint(base); }, get base() { return base; }, repaint() { paint(base); } };
   }
 
   /* One copy of the parser per page, however many boards ask for it. A failed load can be tried again. */
@@ -351,7 +356,7 @@
     const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
     const writeShowUnused = (on) => { try { localStorage.setItem(SHOW_UNUSED_KEY, on ? '1' : '0'); } catch { /* ignore */ } };
     let pgShowUnused = readShowUnused();
-    const KIND_FILE = { eventmodel: 'event-model', context: 'context', containers: 'containers', dataflow: 'data-flow', deployment: 'deployment', contextmap: 'context-map' };
+    const KIND_FILE = { eventmodel: 'event-model', context: 'context', containers: 'containers', dataflow: 'data-flow', deployment: 'deployment', contextmap: 'context-map', flow: 'flow' };
     /* A link inside the page: #d=<diagram>&n=<box>. Addresses outside the page stay as they are. */
     const hrefFor = (t) => t.url || ('#d=' + t.diagram + (t.node ? '&n=' + encodeURIComponent(t.node) : ''));
     const renderOpts = () => {
@@ -421,8 +426,8 @@
         lastSvg = '';
         return;
       }
-      const can = { deployment: !!(model.system && model.system.regions.length), contextmap: model.contexts.length > 0 };
-      const why = { deployment: 'Add region: a, b to the system block to draw this', contextmap: 'Wrap statements in context Name { ... } to draw this' };
+      const can = { deployment: !!(model.system && model.system.regions.length), contextmap: model.contexts.length > 0, flow: model.flows.length > 0 };
+      const why = { deployment: 'Add region: a, b to the system block to draw this', contextmap: 'Wrap statements in context Name { ... } to draw this', flow: 'Write flow Name { first, second } to draw this' };
       kindTabs.forEach((b) => { const off = b.dataset.kind in can && !can[b.dataset.kind]; b.disabled = off; b.title = off ? why[b.dataset.kind] : ''; });
       if (pgKind in can && !can[pgKind]) setKind('eventmodel');
       let svgText;
@@ -441,7 +446,9 @@
       }
       pgEl.board.replaceChildren(svg);
       pgEl.grid.dataset.state = 'ok';
-      pgBoard = { svg, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved }) };
+      paintFlows(model);
+      pgBoard = { svg, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
+      pgBoard.tracer.repaint();
       applyZoom();
       const wanted = pgSel; // restoreSelection forgets a target that is a group, not a box
       restoreSelection();
@@ -453,6 +460,25 @@
       paintChecks(eventline.check(model, { profile: pgProfile }));
       viewChanged();
     }
+    /* The flow picker (#34): on the event model board, the picked flow's steps and what connects them stay lit. Only the
+       playground page has the picker; the modeling app does not highlight. */
+    const flowPick = $('#pg-flow');
+    let pgFlow = '';
+    let pgFlowLit = null;
+    function paintFlows(model) {
+      if (!flowPick) return;
+      const names = pgKind === 'eventmodel' ? model.flows.map((f) => f.name) : [];
+      if (!names.includes(pgFlow)) pgFlow = '';
+      flowPick.hidden = !names.length;
+      flowPick.replaceChildren(...['', ...names].map((n) => { const o = document.createElement('option'); o.value = n; o.textContent = n ? 'Flow ' + n : 'No flow'; return o; }));
+      flowPick.value = pgFlow;
+      pgFlowLit = pgFlow ? new Set(eventline.flowPaths(model)[pgFlow]) : null;
+    }
+    if (flowPick) flowPick.addEventListener('change', () => {
+      pgFlow = flowPick.value;
+      pgFlowLit = pgFlow && lastModel ? new Set(eventline.flowPaths(lastModel)[pgFlow]) : null;
+      if (pgBoard && pgBoard.tracer) pgBoard.tracer.repaint();
+    });
     /* What the checks found: a mark beside each line, a badge on each box, and the list, worst first. */
     const SEV = { error: 0, warn: 1, info: 2 };
     const GLYPH = { error: '\u25CF', warn: '\u25B2', info: '\u00B7' };

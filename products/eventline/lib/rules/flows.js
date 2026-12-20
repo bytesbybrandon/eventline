@@ -2,7 +2,7 @@
 
 /* Flow checks (#34): flow-step for a step that names nothing or more than one element, flow-gap for consecutive steps nothing connects. */
 const { nearest } = require('@productline/kernel/nearest');
-const { linkIndex, pairs, triggered } = require('../flows');
+const { linkIndex, pairs, triggered, stepIndex } = require('../flows');
 
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line });
 const where = (m) => `${m.kind === 'view' ? 'read model' : m.kind} ${m.name} ${m.context ? `in ${m.context}` : 'at the top level'}`;
@@ -30,7 +30,7 @@ function flowIssues(model) {
         out.push(finding('error', 'flow-step', `flow ${f.name}: step ${s.name} is ambiguous: ${s.matches.map(where).join(', ')}`, s.line));
         continue;
       }
-      names = names || [...new Set([...model.commands.map((c) => c.name), ...model.views.map((v) => v.name), ...model.policies.map((p) => p.name).filter(Boolean)])];
+      names = names || [...stepIndex(model).keys()];
       const near = nearest(s.name, names);
       out.push(finding('error', 'flow-step', `flow ${f.name}: step ${s.name} is not a command, read model or named policy${near ? `; did you mean ${near}?` : ''}`, s.line));
     }

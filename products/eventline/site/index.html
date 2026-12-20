@@ -229,8 +229,10 @@
             <button type="button" role="tab" class="pg__kind" data-kind="dataflow" aria-selected="false" tabindex="-1">Data flow</button>
             <button type="button" role="tab" class="pg__kind" data-kind="deployment" aria-selected="false" tabindex="-1">Deployment</button>
             <button type="button" role="tab" class="pg__kind" data-kind="contextmap" aria-selected="false" tabindex="-1">Context map</button>
+            <button type="button" role="tab" class="pg__kind" data-kind="flow" aria-selected="false" tabindex="-1">Flows</button>
           </div>
           <span class="pg__tools">
+            <select id="pg-flow" class="pg__flow btn btn--quiet" aria-label="Highlight a flow on the board" hidden></select>
             <label class="pg__toggle"><input type="checkbox" id="pg-show-unused">Show unused elements</label>
             <button type="button" class="btn btn--quiet" id="pg-links" aria-pressed="false" title="Each box that leads somewhere links to the same thing in another diagram">Links</button>
           </span>

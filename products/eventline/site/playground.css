@@ -178,6 +178,8 @@
 .pg__issues li[data-s="warn"]::before { content: "\25B2"; }
 .pg__issues li[data-s="info"]::before { content: "i"; color: var(--sc-ink-soft); }
 .pg__tools { display: flex; flex: none; align-items: center; gap: var(--sc-2); }
+.pg__flow { min-height: 36px; max-width: 12em; padding: 0 0.5em; font-family: var(--sc-font-text); font-size: var(--sc-t-xs); color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px; }
+.pg__flow option { color: #0a0e1a; background: #ffffff; }
 /* zoom floats over the board's corner, like a map's controls, so the tab strip keeps the bar */
 .pg__bd { position: relative; }
 .pg__zoom {

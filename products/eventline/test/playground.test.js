@@ -135,3 +135,22 @@ test('the highlighter colors a namespaced annotation as one annotation', () => {
   const grammar = JSON.parse(read('../../docs-site/src/code/eventline.tmLanguage.json'));
   assert.equal('@arch.op(rps=2)'.match(new RegExp(grammar.repository.annotation.match))[0], '@arch.op');
 });
+
+test('both pages offer the flow diagram tab, and only the playground page has the flow picker (#34)', () => {
+  const app = read('site/app/index.html');
+  for (const page of [html, app]) assert.match(page, /data-kind="flow"[^>]*>Flows<\/button>/);
+  assert.match(html, /<select id="pg-flow"[^>]*hidden><\/select>/);
+  assert.ok(!app.includes('id="pg-flow"'), 'the modeling app does not highlight flows');
+  assert.ok(!requiredIds.includes('pg-flow'), 'the picker is optional, so the app mounts without it');
+  assert.match(read('site/app/practice-ui.js'), /\['flow', 'Flows'\]/);
+});
+
+test('the flow picker lights eventline.flowPaths on the board and survives hover tracing (#34)', () => {
+  const js = read('site/playground.js');
+  assert.match(js, /contextmap: 'context-map', flow: 'flow' \}/);
+  assert.match(js, /flow: model\.flows\.length > 0/);
+  assert.match(js, /new Set\(eventline\.flowPaths\(model\)\[pgFlow\]\)/);
+  assert.match(js, /lit: \(\) => pgFlowLit/);
+  const clear = js.match(/function clear\(\) \{[\s\S]*?\n {4}\}/)[0];
+  assert.match(clear, /opts\.lit && opts\.lit\(\)/, 'clear() re-applies the picked flow');
+});
