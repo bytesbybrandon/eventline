@@ -187,7 +187,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
   - Each step is a box with id `flow:<Name>:<position>`, position counting from 1, so a repeated step gets its own box; its label is the step name, and its sub-label is its kind and context, such as `command · Shop`, or the kind alone at the top level; an unknown or ambiguous step's sub-label is `unresolved`.
   - Each row is a group with id `flow:<Name>`, labelled with the flow's name and description.
   - An arrow joins consecutive steps only when they connect (FR-005), labelled with what connects them: event names, the names of the policies in between (named or as `Model.policyLabel` gives them), `reads` when B reads read model A, and `runs` when policy A runs B.
-    Several connectors are sorted, de-duplicated and joined with `, `; past three, the label is the first three and `+N more`.
+    Several connectors are sorted, de-duplicated and joined with `, `; past three, the label is the first three and `+N`, the form the context map already uses (`short` in `lib/diagram/system.js`).
   - A gap is never drawn, because a diagram draws only what the model states; `validate` reports it.
   - A model with no flow has nothing to draw: the builder throws an error with code `NO_FLOWS` and the message `No flows declared. Write "flow Name { first, second }" to get a flow diagram.`, as `contextmap` throws `NO_CONTEXTS`.
     `SKIPPED` in `lib/diagram/links.js` and `runAll` in `lib/commands/diagram.js` skip `NO_FLOWS` as they skip `NO_CONTEXTS`, and the playground's picker disables it with that hint, as it disables `contextmap`.
