@@ -34,4 +34,4 @@
 - [X] T012 Docs: EVENTLINE-AXI.md (command and entry), LANGUAGE.md Layout section and complete-model blocks, README.md, EXAMPLES.md, INTERVIEW_SIMULATION.md and TWITTER-TRANSLATION.md quotes; PERFORMANCE-STANDARDS.md P1 row and `site/format.js` budget
 - [X] T013 Format column in `scripts/bench.js`; bench alternating with main
 - [X] T014 docs-steward maintain mode for `.documentation/project.json`, `root` back to `"."`
-- [ ] T015 `npm test` from the root, PR with bundle sizes, bench tables and release note, CI green, demo plan
+- [X] T015 `npm test` from the root, PR with bundle sizes, bench tables and release note, CI green, demo plan
