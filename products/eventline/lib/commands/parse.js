@@ -35,6 +35,7 @@ module.exports = {
     const tagged = [...model.events.values()].filter((e) => e.declared && e.declared.tags);
     if (tagged.length) parts.push(fmt.toon('tags', tagged.map((e) => ({ event: e.name, tags: Model.tagText(e) })), ['event', 'tags']));
     if (model.policies.length) parts.push(fmt.toon('policies', model.policies.map((p) => ({ event: Model.policyLabel(p), rules: p.rules.length, name: p.name || '' })), ['event', 'rules', 'name']));
+    if (model.flows.length) parts.push(fmt.toon('flows', model.flows.map((f) => ({ name: f.name, steps: f.steps.map((x) => x.name).join(' → '), description: f.description || '' })), ['name', 'steps', 'description']));
     console.log(lines.join('\n') + '\n' + parts.join('\n'));
   }
 };

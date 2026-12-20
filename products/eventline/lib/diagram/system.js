@@ -571,6 +571,7 @@ function contextMap(model) {
   return { title: `${sysName} · context map`, subtitle: `${subtitle(model)}   ·   dashed = an event the sender does not publish`, direction: 'LR', nodes, edges, groups: [] };
 }
 
-const BUILDERS = { context, containers, dataflow, deployment, contextmap: contextMap };
+// flow.js requires this module for short and subtitle, so it is required when first drawn
+const BUILDERS = { context, containers, dataflow, deployment, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
 
-module.exports = { BUILDERS, context, containers, dataflow, deployment, contextMap };
+module.exports = { BUILDERS, context, containers, dataflow, deployment, contextMap, short, subtitle };

@@ -1,0 +1,2903 @@
+{
+ "model": {
+  "system": null,
+  "contexts": [
+   {
+    "name": "Shop",
+    "description": "",
+    "role": "core",
+    "publishes": [],
+    "attrs": {},
+    "line": 1
+   },
+   {
+    "name": "Pay",
+    "description": "",
+    "role": "core",
+    "publishes": [],
+    "attrs": {},
+    "line": 6
+   }
+  ],
+  "actors": [],
+  "services": [],
+  "boundaries": [],
+  "views": [
+   {
+    "name": "Due",
+    "params": [
+     "id"
+    ],
+    "paramDefs": [
+     {
+      "name": "id",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "sources": [
+     {
+      "name": "checked-out",
+      "wildcard": true,
+      "args": "id"
+     }
+    ],
+    "shape": [
+     {
+      "name": "id"
+     }
+    ],
+    "annotations": {},
+    "notes": [],
+    "triggers": [],
+    "query": null,
+    "scenarios": [],
+    "line": 4,
+    "endLine": 4,
+    "context": "Shop"
+   }
+  ],
+  "commands": [
+   {
+    "actor": "user",
+    "name": "checkout",
+    "params": [
+     "id"
+    ],
+    "paramDefs": [
+     {
+      "name": "id",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "boundary": null,
+    "on": [],
+    "from": [],
+    "branches": [
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "checked-out",
+        "fields": [
+         {
+          "name": "id"
+         }
+        ],
+        "payload": "id"
+       }
+      ],
+      "reject": null,
+      "line": 3
+     }
+    ],
+    "always": null,
+    "annotations": {
+     "link": {
+      "to": "flow",
+      "node": "flow:Buy:1"
+     }
+    },
+    "notes": [],
+    "scenarios": [],
+    "line": 2,
+    "endLine": 3,
+    "triggers": [],
+    "source": null,
+    "context": "Shop"
+   },
+   {
+    "actor": "payer",
+    "name": "charge",
+    "params": [
+     "id"
+    ],
+    "paramDefs": [
+     {
+      "name": "id",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "boundary": null,
+    "on": [],
+    "from": [],
+    "branches": [
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "charged",
+        "fields": [
+         {
+          "name": "id"
+         }
+        ],
+        "payload": "id"
+       }
+      ],
+      "reject": null,
+      "line": 9
+     }
+    ],
+    "always": null,
+    "annotations": {},
+    "notes": [],
+    "scenarios": [],
+    "line": 8,
+    "endLine": 9,
+    "triggers": [],
+    "source": null,
+    "context": "Pay"
+   },
+   {
+    "actor": "clerk",
+    "name": "ship",
+    "params": [
+     "id"
+    ],
+    "paramDefs": [
+     {
+      "name": "id",
+      "optional": false,
+      "type": null
+     }
+    ],
+    "boundary": null,
+    "on": [],
+    "from": [],
+    "branches": [
+     {
+      "guard": null,
+      "default": true,
+      "emits": [
+       {
+        "event": "shipped",
+        "fields": [
+         {
+          "name": "id"
+         }
+        ],
+        "payload": "id"
+       }
+      ],
+      "reject": null,
+      "line": 13
+     }
+    ],
+    "always": null,
+    "annotations": {},
+    "notes": [],
+    "scenarios": [],
+    "line": 12,
+    "endLine": 13,
+    "triggers": [],
+    "source": null
+   }
+  ],
+  "policies": [
+   {
+    "name": "Charge",
+    "trigger": {
+     "event": null,
+     "schedule": null,
+     "readModels": true,
+     "fields": []
+    },
+    "annotations": {},
+    "notes": [],
+    "from": [
+     {
+      "name": "Due",
+      "wildcard": false,
+      "args": ""
+     }
+    ],
+    "rules": [
+     {
+      "guard": null,
+      "worker": "payer",
+      "command": {
+       "name": "charge",
+       "args": "id"
+      },
+      "emits": [],
+      "line": 7
+     }
+    ],
+    "line": 7,
+    "endLine": 7,
+    "context": "Pay"
+   },
+   {
+    "name": null,
+    "trigger": {
+     "event": "charged",
+     "readModels": false,
+     "fields": [
+      {
+       "name": "id"
+      }
+     ],
+     "payload": "id"
+    },
+    "annotations": {},
+    "notes": [],
+    "from": [],
+    "rules": [
+     {
+      "guard": null,
+      "worker": "mailer",
+      "command": {
+       "name": "receipt",
+       "args": "id"
+      },
+      "emits": [],
+      "line": 10
+     }
+    ],
+    "line": 10,
+    "endLine": 10,
+    "context": "Pay"
+   }
+  ],
+  "flows": [
+   {
+    "name": "Buy",
+    "description": "A customer pays",
+    "steps": [
+     {
+      "name": "checkout",
+      "kind": "command",
+      "context": "Shop",
+      "line": 14
+     },
+     {
+      "name": "Due",
+      "kind": "view",
+      "context": "Shop",
+      "line": 14
+     },
+     {
+      "name": "Charge",
+      "kind": "policy",
+      "context": "Pay",
+      "line": 14
+     },
+     {
+      "name": "charge",
+      "kind": "command",
+      "context": "Pay",
+      "line": 14
+     },
+     {
+      "name": "receipt",
+      "kind": "command",
+      "context": "Pay",
+      "line": 14
+     }
+    ],
+    "line": 14,
+    "endLine": 14
+   },
+   {
+    "name": "Retry",
+    "description": null,
+    "steps": [
+     {
+      "name": "charge",
+      "kind": "command",
+      "context": "Pay",
+      "line": 15
+     },
+     {
+      "name": "receipt",
+      "kind": "command",
+      "context": "Pay",
+      "line": 15
+     },
+     {
+      "name": "charge",
+      "kind": "command",
+      "context": "Pay",
+      "line": 15
+     },
+     {
+      "name": "ship",
+      "kind": "command",
+      "context": null,
+      "line": 15
+     },
+     {
+      "name": "nope",
+      "kind": null,
+      "context": null,
+      "line": 15
+     }
+    ],
+    "line": 15,
+    "endLine": 15
+   }
+  ],
+  "events": [
+   {
+    "name": "checked-out",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "checkout",
+      "branch": "default",
+      "context": "Shop"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "view",
+      "name": "Due",
+      "context": "Shop"
+     }
+    ],
+    "fields": [
+     {
+      "name": "id"
+     }
+    ],
+    "declared": null
+   },
+   {
+    "name": "charged",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "charge",
+      "branch": "default",
+      "context": "Pay"
+     }
+    ],
+    "consumedBy": [
+     {
+      "kind": "policy",
+      "name": "charged",
+      "context": "Pay"
+     }
+    ],
+    "fields": [
+     {
+      "name": "id"
+     }
+    ],
+    "declared": null
+   },
+   {
+    "name": "shipped",
+    "emittedBy": [
+     {
+      "kind": "command",
+      "name": "ship",
+      "branch": "default"
+     }
+    ],
+    "consumedBy": [],
+    "fields": [
+     {
+      "name": "id"
+     }
+    ],
+    "declared": null
+   }
+  ],
+  "declarations": []
+ },
+ "check": {
+  "core": [
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"charged\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"shipped\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"user -> checkout\" lists no facts it needs (fine for a command that creates something)",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"user\" in \"checkout\" is neither a declared actor nor a system external",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"payer -> charge\" lists no facts it needs (fine for a command that creates something)",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"payer\" in \"charge\" is neither a declared actor nor a system external",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"clerk -> ship\" lists no facts it needs (fine for a command that creates something)",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"clerk\" in \"ship\" is neither a declared actor nor a system external",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"charged\" has an unguarded rule",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "boundaries",
+    "category": "boundary",
+    "profile": "core",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "error",
+    "rule": "flow-step",
+    "category": "references",
+    "profile": "core",
+    "message": "flow Retry: step nope is not a command, read model or named policy",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-step",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects receipt to charge",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects charge to ship",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "workshop": [
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"charged\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"shipped\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"user -> checkout\" lists no facts it needs (fine for a command that creates something)",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"user\" in \"checkout\" is neither a declared actor nor a system external",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"payer -> charge\" lists no facts it needs (fine for a command that creates something)",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"payer\" in \"charge\" is neither a declared actor nor a system external",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"clerk -> ship\" lists no facts it needs (fine for a command that creates something)",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"clerk\" in \"ship\" is neither a declared actor nor a system external",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"charged\" has an unguarded rule",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "boundaries",
+    "category": "boundary",
+    "profile": "core",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "error",
+    "rule": "flow-step",
+    "category": "references",
+    "profile": "core",
+    "message": "flow Retry: step nope is not a command, read model or named policy",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-step",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects receipt to charge",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects charge to ship",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"checkout\"",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"charged\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by charged, and start from it: \"charged from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "eventmodeling": [
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"charged\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"shipped\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"user -> checkout\" lists no facts it needs (fine for a command that creates something)",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"user\" in \"checkout\" is neither a declared actor nor a system external",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"payer -> charge\" lists no facts it needs (fine for a command that creates something)",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"payer\" in \"charge\" is neither a declared actor nor a system external",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"clerk -> ship\" lists no facts it needs (fine for a command that creates something)",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"clerk\" in \"ship\" is neither a declared actor nor a system external",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"charged\" has an unguarded rule",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "boundaries",
+    "category": "boundary",
+    "profile": "core",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "error",
+    "rule": "flow-step",
+    "category": "references",
+    "profile": "core",
+    "message": "flow Retry: step nope is not a command, read model or named policy",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-step",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects receipt to charge",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects charge to ship",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"checkout\"",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"charged\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by charged, and start from it: \"charged from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ],
+  "slicerm": [
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"charged\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "event-naming",
+    "category": "naming",
+    "profile": "core",
+    "message": "Event \"shipped\" does not match {aggregate}-{verb}",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#event-naming",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"user -> checkout\" lists no facts it needs (fine for a command that creates something)",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"user\" in \"checkout\" is neither a declared actor nor a system external",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"payer -> charge\" lists no facts it needs (fine for a command that creates something)",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"payer\" in \"charge\" is neither a declared actor nor a system external",
+    "line": 8,
+    "endLine": 9,
+    "subject": {
+     "kind": "command",
+     "name": "charge",
+     "line": 8,
+     "endLine": 9
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "command-inputs",
+    "category": "structure",
+    "profile": "core",
+    "message": "Command \"clerk -> ship\" lists no facts it needs (fine for a command that creates something)",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "unknown-actor",
+    "category": "references",
+    "profile": "core",
+    "message": "\"clerk\" in \"ship\" is neither a declared actor nor a system external",
+    "line": 12,
+    "endLine": 13,
+    "subject": {
+     "kind": "command",
+     "name": "ship",
+     "line": 12,
+     "endLine": 13
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"charged\" has an unguarded rule",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "boundaries",
+    "category": "boundary",
+    "profile": "core",
+    "message": "No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
+    "line": "",
+    "endLine": null,
+    "subject": null,
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#boundaries",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "error",
+    "rule": "flow-step",
+    "category": "references",
+    "profile": "core",
+    "message": "flow Retry: step nope is not a command, read model or named policy",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-step",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects receipt to charge",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "flow-gap",
+    "category": "triggers",
+    "profile": "core",
+    "message": "flow Retry: nothing connects charge to ship",
+    "line": 15,
+    "endLine": 15,
+    "subject": {
+     "kind": "flow",
+     "name": "Retry",
+     "line": 15,
+     "endLine": 15
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#flow-gap",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "slice-no-scenario",
+    "category": "scenarios",
+    "profile": "eventmodeling",
+    "message": "4 of 4 commands and read models have no scenario, starting with \"checkout\"",
+    "line": 2,
+    "endLine": 3,
+    "subject": {
+     "kind": "command",
+     "name": "checkout",
+     "line": 2,
+     "endLine": 3
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "warn",
+    "rule": "automation-reads-event",
+    "category": "slices",
+    "profile": "eventmodeling",
+    "message": "Automation on \"charged\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by charged, and start from it: \"charged from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
+    "line": 10,
+    "endLine": 10,
+    "subject": {
+     "kind": "policy",
+     "name": "charged",
+     "line": 10,
+     "endLine": 10
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   }
+  ]
+ },
+ "diagrams": {
+  "eventmodel": {
+   "title": "eventline model",
+   "lanes": [
+    "actor",
+    "command",
+    "event"
+   ],
+   "nodes": [
+    {
+     "id": "actor:checkout",
+     "lane": "actor",
+     "label": "user",
+     "col": 0,
+     "row": 0,
+     "kind": "actor",
+     "ranges": [
+      [
+       2,
+       2
+      ]
+     ]
+    },
+    {
+     "id": "cmd:checkout",
+     "lane": "command",
+     "label": "checkout(id)",
+     "col": 0,
+     "row": 0,
+     "kind": "command",
+     "sub": "state change",
+     "slice": "state change",
+     "planned": false,
+     "ranges": [
+      [
+       2,
+       3
+      ]
+     ],
+     "notes": [],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
+     "id": "actor:charge",
+     "lane": "actor",
+     "label": "payer",
+     "col": 3,
+     "row": 0,
+     "kind": "actor",
+     "ranges": [
+      [
+       8,
+       8
+      ]
+     ]
+    },
+    {
+     "id": "cmd:charge",
+     "lane": "command",
+     "label": "charge(id)",
+     "col": 3,
+     "row": 0,
+     "kind": "command",
+     "sub": "state change",
+     "slice": "state change",
+     "planned": false,
+     "ranges": [
+      [
+       8,
+       9
+      ]
+     ],
+     "notes": [],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
+     "id": "actor:ship",
+     "lane": "actor",
+     "label": "clerk",
+     "col": 6,
+     "row": 0,
+     "kind": "actor",
+     "ranges": [
+      [
+       12,
+       12
+      ]
+     ]
+    },
+    {
+     "id": "cmd:ship",
+     "lane": "command",
+     "label": "ship(id)",
+     "col": 6,
+     "row": 0,
+     "kind": "command",
+     "sub": "state change",
+     "slice": "state change",
+     "planned": false,
+     "ranges": [
+      [
+       12,
+       13
+      ]
+     ],
+     "notes": [],
+     "fullNotes": [],
+     "checks": []
+    },
+    {
+     "id": "evt:checked-out",
+     "lane": "event",
+     "label": "checked-out",
+     "col": 0,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "",
+     "owner": "cmd:checkout"
+    },
+    {
+     "id": "evt:charged",
+     "lane": "event",
+     "label": "charged",
+     "col": 3,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "",
+     "owner": "cmd:charge"
+    },
+    {
+     "id": "evt:shipped",
+     "lane": "event",
+     "label": "shipped",
+     "col": 6,
+     "row": 0,
+     "kind": "event",
+     "indent": 26,
+     "sub": "",
+     "owner": "cmd:ship"
+    },
+    {
+     "id": "view:Due",
+     "lane": "command",
+     "label": "Due(id)",
+     "col": 1,
+     "row": 0,
+     "kind": "view",
+     "sub": "state view",
+     "slice": "state view",
+     "planned": false,
+     "ranges": [
+      [
+       4,
+       4
+      ]
+     ],
+     "fullNotes": [],
+     "notes": []
+    },
+    {
+     "id": "policy:Charge",
+     "lane": "actor",
+     "label": "Charge",
+     "col": 2,
+     "row": 0,
+     "kind": "policy",
+     "sub": "payer",
+     "slice": "automation",
+     "planned": false,
+     "fullNotes": [],
+     "notes": [],
+     "ranges": [
+      [
+       7,
+       7
+      ]
+     ]
+    },
+    {
+     "id": "pol:mailer",
+     "lane": "actor",
+     "label": "mailer",
+     "col": 4,
+     "row": 0,
+     "kind": "policy",
+     "sub": "automation",
+     "slice": "automation",
+     "planned": false,
+     "fullNotes": [],
+     "notes": [],
+     "ranges": [
+      [
+       10,
+       10
+      ]
+     ]
+    },
+    {
+     "id": "cmd:receipt",
+     "lane": "command",
+     "label": "receipt()",
+     "col": 5,
+     "row": 0,
+     "kind": "command",
+     "declared": false,
+     "sub": "not modeled"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:checkout",
+     "to": "cmd:checkout",
+     "kind": "triggers",
+     "label": ""
+    },
+    {
+     "from": "actor:charge",
+     "to": "cmd:charge",
+     "kind": "triggers",
+     "label": ""
+    },
+    {
+     "from": "actor:ship",
+     "to": "cmd:ship",
+     "kind": "triggers",
+     "label": ""
+    },
+    {
+     "from": "cmd:checkout",
+     "to": "evt:checked-out",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "cmd:charge",
+     "to": "evt:charged",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "cmd:ship",
+     "to": "evt:shipped",
+     "kind": "tree",
+     "label": ""
+    },
+    {
+     "from": "evt:checked-out",
+     "to": "view:Due",
+     "kind": "projects",
+     "label": ""
+    },
+    {
+     "from": "view:Due",
+     "to": "policy:Charge",
+     "kind": "reads",
+     "label": ""
+    },
+    {
+     "from": "policy:Charge",
+     "to": "cmd:charge",
+     "kind": "invokes",
+     "label": ""
+    },
+    {
+     "from": "evt:charged",
+     "to": "pol:mailer",
+     "kind": "triggers",
+     "label": ""
+    },
+    {
+     "from": "pol:mailer",
+     "to": "cmd:receipt",
+     "kind": "invokes",
+     "label": "id"
+    }
+   ],
+   "slices": [
+    {
+     "type": "state view",
+     "name": "Due",
+     "nodes": [
+      "view:Due",
+      "evt:checked-out"
+     ]
+    },
+    {
+     "type": "automation",
+     "name": "Charge",
+     "nodes": [
+      "policy:Charge",
+      "cmd:charge"
+     ]
+    },
+    {
+     "type": "automation",
+     "name": "mailer",
+     "nodes": [
+      "evt:charged",
+      "pol:mailer",
+      "cmd:receipt"
+     ]
+    },
+    {
+     "type": "state change",
+     "name": "checkout",
+     "nodes": [
+      "actor:checkout",
+      "cmd:checkout",
+      "evt:checked-out"
+     ]
+    },
+    {
+     "type": "state change",
+     "name": "charge",
+     "nodes": [
+      "actor:charge",
+      "cmd:charge",
+      "evt:charged"
+     ]
+    },
+    {
+     "type": "state change",
+     "name": "ship",
+     "nodes": [
+      "actor:ship",
+      "cmd:ship",
+      "evt:shipped"
+     ]
+    }
+   ],
+   "groups": [],
+   "cols": 7
+  },
+  "context": {
+   "title": "System · system context",
+   "subtitle": "",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "sys",
+     "label": "System",
+     "sub": "software system",
+     "kind": "system"
+    },
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "actor:payer",
+     "label": "payer",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "actor:clerk",
+     "label": "clerk",
+     "sub": "not declared",
+     "kind": "actor"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "sys",
+     "label": "checkout"
+    },
+    {
+     "from": "actor:payer",
+     "to": "sys",
+     "label": "charge"
+    },
+    {
+     "from": "actor:clerk",
+     "to": "sys",
+     "label": "ship"
+    }
+   ],
+   "groups": []
+  },
+  "containers": {
+   "title": "System · containers",
+   "subtitle": "",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "actor:payer",
+     "label": "payer",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "actor:clerk",
+     "label": "clerk",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "api",
+     "label": "Command API",
+     "sub": "3 commands",
+     "kind": "process"
+    },
+    {
+     "id": "store",
+     "label": "Event store",
+     "sub": "append only",
+     "kind": "store"
+    },
+    {
+     "id": "view:Due",
+     "label": "Due",
+     "sub": "read model",
+     "kind": "cache"
+    },
+    {
+     "id": "worker:payer",
+     "label": "payer",
+     "sub": "async worker",
+     "kind": "worker"
+    },
+    {
+     "id": "worker:mailer",
+     "label": "mailer",
+     "sub": "async worker",
+     "kind": "worker"
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "api",
+     "label": "checkout"
+    },
+    {
+     "from": "actor:payer",
+     "to": "api",
+     "label": "charge"
+    },
+    {
+     "from": "actor:clerk",
+     "to": "api",
+     "label": "ship"
+    },
+    {
+     "from": "api",
+     "to": "store",
+     "label": "append 3 event types"
+    },
+    {
+     "from": "store",
+     "to": "view:Due",
+     "label": "checked-out"
+    },
+    {
+     "from": "api",
+     "to": "worker:payer",
+     "label": "invoke",
+     "style": "dashed",
+     "weak": true
+    },
+    {
+     "from": "view:Due",
+     "to": "worker:payer",
+     "label": "read",
+     "style": "dashed",
+     "weak": true
+    },
+    {
+     "from": "worker:payer",
+     "to": "api",
+     "label": "charge",
+     "weak": true
+    },
+    {
+     "from": "store",
+     "to": "worker:mailer",
+     "label": "charged"
+    },
+    {
+     "from": "worker:mailer",
+     "to": "api",
+     "label": "receipt",
+     "weak": true
+    }
+   ],
+   "groups": [
+    {
+     "id": "sys",
+     "label": "System",
+     "members": [
+      "api",
+      "store",
+      "view:Due",
+      "worker:payer",
+      "worker:mailer"
+     ]
+    }
+   ]
+  },
+  "dataflow": {
+   "title": "System · data flow",
+   "subtitle": "   ·   dashed = a command reads existing facts or a read model",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "actor:user",
+     "label": "user",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "actor:payer",
+     "label": "payer",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "actor:clerk",
+     "label": "clerk",
+     "sub": "not declared",
+     "kind": "actor"
+    },
+    {
+     "id": "log",
+     "label": "Event log",
+     "sub": "data store, append only",
+     "kind": "store"
+    },
+    {
+     "id": "cmd:checkout",
+     "label": "checkout()",
+     "sub": "command",
+     "kind": "process"
+    },
+    {
+     "id": "cmd:charge",
+     "label": "charge()",
+     "sub": "command",
+     "kind": "process"
+    },
+    {
+     "id": "cmd:ship",
+     "label": "ship()",
+     "sub": "command",
+     "kind": "process"
+    },
+    {
+     "id": "view:Due",
+     "label": "Due",
+     "sub": "data store, read model",
+     "kind": "view"
+    },
+    {
+     "id": "worker:payer",
+     "label": "payer",
+     "sub": "process, async",
+     "kind": "worker"
+    },
+    {
+     "id": "worker:mailer",
+     "label": "mailer",
+     "sub": "process, async",
+     "kind": "worker"
+    },
+    {
+     "id": "cmd:receipt",
+     "label": "receipt()",
+     "sub": "command, not modeled",
+     "kind": "process",
+     "declared": false
+    }
+   ],
+   "edges": [
+    {
+     "from": "actor:user",
+     "to": "cmd:checkout",
+     "label": "id"
+    },
+    {
+     "from": "cmd:checkout",
+     "to": "log",
+     "label": "checked-out"
+    },
+    {
+     "from": "actor:payer",
+     "to": "cmd:charge",
+     "label": "id"
+    },
+    {
+     "from": "cmd:charge",
+     "to": "log",
+     "label": "charged"
+    },
+    {
+     "from": "actor:clerk",
+     "to": "cmd:ship",
+     "label": "id"
+    },
+    {
+     "from": "cmd:ship",
+     "to": "log",
+     "label": "shipped"
+    },
+    {
+     "from": "log",
+     "to": "view:Due",
+     "label": "checked-out"
+    },
+    {
+     "from": "view:Due",
+     "to": "worker:payer",
+     "label": "read",
+     "style": "dashed",
+     "weak": true
+    },
+    {
+     "from": "worker:payer",
+     "to": "cmd:charge",
+     "label": "issues",
+     "weak": true
+    },
+    {
+     "from": "log",
+     "to": "worker:mailer",
+     "label": "charged"
+    },
+    {
+     "from": "worker:mailer",
+     "to": "cmd:receipt",
+     "label": "issues",
+     "weak": true
+    }
+   ],
+   "groups": []
+  },
+  "deployment": {
+   "error": "NO_REGIONS"
+  },
+  "contextmap": {
+   "title": "System · context map",
+   "subtitle": "   ·   dashed = an event the sender does not publish",
+   "direction": "LR",
+   "nodes": [
+    {
+     "id": "ctx:Shop",
+     "label": "Shop",
+     "sub": "core · 1 commands, 1 read models",
+     "kind": "process"
+    },
+    {
+     "id": "ctx:Pay",
+     "label": "Pay",
+     "sub": "core · 1 commands, 0 read models",
+     "kind": "process"
+    }
+   ],
+   "edges": [],
+   "groups": []
+  },
+  "flow": {
+   "title": "System · flows",
+   "subtitle": "",
+   "direction": "LR",
+   "stack": true,
+   "nodes": [
+    {
+     "id": "flow:Buy:1",
+     "label": "checkout",
+     "sub": "command · Shop",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Buy:2",
+     "label": "Due",
+     "sub": "read model · Shop",
+     "kind": "cache"
+    },
+    {
+     "id": "flow:Buy:3",
+     "label": "Charge",
+     "sub": "policy · Pay",
+     "kind": "worker"
+    },
+    {
+     "id": "flow:Buy:4",
+     "label": "charge",
+     "sub": "command · Pay",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Buy:5",
+     "label": "receipt",
+     "sub": "command · Pay",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Retry:1",
+     "label": "charge",
+     "sub": "command · Pay",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Retry:2",
+     "label": "receipt",
+     "sub": "command · Pay",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Retry:3",
+     "label": "charge",
+     "sub": "command · Pay",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Retry:4",
+     "label": "ship",
+     "sub": "command",
+     "kind": "process"
+    },
+    {
+     "id": "flow:Retry:5",
+     "label": "nope",
+     "sub": "unresolved",
+     "kind": "external",
+     "assumed": true
+    }
+   ],
+   "edges": [
+    {
+     "from": "flow:Buy:1",
+     "to": "flow:Buy:2",
+     "label": "checked-out",
+     "style": "solid"
+    },
+    {
+     "from": "flow:Buy:2",
+     "to": "flow:Buy:3",
+     "label": "reads",
+     "style": "solid"
+    },
+    {
+     "from": "flow:Buy:3",
+     "to": "flow:Buy:4",
+     "label": "runs",
+     "style": "solid"
+    },
+    {
+     "from": "flow:Buy:4",
+     "to": "flow:Buy:5",
+     "label": "charged",
+     "style": "solid"
+    },
+    {
+     "from": "flow:Retry:1",
+     "to": "flow:Retry:2",
+     "label": "charged",
+     "style": "solid"
+    }
+   ],
+   "groups": [
+    {
+     "id": "flow:Buy",
+     "label": "Buy · A customer pays",
+     "members": [
+      "flow:Buy:1",
+      "flow:Buy:2",
+      "flow:Buy:3",
+      "flow:Buy:4",
+      "flow:Buy:5"
+     ]
+    },
+    {
+     "id": "flow:Retry",
+     "label": "Retry",
+     "members": [
+      "flow:Retry:1",
+      "flow:Retry:2",
+      "flow:Retry:3",
+      "flow:Retry:4",
+      "flow:Retry:5"
+     ]
+    }
+   ]
+  }
+ },
+ "links": {
+  "eventmodel": {
+   "actor:checkout": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "cmd:checkout": [
+    {
+     "diagram": "flow",
+     "node": "flow:Buy:1",
+     "label": "flow diagram: checkout",
+     "url": null
+    }
+   ],
+   "actor:charge": [
+    {
+     "diagram": "context",
+     "node": "actor:payer",
+     "label": "system context: payer",
+     "url": null
+    }
+   ],
+   "cmd:charge": [
+    {
+     "diagram": "dataflow",
+     "node": "cmd:charge",
+     "label": "data flow: charge()",
+     "url": null
+    },
+    {
+     "diagram": "flow",
+     "node": "flow:Buy:4",
+     "label": "flow Buy (first of 2 flows)",
+     "url": null
+    }
+   ],
+   "actor:ship": [
+    {
+     "diagram": "context",
+     "node": "actor:clerk",
+     "label": "system context: clerk",
+     "url": null
+    }
+   ],
+   "cmd:ship": [
+    {
+     "diagram": "dataflow",
+     "node": "cmd:ship",
+     "label": "data flow: ship()",
+     "url": null
+    },
+    {
+     "diagram": "flow",
+     "node": "flow:Retry:4",
+     "label": "flow Retry",
+     "url": null
+    }
+   ],
+   "evt:checked-out": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "evt:charged": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "evt:shipped": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "view:Due": [
+    {
+     "diagram": "containers",
+     "node": "view:Due",
+     "label": "containers: Due",
+     "url": null
+    },
+    {
+     "diagram": "dataflow",
+     "node": "view:Due",
+     "label": "data flow: Due",
+     "url": null
+    },
+    {
+     "diagram": "flow",
+     "node": "flow:Buy:2",
+     "label": "flow Buy",
+     "url": null
+    }
+   ],
+   "policy:Charge": [
+    {
+     "diagram": "containers",
+     "node": "worker:payer",
+     "label": "containers: payer",
+     "url": null
+    },
+    {
+     "diagram": "dataflow",
+     "node": "worker:payer",
+     "label": "data flow: payer",
+     "url": null
+    },
+    {
+     "diagram": "flow",
+     "node": "flow:Buy:3",
+     "label": "flow Buy",
+     "url": null
+    }
+   ],
+   "pol:mailer": [
+    {
+     "diagram": "containers",
+     "node": "worker:mailer",
+     "label": "containers: mailer",
+     "url": null
+    }
+   ],
+   "cmd:receipt": [
+    {
+     "diagram": "dataflow",
+     "node": "cmd:receipt",
+     "label": "data flow: receipt()",
+     "url": null
+    },
+    {
+     "diagram": "flow",
+     "node": "flow:Buy:5",
+     "label": "flow Buy (first of 2 flows)",
+     "url": null
+    }
+   ]
+  },
+  "context": {
+   "sys": [
+    {
+     "diagram": "containers",
+     "node": "sys",
+     "label": "containers: System",
+     "url": null
+    }
+   ],
+   "actor:user": [
+    {
+     "diagram": "containers",
+     "node": "actor:user",
+     "label": "containers: user",
+     "url": null
+    }
+   ],
+   "actor:payer": [
+    {
+     "diagram": "containers",
+     "node": "actor:payer",
+     "label": "containers: payer",
+     "url": null
+    }
+   ],
+   "actor:clerk": [
+    {
+     "diagram": "containers",
+     "node": "actor:clerk",
+     "label": "containers: clerk",
+     "url": null
+    }
+   ]
+  },
+  "containers": {
+   "actor:user": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "actor:payer": [
+    {
+     "diagram": "context",
+     "node": "actor:payer",
+     "label": "system context: payer",
+     "url": null
+    }
+   ],
+   "actor:clerk": [
+    {
+     "diagram": "context",
+     "node": "actor:clerk",
+     "label": "system context: clerk",
+     "url": null
+    }
+   ],
+   "api": [
+    {
+     "diagram": "eventmodel",
+     "node": null,
+     "label": "event model",
+     "url": null
+    }
+   ],
+   "store": [
+    {
+     "diagram": "dataflow",
+     "node": "log",
+     "label": "data flow: Event log",
+     "url": null
+    }
+   ],
+   "view:Due": [
+    {
+     "diagram": "dataflow",
+     "node": "view:Due",
+     "label": "data flow: Due",
+     "url": null
+    },
+    {
+     "diagram": "eventmodel",
+     "node": "view:Due",
+     "label": "event model: Due(id)",
+     "url": null
+    }
+   ],
+   "worker:payer": [
+    {
+     "diagram": "dataflow",
+     "node": "worker:payer",
+     "label": "data flow: payer",
+     "url": null
+    },
+    {
+     "diagram": "eventmodel",
+     "node": "policy:Charge",
+     "label": "event model: Charge",
+     "url": null
+    }
+   ],
+   "worker:mailer": [
+    {
+     "diagram": "dataflow",
+     "node": "worker:mailer",
+     "label": "data flow: mailer",
+     "url": null
+    },
+    {
+     "diagram": "eventmodel",
+     "node": "pol:mailer",
+     "label": "event model: mailer",
+     "url": null
+    }
+   ],
+   "sys": [
+    {
+     "diagram": "context",
+     "node": "sys",
+     "label": "system context: System",
+     "url": null
+    }
+   ]
+  },
+  "dataflow": {
+   "actor:user": [
+    {
+     "diagram": "context",
+     "node": "actor:user",
+     "label": "system context: user",
+     "url": null
+    }
+   ],
+   "actor:payer": [
+    {
+     "diagram": "context",
+     "node": "actor:payer",
+     "label": "system context: payer",
+     "url": null
+    }
+   ],
+   "actor:clerk": [
+    {
+     "diagram": "context",
+     "node": "actor:clerk",
+     "label": "system context: clerk",
+     "url": null
+    }
+   ],
+   "log": [
+    {
+     "diagram": "containers",
+     "node": "store",
+     "label": "containers: Event store",
+     "url": null
+    }
+   ],
+   "cmd:checkout": [
+    {
+     "diagram": "flow",
+     "node": "flow:Buy:1",
+     "label": "flow diagram: checkout",
+     "url": null
+    }
+   ],
+   "cmd:charge": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:charge",
+     "label": "event model: charge(id)",
+     "url": null
+    }
+   ],
+   "cmd:ship": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:ship",
+     "label": "event model: ship(id)",
+     "url": null
+    }
+   ],
+   "view:Due": [
+    {
+     "diagram": "eventmodel",
+     "node": "view:Due",
+     "label": "event model: Due(id)",
+     "url": null
+    },
+    {
+     "diagram": "containers",
+     "node": "view:Due",
+     "label": "containers: Due",
+     "url": null
+    }
+   ],
+   "worker:payer": [
+    {
+     "diagram": "eventmodel",
+     "node": "policy:Charge",
+     "label": "event model: Charge",
+     "url": null
+    },
+    {
+     "diagram": "containers",
+     "node": "worker:payer",
+     "label": "containers: payer",
+     "url": null
+    }
+   ],
+   "worker:mailer": [
+    {
+     "diagram": "eventmodel",
+     "node": "pol:mailer",
+     "label": "event model: mailer",
+     "url": null
+    },
+    {
+     "diagram": "containers",
+     "node": "worker:mailer",
+     "label": "containers: mailer",
+     "url": null
+    }
+   ],
+   "cmd:receipt": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:receipt",
+     "label": "event model: receipt()",
+     "url": null
+    }
+   ]
+  },
+  "contextmap": {
+   "ctx:Shop": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:checkout",
+     "label": "event model: checkout(id)",
+     "url": null
+    }
+   ],
+   "ctx:Pay": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:charge",
+     "label": "event model: charge(id)",
+     "url": null
+    }
+   ]
+  },
+  "flow": {
+   "flow:Buy:1": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:checkout",
+     "label": "event model: checkout(id)",
+     "url": null
+    }
+   ],
+   "flow:Buy:2": [
+    {
+     "diagram": "eventmodel",
+     "node": "view:Due",
+     "label": "event model: Due(id)",
+     "url": null
+    }
+   ],
+   "flow:Buy:3": [
+    {
+     "diagram": "eventmodel",
+     "node": "policy:Charge",
+     "label": "event model: Charge",
+     "url": null
+    }
+   ],
+   "flow:Buy:4": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:charge",
+     "label": "event model: charge(id)",
+     "url": null
+    }
+   ],
+   "flow:Buy:5": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:receipt",
+     "label": "event model: receipt()",
+     "url": null
+    }
+   ],
+   "flow:Retry:1": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:charge",
+     "label": "event model: charge(id)",
+     "url": null
+    }
+   ],
+   "flow:Retry:2": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:receipt",
+     "label": "event model: receipt()",
+     "url": null
+    }
+   ],
+   "flow:Retry:3": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:charge",
+     "label": "event model: charge(id)",
+     "url": null
+    }
+   ],
+   "flow:Retry:4": [
+    {
+     "diagram": "eventmodel",
+     "node": "cmd:ship",
+     "label": "event model: ship(id)",
+     "url": null
+    }
+   ]
+  }
+ },
+ "ranges": {
+  "eventmodel": {
+   "cmd:checkout": [
+    [
+     2,
+     3
+    ]
+   ],
+   "cmd:charge": [
+    [
+     8,
+     9
+    ]
+   ],
+   "cmd:ship": [
+    [
+     12,
+     13
+    ]
+   ],
+   "view:Due": [
+    [
+     4,
+     4
+    ]
+   ],
+   "policy:Charge": [
+    [
+     7,
+     7
+    ]
+   ],
+   "pol:mailer": [
+    [
+     10,
+     10
+    ]
+   ]
+  },
+  "context": {},
+  "containers": {
+   "view:Due": [
+    [
+     4,
+     4
+    ]
+   ],
+   "worker:payer": [
+    [
+     7,
+     7
+    ]
+   ],
+   "worker:mailer": [
+    [
+     10,
+     10
+    ]
+   ]
+  },
+  "dataflow": {
+   "cmd:checkout": [
+    [
+     2,
+     3
+    ]
+   ],
+   "cmd:charge": [
+    [
+     8,
+     9
+    ]
+   ],
+   "cmd:ship": [
+    [
+     12,
+     13
+    ]
+   ],
+   "view:Due": [
+    [
+     4,
+     4
+    ]
+   ],
+   "worker:payer": [
+    [
+     7,
+     7
+    ]
+   ],
+   "worker:mailer": [
+    [
+     10,
+     10
+    ]
+   ]
+  },
+  "deployment": {},
+  "contextmap": {},
+  "flow": {
+   "flow:Buy:1": [
+    [
+     14,
+     14
+    ]
+   ],
+   "flow:Buy:2": [
+    [
+     14,
+     14
+    ]
+   ],
+   "flow:Buy:3": [
+    [
+     14,
+     14
+    ]
+   ],
+   "flow:Buy:4": [
+    [
+     14,
+     14
+    ]
+   ],
+   "flow:Buy:5": [
+    [
+     14,
+     14
+    ]
+   ],
+   "flow:Retry:1": [
+    [
+     15,
+     15
+    ]
+   ],
+   "flow:Retry:2": [
+    [
+     15,
+     15
+    ]
+   ],
+   "flow:Retry:3": [
+    [
+     15,
+     15
+    ]
+   ],
+   "flow:Retry:4": [
+    [
+     15,
+     15
+    ]
+   ],
+   "flow:Retry:5": [
+    [
+     15,
+     15
+    ]
+   ]
+  }
+ }
+}

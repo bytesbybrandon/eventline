@@ -17,6 +17,7 @@ class Model {
     this.views = [];
     this.commands = [];
     this.policies = [];
+    this.flows = []; // flow Name { steps } (#34), in written order
     this.declarations = []; // event name { fields }, folded into events by finalize()
     this.events = new Map();
   }
@@ -73,6 +74,7 @@ class Model {
       if (d.namespaced) e.declared.namespaced = d.namespaced;
       if (d.fields) e.fields = d.fields;
     }
+    if (this.flows.length) require('./flows').resolveSteps(this); // lazy: flows.js requires this module (#34)
   }
 
   /* 'actor' (declared), 'service' (declared internal service), 'external'
@@ -138,6 +140,7 @@ class Model {
       views: this.views,
       commands: this.commands,
       policies: this.policies,
+      ...(this.flows.length ? { flows: this.flows } : {}),
       events: [...this.events.values()],
     };
   }
@@ -260,6 +263,9 @@ Model.noMatchResponse = (cmd) => (cmd.always && !cmd.branches.some((b) => b.defa
 
 /* A line returns a position when it states @position and can record at least one event. */
 Model.returnsPosition = (cmd) => !!cmd.position && Model.recordedEvents(cmd).size > 0;
+
+/* The board box of a policy rule: one box for every rule of a named policy; an unnamed rule gets its worker's box, or its own. */
+Model.ruleBoxId = (pol, rule, i) => (pol.name ? `policy:${pol.name}` : rule.worker ? `pol:${rule.worker}` : `auto:${pol.line}:${i}`);
 
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 

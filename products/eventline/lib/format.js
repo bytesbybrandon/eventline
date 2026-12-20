@@ -134,7 +134,7 @@ function knownSpans(t, model) {
 /* The 0-based lines where a statement starts: the line of every top-level element the parser returns. */
 function statementStarts(model) {
   const els = [model.system, ...model.contexts, ...model.actors, ...model.services, ...model.workers, ...model.extensionBlocks,
-    ...model.boundaries, ...model.views, ...model.commands, ...model.policies, ...model.declarations];
+    ...model.boundaries, ...model.views, ...model.commands, ...model.policies, ...model.declarations, ...model.flows];
   return new Set(els.filter(Boolean).map((el) => el.line - 1));
 }
 

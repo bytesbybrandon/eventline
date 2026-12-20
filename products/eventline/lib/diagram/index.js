@@ -16,7 +16,7 @@ function resolveLinks(model, kind, format, opts) {
   return out;
 }
 
-/* Returns the diagram as text. Throws an Error with .code NO_REGIONS or NO_CONTEXTS when there is nothing to draw.
+/* Returns the diagram as text. Throws an Error with .code NO_REGIONS, NO_CONTEXTS or NO_FLOWS when there is nothing to draw.
    opts.links turns on links between diagrams: each box that leads somewhere becomes a link, to <diagram>.<ext>#<box>
    beside the file (opts.linkBase prefixes that, opts.href replaces how a target becomes an address). */
 /**

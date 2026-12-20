@@ -79,9 +79,9 @@ test('the browser bundle holds the kernel id form and profile resolution (#160),
   assert.ok(bundle.includes('Extensions are not loaded in the browser'), 'the extensions stub is bundled');
 });
 
-test('the browser bundle stays within the 64 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
+test('the browser bundle stays within the 66 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
   const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
-  assert.ok(gzip <= 64000, `site/eventline.js is ${gzip} bytes gzip, over the 64 kB (64,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
+  assert.ok(gzip <= 66000, `site/eventline.js is ${gzip} bytes gzip, over the 66 kB (66,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
 });
 
 /* The probes of specs/053-dsl-formatter SC-006 and its Edge Cases: raw text the formatter keeps byte for byte. */

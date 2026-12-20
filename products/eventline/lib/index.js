@@ -8,5 +8,6 @@ const { linkMap } = require('./diagram/links');
 const { KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern } = require('./keywords');
 const { responseOf } = require('./model');
 const { blockComments } = require('./comments');
+const { flowPaths } = require('./flows');
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern, responseOf, blockComments };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern, responseOf, blockComments, flowPaths };
