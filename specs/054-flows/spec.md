@@ -26,7 +26,7 @@ They write a `flow` block, and `validate` tells them where the steps do not conn
 
 1. **Given** a flow whose consecutive steps each connect through an event or a policy, **When** `validate` runs, **Then** it reports no flow finding.
 2. **Given** a flow where no event or policy leads from `checkout` to `chargeCard`, **When** `validate` runs, **Then** it reports one finding at the flow's `chargeCard` step that says nothing connects checkout to chargeCard.
-3. **Given** a flow with a step that names no command, read model or named policy, **When** `validate` runs, **Then** it reports a finding at that step, with the nearest name when one is close.
+3. **Given** a flow with a step that names no command, read model or named policy, or names more than one, **When** `validate` runs, **Then** it reports a `flow-step` error at that step, with the nearest name when one is close, and checks no gap on either side of it.
 4. **Given** a folder model whose flow names steps defined in other files and contexts, **When** it is parsed, **Then** each step resolves and the finding lines point into the file that holds the flow.
 
 ---
@@ -41,7 +41,7 @@ An agent reads `parse -f json` and sees each flow with its description and its s
 
 **Acceptance Scenarios**:
 
-1. **Given** a model with a flow, **When** `parse -f json` runs, **Then** the output has a `flows` list with `name`, `description`, `line` and `steps`, each step with `name`, `kind`, `context` (when it has one) and `line`.
+1. **Given** a model with a flow, **When** `parse -f json` runs, **Then** the output has a `flows` list with `name`, `description`, `line`, `endLine` and `steps`, each step with `name`, `kind`, `context` and `line` (FR-007).
 2. **Given** a model with no flow, **When** `parse -f json` runs, **Then** the output has no `flows` key and is byte-for-byte what it is today.
 
 ---
@@ -72,7 +72,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
 
 **Acceptance Scenarios**:
 
-1. **Given** a model with flows, **When** the modeler picks one, **Then** the board highlights that flow's step boxes and the event boxes that connect them, and picking "none" clears it.
+1. **Given** a model with flows, **When** the modeler picks one, **Then** the board highlights that flow's step boxes, every repeat of them, and the event, read model and policy boxes that connect adjacent steps, and picking "none" clears it.
 2. **Given** a model with no flows, **When** the playground loads it, **Then** no flow picker appears.
 
 ---
@@ -80,15 +80,17 @@ In the playground, a modeler picks a flow and the event model board highlights i
 ### Edge Cases
 
 - A flow with one step: valid, nothing to connect.
-- A flow with no steps, `flow X {}`: a parse error.
-- The same step twice in one flow, such as a retry: allowed; each pair is checked on its own.
-- Two flows with the same name: a parse error, as for two workers.
-- A step name that is both a command and a read model (the language allows that today), or a read model defined in two contexts (#51): the step is ambiguous and reported, never guessed.
-- A command written in several blocks: one command, so one step; every block's events count.
+- A flow with no steps, `flow X {}` or `flow X { , }`: a parse error.
+- A trailing comma, as in `{ a, b, }`: allowed, and adds no step.
+- The same step twice in one flow, such as a retry: allowed; each pair is checked on its own, and each position gets its own box.
+- Two flows with the same name: a parse error naming the first line, as for two workers.
+- A flow named `from`: not a flow, because `flow from` is excluded (FR-001); `flow from [View] -> ...` keeps its old meaning.
+- A step name that is both a command and a read model (the language allows that today), or one name defined in two contexts (#51): the step is ambiguous and reported, never guessed (FR-004).
+- A command written in several blocks in one context, or in several blocks at the top level: one command, so one step; every block's events count.
 - An unnamed policy cannot be a step, because a step names it; a named policy can (#33).
-- `flow -> worker -> cmd()`, `flow { id } -> ...`, `flow --[g]--> ...` and `flow from [View] -> ...` keep their old meaning, a policy on an event named `flow`.
 - A flow inside a context block: a parse error.
-- Comments inside the step list, and a step list over several lines, parse and format as any other brace list.
+- Line and block comments inside the step list, and a step list over several lines, parse and format as any other brace list.
+- These keep their old meaning, a policy on an event named `flow`, each pinned by a test: `flow -> worker -> cmd()`, `flow { id } -> ...`, `flow --[g]--> ...`, `flow -[g]-> ...`, `flow @note("x") -> ...`, `flow from [View] -> ...`, and `flow` followed by a line break and then `-> ...`.
 
 ## Clarifications
 
@@ -106,24 +108,109 @@ In the playground, a modeler picks a flow and the event model board highlights i
 
 ### Functional Requirements
 
-- **FR-001**: `flow Name "description" { step, step, ... }` MUST declare a flow. The description string is optional. Steps are separated by commas and may span lines. Only `flow` followed by a name on the same line is a flow; every other form keeps its meaning as a policy on an event named `flow`.
-- **FR-002**: A flow MUST be written outside any context block, like `system`; a flow inside a context is a parse error that says so. A flow crosses contexts, so it belongs to none.
-- **FR-003**: A flow name MUST be unique among flows; a repeated name is a parse error naming the first line. A flow name lives apart from step names, because a flow is never a step.
-- **FR-004**: Each step MUST be a bare name that resolves model-wide, across every context and every file of a folder model, to exactly one command, read model or named policy. Names are global today, so this is today's resolution. A name that matches nothing, or matches more than one element, is reported at `error` at the step's own line, with the nearest name when one is close.
-- **FR-005**: `validate` MUST report, at `warn` in the core profile, each pair of consecutive steps that do not connect under the strict adjacency rule in Clarifications, with a message of the form `flow PlaceOrder: nothing connects checkout to chargeCard`, and, when nothing in the model leads to the later step at all, `flow PlaceOrder: nothing triggers reserveStock`.
-- **FR-006**: The new rules MUST be in `lib/rules/catalogue.js` with an example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`.
-- **FR-007**: `Model` MUST hold `flows`, and `toJSON` MUST include a `flows` key only when the model has a flow, so every existing golden and JSON output stays the same. The formatter's safety check reads `toJSON`, so it then sees a changed or dropped step.
-- **FR-008**: `parse` MUST print a `flows` table (`name, steps, description`) in TOON and text when the model has a flow; the counts block does not change.
+#### Grammar
+
+- **FR-001**: `flow Name "description" { step, step, ... }` MUST declare a flow.
+  `flow` is a flow only when followed, after spaces or tabs on the same line, by a name that is not `from [`, the `(?!from\s*\[)` exclusion `worker` and `readmodel` use; the keyword shape is `[ \t]+(?!from\s*\[)[A-Za-z_]`.
+  The name follows the policy name rule, `[A-Za-z_][\w-]*`.
+  The description is one optional double-quoted string after the name.
+  `{` may be on the flow's line or the next line.
+  Steps are names separated by commas, may span lines, may hold line and block comments, and may end with a trailing comma.
+  Every other use of the word `flow` keeps its meaning as a policy on an event named `flow` (see Edge Cases).
+- **FR-002**: A flow MUST be written outside any context block, like `system`; a flow inside a context is the parse error `A flow goes at the top level, outside any context`.
+  A flow crosses contexts, so it belongs to none.
+- **FR-003**: A flow name MUST be unique among flows; a repeated name is the parse error `flow PlaceOrder is declared twice (first on line 12); a flow name is unique across the model`.
+  A flow name lives apart from step names, because a flow is never a step.
+  A flow with no step is the parse error `flow PlaceOrder names no steps; write flow PlaceOrder { first, second }`.
+- **FR-018**: A flow MUST be one path; there is no syntax for alternatives.
+
+#### Resolving steps
+
+- **FR-004**: Each step MUST be a bare name that resolves model-wide, across every context and every file of a folder model, to exactly one element: a command, a read model or a named policy.
+  Names are global today, so this is today's resolution.
+  Every block of a command written in one context, or at the top level, is one element; so is a read model written more than once in one context.
+  The same name in two different contexts, or as two kinds (a command and a read model), is two elements, so the step is ambiguous, consistent with #51.
+  An unknown or ambiguous step is reported at its own line by rule `flow-step` (FR-006), and a pair that includes such a step is not checked for a gap.
+
+#### Connections
+
+- **FR-005**: Step A connects to the next step B when the table below says so; strict adjacency applies, so only consecutive steps are compared.
+  `records(A)` is the events A records: for a command, every branch and the `always` edge of every block; for a policy, the events its rules record directly, with `-> [events]` or `-> worker -> [events]`; for a read model, nothing.
+  `@returns` adds nothing, because it names an event the command already records.
+  "A read model fed by A" means a read model that folds an event in `records(A)`.
+  A policy "reacts to A" when its trigger event is in `records(A)`, or a read model in its `from [...]` (whether it starts from read models or reads them after its event or timer) is A itself or is fed by A.
+  A timer has no trigger event, so a timer policy reacts to A only through its `from [...]`.
+  A connection counts whatever the contexts publish; reading an event another context does not publish is reported by its own rule, not by this one.
+
+  | A \ B | command B | read model B | policy B |
+  |---|---|---|---|
+  | command A | B's `on [...]` reads an event in `records(A)`; or B's `from [...]` reads a read model fed by A; or a policy that reacts to A runs B | B folds an event in `records(A)` | B reacts to A |
+  | read model A | B's `from [...]` reads A; or a policy that reacts to A (its `from [...]` reads A) runs B | never: a read model records nothing, so this pair is always a gap | B reacts to A (its `from [...]` reads A) |
+  | policy A | a rule of A runs B; or B's `on [...]` reads an event in `records(A)`; or B's `from [...]` reads a read model fed by A; or a policy that reacts to A runs B | B folds an event in `records(A)` | B reacts to A |
+
+- **FR-019**: When step B has nothing in the whole model that leads to it, the finding for the pair reads `flow PlaceOrder: nothing triggers reserveStock` instead of the gap message; it is one finding, not two.
+  Something leads to B when: B is a command (its actor issues it, and every command has one); B is a read model and some command or policy records an event it folds; B is a policy on a timer; B is a policy on an event that some command or policy records; or B reads a read model with `from [...]` that some command or policy feeds.
+  Any earlier step that connects counts too, but such a step would already connect under FR-005.
+
+#### Findings
+
+- **FR-006**: Two rules MUST be added to `lib/rules/catalogue.js`, each with an example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`:
+
+  | Rule | Profile | Severity | Category | Message |
+  |---|---|---|---|---|
+  | `flow-step` | core | error | references | `flow PlaceOrder: step chargCard is not a command, read model or named policy` and, when the kernel's nearest match finds one, `; did you mean chargeCard?` |
+  | `flow-step` | core | error | references | `flow PlaceOrder: step Cart is ambiguous: command Cart in Shop, read model Cart at the top level` (each element as `<kind> <name> in <Context>` or `at the top level`, in model order, joined with `, `) |
+  | `flow-gap` | core | warn | routes | `flow PlaceOrder: nothing connects checkout to chargeCard` |
+  | `flow-gap` | core | warn | routes | `flow PlaceOrder: nothing triggers reserveStock` (FR-019) |
+
+  Each finding is at the later step's line for a gap, and at the step's own line for `flow-step`.
+
+#### Outputs
+
+- **FR-007**: `Model` MUST hold `flows`, and `toJSON` MUST include a `flows` key only when the model has a flow, so a model without one has the same JSON as today.
+  Each flow is `{ name, description, steps, line, endLine }`, with `description` null when absent.
+  Each step is `{ name, kind, context, line }`: `kind` is `command`, `view` or `policy`; `context` is the element's context, or null at the top level; both are null for an unknown or ambiguous step.
+  The formatter's safety check reads `toJSON`, so it then sees a changed or dropped step.
+- **FR-008**: `parse` MUST print a `flows` table in TOON and text when the model has a flow, last, after the `policies` table.
+  Its columns are `name, steps, description`; `steps` is the step names in order joined with ` → `, and `description` is blank when absent.
+  The counts block does not change.
 - **FR-009**: `lib/keywords.js` MUST list `flow` with its shape, so the playground highlighter, editor completion and docs grammar follow it, and the parser's "A statement starts with ..." error MUST name it.
-- **FR-010**: The formatter MUST lay out a flow block like any brace block, and a fixture with a multi-line flow MUST be covered by its acceptance test.
-- **FR-011**: The flow diagram MUST draw only what the model states: step boxes and the connections the check found; a gap is never drawn as an arrow. It is a new diagram kind `flow` that draws every flow of the model, one row per flow, step boxes in flow order with each step's context, and an arrow between consecutive steps labelled with the event or policy that connects them. A model with no flow has nothing to draw: `diagram flow` reports that, as `contextmap` does for a model with no contexts, and `diagrams` skips it. `flow` joins the diagram kinds everywhere they are listed, the playground's diagram picker included.
-- **FR-012**: Links MUST connect a flow's steps across compositions: with `--links`, each step box on the flow diagram opens the same element on the event model board, and each board box that is a step opens its flow. `@link to="flow"` MUST be accepted wherever `to=` names a diagram, and `link-target` checks it.
-- **FR-013**: The playground's event model board MUST offer a flow picker when the model has flows; picking a flow highlights its step boxes and the event boxes that connect them and dims the rest, and picking none clears it. The modeling app and the CLI do not highlight.
-- **FR-014**: The library path from `lib/index.js` MUST stay pure, and `site/eventline.js` MUST stay at or under 66,000 bytes gzip. The budget rises from 64,000 to 66,000 in `test/site.test.js`, `PERFORMANCE-STANDARDS.md`, `docs/ARCHITECTURE.md` and Principle IV of `specs/constitution.md` (a minor constitution version), by owner decision; the PR reports the bundle's gzip size before and after and the reason for the raise.
+- **FR-010**: The formatter MUST lay out a flow block like any brace block, and `lib/format.js` MUST add `model.flows` to the elements `statementStarts` reads.
+  The fixture is the folder model `test/fixtures/flows/` (`orders.dsl` holding context Shop and a multi-line flow with a comment and a trailing comma, `billing.dsl` holding context Billing), which the format acceptance test in `test/format.test.js` ("every example, fixture and guarantee model formats to an equivalent model ...", SC-001) reads because it walks `test/fixtures`.
+
+#### The flow diagram
+
+- **FR-011**: A new diagram kind `flow` MUST draw every flow of the model, one row per flow in declaration order, as a graph like the context map.
+  - Each step is a box with id `flow:<Name>:<position>`, position counting from 1, so a repeated step gets its own box; its label is the step name, and its sub-label is its kind and context, such as `command · Shop`, or the kind alone at the top level; an unknown or ambiguous step's sub-label is `unresolved`.
+  - Each row is a group with id `flow:<Name>`, labelled with the flow's name and description.
+  - An arrow joins consecutive steps only when they connect (FR-005), labelled with what connects them: event names, the names of the policies in between (named or as `Model.policyLabel` gives them), `reads` when B reads read model A, and `runs` when policy A runs B.
+    Several connectors are sorted, de-duplicated and joined with `, `; past three, the label is the first three and `+N more`.
+  - A gap is never drawn, because a diagram draws only what the model states; `validate` reports it.
+  - A model with no flow has nothing to draw: the builder throws an error with code `NO_FLOWS` and the message `No flows declared. Write "flow Name { first, second }" to get a flow diagram.`, as `contextmap` throws `NO_CONTEXTS`.
+    `SKIPPED` in `lib/diagram/links.js` and `runAll` in `lib/commands/diagram.js` skip `NO_FLOWS` as they skip `NO_CONTEXTS`, and the playground's picker disables it with that hint, as it disables `contextmap`.
+  - `flow` is added last to `KINDS`, and `NAMES` in `lib/diagram/kinds.js` gains `flow: 'flow'`; the playground's `KIND_FILE` gains `flow: 'flow'`, and `site/app/practice-ui.js`'s list gains it.
+  - `sourceRanges` maps each step box to its step's line.
+- **FR-012**: Links MUST connect a flow's steps across compositions, through `linkMap`:
+  - with `--links`, each step box on the flow diagram opens the same element on the event model board, `cmd:<name>`, `view:<name>` or `policy:<name>`; an unresolved step has no link;
+  - each board box that is a step opens the flow diagram at the first row that holds it, at its first position, `flow:<Name>:<position>`, and when the element is in more than one flow its tooltip says so, as `Open flow PlaceOrder (first of 2 flows)`;
+  - `@link to="flow"` MUST be accepted wherever `to=` names a diagram, `node=` takes the flow diagram's ids above, and `link-target` checks both.
+- **FR-013**: The playground's event model board MUST offer a flow picker when the model has flows.
+  Picking a flow highlights, and dims everything else: every step box and every repeat of it on the board, and, between each pair of adjacent steps that connect, the event, read model and policy processor boxes on the path between them.
+  Picking none clears it. The modeling app and the CLI do not highlight.
+
+#### Budget, performance, docs and release
+
+- **FR-014**: The library path from `lib/index.js` MUST stay pure, and `site/eventline.js` MUST stay at or under 66,000 bytes gzip.
+  The budget rises from 64,000 to 66,000 in `test/site.test.js`, `PERFORMANCE-STANDARDS.md`, `docs/ARCHITECTURE.md` and Principle IV of `specs/constitution.md` (a minor constitution version), by owner decision; the PR reports the bundle's gzip size before and after and the reason for the raise.
+  Estimate from main's 63,197: the parser and model about +200 bytes, the check and its two catalogue rules about +770 (both measured on a prototype), the flow diagram builder about +600 to +800, the links about +150, the keyword entry, the JSON and the highlight's path export about +150; about +1,900 to +2,100 in all, so about 65,100 to 65,300, leaving about 700 to 900 bytes under 66,000.
 - **FR-015**: The parser is P0: `node scripts/bench.js` before and after, alternating main and branch, both tables in the PR, and a 50x repeat when a cell moves more than 5%.
 - **FR-016**: `docs/LANGUAGE.md` MUST describe flows in section 9, `EVENTLINE-AXI.md` the `parse` table and the diagram, and the docs MUST stay one sentence per line with no em dashes.
 - **FR-017**: New syntax and a new diagram, so the release is a minor version with a release note in the PR body; the version is set at merge.
-- **FR-018**: A flow MUST be one path; there is no syntax for alternatives.
+- **FR-020**: These output changes are intended and listed in the PR, and nothing else changes:
+  - the `link-target` message's "Choose one of: ..." list gains `flow`, in its four occurrences in `test/fixtures/guarantee/forms.json` and in `docs/LANGUAGE.md`'s `to` list (line 1137);
+  - every guarantee golden gains `flow` under `diagrams` (`{ "error": "NO_FLOWS" }` for a model without a flow) and under `ranges`, regenerated on purpose with `UPDATE_GOLDENS=1`;
+  - `diagrams` prints one more skip line, `skipped flow: No flows declared. ...`, for a model without a flow;
+  - the loop in `test/diagram.test.js` ("every kind and format renders ...", line 182) excludes `flow` alongside `contextmap`.
 
 ### Compatibility with #51 (scope names to their context)
 
@@ -134,15 +221,15 @@ In the playground, a modeler picks a flow and the event model board highlights i
 ### Key Entities
 
 - **Flow**: `{ name, description, steps, line, endLine }`, declared at the top level.
-- **Step**: `{ name, line }` as written; the check and the outputs resolve it to `{ kind: command | view | policy, context }`.
+- **Step**: `{ name, kind, context, line }`; `kind` is `command`, `view`, `policy` or null, and `context` a context name or null.
 - **Connection**: between two consecutive steps, the event or the policy that leads from one to the next, as the check found it.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: A folder model with a five-step flow across two contexts and two files validates with no flow finding, and removing the policy between two steps yields exactly one gap finding at the right line.
-- **SC-002**: Every model that parses on `main` parses to the same JSON on the branch, and every existing golden is unchanged.
+- **SC-001**: The folder model `test/fixtures/flows/`, a five-step flow across two contexts and two files, validates with no flow finding, and removing the policy between two steps yields exactly one gap finding at the right line.
+- **SC-002**: Every model that parses on `main` parses to the same JSON on the branch, and the guarantee goldens change only as FR-020 lists.
 - **SC-003**: `site/eventline.js` stays at or under 66,000 bytes gzip, and the P0 bench shows no cell more than 5% slower after a 50x repeat.
 - **SC-004**: `npm test` passes from the root.
 
