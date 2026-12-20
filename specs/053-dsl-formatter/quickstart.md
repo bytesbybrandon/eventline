@@ -10,5 +10,5 @@ From `products/eventline`:
 5. Break the model (`user -> go(`) and run `format messy.dsl --write`; expected: the parse error with file and line on stderr, exit 1, file unchanged.
 6. `node bin/eventline-axi format examples`; expected: seven sections, each `// <name>.dsl` then the example, and `format examples --check` exits 0.
 7. `node scripts/build-site.js`, then open `site/app/` and press Format on a messy model; expected: the text reformats, and one undo brings it back.
-8. `node scripts/bench.js`; expected: a format column under 300 ms at 50x, and `site/format.js` within 4,000 bytes gzip.
+8. `node scripts/bench.js`; expected: a format column under 300 ms at 50x.
 9. `npm test` from the root.

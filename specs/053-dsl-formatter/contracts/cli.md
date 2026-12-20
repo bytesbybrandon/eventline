@@ -10,7 +10,7 @@
 | `--check`, all formatted | nothing | nothing | 0 | nothing |
 | `--check`, some not | each unformatted file's path, one per line | nothing | 1 | nothing |
 | target missing | nothing | `error: file not found: <target>` | 1 | nothing |
-| a part, or the joined folder model, does not parse | nothing | `error: parse failed: <file>: <message> (line N)` in the file's own numbering | 1 | nothing, in any mode |
+| a part, or the joined folder model, does not parse | nothing | `error: parse failed: <file>: <message> (line N)` in the file's own numbering; a joined-model error is mapped back to its part through `folder.load`'s `locate` | 1 | nothing, in any mode |
 | `FormatError` on a file | nothing | `error: <file>: <FormatError message>` | 1 | nothing, in any mode |
 
 - File paths are printed as given on the command line for a file, and relative to the folder for a folder's parts.

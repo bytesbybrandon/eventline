@@ -111,7 +111,7 @@ The prototype's per-character `find` over all spans is O(n·k); the sorted curso
 ## Bundle
 
 `site/eventline.js` is not touched: `lib/index.js` does not change, so the bundle bytes stay 63,197 gzip.
-`bundle(entry, global, externals)` gains two optional arguments: the global to assign (`eventline` by default) and a map of resolved files to replacement sources.
+`bundle(entry, global, externals)` gains two optional arguments: the global to assign (`eventline` by default) and a per-bundle map of resolved files to replacement sources, kept apart from the global `STUBS`.
 `site/format.js` is `bundle(lib/format.js, 'eventlineFormat', { lib/parser.js: 'module.exports = window.eventline;', lib/comments.js: 'module.exports = window.eventline;' })`, which works because `window.eventline` already exports `parse`, `ParseError` and `blockComments`.
 Estimate: 1.5 to 2 kB gzip, under the 4,000 budget; the PR reports the measured size.
 
@@ -125,6 +125,16 @@ Estimate: 1.5 to 2 kB gzip, under the 4,000 budget; the PR reports the measured 
 See [contracts/cli.md](./contracts/cli.md).
 The command validates a folder with `folder.load(target)` first (each part parses alone, then the joined model), and a file with `parse`, before formatting anything, so an error writes nothing.
 It takes no `--extension` and never reads sidecars.
+
+## Review notes on the plan
+
+1. `site/index.html` holds a hand-written listing of `examples/twitter-pure.dsl` that `test/site.test.js` compares line for line, leading whitespace included; it is updated to the reformatted example.
+2. Docs that quote reformatted examples are updated: `README.md` (line 13), `docs/EXAMPLES.md` (line 40), `docs/INTERVIEW_SIMULATION.md` (line 511), and `docs/TWITTER-TRANSLATION.md` (lines 73 and 78) where they quote the example layout. `docs/LANGUAGE.md` code blocks that are complete models are reformatted with the formatter so they agree with the new Layout section; fragments that do not parse alone are left as written when reformatting would mislead, and the PR lists them. After the doc changes, `.documentation/project.json` is refreshed with docs-steward in maintain mode and its `root` is set back to `"."` before committing, as #97 established.
+3. Externals are a per-bundle map passed to `bundle()`, separate from the global `STUBS`, so `site/eventline.js` stays byte-identical. The `site/format.js` freshness test runs `site/eventline.js` and then `site/format.js` in one `vm` context and compares `window.eventlineFormat.format` with `lib/format.js` on every example and every SC-006 raw-text probe.
+4. Comment-only lines: (a) a comment with no code line after it takes the level of the innermost open bracket's body, 0 at the top level; (b) a comment just before a closer takes the body's level, one deeper than the closer; (c) "next code line" skips raw lines; (d) a line is comment-only when every non-space character is inside a comment, so `/* x */ A -> c()` is code. Each has a test.
+5. App Format: `textarea.focus()` first; no `open(false)` completion popup; the edit replaces only the span between the common prefix and the common suffix of the old and new text, so it is one undo step without inserting the whole model; the caret stays on its line (same line index, column clamped); the button is disabled and the action a no-op while the playground is read-only (`setReadOnly`). A playground test covers the button where the existing setup allows.
+6. A folder error from the joined-model parse maps its line back through the part list (`folder.load`'s `locate`) to `<file>: <message> (line N)` in that file's numbering, with a test.
+7. Bench: the format column on 50x is run alternating with main and both tables go in the PR; the `site/format.js` size is enforced by `test/site.test.js`, not the bench.
 
 ## Complexity Tracking
 
