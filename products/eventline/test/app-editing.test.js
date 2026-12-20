@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { onEnter, onTab, onType, onBackspace, matchBracket, INDENT } = require('../site/app/editing.js');
+const { onEnter, onTab, onType, onBackspace, matchBracket, replaceAll, INDENT } = require('../site/app/editing.js');
 
 const apply = (text, e) => text.slice(0, e.from) + e.insert + text.slice(e.to);
 
@@ -67,4 +67,19 @@ test('the app loads the editing help before the editor and describes how to leav
   assert.ok(html.indexOf('src="editing.js"') > -1 && html.indexOf('src="editing.js"') < html.indexOf('src="editor.js"'));
   assert.match(html, /aria-describedby="pg-status ap-ed-help"/);
   assert.match(html, /id="ap-ed-help"[^>]*>Press Esc, then Tab, to leave the editor\./);
+});
+
+test('replaceAll replaces only the span that changes and keeps the caret on its line (#30)', () => {
+  const text = 'a\n\tb\nc\n';
+  const next = 'a\n  b\nc\n';
+  const e = replaceAll(text, next, text.indexOf('c') + 1);
+  assert.deepEqual([e.from, e.to, e.insert], [2, 3, '  ']);
+  assert.equal(apply(text, e), next);
+  assert.equal(e.selStart, next.indexOf('c') + 1);
+  assert.equal(e.selEnd, e.selStart);
+  const same = replaceAll(next, next, 0);
+  assert.deepEqual([same.from, same.to, same.insert], [next.length, next.length, '']);
+  const short = replaceAll('x   \nyyyyyy', 'x\ny', 11);
+  assert.equal(apply('x   \nyyyyyy', short), 'x\ny');
+  assert.equal(short.selStart, 3, 'the column is clamped to the new line');
 });

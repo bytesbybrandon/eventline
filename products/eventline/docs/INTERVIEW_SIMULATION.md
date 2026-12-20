@@ -51,13 +51,13 @@ actor Visitor { auth: none }
 
 ```text
 user -> makeRequest(resourceId)
-on [
-  user-authenticated(userId),
-  request-logged*(userId, window: 1m)
-]
-from [
-  UserTierCache(userId) @fresh<24h> as tier
-]
+  on [
+    user-authenticated(userId),
+    request-logged*(userId, window: 1m)
+  ]
+  from [
+    UserTierCache(userId) @fresh<24h> as tier
+  ]
   --[count(request-logged) < tier.limit]--> [
     request-logged {
       userId,
@@ -503,12 +503,11 @@ boundary UserRateLimit(userId, currentMinute)
     traces=["makeRequest", "quota-anomaly-detected"]
   )
 
-
 // 2. COMMANDS & EVENTS (Step 1: Functional Reqs)
 
 // Authentication (prerequisite)
 user -> authenticate(email, password)
-on [user-created(email)]
+  on [user-created(email)]
   --[credentials_valid]--> [
     user-authenticated { userId, email, tier, authenticatedAt: clock.wall() }
   ]
@@ -516,16 +515,15 @@ on [user-created(email)]
     auth-login-failed { email, reason: "invalid_credentials" }
   ]
 
-
 // Rate Limiter Decider (hot path)
 user -> makeRequest(resourceId)
-on [
-  user-authenticated(userId),
-  request-logged*(userId, currentMinute)
-]
-from [
-  UserTierCache(userId) @fresh<24h> as tier
-]
+  on [
+    user-authenticated(userId),
+    request-logged*(userId, currentMinute)
+  ]
+  from [
+    UserTierCache(userId) @fresh<24h> as tier
+  ]
   --[count(request-logged) < tier.limit]--> [
     request-logged {
       userId,
@@ -542,7 +540,6 @@ from [
       retryAfter: window.end(currentMinute, 1m) - clock.wall()
     }
   ]
-
 
 // 3. VIEWS & CACHING (Step 3: Latency Budget → Storage)
 
@@ -579,7 +576,6 @@ readmodel UserTierCache(userId) = [
 )
   @cost(memory="<1MB/region")
   @ops(owner="billing-platform")
-
 
 // 4. POLICIES & RESILIENCE (Step 4: SLA → Automation)
 

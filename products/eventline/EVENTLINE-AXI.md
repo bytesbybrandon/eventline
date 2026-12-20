@@ -57,7 +57,27 @@ npx eventline-axi diagram containers <file> -f mermaid
 
 # Every diagram, as svg + mermaid + dot, into a folder
 npx eventline-axi diagrams <file> -o diagrams
+
+# Lay a model out again (two-space indentation, one blank line at most); see "Formatting a model"
+npx eventline-axi format <file|folder>
+npx eventline-axi format <file|folder> --write
+npx eventline-axi format <file|folder> --check
 ```
+
+## Formatting a model
+
+`format` changes only the layout of a model: the indentation at the start of each line, trailing whitespace, blank lines and the final line break.
+It never moves a line break or the spacing inside a line, and it keeps comments, strings, extension blocks, scenario bodies and annotation arguments that span lines exactly as written.
+The layout it produces is in [LANGUAGE.md](./docs/LANGUAGE.md#layout).
+
+- With no flag it prints the formatted model and writes nothing.
+  For a folder it prints every `.dsl` file in name order, each after a `// <file name>` line, with one blank line between them.
+- `--write` rewrites each file that changes and prints its name.
+- `--check` writes nothing, prints the name of each file that is not formatted and exits 1 when there is one, so CI can run it.
+
+Every form exits 0 on success.
+A file that does not parse, or a folder whose files do not parse together, is reported on stderr with its file and line, nothing is written, and the exit code is 1.
+Only `.dsl` files are formatted; sidecars and extension modules are never read.
 
 ## What a command returns
 
@@ -218,6 +238,17 @@ sources.locate('ops.arch', 4);    // the same for a sidecar's own lines
 `check()` reads sidecars only for a model `load()` returned, and only for the namespaces `load()` was given.
 A model from `parse()` has no files, so `check()` on it reads no sidecar and names no file, and the same text can check differently from the same model loaded with `load()`; use `load()` for file and folder models.
 `render` throws an error with `code` `NO_REGIONS` or `NO_CONTEXTS` when there is nothing to draw.
+
+The formatter is its own pure entry, so the browser bundle of the main entry does not grow:
+
+```js
+const { format, FormatError } = require('eventline-axi/format');
+
+const { text, error } = format(source); // never throws
+```
+
+`error` is null on success, the `ParseError` when the source does not parse, or a `FormatError` when formatting would have changed the model, which is a formatter bug to report.
+On an error `text` is the source unchanged.
 
 ## Output Formats
 

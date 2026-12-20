@@ -23,7 +23,7 @@ context Billing {
     --[default]--> [invoice-opened { invoiceId, accountId, amount }]
 
   Admin -> refundInvoice(invoiceId: id, amount: number) in Invoice(invoiceId) @slice("Refund an invoice") @planned
-  on [invoice-opened(invoiceId)]
+    on [invoice-opened(invoiceId)]
     --[the invoice was refunded before]--> reject ALREADY_REFUNDED
     --[default]--> [invoice-refunded { invoiceId, amount }]
 
@@ -32,7 +32,7 @@ context Billing {
   readmodel OverdueInvoices(accountId: id) = [invoice-opened*(accountId)] => { invoiceId: id, daysLate: number }
 
   every 1 hours
-  from [OverdueInvoices(accountId) @fresh<5m>]
+    from [OverdueInvoices(accountId) @fresh<5m>]
     -> reminder-sender -> sendReminder(accountId)
 }
 

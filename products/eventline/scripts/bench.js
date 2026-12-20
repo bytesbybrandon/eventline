@@ -1,6 +1,6 @@
 'use strict';
 
-/* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board and the deployment diagram at 1x, 10x and 50x
+/* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board, the deployment diagram and format (P1) at 1x, 10x and 50x
  * the twitter example, plus the size of the browser bundle. Prints a table; never fails.
  * Run: node scripts/bench.js
  * Or:  node scripts/bench.js --write <file>   writes the 50x model to <file> (the input of the P1 diagram timing)
@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { parse, check, render } = require('../lib');
+const { format } = require('../lib/format');
 
 const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'examples/twitter-pure.dsl'), 'utf8');
@@ -39,7 +40,8 @@ function ms(fn, runs) {
 }
 
 // check and board columns include their own parse; the loop column is one parse, then check and board on that model.
-console.log('scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms');
+// format (P1, < 300 ms at 50x) includes its two parses.
+console.log('scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms format ms');
 // The @link rows add one @link, which makes check build the diagram it names: the deployment diagram, then the board.
 // 50x-shared keeps the boundary names shared across copies, the model where deployment once went quadratic (#120).
 const link = (to) => `\nuser -> linkProbe(id) @link(to="${to}")\n  -[default]-> [link-probed { id }]\n`;
@@ -50,7 +52,7 @@ for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], 
     const model = parse(text);
     check(model);
     render(model, 'eventmodel');
-  }, runs).padEnd(9), ms(() => render(parse(text), 'deployment'), runs)];
+  }, runs).padEnd(9), ms(() => render(parse(text), 'deployment'), runs).padEnd(9), ms(() => format(text), runs)];
   console.log(row.join(' '));
 }
 

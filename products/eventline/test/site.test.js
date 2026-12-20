@@ -84,6 +84,44 @@ test('the browser bundle stays within the 64 kB gzip budget in PERFORMANCE-STAND
   assert.ok(gzip <= 64000, `site/eventline.js is ${gzip} bytes gzip, over the 64 kB (64,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
 });
 
+/* The probes of specs/053-dsl-formatter SC-006 and its Edge Cases: raw text the formatter keeps byte for byte. */
+const FORMAT_PROBES = [
+  'extension foo {  \n  a\n}\n',
+  'event a { x } @acme.thing(\n  a\n  )\n',
+  'event a { x } @acme.thing(  \n  a\n  )\n',
+  'event a { x } @note(hello\n  world)\n',
+  'event a { x } @note(hello   \n  world)\n',
+  'event a { x } @ops(owner=a,\n slo=b\n c)\n',
+  'user -> go(id)\n-[default]-> [x-done { id }]\nscenario "draft" {\n      Given a (draft\n}\n',
+  'user -> go(\n',
+];
+
+test('the format bundle the app loads formats as lib/format.js does, with the parser from eventline.js, so it is never stale (#30)', () => {
+  const vm = require('node:vm');
+  const { format } = require('../lib/format');
+  const sandbox = { window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(read('site/eventline.js'), sandbox);
+  vm.runInContext(read('site/format.js'), sandbox);
+  const b = sandbox.window.eventlineFormat;
+  const texts = [...fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => read(`examples/${f}`)), ...FORMAT_PROBES];
+  for (const text of texts) {
+    const got = b.format(text);
+    const want = format(text);
+    assert.equal(got.text, want.text, `${JSON.stringify(text.slice(0, 40))}: run node scripts/build-site.js`);
+    assert.equal(got.error && got.error.message, want.error && want.error.message);
+  }
+  assert.equal(typeof b.FormatError, 'function');
+});
+
+test('the format bundle holds the formatter alone, not a second parser, and stays within its 4,000-byte gzip budget (#30)', () => {
+  const bundle = read('site/format.js');
+  assert.ok(bundle.startsWith('/* eventline format, bundled from lib/format.js'), 'the build banner is the first line');
+  assert.ok(!bundle.includes('Expected a statement') && !bundle.includes('Unclosed "/*"'), 'no parser or comment scanner text');
+  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/format.js'))).length;
+  assert.ok(gzip <= 4000, `site/format.js is ${gzip} bytes gzip, over its 4,000-byte budget in PERFORMANCE-STANDARDS.md`);
+});
+
 test('the site build stops before writing anything when terser is not installed', () => {
   const before = read('site/eventline.js');
   const run = require('node:child_process').spawnSync(process.execPath, ['-r', path.join(__dirname, 'fixtures', 'no-terser.js'), path.join(root, 'scripts', 'build-site.js')], { encoding: 'utf8' });

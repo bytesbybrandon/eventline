@@ -108,6 +108,15 @@ program
   .action((file, entity, opts) => runSubcommand('deps', file, opts, entity));
 
 program
+  .command('format <target>')
+  .description('Lay out a .dsl file or every .dsl file in a folder: two-space indentation, one blank line at most. Prints the result; --write rewrites changed files, --check exits 1 naming each unformatted file')
+  .option('--write', 'Rewrite each file that changes and print its name')
+  .option('--check', 'Write nothing; print each file that is not formatted and exit 1 when there is one')
+  .action((target, opts) => {
+    process.exitCode = require(path.join(__dirname, '..', 'lib', 'commands', 'format')).run(target, opts);
+  });
+
+program
   .command('validate <file>')
   .option(EXTENSION, EXTENSION_HELP, collect, [])
   .description('Validate DSL against checklist')

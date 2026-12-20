@@ -180,5 +180,32 @@
     return null;
   }
 
-  return { INDENT: INDENT, inBlock: inBlock, onEnter: onEnter, onTab: onTab, onType: onType, onBackspace: onBackspace, matchBracket: matchBracket };
+  /**
+   * The edit that turns text into next as one change: only the span between their common prefix and common suffix is replaced,
+   * so the browser's undo restores it in one step without the whole model being typed again (#30, the Format action).
+   * The caret keeps its line number and column, clamped to the new line.
+   * shortcut: a line number, not the statement, is kept, so a caret below a collapsed blank-line run moves down a line; map by content if that matters.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P1 (< 300 ms, one Format press)
+   * - Complexity: O(t) where t = characters of the longer text (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 target; target <= 12
+   * - Branch Coverage: >= 80% target
+   * - CRAP Score: <= 15 target
+   * - Caching: none
+   */
+  function replaceAll(text, next, caret) {
+    var max = Math.min(text.length, next.length);
+    var a = 0;
+    while (a < max && text[a] === next[a]) a++;
+    var b = 0;
+    while (b < max - a && text[text.length - 1 - b] === next[next.length - 1 - b]) b++;
+    var line = text.slice(0, caret).split('\n').length - 1;
+    var col = caret - lineStart(text, caret);
+    var at = 0;
+    for (var n = 0; n < line; n++) { var nl = next.indexOf('\n', at); if (nl < 0) break; at = nl + 1; }
+    return edit(a, text.length - b, next.slice(a, next.length - b), Math.min(at + col, lineEnd(next, at)));
+  }
+
+  return { INDENT: INDENT, inBlock: inBlock, replaceAll: replaceAll, onEnter: onEnter, onTab: onTab, onType: onType, onBackspace: onBackspace, matchBracket: matchBracket };
 });

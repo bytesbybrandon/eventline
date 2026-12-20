@@ -19,7 +19,7 @@ boundary UserRateLimit(userId, currentMinute)
 
 // 2. Authentication Decider
 user -> authenticate(email, password, ip)
-on [user-created(email)]
+  on [user-created(email)]
   --[invalidCredentials]--> [
     user-auth-failed { email, ip, reason: "bad_password" }
   ]
@@ -39,13 +39,13 @@ readmodel TierLimit(tierId) = [
 
 // 4. Rate Limiter Decider
 user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute)
-on [
-  user-auth-succeeded(userId, tierId),
-  request-logged*(userId, window: currentMinute)
-]
-from [
-  TierLimit(tierId) @fresh<24h> as tierLimit
-]
+  on [
+    user-auth-succeeded(userId, tierId),
+    request-logged*(userId, window: currentMinute)
+  ]
+  from [
+    TierLimit(tierId) @fresh<24h> as tierLimit
+  ]
   --[!canAccessResource]--> [
     request-failed { userId, resourceId, reason: "unauthorized" }
   ]
@@ -72,7 +72,7 @@ readmodel UserQuota(userId) = [user-auth-succeeded(userId), request-logged*(user
 
 // 6. Abuse Defense Policy (Decoupled from hot path)
 rate-limit-reached { userId }
---[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
+  --[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
 
 // 7. Stale-read fallback with confidence metadata
 unavailable-shard-request-received { userId, shardId }

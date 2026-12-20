@@ -14,11 +14,11 @@ boundary InvoicePayment(invoiceId)
 // 2. Translation slice: external webhook -> command.
 // It decides from events, not read models, because a read model can lag and let a repeat through.
 stripe-webhook -> ingestCharge(invoiceId, stripeEventId, amount) in InvoicePayment(invoiceId)
-on [
-  invoice-issued(invoiceId),
-  payment-captured*(stripeEventId) as sameDelivery,
-  payment-captured*(invoiceId) as forInvoice
-]
+  on [
+    invoice-issued(invoiceId),
+    payment-captured*(stripeEventId) as sameDelivery,
+    payment-captured*(invoiceId) as forInvoice
+  ]
   --[count(sameDelivery) > 0]--> [
     webhook-duplicate-ignored { invoiceId, stripeEventId, receivedAt: clock.wall() }
   ]

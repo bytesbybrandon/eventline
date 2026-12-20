@@ -27,7 +27,18 @@ test('the homepage has every element the playground needs', () => {
 test('the app has every element the playground needs and loads its modules', () => {
   const app = read('site/app/index.html');
   for (const id of requiredIds) assert.ok(app.includes(`id="${id}"`), `missing #${id}`);
-  for (const src of ['../eventline.js', '../playground.js', 'store.js', 'session.js', 'zip.js', 'app.js']) assert.ok(app.includes(`src="${src}"`), src);
+  for (const src of ['../eventline.js', '../format.js', '../playground.js', 'store.js', 'session.js', 'zip.js', 'app.js']) assert.ok(app.includes(`src="${src}"`), src);
+});
+
+test('the app loads the formatter right after eventline.js, whose parser it uses, and offers Format in the editor bar (#30)', () => {
+  const app = read('site/app/index.html');
+  assert.ok(app.includes('<script src="../eventline.js"></script>\n<script src="../format.js"></script>'), 'format.js follows eventline.js');
+  assert.ok(!read('site/index.html').includes('format.js'), 'only the app loads the formatter');
+  assert.match(app, /<div class="pg__bar">[^\n]*<button type="button"[^>]*id="ap-format"[^>]*>Format<\/button>/);
+  const js = read('site/app/app.js');
+  assert.match(js, /\$\('#ap-format'\)\.disabled = on;/, 'the button is disabled while the model is read-only');
+  assert.match(js, /if \(ta\.readOnly\) return;/, 'and does nothing then');
+  assert.match(js, /editor\.apply\(window\.EventlineEditing\.replaceAll\(/, 'one edit through the editor, so one undo step');
 });
 
 test('the homepage links to the app and the sitemap lists it', () => {

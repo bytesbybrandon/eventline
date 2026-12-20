@@ -145,4 +145,4 @@ function folder(target) {
   };
 }
 
-module.exports = { load, files, requireExtension };
+module.exports = { load, files, prepare, requireExtension };

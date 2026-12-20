@@ -70,12 +70,12 @@ actor Visitor { auth: none }
 
 ```text
 user -> postTweet(content, media?)
-on [user-authenticated(userId)]
+  on [user-authenticated(userId)]
   --[content.length > 280]--> [tweet-rejected]
   --[default]--> [tweet-created { ... }]
 
 user -> followUser(targetUserId)
-on [user-authenticated(userId), user-exists(targetUserId)]
+  on [user-authenticated(userId), user-exists(targetUserId)]
   --[alreadyFollowing]--> [follow-rejected]
   --[default]--> [user-followed { ... }]
 ```

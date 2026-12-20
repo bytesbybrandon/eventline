@@ -11,7 +11,7 @@ Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 b
 | Tier | Budget | Operations here |
 |---|---|---|
 | P0 Interactive | < 50 ms at 30 kB of DSL | `parse`, `check` and one `render` together: the Write one section and app edit loop |
-| P1 Responsive | < 300 ms | one CLI command end to end, Node start included (`validate`, `commands`, `deps`, `diagram`) |
+| P1 Responsive | < 300 ms | one CLI command end to end, Node start included (`validate`, `commands`, `deps`, `diagram`, `format`); `format` on the 50x model, one press of Format in the app |
 | P2 Background | < 2 s | `diagrams` (all six), `node scripts/build-site.js`, `node scripts/build-rules-doc.js` |
 | P3 Batch | < 5 min | `npm test`, the docs site build, a CI run |
 
@@ -35,11 +35,14 @@ Keep it at or under 64 kB gzip.
 `test/site.test.js` enforces it: the test fails when the gzipped bundle is over 64,000 bytes, and `node scripts/bench.js` rounds to 0.1 kB, so near the limit the test is the authority.
 It may only grow when `lib/` gains a feature, and the PR says by how much.
 
+`site/format.js`, the formatter the app loads after `site/eventline.js` (#30), holds `lib/format.js` alone and uses the parser in `site/eventline.js`.
+Keep it at or under 4,000 bytes gzip; `test/site.test.js` enforces it.
+
 ## How each budget is measured
 
 | Budget | Command | Notes |
 |---|---|---|
-| P0 and scaling | `node scripts/bench.js` | Prints parse, check, board and edit loop time at 1x, 10x and 50x, and the bundle size. The check and board columns include a parse; the loop column is the P0 number. |
+| P0 and scaling | `node scripts/bench.js` | Prints parse, check, board and edit loop time at 1x, 10x and 50x, and the bundle size. The check and board columns include a parse; the loop column is the P0 number. The format column is the P1 time of `format`, its two parses included. |
 | P1 | `/usr/bin/time -f %e node bin/eventline-axi validate examples/twitter-pure.dsl` | Take the slowest of three runs. |
 | P2 | `/usr/bin/time -f %e node bin/eventline-axi diagrams examples/twitter-pure.dsl -o <dir>` | Same for the two build scripts. |
 | P3 | The duration of the CI job | No local command; read it from the workflow run. |
@@ -111,6 +114,8 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | `check` | P0 | 2026-12-14 | 0.4 to 0.5 ms at 3 kB, 1.6 to 1.7 ms at 30 kB, 8 to 9.5 ms at 130 kB (no `@link`) | Pass |
 | edit loop (parse, check, board on one model) | P0 | 2026-12-16 | 1.6 to 1.9 ms at 3 kB, 13 to 13.2 ms at 30 kB, 124 to 139 ms at 130 kB (with or without `@link`) | Pass; the route search of arrows that cannot keep the bracket rule stops at a proven floor (#133) |
 | deployment (`render` deployment) | P0 | 2026-12-16 | 1.2 to 1.3 ms at 3 kB, 6.1 to 6.6 ms at 30 kB, 41 to 48 ms at 130 kB; 152 to 178 ms at 130 kB with boundary names shared across copies (`50x-shared`); 50x CLI `diagram deployment` 0.11 to 0.12 s | Pass |
+| `format` | P1 | 2026-12-19 | 1 ms at 3 kB, 5.5 ms at 26 kB, 22 to 26 ms at 132 kB (two parses included) | Pass |
+| `site/format.js` | Bundle | 2026-12-19 | 4,726 bytes raw, 2,166 bytes gzip (#30) | Pass |
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |

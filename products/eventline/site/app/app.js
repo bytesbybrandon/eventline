@@ -57,6 +57,25 @@
 
   /* ------------------------------------------------------------- session -- */
   let playground = null;
+  let editor = null;
+
+  /* A read-only model can be neither typed into nor formatted. */
+  function setReadOnly(on) {
+    playground.setReadOnly(on);
+    $('#ap-format').disabled = on;
+  }
+
+  /* Format (#30): the model laid out again by site/format.js, applied as one undoable edit of only the lines that change. */
+  function formatModel() {
+    const ta = playground.textarea;
+    if (ta.readOnly) return;
+    const text = ta.value;
+    const result = window.eventlineFormat.format(text);
+    if (result.error && result.error.name === 'FormatError') showNotice(result.error.message);
+    if (result.error || result.text === text) return; // a parse error already shows under the editor
+    ta.focus();
+    editor.apply(window.EventlineEditing.replaceAll(text, result.text, ta.selectionStart));
+  }
   let shown = null;      // the session state last painted
   let playDraft = null;  // the #play link an unsaved draft came from, so a reload finds it again
   let locked = false;
@@ -152,7 +171,7 @@
   function paint(state) {
     // Only a change of the session's own text may touch the editor: a save landing mid-typing must not rewind it.
     if (state.text !== shown.text && state.text !== playground.getText()) playground.setText(state.text, false);
-    if (state.readOnly !== shown.readOnly) playground.setReadOnly(state.readOnly);
+    if (state.readOnly !== shown.readOnly) setReadOnly(state.readOnly);
     if (state.id && state.id !== shown.id) store.setMeta({ lastOpenedId: state.id });
     shown = state;
     $('#ap-name').textContent = state.name;
@@ -228,6 +247,7 @@
     grid.dataset.board = theme;
     $('#ap-theme').setAttribute('aria-pressed', String(theme === 'light'));
   }
+  $('#ap-format').addEventListener('click', formatModel);
   $('#ap-theme').addEventListener('click', () => {
     theme = theme === 'light' ? 'dark' : 'light';
     setPref('localStorage', THEME_KEY, theme);
@@ -460,10 +480,10 @@
     onView: syncAddress,
     dslName: () => exportFiles([session.state])[0].name,
   });
-  window.EventlineEditor.attach(playground.textarea, playground.getModel);
+  editor = window.EventlineEditor.attach(playground.textarea, playground.getModel);
   if (startSmall) session.openDraft(playground.getText());
   shown = session.state;
-  playground.setReadOnly(shown.readOnly);
+  setReadOnly(shown.readOnly);
   if (address.view && !ignored) playground.setView(address.view);
   if (shown.id) store.setMeta({ lastOpenedId: shown.id });
   paintTheme();
