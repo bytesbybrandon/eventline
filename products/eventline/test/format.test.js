@@ -47,6 +47,11 @@ test('every example, fixture and guarantee model formats to an equivalent model,
   }
 });
 
+test('every non-blank line keeps its text apart from leading and trailing whitespace, in order, so every comment keeps its text and line partner (SC-002, FR-002)', () => {
+  const content = (t) => t.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  for (const [name, text] of Object.entries(SOURCES)) assert.deepEqual(content(format(text).text), content(text), name);
+});
+
 test('a model that does not parse comes back unchanged with its ParseError (SC-001)', () => {
   for (const text of BROKEN) {
     const r = format(text);

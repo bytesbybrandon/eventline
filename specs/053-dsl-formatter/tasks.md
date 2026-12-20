@@ -35,3 +35,7 @@
 - [X] T013 Format column in `scripts/bench.js`; bench alternating with main
 - [X] T014 docs-steward maintain mode for `.documentation/project.json`, `root` back to `"."`
 - [X] T015 `npm test` from the root, PR with bundle sizes, bench tables and release note, CI green, demo plan
+
+## Phase 7: Convergence
+
+- [X] T016 Assert over the whole SC-001 set that every non-blank line keeps its text apart from leading and trailing whitespace, in order, so every comment keeps its text and line partner, in `test/format.test.js` per SC-002, FR-002 (partial)
