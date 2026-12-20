@@ -101,8 +101,8 @@ UnauthenticatedUser -> navigateTo(key) in Navigator(key)
 
 ```text
 user -> makeRequest(resourceId)
-on [user-authenticated(userId), request-logged*(userId, window: 60s)]
-from [UserTierCache(userId) as tier]
+  on [user-authenticated(userId), request-logged*(userId, window: 60s)]
+  from [UserTierCache(userId) as tier]
   --[!canAccessResource]--> [
     request-failed { userId, resourceId, reason: "unauthorized" }
   ]
@@ -385,7 +385,7 @@ event-name { payload } --[scoreBy("model-v1", key) > 0.8]--> [next-event]
 
 ```text
 rate-limit-reached { userId }
---[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
+  --[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
 ```
 
 **Reading through a read model.**
@@ -695,7 +695,7 @@ If a refusal should be remembered as a fact, for example for an audit trail, emi
 
 ```text
 every 5 minutes
-from [StaleLeases(sessionId)]
+  from [StaleLeases(sessionId)]
   -> lease-sweeper -> releaseLeases(sessionId)
 
 cron "0 * * * *"
@@ -1183,6 +1183,19 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
   The box sits in the boundary of the first block that names one and takes the slice of the first block.
   Annotations combine block by block, so `@planned` on any block marks the box planned and a later `@description` replaces an earlier one.
   A second `@slice` does not move the box, and the rule sets still read each block's own `@slice`.
+
+### Layout
+
+`eventline-axi format` and the Format button in the app lay a model out this way, and change nothing else.
+
+- Indentation is two spaces per level.
+- A line inside `{ }`, `( )` or `[ ]` sits one level inside the line that opened the bracket.
+- A line that starts with a closing bracket sits at the level of the line that opened it.
+- At the top level and inside a context, a statement's first line and a context attribute such as `description:` sit at the body's level, and every further line of the statement, such as `on [...]`, a `--[guard]-->` branch or a scenario head, one level deeper.
+- A comment on a line of its own sits at the level of the code line after it, or at its body's level before a closing bracket or at the end of the file.
+- A run of blank lines becomes one, and the file ends with one line break.
+- Line breaks and spacing inside a line stay as written, so a long branch or field list keeps the lines you gave it.
+- Text the parser keeps as written is never touched: extension blocks, scenario bodies, annotation arguments that span lines, block comments and strings that span lines.
 
 ### Conventions that need no syntax
 

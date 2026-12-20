@@ -217,10 +217,8 @@ const docModels = () => {
   }
   return out;
 };
-const guaranteeSources = () => {
-  const block = read('test/guarantee.test.js').match(/const MODELS = \{([\s\S]*?)\n\};/)[1];
-  return [...block.matchAll(/^\s+(\w+): ('(?:[^'\\]|\\.)*'),$/gm)].map((m) => [`guarantee ${m[1]}`, new Function(`return ${m[2]}`)()]);
-};
+// the inline guarantee models; the examples and forms.dsl are read from their files above
+const guaranteeSources = () => Object.entries(require('./fixtures/guarantee/models').MODELS).filter(([k]) => !k.startsWith('example-') && k !== 'forms').map(([k, v]) => [`guarantee ${k}`, v]);
 const catalogueExamples = () => require('../lib/rules/catalogue.js').RULES.flatMap((r) => (r.example ? [r.example.bad, r.example.good] : []).filter((x) => typeof x === 'string').map((x) => [`catalogue ${r.id}`, x]));
 const fixtureSet = () => {
   const dsl = (dir) => (fs.existsSync(path.join(root, dir)) ? fs.readdirSync(path.join(root, dir)).filter((x) => x.endsWith('.dsl')).map((f) => [`${dir}/${f}`, read(path.join(dir, f))]) : []);

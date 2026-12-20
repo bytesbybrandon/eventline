@@ -38,7 +38,7 @@
 <main class="ap-main">
   <div class="pg__grid" id="pg" data-state="idle">
     <div class="pg__ed">
-      <div class="pg__bar"><span class="sc-label">model.dsl</span><span class="pg__hint">Click a box to find its lines</span></div>
+      <div class="pg__bar"><span class="sc-label">model.dsl</span><button type="button" class="btn btn--quiet" id="ap-format" title="Lay the model out again: two-space indentation, one blank line at most">Format</button><span class="pg__hint">Click a box to find its lines</span></div>
       <div class="pg__code">
         <div class="pg__hl" aria-hidden="true"><div class="pg__hl-in" id="pg-hl"></div><div class="pg__hl-in pg__marks" id="pg-marks"></div></div>
         <pre class="pg__mirror" id="pg-mirror" aria-hidden="true"><code></code></pre>
@@ -138,6 +138,7 @@
 </dialog>
 
 <script src="../eventline.js"></script>
+<script src="../format.js"></script>
 <script src="../playground.js"></script>
 <script src="store.js"></script>
 <script src="session.js"></script>

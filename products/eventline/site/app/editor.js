@@ -120,7 +120,7 @@
     }
 
     // Applies an Edit through execCommand so each one is a single step in the browser's undo history.
-    function applyEdit(e) {
+    function applyEdit(e, quiet) {
       inserting = true;
       textarea.setSelectionRange(e.from, e.to);
       if (e.insert !== textarea.value.slice(e.from, e.to)) {
@@ -129,7 +129,7 @@
       }
       textarea.setSelectionRange(e.selStart, e.selEnd);
       inserting = false;
-      open(false); // as if the key had been typed: the popup opens if the text now calls for it
+      if (!quiet) open(false); // as if the key had been typed: the popup opens if the text now calls for it
     }
 
     function help(ev) {
@@ -194,6 +194,8 @@
     pop.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); // a click on the popup's scrollbar keeps focus
 
     return {
+      // One whole-model edit, such as Format (#30): a single undo step, and no completion popup.
+      apply: function (e) { applyEdit(e, true); },
       destroy: function () {
         close();
         ['keydown', 'input', 'keyup', 'blur', 'mousedown', 'scroll', 'compositionstart'].forEach(function (t, i) {

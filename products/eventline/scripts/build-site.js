@@ -5,6 +5,7 @@
  *   site/assets/eventmodel.svg     the Event Modeling board, derived by eventline itself
  *   site/examples/*.dsl            the models the playground starts from
  *   site/eventline.js              lib/index.js bundled for the browser and minified with terser, so the playground runs the real parser
+ *   site/format.js                 lib/format.js alone, for the modeling app, using the parser in site/eventline.js (#30)
  *   site/playground.js             only its HEAD line, the keyword pattern, so keywords color before the bundle loads
  */
 const fs = require('fs');
@@ -23,6 +24,7 @@ const { declarationPattern } = require('../lib/keywords');
 
 const root = path.join(__dirname, '..');
 const BANNER = '/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */';
+const FORMAT_BANNER = '/* eventline format, bundled from lib/format.js by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */';
 // quote_style 3 keeps each string's own quotes and keep_classnames keeps ParseError's name, so the bundle reads like lib/.
 const MINIFY = { compress: true, mangle: true, keep_classnames: true, format: { preamble: BANNER, quote_style: 3, comments: false } };
 
@@ -32,8 +34,9 @@ const MINIFY = { compress: true, mangle: true, keep_classnames: true, format: { 
 const STUBS = new Map([[path.join(root, 'lib', 'rules', 'extensions.js'), "module.exports = { run() { throw new Error('Extensions are not loaded in the browser'); } };"]]);
 
 /* A dependency-free CommonJS bundler. lib/ is pure (no I/O), so a module table and a require shim are enough.
- * It follows relative requires and @productline/kernel subpaths, the only package lib/ may reach. */
-function bundle(entry) {
+ * It follows relative requires and @productline/kernel subpaths, the only package lib/ may reach.
+ * `externals` replaces whole modules for this bundle only, unlike STUBS, which every bundle gets. */
+function bundle(entry, global = 'eventline', externals = new Map()) {
   const ids = new Map();
   const bodies = [];
   const resolve = (from, spec) => {
@@ -48,12 +51,12 @@ function bundle(entry) {
     const id = ids.size;
     ids.set(file, id);
     bodies[id] = null;
-    const src = (STUBS.get(file) || fs.readFileSync(file, 'utf8')).replace(/require\((['"])(\.[^'"]+|@productline\/kernel(?:\/[^'"]+)?)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
+    const src = (externals.get(file) || STUBS.get(file) || fs.readFileSync(file, 'utf8')).replace(/require\((['"])(\.[^'"]+|@productline\/kernel(?:\/[^'"]+)?)\1\)/g, (_, _q, spec) => `__r(${visit(resolve(file, spec))})`);
     bodies[id] = `function (module, exports, __r) {\n${src}\n}`;
     return id;
   };
   visit(entry);
-  return `(function () {\n'use strict';\nvar defs = [\n${bodies.join(',\n')}\n];\nvar cache = [];\nfunction __r(i) {\n  if (cache[i]) return cache[i].exports;\n  var m = cache[i] = { exports: {} };\n  defs[i].call(m.exports, m, m.exports, __r);\n  return m.exports;\n}\nwindow.eventline = __r(0);\n})();\n`;
+  return `(function () {\n'use strict';\nvar defs = [\n${bodies.join(',\n')}\n];\nvar cache = [];\nfunction __r(i) {\n  if (cache[i]) return cache[i].exports;\n  var m = cache[i] = { exports: {} };\n  defs[i].call(m.exports, m, m.exports, __r);\n  return m.exports;\n}\nwindow.${global} = __r(0);\n})();\n`;
 }
 
 async function main() {
@@ -68,11 +71,16 @@ async function main() {
   for (const f of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), path.join(root, 'site', 'examples', `${f}.dsl`));
   const { code } = await minify(bundle(path.join(root, 'lib', 'index.js')), MINIFY);
   fs.writeFileSync(path.join(root, 'site', 'eventline.js'), `${code}\n`);
+  // The formatter alone (#30): the app loads it after eventline.js, whose parse and blockComments it uses instead of a second parser.
+  const shared = 'module.exports = window.eventline;';
+  const externals = new Map([[path.join(root, 'lib', 'parser.js'), shared], [path.join(root, 'lib', 'comments.js'), shared]]);
+  const fmt = await minify(bundle(path.join(root, 'lib', 'format.js'), 'eventlineFormat', externals), { ...MINIFY, format: { ...MINIFY.format, preamble: FORMAT_BANNER } });
+  fs.writeFileSync(path.join(root, 'site', 'format.js'), `${fmt.code}\n`);
   // RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
   const pg = path.join(root, 'site', 'playground.js');
   const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
   fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
-  console.log('site: twitter-pure.dsl, assets/eventmodel.svg and eventline.js rebuilt');
+  console.log('site: twitter-pure.dsl, assets/eventmodel.svg, eventline.js and format.js rebuilt');
 }
 
 main().catch((err) => {
