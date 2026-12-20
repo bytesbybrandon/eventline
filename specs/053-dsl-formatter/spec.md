@@ -76,7 +76,7 @@ A modeler in the modeling app at `/eventline/app/` presses Format and the editor
 2. **Given** a model with a parse error, **When** Format is pressed, **Then** the text is unchanged and the parse error is shown as it is today.
 3. **Given** a formatted model, **When** undo is pressed, **Then** the previous text returns.
 
-[NEEDS CLARIFICATION: where `format()` lives. A minimal prototype in `lib/` exported from `lib/index.js` grows `site/eventline.js` by 944 bytes gzip, to 64,141, over the 64,000-byte budget (main is 63,197). Options: (A) a pure `lib/format.js` exported as its own entry `eventline-axi/format`, not from `lib/index.js`, which the CLI uses and the app loads as a second small bundle `site/format.js` that reuses the parser already in `site/eventline.js`; (B) CLI only now, the app action in a follow-up issue; (C) export from `lib/index.js` and raise the budget; (D) export from `lib/index.js` after trimming other bundle bytes.]
+The app loads the formatter as its own small bundle, `site/format.js`, which reuses the parser already in `site/eventline.js` (FR-012).
 
 ---
 
@@ -93,23 +93,34 @@ A modeler in the modeling app at `/eventline/app/` presses Format and the editor
 - `\r\n` line endings become `\n`, and the result ends with exactly one line break.
 - An empty model, or one holding only comments, formats to itself with its trailing whitespace removed.
 
+## Clarifications
+
+### Session 2026-12-19
+
+- Q: Where does `format()` live, given that bundling it in `site/eventline.js` measured 944 bytes gzip over budget? → A: A pure `lib/format.js` as its own entry `eventline-axi/format`, not exported from `lib/index.js`; the CLI uses it and the app loads a second bundle `site/format.js` that reuses the parser in `site/eventline.js`.
+- Q: How much does the formatter normalise, and how are long guard edges and field lists laid out? → A: Layout only: leading indentation, trailing whitespace, blank lines and the final line break; line breaks and spacing inside a line stay as written.
+- Q: Are blank lines normalised? → A: A run of blank lines becomes one, and leading and trailing blank lines are dropped; equivalence ignores line numbers.
+- Q: What does `format <folder>` print with neither flag? → A: Each file's formatted text in name order, each after a `// <file name>` comment line.
+- Q: What does the library function return? → A: `{ text, error }`, error the `ParseError` or null; it never throws.
+- Q: Are the shipped examples reformatted here? → A: Yes, with a test that every example is already formatted.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: A pure function `format(text)` MUST return the formatted model and a parse error or null. It MUST NOT throw on a model that does not parse, and MUST touch no file or network. [NEEDS CLARIFICATION: the return shape. Options: (A) `{ text, error }`, error a `ParseError` or null; (B) a string, throwing `ParseError`.]
-- **FR-002**: `format` MUST change layout only: the indentation at the start of each line, trailing whitespace, blank lines and the final line break. It MUST NOT move a line break, join or split lines, or change spacing inside a line. [NEEDS CLARIFICATION: how much the formatter normalises, which also answers the issue's question on long guard edges and field lists. Options: (A) layout only as stated, line breaks as written; (B) also spacing inside a line, such as `actor  X{auth:session}` to `actor X { auth: session }`; (C) a full pretty-printer that wraps long edges and field lists at a width.]
+- **FR-001**: A pure function `format(text)` MUST return the formatted model and a parse error or null. It MUST NOT throw on a model that does not parse, and MUST touch no file or network. It MUST return `{ text, error }`, where `error` is the `ParseError` or null.
+- **FR-002**: `format` MUST change layout only: the indentation at the start of each line, trailing whitespace, blank lines and the final line break. It MUST NOT move a line break, join or split lines, or change spacing inside a line. Long guard edges and event field lists keep the line breaks they were written with.
 - **FR-003**: The parse of `format(text)` MUST equal the parse of `text`, compared as the model's JSON with `line` and `endLine` removed, when the input parses. `format` MUST verify this itself and return the text unchanged with an error when it does not hold, so a formatter bug can never change a model.
 - **FR-004**: `format(format(text))` MUST equal `format(text)` for every input.
 - **FR-005**: Indentation MUST be two spaces per level. A line inside `{ }`, `( )` or `[ ]` sits one level inside the line that opened the bracket, and a closing bracket at the start of a line sits at that line's level. Inside a context body or at the top level, the first line of a statement sits at the body's level and every further line of the same statement one level deeper.
 - **FR-006**: Every comment MUST be kept with its text unchanged and on the same line as the code it shares a line with.
 - **FR-007**: Text the parser keeps as written MUST stay byte for byte: lines inside multi-line strings, block comment bodies, extension block bodies and namespaced annotation arguments; scenario bodies keep their relative indentation (Edge Cases).
-- **FR-008**: Blank lines: [NEEDS CLARIFICATION: Options: (A) a run of blank lines becomes one, and blank lines at the start and end are dropped; (B) blank lines are kept as written; (C) exactly one blank line between top-level statements.]
-- **FR-009**: `eventline-axi format <file|folder>` MUST print the formatted model to stdout as DSL text, with `--write` to rewrite each file that changes and `--check` to write nothing and exit 1 when any file is not formatted, naming each such file. A parse error MUST name the file and line on stderr, leave the file untouched and exit 1. [NEEDS CLARIFICATION: what a folder prints with neither flag. Options: (A) each file's formatted text in name order, each after a `// <file name>` comment line, which is itself a valid model equal to the folder; (B) the formatted joined model with no file markers; (C) a folder needs `--write` or `--check` and is an error without one.]
-- **FR-010**: The modeling app MUST offer a Format action that replaces the editor text with `format`'s result as one undoable edit, and leaves the text unchanged when the model does not parse. Its placement follows FR-012.
+- **FR-008**: A run of blank lines MUST become one blank line, and blank lines at the start and end of the model MUST be dropped. Blank lines inside a verbatim region (FR-007) stay as written.
+- **FR-009**: `eventline-axi format <file|folder>` MUST print the formatted model to stdout as DSL text, with `--write` to rewrite each file that changes and `--check` to write nothing and exit 1 when any file is not formatted, naming each such file. A parse error MUST name the file and line on stderr, leave the file untouched and exit 1. A folder with neither flag MUST print each `.dsl` file's formatted text in name order, each after a `// <file name>` comment line, so the output is itself a valid model equivalent to the folder.
+- **FR-010**: The modeling app MUST offer a Format action that replaces the editor text with `format`'s result as one undoable edit, and leaves the text unchanged when the model does not parse.
 - **FR-011**: EVENTLINE-AXI.md MUST document the command and the library function, and `docs/LANGUAGE.md` MUST state the layout the formatter produces. Docs stay one sentence per line with no em dashes.
-- **FR-012**: `site/eventline.js` MUST stay at or under 64,000 bytes gzip; the PR reports its size before and after, and the size of any new bundle.
-- **FR-013**: [NEEDS CLARIFICATION: whether the shipped examples are reformatted in this PR. The prototype changes the indentation of 4 of the 7 examples (comment lines and flush-left `on [` lines), without changing any line count, so no guarantee golden changes. Options: (A) reformat them here and add a test that every example is already formatted; (B) leave them and file a follow-up.]
+- **FR-012**: `format` MUST live in a pure `lib/format.js`, published as its own package entry `eventline-axi/format` and NOT exported from `lib/index.js`. The CLI MUST use that entry. `scripts/build-site.js` MUST build `site/format.js` from it for the modeling app, reusing the parser and comment scanner already in `site/eventline.js` rather than bundling them again, and only the app MUST load it. `site/eventline.js` MUST stay at or under 64,000 bytes gzip; the PR reports its size before and after, and the gzip size of `site/format.js`.
+- **FR-013**: The shipped examples MUST be reformatted with `format` in this PR, and a test MUST assert that every example is already formatted. The reformatting changes indentation only and no line count, so no guarantee golden changes; any quote of an example in the docs MUST be updated to match.
 - **FR-014**: No version bump; the release note goes in the PR body. The change is a minor release: a new command and a new library function.
 
 ### Key Entities
@@ -121,7 +132,7 @@ A modeler in the modeling app at `/eventline/app/` presses Format and the editor
 
 ### Measurable Outcomes
 
-- **SC-001**: For every example, every `.dsl` test fixture, every guarantee model and the messy model of US1, `format` is equivalent under FR-003 and idempotent under FR-004.
+- **SC-001**: One acceptance test runs `format` on every model in `examples/`, every `.dsl` file under `test/fixtures/`, every model in `test/guarantee.test.js` (its `MODELS`, the inline ones included, and its `BROKEN` texts, which MUST come back unchanged with their parse error) and the messy model of US1, and asserts equivalence under FR-003 and idempotence under FR-004 for each. The list is read from those sources, so a new example or fixture is covered without editing the test.
 - **SC-002**: A test model with comments in every position the comment scanner knows keeps every comment's text and line partner.
 - **SC-003**: `npm test` passes from the root with every guarantee golden unchanged.
 - **SC-004**: `format --check` exits 1 on an unformatted file and 0 on a formatted one.
