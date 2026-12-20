@@ -65,7 +65,7 @@ products/eventline/lib/rules/index.js            # flowIssues in check; flows in
 products/eventline/lib/diagram/flow.js           # new: flow builder, NO_FLOWS
 products/eventline/lib/diagram/system.js         # BUILDERS.flow
 products/eventline/lib/diagram/kinds.js          # KINDS and NAMES gain flow
-products/eventline/lib/diagram/board.js          # export ruleBoxId (no behaviour change)
+products/eventline/lib/diagram/board.js          # reads Model.ruleBoxId (moved to model.js; no behaviour change)
 products/eventline/lib/diagram/links.js          # SKIPPED gains NO_FLOWS; flow links both ways; sourceRanges for step boxes
 products/eventline/lib/diagram/index.js          # doc comment names NO_FLOWS
 products/eventline/lib/index.js                  # export flowPaths
@@ -82,6 +82,11 @@ products/eventline/test/fixtures/flows/orders.dsl, billing.dsl   # new folder mo
 products/eventline/test/fixtures/guarantee/models.js             # a flows model
 products/eventline/test/fixtures/guarantee/flows.json            # new golden (name follows the MODELS key)
 products/eventline/test/fixtures/guarantee/forms.json            # four "Choose one of" lines
+products/eventline/test/fixtures/guarantee/parse-errors.json    # two "A statement starts with" messages
+products/eventline/test/extension-blocks.test.js # the same message
+products/eventline/test/open-catalogue.test.js   # flow-step and flow-gap in the filter
+products/eventline/site/index.html, site/app/index.html  # data-kind="flow" tab buttons
+products/eventline/.documentation/project.json   # docs-steward maintain, root "."
 products/eventline/test/guarantee.test.js        # leave flow out of diagrams and ranges when model.flows is empty
 products/eventline/test/diagram.test.js          # loop excludes flow
 products/eventline/test/site.test.js             # 66,000
@@ -148,12 +153,21 @@ The four `forms.json` "Choose one of" lines are regenerated the same way.
 
 ### Bundle
 
-Measured on main: 63,197 bytes gzip. Estimate after: 65,100 to 65,300. Measured after each library step (parser, flows.js and rules, diagram and links, export) and reported in the PR; if a step overshoots its estimate by more than 300 bytes, the catalogue examples are shortened before anything else.
+Measured on main: 63,197 bytes gzip. Estimate after: 65,100 to 65,300. Measured after each library step (parser, flows.js and rules, diagram and links, export) and reported in the PR; if the total passes 66,000, work stops and is reported before anything is cut.
 
 ### Bench
 
 `node scripts/bench.js` on main and branch, alternating, three runs each; both tables in the PR; any cell more than 5% apart gets a 50x repeat.
 The bench models have no flow, so the expected change is the parser's extra `FORMS` test for the word `flow` only.
+
+## Review notes on the plan
+
+1. No require cycle: `ruleBoxId` moves from `lib/diagram/board.js` to `lib/model.js` as `Model.ruleBoxId`, board.js reads it from there, `lib/flows.js` never requires board.js, and `Model.finalize` requires `./flows` lazily inside `if (this.flows.length)`. A test requires `lib/index.js`, then renders the board of a model with a flow; the same check runs against `site/eventline.js`'s shim in a `vm` context.
+2. `test/open-catalogue.test.js` adds `flow-step` and `flow-gap` to its filter with their own `deepEqual`; the "A statement starts with ..." message change moves two `parse-errors.json` entries and `test/extension-blocks.test.js` (spec FR-020).
+3. The parser builds each step as `{ name, kind: null, context: null, line }`, so the JSON key order matches `contracts/outputs.md`; `finalize` fills `kind` and `context`.
+4. Playground: `data-kind="flow"` tab buttons in `site/index.html` and `site/app/index.html`; `clear()` and `paint` re-apply the picked flow, so hover tracing does not wipe it; tooltips `Open flow PlaceOrder` and `Open flow PlaceOrder (first of 2 flows)`; `NAMES.flow` is `flow diagram`.
+5. Docs: `docs/ARCHITECTURE.md`'s module table gains `lib/flows.js`, `lib/rules/flows.js` and `lib/diagram/flow.js`; `EVENTLINE-AXI.md` lines 54, about 179 and about 211 name `flow`; the release note goes in the PR body; `.documentation/project.json` is refreshed with docs-steward in maintain mode and its `root` set back to `"."`.
+6. Bundle: if the total passes 66,000, work stops and is reported before anything is cut; one flows model is timed once (parse, check, flow diagram) and the figure goes in the PR.
 
 ## Complexity Tracking
 

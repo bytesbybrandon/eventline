@@ -191,11 +191,11 @@ In the playground, a modeler picks a flow and the event model board highlights i
   - A gap is never drawn, because a diagram draws only what the model states; `validate` reports it.
   - A model with no flow has nothing to draw: the builder throws an error with code `NO_FLOWS` and the message `No flows declared. Write "flow Name { first, second }" to get a flow diagram.`, as `contextmap` throws `NO_CONTEXTS`.
     `SKIPPED` in `lib/diagram/links.js` and `runAll` in `lib/commands/diagram.js` skip `NO_FLOWS` as they skip `NO_CONTEXTS`, and the playground's picker disables it with that hint, as it disables `contextmap`.
-  - `flow` is added last to `KINDS`, and `NAMES` in `lib/diagram/kinds.js` gains `flow: 'flow'`; the playground's `KIND_FILE` gains `flow: 'flow'`, and `site/app/practice-ui.js`'s list gains it.
+  - `flow` is added last to `KINDS`, and `NAMES` in `lib/diagram/kinds.js` gains `flow: 'flow diagram'`; the playground's `KIND_FILE` gains `flow: 'flow'`, and `site/app/practice-ui.js`'s list gains it.
   - `sourceRanges` maps each step box to its step's line.
 - **FR-012**: Links MUST connect a flow's steps across compositions, through `linkMap`:
   - with `--links`, each step box on the flow diagram opens the same element on the event model board, `cmd:<name>`, `view:<name>` or `policy:<name>`; an unresolved step has no link;
-  - each board box that is a step opens the flow diagram at the first row that holds it, at its first position, `flow:<Name>:<position>`, and when the element is in more than one flow its tooltip says so, as `Open flow PlaceOrder (first of 2 flows)`;
+  - each board box that is a step opens the flow diagram at the first row that holds it, at its first position, `flow:<Name>:<position>`, and when the element is in more than one flow its tooltip says so: `Open flow PlaceOrder` for one flow and `Open flow PlaceOrder (first of 2 flows)` for several;
   - `@link to="flow"` MUST be accepted wherever `to=` names a diagram, `node=` takes the flow diagram's ids above, and `link-target` checks both.
 - **FR-013**: The playground's event model board MUST offer a flow picker when the model has flows.
   Picking a flow highlights, and dims everything else: every step box and every repeat of it on the board, and, between each pair of adjacent steps that connect, the event, read model and policy processor boxes on the path between them.
@@ -213,6 +213,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
   - the `link-target` message's "Choose one of: ..." list gains `flow`, in its four occurrences in `test/fixtures/guarantee/forms.json` and in `docs/LANGUAGE.md`'s `to` list (line 1137);
   - `test/guarantee.test.js` leaves `flow` out of `diagrams` and `ranges` when `model.flows` is empty, so every existing golden stays byte-identical apart from those four lines in `forms.json`; a new model with a flow in `test/fixtures/guarantee/models.js` pins `flow` in its own new golden, written on purpose with `UPDATE_GOLDENS=1`;
   - `diagrams` prints one more skip line, `skipped flow: No flows declared. ...`, for a model without a flow;
+  - the parser's "A statement starts with ..." message names `flow`, so the two entries in `test/fixtures/guarantee/parse-errors.json` that hold it and the expectation in `test/extension-blocks.test.js` change;
   - the loop in `test/diagram.test.js` ("every kind and format renders ...", line 182) excludes `flow` alongside `contextmap`.
 
 ### Compatibility with #51 (scope names to their context)
