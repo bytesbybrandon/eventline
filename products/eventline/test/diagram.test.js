@@ -179,7 +179,7 @@ test('command variants merge into one column', () => {
 test('every kind and format renders, with every edge landing on a drawn node', () => {
   for (const f of ['twitter-pure.dsl', 'rate-limiter.dsl']) {
     const m = load(f);
-    for (const kind of KINDS.filter((k) => k !== 'contextmap')) {
+    for (const kind of KINDS.filter((k) => k !== 'contextmap' && k !== 'flow')) {
       const svg = render(m, kind, 'svg');
       assert.match(svg, /^<svg[\s\S]*<\/svg>\s*$/);
       assert.ok(!/NaN|undefined/.test(svg), `${f} ${kind}: bad number or label in svg`);

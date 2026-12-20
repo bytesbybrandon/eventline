@@ -104,6 +104,8 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`trigger-name`](#trigger-name) | eventline | core | core | warn | triggers |
 | [`service-kind`](#service-kind) | eventline | core | core | warn | attributes |
 | [`worker-kind-conflict`](#worker-kind-conflict) | eventline | core | core | error | references |
+| [`flow-step`](#flow-step) | eventline | core | core | error | references |
+| [`flow-gap`](#flow-gap) | eventline | core | core | warn | triggers |
 | [`worker-unused`](#worker-unused) | eventline | core | core | warn | hints |
 | [`trigger-type`](#trigger-type) | eventline | core | core | warn | triggers |
 | [`trigger-route`](#trigger-route) | eventline | core | core | warn | routes |
@@ -801,6 +803,70 @@ write:
 service Mailer { kind: worker }
 
 order-placed { orderId } -> mailer -> sendReceipt(orderId)
+```
+
+### flow-step
+
+**A flow step names nothing, or more than one thing.**
+Severity: error.
+Category: references.
+
+Each step of a flow names one command, read model or named policy, found across every context and file of the model.
+A name that matches nothing is often a typo; a name that matches a command and a read model, or one element in each of two contexts, cannot say which it means.
+
+How to fix it: Fix the spelling, or rename one of the elements so the step names one.
+
+Instead of:
+
+```text
+// counterexample
+user -> pay(id)
+  -[default]-> [paid { id }]
+
+flow Buy { py }
+```
+
+write:
+
+```text
+user -> pay(id)
+  -[default]-> [paid { id }]
+
+flow Buy { pay }
+```
+
+### flow-gap
+
+**Nothing connects two steps of a flow.**
+Severity: warn.
+Category: triggers.
+
+Each step of a flow leads to the next through an event or a policy: an event the step records that the next step reads, folds or starts on, a policy that reacts to it and runs the next command, or a read model the next step reads.
+Without that, the flow as written cannot happen; when nothing in the model leads to the next step at all, the finding says nothing triggers it.
+
+How to fix it: Add the policy or read model that connects them, or fix the order of the steps.
+
+Instead of:
+
+```text
+user -> pay(id)
+  -[default]-> [paid { id }]
+clerk -> ship(id)
+  -[default]-> [shipped { id }]
+
+flow Buy { pay, ship }
+```
+
+write:
+
+```text
+user -> pay(id)
+  -[default]-> [paid { id }]
+paid { id } -> clerk -> ship(id)
+clerk -> ship(id)
+  -[default]-> [shipped { id }]
+
+flow Buy { pay, ship }
 ```
 
 ### worker-unused

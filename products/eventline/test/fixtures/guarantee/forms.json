@@ -1101,7 +1101,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap, flow.",
     "line": 49,
     "endLine": 50,
     "subject": {
@@ -1359,7 +1359,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap, flow.",
     "line": 49,
     "endLine": 50,
     "subject": {
@@ -1750,7 +1750,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap, flow.",
     "line": 49,
     "endLine": 50,
     "subject": {
@@ -2141,7 +2141,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap.",
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, containers, dataflow, deployment, contextmap, flow.",
     "line": 49,
     "endLine": 50,
     "subject": {

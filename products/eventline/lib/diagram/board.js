@@ -524,8 +524,7 @@ function gateOf(model, g, h, pol, reads, ranges, todo) {
   return gate;
 }
 
-/* One box for every rule of a named policy; an unnamed rule gets its worker's box, or its own. */
-const ruleBoxId = (pol, rule, i) => (pol.name ? `policy:${pol.name}` : rule.worker ? `pol:${rule.worker}` : `auto:${pol.line}:${i}`);
+const ruleBoxId = Model.ruleBoxId;
 
 /* What a processor box says under its name. */
 function processorSub(pol, rule) {

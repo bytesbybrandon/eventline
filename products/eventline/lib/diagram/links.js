@@ -22,9 +22,10 @@ const { KINDS, NAMES } = require('./kinds');
 const { buildBoard } = require('./board');
 const { BUILDERS } = require('./system');
 const Model = require('../model');
+const { boardBox } = require('../flows');
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const SKIPPED = new Set(['NO_REGIONS', 'NO_CONTEXTS']);
+const SKIPPED = new Set(['NO_REGIONS', 'NO_CONTEXTS', 'NO_FLOWS']);
 
 /**
  * The box and group ids of one diagram, or null when the model cannot draw it yet (no regions, no contexts).
@@ -129,7 +130,21 @@ function linkIndex(model) {
     }
   }
   const first = (list) => { const m = new Map(); for (const x of list) if (!m.has(x.context)) m.set(x.context, x.name); return m; };
+  // flows (#34): each flow box's board box, and each board box's first flow box and how many flows hold it
+  const flowBoard = new Map();
+  const boardFlow = new Map();
+  for (const f of model.flows) {
+    f.steps.forEach((s, k) => {
+      if (!s.kind) return;
+      const box = boardBox(s);
+      flowBoard.set(`flow:${f.name}:${k + 1}`, box);
+      const at = boardFlow.get(box) || boardFlow.set(box, { node: `flow:${f.name}:${k + 1}`, name: f.name, flows: new Set() }).get(box);
+      at.flows.add(f.name);
+    });
+  }
   return {
+    flowBoard,
+    boardFlow,
     boxesOf: (w) => { const n = named.get(w) || []; return own.has(w) || !n.length ? [...n, `pol:${w}`] : n; },
     policyWorkers,
     firstCommand: first(model.commands),
@@ -240,11 +255,19 @@ const BOARD_LINKS = new Map([
  */
 function fromEventModel(ix, inv, id) {
   const byPrefix = BOARD_LINKS.get(id.slice(0, id.indexOf(':') + 1));
-  if (byPrefix) return byPrefix(ix, id);
+  if (byPrefix) return [...byPrefix(ix, id), ...toFlow(ix, id)];
   const kind = inv.eventmodel.kinds.get(id);
   const label = inv.eventmodel.labels.get(id) || '';
   if (kind === 'actor') return [['context', `actor:${slug(label)}`]];
   return kind === 'external' ? [['context', `ext:${slug(label)}`]] : [];
+}
+
+/* A board box that is a flow step opens the first flow row that holds it, and says when several flows do (#34). */
+function toFlow(ix, id) {
+  const at = ix.boardFlow.get(id);
+  if (!at) return [];
+  const n = at.flows.size;
+  return [['flow', at.node, `flow ${at.name}${n > 1 ? ` (first of ${n} flows)` : ''}`]];
 }
 
 const DERIVE = {
@@ -254,6 +277,7 @@ const DERIVE = {
   deployment: fromDeployment,
   contextmap: fromContextMap,
   eventmodel: fromEventModel,
+  flow: (ix, inv, id) => (ix.flowBoard.has(id) ? [['eventmodel', ix.flowBoard.get(id)]] : []),
 };
 
 /* What each box leads to by default: [diagram, boxId?] pairs, most useful first. */
@@ -289,6 +313,7 @@ function elements(model, inv, ix) {
       deployment: [...new Set(names.map(ix.deployBox))].flatMap((b) => ids('deployment', (id) => id.endsWith(`:${b}`))),
     } });
   }
+  for (const f of model.flows) f.steps.forEach((s, k) => out.push({ what: `flow ${f.name}`, line: s.line, ranges: [[s.line, s.line]], links: [], boxes: { flow: [`flow:${f.name}:${k + 1}`] } }));
   for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${b.name}`], deployment: ids('deployment', (id) => id.endsWith(`:shard:${b.name}`)) } });
   return out;
 }
@@ -326,7 +351,7 @@ function linkMap(model) {
   for (const kind of Object.keys(inv)) {
     map[kind] = {};
     for (const id of inv[kind].labels.keys()) {
-      const targets = derive(ix, inv, kind, id).map(([diagram, node]) => resolve(kind, id, { diagram, node })).filter(Boolean);
+      const targets = derive(ix, inv, kind, id).map(([diagram, node, label]) => resolve(kind, id, { diagram, node, label })).filter(Boolean);
       if (targets.length) map[kind][id] = targets;
     }
   }

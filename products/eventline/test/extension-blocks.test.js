@@ -47,7 +47,7 @@ test('only braces end a block: a stray ), ] or ( stays in the text', () => {
 });
 
 test('// after a non-space is not a comment, so the } in http://x/} closes the block', () => {
-  assert.equal(err('extension arch {\n  link http://x/}\n  more\n}'), 'Unexpected "more". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", or "event name { fields }" (line 3)');
+  assert.equal(err('extension arch {\n  link http://x/}\n  more\n}'), 'Unexpected "more". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", "event name { fields }", or "flow Name { step, step }" (line 3)');
 });
 
 test('an odd quote runs on, so the block is unclosed', () => {
