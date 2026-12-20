@@ -44,3 +44,7 @@
 - [X] T019 `node scripts/build-site.js`; bundle gzip at most 66,000; bench alternating main and branch; time one flows model
 - [X] T020 docs-steward maintain mode refresh of `.documentation/project.json`, `root` set back to `"."`
 - [X] T021 `npm test` from the root; PR with release note, bundle sizes, bench tables, golden notes
+
+## Phase 8: Convergence
+
+- [X] T022 Add a test that removes the policy ChargeOrders between checkout and chargeCard from the folder fixture and expects exactly one flow-gap finding at the right line per SC-001 (partial)

@@ -150,6 +150,19 @@ test('the folder fixture without the read checkout reads: one gap, at the checko
   assert.deepEqual(found.map((i) => [i.rule, i.message, i.source.file, i.source.line]), [['flow-gap', 'flow PlaceOrder: nothing connects addItem to checkout', 'orders.dsl', 20]]);
 });
 
+test('the folder fixture without the policy between checkout and chargeCard: exactly one gap (SC-001)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-'));
+  for (const f of ['orders.dsl', 'billing.dsl']) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(fixture, f), 'utf8'));
+  const billing = path.join(dir, 'billing.dsl');
+  const orders = path.join(dir, 'orders.dsl');
+  fs.writeFileSync(billing, fs.readFileSync(billing, 'utf8').replace(/ {2}policy ChargeOrders = [^\n]*\n/, ''));
+  fs.writeFileSync(orders, fs.readFileSync(orders, 'utf8').replace(/ {4}ChargeOrders,\n/, ''));
+  const r = run('validate', dir, '-f', 'json');
+  const found = JSON.parse(r.stdout).filter((i) => i.rule.startsWith('flow-'));
+  assert.deepEqual(found.map((i) => [i.rule, i.message, i.source.file]), [['flow-gap', 'flow PlaceOrder: nothing connects checkout to chargeCard', 'orders.dsl']]);
+  assert.equal(found[0].source.line, fs.readFileSync(orders, 'utf8').split('\n').findIndex((l) => /^\s+chargeCard,/.test(l)) + 1);
+});
+
 /* ------------------------------------------------------------ outputs */
 
 test('parse prints a flows table last, steps joined with →, and parse -f json lists the flows', () => {
