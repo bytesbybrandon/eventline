@@ -7428,7 +7428,7 @@
         "source": {
           "kind": "eventline",
           "name": "keywords",
-          "text": "// Both read model keywords, and a policy that starts from a read model with the word readmodel.\nactor User\n\nUser -> addItem(listId: id, item: text)\n  --[default]--> [item-added { listId, item }]\n\nview ListItems(listId: id) = [item-added*(listId)] => { items: list }\nreadmodel ItemCount(listId: id) = [item-added*(listId)] => { count: number }\n\nreadmodel from [ItemCount(listId)]\n  -> counter -> recount(listId)\n"
+          "text": "// Both read model keywords, and a policy that starts from a read model.\nactor User\n\nUser -> addItem(listId: id, item: text)\n  --[default]--> [item-added { listId, item }]\n\nview ListItems(listId: id) = [item-added*(listId)] => { items: list }\nreadmodel ItemCount(listId: id) = [item-added*(listId)] => { count: number }\n\nfrom [ItemCount(listId)]\n  -> counter -> recount(listId)\n"
         },
         "nodes": [
           {
@@ -7437,8 +7437,7 @@
             "kind": "worker",
             "label": "counter",
             "refs": [
-              "counter",
-              "readmodel"
+              "counter"
             ]
           },
           {
@@ -7483,7 +7482,7 @@
             "key": "policy:0:counter",
             "name": null,
             "context": null,
-            "trigger": "readmodel",
+            "trigger": null,
             "schedule": null,
             "worker": "el:worker:counter",
             "reads": [
@@ -7518,12 +7517,10 @@
           "addItem"
         ],
         "storeRefs": [
-          "item-added",
-          "readmodel"
+          "item-added"
         ],
         "events": [
-          "item-added",
-          "readmodel"
+          "item-added"
         ],
         "services": [],
         "commandRecords": [
@@ -7550,14 +7547,13 @@
         "api/service:API Server x1 refs=[addItem]",
         "read-model/read-model:ItemCount x1 refs=[ItemCount]",
         "read-model/read-model:ListItems x1 refs=[ListItems]",
-        "store/event-store:Event Store x1 refs=[item-added,readmodel]",
-        "worker/worker:counter x1 refs=[counter,readmodel]"
+        "store/event-store:Event Store x1 refs=[item-added]",
+        "worker/worker:counter x1 refs=[counter]"
       ],
       "edges": [
         "client:User -[addItem]-> service:API Server",
         "event-store:Event Store -[project]-> read-model:ItemCount",
         "event-store:Event Store -[project]-> read-model:ListItems",
-        "event-store:Event Store -[readmodel]-> worker:counter",
         "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> event-store:Event Store",
         "service:API Server -[query]-> read-model:ItemCount",
