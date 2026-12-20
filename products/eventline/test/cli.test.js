@@ -90,3 +90,7 @@ test('events lists declared events, unused and unrecorded', () => {
     assert.match(run('events', tmp).stdout, /\{name,emittedBy,consumedBy,declared\}/);
   } finally { fs.rmSync(tmp, { force: true }); }
 });
+
+test('--version prints the package version', () => {
+  assert.equal(run('--version').stdout.trim(), require('../package.json').version);
+});
