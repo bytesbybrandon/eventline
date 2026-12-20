@@ -733,6 +733,58 @@ An unnamed policy is drawn as before, with one processor per worker.
 Only `policy` followed by a name and `=` is a named policy.
 `policy -> cmd(...)` is still an actor called `policy`, and `policy { ... } -> ...` is still a policy on an event named `policy`.
 
+### Flows
+
+```eventline
+actor Customer
+
+context Shop {
+  Customer -> checkout(cartId)
+    --[default]--> [order-placed { cartId }]
+
+  readmodel OrdersToCharge(cartId) = [order-placed*(cartId)] => { cartId }
+}
+
+context Billing {
+  policy ChargeOrders = from [OrdersToCharge] -> payments -> chargeCard(cartId)
+
+  payments -> chargeCard(cartId)
+    --[default]--> [card-charged { cartId }]
+
+  card-charged { cartId } -> mailer -> sendReceipt(cartId)
+}
+
+flow PlaceOrder "A customer buys what is in their cart" {
+  checkout, ChargeOrders, chargeCard, sendReceipt,
+}
+```
+
+A flow names a series of steps that together make one complete idea, such as placing an order, across contexts and files.
+`flow Name` starts it, an optional string describes it, and the steps follow in `{ ... }`, separated by commas, on one line or several, with an optional comma after the last.
+The name follows the rule for policy names, and a flow name is declared once across the model.
+A flow goes at the top level, outside any context, because it crosses them; a flow inside a context, or one with no steps, is a parse error.
+
+Each step names a command, a read model or a named policy, wherever it is defined: in any context, in any file of a folder model.
+A command a policy runs but no statement writes, such as `sendReceipt` above, counts as a command in that policy's context.
+A step that names nothing, or names more than one element, such as a command and a read model with one name, or one name in two contexts, is reported as `flow-step`.
+A flow is one path; an alternative, such as a payment that fails, is a flow of its own, and two flows may share their first steps.
+
+`validate` checks that each step leads to the next one through an event or a policy, and reports a gap as `flow-gap`, such as `flow PlaceOrder: nothing connects checkout to chargeCard`:
+
+- a command or policy leads to the next step through an event it records that the next step reads with `on [...]`, folds as a read model, or starts on as a policy;
+- it also leads through a read model that event feeds, when the next step reads that read model with `from [...]`;
+- it leads to a command that a policy reacting to it runs, as `ChargeOrders` runs `chargeCard`;
+- a read model leads to a command or policy that reads it, and a policy leads to the command it runs.
+
+When nothing in the model leads to the next step at all, the finding says `nothing triggers` it instead.
+A connection counts whether or not a context publishes the event; that is the job of the check on `publishes`.
+
+`eventline-axi diagram flow` draws each flow as a row of its steps, with their contexts, and an arrow labelled with what connects two steps; where nothing does, it draws no arrow.
+`parse` lists the flows, and the playground highlights a flow's steps on the event model board when you pick it.
+
+Only `flow` followed by a name other than `from` on the same line is a flow.
+`flow -> worker -> command()`, `flow { id } -> ...` and `flow from [View] -> ...` keep their old meaning, a policy on an event named `flow`.
+
 ### Workers
 
 ```eventline
@@ -1134,8 +1186,8 @@ readmodel Orders(orderId) = [order-placed*(orderId)] => { status: text }
   @link(url="https://wiki.example.com/runbooks/orders")
 ```
 
-- `to` is a diagram: `eventmodel`, `context`, `containers`, `dataflow`, `deployment` or `contextmap`.
-  `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `worker:mailer` or `api`; leave it out to open the whole diagram.
+- `to` is a diagram: `eventmodel`, `context`, `containers`, `dataflow`, `deployment`, `contextmap` or `flow`.
+  `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `worker:mailer`, `api` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
 - `url` is an address instead, and `label` is the tooltip.
 - A box with several links shows one arrow badge for each, and the box itself opens the first.
 - `validate` warns about a link to a diagram or box that does not exist, or to a diagram the model cannot draw yet.

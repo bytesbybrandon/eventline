@@ -51,7 +51,7 @@ npx eventline-axi triggers <file>
 # The scenarios written under commands and read models
 npx eventline-axi scenarios <file>
 
-# Derive diagrams (eventmodel | context | containers | dataflow | deployment | contextmap)
+# Derive diagrams (eventmodel | context | containers | dataflow | deployment | contextmap | flow)
 npx eventline-axi diagram eventmodel <file> -o board.svg
 npx eventline-axi diagram containers <file> -f mermaid
 
@@ -177,6 +177,7 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | `dataflow` | Commands and workers as processes, the event log and read models as stores | the same, drawn as flows |
 | `deployment` | Each region with its shards, read models and workers; a worker that is a declared service is drawn as that service | `system { region }`, boundaries, `@cost(regions=n)`, policy workers, `service` |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
+| `flow` | Each flow as a row: its steps in order with their contexts, and an arrow labelled with the events or policies that connect two steps; no arrow where nothing does | `flow` blocks |
 
 Each diagram is available as `svg`, `mermaid` or `dot` (`-f`), and `-t dark` gives a dark theme.
 `-p, --profile <name>` draws the board under a rule set, `core` by default, as `validate` takes it, and can be given more than once.
@@ -199,11 +200,14 @@ Facts nobody emits show as a note under the command.
 A command a policy calls but nobody declared is drawn dashed and marked "not modeled".
 The model does not say which container calls an outside service, so no arrow is drawn into one.
 The deployment view needs `region:` in the system block and assumes each region runs the whole stack unless a boundary says `@cost(regions=n)`.
+The flow diagram needs a `flow` block; `diagrams` skips it, as it skips the context map, when the model has none.
+With `--links`, each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
+`parse` lists flows last, as `flows{name,steps,description}` with the steps joined by ` → `, and `parse -f json` gives each step its `kind` and `context`.
 
 ## Use as a library
 
 ```js
-import { parse, check, render, linkMap, ParseError, KINDS } from 'eventline-axi';
+import { parse, check, render, linkMap, flowPaths, ParseError, KINDS } from 'eventline-axi';
 
 const model = parse(text);              // throws ParseError with .line on bad input
 const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds the guidelines
@@ -211,6 +215,7 @@ check(model, { profiles: ['eventmodeling', 'arch:design'], extensions: [arch] })
 const svg = render(model, 'contextmap'); // kinds: KINDS; formats: svg (default), mermaid, dot
 const linked = render(model, 'containers', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses
 const map = linkMap(model); // { diagram: { boxId: [{ diagram, node, label, url }] } }
+const lit = flowPaths(model); // { flowName: [board box ids] }: each flow's steps and what connects them, as the playground highlights them
 ```
 
 Each finding from `check` has `severity`, `rule`, `category`, `profile`, `message`, `line`, `endLine`, `subject` (the command, read model, policy or boundary it is about, with its own `line` and `endLine`), `slice` (its `@slice` name), `docs`, `namespace` and `tier`.
