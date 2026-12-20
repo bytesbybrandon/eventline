@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #34 (https://github.com/bytesbybrandon/eventline/issues/34): a flow is a series of slices that together make one complete idea, such as placing an order, and that may cross several systems and contexts in a model. Name the whole with a `flow Name \"description\" { step, step, ... }` block whose steps name commands, read models or policies from any context or file of a folder model; check that each step connects to the next through an event or a policy; draw one flow end to end with each step's context; highlight a flow's steps in the existing diagrams."
 
@@ -84,7 +84,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
 - A trailing comma, as in `{ a, b, }`: allowed, and adds no step.
 - The same step twice in one flow, such as a retry: allowed; each pair is checked on its own, and each position gets its own box.
 - Two flows with the same name: a parse error naming the first line, as for two workers.
-- A flow named `from`: not a flow, because `flow from` is excluded (FR-001); `flow from [View] -> ...` keeps its old meaning.
+- A flow named `from`: not a flow, because `flow from` is excluded (FR-001); `flow from [View] -> ...` keeps its old meaning, and `flow from { a }` stays the parse error it is on `main`, pinned by a test.
 - A step name that is both a command and a read model (the language allows that today), or one name defined in two contexts (#51): the step is ambiguous and reported, never guessed (FR-004).
 - A command written in several blocks in one context, or in several blocks at the top level: one command, so one step; every block's events count.
 - An unnamed policy cannot be a step, because a step names it; a named policy can (#33).
@@ -111,7 +111,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
 #### Grammar
 
 - **FR-001**: `flow Name "description" { step, step, ... }` MUST declare a flow.
-  `flow` is a flow only when followed, after spaces or tabs on the same line, by a name that is not `from [`, the `(?!from\s*\[)` exclusion `worker` and `readmodel` use; the keyword shape is `[ \t]+(?!from\s*\[)[A-Za-z_]`.
+  `flow` is a flow only when followed, after spaces or tabs on the same line, by a name that is not the word `from`, the `(?!from(?![\w-]))` exclusion `event` uses; the keyword shape is `[ \t]+(?!from(?![\w-]))[A-Za-z_]`, so no flow can be named `from`.
   The name follows the policy name rule, `[A-Za-z_][\w-]*`.
   The description is one optional double-quoted string after the name.
   `{` may be on the flow's line or the next line.
@@ -128,6 +128,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
 
 - **FR-004**: Each step MUST be a bare name that resolves model-wide, across every context and every file of a folder model, to exactly one element: a command, a read model or a named policy.
   Names are global today, so this is today's resolution.
+  A name that exists only as the command a policy rule runs, `-> worker -> cmd()`, such as `sendReminder` in `examples/billing.dsl`, resolves to kind `command`, with the context of the policy that runs it; when policies in two contexts run it, it is ambiguous.
   Every block of a command written in one context, or at the top level, is one element; so is a read model written more than once in one context.
   The same name in two different contexts, or as two kinds (a command and a read model), is two elements, so the step is ambiguous, consistent with #51.
   An unknown or ambiguous step is reported at its own line by rule `flow-step` (FR-006), and a pair that includes such a step is not checked for a gap.
@@ -140,6 +141,8 @@ In the playground, a modeler picks a flow and the event model board highlights i
   "A read model fed by A" means a read model that folds an event in `records(A)`.
   A policy "reacts to A" when its trigger event is in `records(A)`, or a read model in its `from [...]` (whether it starts from read models or reads them after its event or timer) is A itself or is fed by A.
   A timer has no trigger event, so a timer policy reacts to A only through its `from [...]`.
+  A policy triggered by event E that also reads `from [V]` reacts both to what records E and to what feeds V, as intended.
+  A command known only as a policy's target (FR-004) has no `on [...]`, `from [...]` or events of its own, so it connects only through "a rule of A runs B", and as A it connects to nothing.
   A connection counts whatever the contexts publish; reading an event another context does not publish is reported by its own rule, not by this one.
 
   | A \ B | command B | read model B | policy B |
@@ -149,7 +152,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
   | policy A | a rule of A runs B; or B's `on [...]` reads an event in `records(A)`; or B's `from [...]` reads a read model fed by A; or a policy that reacts to A runs B | B folds an event in `records(A)` | B reacts to A |
 
 - **FR-019**: When step B has nothing in the whole model that leads to it, the finding for the pair reads `flow PlaceOrder: nothing triggers reserveStock` instead of the gap message; it is one finding, not two.
-  Something leads to B when: B is a command (its actor issues it, and every command has one); B is a read model and some command or policy records an event it folds; B is a policy on a timer; B is a policy on an event that some command or policy records; or B reads a read model with `from [...]` that some command or policy feeds.
+  Something leads to B when: B is a command written as a statement (its actor issues it); B is a command known only as a policy's target (the policy that runs it leads to it); B is a read model and some command or policy records an event it folds; B is a policy on a timer; B is a policy on an event that some command or policy records; or B reads a read model with `from [...]` that some command or policy feeds.
   Any earlier step that connects counts too, but such a step would already connect under FR-005.
 
 #### Findings
@@ -160,8 +163,8 @@ In the playground, a modeler picks a flow and the event model board highlights i
   |---|---|---|---|---|
   | `flow-step` | core | error | references | `flow PlaceOrder: step chargCard is not a command, read model or named policy` and, when the kernel's nearest match finds one, `; did you mean chargeCard?` |
   | `flow-step` | core | error | references | `flow PlaceOrder: step Cart is ambiguous: command Cart in Shop, read model Cart at the top level` (each element as `<kind> <name> in <Context>` or `at the top level`, in model order, joined with `, `) |
-  | `flow-gap` | core | warn | routes | `flow PlaceOrder: nothing connects checkout to chargeCard` |
-  | `flow-gap` | core | warn | routes | `flow PlaceOrder: nothing triggers reserveStock` (FR-019) |
+  | `flow-gap` | core | warn | triggers | `flow PlaceOrder: nothing connects checkout to chargeCard` |
+  | `flow-gap` | core | warn | triggers | `flow PlaceOrder: nothing triggers reserveStock` (FR-019) |
 
   Each finding is at the later step's line for a gap, and at the step's own line for `flow-step`.
 
@@ -208,7 +211,7 @@ In the playground, a modeler picks a flow and the event model board highlights i
 - **FR-017**: New syntax and a new diagram, so the release is a minor version with a release note in the PR body; the version is set at merge.
 - **FR-020**: These output changes are intended and listed in the PR, and nothing else changes:
   - the `link-target` message's "Choose one of: ..." list gains `flow`, in its four occurrences in `test/fixtures/guarantee/forms.json` and in `docs/LANGUAGE.md`'s `to` list (line 1137);
-  - every guarantee golden gains `flow` under `diagrams` (`{ "error": "NO_FLOWS" }` for a model without a flow) and under `ranges`, regenerated on purpose with `UPDATE_GOLDENS=1`;
+  - `test/guarantee.test.js` leaves `flow` out of `diagrams` and `ranges` when `model.flows` is empty, so every existing golden stays byte-identical apart from those four lines in `forms.json`; a new model with a flow in `test/fixtures/guarantee/models.js` pins `flow` in its own new golden, written on purpose with `UPDATE_GOLDENS=1`;
   - `diagrams` prints one more skip line, `skipped flow: No flows declared. ...`, for a model without a flow;
   - the loop in `test/diagram.test.js` ("every kind and format renders ...", line 182) excludes `flow` alongside `contextmap`.
 
@@ -228,8 +231,8 @@ In the playground, a modeler picks a flow and the event model board highlights i
 
 ### Measurable Outcomes
 
-- **SC-001**: The folder model `test/fixtures/flows/`, a five-step flow across two contexts and two files, validates with no flow finding, and removing the policy between two steps yields exactly one gap finding at the right line.
-- **SC-002**: Every model that parses on `main` parses to the same JSON on the branch, and the guarantee goldens change only as FR-020 lists.
+- **SC-001**: The folder model `test/fixtures/flows/`, a five-step flow across two contexts and two files, validates with no flow finding, and removing the policy between two steps yields exactly one gap finding at the right line. A flow whose last step is a command known only as a policy's target resolves it as a command and finds no gap.
+- **SC-002**: Every model that parses on `main` parses to the same JSON on the branch, and every existing guarantee golden is unchanged except the lines FR-020 lists.
 - **SC-003**: `site/eventline.js` stays at or under 66,000 bytes gzip, and the P0 bench shows no cell more than 5% slower after a 50x repeat.
 - **SC-004**: `npm test` passes from the root.
 
