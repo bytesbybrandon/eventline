@@ -39,6 +39,12 @@ test('the drill-down follows the levels: a board actor to the system context, a 
   assert.deepEqual(map.context, {}, 'the system context leads nowhere by default');
 });
 
+test('links: an outside system on the board opens its box in the system context', () => {
+  const model = parse('system Pay {\n  external: stripe (payment)\n}\nstripe -> charge(id)\n  --[default]--> [charged { id }]\n');
+  assert.equal(linkMap(model).eventmodel['actor:charge'][0].node, 'ext:stripe');
+  assert.ok(ids(render(model, 'context', 'svg', 'dark', { links: true })).has('ext:stripe'), 'and that box is drawn');
+});
+
 test('without the links option no diagram carries a link, in any format', () => {
   const model = parse(example('twitter-pure'));
   assert.ok(!/<a /.test(render(model, 'eventmodel', 'svg')));

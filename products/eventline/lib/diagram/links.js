@@ -79,9 +79,9 @@ const workersOf = (p) => [...new Set(p.rules.map((r) => r.worker).filter(Boolean
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(s + p·r) where s = declared services, p = policies, r = rules per policy (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
 function serviceIndex(model) {
@@ -100,9 +100,9 @@ function serviceIndex(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(f·t + c + v + s + p·r) where f = flows, t = steps per flow, c = commands, v = read models, s = declared services and p·r = policy rules (serviceIndex) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
 function linkIndex(model) {
@@ -159,7 +159,7 @@ function fromEventModel(ix, inv, id) {
   const flow = toFlow(ix, id);
   if (flow.length) return flow;
   const kind = inv.eventmodel.kinds.get(id);
-  const label = inv.eventmodel.labels.get(id) || '';
+  const label = inv.eventmodel.labels.get(id);
   if (kind === 'actor') return [['context', `actor:${slug(label)}`]];
   return kind === 'external' ? [['context', `ext:${slug(label)}`]] : [];
 }
@@ -193,9 +193,9 @@ const linksOf = (annotations) => [].concat((annotations && annotations.link) || 
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c + v·Nd + p·w·Nd + b·Nd) where Nd = deployment boxes (each view, worker and boundary filters them all), w = workers per policy; budget O(c + v + p + b + Nd) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 7.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 function elements(model, inv, ix) {

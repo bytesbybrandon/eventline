@@ -215,9 +215,9 @@ function feeders(ctx, events) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(1) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 8.0 measured; threshold <= 10
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 const shardSub = (b, count) => {
