@@ -844,9 +844,7 @@ flow Buy { pay }
 Severity: error.
 Category: references.
 
-A read model, command, boundary or named policy belongs to its context.
-A bare name means the one in the same context, then the one outside any context, then the only context that defines it.
-When several other contexts define it, the name cannot say which one it means.
+A bare name means the element of its own context, then the top level, then the one context defining it; with several, it is unclear.
 
 How to fix it: Write the name with its context, such as Shop.Orders.
 
@@ -883,9 +881,9 @@ u -> go(id) from [A.V(id)]
 Severity: error.
 Category: references.
 
-Context.Name reaches an element of another context, so the part before the dot must be a context of the model.
+The part before the dot must be a context of the model.
 
-How to fix it: Fix the context name, or write the name without it.
+How to fix it: Fix the context name, or drop it.
 
 Instead of:
 
@@ -1857,10 +1855,9 @@ user -> addItem(cartId, sku)
 Severity: info.
 Category: references.
 
-Bounded contexts usually integrate through the events one publishes and the other reads, so each keeps its own read models.
-Reading another context's read model ties the two together.
+Contexts usually share published events, each keeping its own read models.
 
-How to fix it: Build a read model in this context from the events the other context publishes, or accept the finding with a reason.
+How to fix it: Build a read model here from the published events, or accept the finding.
 
 Instead of:
 
