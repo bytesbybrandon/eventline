@@ -4,7 +4,8 @@
  *   site/twitter-pure.dsl          the file the page tells visitors to download
  *   site/assets/eventmodel.svg     the Event Modeling board, derived by eventline itself
  *   site/examples/*.dsl            the models the playground starts from
- *   site/eventline.js              lib/index.js bundled for the browser and minified with terser, so the playground runs the real parser
+ *   site/eventline.js              lib/index.js bundled for the browser and minified with terser, so the playground runs the real parser;
+ *                                  its rule catalogue leaves out each rule's why, fix and example, which only docs/RULES.md and the CLI show (#213)
  *   site/format.js                 lib/format.js alone, for the modeling app, using the parser in site/eventline.js (#30)
  *   site/diagrams.js               every diagram but the board, loaded by the page when first needed, using the modules site/eventline.js shares (#196)
  *   site/playground.js             only its HEAD line, the keyword pattern, so keywords color before the bundle loads
@@ -85,11 +86,21 @@ function bundle(entry, global = 'eventline', externals = new Map(), share = []) 
   return { code, bundled, external };
 }
 
+/* The rule catalogue site/eventline.js holds (#213): every export of lib/rules/catalogue.js, with each rule's why, fix and example
+ * left out, since only docs/RULES.md and the CLI show them; the playground's "why" links to the docs site. Generated from the real
+ * catalogue on every build, so the text is still written in one place. */
+const TEXT = ['why', 'fix', 'example'];
+function browserCatalogue() {
+  const { RULES, CATEGORIES, PROFILES, PROFILE_DEFS } = require('../lib/rules/catalogue');
+  const rules = RULES.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !TEXT.includes(k))));
+  return `var c = ${JSON.stringify({ RULES: rules, CATEGORIES, PROFILES, PROFILE_DEFS })};\nc.BY_ID = new Map(c.RULES.map(function (r) { return [r.id, r]; }));\nmodule.exports = c;`;
+}
+
 /* The three bundles: what each holds, and what it takes from site/eventline.js. */
 function bundles() {
   const shared = (exportsOf) => new Map(SHARED.map((f) => [f, `module.exports = ${exportsOf(f)};`]));
   return {
-    main: bundle(lib('index.js'), 'eventline', new Map([...SPLIT].map(([f, names]) => [f, splitStub(names)])), SHARED),
+    main: bundle(lib('index.js'), 'eventline', new Map([...[...SPLIT].map(([f, names]) => [f, splitStub(names)]), [lib('rules/catalogue.js'), browserCatalogue()]]), SHARED),
     // The formatter alone (#30): the app loads it after eventline.js, whose parse and blockComments it uses instead of a second parser.
     format: bundle(lib('format.js'), 'eventlineFormat', new Map([[lib('parser.js'), 'module.exports = window.eventline;'], [lib('comments.js'), 'module.exports = window.eventline;']])),
     diagrams: bundle(path.join(__dirname, 'diagrams-entry.js'), 'eventlineDiagrams', shared((f) => `window.eventline.modules[${JSON.stringify(rel(f))}]`)),

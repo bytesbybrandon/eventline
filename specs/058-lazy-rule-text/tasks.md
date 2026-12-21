@@ -5,16 +5,16 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Run `npm test` from the root on the branch base and record `site/eventline.js` raw and gzip sizes and the `eventline-axi rules --format json` output
+- [X] T001 Run `npm test` from the root on the branch base and record `site/eventline.js` raw and gzip sizes and the `eventline-axi rules --format json` output
 
 ## Phase 2: User Story 1 - The landing page loads less (P1)
 
-- [ ] T002 [US1] Tests first in `test/site.test.js`: replace the `RULES` equality (line 50) with the comparison against `lib.RULES` minus `why`, `fix`, `example` and the no-stripped-key check; add the sampled-text test; widen the `check()` loop to all of `examples/` in `core`, `workshop`, `eventmodeling`, `slicerm`; add `lib/rules/catalogue.js` to the main bundle's externals in the module-list test; run and see them fail (FR-003, FR-006 to FR-008)
-- [ ] T003 [US1] `scripts/build-site.js`: `TEXT`, `browserCatalogue()`, the externals entry for the main bundle; run `node scripts/build-site.js` and `npm test` to green (FR-001, FR-002, FR-009)
+- [X] T002 [US1] Tests first in `test/site.test.js`: replace the `RULES` equality (line 50) with the comparison against `lib.RULES` minus `why`, `fix`, `example` and the no-stripped-key check; add the sampled-text test; widen the `check()` loop to all of `examples/` in `core`, `workshop`, `eventmodeling`, `slicerm`; add `lib/rules/catalogue.js` to the main bundle's externals in the module-list test; run and see them fail (FR-003, FR-006 to FR-008)
+- [X] T003 [US1] `scripts/build-site.js`: `TEXT`, `browserCatalogue()`, the externals entry for the main bundle; run `node scripts/build-site.js` and `npm test` to green (FR-001, FR-002, FR-009)
 
 ## Phase 3: User Story 2 - Everything outside the page is unchanged (P1)
 
-- [ ] T004 [US2] Verify `git diff origin/main -- lib docs/RULES.md` is empty, `node scripts/build-rules-doc.js` leaves `docs/RULES.md` unchanged, and `eventline-axi rules --format json` equals T001's (FR-004, FR-005)
+- [X] T004 [US2] Verify `git diff origin/main -- lib docs/RULES.md` is empty, `node scripts/build-rules-doc.js` leaves `docs/RULES.md` unchanged, and `eventline-axi rules --format json` equals T001's (FR-004, FR-005)
 
 ## Phase 4: Polish
 
