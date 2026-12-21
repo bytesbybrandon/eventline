@@ -40,5 +40,5 @@
 - [X] T015 Budget text: `PERFORMANCE-STANDARDS.md`, `docs/ARCHITECTURE.md`, `specs/constitution.md` Principle IV and sync report (1.3.0); `scripts/bench.js` prints `site/diagrams.js` (FR-013)
 - [X] T016 docs-steward maintain; `.documentation/project.json` root back to `"."`
 - [X] T017 `node scripts/build-site.js`; `npm test` from the root; `node scripts/bench.js` alternating main and branch (FR-014)
-- [ ] T018 PR to main with the release note, sizes and bench tables; watch CI
-- [ ] T019 Demo plan at `scratchpad/demo-196/plan.json` with a playwright request log
+- [X] T018 PR to main with the release note, sizes and bench tables; watch CI
+- [X] T019 Demo plan at `scratchpad/demo-196/plan.json` with a playwright request log
