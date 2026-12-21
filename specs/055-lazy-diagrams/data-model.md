@@ -31,7 +31,11 @@ Exports `BUILDERS`, `context`, `containers`, `dataflow`, `deployment`, `contextM
 | failed, `retry` false | resolve `false`, no request | failed |
 | failed, `retry` true | add one script | loading |
 
-A script `onload` moves to loaded, `onerror` to failed; both settle the shared promise.
+A script `onload` moves to loaded only if `window.eventlineDiagrams` is then set, and to failed otherwise (a page that served something else must not loop redrawing); `onerror` moves to failed; both settle the shared promise.
+
+## Pending redraw
+
+One flag per playground: set when `drawBoard` starts a load or waits on one, cleared when the redraw runs, so any number of edits during a slow load give exactly one redraw when the file arrives.
 
 ## Page messages
 

@@ -98,28 +98,40 @@ Main bundle: entry `lib/index.js`, externals `system.js`, `graph.js`, `export.js
 `site/format.js`: unchanged mapping (`parser.js`, `comments.js` -> `window.eventline`).
 Split file: entry `scripts/diagrams-entry.js`, global `eventlineDiagrams`, externals the six shared modules -> `module.exports = window.eventline.modules['lib/...'];`, its own banner.
 The global `STUBS` map (the extensions stub) is untouched and applies to every bundle as today.
-`build-site.js` exports `bundle` and its maps for the module-list test without running `main()` (`if (require.main === module) main()`).
+`build-site.js` exports `bundle` and its maps for the module-list test without running `main()` (`if (require.main === module) main()`), and the terser require moves into `main()` so importing it needs no terser.
+The build fails when a `share` path was never bundled, so a stale shared list cannot ship a split file that reads `undefined`.
+Its header comment gains a `site/diagrams.js` line.
+`scripts/build-pages.js` copies the whole of `products/eventline/site/`, so the Pages deploy and the disclosure scan in `ci.yml` pick up `site/diagrams.js` with no change.
 
 ### Page code (FR-005 to FR-009)
 
 One loader, `loadDiagrams(base, retry)`, in `site/playground.js`, exposed on `window.EventlinePlayground` for tests:
-state `idle | loading | loaded | failed`; `loaded` when `window.eventlineDiagrams` is set; `loading` returns the one shared promise; `failed` adds a new script only when `retry` is true, else resolves `false` at once.
+state `idle | loading | loaded | failed`; `loaded` when `window.eventlineDiagrams` is set, and an `onload` that leaves it unset counts as `failed`, so a wrong file can never cause endless redraws; `loading` returns the one shared promise; `failed` adds a new script only when `retry` is true, else resolves `false` at once.
 `drawBoard(fromEdit)` takes one boolean; `setText`'s timer passes `fromUser`; every other caller passes nothing.
 In `drawBoard`, `render()` and `check()` are caught apart: `NOT_LOADED` from `render()` shows `Loading the diagram…` in the board area and calls `loadDiagrams(base, !fromEdit)`; on `true` it calls `drawBoard()` again, which draws the state current at that moment; on `false` it shows the failure text.
+One pending-redraw flag per playground: while it is set, a further `NOT_LOADED` shows the loading text but adds no second redraw, so edits during a slow load give one redraw when the file arrives.
 `NOT_LOADED` from `check()` paints one findings line, then the real findings or the skip text after the load.
 Any other error keeps today's handling.
-The SVG download, `drawStatic` and `findings()` call `loadDiagrams(base, true)` on `NOT_LOADED` and retry once.
+`drawStatic` calls `loadDiagrams(base, true)` on `NOT_LOADED` and retries once; `findings()` calls `loadDiagrams('../', true)`.
+The SVG download shows `Loading the diagram…` in the status line, calls `loadDiagrams(base, true)`, and downloads once the file arrives, or shows the failure text.
 `showReview` awaits `findings()` before building its screen.
 
 ### Tests first
 
 1. `test/site.test.js`: budgets 62,000 and 8,500; main alone draws the board without links for every example and throws `NOT_LOADED` for every other kind, for links on, and for Mermaid and DOT; after loading the split file, equivalence over the examples and `test/fixtures/links-flow.dsl` (every kind, three formats, links on and off, same error codes, `check()` in every profile); module lists from `bundle()`.
-2. `test/playground.test.js`: the loader in `node:vm` with a fake `document.head.append` that records scripts and lets the test fire `onload` or `onerror`: one script for two concurrent calls, none when `window.eventlineDiagrams` exists, none after a failure with `retry` false, one with `retry` true; the app page's script tags unchanged (the split file is never a tag).
+2. `test/playground.test.js`, all in `node:vm` with fake DOM objects (a fake `document.head.append` that records scripts and lets the test fire `onload` or `onerror`), no timers:
+   - the loader: one script for two concurrent calls; none when `window.eventlineDiagrams` exists; none after a failure with `retry` false, one with `retry` true; an `onload` that does not set the global counts as a failure and causes no redraw loop;
+   - `drawBoard` on a mounted playground over fake elements: no script requested for the board without links; `Loading the diagram…` then the diagram for a non-board tab; the failure text in the board area; one `Loading link checks…` findings line, then the findings or `Couldn't load the diagram file; link checks skipped.`; several edits during a slow load give one redraw; `setText`'s edit path passes `fromEdit`, so an edit after a failure requests nothing and a tab click does;
+   - the SVG download waits for the load and then downloads;
+   - `drawStatic` waits for the load and draws, and resolves false on a failed load;
+   - `findings()` in `site/app/practice-ui.js` is async, calls `loadDiagrams('../', true)`, and `showReview` awaits it (a source check plus a vm run of `findings`);
+   - the app page's script tags unchanged (the split file is never a tag).
 3. `test/flows.test.js`: its bundle test stays on the board and still passes.
 
 ### Docs and budget text
 
 `PERFORMANCE-STANDARDS.md` (Bundle budget, measurements rows for both files), `docs/ARCHITECTURE.md` (the site section), constitution Principle IV and its sync report, `scripts/bench.js` output.
+After the docs change, run docs-steward in maintain mode to refresh `.documentation/project.json`, and set its `root` back to `"."` before committing.
 
 ### Bench
 
