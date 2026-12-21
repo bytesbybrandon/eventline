@@ -28,7 +28,7 @@ After this change the message names the file and line of the second declaration 
 
 1. **Given** a folder whose `a.dsl` declares `worker mailer` on line 1 and whose `b.dsl` declares `worker mailer` on line 3, **When** validated, **Then** the error is `b.dsl: worker mailer is declared twice (first in a.dsl on line 1); a worker is declared once across the model (line 3)`.
 2. **Given** the same layout with `event order-placed { id }` in both files, **When** validated, **Then** the error is `b.dsl: event order-placed is declared twice (first in a.dsl on line 1); an event is declared once across the model (line 3)`.
-3. **Given** the same layout with `flow buy { place }` in both files, **When** validated, **Then** the error names `b.dsl` and its line for the second flow and `a.dsl` and its line for the first, in the form of scenario 1.
+3. **Given** a folder whose `a.dsl` declares `flow buy { place }` on line 6 and whose `b.dsl` declares `flow buy { place }` on line 3, **When** validated, **Then** the error is `b.dsl: flow buy is declared twice (first in a.dsl on line 6); a flow name is unique across the model (line 3)`.
 
 ---
 
@@ -45,8 +45,10 @@ After this change it is `b.dsl: Policy "charge" has the same name as a command i
 **Acceptance Scenarios**:
 
 1. **Given** `a.dsl` with the command `charge` on line 3 and `b.dsl` with `policy charge = ...` on line 3, **When** validated, **Then** the error is `b.dsl: Policy "charge" has the same name as a command in a.dsl on line 3; give the policy another name (line 3)`.
-2. **Given** `b.dsl` with `policy Totals = ...` and `a.dsl` with the read model `Totals` on line 1, **When** validated, **Then** the error is `b.dsl: Policy "Totals" has the same name as a read model in a.dsl on line 1; give the policy another name (line <n>)` (Q1).
-3. **Given** `b.dsl` with `policy order-placed = ...` and `a.dsl` with `event order-placed { id }` on line 1, **When** validated, **Then** the error says `an event declared in a.dsl on line 1`; for an event that is only recorded, not declared, it says `an event in <file> on line <n>` with the file and line where the event first appears (Q1).
+2. **Given** `a.dsl` with `readmodel Totals(id) = ...` on line 1 and `b.dsl` with `policy Totals = ...` on line 3, **When** validated, **Then** the error is `b.dsl: Policy "Totals" has the same name as a read model in a.dsl on line 1; give the policy another name (line 3)` (Q1).
+3. **Given** `a.dsl` with `event order-placed { id }` on line 1 and `b.dsl` with `policy order-placed = ...` on line 3, **When** validated, **Then** the error is `b.dsl: Policy "order-placed" has the same name as an event declared in a.dsl on line 1; give the policy another name (line 3)` (Q1).
+4. **Given** `a.dsl` whose command records `order-placed` on its branch on line 4, with no `event order-placed` declaration, and `b.dsl` with `policy order-placed = ...` on line 3, **When** validated, **Then** the error is `b.dsl: Policy "order-placed" has the same name as an event in a.dsl on line 4; give the policy another name (line 3)` (Q1).
+   The line is the one the single-file message already shows: the parser's `eventLine`, which prefers the line that records the event over a line that reads it; its order and the single-file text do not change.
 
 ---
 
@@ -60,7 +62,9 @@ A model in one file that repeats a worker, event or flow, or names a policy like
 
 **Acceptance Scenarios**:
 
-1. **Given** each repeat of User Stories 1 and 2 written in one file, **When** parsed or validated, **Then** the message is the same text as on main, with `(first on line N)` and joined-free line numbers.
+1. **Given** each repeat of User Stories 1 and 2 written in one file, **When** parsed or validated, **Then** the message is the same text as on main, character for character.
+   A repeated worker, event or flow reads `... (first on line N); ...`; a policy-name clash reads `... as a command on line N; ...` (or `a read model`, `an event declared`, `an event`) with no `(first on line N)`.
+   These existing single-file pins stay unchanged: `test/workers.test.js:53`, `test/flows.test.js:42`, `test/parser.test.js:266-270`, `test/always.test.js:155`, and the two entries of `test/fixtures/guarantee/parse-errors.json` at its lines 24 (policy and command) and 29 (event declared twice).
 
 ---
 
@@ -86,8 +90,12 @@ A model in one file that repeats a worker, event or flow, or names a policy like
 - **FR-001**: In a folder model, the errors for a worker, an event or a flow declared twice MUST name the file and line of the second declaration and the file and line of the first, in the #51 form: `<file>: <message with "(first in <file> on line <n>)"> (line <n>)`.
 - **FR-002**: In a folder model, the error for a named policy whose name is a command's, a read model's or an event's MUST name the policy's file and line and the other element's file and line: `<file>: Policy "<name>" has the same name as <a command | a read model | an event declared | an event> in <file> on line <n>; give the policy another name (line <n>)` (Q1).
 - **FR-003**: The single-file text of every message in FR-001 and FR-002 MUST stay the same as on main, in the library, `validate` and the playground.
-- **FR-004**: A test per case (worker, event, flow, and a policy clashing with a command, a read model and an event) MUST put the two declarations in different files of one folder and check both file names and both lines in the message.
-- **FR-005**: The parser MUST carry the first declaration's line on these errors the way it already does for the #51 repeats, so the folder loader maps them with the code it already has; no second mapping path.
+- **FR-004**: A test per case, seven in all (worker, event, flow, and four policy clashes: a command, a read model, a declared event and an event that is only recorded) MUST put the two declarations in different files of one folder and check both file names and both lines in the message.
+- **FR-005**: The parser MUST carry the first declaration's line (`err.first`) on these errors, as it already does for the #51 repeats; for a policy clash that is the clashing element's line.
+  `lib/folder.js` changes in one place: its rewrite of the joined error, which today replaces only ` (first on line N)`, MUST replace ` on line ${err.first}` with ` in ${file} on line ${n}`.
+  That still yields the #51 form `(first in a.dsl on line 1)` and also covers `a command in a.dsl on line 3`; there is no second mapping path.
+  The `shortcut:` comment above `joined()` in `lib/folder.js`, which names this gap, MUST be removed.
+- **FR-005a**: `repeats()` in `lib/parser.js` is a P0 function with a cyclomatic complexity target of 8; carrying the clash line through it MUST keep its complexity within 8, and the plan states how.
 - **FR-006**: `site/eventline.js` stays under its gzip budget, and the parser change, in P0 functions, is benched against main.
 
 ### Key Entities
