@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #212 (https://github.com/bytesbybrandon/eventline/issues/212): the playground board hides unused elements unless Show unused elements is ticked, and that box is off by default. A read model counts as unused when no command or policy reads it and no trigger reaches it (`unusedIds` in `lib/diagram/board.js`). That hides state views that exist only to show information on a screen, which are deliberate parts of a design. A read model built from at least one event the model records (by a command or a policy) is always drawn, whether or not anything reads it. A read model built only from events nothing records stays a loose end and is hidden with the other unused elements, as are declared workers no policy runs. The playground toggle is renamed to Show loose ends. No rule warns about a read model nothing reads. The command line already draws every element by default, so its output does not change."
 
@@ -31,7 +31,8 @@ No command or policy reads it, and the playground board draws it with the loose 
 1. **Given** a command records `order-placed` and `readmodel NeverRead(item) = [order-placed]` is read by nothing, **When** the board is built with `showUnused: false`, **Then** `view:NeverRead` is drawn, with its arrow from `evt:order-placed`.
 2. **Given** a policy rule records `invoice-sent` and a read model folds `invoice-sent` and nothing reads it, **When** the board is built with `showUnused: false`, **Then** the read model is drawn.
 3. **Given** a read model folds one recorded event and one event nothing records, **When** the board is built with `showUnused: false`, **Then** the read model is drawn.
-4. **Given** the six example read models listed above, **When** each example's board is built with `showUnused: false`, **Then** each is drawn.
+4. **Given** nothing records `payment-received`, a policy starts from it (`payment-received { id } -> ...`) and a read model folds only `payment-received`, **When** the board is built with `showUnused: false`, **Then** the read model is drawn (Q2).
+5. **Given** the six example read models listed above, **When** each example's board is built with `showUnused: false`, **Then** each is drawn.
 
 ---
 
@@ -48,7 +49,9 @@ A read model fed only by events nothing records, and a declared worker no policy
 1. **Given** `readmodel Profiles(id) = [user-created]` where nothing records `user-created` and nothing reads `Profiles`, **When** the board is built with `showUnused: false`, **Then** `view:Profiles` is not drawn; with `showUnused: true` it is.
 2. **Given** `worker idle` and no policy runs `idle`, **When** the board is built with `showUnused: false`, **Then** `pol:idle` is not drawn, as on main.
 3. **Given** `UserProfile` in `twitter-pure.dsl`, **When** its board is built with `showUnused: false`, **Then** it is not drawn.
-4. **Given** a read model fed only by events nothing records that a command reads with `from [...]`, or that has a `@trigger`, **When** the board is built with `showUnused: false`, **Then** it is drawn, as on main.
+4. **Given** `user -> close(id) -[default]-> reject CLOSED` with `--[always]--> [closed { id }]`, and a read model folds only `closed`, **When** the board is built with `showUnused: false`, **Then** the read model is not drawn, because that always edge can never run (Q1).
+5. **Given** a read model fed only by an event a command checks with `on [...]` and nothing records, **When** the board is built with `showUnused: false`, **Then** the read model is not drawn.
+6. **Given** a read model fed only by events nothing records that a command reads with `from [...]`, or that has a `@trigger`, **When** the board is built with `showUnused: false`, **Then** it is drawn, as on main.
 
 ---
 
@@ -68,11 +71,13 @@ The playground checkbox reads "Show loose ends".
 ### Edge Cases
 
 - A read model's sources are always event facts: the grammar (`read_model` in `docs/LANGUAGE.md`) has no form that builds a read model from another read model, and a source that happens to share a read model's name is an event name, recorded or not like any other event.
-- An event only an `always` edge records, on a command where that edge can never run because every outcome refuses: see [NEEDS CLARIFICATION Q1].
+- An event only an `always` edge records, on a command where that edge can never run because every outcome refuses, is not recorded (Q1): it has the meaning of `Model.recordedEvents`, which the `no-events` rule uses.
 - An event that arrives from outside the model: a command whose actor is external (`stripe-webhook -> ingestCharge(...)`) is a command, so the events it records count as recorded.
-  An event nothing records, such as one that only starts a policy (`payment-received { id } -> ...`), is not recorded: see [NEEDS CLARIFICATION Q2].
-- A declared event (`event x { ... }`) that nothing records is not recorded; a declaration does not record anything.
+  An event nothing records but that starts a policy (`payment-received { id } -> ...`) counts too (Q2): the model treats it as real.
+- An event that a command only checks with `on [...]` is neither recorded nor reacted to by a policy, so it alone does not keep a read model drawn.
+- A declared event (`event x { ... }`) is live only when something records it or a policy starts from it; a declaration alone records nothing.
 - A scenario's `given [...]` and `then [...]`, and annotations, record nothing, as `Model.isUsed` already says.
+- The owner's Mnemo model (two read models, two workers) hides nothing on main and nothing under this rule: both read models are read.
 - Two read models with one name in two contexts are two boxes (#51); each is judged by its own sources.
 - An event box fed into a hidden read model stays drawn, as on main (`test/diagram.test.js`, "event consumed only by unused read model stays visible").
 - The implied to-do read model under the Event Modeling rule sets is not a `readmodel` statement, and is never hidden, as on main.
@@ -81,16 +86,18 @@ The playground checkbox reads "Show loose ends".
 
 ### Session 2026-12-21
 
-- [NEEDS CLARIFICATION Q1: Does an event recorded only by an `always` edge that can never run (every branch refuses and one of them is the default) count as recorded? The `no-events` rule already warns about that command, and `Model.recordedEvents` leaves those events out, while the event index (`emittedBy`) keeps them.]
-- [NEEDS CLARIFICATION Q2: Does an event nothing in the model records, but that starts a policy (an event from outside the model), count as recorded for a read model fed only by it?]
-- [NEEDS CLARIFICATION Q3: Is the release a patch or a minor version?]
+- Q1: Does an event recorded only by an `always` edge that can never run (every branch refuses and one of them is the default) count as recorded? → A: No. It has the meaning of `Model.recordedEvents`, which the `no-events` rule uses, so a read model fed only by it stays a loose end.
+- Q2: Does an event nothing in the model records, but that starts a policy (an event from outside the model), count for a read model fed by it? → A: Yes. The model treats it as real, so the read model is drawn; a loose end is a read model fed only by events nothing records and nothing reacts to.
+- Q3: Is the release a patch or a minor version? → A: Minor.
+- Q4: Do the option `showUnused`, the element id `pg-show-unused` and the storage key `eventline.showUnused` keep their names? → A: Yes; only the label changes.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: With `showUnused: false`, the board MUST draw every read model that at least one of its source events is recorded by: a command branch or `always` edge (subject to Q1), or a policy rule.
-- **FR-002**: With `showUnused: false`, the board MUST hide a read model when nothing reads it with `from [...]`, it has no `@trigger`, and none of its source events is recorded (FR-001).
+- **FR-001**: With `showUnused: false`, the board MUST draw every read model with at least one live source event.
+  An event is live when a command can record it (`Model.recordedEvents`: a branch that does not refuse, or an `always` edge that can run), a policy rule records it, or it starts a policy (Q1, Q2).
+- **FR-002**: With `showUnused: false`, the board MUST hide a read model when nothing reads it with `from [...]`, it has no `@trigger`, and none of its source events is live (FR-001).
 - **FR-003**: With `showUnused: false`, the board MUST hide a declared worker no policy runs, as on main.
 - **FR-004**: A read model's box is drawn when any read model of that box id is drawn by FR-001, is read, or has a `@trigger`, as `unusedIds` judges reads today.
 - **FR-005**: With `showUnused: true`, and in every CLI output, the board MUST be unchanged: the CLI already draws every element.
@@ -102,12 +109,12 @@ The playground checkbox reads "Show loose ends".
 - **FR-009**: `unusedIds` is P0: `node scripts/bench.js` before and after, and since the bench draws boards with every element shown, a micro-benchmark of the board with `showUnused: false` at 1x, 10x and 50x before and after; both tables in the PR, and no cell more than 5% slower.
 - **FR-010**: `site/eventline.js` MUST stay at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500; the PR reports both.
 - **FR-011**: Changed tests MUST be listed in the PR: `test/diagram.test.js` "hides an unused read model by default" (its `NeverRead` is fed by a recorded event, so it becomes a loose end fed by an unrecorded one) and "event consumed only by unused read model stays visible" (same change).
-- **FR-012**: The release note goes in the PR body and the version is set at merge; the level is [NEEDS CLARIFICATION Q3: patch or minor?].
+- **FR-012**: The release is a minor version (Q3), with a release note in the PR body; the version is set at merge.
 
 ### Key Entities
 
-- **Recorded event**: an event a command branch, a command's `always` edge or a policy rule records.
-- **Loose end**: a read model that nothing reads, that no trigger reaches and that no recorded event feeds; or a declared worker no policy runs.
+- **Live event**: an event a command can record, a policy rule records, or that starts a policy.
+- **Loose end**: a read model that nothing reads, that no trigger reaches and that no live event feeds; or a declared worker no policy runs.
 
 ## Success Criteria *(mandatory)*
 
