@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #51 (https://github.com/bytesbybrandon/eventline/issues/51): contexts are bounded contexts, each with its own language, so the same word can name different things in two contexts. eventline treats every name as global, and a repeated name is silently lost. Names are scoped to the context that defines them: read models, commands, named policies and boundaries are scoped; events and the system block stay model-wide. A bare reference resolves in its own context, then outside any context; another context's element is written with its context, such as `Management.ShortUrls`. A box keeps its bare id when the name is unique in the model, and gets a qualified id when two contexts define the name."
 
@@ -56,8 +56,8 @@ A modeler in one context reads a read model, runs a command or uses a boundary t
 **Acceptance Scenarios**:
 
 1. **Given** a command outside both contexts reads `from [ShortUrls]`, and Management and Navigation each define `ShortUrls`, **When** `validate` runs, **Then** it reports an error at the command's line that lists `Management.ShortUrls` and `Navigation.ShortUrls`.
-2. **Given** Billing's policy reads `from [OrdersToCharge]` and only Shop defines `OrdersToCharge`, **When** `validate` runs, **Then** the outcome is the one Clarification Q2 settles. [NEEDS CLARIFICATION: Q2]
-3. **Given** a flow step `checkout` and only Shop defines `checkout`, **When** `validate` runs, **Then** the step resolves to `Shop.checkout` with no finding, as on main (Clarification Q3). [NEEDS CLARIFICATION: Q3]
+2. **Given** Billing's policy reads `from [OrdersToCharge]` and only Shop defines `OrdersToCharge`, **When** `validate` runs, **Then** the reference resolves to Shop's `OrdersToCharge` with no core finding, as on main (Clarification Q2); under `eventmodeling` and `slicerm` the cross-context read gets the FR-013 hint.
+3. **Given** a flow step `checkout` and only Shop defines `checkout`, **When** `validate` runs, **Then** the step resolves to `Shop.checkout` with no finding, as on main (Clarification Q3).
 
 ### User Story 4 - One rule for names, flows included (Priority: P2)
 
@@ -79,13 +79,18 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 - `@append(Name)` names the command's own boundary, so it compares the boundary's own name, written bare, and is unaffected.
 - A step scenario's `when cmd(...)` names the command it sits under, so it compares the bare name and is unaffected.
 - A context named like an element, such as context `Orders` and read model `Orders`: `Orders.Orders` is legal and unambiguous.
-- A `.` in a box id, such as `view:Shop.Orders`: Mermaid and DOT use their own node ids, and the playground's `&n=` address takes any text after `&n=`, so the dot needs no escaping; the plan confirms both with a test.
+- A `.` in a box id, such as `view:Shop.Orders`, needs no escaping anywhere, checked by reading the code on main: Mermaid and DOT name nodes `n0`, `n1`, ... (`lib/diagram/export.js`); a derived link's fragment is `encodeURIComponent(node)`, which keeps `.` (`lib/diagram/index.js`); the SVG writes the id escaped into `id` and `data-id` attributes; the playground finds boxes by `dataset.id` through a Map and an array `find`, never a CSS selector, and reads `&n=` as any text (`site/playground.js`); `@link(node="...")` is a quoted string compared with the diagram's ids. FR-016 pins each with a test.
 
 ## Clarifications
 
 ### Session 2026-12-20
 
-Pending; the questions are returned to the owner at the CLARIFY gate.
+- Q: The issue makes two definitions of one name in one context a parse error, but main treats repeated command, read model and boundary blocks in one scope as one element. Which kinds get the error? → A: Commands keep multi-block. A read model or a boundary written twice in one scope is a parse error naming the first line. Two named policies with one name in one scope stay a parse error, now per scope.
+- Q: A bare reference with no match in its own context or at the top level, and exactly one match in another context, such as Billing's `from [OrdersToCharge]` reading Shop's? → A: It resolves to that one match with no core finding. Only an ambiguous reference needs the qualified name.
+- Q: How do flow steps, which sit at the top level, resolve? → A: As top-level references: the top level first, then a unique element in any context; `Context.Name` disambiguates. A command and a read model with one name in one scope stay ambiguous.
+- Q: Does `parse -f json` change? → A: No. Definitions keep their bare `name` and their `context`, and references keep the text as written.
+- Q: Where do the named-policy name clashes from #33 apply? → A: A policy against a command or read model, in the same scope only; a policy against an event, model-wide.
+- Q: Does reading another context's read model get a hint (the issue's open question)? → A: Yes: an `info` rule in the `eventmodeling` and `slicerm` profiles only.
 
 ## Requirements *(mandatory)*
 
@@ -97,7 +102,9 @@ Pending; the questions are returned to the owner at the CLARIFY gate.
   Events, the `system` block, actors, services, workers, contexts and flows MUST stay model-wide, as today.
 - **FR-002**: An element is identified by its kind, its scope and its name.
   Blocks of one command in one scope stay one command (`docs/LANGUAGE.md`, "Strings, comments and repeated blocks").
-  What a repeated read model, boundary or named policy in one scope is depends on Q1. [NEEDS CLARIFICATION: Q1]
+  A read model or boundary written twice in one scope MUST be a parse error, `read model ShortUrls is defined twice in Navigation (first on line 12)`, with `at the top level` for the top level; a boundary reads `boundary Slice ...` the same way.
+  Two named policies with one name in one scope MUST stay a parse error, with the message naming the scope instead of "the model".
+  In a folder model the check runs on the joined model, so a repeat across two files is reported too.
 
 #### Qualified names
 
@@ -105,7 +112,7 @@ Pending; the questions are returned to the owner at the CLARIFY gate.
   The context part is a context name and the name part follows the element's own name rule; no spaces around the `.`.
   Definitions stay bare: `readmodel Shop.Orders` is a parse error.
 - **FR-004**: `parse -f json` MUST keep every `name` as written, so a definition's `name` stays bare, with its `context` as today, and a qualified reference keeps its `Context.Name` text.
-  Whether a resolved reference also states which element it resolved to in the JSON is Q4. [NEEDS CLARIFICATION: Q4]
+  The JSON MUST NOT change for any model: resolution results live on the model objects as non-enumerable properties, the way flow steps keep `matches` (`lib/flows.js`).
 
 #### Resolution
 
@@ -113,7 +120,7 @@ Pending; the questions are returned to the owner at the CLARIFY gate.
   A flow step's own scope is the top level.
 - **FR-006**: When the nearest scopes hold no match, the outcome depends on how many other contexts define the name:
   - none: the reference is unknown, and the existing check for that kind reports it (`from-facts`, `unknown-boundary`, `unknown-await`, `flow-step`), as today;
-  - one: [NEEDS CLARIFICATION: Q2];
+  - one: the reference resolves to it, with no core finding (FR-013 adds a profile hint for read models);
   - several: the reference is ambiguous, an error that lists each match as `Context.Name`.
 - **FR-007**: A qualified reference MUST resolve only to the element in the named context; a context the model lacks, or a name that context does not define, is reported as unknown.
 - **FR-008**: An unresolved reference MUST keep today's behavior wherever main has one: a read model that is not declared is still drawn as a "not declared" box, keyed by the name as written.
@@ -124,8 +131,10 @@ Pending; the questions are returned to the owner at the CLARIFY gate.
 - **FR-010**: A new core rule MUST report an ambiguous reference, and an unknown qualifier, as `error` in the `references` category, added to `lib/rules/catalogue.js` with an example; `docs/RULES.md` is regenerated with `node scripts/build-rules-doc.js`.
   Message shape: `Command "ShortUrlUser -> navigateTo" reads read model ShortUrls, which Management and Navigation both define; write Management.ShortUrls or Navigation.ShortUrls`.
 - **FR-011**: `flow-step` MUST use the same resolution, so its ambiguity message lists matches as `Context.Name` (or the bare name at the top level) and suggests the qualified form when it would resolve the step.
-- **FR-012**: The named-policy checks from #33 MUST apply within a scope: two named policies with one name in one scope, and a named policy with the name of a command or read model in its scope, stay parse errors; the clash with an event name stays model-wide because events are. [NEEDS CLARIFICATION: Q5]
-- **FR-013**: A command or policy that reads another context's read model gets a hint under `eventmodeling` and `slicerm`. [NEEDS CLARIFICATION: Q6]
+- **FR-012**: The named-policy checks from #33 MUST apply within a scope: two named policies with one name in one scope, and a named policy with the name of a command or read model in its scope, stay parse errors; the clash with an event name stays model-wide because events are.
+- **FR-013**: A new `info` rule MUST report a command or policy, written in a context, whose `from [...]` resolves to a read model in a different context, bare or qualified, in the `eventmodeling` and `slicerm` profiles only, added to the catalogue with an example.
+  A read model at the top level, or a reader at the top level, is not reported.
+  Message shape: `Command "ShortUrlUser -> navigateTo" in Navigation reads read model Management.ShortUrls from another context; contexts usually integrate through published events`.
 
 #### Ids and labels
 
@@ -133,6 +142,7 @@ Pending; the questions are returned to the owner at the CLARIFY gate.
   It applies to every box id built from an element name: `cmd:`, `view:`, `policy:`, `bnd:`, `actor:<command>`, the deployment ids ending in `:view:<name>` and `:shard:<boundary>`, and the board ids the flow highlight returns.
 - **FR-015**: A box whose name is qualified MUST show the qualified name as its label, such as `Navigation.ShortUrls(key)`.
 - **FR-016**: `@link(node=...)`, share links (`&n=`) and the derived links between diagrams MUST address boxes by the FR-014 ids, so every link in a model without a repeated name is unchanged.
+  Tests MUST pin a qualified id through a Mermaid and a DOT export, a derived link href, an `@link(node="view:Shop.Orders")` target that `link-target` accepts, and the playground's `&n=` lookup.
 
 #### CLI
 
@@ -160,7 +170,7 @@ Pending; the questions are returned to the owner at the CLARIFY gate.
 ### Measurable Outcomes
 
 - **SC-001**: The issue's ShortUrls model draws two read model boxes, wires `navigateTo` to Navigation's, and `deps` reports each read model on its own.
-- **SC-002**: Every model and guarantee golden in the repository whose names are unique keeps the same JSON, board ids, labels and links as main; each changed golden is listed in the PR with its reason.
+- **SC-002**: Every model in the repository keeps the same `parse -f json` output, and every model whose names are unique keeps the same board ids, labels and links as main; each changed golden and each doc example rewritten for the new parse error is listed in the PR with its reason.
 - **SC-003**: `site/eventline.js` stays at or under 62,000 bytes gzip and `site/diagrams.js` at or under 8,500, and the P0 bench shows no cell more than 5% slower.
 - **SC-004**: `npm test` passes from the root.
 
