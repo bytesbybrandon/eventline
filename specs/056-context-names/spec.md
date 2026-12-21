@@ -191,7 +191,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 - **FR-019a**: `id-conflict` can no longer fire for a read model or boundary, because the repeat is a parse error first; it keeps covering commands written in several blocks, contexts written again, and actors and services declared twice, and its catalogue text and `docs/LANGUAGE.md` MUST say so.
   `duplicate-id` is unchanged.
   Changed tests, listed in the PR: `test/stable-ids.test.js` lines 160 to 161 (four `boundary B` blocks in one scope become a parse error, so the `id-conflict` case moves to a command written in four blocks), line 165 (two `view V` blocks in one scope become a parse error) and line 167 (the read model `id-conflict` case moves to a command); line 168 (one boundary name in two contexts) stays as it is.
-- **FR-020**: The library path from `lib/index.js` MUST stay pure; `site/eventline.js` MUST stay at or under 62,000 bytes gzip and `site/diagrams.js` at or under 8,500.
+- **FR-020**: The library path from `lib/index.js` MUST stay pure; `site/eventline.js` MUST stay at or under 62,500 bytes gzip (raised from 62,000 by owner decision during implementation) and `site/diagrams.js` at or under 8,500.
   A throwaway prototype of the resolver, the qualified-name parse and one finding measured +547 bytes on `site/eventline.js` (60,196 to 60,743), leaving room for the rest within the budget.
   The build MUST rebuild and measure both bundles after the resolver lands and again after the rules land with their catalogue examples; if either passes its budget, work stops and the owner is asked before anything is cut.
 - **FR-021**: The parser and `Model.finalize` are P0: `node products/eventline/scripts/bench.js` before and after, alternating main and branch, three runs each, both tables in the PR.
@@ -211,7 +211,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 
 - **SC-001**: The issue's ShortUrls model draws two read model boxes, wires `navigateTo` to Navigation's, and `deps` reports each read model on its own.
 - **SC-002**: Every model in the repository keeps the same `parse -f json` output, apart from the flow steps FR-004 names, and every model whose names are unique keeps the same board ids, labels and links as main; each changed golden and each doc example rewritten for the new parse error is listed in the PR with its reason.
-- **SC-003**: `site/eventline.js` stays at or under 62,000 bytes gzip and `site/diagrams.js` at or under 8,500, and the P0 bench shows no cell more than 5% slower.
+- **SC-003**: `site/eventline.js` stays at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500, and the P0 bench shows no cell more than 5% slower.
 - **SC-004**: `npm test` passes from the root.
 
 ## Assumptions

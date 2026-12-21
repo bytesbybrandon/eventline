@@ -200,6 +200,14 @@ test('FR-017: deps takes Context.Name, refuses an ambiguous bare name with the q
   assert.equal(cli('deps', file, 'Mgmt.ShortUrls').stderr, 'error: Mgmt.ShortUrls names context Mgmt, which the model does not have\n');
 });
 
+test('FR-017: deps takes a boundary, bare or Context.Name: the events its commands record and those commands', () => {
+  const file = path.join(tmp({ 'cart.dsl': 'context Shop {\n  boundary Cart(id)\n  u -> add(id) in Cart(id)\n    --[default]--> [added { id }]\n}\ncontext Admin {\n  boundary Cart(id)\n  u -> drop(id) in Shop.Cart(id)\n    --[default]--> [dropped { id }]\n}\n' }), 'cart.dsl');
+  const shop = JSON.parse(cli('deps', file, 'Shop.Cart', '-f', 'json').stdout);
+  assert.deepEqual([shop.kind, shop.dependsOn, shop.dependedBy], ['boundary', ['event:added', 'event:dropped'], ['command:add', 'command:drop']]);
+  assert.deepEqual(JSON.parse(cli('deps', file, 'Admin.Cart', '-f', 'json').stdout).dependedBy, []);
+  assert.equal(cli('deps', file, 'Cart').stderr, 'error: Cart names boundary Shop.Cart, boundary Admin.Cart; write it with its context\n');
+});
+
 test('FR-018: listings print box names; JSON keeps the name as written', () => {
   const file = path.join(tmp({ 'short.dsl': SHORT() }), 'short.dsl');
   assert.match(cli('views', file).stdout, /Management\.ShortUrls,.*\n\s*Navigation\.ShortUrls,/);

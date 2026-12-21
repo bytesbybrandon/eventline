@@ -3,9 +3,9 @@
 const Model = require('../model');
 const { find } = require('../scopes');
 
-const KIND = { view: 'read model', command: 'command', policy: 'policy' };
+const KIND = { view: 'read model', command: 'command', boundary: 'boundary', policy: 'policy' };
 
-/* What does this thing read, and what reads it? Works for an event, read model, command, or worker. */
+/* What does this thing read, and what reads it? Works for an event, read model, command, boundary, named policy, or worker. */
 module.exports = {
   /**
    * Prints what one entity reads and what reads it.
@@ -26,10 +26,10 @@ module.exports = {
     const label = (kind, name) => `${kind}:${name}`;
     let kind = null;
 
-    // A read model, command or named policy resolves as a flow step does (#51): Context.Name, or a bare name from the top level.
+    // A read model, command, boundary or named policy resolves as a flow step does (#51): Context.Name, or a bare name from the top level.
     const contexts = new Set(model.contexts.map((c) => c.name));
     const hit = (k) => find(model.scopes, contexts, [k], entity, null);
-    const found = ['view', 'command', 'policy'].map((k) => [k, hit(k)]);
+    const found = ['view', 'command', 'boundary', 'policy'].map((k) => [k, hit(k)]);
     const many = found.find(([, r]) => r.matches);
     if (many) {
       console.error(`error: ${entity} names ${many[1].matches.map((m) => `${KIND[many[0]]} ${m.box}`).join(', ')}; write it with its context`);
@@ -42,7 +42,7 @@ module.exports = {
       process.exitCode = 1;
       return;
     }
-    const [viewHit, cmdHit, polHit] = found.map(([, r]) => r.target);
+    const [viewHit, cmdHit, bndHit, polHit] = found.map(([, r]) => r.target);
     const box = (k, x) => Model.box(model, k, x);
     const cmdLabel = (c) => label('command', box('command', c));
     const viewRef = (f) => label('view', Model.refBox(f) || f.name);
@@ -57,6 +57,11 @@ module.exports = {
       kind = 'view';
       for (const v of viewHit.els) v.sources.forEach((s) => dependsOn.add(label('event', s.name)));
       for (const c of model.commands) if (c.from.some((f) => f.target === viewHit)) dependedBy.add(cmdLabel(c));
+    }
+    if (bndHit) {
+      kind = 'boundary'; // the events its commands record, and those commands (#51)
+      (Model.boundaryEvents(model).get(bndHit) || []).forEach((e) => dependsOn.add(label('event', e)));
+      for (const c of model.commands) if (c.boundary && c.boundary.target === bndHit) dependedBy.add(cmdLabel(c));
     }
     for (const c of cmdHit ? cmdHit.els : []) {
       kind = 'command';

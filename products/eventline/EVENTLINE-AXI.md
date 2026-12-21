@@ -28,7 +28,7 @@ npx eventline-axi readmodels <file>   # `views` still works
 npx eventline-axi boundaries <file>
 npx eventline-axi policies <file>    # a named policy shows its name in the name column
 
-# Trace dependencies (an entity is a command, read model, event, or a named policy's name)
+# Trace dependencies (an entity is a command, read model, boundary, event, or a named policy's name)
 # Context.Name picks one of several elements of one name, such as Navigation.ShortUrls; a bare name that
 # several contexts define is an error listing each, and labels name a repeated element as command:Navigation.navigateTo
 npx eventline-axi deps <file> <entity>
