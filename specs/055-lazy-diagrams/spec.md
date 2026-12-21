@@ -4,11 +4,11 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #196 (https://github.com/bytesbybrandon/eventline/issues/196): the landing page loads one script, `site/eventline.js`, and `test/site.test.js` keeps it under a gzip budget that went from 60,000 to 64,000 (#157) and to 66,000 (#34); flows left 97 bytes free (65,903). Keep in `site/eventline.js` only what the landing page needs on first load: the parser, the checks the playground runs, and the event model board. Move the other diagram kinds (context, containers, data flow, deployment, context map and flow) into files that load the first time their tab is opened, the way `site/format.js` loads for the formatter (#30). The library path from `lib/index.js` is unchanged for npm users; only the site bundling changes."
 
-Acceptance on the issue: measure first; every tab in the playground and the modeling app still draws the same output, and links between diagrams still work across a lazy load; the page makes no request for a diagram file until its tab is opened, and a failed load shows an error in place of the diagram; `site/eventline.js` drops well below the limit, with a new budget for it and a budget for each split file in `test/site.test.js`, lowering the main limit if the saving allows; each split file has a freshness test like `site/eventline.js` and `site/format.js`.
+Acceptance on the issue: measure first; every tab in the playground and the modeling app still draws the same output, and links between diagrams still work across a lazy load; the page makes no request for a diagram file until its tab is opened (amended in Clarifications: or links are turned on, or a model's `@link` names a non-board diagram), and a failed load shows an error in place of the diagram; `site/eventline.js` drops well below the limit, with a new budget for it and a budget for each split file in `test/site.test.js`, lowering the main limit if the saving allows; each split file has a freshness test like `site/eventline.js` and `site/format.js`.
 
 ## Measurements
 
@@ -37,12 +37,12 @@ Each row is the part's marginal cost: rows overlap (a helper shared by two parts
 | the catalogue's bad and good examples alone (38 pairs) | 1,965 |
 | parser (`lib/parser.js`) | 9,239 |
 
-A working prototype of the split proposed below (a scratch copy, not on this branch) gives these whole-file sizes, gzip:
+A working prototype of the split this spec requires (a scratch copy, not on this branch) gives these whole-file sizes, gzip:
 
 | Variant | `site/eventline.js` | split file |
 |---|---:|---:|
 | `main` today | 65,903 | none |
-| six builders, graph drawing and export split out (recommended) | 60,093 | 7,384 |
+| six builders, graph drawing and export split out (chosen) | 60,093 | 7,384 |
 | the same with export kept in `site/eventline.js` | 61,085 | about 6,400 |
 | the same with graph drawing kept in `site/eventline.js` | 61,655 | about 5,800 |
 
@@ -64,7 +64,7 @@ The page loads a smaller `site/eventline.js` than today and no diagram file at a
 
 **Acceptance Scenarios**:
 
-1. **Given** the landing page with the board tab and links off, **When** the visitor scrolls to the playground and edits the model, **Then** the page requests `site/eventline.js` and never requests the diagram file.
+1. **Given** the landing page with the board tab, links off and a model with no `@link` to a non-board diagram, **When** the visitor scrolls to the playground and edits the model, **Then** the page requests `site/eventline.js` and never requests the diagram file.
 2. **Given** the built site, **When** `test/site.test.js` runs, **Then** `site/eventline.js` is at or under its new budget (FR-010) and the test fails above it.
 
 ---
@@ -133,15 +133,11 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 
 ### Session 2026-12-20
 
-[NEEDS CLARIFICATION: Q1. One split file or one file per diagram kind? Recommended: one file, `site/diagrams.js`, for all six kinds. Each kind is only 302 to 905 bytes gzip, all six share 1,656 bytes of graph drawing, and links on the board need all six at once, so per-kind files add requests and a seventh shared file for little saving. Other options: one file per kind plus a shared graph file (seven files); two files, the flow diagram apart from the five system diagrams.]
-
-[NEEDS CLARIFICATION: Q2. Besides opening a non-board tab, two things need the diagram code: turning links on (the board's links are derived from every diagram's boxes, `linkMap` builds all six) and checking a model with an `@link` that names a non-board diagram (`check()` builds that diagram to know its boxes). The issue says "no request for a diagram file until its tab is opened". Recommended: load the file in those two cases too, and say so in the acceptance; the outputs stay identical. Other options: with links on, the board links only to itself until a non-board tab has been opened (changes the drawn links); skip the `link-target` check for non-board diagrams in the browser until the file loads (changes the findings).]
-
-[NEEDS CLARIFICATION: Q3. The graph drawing the six kinds share (`layoutLayered` and `renderGraph`) lives in `lib/diagram/svg.js` beside the board drawing, and the bundler splits whole files. Recommended: move those two functions unchanged into a new `lib/diagram/graph.js`, with `svg.js` exporting the helpers they use; the public API of `lib/index.js`, the npm package's behaviour and every output stay the same, but it is a change inside `lib/`, not only site bundling. Other option: leave graph drawing in `site/eventline.js` (61,655 instead of 60,093 bytes gzip) and change nothing in `lib/`.]
-
-[NEEDS CLARIFICATION: Q4. Mermaid and DOT export (`lib/diagram/export.js`, 995 bytes gzip) is used by no page; only `render(..., 'mermaid' | 'dot')` reaches it. Recommended: move it into the split file, so `window.eventline.render` to Mermaid or DOT throws `NOT_LOADED` until the file has loaded. Other option: keep it in `site/eventline.js` (61,085 bytes gzip).]
-
-[NEEDS CLARIFICATION: Q5. New budgets. With the recommended answers the prototype measures 60,093 bytes gzip for `site/eventline.js` and 7,384 for `site/diagrams.js`. Recommended: `site/eventline.js` at or under 62,000 bytes gzip (about 1.9 kB for #51 and what follows) and `site/diagrams.js` at or under 8,500 (room for about one more diagram kind); lowering 66,000 to 62,000 amends the constitution's Principle IV (a MINOR version, as #157 and #34 did). Other options: 61,000 and 8,000 (tight; the next feature likely raises it again); keep 66,000 and add only the split file's budget (no constitution change, but the room is not kept).]
+- Q: One split file or one file per diagram kind? → A: One file, `site/diagrams.js`, for all six non-board kinds.
+- Q: Besides opening a non-board tab, turning links on and checking a model with an `@link` to a non-board diagram need the diagram code. When does the page load it? → A: Also in those two cases; the outputs stay identical, and the acceptance reads "the page requests no diagram file until a non-board tab is opened, links are turned on, or a model's `@link` names a non-board diagram".
+- Q: The graph drawing the six kinds share lives in `lib/diagram/svg.js` beside the board drawing. How is it split? → A: Move `layoutLayered` and `renderGraph` unchanged into a new `lib/diagram/graph.js`, with `svg.js` exporting the helpers they use; this `lib/` change is approved, with `node scripts/bench.js` before and after.
+- Q: Does Mermaid and DOT export leave `site/eventline.js`? → A: Yes, it moves to `site/diagrams.js`; `window.eventline.render` to Mermaid or DOT throws `NOT_LOADED` until that file has loaded.
+- Q: What are the new budgets? → A: `site/eventline.js` at or under 62,000 bytes gzip and `site/diagrams.js` at or under 8,500; the constitution's Principle IV is amended from 66 kB to 62 kB (a MINOR version).
 
 ## Requirements *(mandatory)*
 
@@ -149,16 +145,16 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 
 #### Bundles
 
-- **FR-001**: `scripts/build-site.js` MUST write a second script, `site/diagrams.js` (name per Q1), bundled from the five system diagram builders in `lib/diagram/system.js`, the flow diagram builder in `lib/diagram/flow.js`, the graph drawing (Q3) and the Mermaid and DOT export (Q4), minified with the same terser options and a banner of its own.
+- **FR-001**: `scripts/build-site.js` MUST write a second script, `site/diagrams.js` , bundled from the five system diagram builders in `lib/diagram/system.js`, the flow diagram builder in `lib/diagram/flow.js`, the graph drawing and the Mermaid and DOT export, minified with the same terser options and a banner of its own.
 - **FR-002**: `site/eventline.js` MUST NOT contain the code of FR-001; in its place it MUST contain stubs that call into `site/diagrams.js` once it has loaded and, before that, throw an Error with `code` `NOT_LOADED`.
   `entryOf` in `lib/diagram/links.js` already rethrows every code it does not skip, so a `NOT_LOADED` from a stub reaches the caller of `check()`, `render()` or `linkMap()` and never becomes a missing diagram.
 - **FR-003**: Code that both files need MUST be bundled once, in `site/eventline.js`: the split file reaches it through the per-bundle externals map that `site/format.js` uses (#30), extended so `site/eventline.js` publishes the shared internal modules the split file needs (such as `lib/model.js`, `lib/summary.js`, `lib/flows.js`, `lib/diagram/svg.js` and `lib/diagram/geometry.js`) on one window global.
   No loader framework, no module format and no new dependency are added.
-- **FR-004**: The library path from `lib/index.js` and the npm package MUST behave exactly as today for Node users: same exports, same outputs, no new runtime dependency, no file or network access; the only `lib/` change allowed is the move in Q3.
+- **FR-004**: The library path from `lib/index.js` and the npm package MUST behave exactly as today for Node users: same exports, same outputs, no new runtime dependency, no file or network access; the only `lib/` change is the move of `layoutLayered` and `renderGraph` into `lib/diagram/graph.js` (FR-015).
 
 #### When the page loads the split file
 
-- **FR-005**: The page MUST request the split file only when a call needs it: drawing a non-board kind, drawing the board with links on, or checking a model with an `@link` that names a non-board diagram (Q2).
+- **FR-005**: The page MUST request the split file only when a call needs it: drawing a non-board kind, drawing the board with links on, or checking a model with an `@link` that names a non-board diagram.
   It MUST NOT request it for the board with links off, for a model that does not parse or has nothing to draw, or for a tab that is disabled.
 - **FR-006**: The split file MUST load at most once per page, by one script element added to the document head, resolved against the same `base` as `site/eventline.js` (`''` on the landing page, `'../'` in the modeling app); a failed load MUST be retried on the next call that needs it, as `loadEventline` does.
 - **FR-007**: Every page caller of `render()` and `check()` MUST handle `NOT_LOADED` by starting the load, showing that the diagram is loading in place of it, and drawing again when the load finishes: the playground's board (`drawBoard`, used by the landing page and the modeling app), its SVG download, `drawStatic` (the practice review's two boards) and the practice review's findings.
@@ -168,11 +164,12 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 
 #### Budgets and freshness
 
-- **FR-010**: `test/site.test.js` MUST hold `site/eventline.js` at or under its new budget and the split file at or under its own (Q5), each measured as `zlib.gzipSync` of the whole file.
+- **FR-010**: `test/site.test.js` MUST hold `site/eventline.js` at or under its new budget and the split file at or under its own, each measured as `zlib.gzipSync` of the whole file.
 - **FR-011**: The split file MUST have a freshness test like those of `site/eventline.js` and `site/format.js`: loaded after `site/eventline.js` in `node:vm`, every kind of every playground example, and of a fixture with `@link` to a non-board diagram, MUST render byte for byte as `lib/` does in SVG, Mermaid and DOT with links on and off, and `check()` MUST equal `lib/` in every profile; the test names `node scripts/build-site.js` in its failure message.
 - **FR-012**: A test MUST pin that `site/eventline.js` alone draws the board without links for every example, throws `NOT_LOADED` for a non-board kind, and does not contain the split code (a marker string from it, as the format test does for the parser).
-- **FR-013**: The budget text MUST match the new numbers in `PERFORMANCE-STANDARDS.md` (Bundle budget and the measurements table), `docs/ARCHITECTURE.md`, the constitution's Principle IV (if the main budget changes), and `scripts/bench.js` MUST print the split file's size beside `site/eventline.js`.
-- **FR-014**: No P0 function's body changes; the Q3 move keeps `layoutLayered` and `renderGraph` byte for byte apart from where their helpers come from, and `node scripts/bench.js` runs before and after with both tables in the PR.
+- **FR-013**: The budget text MUST match the new numbers in `PERFORMANCE-STANDARDS.md` (Bundle budget and the measurements table), `docs/ARCHITECTURE.md`, the constitution's Principle IV (66 kB to 62 kB, a MINOR version with its sync report), and `scripts/bench.js` MUST print the split file's size beside `site/eventline.js`.
+- **FR-014**: No P0 function's body changes; the FR-015 move keeps `layoutLayered` and `renderGraph` byte for byte apart from where their helpers come from, and `node scripts/bench.js` runs before and after with both tables in the PR.
+- **FR-015**: `layoutLayered` and `renderGraph` MUST move unchanged from `lib/diagram/svg.js` into a new `lib/diagram/graph.js`; `svg.js` exports the helpers they use and `lib/diagram/index.js` takes `renderGraph` from `graph.js`.
 
 ### Key Entities
 
@@ -184,7 +181,7 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` is at most about 60,100 bytes gzip with the recommended answers, at least 5,800 bytes under today's 65,903.
+- **SC-001**: `site/eventline.js` is at most about 60,100 bytes gzip at least 5,800 bytes under today's 65,903.
 - **SC-002**: A real-browser run of the landing page with the board and links off shows no request for the split file; opening a non-board tab shows exactly one.
 - **SC-003**: The freshness test compares at least every kind of every playground example in three formats with links on and off, with zero differences.
 - **SC-004**: `npm test` passes from the root with no golden regenerated.
