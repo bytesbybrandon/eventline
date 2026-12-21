@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #214 (https://github.com/bytesbybrandon/eventline/issues/214): In a folder model, a few repeated-declaration errors report the line number of the joined text, not the file and line where each declaration is written. #51 fixed this for read models, boundaries and named policies; these still report joined lines: a worker declared in two files; an event declared in two files; a flow declared in two files; a named policy whose name clashes with a command. Change: report each of these the way #51 reports a repeated read model: name both files and the line in each. Acceptance: a test per case, with the two declarations in different files of one folder, checks both file names and lines in the message. The single-file messages are unchanged."
 
