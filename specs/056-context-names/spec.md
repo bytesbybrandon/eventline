@@ -56,7 +56,7 @@ A modeler in one context reads a read model, runs a command or uses a boundary t
 **Acceptance Scenarios**:
 
 1. **Given** a command outside both contexts reads `from [ShortUrls]`, and Management and Navigation each define `ShortUrls`, **When** `validate` runs, **Then** it reports an error at the command's line that lists `Management.ShortUrls` and `Navigation.ShortUrls`.
-2. **Given** Billing's policy reads `from [OrdersToCharge]` and only Shop defines `OrdersToCharge`, **When** `validate` runs, **Then** the reference resolves to Shop's `OrdersToCharge` with no core finding, as on main (Clarification Q2); under `eventmodeling` and `slicerm` the cross-context read gets the FR-013 hint.
+2. **Given** Billing's policy reads `from [OrdersToCharge]` and only Shop defines `OrdersToCharge`, **When** `validate` runs, **Then** the reference resolves to Shop's `OrdersToCharge` with no core finding, as on main (Clarification Q2); under the `eventmodeling` rule set, and so under `workshop` and `slicerm`, which include it, the cross-context read gets the FR-013 hint; never under `core`.
 3. **Given** a flow step `checkout` and only Shop defines `checkout`, **When** `validate` runs, **Then** the step resolves to `Shop.checkout` with no finding, as on main (Clarification Q3).
 
 ### User Story 4 - One rule for names, flows included (Priority: P2)
@@ -90,7 +90,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 - Q: How do flow steps, which sit at the top level, resolve? → A: As top-level references: the top level first, then a unique element in any context; `Context.Name` disambiguates. A command and a read model with one name in one scope stay ambiguous.
 - Q: Does `parse -f json` change? → A: No. Definitions keep their bare `name` and their `context`, and references keep the text as written.
 - Q: Where do the named-policy name clashes from #33 apply? → A: A policy against a command or read model, in the same scope only; a policy against an event, model-wide.
-- Q: Does reading another context's read model get a hint (the issue's open question)? → A: Yes: an `info` rule in the `eventmodeling` and `slicerm` profiles only.
+- Q: Does reading another context's read model get a hint (the issue's open question)? → A: Yes: an `info` rule in the `eventmodeling` rule set, and so in `workshop` and `slicerm`, which include it; never in `core`.
 
 ## Requirements *(mandatory)*
 
@@ -107,7 +107,8 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
   - `boundary Slice is defined twice at the top level (first on line 3); a boundary is defined once outside any context`.
   Two named policies with one name in one scope MUST stay a parse error at the second policy's line: `policy Notify is named twice in Billing (first on line 8); a policy name is unique in its context`, or `... at the top level (first on line 8); a policy name is unique outside any context`.
   The parse error MUST carry the first definition's line as well as its own.
-  In a folder model the check runs on the joined model, so a repeat across two files is reported too; `lib/folder.js` MUST then map both lines through its existing `locate()` and name the file and line of each, such as `billing.dsl: read model ShortUrls is defined twice in Navigation (first in orders.dsl on line 4) (line 9)`, never a line number of the joined text.
+  In a folder model the check runs on the joined model, so a repeat across two files is reported too; `lib/folder.js` MUST then map both lines through its existing `locate()` and name the file and line of each, such as `billing.dsl: read model ShortUrls is defined twice in Navigation (first in orders.dsl on line 4); a read model is defined once in its context (line 9)`, never a line number of the joined text.
+  `lib/commands/format.js` re-maps a joined-model parse error with its own `locate()`; it MUST pass an error `lib/folder.js` already mapped through unchanged, and a format test MUST pin a repeat across two files of a folder.
   A repeat inside one file of a folder is already reported, with that file's own lines, by the per-file parse `lib/folder.js` runs first.
 
 #### Qualified names
@@ -117,7 +118,8 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
   Definitions stay bare: `readmodel Shop.Orders` is a parse error.
 - **FR-004**: `parse -f json` MUST keep every `name` as written, so a definition's `name` stays bare, with its `context` as today, and a qualified reference keeps its `Context.Name` text.
   The JSON MUST NOT change for any model, except flow steps that were unresolved on main only because a name was defined both at the top level and in a context, and now resolve to the top-level element (Q3): their `kind` and `context` are filled in. That change is listed in the PR as a changed output.
-- **FR-004a**: The resolved target of a reference MUST be stored on the reference object itself, never on the element: each `from [...]` fact of a command or policy, a policy rule's `command`, a command's `boundary`, each `@awaits` entry's holder and each flow step. (`on [...]` facts name events, which stay model-wide, so they get none.)
+- **FR-004a**: The resolved target of a reference MUST be stored on the reference object itself, never on the element: each `from [...]` fact of a command or policy, a policy rule's `command`, a command's `boundary` and each flow step. (`on [...]` facts name events, which stay model-wide, so they get none.)
+  `view.awaits` holds plain strings, so the targets of `@awaits` go in a parallel non-enumerable array on the read model, one entry per name in the same order.
   It uses the descriptor `lib/flows.js` already uses for `matches` (`configurable: true, writable: true`, not enumerable), so JSON and spread copies of the referrer leave it out of the JSON and keep it on the shared reference object.
   Tests MUST read it through the kernel's read-only view (`packages/kernel/lib/readonly.js`, as extensions see the model) and through the spread copy `{ ...pol, from: [pol.from[k]] }` in `lib/diagram/board.js` (`needsImpliedReadModel` on that copy must find the same read model).
 
@@ -140,12 +142,12 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 
 - **FR-010**: Two new core rules MUST be added to `lib/rules/catalogue.js`, each with an example, and `docs/RULES.md` regenerated with `node scripts/build-rules-doc.js`.
   Both report at the line of the element that writes the reference (the command's, policy's or read model's line).
-  The referrer is named as existing findings name it: `Command "<actor> -> <name>"`, `Policy <Model.policyName>`, `Read model "<name>"`; the verb by position: `reads read model` (`from`), `is in boundary` (`in`), `runs command` (a policy rule), `awaits command` (`@awaits`), `appends to boundary` (`@append`).
+  The referrer is named as existing findings name it: `Command "<actor> -> <name>"`, `Policy <policyWho>` (the `policyWho` naming in `lib/rules/ids.js`: its name, its read models, or `on "<event or timer>"`), `Read model "<name>"`; the verb by position: `reads read model` (`from`), `is in boundary` (`in`), `runs command` (a policy rule), `awaits command` (`@awaits`), `appends to boundary` (`@append`).
 
   | Rule | Profile | Severity | Category | Message |
   |---|---|---|---|---|
-  | `ambiguous-name` | core | error | references | `Command "ShortUrlUser -> navigateTo" reads read model ShortUrls, which Management and Navigation define; write Management.ShortUrls or Navigation.ShortUrls` (contexts in model order, joined with `, ` and a final ` and `; alternatives joined with `, ` and a final ` or `) |
-  | `unknown-context` | core | error | references | `Command "ShortUrlUser -> navigateTo" reads read model Mgmt.ShortUrls, but the model has no context Mgmt` |
+  | `ambiguous-name` | core | error | references | `Command "ShortUrlUser -> navigateTo" reads read model "ShortUrls", which Management and Navigation define; write "Management.ShortUrls" or "Navigation.ShortUrls"` (contexts in model order, joined with `, ` and a final ` and `; alternatives joined with `, ` and a final ` or `) |
+  | `unknown-context` | core | error | references | `Command "ShortUrlUser -> navigateTo" reads read model "Mgmt.ShortUrls", but the model has no context "Mgmt"` |
 
   A qualified reference to a context that exists but does not define the name is reported by the existing check for that kind (FR-006), with the name as written.
 - **FR-011**: A flow step MUST use the same resolution, and every problem with a step, ambiguous, unknown or with an unknown qualifier, is reported by `flow-step` only, never also by `ambiguous-name` or `unknown-context`: one finding per reference.
@@ -155,7 +157,8 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 - **FR-013**: A new rule `cross-context-read` (profile `eventmodeling`, severity `info`, category `references`) MUST report each `from [...]` fact of a command or policy written in a context that resolves to a read model in a different context, bare or qualified, added to the catalogue with an example.
   It lives in the `eventmodeling` profile, so it also shows under `workshop` and `slicerm`, which include `eventmodeling` (`PROFILE_DEFS` in `lib/rules/catalogue.js`), and never under `core`.
   A read model at the top level, or a reader at the top level, is not reported.
-  Message, at the reader's line: `Command "ShortUrlUser -> navigateTo" in Navigation reads read model ShortUrls of Management; contexts usually share published events, not read models`; a policy reads `Policy ChargeOrders in Billing reads ...`.
+  Message, at the reader's line: `Command "ShortUrlUser -> navigateTo" in Navigation reads read model "ShortUrls" of Management; contexts usually share published events, not read models`; a policy reads `Policy ChargeOrders in Billing reads ...`.
+  Names in the new messages are quoted, as the existing core reference messages quote them; `flow-step` keeps its own unquoted style.
 
 #### Ids and labels
 
@@ -169,6 +172,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 #### CLI
 
 - **FR-017**: `deps <file> <entity>` MUST accept `Context.Name` for a read model, command, boundary or named policy; a bare name defined in several scopes is an error listing each as `Context.Name`; a bare name defined once works as today.
+  Its `dependsOn` and `dependedBy` labels name an element bare when its name is defined in one scope and qualified otherwise, such as `command:Navigation.navigateTo`, matching the box ids (FR-014).
 - **FR-018**: Every other CLI listing (`commands`, `readmodels`, `boundaries`, `policies`, `triggers`, `scenarios`) MUST list each element once per scope, with its `context` column as today.
 
 #### Docs, size and speed
@@ -177,7 +181,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
   `EVENTLINE-AXI.md` MUST describe `deps` with a qualified name; one sentence per line, no em dashes.
 - **FR-019a**: `id-conflict` can no longer fire for a read model or boundary, because the repeat is a parse error first; it keeps covering commands written in several blocks, contexts written again, and actors and services declared twice, and its catalogue text and `docs/LANGUAGE.md` MUST say so.
   `duplicate-id` is unchanged.
-  Changed tests, listed in the PR: `test/stable-ids.test.js` line 161 (four `boundary B` blocks in one scope become a parse error, so the `id-conflict` case moves to a command written in four blocks), line 165 (two `view V` blocks in one scope become a parse error) and line 167 (the read model `id-conflict` case moves to a command); line 168 (one boundary name in two contexts) stays as it is.
+  Changed tests, listed in the PR: `test/stable-ids.test.js` lines 160 to 161 (four `boundary B` blocks in one scope become a parse error, so the `id-conflict` case moves to a command written in four blocks), line 165 (two `view V` blocks in one scope become a parse error) and line 167 (the read model `id-conflict` case moves to a command); line 168 (one boundary name in two contexts) stays as it is.
 - **FR-020**: The library path from `lib/index.js` MUST stay pure; `site/eventline.js` MUST stay at or under 62,000 bytes gzip and `site/diagrams.js` at or under 8,500.
   A throwaway prototype of the resolver, the qualified-name parse and one finding measured +547 bytes on `site/eventline.js` (60,196 to 60,743), leaving room for the rest within the budget.
   The build MUST rebuild and measure both bundles after the resolver lands and again after the rules land with their catalogue examples; if either passes its budget, work stops and the owner is asked before anything is cut.
