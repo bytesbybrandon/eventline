@@ -1,6 +1,6 @@
 # ADR-0009: Three style axes and a microservices topology
 
-Status: accepted (2026-12-17), amended 2026-12-17 (spec 002)
+Status: accepted (2026-12-17), amended 2026-12-17 (spec 002) and 2026-12-21 (spec 004)
 
 ## Context
 
@@ -15,7 +15,8 @@ That tied two independent choices together and could not show event-driven syste
 - Microservices put an API gateway in front of one service per eventline context, else per boundary, each with its own store; commands outside any context or boundary stay in a core service.
 - A `group` line puts services on one store. A `unit` line groups services deployed together; each keeps its own box and store. `scale <service or unit> fixed <n>` fixes an instance count from 1 to 20; a unit's count applies to each member without its own line.
 - Each command, policy, recorded event and read model has one owner service (its context's, then the fallbacks in spec 002); the core service exists only when something falls back to it.
-- Requests, commands, queries and reads point from caller to callee; events point from producer to consumer.
+- Arrows follow the Dyad workbench standard (owner decision 2026-12-20, spec 004): every edge points from the node that starts it, and an edge started by its head node is a pull, drawn dashed (event triggers from a bus or event store, `project` into a read model, `dequeue`, `outbox events`).
+- Slow reads: with read models, owners query a cache the read models fill; with none, cache-aside (`read, fill` to the cache, `<write>, read on miss` to the store, or `read on miss` to its replica when read heavy). A cache has no edges of its own.
 - An imported model's actors and services replace the baseline's stand-in client.
 
 ## Consequences

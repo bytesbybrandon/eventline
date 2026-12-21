@@ -82,7 +82,7 @@ function render() {
     const a = pos.get(e.from), b = pos.get(e.to);
     if (!a || !b) continue;
     const x1 = snapN(a.x + nodeW), y1 = snapN(a.y + nodeH/2), x2 = snapN(b.x), y2 = snapN(b.y + nodeH/2);
-    svg += `<path d="M${x1},${y1} L${x2},${y2}" stroke="#7f8a9e" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>`;
+    svg += `<path d="M${x1},${y1} L${x2},${y2}" stroke="#7f8a9e" stroke-width="1.5"${e.pull ? ' stroke-dasharray="5 4"' : ''} fill="none" marker-end="url(#arrow)"/>`;
     const mx = (x1+x2)/2, my=(y1+y2)/2 - 6;
     if (e.label) svg += `<text x="${mx}" y="${my}" fill="#a7afbd" font-size="10" text-anchor="middle">${esc(e.label)}</text>`;
   }

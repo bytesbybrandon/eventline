@@ -197,12 +197,13 @@ test('Q1: clients enter through the load balancer whenever the entry tier has se
 
 test('Q2: caches sit in front of read models, one per store with read models', () => {
   const v = view(withReq(imported('contexts', { topology: 'microservices' }), ['latency', { p95_ms: 900, read_heavy: false }]));
+  // Shapes as amended by spec 004: the owner queries the cache and the read model fills it.
   const cache = node(v, 'Orders Cache');
   assert(edges(v, (e) => e.from === node(v, 'Orders Service').id && e.to === cache.id && e.label === 'query').length === 1);
-  assert(edges(v, (e) => e.from === cache.id && e.to === node(v, 'OrderStatus').id && e.label === 'miss/fill').length === 1);
+  assert(edges(v, (e) => e.from === node(v, 'OrderStatus').id && e.to === cache.id && e.label === 'fill').length === 1);
   assert.equal(at(v, 'Payments Cache').length, 0);
   const b = view(withReq(api.baseline(), ['latency', { p95_ms: 900, read_heavy: false }]));
-  assert(edges(b, (e) => roleOf(b, e.from) === 'cache' && roleOf(b, e.to) === 'store' && e.label === 'miss/fill').length === 1);
+  assert(edges(b, (e) => roleOf(b, e.from) === 'api' && roleOf(b, e.to) === 'cache' && e.label === 'read, fill').length === 1);
 });
 
 test('Q3: a read replica is typed like its store, caches have one source, labels follow the persistence', () => {
@@ -210,10 +211,12 @@ test('Q3: a read replica is typed like its store, caches have one source, labels
     const v = view(withReq(api.setPersistence(api.baseline(), persistence), ['latency', { p95_ms: 900, read_heavy: true }]));
     const replica = v.nodes.find((n) => n.role === 'read-replica');
     assert.equal(replica.kind, v.nodes.find((n) => n.role === 'store').kind, persistence);
+    // Spec 004: the cache has no edges of its own; one read-on-miss source; write labels follow the persistence.
     const cache = v.nodes.find((n) => n.role === 'cache');
-    assert.equal(from(v, cache.id).length, 1, persistence);
+    assert.equal(from(v, cache.id).length, 0, persistence);
+    assert.equal(v.edges.filter((e) => e.label.endsWith('read on miss')).length, 1, persistence);
     const wrong = persistence === 'event-sourced' ? 'write' : 'append';
-    assert(!v.edges.some((e) => e.label === wrong && roleOf(v, e.to) === 'store'), persistence);
+    assert(!v.edges.some((e) => e.label.split(', ')[0] === wrong && roleOf(v, e.to) === 'store'), persistence);
   }
 });
 
@@ -253,10 +256,9 @@ test('Q13: the baseline writes its store and the entry is API Server in both mod
 test('N1: a cache keeps one backing source when both latency requirements are recorded', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(withReq(style('eda', 'event-sourced', topology), ['latency', { p95_ms: 900, read_heavy: true }], ['latency-light', { p95_ms: 300, read_heavy: false }]));
-    for (const c of v.nodes.filter((n) => n.role === 'cache')) {
-      const fills = from(v, c.id).filter((e) => e.label === 'miss/fill' && ['store', 'read-replica'].includes(roleOf(v, e.to)));
-      assert(fills.length <= 1, `${topology} ${c.label}: ${fills.length} sources`);
-    }
+    // Spec 004: one read-on-miss source per writer.
+    const misses = v.edges.filter((e) => e.label.endsWith('read on miss')).map((e) => e.from);
+    assert.equal(new Set(misses).size, misses.length, topology);
   }
 });
 

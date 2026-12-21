@@ -3,7 +3,7 @@
 // that touch a store (the API, or each microservice). Store infrastructure (cache, replicas, burst queue) is added once
 // per store and used by every backend that writes to it (storeOwners), so services sharing a store share it too.
 import { ok, fail } from './result.js';
-import { addNode, addEdge, apis, one, dropEdges, label, apiLabel, byRole, storeOwners, scoped, setInstances, relation } from './graph.js';
+import { addNode, addEdge, apis, one, dropEdges, label, apiLabel, byRole, storeOwners, scoped, setInstances, relation, PULL } from './graph.js';
 
 const num = (v) => Number(v);
 
@@ -34,7 +34,7 @@ function scaleApi(g, count) {
   if (one(g, 'lb')) addEdge(g, 'r:lb', first.id, 'route');
   const template = g.edges.filter((e) => e.from === first.id || e.to === first.id);
   for (const a of apis(g).slice(1)) {
-    for (const e of template) addEdge(g, e.from === first.id ? a.id : e.from, e.to === first.id ? a.id : e.to, e.label);
+    for (const e of template) addEdge(g, e.from === first.id ? a.id : e.from, e.to === first.id ? a.id : e.to, e.label, { pull: e.pull });
   }
 }
 
@@ -73,42 +73,51 @@ export const REQUIREMENTS = {
     },
     summary: (p) => `Cut read latency (p95 ${p.p95_ms}ms) with cache${p.read_heavy ? ' + read replica' : ''}.`,
     apply(g, p) {
-      // One cache per store that has read models, in front of them; with no read models anywhere, in front of each store.
-      const queried = (owners) => g.edges.filter((e) => e.label === 'query' && owners.some((o) => o.id === e.from) && g.nodes.find((n) => n.id === e.to)?.role === 'read-model');
+      // Spec 004: with read models, owners query a cache the read models fill (as in the Dyad workbench); with none
+      // anywhere, cache-aside: read the cache, and on a miss the store or, when read heavy, its replica.
+      const write = relation(g, 'append');
       const anyReadModels = g.nodes.some((n) => n.role === 'read-model');
       for (const { store, owners } of storeOwners(g)) {
-        const queries = queried(owners);
-        if (anyReadModels && !queries.length) continue;
+        if (!store) continue;
         const cache = scoped(g, store, 'r:cache', 'Cache');
-        addNode(g, { id: cache.id, role: 'cache', kind: 'cache', label: cache.label });
-        let replica = null;
-        if (p.read_heavy) {
-          replica = scoped(g, store, 'r:read-replica', 'Read Replica');
-          addNode(g, { id: replica.id, role: 'read-replica', kind: store.kind, label: replica.label });
-          addEdge(g, store.id, replica.id, 'replicate');
-        }
-        if (queries.length) {
+        const replicaId = scoped(g, store, 'r:read-replica', 'Read Replica');
+        const addReplica = () => {
+          addNode(g, { id: replicaId.id, role: 'read-replica', kind: store.kind, label: replicaId.label });
+          addEdge(g, store.id, replicaId.id, 'replicate');
+        };
+        if (anyReadModels) {
+          const owned = (id) => owners.some((o) => o.id === id);
+          const queries = g.edges.filter((e) => e.label === 'query' && owned(e.from) && g.nodes.find((n) => n.id === e.to)?.role === 'read-model');
+          const filled = g.edges.filter((e) => e.label === 'fill' && e.to === cache.id);
+          if (!queries.length && !filled.length) continue;
+          addNode(g, { id: cache.id, role: 'cache', kind: 'cache', label: cache.label });
           for (const e of queries) {
             dropEdges(g, (x) => x === e);
             addEdge(g, e.from, cache.id, 'query');
-            addEdge(g, cache.id, e.to, 'miss/fill');
-            if (replica) {
-              // Read models project from the replica instead of the primary.
-              const projections = g.edges.filter((x) => x.from === store.id && x.to === e.to);
-              dropEdges(g, (x) => projections.includes(x));
-              for (const x of projections) addEdge(g, replica.id, e.to, x.label);
-            }
+            addEdge(g, e.to, cache.id, 'fill');
           }
-        } else {
-          for (const o of owners) {
-            dropEdges(g, (e) => e.from === o.id && e.to === store.id && e.label === 'query');
-            addEdge(g, o.id, cache.id, 'query');
+          if (p.read_heavy) {
+            addReplica();
+            const rms = [...queries.map((e) => e.to), ...filled.map((e) => e.from)];
+            const projections = g.edges.filter((x) => x.from === store.id && rms.includes(x.to));
+            dropEdges(g, (x) => projections.includes(x));
+            for (const x of projections) addEdge(g, replicaId.id, x.to, x.label, PULL);
           }
-          // One backing source: the replica when one exists (from this or an earlier requirement), else the store.
-          const existing = scoped(g, store, 'r:read-replica', 'Read Replica').id;
-          const source = g.nodes.some((n) => n.id === existing) ? existing : store.id;
-          dropEdges(g, (e) => e.from === cache.id && e.label === 'miss/fill' && [store.id, existing].includes(e.to));
-          addEdge(g, cache.id, source, 'miss/fill');
+          continue;
+        }
+        addNode(g, { id: cache.id, role: 'cache', kind: 'cache', label: cache.label });
+        if (p.read_heavy) addReplica();
+        const hasReplica = g.nodes.some((n) => n.id === replicaId.id);
+        for (const o of owners) {
+          const touched = g.edges.filter((e) => e.from === o.id && e.to === store.id && ['query', write, `${write}, read on miss`].includes(e.label));
+          if (!touched.length) continue;
+          const writes = touched.some((e) => e.label !== 'query');
+          dropEdges(g, (e) => touched.includes(e));
+          addEdge(g, o.id, cache.id, 'read, fill');
+          if (hasReplica) {
+            if (writes) addEdge(g, o.id, store.id, write);
+            addEdge(g, o.id, replicaId.id, 'read on miss');
+          } else addEdge(g, o.id, store.id, writes ? `${write}, read on miss` : 'read on miss');
         }
       }
     },
@@ -156,7 +165,8 @@ export const REQUIREMENTS = {
       const write = relation(g, 'append');
       for (const { store } of storeOwners(g)) {
         if (!store) continue;
-        const writes = g.edges.filter((e) => e.to === store.id && e.label === write && g.nodes.find((n) => n.id === e.from)?.role !== 'burst-consumer');
+        const isWrite = (e) => e.label === write || e.label === `${write}, read on miss`;
+        const writes = g.edges.filter((e) => e.to === store.id && isWrite(e) && g.nodes.find((n) => n.id === e.from)?.role !== 'burst-consumer');
         if (!writes.length) continue;
         const queue = scoped(g, store, 'r:queue', label(g.mode, 'queue'));
         const consumer = scoped(g, store, 'r:worker', label(g.mode, 'worker'));
@@ -165,7 +175,9 @@ export const REQUIREMENTS = {
         addNode(g, { id: consumer.id, role: 'burst-consumer', kind: 'worker', label: consumer.label, sourceRefs: writers.map((w) => w.baseLabel || w.label) });
         dropEdges(g, (e) => writes.includes(e));
         for (const w of writers) addEdge(g, w.id, queue.id, 'enqueue');
-        addEdge(g, queue.id, consumer.id, 'dequeue');
+        // A merged cache-aside edge keeps its read half.
+        for (const e of writes.filter((x) => x.label !== write)) addEdge(g, e.from, store.id, 'read on miss');
+        addEdge(g, queue.id, consumer.id, 'dequeue', PULL);
         addEdge(g, consumer.id, store.id, write);
       }
       // Autoscaling acts on the entry tier and every service that follows traffic, never on a fixed count.
