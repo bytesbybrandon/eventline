@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issues #197, #198 and #199 (https://github.com/bytesbybrandon/eventline/issues/197, /198, /199), as one change.
 #197: `slo:` in the system block, `@slo(...)`, `@ops(...)` and `@cost(...)` become parse errors naming archline's `target` line and its `C:`/`Q:` load lines with response times (and `default`); remove them from the model, the summary, every diagram, the examples, the `system` sample in lib/keywords.js, the annotation list and lib/rules/deprecations.js.
@@ -80,7 +80,7 @@ A reader of LANGUAGE.md, GLOSSARY.md, RULES.md, the examples and the site sees n
 
 1. **Given** every example in `examples/` and `site/examples/`, the home page model and the playground sample, **When** each is parsed, **Then** it parses with no error and keeps everything it modeled apart from the removed lines.
 2. **Given** LANGUAGE.md, **When** it is read, **Then** it lists the removed constructs once with their replacements, and no longer promises they work until 2.0.
-3. **Given** RULES.md, **When** it is regenerated, **Then** split-guard's text names no regions count or `@cost`, and the deprecation text matches the outcome of Q1 below.
+3. **Given** RULES.md, **When** it is regenerated, **Then** split-guard's text names no regions count or `@cost`, and the `deprecated-construct` section is gone.
 
 ---
 
@@ -99,10 +99,7 @@ A reader of LANGUAGE.md, GLOSSARY.md, RULES.md, the examples and the site sees n
 
 ### Session 2026-12-21
 
-[NEEDS CLARIFICATION: Q1 (#199) After the `system slo`, `system region` and `system data-classification` entries go, `lib/rules/deprecations.js` holds only `@trigger(type=ui)` and `@trigger(route)`, both with no replacement, so the `deprecated-construct` rule can never fire. What happens to the file and the rule?
-A (recommended): remove `lib/rules/deprecations.js`, the `deprecated-construct` rule and its catalogue entry, its RULES.md section, its tests, and the system-block subject it alone uses in lib/rules/index.js. `@trigger(type=ui)` and `@trigger(route)` stay as ordinary syntax; when their replacement exists they are removed directly, as these are. This matches "no users to migrate", and frees some bundle bytes.
-B: keep the file and the rule with the two `@trigger` entries, for a future warn-before-removal phase.
-C: keep the rule's code but empty the list, so it can be refilled later.]
+- Q: After the `system slo`, `system region` and `system data-classification` entries go, `lib/rules/deprecations.js` holds only `@trigger(type=ui)` and `@trigger(route)`, both with no replacement, so `deprecated-construct` can never fire. What happens to the file and the rule? → A: Remove `lib/rules/deprecations.js`, the `deprecated-construct` rule, its catalogue entry, its RULES.md section, its tests, and the system-block subject only it uses in lib/rules/index.js. `@trigger(type=ui)` and `@trigger(route)` stay as ordinary syntax for now.
 
 ## Requirements *(mandatory)*
 
@@ -116,12 +113,12 @@ C: keep the rule's code but empty the list, so it can be refilled later.]
 - **FR-006**: split-guard MUST fire for a command whose scope (its boundary's declarations, or the command itself with no boundary) states `@split(accept)` and which rejects on a fact it reads in `on [...]` or `from [...]`, regardless of regions. Its message MUST drop the region count and the `@cost(regions=1)` remedy, offering `@split(refuse)` or an `@accept` with a reason. Its catalogue title, why and fix MUST say the same, and RULES.md MUST be regenerated. `@accept(rule="split-guard", ...)` MUST keep working.
 - **FR-007**: The deployment diagram MUST be retired: removed from `KINDS` and kind names, the diagram builders, links (its default links, the board's links into shards, the `boxes.deployment` entries), `scripts/build-site.js`, the CLI `render` description, the playground's kind tabs and file names, the app's kind tabs, the home page tab, `scripts/bench.js` and PERFORMANCE-STANDARDS.md, and the docs. An unknown-kind request for `deployment` MUST behave as any unknown kind does today.
 - **FR-008**: `lib/keywords.js` MUST drop `cost`, `ops` and `slo` from `ANNOTATIONS`, and the `system` keyword sample MUST no longer write `slo:`; it MUST still be a valid system block.
-- **FR-009**: The `system slo`, `system region` and `system data-classification` entries MUST be removed from `lib/rules/deprecations.js`; the rest of that file and the `deprecated-construct` rule follow Q1.
+- **FR-009**: `lib/rules/deprecations.js` MUST be removed with its `system slo`, `system region`, `system data-classification`, `@trigger(type=ui)` and `@trigger(route)` entries, together with the `deprecated-construct` rule: its catalogue entry, its call in lib/rules/host.js, its RULES.md section (regenerated), its tests, and the finding subject that only it carries in lib/rules/index.js. `@trigger(type=ui)` and `@trigger(route)` MUST keep parsing and behaving as today.
 - **FR-010**: Every example (`examples/` and its copies in `site/examples/`, `site/twitter-pure.dsl`, the home page's model in `site/index.html` and the playground's sample) MUST drop its `slo:`, `region:`, `@cost(...)` and `@ops(...)` lines and parse with no error. Known users: rate-limiter, twitter-pure, payment-webhook (`region:`, `@cost`, `@ops`) and billing (`region:`). Test fixtures (`test/fixtures/guarantee/forms.dsl`, `models.js`, `test/fixtures/links-flow.dsl`) MUST drop them the same way.
 - **FR-011**: LANGUAGE.md MUST list the removed constructs once with their archline replacements, drop the grammar lines for `@cost` and `@ops`, drop normative rule 7, drop `@cost`, `@ops` and `@slo` from the known-annotation list, drop every deployment diagram mention, drop the "moves to an extension, keeps working until 2.0" text for the system block, and describe split-guard without regions. GLOSSARY.md MUST drop its `@cost` and `@ops` entries and the `slo` and `region` lines of its system example. SYSTEM-CONTEXT.md, ARCHITECTURE.md, EVENTLINE-AXI.md, EXAMPLES.md and the other docs that teach a removed construct or the deployment diagram MUST be updated. Prose that uses "region" for the concept behind `@split` stays. Docs stay one sentence per line with no em dashes.
-- **FR-012**: The `deprecated-construct` section of LANGUAGE.md MUST follow Q1, and no doc MAY say that `data-classification` moves to an extension.
+- **FR-012**: No doc MAY mention the `deprecated-construct` rule or say that `data-classification`, `slo` or `region` move to an extension.
 - **FR-013**: The guarantee goldens MUST be regenerated on purpose. Every golden records each diagram in `KINDS`, so every golden changes by losing its deployment output; the PR MUST list each golden and say what else changed in it beyond that (subtitles, the containers group label, split-guard findings).
-- **FR-014**: The change ships in a minor version whose release note, in the PR body, states plainly that `slo:`, `region:`, `@slo`, `@ops` and `@cost` are now parse errors, that the deployment diagram is gone, that split-guard no longer needs regions, and (per Q1) what happened to `deprecated-construct`.
+- **FR-014**: The change ships in a minor version whose release note, in the PR body, states plainly that `slo:`, `region:`, `@slo`, `@ops` and `@cost` are now parse errors, that the deployment diagram is gone, that split-guard no longer needs regions, and that the `deprecated-construct` rule is removed.
 - **FR-015**: `site/eventline.js` MUST stay within its 62,500-byte gzip budget and `site/diagrams.js` within 8,500; the PR reports both before and after.
 
 ### Key Entities
@@ -145,5 +142,6 @@ C: keep the rule's code but empty the list, so it can be refilled later.]
 - archline's names `target`, `C:`/`Q:` load lines, response times on `default`, and `region` are as the issues give them; the error text can be updated when archline publishes its migration notes.
 - `@link(to=deployment)` needs no special message: the existing `link-target` finding covers it.
 - Lane 062 (#202, #203) removes caches, partition and related annotations and the containers and data flow diagrams in parallel. Where both touch the same code (the annotation check, `KINDS`, links, playground tabs, the containers diagram), whichever merges second resolves, and this spec does not depend on the other's outcome.
+- Lane 058 (#213) changes how the site bundle carries rule text; the split-guard text and the removed `deprecated-construct` entry may conflict with it, resolved by whichever merges second.
 - The docs-steward refresh runs in maintain mode for the doc changes, with its plan approved before it applies.
 - No version bump in this PR; the version is set at merge.
