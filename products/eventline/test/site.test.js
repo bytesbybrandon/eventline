@@ -79,9 +79,68 @@ test('the browser bundle holds the kernel id form and profile resolution (#160),
   assert.ok(bundle.includes('Extensions are not loaded in the browser'), 'the extensions stub is bundled');
 });
 
-test('the browser bundle stays within the 66 kB gzip budget in PERFORMANCE-STANDARDS.md', () => {
+test('the browser bundle stays within the 62 kB gzip budget in PERFORMANCE-STANDARDS.md (#196)', () => {
   const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
-  assert.ok(gzip <= 66000, `site/eventline.js is ${gzip} bytes gzip, over the 66 kB (66,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
+  assert.ok(gzip <= 62000, `site/eventline.js is ${gzip} bytes gzip, over the 62 kB (62,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
+});
+
+/* site/diagrams.js (#196): every diagram but the board, loaded by the page when first needed. */
+const KINDS = ['eventmodel', 'context', 'containers', 'dataflow', 'deployment', 'contextmap', 'flow'];
+const DIAGRAM_TEXTS = () => [...fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f, read(`examples/${f}`)]), ['fixtures/links-flow.dsl', read('test/fixtures/links-flow.dsl')]];
+const outcome = (f) => { try { return f(); } catch (err) { return `throws ${err.code || err.message}`; } };
+function browser(withDiagrams) {
+  const vm = require('node:vm');
+  const sandbox = { window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(read('site/eventline.js'), sandbox);
+  if (withDiagrams) vm.runInContext(read('site/diagrams.js'), sandbox);
+  return sandbox.window;
+}
+
+test('site/eventline.js alone draws the board without links and needs site/diagrams.js for everything else (#196)', () => {
+  const b = browser(false).eventline;
+  for (const [name, text] of DIAGRAM_TEXTS()) {
+    const model = b.parse(text);
+    assert.equal(b.render(model, 'eventmodel', 'svg', 'dark'), render(parse(text), 'eventmodel', 'svg', 'dark'), `${name}: run node scripts/build-site.js`);
+    for (const kind of KINDS.slice(1)) assert.equal(outcome(() => b.render(model, kind, 'svg', 'dark')), 'throws NOT_LOADED', `${name} ${kind}`);
+    assert.equal(outcome(() => b.render(model, 'eventmodel', 'svg', 'dark', { links: true })), 'throws NOT_LOADED', `${name} board with links`);
+    for (const format of ['mermaid', 'dot']) assert.equal(outcome(() => b.render(model, 'eventmodel', format)), 'throws NOT_LOADED', `${name} ${format}`);
+  }
+  // check() builds the containers diagram to test the fixture's @link target.
+  assert.equal(outcome(() => b.check(b.parse(read('test/fixtures/links-flow.dsl')))), 'throws NOT_LOADED');
+  assert.match(outcome(() => b.render(b.parse(dsl), 'context')), /^throws NOT_LOADED$/);
+});
+
+test('with site/diagrams.js loaded, every diagram, link and check is what lib/ gives, so the split file is never stale (#196)', () => {
+  const lib = require('../lib');
+  const b = browser(true).eventline;
+  for (const [name, text] of DIAGRAM_TEXTS()) {
+    for (const kind of KINDS) for (const format of ['svg', 'mermaid', 'dot']) for (const links of [false, true]) {
+      const got = outcome(() => b.render(b.parse(text), kind, format, 'dark', { links }));
+      assert.equal(got, outcome(() => render(parse(text), kind, format, 'dark', { links })), `${name} ${kind} ${format} links ${links}: run node scripts/build-site.js`);
+      assert.notEqual(got, 'throws NOT_LOADED');
+    }
+    for (const profile of ['core', 'eventmodeling', 'slicerm']) assert.equal(JSON.stringify(b.check(b.parse(text), { profile })), JSON.stringify(lib.check(lib.parse(text), { profile })), `${name} (${profile}): run node scripts/build-site.js`);
+  }
+  // A kind the model cannot draw throws its own code once the file is there, as lib/ does.
+  assert.equal(outcome(() => b.render(b.parse(read('examples/rate-limiter.dsl')), 'flow')), 'throws NO_FLOWS');
+});
+
+test('site/diagrams.js holds its own modules and takes the shared ones from site/eventline.js, within its 8,500-byte gzip budget (#196)', () => {
+  const { bundles, SHARED } = require('../scripts/build-site');
+  const b = bundles();
+  const rel = (f) => path.relative(root, f).split(path.sep).join('/');
+  const shared = SHARED.map(rel).sort();
+  const split = ['lib/diagram/export.js', 'lib/diagram/flow.js', 'lib/diagram/graph.js', 'lib/diagram/layout.js', 'lib/diagram/system.js', 'scripts/diagrams-entry.js'];
+  assert.deepEqual([...b.diagrams.bundled].sort(), split);
+  assert.deepEqual([...b.diagrams.external].sort(), shared);
+  for (const f of shared) assert.ok(b.main.bundled.includes(f), `${f} is bundled once, in site/eventline.js`);
+  for (const f of ['lib/diagram/system.js', 'lib/diagram/graph.js', 'lib/diagram/export.js']) assert.ok(b.main.external.includes(f), `${f} is a stub in site/eventline.js`);
+  for (const f of split) assert.ok(!b.main.bundled.includes(f), `${f} is not in site/eventline.js`);
+  const bundle = read('site/diagrams.js');
+  assert.ok(bundle.startsWith('/* eventline diagrams, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */\n'), 'the build banner is the first line');
+  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/diagrams.js'))).length;
+  assert.ok(gzip <= 8500, `site/diagrams.js is ${gzip} bytes gzip, over its 8,500-byte budget in PERFORMANCE-STANDARDS.md`);
 });
 
 /* The probes of specs/053-dsl-formatter SC-006 and its Edge Cases: raw text the formatter keeps byte for byte. */

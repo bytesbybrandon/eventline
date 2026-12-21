@@ -262,13 +262,18 @@
   }
 
   /* ---------------------------------------------------------------- review -- */
-  function findings(text) {
+  /* Async: a model with an @link to another diagram needs site/diagrams.js before it can be checked (#196). */
+  async function findings(text) {
     const lib = window.eventline;
-    try {
-      const issues = [...lib.check(lib.parse(text), { profile: 'eventmodeling' })]
-        .sort((x, y) => SEV[x.severity] - SEV[y.severity] || (Number(x.line) || 1e9) - (Number(y.line) || 1e9));
-      return issues.map((i) => (SEV_LABEL[i.severity] || i.severity) + (Number(i.line) > 0 ? ', line ' + i.line : '') + ': ' + i.message);
-    } catch (err) { return ['The model does not parse: ' + err.message]; }
+    const run = () => [...lib.check(lib.parse(text), { profile: 'eventmodeling' })];
+    let issues;
+    try { issues = run(); } catch (err) {
+      if (!err || err.code !== 'NOT_LOADED') return ['The model does not parse: ' + err.message];
+      if (!await window.EventlinePlayground.loadDiagrams('../', true)) return ["Couldn't load the diagram file, so this model could not be checked. Check your connection and try again."];
+      try { issues = run(); } catch (again) { return ['The model does not parse: ' + again.message]; }
+    }
+    issues.sort((x, y) => SEV[x.severity] - SEV[y.severity] || (Number(x.line) || 1e9) - (Number(y.line) || 1e9));
+    return issues.map((i) => (SEV_LABEL[i.severity] || i.severity) + (Number(i.line) > 0 ? ', line ' + i.line : '') + ': ' + i.message);
   }
 
   async function showReview(id) {
@@ -351,7 +356,7 @@
       toWorkspace();
     };
 
-    const list = findings(model.text);
+    const list = await findings(model.text);
     showScreen(
       el('div', { className: 'ap-pr__head' }, el('h1', { textContent: 'Review: ' + title }),
         el('div', { className: 'ap-pr__acts' }, button('Continue in a copy', copy, 'btn btn--go'), button('Open read-only', open), button('Back to prompts', showPick))),

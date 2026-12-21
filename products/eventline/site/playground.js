@@ -234,6 +234,28 @@
     return bundle;
   }
 
+  /* Every diagram but the board comes in site/diagrams.js, loaded the first time a page needs it (#196).
+     One load at a time for the whole page; after a failure, only a caller that passes retry tries again. */
+  let diagrams = null;        // the load in flight
+  let diagramsFailed = false; // the last load failed
+  function loadDiagrams(base = '', retry = true) {
+    if (window.eventlineDiagrams) return Promise.resolve(true);
+    if (diagrams) return diagrams;
+    if (diagramsFailed && !retry) return Promise.resolve(false);
+    diagrams = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = base + 'diagrams.js';
+      const done = (ok) => { diagrams = null; diagramsFailed = !ok; resolve(ok); };
+      s.onload = () => done(!!window.eventlineDiagrams); // a file that set nothing is a failure, never a loop of redraws
+      s.onerror = () => done(false);
+      document.head.append(s);
+    });
+    return diagrams;
+  }
+  const notLoaded = (err) => !!err && err.code === 'NOT_LOADED';
+  const LOADING = 'Loading the diagram\u2026';
+  const LOAD_FAILED = "Couldn't load the diagram file. Check your connection and try again.";
+
   /* A board to read, not edit. Resolves false when the model cannot be drawn. */
   /**
    * Draws a static, traceable diagram into a host element.
@@ -250,7 +272,13 @@
     const lib = await loadEventline(base);
     if (!lib) return false;
     try {
-      const svg = inlineSvg(lib.render(lib.parse(text), kind, 'svg', theme));
+      const draw = () => lib.render(lib.parse(text), kind, 'svg', theme);
+      let svgText;
+      try { svgText = draw(); } catch (err) {
+        if (!notLoaded(err) || !await loadDiagrams(base, true)) return false;
+        svgText = draw();
+      }
+      const svg = inlineSvg(svgText);
       if (!svg) return false;
       svg.removeAttribute('width'); svg.removeAttribute('height');
       const idle = 'Point at a box to trace its lineage.';
@@ -397,8 +425,21 @@
     function setKind(kind) { pgKind = kind; paintKinds(); }
     let timer = 0;
     const plural = (n, w) => n + ' ' + (n === 1 ? w : (w.endsWith('y') ? w.slice(0, -1) + 'ies' : w + 's'));
-    function drawBoard() {
+    /* One redraw waits on the diagram file however many edits ask for it (#196). */
+    let waiting = false;
+    function needDiagrams() {
+      if (waiting) return;
+      waiting = true;
+      loadDiagrams(base, true).then((ok) => { waiting = false; drawBoard(!ok); }); // after a failure, draw as an edit would: no retry
+    }
+    function boardNote(text) {
+      const p = document.createElement('p'); p.className = 'pg__empty'; p.textContent = text;
+      pgEl.board.replaceChildren(p);
+    }
+    /* fromEdit: an edit never retries a failed load of the diagram file; any other redraw does (#196). */
+    function drawBoard(fromEdit) {
       if (!eventline) return;
+      const failed = fromEdit === true && diagramsFailed; // a listener may pass an event, so only true counts
       const text = pgEl.text.value;
       pgEl.issues.replaceChildren();
       let model;
@@ -433,6 +474,12 @@
       let svgText;
       try { svgText = eventline.render(model, pgKind, 'svg', theme, renderOpts()); } catch (err) {
         clearBoard();
+        if (notLoaded(err)) {
+          pgEl.grid.dataset.state = 'empty';
+          boardNote(failed ? LOAD_FAILED : LOADING);
+          if (!failed) needDiagrams();
+          return;
+        }
         pgEl.grid.dataset.state = 'error'; pgEl.status.classList.add('is-error'); pgEl.status.textContent = err.message; return;
       }
       lastSvg = svgText;
@@ -457,7 +504,16 @@
         if (grp) { grp.classList.add('is-flash'); setTimeout(() => grp.classList.remove('is-flash'), 1400); }
       }
       pgEl.status.textContent = [plural(model.commands.length, 'command'), plural(model.events.size, 'event'), plural(model.views.length, 'read model'), plural(model.policies.length, 'policy')].join(', ') + '. Parsed and drawn in your browser.';
-      paintChecks(eventline.check(model, { profile: pgProfile }));
+      let issues = null;
+      try { issues = eventline.check(model, { profile: pgProfile }); } catch (err) { if (!notLoaded(err)) throw err; }
+      if (issues) paintChecks(issues);
+      else {
+        // An @link to another diagram: the board stays, and its checks wait for the diagram file (#196).
+        paintChecks([]);
+        const li = document.createElement('li'); li.textContent = failed ? "Couldn't load the diagram file; link checks skipped." : 'Loading link checks\u2026';
+        pgEl.issues.replaceChildren(li);
+        if (!failed) needDiagrams();
+      }
       viewChanged();
     }
     /* The flow picker (#34): on the event model board, the picked flow's steps and what connects them stay lit. Only the
@@ -588,7 +644,7 @@
       }
       clearTimeout(timer);
       timer = setTimeout(() => {
-        drawBoard();
+        drawBoard(!!fromUser);
         if (!fromUser) viewChanged(); // a text that does not parse never reaches drawBoard's own call
         if (fromUser) { pgDirty = true; setAddress(currentHash(true)); }
         if (onChange) onChange(text, { fromUser: !!fromUser });
@@ -854,10 +910,18 @@
     /* The download is the diagram as the CLI writes it: with links on, they point at <diagram>.svg beside the file. */
     $('#pg-svg').addEventListener('click', (ev) => {
       if (!eventline) return;
-      try {
-        const svg = eventline.render(eventline.parse(pgEl.text.value), pgKind, 'svg', theme, renderOpts());
-        download(KIND_FILE[pgKind] + '.svg', 'image/svg+xml', svg); flash(ev.currentTarget);
-      } catch (err) { pgEl.status.textContent = err.message; }
+      const btn = ev.currentTarget;
+      const save = (retried) => {
+        try {
+          const svg = eventline.render(eventline.parse(pgEl.text.value), pgKind, 'svg', theme, renderOpts());
+          download(KIND_FILE[pgKind] + '.svg', 'image/svg+xml', svg); flash(btn);
+        } catch (err) {
+          if (!notLoaded(err) || retried) { pgEl.status.textContent = err.message; return; }
+          pgEl.status.textContent = LOADING; // downloads once the diagram file arrives (#196)
+          loadDiagrams(base, true).then((ok) => { if (ok) save(true); else pgEl.status.textContent = LOAD_FAILED; });
+        }
+      };
+      save(false);
     });
 
     /* Addresses: #play (a preset), #play=<base64url of the model text>, then optional &d=<diagram>, &n=<box>, &links=1.
@@ -968,5 +1032,5 @@
     };
   }
 
-  window.EventlinePlayground = { mount, drawStatic, inlineSvg, traceBoard, copyText, b64, safeHref, paint, REQUIRED_IDS };
+  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, REQUIRED_IDS };
 })();

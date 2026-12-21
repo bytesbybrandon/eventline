@@ -154,3 +154,190 @@ test('the flow picker lights eventline.flowPaths on the board and survives hover
   const clear = js.match(/function clear\(\) \{[\s\S]*?\n {4}\}/)[0];
   assert.match(clear, /opts\.lit && opts\.lit\(\)/, 'clear() re-applies the picked flow');
 });
+
+/* ---------------------------------------------------- the diagram file loads on demand (#196) -- */
+
+const { playground: fakePage, settle } = require('./fixtures/fake-dom');
+const LINKED = read('test/fixtures/links-flow.dsl');
+const LOADING = 'Loading the diagram…';
+const FAILED = "Couldn't load the diagram file. Check your connection and try again.";
+// The page gives each board's ids a prefix (inlineSvg); without it the SVG is what render() returned.
+const svgOf = (h) => { const c = h.board().children[0]; return c && c.svgText && c.svgText.replace(/\bb\d+-(arr|t|d)\b/g, '$1'); };
+const edit = (h, text) => { h.part('#pg-text').value = text; h.part('#pg-text').fire('input'); h.flush(); };
+
+test('the loader makes one request at a time, none once the file is there, and retries a failure only when asked (#196)', async () => {
+  const h = fakePage();
+  const a = h.api.loadDiagrams('../');
+  const b = h.api.loadDiagrams('../');
+  assert.equal(h.scripts.length, 1, 'two callers share one load');
+  assert.equal(h.scripts[0].src, '../diagrams.js');
+  h.fail();
+  assert.deepEqual([await a, await b], [false, false]);
+  assert.equal(await h.api.loadDiagrams('', false), false);
+  assert.equal(h.scripts.length, 0, 'no retry without asking');
+  const c = h.api.loadDiagrams('', true);
+  assert.equal(h.scripts.length, 1, 'a retry when asked');
+  h.load();
+  assert.equal(await c, true);
+  assert.equal(await h.api.loadDiagrams('', true), true);
+  assert.equal(h.scripts.length, 0, 'never again once loaded');
+  const ready = fakePage({ withDiagrams: true });
+  assert.equal(await ready.api.loadDiagrams(''), true);
+  assert.equal(ready.scripts.length, 0, 'a page that already has the file');
+});
+
+test('a file that loads but sets nothing counts as a failure, and the board shows the error once, with no loop of requests (#196)', async () => {
+  const h = fakePage();
+  h.api.mount(h.root, {});
+  await settle();
+  h.tab('containers').click();
+  h.load(false);
+  await settle();
+  assert.equal(h.text(h.board()), FAILED);
+  assert.equal(h.scripts.length, 0);
+});
+
+test('the board without links never asks for the diagram file, and an edit keeps it that way (#196)', async () => {
+  const h = fakePage();
+  const pg = h.api.mount(h.root, {});
+  await settle();
+  assert.ok(svgOf(h), 'the board is drawn');
+  edit(h, `${pg.getText()}\nCustomer -> removeItem(cartId, sku) in Cart(cartId)\n  --[default]--> [item-removed { cartId, sku }]\n`);
+  await settle();
+  assert.match(svgOf(h), /removeItem/);
+  assert.equal(h.scripts.length, 0);
+});
+
+test('another tab shows that it is loading, then draws what lib/ draws (#196)', async () => {
+  const lib = require('../lib');
+  const h = fakePage();
+  const pg = h.api.mount(h.root, {});
+  await settle();
+  h.tab('containers').click();
+  assert.equal(h.text(h.board()), LOADING);
+  assert.equal(h.scripts.length, 1);
+  h.load();
+  await settle();
+  assert.equal(svgOf(h), lib.render(lib.parse(pg.getText()), 'containers', 'svg', 'dark', { showUnused: false, profile: 'core' }));
+  h.tab('dataflow').click();
+  assert.match(svgOf(h), /^<svg/);
+  assert.equal(h.scripts.length, 0, 'later tabs draw at once');
+});
+
+test('edits and tab changes during a slow load give one redraw, of what is open when the file arrives (#196)', async () => {
+  const h = fakePage();
+  const pg = h.api.mount(h.root, {});
+  await settle();
+  h.tab('containers').click();
+  for (let i = 0; i < 3; i++) edit(h, `${pg.getText()}\n// edit ${i}\n`);
+  h.tab('dataflow').click();
+  assert.equal(h.scripts.length, 1);
+  let draws = 0;
+  const render = h.window.eventline.render;
+  h.window.eventline.render = (...a) => { draws++; return render(...a); };
+  h.load();
+  await settle();
+  assert.equal(draws, 1);
+  assert.match(svgOf(h), /data flow/i);
+});
+
+test('links on make the whole board wait for the diagram file (#196)', async () => {
+  const h = fakePage();
+  h.api.mount(h.root, {});
+  await settle();
+  h.part('#pg-links').click();
+  assert.equal(h.text(h.board()), LOADING);
+  h.load();
+  await settle();
+  assert.match(svgOf(h), /class="lnk/);
+});
+
+test('a failed load shows the error in place of the diagram; an edit does not retry it, a tab click does (#196)', async () => {
+  const h = fakePage();
+  const pg = h.api.mount(h.root, {});
+  await settle();
+  h.tab('containers').click();
+  h.fail();
+  await settle();
+  assert.equal(h.text(h.board()), FAILED);
+  edit(h, `${pg.getText()}\n// again\n`);
+  await settle();
+  assert.equal(h.text(h.board()), FAILED);
+  assert.equal(h.scripts.length, 0, 'an edit never retries');
+  h.tab('context').click();
+  assert.equal(h.scripts.length, 1, 'a tab click retries');
+  h.load();
+  await settle();
+  assert.match(svgOf(h), /^<svg/);
+});
+
+test('an @link to another diagram keeps the board drawn while its checks wait for the diagram file (#196)', async () => {
+  const lib = require('../lib');
+  for (const arrives of [true, false]) {
+    const h = fakePage();
+    const pg = h.api.mount(h.root, {});
+    await settle();
+    pg.setText(LINKED);
+    h.flush();
+    assert.ok(svgOf(h), 'the board stays');
+    assert.deepEqual(h.issues().children.map(h.text), ['Loading link checks…']);
+    if (arrives) h.load(); else h.fail();
+    await settle();
+    assert.ok(svgOf(h));
+    const lines = h.issues().children.map(h.text);
+    if (arrives) assert.equal(lines.length, Math.min(8, lib.check(lib.parse(LINKED)).length));
+    else assert.deepEqual(lines, ["Couldn't load the diagram file; link checks skipped."]);
+  }
+});
+
+test('the SVG download waits for the diagram file, then downloads (#196)', async () => {
+  const h = fakePage();
+  h.api.mount(h.root, {});
+  await settle();
+  h.tab('containers').click();
+  h.fail();
+  await settle();
+  const saved = [];
+  h.window.document.body.append = (a) => saved.push(a);
+  h.part('#pg-svg').click();
+  assert.equal(h.text(h.status()), LOADING);
+  h.load();
+  await settle();
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].download, 'containers.svg');
+});
+
+test('drawStatic waits for the diagram file and draws, and resolves false when it cannot load (#196)', async () => {
+  const h = fakePage();
+  const host = h.part('#host');
+  const drawn = h.api.drawStatic(host, LINKED, 'containers', 'dark', '../');
+  await settle();
+  assert.equal(h.scripts[0].src, '../diagrams.js');
+  h.load();
+  assert.equal(await drawn, true);
+  const h2 = fakePage();
+  const failed = h2.api.drawStatic(h2.part('#host'), LINKED, 'flow', 'dark');
+  await settle();
+  h2.fail();
+  assert.equal(await failed, false);
+});
+
+test('the practice review checks a model after the diagram file loads, and says so when it cannot (#196)', async () => {
+  const src = read('site/app/practice-ui.js');
+  assert.match(src, /const list = await findings\(model\.text\);/);
+  assert.match(src, /async function showReview\(/);
+  const fn = src.match(/  \/\* Async: a model with an @link[\s\S]*?\n  }\n/)[0];
+  assert.match(fn, /loadDiagrams\('\.\.\/', true\)/);
+  const lib = require('../lib');
+  for (const arrives of [true, false]) {
+    const h = fakePage();
+    require('node:vm').runInContext(`${src.match(/  const SEV = .*\n  const SEV_LABEL = .*\n/)[0]}${fn}window.findings = findings;`, h.sandbox);
+    const list = h.window.findings(LINKED);
+    await settle();
+    assert.equal(h.scripts.length, 1);
+    if (arrives) h.load(); else h.fail();
+    const got = await list;
+    if (arrives) assert.equal(got.length, lib.check(lib.parse(LINKED), { profile: 'eventmodeling' }).length);
+    else assert.match(got[0], /^Couldn't load the diagram file/);
+  }
+});

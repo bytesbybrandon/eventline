@@ -1,7 +1,8 @@
 'use strict';
 
 const { buildBoard, boardToGraph } = require('./board');
-const { renderBoard, renderGraph } = require('./svg');
+const { renderBoard } = require('./svg');
+const { renderGraph } = require('./graph');
 const { toMermaid, toDot } = require('./export');
 const { BUILDERS } = require('./system');
 const { KINDS, FORMATS } = require('./kinds');
