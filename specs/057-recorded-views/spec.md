@@ -1,4 +1,4 @@
-# Feature Specification: Draw read models nothing reads when their events are recorded
+# Feature Specification: Draw read models nothing reads when their events are live
 
 **Feature Directory**: `specs/057-recorded-views`
 
@@ -38,20 +38,20 @@ No command or policy reads it, and the playground board draws it with the loose 
 
 ### User Story 2 - Loose ends stay hidden (Priority: P1)
 
-A read model fed only by events nothing records, and a declared worker no policy runs, describe nothing that happens in the model, so the default board leaves them out.
+A read model fed only by events nothing records or reacts to, and a declared worker no policy runs, describe nothing that happens in the model, so the default board leaves them out.
 
 **Why this priority**: the toggle keeps its purpose; only what it hides changes.
 
-**Independent Test**: Build the board with `showUnused: false` on a model with a read model fed only by an event nothing records, and a declared worker no policy runs.
+**Independent Test**: Build the board with `showUnused: false` on a model with a read model fed only by an event nothing records or reacts to, and a declared worker no policy runs.
 
 **Acceptance Scenarios**:
 
-1. **Given** `readmodel Profiles(id) = [user-created]` where nothing records `user-created` and nothing reads `Profiles`, **When** the board is built with `showUnused: false`, **Then** `view:Profiles` is not drawn; with `showUnused: true` it is.
+1. **Given** `readmodel Profiles(id) = [user-created]` where nothing records `user-created`, no policy starts from it and nothing reads `Profiles`, **When** the board is built with `showUnused: false`, **Then** `view:Profiles` is not drawn; with `showUnused: true` it is.
 2. **Given** `worker idle` and no policy runs `idle`, **When** the board is built with `showUnused: false`, **Then** `pol:idle` is not drawn, as on main.
 3. **Given** `UserProfile` in `twitter-pure.dsl`, **When** its board is built with `showUnused: false`, **Then** it is not drawn.
 4. **Given** `user -> close(id) -[default]-> reject CLOSED` with `--[always]--> [closed { id }]`, and a read model folds only `closed`, **When** the board is built with `showUnused: false`, **Then** the read model is not drawn, because that always edge can never run (Q1).
 5. **Given** a read model fed only by an event a command checks with `on [...]` and nothing records, **When** the board is built with `showUnused: false`, **Then** the read model is not drawn.
-6. **Given** a read model fed only by events nothing records that a command reads with `from [...]`, or that has a `@trigger`, **When** the board is built with `showUnused: false`, **Then** it is drawn, as on main.
+6. **Given** a read model fed only by events nothing records or reacts to, that a command reads with `from [...]`, or that has a `@trigger`, **When** the board is built with `showUnused: false`, **Then** it is drawn, as on main.
 
 ---
 
@@ -74,6 +74,8 @@ The playground checkbox reads "Show loose ends".
 - An event only an `always` edge records, on a command where that edge can never run because every outcome refuses, is not recorded (Q1): it has the meaning of `Model.recordedEvents`, which the `no-events` rule uses.
 - An event that arrives from outside the model: a command whose actor is external (`stripe-webhook -> ingestCharge(...)`) is a command, so the events it records count as recorded.
   An event nothing records but that starts a policy (`payment-received { id } -> ...`) counts too (Q2): the model treats it as real.
+- A wildcard source (`pair-matched*(swiperId)`) is live exactly when its event is live, like a plain source; `Matches` and `UserTimeline` in the examples depend on it.
+  A bare `*` source is a parse error, so there is no other wildcard form.
 - An event that a command only checks with `on [...]` is neither recorded nor reacted to by a policy, so it alone does not keep a read model drawn.
 - A declared event (`event x { ... }`) is live only when something records it or a policy starts from it; a declaration alone records nothing.
 - A scenario's `given [...]` and `then [...]`, and annotations, record nothing, as `Model.isUsed` already says.
@@ -97,6 +99,8 @@ The playground checkbox reads "Show loose ends".
 
 - **FR-001**: With `showUnused: false`, the board MUST draw every read model with at least one live source event.
   An event is live when a command can record it (`Model.recordedEvents`: a branch that does not refuse, or an `always` edge that can run), a policy rule records it, or it starts a policy (Q1, Q2).
+  The live set MUST be built from `Model.recordedEvents` of each command, plus the events of each policy rule, plus each policy's trigger event; never from `event.emittedBy` or `Model.isUsed`, which also count a dead `always` edge, and `Model.isUsed` counts `on [...]` checks and read model sources too.
+  It MUST live in its own small helper, `liveEvents(model)` in `lib/diagram/board.js`, with its own performance budget block, because `unusedIds` is already over its cyclomatic and CRAP budgets; `unusedIds` only asks the helper's set whether a source is live.
 - **FR-002**: With `showUnused: false`, the board MUST hide a read model when nothing reads it with `from [...]`, it has no `@trigger`, and none of its source events is live (FR-001).
 - **FR-003**: With `showUnused: false`, the board MUST hide a declared worker no policy runs, as on main.
 - **FR-004**: A read model's box is drawn when any read model of that box id is drawn by FR-001, is read, or has a `@trigger`, as `unusedIds` judges reads today.
@@ -104,11 +108,20 @@ The playground checkbox reads "Show loose ends".
 - **FR-006**: No rule is added or changed; `validate` output MUST be unchanged for every model.
 - **FR-007**: The playground checkbox in `site/index.html` and `site/app/index.html` MUST read "Show loose ends".
   Its id `pg-show-unused`, the library option `showUnused` and the browser storage key `eventline.showUnused` stay as they are, so a browser that remembered the box on keeps it on.
-- **FR-008**: The function's comment and performance budget block in `lib/diagram/board.js` MUST describe the new rule; `docs/LANGUAGE.md` (the worker paragraph's "hidden with other unused elements") and `docs/ARCHITECTURE.md` (the crossings test line "with unused read models shown and hidden") MUST name loose ends.
+- **FR-008**: The comment and performance budget block of `unusedIds` in `lib/diagram/board.js` MUST describe the new rule, and these MUST name loose ends in place of unused elements or unused read models:
+  - `docs/LANGUAGE.md`, the worker paragraph's "hidden with other unused elements";
+  - `docs/ARCHITECTURE.md`, the crossings test line "with unused read models shown and hidden";
+  - `PERFORMANCE-STANDARDS.md` line 118, the board row's "with unused read models hidden";
+  - the header comment of `test/board-crossings.test.js` ("with unused read models shown and hidden");
+  - the title of the `test/workers.test.js` test "hiding unused elements hides an unused declared worker".
   Docs keep one sentence per line and no em dashes.
-- **FR-009**: `unusedIds` is P0: `node scripts/bench.js` before and after, and since the bench draws boards with every element shown, a micro-benchmark of the board with `showUnused: false` at 1x, 10x and 50x before and after; both tables in the PR, and no cell more than 5% slower.
-- **FR-010**: `site/eventline.js` MUST stay at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500; the PR reports both.
-- **FR-011**: Changed tests MUST be listed in the PR: `test/diagram.test.js` "hides an unused read model by default" (its `NeverRead` is fed by a recorded event, so it becomes a loose end fed by an unrecorded one) and "event consumed only by unused read model stays visible" (same change).
+- **FR-009**: `unusedIds` is P0: `node scripts/bench.js` before and after, three runs each.
+  The bench draws boards with every element shown, so it never calls `unusedIds`; a micro-benchmark MUST also time the call `buildBoard(model, { showUnused: false })` on the bench's 1x, 10x and 50x models, before and after.
+  Each timed run MUST use a freshly parsed model whose full board was built first with `buildBoard(model)`, so the timed call misses the per-model cache and measures `pruneBoard` with `unusedIds`.
+  Both tables (medians of three runs) go in the PR, and no cell may be more than 5% slower.
+- **FR-010**: `site/eventline.js` MUST stay at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500, measured as `test/site.test.js` does: `zlib.gzipSync` of the whole file after `node scripts/build-site.js`; the PR reports both.
+  Main is at 62,087 bytes, so the change has about 413 bytes; if it does not fit, work stops and the owner is told at the build gate, without raising the budget (#213 frees room).
+- **FR-011**: Changed tests MUST be listed in the PR: `test/diagram.test.js` "hides an unused read model by default" (its `NeverRead` is fed by a recorded event, so it becomes a loose end fed by an event nothing records or reacts to) and "event consumed only by unused read model stays visible" (same change).
 - **FR-012**: The release is a minor version (Q3), with a release note in the PR body; the version is set at merge.
 
 ### Key Entities
