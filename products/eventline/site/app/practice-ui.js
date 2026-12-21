@@ -314,7 +314,8 @@
       for (const [host, text, missing] of [[mine, model.text, ''], [theirs, reference, 'The reference model could not be loaded. Check your connection and reload.']]) {
         if (text == null) { host.replaceChildren(el('p', { className: 'ap-pr__note', textContent: missing })); continue; }
         window.EventlinePlayground.drawStatic(host, text, kind, theme, '../').then((ok) => {
-          if (!ok) host.replaceChildren(el('p', { className: 'ap-pr__note', textContent: text.trim() ? 'This diagram cannot be drawn from this model.' : 'This model is empty.' }));
+          if (ok === null) host.replaceChildren(el('p', { className: 'ap-pr__note', textContent: "Couldn't load the diagram file. Check your connection and try again." }));
+          else if (!ok) host.replaceChildren(el('p', { className: 'ap-pr__note', textContent: text.trim() ? 'This diagram cannot be drawn from this model.' : 'This model is empty.' }));
         });
       }
     }

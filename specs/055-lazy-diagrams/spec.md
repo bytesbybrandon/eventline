@@ -184,7 +184,8 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 - **FR-007**: Every page caller of `render()` and `check()` MUST tell `NOT_LOADED` apart from every other error, and on `NOT_LOADED` start the load and draw again when it finishes, drawing the tab, view and model current at that moment:
   - `drawBoard` (the playground, on the landing page and in the modeling app) catches `render()` and `check()` separately (FR-008);
   - the SVG download, on `NOT_LOADED`, shows `Loading the diagram…` in the status line, starts the load, and downloads once the file arrives (or shows the failure text in the status line);
-  - `drawStatic` (the practice review's two boards) waits for the load and draws, and resolves false only for a real failure or a model that cannot be drawn;
+  - `drawStatic` (the practice review's two boards) waits for the load and draws; it resolves `false` for a model that cannot be drawn and `null` when the diagram file did not load, and the review shows a different message for each;
+  - on a non-board tab, while the file loads or after it failed, the checks still run and list their findings;
   - the practice review's `findings()` becomes async: it waits for the load and checks, and reports a parse error only when the model does not parse; its call site in `showReview` (`site/app/practice-ui.js`, `const list = findings(model.text)`) awaits it.
 - **FR-008**: In `drawBoard`:
   - when `render()` throws `NOT_LOADED` (a non-board tab, or the board with links on, where the whole board waits), the board area shows `Loading the diagram…` until the file arrives, then the diagram; on a failed load it shows `Couldn't load the diagram file. Check your connection and try again.` in place of the diagram;

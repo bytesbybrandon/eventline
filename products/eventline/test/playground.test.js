@@ -260,6 +260,8 @@ test('a failed load shows the error in place of the diagram; an edit does not re
   h.fail();
   await settle();
   assert.equal(h.text(h.board()), FAILED);
+  assert.ok(h.issues().children.length > 0, 'the checks keep working');
+  assert.match(h.text(h.part('#pg-summary')), /hint|warning|error|No findings/);
   edit(h, `${pg.getText()}\n// again\n`);
   await settle();
   assert.equal(h.text(h.board()), FAILED);
@@ -319,7 +321,14 @@ test('drawStatic waits for the diagram file and draws, and resolves false when i
   const failed = h2.api.drawStatic(h2.part('#host'), LINKED, 'flow', 'dark');
   await settle();
   h2.fail();
-  assert.equal(await failed, false);
+  assert.equal(await failed, null, 'a failed load is told apart from a model that cannot be drawn');
+  const h3 = fakePage({ withDiagrams: true });
+  assert.equal(await h3.api.drawStatic(h3.part('#host'), read('examples/rate-limiter.dsl'), 'flow', 'dark'), false);
+  assert.match(read('site/app/practice-ui.js'), /if \(ok === null\) host\.replaceChildren/);
+});
+
+test('the modeling app mounts the playground with base ../, so it asks for ../diagrams.js (#196)', () => {
+  assert.match(read('site/app/app.js'), /EventlinePlayground\.mount\(document\.body, \{\n    base: '\.\.\/',/);
 });
 
 test('the practice review checks a model after the diagram file loads, and says so when it cannot (#196)', async () => {

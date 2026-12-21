@@ -256,7 +256,7 @@
   const LOADING = 'Loading the diagram\u2026';
   const LOAD_FAILED = "Couldn't load the diagram file. Check your connection and try again.";
 
-  /* A board to read, not edit. Resolves false when the model cannot be drawn. */
+  /* A board to read, not edit. Resolves false when the model cannot be drawn, null when the diagram file did not load (#196). */
   /**
    * Draws a static, traceable diagram into a host element.
    *
@@ -275,7 +275,8 @@
       const draw = () => lib.render(lib.parse(text), kind, 'svg', theme);
       let svgText;
       try { svgText = draw(); } catch (err) {
-        if (!notLoaded(err) || !await loadDiagrams(base, true)) return false;
+        if (!notLoaded(err)) return false;
+        if (!await loadDiagrams(base, true)) return null; // the diagram file did not load: not the model's fault
         svgText = draw();
       }
       const svg = inlineSvg(svgText);
@@ -303,7 +304,7 @@
    * - Cyclomatic Complexity (CC): 16 measured; target <= 8, over budget
    * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 90%
    * - CRAP Score: target <= 10 (not measured: needs branch coverage)
-   * - Largest nested function: CC 22 measured (branch coverage not reported), `function drawBoard()`
+   * - Largest nested function: CC 22 measured before #196, which added the diagram-file branches (not re-measured: scripts/measure.js reads lib/ and scripts/ only), `function drawBoard()`
    * - Caching: none
    */
   function mount(root, options = {}) {
@@ -475,9 +476,13 @@
       try { svgText = eventline.render(model, pgKind, 'svg', theme, renderOpts()); } catch (err) {
         clearBoard();
         if (notLoaded(err)) {
+          // The diagram waits for site/diagrams.js; the checks do not (#196).
           pgEl.grid.dataset.state = 'empty';
           boardNote(failed ? LOAD_FAILED : LOADING);
+          pgEl.status.textContent = failed ? LOAD_FAILED : LOADING;
           if (!failed) needDiagrams();
+          paintModelChecks(model, failed);
+          viewChanged();
           return;
         }
         pgEl.grid.dataset.state = 'error'; pgEl.status.classList.add('is-error'); pgEl.status.textContent = err.message; return;
@@ -504,17 +509,18 @@
         if (grp) { grp.classList.add('is-flash'); setTimeout(() => grp.classList.remove('is-flash'), 1400); }
       }
       pgEl.status.textContent = [plural(model.commands.length, 'command'), plural(model.events.size, 'event'), plural(model.views.length, 'read model'), plural(model.policies.length, 'policy')].join(', ') + '. Parsed and drawn in your browser.';
+      paintModelChecks(model, failed);
+      viewChanged();
+    }
+    /* An @link to another diagram makes check() wait for site/diagrams.js: one line stands in for the findings until it comes (#196). */
+    function paintModelChecks(model, failed) {
       let issues = null;
       try { issues = eventline.check(model, { profile: pgProfile }); } catch (err) { if (!notLoaded(err)) throw err; }
-      if (issues) paintChecks(issues);
-      else {
-        // An @link to another diagram: the board stays, and its checks wait for the diagram file (#196).
-        paintChecks([]);
-        const li = document.createElement('li'); li.textContent = failed ? "Couldn't load the diagram file; link checks skipped." : 'Loading link checks\u2026';
-        pgEl.issues.replaceChildren(li);
-        if (!failed) needDiagrams();
-      }
-      viewChanged();
+      if (issues) { paintChecks(issues); return; }
+      paintChecks([]);
+      const li = document.createElement('li'); li.textContent = failed ? "Couldn't load the diagram file; link checks skipped." : 'Loading link checks\u2026';
+      pgEl.issues.replaceChildren(li);
+      if (!failed) needDiagrams();
     }
     /* The flow picker (#34): on the event model board, the picked flow's steps and what connects them stay lit. Only the
        playground page has the picker; the modeling app does not highlight. */
