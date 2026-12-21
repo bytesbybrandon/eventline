@@ -53,6 +53,7 @@
 
 ## Phase 8: Convergence
 
-- [ ] T028 Bring the P0 bench within 5% of main at 50x, or record an owner decision accepting the cost: parse 50x is 9.22 ms against 7.17 (+29%), check 50x+@board 23.05 against 19.19 (+20%), and 50x-shared board 151 against 63 ms because shared names no longer merge into one box, per SC-003 (contradicts)
-- [ ] T029 Update FR-020 and SC-003 from 62,000 to the 62,500-byte gzip budget the owner approved for #51, per FR-020 (contradicts)
-- [ ] T030 Make `deps <file> <Context.Boundary>` report a boundary, or record that boundaries stay out of `deps` as on main, per FR-017 (partial)
+- [X] T028 Bring the P0 bench within 5% of main at 50x, or record an owner decision accepting the cost: parse 50x is 9.22 ms against 7.17 (+29%), check 50x+@board 23.05 against 19.19 (+20%), and 50x-shared board 151 against 63 ms because shared names no longer merge into one box, per SC-003 (contradicts)
+  Resolved by owner decision: the parse cost is an approved exception to SC-003, recorded in spec.md; profiling found the resolver's own 0.5 ms plus 0.5 ms of extra garbage collection and no hot spot to fix without changing behaviour; follow-up #208.
+- [X] T029 Update FR-020 and SC-003 from 62,000 to the 62,500-byte gzip budget the owner approved for #51, per FR-020 (contradicts)
+- [X] T030 Make `deps <file> <Context.Boundary>` report a boundary, or record that boundaries stay out of `deps` as on main, per FR-017 (partial)
