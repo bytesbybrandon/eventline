@@ -70,7 +70,7 @@ A model in one file that repeats a worker, event or flow, or names a policy like
 
 ### Edge Cases
 
-- Both declarations in the same file of a folder: the message names that file twice, with lines in that file, as #51 does for a read model.
+- Both declarations in the same file of a folder: that file's own parse reports it as `a.dsl: <single-file message>` with lines in that file, as a read model repeated in one file of a folder is reported today; the joined parse is not reached.
 - The repeat in the third or later file of a folder: lines are counted within each file, not across the files before it.
 - A file that ends without a line break, or with several: the folder already prepares each part so the mapping holds; this change reuses that mapping.
 - The playground and `lib/index.js` never see a folder, so their messages do not change.
