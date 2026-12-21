@@ -17,13 +17,13 @@ A model that still writes one is treated as any model with an annotation eventli
 
 **Why this priority**: physical design (caches, shard keys, replicas) now has one home; eventline stating the same facts would let two tools disagree.
 
-**Independent Test**: Read `ANNOTATIONS`, grep the docs and examples, and check a model that writes `@partition(shardKey="userId")`.
+**Independent Test**: Read `ANNOTATIONS` and grep the current docs, examples and site sources (SC-001); no test writes a removed annotation.
 
 **Acceptance Scenarios**:
 
 1. **Given** `ANNOTATIONS` in `lib/keywords.js`, **When** it is read, **Then** none of the five names is in it.
-2. **Given** a model that writes one of the five, **When** it is checked, **Then** it gets the existing `unknown-annotation` warning, with no message, rule or code written for these names.
-3. **Given** the docs, examples, playground text and completion snippets, **When** searched, **Then** none mentions the five annotations.
+2. **Given** the parser, the rules and the CLI, **When** read, **Then** no message, rule, table or branch names the five annotations (FR-002).
+3. **Given** the current docs, examples, `products/eventline/site/index.html`, playground text and completion snippets, **When** searched, **Then** none mentions the five annotations.
 
 ---
 
@@ -34,7 +34,7 @@ No box says "shard by userId", "partitioned by ..." or "cache ttl 60s", and `bou
 
 **Why this priority**: the issue's acceptance is that no diagram, rule or command reads them.
 
-**Independent Test**: Grep `lib/` for the five annotation names and run `boundaries` on an example.
+**Independent Test**: Grep `products/eventline/lib/` (SC-002) and run `boundaries` on an example.
 
 **Acceptance Scenarios**:
 
@@ -46,43 +46,43 @@ No box says "shard by userId", "partitioned by ..." or "cache ttl 60s", and `bou
 
 ### User Story 3 - The containers and data flow diagrams are gone (Priority: P1)
 
-A modeler runs `eventline-axi diagram containers model.dsl` or `diagram dataflow` and gets the unknown-diagram error listing the kinds that remain.
+A modeler lists the diagrams with `eventline-axi diagram --help` or `diagrams` and finds no containers or data flow diagram.
 `diagrams` writes no containers or data flow files, the playground and the modeling app show no Containers or Data flow tab, and the practice UI offers neither.
 
 **Why this priority**: those diagrams draw caches, shard keys, read replicas and load figures, physical architecture that eventline no longer states.
 
-**Independent Test**: Run `diagram containers` and `diagram dataflow`, run `diagrams` into a folder, and load the playground.
+**Independent Test**: Read `KINDS` and the `diagram` help, run `diagrams` into a folder, and load the playground; no test names a removed kind.
 
 **Acceptance Scenarios**:
 
-1. **Given** any model, **When** `diagram containers` or `diagram dataflow` runs, **Then** it gets the existing unknown-diagram error, which lists the remaining kinds from KINDS.
-2. **Given** a model, **When** `diagrams -o out` runs, **Then** `out/` holds no `containers.*` or `dataflow.*` file and every other file is byte-identical to today's for a model without the removed annotations.
+1. **Given** `KINDS` and the `diagram` command's help, **When** read, **Then** neither names containers or data flow, and the existing unknown-diagram error, which lists `KINDS`, lists only the remaining kinds.
+2. **Given** a model, **When** `diagrams -o out` runs, **Then** `out/` holds no `containers.*` or `dataflow.*` file; for a model with none of the five annotations and no other annotation whose name contains `cache` in any case, every other file drawn without `--links` is byte-identical to today's, and with `--links` the only difference is dropped links into the removed diagrams (FR-012).
 3. **Given** the playground or the modeling app, **When** it loads, **Then** neither shows a Containers or Data flow tab.
-4. **Given** a shared playground link with `&d=containers` or `&d=dataflow`, **When** it opens, **Then** the playground opens on its default diagram, as for any unknown `d`.
-5. **Given** `@link(to="containers", ...)` or `@link(to="dataflow", ...)`, **When** the model is checked, **Then** the existing `link-target` finding reports it as not a diagram.
+4. **Given** the playground's and the app's kind lists (tabs, `KIND_FILE`, the practice UI's `KINDS`), **When** read, **Then** they hold only the remaining kinds, so any other `d=` falls to the existing unknown-kind handling with no new code.
+5. **Given** the `link-target` rule, **When** read, **Then** it checks `to=` against `KINDS` as today, with no new code (FR-002).
 
 ---
 
 ### User Story 4 - Every remaining diagram draws as it did (Priority: P1)
 
-For a model that never wrote the removed annotations, the event model board, the system context, the context map, flows and (on this branch) deployment draw byte-identical SVG, Mermaid and DOT.
+For a model with none of the five annotations and no other annotation whose name contains `cache` in any case, the event model board, the system context, the context map, flows and (on this branch) deployment draw byte-identical SVG, Mermaid and DOT without links; with links on, the only difference is dropped links into the removed diagrams.
 
 **Why this priority**: the issue's acceptance; the removal must not disturb what stays.
 
-**Independent Test**: Draw every guarantee fixture and example, with the removed annotations deleted from the text, in every kept kind and format before and after the change, and compare.
+**Independent Test**: Draw every guarantee fixture and example, with the removed annotations deleted from the text, in every kept kind and format, without links, before and after the change, and compare.
 
 **Acceptance Scenarios**:
 
 1. **Given** the before-and-after drawings of US4's independent test, **When** compared, **Then** they are byte-identical.
-2. **Given** a guarantee golden, **When** it changes, **Then** the change is one of: the `containers` and `dataflow` entries gone from `diagrams`, `links` and `ranges`; link targets into those diagrams gone from `links` (FR-010); or a fixture or example that used a removed annotation, rewritten without it. The PR lists each changed golden and its reason.
+2. **Given** a guarantee golden, **When** it changes, **Then** the change is one of: (a) the `containers` and `dataflow` entries gone from `diagrams`, `links` and `ranges`; (b) link targets into those diagrams gone from `links` (FR-010); (c) a fixture or example that wrote a removed annotation, rewritten without it, and the model, board, deployment and `check` output that follow; (d) a fixture that names a removed diagram, such as the `@link(to="containers")` and `@link(to="dataflow")` targets in `products/eventline/test/fixtures/guarantee/forms.dsl`, rewritten to a kept diagram, and the `check` section's `link-target` findings that follow. The PR lists each changed golden and its reason.
 
 ---
 
 ### Edge Cases
 
-- A model that writes a removed annotation, or names a removed diagram in `@link` or on the command line, gets exactly what eventline already gives unknown syntax; nothing is special-cased and no test pins the old forms.
+- A model that writes a removed annotation, or names a removed diagram in `@link` or on the command line, gets whatever eventline already gives unknown syntax; nothing is special-cased and no test exercises the old forms.
+- A read model with any other annotation whose name contains `cache` (such as `@rediscache`) no longer shows a cache line in deployment, because nothing reads such keys any more (FR-004).
 - A namespaced annotation whose namespace or name is one of the removed words, such as `@cache.ttl(5m)`, is a namespaced annotation as today.
-- A playground or app session restored with the Containers or Data flow tab selected falls back to the default diagram, as for any unknown kind.
 - The deployment diagram still exists on this branch until #198 merges; it keeps drawing, without the removed facts.
 
 ## Clarifications
@@ -97,23 +97,24 @@ For a model that never wrote the removed annotations, the event model board, the
 
 ### Functional Requirements
 
-- **FR-001**: `cache`, `bergcache`, `replication`, `leader` and `partition` MUST be gone from `ANNOTATIONS` in `lib/keywords.js`, and so from editor completion, the unknown-annotation rule's suggestions and every list built from `ANNOTATIONS`.
+- **FR-001**: `cache`, `bergcache`, `replication`, `leader` and `partition` MUST be gone from `ANNOTATIONS` in `products/eventline/lib/keywords.js`, and so from editor completion, the unknown-annotation rule's suggestions and every list built from `ANNOTATIONS`.
 - **FR-002**: The parser, the rules and the CLI MUST NOT special-case the five names or the two diagram kinds: no migration message, no removed-name table, no test of the old forms.
 - **FR-003**: Namespaced annotations (`@ns.name`) MUST parse as today whatever their namespace or name.
-- **FR-004**: No code in `lib/` MUST read `annotations.cache`, `annotations.bergcache`, `annotations.replication`, `annotations.leader`, `annotations.partition` or any annotation matched by a pattern such as `/cache/i`.
+- **FR-004**: No code in `products/eventline/lib/` MUST read `annotations.cache`, `annotations.bergcache`, `annotations.replication`, `annotations.leader` or `annotations.partition`, and `cacheOf`'s `/cache/i` match goes with them, so no annotation whose name contains `cache` is read any more.
 - **FR-005**: `boundaries` MUST drop its `shardKey` column in TOON, text and JSON; `split` keeps its place after `params` when shown.
 - **FR-006**: The board MUST NOT draw a "shard by ..." line on a boundary bracket.
-- **FR-007**: On this branch the deployment diagram MUST NOT read the removed annotations: a shard box drops its "by <key>" part and a read model box drops its "cache ttl ..." part; nothing else in it changes.
-- **FR-008**: `containers` and `dataflow` MUST be gone from `KINDS` and `NAMES` in `lib/diagram/kinds.js`, from `BUILDERS` and the exports of `lib/diagram/system.js`, from the `diagram` command's description, from the `diagrams` output, from `scripts/build-site.js`'s split list and kind names, from `site/diagrams.js`, from the playground and app tabs and their file names, and from the practice UI (`site/app/practice-ui.js`). `scripts/bench.js` and `PERFORMANCE-STANDARDS.md` name neither kind today; the `50x+@link` bench row's target is set by the #197 to #199 lane.
-- **FR-009**: Code in `lib/diagram/system.js`, `lib/diagram/links.js` and `lib/model.js` used only by the containers or data flow diagrams MUST be removed; code also used by a remaining diagram stays.
+- **FR-007**: On this branch the deployment diagram MUST NOT read the removed annotations: a shard box drops its "by <key>" part and a read model box drops its "cache ttl ..." part; nothing else in it changes, and FR-012 holds for it.
+- **FR-008**: `containers` and `dataflow` MUST be gone from `KINDS` and `NAMES` in `products/eventline/lib/diagram/kinds.js`, from `BUILDERS` and the exports of `products/eventline/lib/diagram/system.js`, from the `diagram` command's description, from the `diagrams` output, from `products/eventline/scripts/build-site.js`'s split list and kind names, from `products/eventline/site/diagrams.js`, from the playground and app tabs and their file names, and from the practice UI (`products/eventline/site/app/practice-ui.js`). `products/eventline/scripts/bench.js` and `products/eventline/PERFORMANCE-STANDARDS.md` name neither kind today; the `50x+@link` bench row's target is set by the #197 to #199 lane.
+- **FR-009**: Code in `products/eventline/lib/diagram/system.js`, `lib/diagram/links.js` and `lib/model.js` (under `products/eventline/`) used only by the containers or data flow diagrams MUST be removed; code also used by a remaining diagram stays.
 - **FR-010**: Default links MUST no longer target the containers or data flow diagrams, and those diagrams' own default links go with them; no link is retargeted or added in their place.
-- **FR-011**: Every current doc MUST stop mentioning the five annotations and the two diagrams; only the release note and the dated historical records under `specs/` and `docs/superpowers/` are exempt.
-- **FR-012**: For a model that never wrote the removed annotations, every remaining diagram kind MUST draw byte-identical SVG, Mermaid and DOT, before and after.
-- **FR-013**: The examples (`examples/*.dsl`), the playground's starter text (`site/playground.js`), the app's completion snippets (`site/app/complete.js`), the test fixtures and the guarantee models MUST no longer write the removed annotations or name the removed diagrams; each is rewritten without them, keeping the rest of the model.
+- **FR-011**: Every current doc MUST stop mentioning the five annotations and the two diagrams; only the release note and the dated historical or generated records are exempt: `specs/`, `products/eventline/docs/superpowers/`, `archive/` (including `archive/web/index.html`) and `.docs/specflow/`. A current doc that says "container" or "containers" of the containers diagram, such as `products/eventline/docs/ARCHITECTURE.md:41` and `products/eventline/EVENTLINE-AXI.md:204`, is reworded or removed.
+- **FR-012**: For a model with none of the five annotations and no other annotation whose name contains `cache` in any case, every remaining diagram kind MUST draw byte-identical SVG, Mermaid and DOT, before and after, when drawn without links. With links on, the only allowed difference is links into the removed diagrams that are gone.
+- **FR-013**: The examples (`products/eventline/examples/*.dsl`), the playground's starter text (`products/eventline/site/playground.js`), the app's completion snippets (`products/eventline/site/app/complete.js`), the home page (`products/eventline/site/index.html`: its hand-written `twitter-pure.dsl` copy and its "75 lines" heading MUST match the updated example, and its FAQ stops saying read models name their cache or partition key), the test fixtures and the guarantee models MUST no longer write the removed annotations or name the removed diagrams; each is rewritten without them, keeping the rest of the model.
 - **FR-014**: Guarantee goldens MUST be regenerated on purpose only, and the PR MUST list each changed golden with its reason from US4 scenario 2.
-- **FR-015**: The docs MUST drop the removed annotations and diagrams: `docs/LANGUAGE.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md`, `docs/ARCHITECTURE.md` and every other doc that names them; `docs/RULES.md` is regenerated; the docs site copies follow from `docs-site/scripts/sync-docs.mjs`; docs stay one sentence per line with no em dashes.
-- **FR-016**: The `site/diagrams.js` budget MUST be lowered to its gzip size measured on this branch rounded up to the next 500 bytes, in `test/site.test.js`, `PERFORMANCE-STANDARDS.md` and `docs/ARCHITECTURE.md`, and Principle IV of `specs/constitution.md` MUST state it, as a MINOR amendment with its version line. The `site/eventline.js` budget stays 62,500 bytes.
+- **FR-015**: The docs MUST drop the removed annotations and diagrams: `products/eventline/docs/LANGUAGE.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md`, `docs/ARCHITECTURE.md` and every other current doc under `products/eventline/` that names them; `products/eventline/docs/RULES.md` is regenerated; the docs site copies follow from `docs-site/scripts/sync-docs.mjs`; docs stay one sentence per line with no em dashes.
+- **FR-016**: The `site/diagrams.js` budget MUST be lowered to its gzip size measured on this branch rounded up to the next 500 bytes, in `products/eventline/test/site.test.js`, `products/eventline/PERFORMANCE-STANDARDS.md` and `products/eventline/docs/ARCHITECTURE.md`, and Principle IV of `specs/constitution.md` at the repository root MUST state it, as a MINOR amendment with its version line. The `site/eventline.js` budget stays 62,500 bytes.
 - **FR-017**: The release is a minor version, set at merge, whose release note in the PR states each breaking removal plainly: the five annotations are no longer eventline annotations (a model that writes one gets the unknown-annotation warning), `containers` and `dataflow` are no longer diagrams, and `boundaries` has no `shardKey` column.
+- **FR-018**: Test coverage that still matters MUST be kept by retargeting, not deleting: `products/eventline/test/fixtures/links-flow.dsl` links to a box of the `context` diagram, so `products/eventline/test/site.test.js` still proves that `check()` loads `site/diagrams.js` on demand; helper tests that drew containers or data flow only as a vehicle retarget to a kept diagram; tests of the removed diagrams themselves go. The retarget is agreed with the #197 to #199 lane, which removes deployment.
 
 ### Key Entities
 
@@ -123,17 +124,17 @@ For a model that never wrote the removed annotations, the event model board, the
 
 ### Measurable Outcomes
 
-- **SC-001**: `ANNOTATIONS` holds none of the five names, and `grep -rnE "@(cache|bergcache|replication|leader|partition)\b|containers|dataflow|data flow"` over the docs, examples and site sources (outside history under `specs/` and `docs/superpowers/`) finds no mention of them.
+- **SC-001**: `ANNOTATIONS` holds none of the five names, and `grep -rniE "@(cache|bergcache|replication|leader|partition)\b|containers?\b|dataflow|data flow" products/eventline/docs products/eventline/examples products/eventline/site products/eventline/README.md products/eventline/EVENTLINE-AXI.md products/eventline/PERFORMANCE-STANDARDS.md docs-site/src --exclude-dir=superpowers --exclude=eventline.js --exclude=diagrams.js` finds no mention of the removed constructs (matches of "container" that mean something else are listed and justified in the PR).
 - **SC-002**: `grep -rnE "annotations\.(cache|bergcache|replication|leader|partition)|/cache/i" products/eventline/lib` finds nothing.
 - **SC-003**: `KINDS` holds neither `containers` nor `dataflow`, and no kind list, diagram tab, link target, file name or help text under `lib/`, `bin/` or `site/` names them.
-- **SC-004**: The before-and-after drawings of US4 are byte-identical for every guarantee fixture and example in every kept kind and format.
-- **SC-005**: `npm test` passes, `site/eventline.js` is at or under 62,500 bytes gzip and `site/diagrams.js` at or under its new budget, with every bundle's size before and after in the PR.
+- **SC-004**: The before-and-after drawings of US4, without links, are byte-identical for every guarantee fixture and example in every kept kind and format; with links, every difference is a dropped link into a removed diagram.
+- **SC-005**: `npm test` passes, `products/eventline/site/eventline.js` is at or under 62,500 bytes gzip and `products/eventline/site/diagrams.js` at or under its new budget, with every bundle's size before and after in the PR.
 
 ## Assumptions
 
 - The deployment diagram, `@cost`, `@ops`, `slo` and `region` belong to the #197 to #199 lane; this branch touches deployment only to stop it reading the removed annotations, and expects merge conflicts in shared files (`system.js`, `links.js`, `kinds.js`, `build-site.js`, the tab HTML, `site.test.js`, the goldens), resolved by whoever merges second by regenerating goldens and bundles rather than hand-merging them.
 - archline's own reading of `@partition`, `@cache` and `@bergcache` goes away on archline's side; nothing here changes archline.
 - `@cost(shardFanout=...)` stays; it belongs to #197.
-- The drawing shape `cache` in `lib/diagram/svg.js`, `flow.js` and `export.js` is a box shape, not the annotation, and stays.
-- Old specs and plans under `specs/` and `docs/superpowers/` are history and are not rewritten.
+- The drawing shape `cache` in `products/eventline/lib/diagram/svg.js`, `flow.js` and `export.js` is a box shape, not the annotation, and stays.
+- Dated historical and generated records (`specs/`, `products/eventline/docs/superpowers/`, `archive/`, `.docs/specflow/`) are not rewritten.
 - No backward compatibility of any kind, by the owner's standing rule.
