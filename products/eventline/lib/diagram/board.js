@@ -13,7 +13,7 @@
  * Layout, as on a hand-drawn board:
  *   - each command owns a column; its actor sits above it
  *   - the events it emits hang beneath it as a small tree
- *   - a read model sits right of the latest event that feeds it
+ *   - a read model sits right of the latest event that feeds it, or just before its first reader when no event box feeds it
  *   - an event wakes a processor through a read model the policy reads with from [...]
  *     when one is fed by it; otherwise, under core, straight, and under workshop,
  *     eventmodeling and slicerm through an implied to-do read model
@@ -410,24 +410,42 @@ function viewNotes(h, view) {
   return notes;
 }
 
+/* Where a read model no boxed event feeds goes: stacked just before its first reading command (a new column, shared by the
+   others that reader reads, #205), else at the end of the timeline. Returns the column and the reader it sits before. */
+function unfedColumn(g, ids, stacked) {
+  if (!ids) return { col: g.free('command', g.end) };
+  const first = ids.reduce((a, id) => (g.colOf.get(id) < g.colOf.get(a) ? id : a));
+  if (stacked.has(first)) return { col: stacked.get(first).col, first };
+  const col = g.colOf.get(first);
+  g.insert(col);
+  return { col, first };
+}
+
 /**
- * Phase 2: read models sit in the command row, right of the latest event that feeds them.
+ * Phase 2: read models sit in the command row, right of the latest event that feeds them;
+ * one no boxed event feeds sits just before the first command that reads it (#205).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(v·s) plus the column inserts of next() (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 85.7% measured; target >= 90%, below target
- * - CRAP Score: 6.1 measured; threshold <= 10
+ * - Complexity: O(v·s + c·f) plus the column inserts of next() and insert() (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 derived by reading the code; target <= 8
+ * - Branch Coverage: 85.7% measured on main; target >= 90%, below target
+ * - CRAP Score: 6.1 measured on main; threshold <= 10
+ * - Largest nested function: CC 3 derived (unfedColumn), covered by the #205 tests
  * - Caching: none
  */
 function placeViews(model, g, h) {
+  const readers = new Map(); // read model box -> the command boxes that read it with from [...]
+  for (const cmd of model.commands) for (const f of cmd.from) { const k = Model.refBox(f); (readers.get(k) || readers.set(k, []).get(k)).push(`cmd:${Model.box(model, 'command', cmd)}`); }
+  const stacked = new Map(); // first reader -> the unfed read model placed just before it
   for (const view of model.views) {
     const srcCols = view.sources.map((s) => g.colOf.get(`evt:${s.name}`)).filter((c) => c !== undefined);
-    const col = srcCols.length ? g.next('command', Math.max(...srcCols)) : g.free('command', g.end);
-    const planned = !!view.annotations.planned;
     const box = Model.box(model, 'view', view);
+    const at = srcCols.length ? { col: g.next('command', Math.max(...srcCols)) } : unfedColumn(g, readers.get(box), stacked);
+    const col = at.col;
+    const planned = !!view.annotations.planned;
     const v = g.put(`view:${box}`, 'command', h.viewLabel(box), col, { kind: 'view', sub: planned ? 'planned' : 'state view', slice: 'state view', planned, ranges: [[view.line, view.endLine]], fullNotes: view.notes, notes: [] });
+    if (at.first && !stacked.has(at.first)) stacked.set(at.first, v);
     v.notes.push(...viewNotes(h, view));
     for (const s of view.sources) if (g.nodes.has(`evt:${s.name}`)) g.addEdge(`evt:${s.name}`, v.id, 'projects');
     g.bump(col);

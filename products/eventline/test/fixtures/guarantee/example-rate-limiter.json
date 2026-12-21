@@ -1230,7 +1230,7 @@
      "id": "view:TierLimit",
      "lane": "command",
      "label": "TierLimit(tierId)",
-     "col": 5,
+     "col": 1,
      "row": 0,
      "kind": "view",
      "sub": "state view",
@@ -1299,7 +1299,7 @@
      "id": "evt:unavailable-shard-request-received",
      "lane": "event",
      "label": "unavailable-shard-request-received",
-     "col": 6,
+     "col": 5,
      "row": 0,
      "kind": "event",
      "assumed": true,
@@ -1309,7 +1309,7 @@
      "id": "auto:78:0",
      "lane": "actor",
      "label": "automation",
-     "col": 7,
+     "col": 6,
      "row": 0,
      "kind": "policy",
      "sub": "unnamed processor",
@@ -1325,20 +1325,10 @@
      ]
     },
     {
-     "id": "rep:0:view:TierLimit",
-     "lane": "command",
-     "label": "TierLimit(tierId)",
-     "col": 1,
-     "row": 0,
-     "kind": "view",
-     "repeatOf": "view:TierLimit",
-     "sub": "repeat"
-    },
-    {
-     "id": "rep:1:evt:request-logged",
+     "id": "rep:0:evt:request-logged",
      "lane": "event",
      "label": "request-logged",
-     "col": 8,
+     "col": 7,
      "row": 0,
      "kind": "event",
      "repeatOf": "evt:request-logged",
@@ -1401,7 +1391,7 @@
      "label": ""
     },
     {
-     "from": "rep:0:view:TierLimit",
+     "from": "view:TierLimit",
      "to": "cmd:makeRequest",
      "kind": "reads",
      "label": "fresh 24h"
@@ -1426,7 +1416,7 @@
     },
     {
      "from": "auto:78:0",
-     "to": "rep:1:evt:request-logged",
+     "to": "rep:0:evt:request-logged",
      "kind": "emits",
      "label": ""
     },
@@ -1514,7 +1504,7 @@
      "sub": "shard by userId"
     }
    ],
-   "cols": 9
+   "cols": 8
   },
   "context": {
    "title": "RateLimiterAPI · system context",
