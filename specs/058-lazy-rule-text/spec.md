@@ -24,6 +24,8 @@ The scratch build of the unchanged bundle measured 62,031, 56 bytes under the re
 | `why` and `fix` stripped | about 55,470 |
 | `why`, `fix` and `example` stripped (chosen) | about 53,240 |
 
+A prototype of the chosen strip in `scripts/build-site.js` (a scratch change, not on this branch) built `site/eventline.js` at 171,132 bytes raw and 53,244 bytes gzip, 8,843 under `main`, with `site/diagrams.js` and `site/format.js` byte-identical.
+
 The catalogue has 93 rules; 41 of them carry an `example` with a bad and a good model.
 Nothing under `site/` reads `why`, `fix` or `example`: the playground's "why" on each finding is a link that opens the rule's section of the docs site in a new tab (`site/playground.js`, `paintIssueList`).
 
@@ -100,7 +102,7 @@ Every rule has every field it has today, with the same values.
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` is at or under 62,500 bytes gzip and at least 8,000 bytes smaller than `main`'s 62,087 (estimate about 53,240).
+- **SC-001**: `site/eventline.js` is at or under 62,500 bytes gzip and at least 8,000 bytes smaller than `main`'s 62,087 (the prototype measured 53,244).
 - **SC-002**: The freshness test compares every kept field of all 93 rules between the bundle and `lib/`, with zero differences, and `check()` output for every example in every profile, with zero differences.
 - **SC-003**: `RULES` from `lib/index.js`, `eventline-axi rules` output and `docs/RULES.md` are identical to `main`'s.
 - **SC-004**: `npm test` passes from the root with no golden regenerated.
