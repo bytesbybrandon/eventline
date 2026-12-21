@@ -15,7 +15,7 @@ context Billing {
   role: core
   publishes: invoice-opened, invoice-refunded
 
-  boundary Invoice(invoiceId) @partition(shardKey="invoiceId")
+  boundary Invoice(invoiceId)
 
   Customer -> openInvoice(accountId: id, amount: number) in Invoice(invoiceId)
     @trigger(type=ui, name="InvoicesPage", part="Open button", route="POST /invoices")

@@ -62,9 +62,6 @@
      "currentMinute"
     ],
     "annotations": {
-     "partition": {
-      "shardKey": "userId"
-     },
      "time": {
       "window": "fixed:1m",
       "source": "clock.wall",
@@ -122,18 +119,13 @@
       "name": "limit"
      }
     ],
-    "annotations": {
-     "cache": {
-      "key": "tier:{tierId}:limit",
-      "ttl": "24h"
-     }
-    },
+    "annotations": {},
     "notes": [],
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 31,
-    "endLine": 38
+    "line": 30,
+    "endLine": 37
    },
    {
     "name": "UserQuota",
@@ -171,10 +163,6 @@
      }
     ],
     "annotations": {
-     "cache": {
-      "key": "quota:{userId}",
-      "ttl": "60s"
-     },
      "cost": {
       "memory": "~6MB/region",
       "readRpsPeak": "50000"
@@ -188,8 +176,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 65,
-    "endLine": 71
+    "line": 64,
+    "endLine": 70
    }
   ],
   "commands": [
@@ -250,7 +238,7 @@
        }
       ],
       "reject": null,
-      "line": 23
+      "line": 22
      },
      {
       "guard": null,
@@ -273,15 +261,15 @@
        }
       ],
       "reject": null,
-      "line": 26
+      "line": 25
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "triggers": [],
     "source": null
    },
@@ -346,7 +334,7 @@
        }
       ],
       "reject": null,
-      "line": 49
+      "line": 48
      },
      {
       "guard": "count(request-logged) >= tierLimit.limit",
@@ -370,7 +358,7 @@
        }
       ],
       "reject": null,
-      "line": 52
+      "line": 51
      },
      {
       "guard": null,
@@ -398,15 +386,15 @@
        }
       ],
       "reject": null,
-      "line": 55
+      "line": 54
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 41,
-    "endLine": 62,
+    "line": 40,
+    "endLine": 61,
     "triggers": [],
     "source": null
    }
@@ -436,11 +424,11 @@
        "args": "userId, duration=15m"
       },
       "emits": [],
-      "line": 75
+      "line": 74
      }
     ],
-    "line": 74,
-    "endLine": 75
+    "line": 73,
+    "endLine": 74
    },
    {
     "name": null,
@@ -491,11 +479,11 @@
         }
        }
       ],
-      "line": 79
+      "line": 78
      }
     ],
-    "line": 78,
-    "endLine": 85
+    "line": 77,
+    "endLine": 84
    }
   ],
   "events": [
@@ -728,13 +716,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
@@ -763,13 +751,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
@@ -796,13 +784,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"UserQuota\" shows \"remainingRequests\", \"resetsIn\", which no event it projects from carries. Add them to an event, or compute them (name: expression)",
-    "line": 65,
-    "endLine": 71,
+    "line": 64,
+    "endLine": 70,
     "subject": {
      "kind": "view",
      "name": "UserQuota",
-     "line": 65,
-     "endLine": 71
+     "line": 64,
+     "endLine": 70
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -815,13 +803,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -834,13 +822,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
-    "line": 74,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 74,
     "subject": {
      "kind": "policy",
      "name": "rate-limit-reached",
-     "line": 74,
-     "endLine": 75
+     "line": 73,
+     "endLine": 74
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -853,13 +841,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
-    "line": 78,
-    "endLine": 85,
+    "line": 77,
+    "endLine": 84,
     "subject": {
      "kind": "policy",
      "name": "unavailable-shard-request-received",
-     "line": 78,
-     "endLine": 85
+     "line": 77,
+     "endLine": 84
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -874,13 +862,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
@@ -907,13 +895,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"UserQuota\" shows \"remainingRequests\", \"resetsIn\", which no event it projects from carries. Add them to an event, or compute them (name: expression)",
-    "line": 65,
-    "endLine": 71,
+    "line": 64,
+    "endLine": 70,
     "subject": {
      "kind": "view",
      "name": "UserQuota",
-     "line": 65,
-     "endLine": 71
+     "line": 64,
+     "endLine": 70
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -926,13 +914,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -945,13 +933,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
-    "line": 74,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 74,
     "subject": {
      "kind": "policy",
      "name": "rate-limit-reached",
-     "line": 74,
-     "endLine": 75
+     "line": 73,
+     "endLine": 74
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -964,13 +952,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
-    "line": 78,
-    "endLine": 85,
+    "line": 77,
+    "endLine": 84,
     "subject": {
      "kind": "policy",
      "name": "unavailable-shard-request-received",
-     "line": 78,
-     "endLine": 85
+     "line": 77,
+     "endLine": 84
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -985,13 +973,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> authenticate\" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-boundary",
@@ -1018,13 +1006,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"UserQuota\" shows \"remainingRequests\", \"resetsIn\", which no event it projects from carries. Add them to an event, or compute them (name: expression)",
-    "line": 65,
-    "endLine": 71,
+    "line": 64,
+    "endLine": 70,
     "subject": {
      "kind": "view",
      "name": "UserQuota",
-     "line": 65,
-     "endLine": 71
+     "line": 64,
+     "endLine": 70
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -1037,13 +1025,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "4 of 4 commands and read models have no scenario, starting with \"authenticate\"",
-    "line": 21,
-    "endLine": 28,
+    "line": 20,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "authenticate",
-     "line": 21,
-     "endLine": 28
+     "line": 20,
+     "endLine": 27
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -1056,13 +1044,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"rate-limit-reached\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingWafBot(...) fed by rate-limit-reached, and start from it: \"rate-limit-reached from [PendingWafBot] -> ...\" or \"from [PendingWafBot] -> ...\"",
-    "line": 74,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 74,
     "subject": {
      "kind": "policy",
      "name": "rate-limit-reached",
-     "line": 74,
-     "endLine": 75
+     "line": 73,
+     "endLine": 74
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1075,13 +1063,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"unavailable-shard-request-received\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingUnavailableShardRequestReceived(...) fed by unavailable-shard-request-received, and start from it: \"unavailable-shard-request-received from [PendingUnavailableShardRequestReceived] -> ...\" or \"from [PendingUnavailableShardRequestReceived] -> ...\"",
-    "line": 78,
-    "endLine": 85,
+    "line": 77,
+    "endLine": 84,
     "subject": {
      "kind": "policy",
      "name": "unavailable-shard-request-received",
-     "line": 78,
-     "endLine": 85
+     "line": 77,
+     "endLine": 84
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1108,8 +1096,8 @@
      "kind": "actor",
      "ranges": [
       [
-       21,
-       21
+       20,
+       20
       ]
      ]
     },
@@ -1125,8 +1113,8 @@
      "planned": false,
      "ranges": [
       [
-       21,
-       28
+       20,
+       27
       ]
      ],
      "notes": [
@@ -1146,8 +1134,8 @@
      "kind": "actor",
      "ranges": [
       [
-       41,
-       41
+       40,
+       40
       ]
      ]
     },
@@ -1163,8 +1151,8 @@
      "planned": false,
      "ranges": [
       [
-       41,
-       62
+       40,
+       61
       ]
      ],
      "notes": [],
@@ -1238,8 +1226,8 @@
      "planned": false,
      "ranges": [
       [
-       31,
-       38
+       30,
+       37
       ]
      ],
      "fullNotes": [],
@@ -1259,8 +1247,8 @@
      "planned": false,
      "ranges": [
       [
-       65,
-       71
+       64,
+       70
       ]
      ],
      "fullNotes": [],
@@ -1280,8 +1268,8 @@
      "notes": [],
      "ranges": [
       [
-       74,
-       75
+       73,
+       74
       ]
      ]
     },
@@ -1306,7 +1294,7 @@
      "sub": "assumed"
     },
     {
-     "id": "auto:78:0",
+     "id": "auto:77:0",
      "lane": "actor",
      "label": "automation",
      "col": 6,
@@ -1319,8 +1307,8 @@
      "notes": [],
      "ranges": [
       [
-       78,
-       85
+       77,
+       84
       ]
      ]
     },
@@ -1410,12 +1398,12 @@
     },
     {
      "from": "evt:unavailable-shard-request-received",
-     "to": "auto:78:0",
+     "to": "auto:77:0",
      "kind": "triggers",
      "label": "staleCacheExists"
     },
     {
-     "from": "auto:78:0",
+     "from": "auto:77:0",
      "to": "rep:0:evt:request-logged",
      "kind": "emits",
      "label": ""
@@ -1464,7 +1452,7 @@
      "name": "unavailable-shard-request-received",
      "nodes": [
       "evt:unavailable-shard-request-received",
-      "auto:78:0",
+      "auto:77:0",
       "evt:request-logged"
      ]
     },
@@ -1500,8 +1488,7 @@
       "evt:request-failed",
       "evt:rate-limit-reached",
       "evt:request-logged"
-     ],
-     "sub": "shard by userId"
+     ]
     }
    ],
    "cols": 8
@@ -1577,249 +1564,6 @@
    ],
    "groups": []
   },
-  "containers": {
-   "title": "RateLimiterAPI · containers",
-   "subtitle": "slo 99.99% uptime, p99 < 2ms   ·   regions us-primary, eu-secondary   ·   data pii",
-   "direction": "LR",
-   "nodes": [
-    {
-     "id": "actor:user",
-     "label": "User",
-     "sub": "auth session",
-     "kind": "actor"
-    },
-    {
-     "id": "actor:admin",
-     "label": "Admin",
-     "sub": "auth oauth",
-     "kind": "actor"
-    },
-    {
-     "id": "actor:visitor",
-     "label": "Visitor",
-     "sub": "auth none",
-     "kind": "actor"
-    },
-    {
-     "id": "api",
-     "label": "Command API",
-     "sub": "2 commands",
-     "kind": "process"
-    },
-    {
-     "id": "store",
-     "label": "Event store",
-     "sub": "partitioned by userId",
-     "kind": "store"
-    },
-    {
-     "id": "view:TierLimit",
-     "label": "TierLimit",
-     "sub": "read model, cache ttl 24h",
-     "kind": "cache"
-    },
-    {
-     "id": "view:UserQuota",
-     "label": "UserQuota",
-     "sub": "read model, cache ttl 60s",
-     "kind": "cache"
-    },
-    {
-     "id": "worker:waf-bot",
-     "label": "waf-bot",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ext:stripe",
-     "label": "stripe",
-     "sub": "payment-gateway · system dependency",
-     "kind": "external",
-     "side": "right"
-    },
-    {
-     "id": "ext:sentry",
-     "label": "sentry",
-     "sub": "monitoring · system dependency",
-     "kind": "external",
-     "side": "right"
-    }
-   ],
-   "edges": [
-    {
-     "from": "actor:user",
-     "to": "api",
-     "label": "authenticate, makeRequest"
-    },
-    {
-     "from": "api",
-     "to": "store",
-     "label": "append 5 event types"
-    },
-    {
-     "from": "store",
-     "to": "view:TierLimit",
-     "label": "tier-created, tier-limit-increased +1"
-    },
-    {
-     "from": "view:TierLimit",
-     "to": "api",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "store",
-     "to": "view:UserQuota",
-     "label": "user-auth-succeeded, request-logged"
-    },
-    {
-     "from": "store",
-     "to": "worker:waf-bot",
-     "label": "rate-limit-reached"
-    },
-    {
-     "from": "worker:waf-bot",
-     "to": "api",
-     "label": "applyTemporaryBan",
-     "weak": true
-    }
-   ],
-   "groups": [
-    {
-     "id": "sys",
-     "label": "RateLimiterAPI (us-primary, eu-secondary)",
-     "members": [
-      "api",
-      "store",
-      "view:TierLimit",
-      "view:UserQuota",
-      "worker:waf-bot"
-     ]
-    }
-   ]
-  },
-  "dataflow": {
-   "title": "RateLimiterAPI · data flow",
-   "subtitle": "slo 99.99% uptime, p99 < 2ms   ·   regions us-primary, eu-secondary   ·   data pii   ·   dashed = a command reads existing facts or a read model",
-   "direction": "LR",
-   "nodes": [
-    {
-     "id": "actor:user",
-     "label": "User",
-     "sub": "auth session",
-     "kind": "actor"
-    },
-    {
-     "id": "log",
-     "label": "Event log",
-     "sub": "data store, append only",
-     "kind": "store"
-    },
-    {
-     "id": "cmd:authenticate",
-     "label": "authenticate()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "cmd:makeRequest",
-     "label": "makeRequest()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "view:TierLimit",
-     "label": "TierLimit",
-     "sub": "data store, read model",
-     "kind": "view"
-    },
-    {
-     "id": "view:UserQuota",
-     "label": "UserQuota",
-     "sub": "data store, read model",
-     "kind": "view"
-    },
-    {
-     "id": "worker:waf-bot",
-     "label": "waf-bot",
-     "sub": "process, async",
-     "kind": "worker"
-    },
-    {
-     "id": "cmd:applyTemporaryBan",
-     "label": "applyTemporaryBan()",
-     "sub": "command, not modeled",
-     "kind": "process",
-     "declared": false
-    }
-   ],
-   "edges": [
-    {
-     "from": "actor:user",
-     "to": "cmd:authenticate",
-     "label": "email, password, ip"
-    },
-    {
-     "from": "cmd:authenticate",
-     "to": "log",
-     "label": "user-auth-failed, user-auth-succeeded"
-    },
-    {
-     "from": "log",
-     "to": "cmd:authenticate",
-     "label": "user-created",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "actor:user",
-     "to": "cmd:makeRequest",
-     "label": "resourceId"
-    },
-    {
-     "from": "cmd:makeRequest",
-     "to": "log",
-     "label": "request-failed, rate-limit-reached +1"
-    },
-    {
-     "from": "log",
-     "to": "cmd:makeRequest",
-     "label": "user-auth-succeeded, request-logged",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "view:TierLimit",
-     "to": "cmd:makeRequest",
-     "label": "read",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "log",
-     "to": "view:TierLimit",
-     "label": "tier-created, tier-limit-increased +1"
-    },
-    {
-     "from": "log",
-     "to": "view:UserQuota",
-     "label": "user-auth-succeeded, request-logged"
-    },
-    {
-     "from": "log",
-     "to": "worker:waf-bot",
-     "label": "rate-limit-reached"
-    },
-    {
-     "from": "worker:waf-bot",
-     "to": "cmd:applyTemporaryBan",
-     "label": "issues",
-     "weak": true
-    }
-   ],
-   "groups": []
-  },
   "deployment": {
    "title": "RateLimiterAPI · deployment",
    "subtitle": "slo 99.99% uptime, p99 < 2ms   ·   regions us-primary, eu-secondary   ·   data pii   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
@@ -1835,19 +1579,19 @@
     {
      "id": "us-primary:shard:UserRateLimit",
      "label": "UserRateLimit shards",
-     "sub": "by userId · 100000 shards · in 2 regions",
+     "sub": "100000 shards · in 2 regions",
      "kind": "store"
     },
     {
      "id": "us-primary:view:TierLimit",
      "label": "TierLimit",
-     "sub": "cache ttl 24h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "us-primary:view:UserQuota",
      "label": "UserQuota",
-     "sub": "cache ttl 60s",
+     "sub": "read model",
      "kind": "cache"
     },
     {
@@ -1865,19 +1609,19 @@
     {
      "id": "eu-secondary:shard:UserRateLimit",
      "label": "UserRateLimit shards",
-     "sub": "by userId · 100000 shards · in 2 regions",
+     "sub": "100000 shards · in 2 regions",
      "kind": "store"
     },
     {
      "id": "eu-secondary:view:TierLimit",
      "label": "TierLimit",
-     "sub": "cache ttl 24h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "eu-secondary:view:UserQuota",
      "label": "UserQuota",
-     "sub": "cache ttl 60s",
+     "sub": "read model",
      "kind": "cache"
     },
     {
@@ -1968,119 +1712,11 @@
      "url": null
     }
    ],
-   "cmd:authenticate": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:authenticate",
-     "label": "data flow: authenticate()",
-     "url": null
-    }
-   ],
    "actor:makeRequest": [
     {
      "diagram": "context",
      "node": "actor:user",
      "label": "system context: User",
-     "url": null
-    }
-   ],
-   "cmd:makeRequest": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:makeRequest",
-     "label": "data flow: makeRequest()",
-     "url": null
-    }
-   ],
-   "evt:user-auth-failed": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:user-auth-succeeded": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:request-failed": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:rate-limit-reached": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:request-logged": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "view:TierLimit": [
-    {
-     "diagram": "containers",
-     "node": "view:TierLimit",
-     "label": "containers: TierLimit",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:TierLimit",
-     "label": "data flow: TierLimit",
-     "url": null
-    }
-   ],
-   "view:UserQuota": [
-    {
-     "diagram": "containers",
-     "node": "view:UserQuota",
-     "label": "containers: UserQuota",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:UserQuota",
-     "label": "data flow: UserQuota",
-     "url": null
-    }
-   ],
-   "pol:waf-bot": [
-    {
-     "diagram": "containers",
-     "node": "worker:waf-bot",
-     "label": "containers: waf-bot",
-     "url": null
-    }
-   ],
-   "cmd:applyTemporaryBan": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:applyTemporaryBan",
-     "label": "data flow: applyTemporaryBan()",
-     "url": null
-    }
-   ],
-   "evt:unavailable-shard-request-received": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
      "url": null
     }
    ],
@@ -2093,294 +1729,13 @@
     }
    ]
   },
-  "context": {
-   "sys": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: RateLimiterAPI (us-primary, eu-secondary)",
-     "url": null
-    }
-   ],
-   "actor:user": [
-    {
-     "diagram": "containers",
-     "node": "actor:user",
-     "label": "containers: User",
-     "url": null
-    }
-   ],
-   "actor:admin": [
-    {
-     "diagram": "containers",
-     "node": "actor:admin",
-     "label": "containers: Admin",
-     "url": null
-    }
-   ],
-   "actor:visitor": [
-    {
-     "diagram": "containers",
-     "node": "actor:visitor",
-     "label": "containers: Visitor",
-     "url": null
-    }
-   ],
-   "ext:stripe": [
-    {
-     "diagram": "containers",
-     "node": "ext:stripe",
-     "label": "containers: stripe",
-     "url": null
-    }
-   ],
-   "ext:sentry": [
-    {
-     "diagram": "containers",
-     "node": "ext:sentry",
-     "label": "containers: sentry",
-     "url": null
-    }
-   ]
-  },
-  "containers": {
-   "actor:user": [
-    {
-     "diagram": "context",
-     "node": "actor:user",
-     "label": "system context: User",
-     "url": null
-    }
-   ],
-   "actor:admin": [
-    {
-     "diagram": "context",
-     "node": "actor:admin",
-     "label": "system context: Admin",
-     "url": null
-    }
-   ],
-   "actor:visitor": [
-    {
-     "diagram": "context",
-     "node": "actor:visitor",
-     "label": "system context: Visitor",
-     "url": null
-    }
-   ],
-   "api": [
-    {
-     "diagram": "eventmodel",
-     "node": null,
-     "label": "event model",
-     "url": null
-    }
-   ],
-   "store": [
-    {
-     "diagram": "dataflow",
-     "node": "log",
-     "label": "data flow: Event log",
-     "url": null
-    }
-   ],
-   "view:TierLimit": [
-    {
-     "diagram": "dataflow",
-     "node": "view:TierLimit",
-     "label": "data flow: TierLimit",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:TierLimit",
-     "label": "event model: TierLimit(tierId)",
-     "url": null
-    }
-   ],
-   "view:UserQuota": [
-    {
-     "diagram": "dataflow",
-     "node": "view:UserQuota",
-     "label": "data flow: UserQuota",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:UserQuota",
-     "label": "event model: UserQuota(userId)",
-     "url": null
-    }
-   ],
-   "worker:waf-bot": [
-    {
-     "diagram": "dataflow",
-     "node": "worker:waf-bot",
-     "label": "data flow: waf-bot",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "pol:waf-bot",
-     "label": "event model: waf-bot",
-     "url": null
-    }
-   ],
-   "ext:stripe": [
-    {
-     "diagram": "context",
-     "node": "ext:stripe",
-     "label": "system context: stripe",
-     "url": null
-    }
-   ],
-   "ext:sentry": [
-    {
-     "diagram": "context",
-     "node": "ext:sentry",
-     "label": "system context: sentry",
-     "url": null
-    }
-   ],
-   "sys": [
-    {
-     "diagram": "context",
-     "node": "sys",
-     "label": "system context: RateLimiterAPI",
-     "url": null
-    }
-   ]
-  },
-  "dataflow": {
-   "actor:user": [
-    {
-     "diagram": "context",
-     "node": "actor:user",
-     "label": "system context: User",
-     "url": null
-    }
-   ],
-   "log": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "cmd:authenticate": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:authenticate",
-     "label": "event model: authenticate(email, password, ip)",
-     "url": null
-    }
-   ],
-   "cmd:makeRequest": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:makeRequest",
-     "label": "event model: makeRequest(resourceId)",
-     "url": null
-    }
-   ],
-   "view:TierLimit": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:TierLimit",
-     "label": "event model: TierLimit(tierId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:TierLimit",
-     "label": "containers: TierLimit",
-     "url": null
-    }
-   ],
-   "view:UserQuota": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:UserQuota",
-     "label": "event model: UserQuota(userId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:UserQuota",
-     "label": "containers: UserQuota",
-     "url": null
-    }
-   ],
-   "worker:waf-bot": [
-    {
-     "diagram": "eventmodel",
-     "node": "pol:waf-bot",
-     "label": "event model: waf-bot",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "worker:waf-bot",
-     "label": "containers: waf-bot",
-     "url": null
-    }
-   ],
-   "cmd:applyTemporaryBan": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:applyTemporaryBan",
-     "label": "event model: applyTemporaryBan()",
-     "url": null
-    }
-   ]
-  },
+  "context": {},
   "deployment": {
-   "us-primary:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
    "us-primary:shard:UserRateLimit": [
     {
      "diagram": "eventmodel",
      "node": "bnd:UserRateLimit",
      "label": "event model: UserRateLimit(userId, currentMinute)",
-     "url": null
-    }
-   ],
-   "us-primary:view:TierLimit": [
-    {
-     "diagram": "containers",
-     "node": "view:TierLimit",
-     "label": "containers: TierLimit",
-     "url": null
-    }
-   ],
-   "us-primary:view:UserQuota": [
-    {
-     "diagram": "containers",
-     "node": "view:UserQuota",
-     "label": "containers: UserQuota",
-     "url": null
-    }
-   ],
-   "us-primary:worker:waf-bot": [
-    {
-     "diagram": "containers",
-     "node": "worker:waf-bot",
-     "label": "containers: waf-bot",
-     "url": null
-    }
-   ],
-   "eu-secondary:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
      "url": null
     }
    ],
@@ -2391,46 +1746,6 @@
      "label": "event model: UserRateLimit(userId, currentMinute)",
      "url": null
     }
-   ],
-   "eu-secondary:view:TierLimit": [
-    {
-     "diagram": "containers",
-     "node": "view:TierLimit",
-     "label": "containers: TierLimit",
-     "url": null
-    }
-   ],
-   "eu-secondary:view:UserQuota": [
-    {
-     "diagram": "containers",
-     "node": "view:UserQuota",
-     "label": "containers: UserQuota",
-     "url": null
-    }
-   ],
-   "eu-secondary:worker:waf-bot": [
-    {
-     "diagram": "containers",
-     "node": "worker:waf-bot",
-     "label": "containers: waf-bot",
-     "url": null
-    }
-   ],
-   "region:us-primary": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: RateLimiterAPI (us-primary, eu-secondary)",
-     "url": null
-    }
-   ],
-   "region:eu-secondary": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: RateLimiterAPI (us-primary, eu-secondary)",
-     "url": null
-    }
    ]
   }
  },
@@ -2438,32 +1753,32 @@
   "eventmodel": {
    "cmd:authenticate": [
     [
-     21,
-     28
+     20,
+     27
     ]
    ],
    "cmd:makeRequest": [
     [
-     41,
-     62
+     40,
+     61
     ]
    ],
    "view:TierLimit": [
     [
-     31,
-     38
+     30,
+     37
     ]
    ],
    "view:UserQuota": [
     [
-     65,
-     71
+     64,
+     70
     ]
    ],
    "pol:waf-bot": [
     [
-     74,
-     75
+     73,
+     74
     ]
    ],
    "bnd:UserRateLimit": [
@@ -2474,93 +1789,41 @@
    ]
   },
   "context": {},
-  "containers": {
-   "view:TierLimit": [
-    [
-     31,
-     38
-    ]
-   ],
-   "view:UserQuota": [
-    [
-     65,
-     71
-    ]
-   ],
-   "worker:waf-bot": [
-    [
-     74,
-     75
-    ]
-   ]
-  },
-  "dataflow": {
-   "cmd:authenticate": [
-    [
-     21,
-     28
-    ]
-   ],
-   "cmd:makeRequest": [
-    [
-     41,
-     62
-    ]
-   ],
-   "view:TierLimit": [
-    [
-     31,
-     38
-    ]
-   ],
-   "view:UserQuota": [
-    [
-     65,
-     71
-    ]
-   ],
-   "worker:waf-bot": [
-    [
-     74,
-     75
-    ]
-   ]
-  },
   "deployment": {
    "us-primary:view:TierLimit": [
     [
-     31,
-     38
+     30,
+     37
     ]
    ],
    "eu-secondary:view:TierLimit": [
     [
-     31,
-     38
+     30,
+     37
     ]
    ],
    "us-primary:view:UserQuota": [
     [
-     65,
-     71
+     64,
+     70
     ]
    ],
    "eu-secondary:view:UserQuota": [
     [
-     65,
-     71
+     64,
+     70
     ]
    ],
    "us-primary:worker:waf-bot": [
     [
-     74,
-     75
+     73,
+     74
     ]
    ],
    "eu-secondary:worker:waf-bot": [
     [
-     74,
-     75
+     73,
+     74
     ]
    ],
    "us-primary:shard:UserRateLimit": [

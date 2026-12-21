@@ -10,8 +10,8 @@ const file = path.join(__dirname, '..', 'examples', 'twitter-pure.dsl');
 const run = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8' });
 
 test('-f after a subcommand is honored', () => {
-  assert.match(run('diagram', 'containers', file, '-f', 'mermaid').stdout, /^flowchart LR/);
-  assert.match(run('diagram', 'containers', file, '-f', 'dot').stdout, /^digraph/);
+  assert.match(run('diagram', 'context', file, '-f', 'mermaid').stdout, /^flowchart LR/);
+  assert.match(run('diagram', 'context', file, '-f', 'dot').stdout, /^digraph/);
   assert.equal(JSON.parse(run('events', file, '-f', 'json').stdout).length, 16);
   assert.equal(JSON.parse(run('validate', file, '-f', 'json').stdout).some((i) => i.rule === 'assumed-events'), true);
   assert.equal(JSON.parse(run('parse', file, '-f', 'json').stdout).commands.length, 5);

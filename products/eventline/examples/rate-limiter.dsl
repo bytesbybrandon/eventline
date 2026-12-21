@@ -12,7 +12,6 @@ actor Visitor { auth: none }
 
 // 1. Concurrency Boundary
 boundary UserRateLimit(userId, currentMinute)
-  @partition(shardKey="userId")
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
   @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
   @ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
@@ -35,7 +34,7 @@ readmodel TierLimit(tierId) = [
 ] => {
   tierId,
   limit
-} @cache(key="tier:{tierId}:limit", ttl=24h)
+}
 
 // 4. Rate Limiter Decider
 user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute)
@@ -66,7 +65,7 @@ readmodel UserQuota(userId) = [user-auth-succeeded(userId), request-logged*(user
   tierId,
   remainingRequests,
   resetsIn
-} @cache(key="quota:{userId}", ttl=60s)
+}
   @cost(memory="~6MB/region", readRpsPeak=50000)
   @ops(owner="edge-runtime", dashboard="quota-window-overview")
 

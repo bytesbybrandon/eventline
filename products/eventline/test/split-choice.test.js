@@ -134,10 +134,10 @@ test('split-guard: a boundary is declared once per scope (#51), so the accepting
   assert.equal(guard(USERNAME()).length, 1);
 });
 
-test('the boundaries listing without @split is byte for byte unchanged', () => {
+test('the boundaries listing without @split has no split column', () => {
   const src = `${SYSTEM()}actor user
 event username-claimed { username, userId }
-boundary Username(username) @partition(shardKey="username") @cost(regions=2)
+boundary Username(username) @cost(regions=2)
 boundary Ledger(accountId)
 
 user -> claimUsername(username, userId) in Username(username)
@@ -145,17 +145,17 @@ user -> claimUsername(username, userId) in Username(username)
   --[count(username-claimed) > 0]--> reject TAKEN
   --[default]--> [username-claimed { username, userId }]
 `;
-  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,annotations}:\n  Username,username,username,"partition,cost"\n  Ledger,accountId,,\n\n');
+  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,annotations}:\n  Username,username,cost\n  Ledger,accountId,\n\n');
   assert.deepEqual(JSON.parse(cli(src, 'boundaries', '-f', 'json')), [
-    { name: 'Username', params: 'username', shardKey: 'username', annotations: 'partition,cost' },
-    { name: 'Ledger', params: 'accountId', shardKey: '', annotations: '' },
+    { name: 'Username', params: 'username', annotations: 'cost' },
+    { name: 'Ledger', params: 'accountId', annotations: '' },
   ]);
   assert.equal(cli(src, 'commands'), 'commands[1]{actor,kind,name,params,reads,emits}:\n  user,actor,claimUsername,"username,userId",,username-claimed\n\n');
 });
 
-test('the boundaries listing adds split after shardKey when a boundary states it', () => {
+test('the boundaries listing adds split after params when a boundary states it', () => {
   const src = USERNAME({ split: '@split(refuse) @cost(regions=2)' }).replace('boundary Username', 'boundary Ledger(accountId)\nboundary Username');
-  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,split,annotations}:\n  Ledger,accountId,,,\n  Username,username,,refuse,cost\n\n');
+  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,split,annotations}:\n  Ledger,accountId,,\n  Username,username,refuse,cost\n\n');
 });
 
 test('the commands listing adds split last when a command states it', () => {
@@ -164,7 +164,7 @@ test('the commands listing adds split last when a command states it', () => {
 
 test('the deployment caption ends with the stated choice, after any shard count', () => {
   const sub = (src) => render(parse(src), 'deployment').match(/>([^<]*cut off)</)[1];
-  assert.equal(sub(USERNAME({ split: '@split(refuse) @partition(shardKey="username")' })), 'by username · in 2 regions · refuses writes when cut off');
+  assert.equal(sub(USERNAME({ split: '@split(refuse)' })), 'in 2 regions · refuses writes when cut off');
   assert.equal(sub(USERNAME({ boundary: ' @cost(shardFanout=100)' })), '100 shards · in 2 regions · accepts writes when cut off');
   assert.equal(sub(USERNAME({ split: '@split(refuse)', regions: 'eu' })), 'this region only · refuses writes when cut off');
   assert.ok(!render(parse(USERNAME({ split: '' })), 'deployment').includes('cut off'));

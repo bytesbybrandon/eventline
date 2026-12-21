@@ -175,17 +175,15 @@ function grid() {
   return g;
 }
 
-/* What the phases look up about events, read models, actors and boundaries, built once. */
+/* What the phases look up about events, read models and actors, built once. */
 function lookups(model) {
   const views = new Map();
   for (const v of model.views) views.set(Model.box(model, 'view', v), v);
   const actors = new Map();
   for (const a of model.actors) if (!actors.has(a.name.toLowerCase())) actors.set(a.name.toLowerCase(), a);
-  const boundaries = new Map();
-  for (const b of model.boundaries) boundaries.set(Model.box(model, 'boundary', b), b);
   const assumed = (name) => !(model.events.get(name) || { emittedBy: [] }).emittedBy.length;
   return {
-    views, actors, boundaries, assumed,
+    views, actors, assumed,
     declaredEv: (name) => assumed(name) && !!(model.events.get(name) || {}).declared, // used, declared, nothing records it
     declaredSub: (name) => { const ctx = model.events.get(name).declared.context; return ctx ? `declared · ${ctx}` : 'declared'; },
     viewLabel: (name) => { const v = views.get(name); return v ? `${name}(${v.params.join(', ')})` : name; },
@@ -754,15 +752,8 @@ function placeRepeats(g) {
 /* The element a box stands for: a repeat's original, else the box itself. */
 const originalId = (id) => (id.startsWith('rep:') ? id.replace(/^rep:\d+:/, '') : id);
 
-/* "shard by userId" when the boundary declares a shard key. */
-const shardNote = (h, name) => {
-  const b = h.boundaries.get(name);
-  const key = b && b.annotations.partition && b.annotations.partition.shardKey;
-  return key ? `shard by ${key}` : null;
-};
-
 /* Boundaries as groups: each command in one, with the events it owns; showBindings then labels them (#67). */
-function boundaryGroups(g, h, cmds, membersOf) {
+function boundaryGroups(g, cmds, membersOf) {
   const byBoundary = new Map();
   for (const cmd of cmds) {
     if (!cmd.boundary) continue;
@@ -773,8 +764,6 @@ function boundaryGroups(g, h, cmds, membersOf) {
     grp.members.add(`cmd:${cmd.name}`);
     grp.cmds.push(cmd);
     for (const id of membersOf.get(cmd)) if (g.nodes.get(id).owner === `cmd:${cmd.name}`) grp.members.add(id);
-    const sub = shardNote(h, name);
-    if (sub) grp.sub = sub;
   }
   showBindings(g, byBoundary.values());
   return [...byBoundary.values()].map(({ cmds: _cmds, ...grp }) => ({ ...grp, members: [...grp.members] }));
@@ -859,7 +848,7 @@ function layoutBoard(model, todo) {
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(...list.map((n) => n.col)) + 1;
-  return { title: model.system ? model.system.name : 'eventline model', lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, h, cmds, membersOf), cols };
+  return { title: model.system ? model.system.name : 'eventline model', lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, cmds, membersOf), cols };
 }
 
 /**

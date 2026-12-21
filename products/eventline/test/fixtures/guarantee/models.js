@@ -13,7 +13,7 @@ const MODELS = {
   forms: fs.readFileSync(path.join(dir, 'forms.dsl'), 'utf8'),
   unscoped: 'system Plain {\n  region: a, b\n}\nuser -> go(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id }\nx-done { id } -> w -> other(id)\n',
   undrawable: 'user -> go(id) @link(to="deployment") @link(to="contextmap")\n  -[default]-> [x-done { id }]\n',
-  stray: 'system Stray {\n  region: a\n}\nuser -> go(id) in Ghost(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id } @cache(key="v")\n',
+  stray: 'system Stray {\n  region: a\n}\nuser -> go(id) in Ghost(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id }\n',
   // flows (#34): two contexts, a named policy, a command only a policy runs, a repeated step, a gap, an unknown step and an @link to the flow diagram
   flows: 'context Shop {\n  user -> checkout(id) @link(to="flow", node="flow:Buy:1")\n    -[default]-> [checked-out { id }]\n  view Due(id) = [checked-out*(id)] => { id }\n}\ncontext Pay {\n  policy Charge = from [Due] -> payer -> charge(id)\n  payer -> charge(id)\n    -[default]-> [charged { id }]\n  charged { id } -> mailer -> receipt(id)\n}\nclerk -> ship(id)\n  -[default]-> [shipped { id }]\nflow Buy "A customer pays" { checkout, Due, Charge, charge, receipt }\nflow Retry { charge, receipt, charge, ship, nope }\n',
 };

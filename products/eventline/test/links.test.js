@@ -27,44 +27,42 @@ for (const name of ['twitter-pure', 'billing', 'rate-limiter', 'payment-webhook'
         seen++;
       }
     }
-    assert.ok(seen > 5, 'a real model has links between its diagrams');
+    assert.ok(seen > 0, 'a real model has links between its diagrams');
   });
 }
 
-test('the drill-down follows the levels: context to containers, a container to its data flow and board, a shard to its boundary', () => {
+test('the drill-down follows the levels: a board actor to the system context, a boundary to its shard and back', () => {
   const map = linkMap(parse(example('twitter-pure')));
-  assert.equal(map.context.sys[0].diagram, 'containers');
-  assert.deepEqual(map.containers['view:UserTimeline'].map((t) => t.diagram), ['dataflow', 'eventmodel']);
-  assert.equal(map.eventmodel['cmd:postTweet'][0].node, 'cmd:postTweet');
-  assert.equal(map.deployment['us-primary:shard:TweetFeed'][0].node, 'bnd:TweetFeed');
-  assert.equal(map.containers.sys[0].diagram, 'context', 'and back up');
+  assert.equal(map.eventmodel['bnd:TweetFeed'][0].node, 'us-primary:shard:TweetFeed');
+  assert.equal(map.deployment['us-primary:shard:TweetFeed'][0].node, 'bnd:TweetFeed', 'and back');
+  assert.ok(Object.values(map.eventmodel).flat().some((t) => t.diagram === 'context' && t.node === 'actor:user'));
+  assert.deepEqual(map.context, {}, 'the system context leads nowhere by default');
 });
 
 test('without the links option no diagram carries a link, in any format', () => {
   const model = parse(example('twitter-pure'));
-  assert.ok(!/<a /.test(render(model, 'containers', 'svg')));
   assert.ok(!/<a /.test(render(model, 'eventmodel', 'svg')));
-  assert.ok(!/\bclick\b/.test(render(model, 'containers', 'mermaid')));
-  assert.ok(!/URL=/.test(render(model, 'containers', 'dot')));
-  assert.ok(/click n\d+ href "dataflow\.mmd#view:UserTimeline"/.test(render(model, 'containers', 'mermaid', 'light', { links: true })));
-  assert.ok(/URL="dataflow\.dot#view:UserTimeline"/.test(render(model, 'containers', 'dot', 'light', { links: true })));
+  assert.ok(!/\bclick\b/.test(render(model, 'eventmodel', 'mermaid')));
+  assert.ok(!/URL=/.test(render(model, 'eventmodel', 'dot')));
+  assert.ok(/click n\d+ href "context\.mmd#actor:user"/.test(render(model, 'eventmodel', 'mermaid', 'light', { links: true })));
+  assert.ok(/URL="context\.dot#actor:user"/.test(render(model, 'eventmodel', 'dot', 'light', { links: true })));
 });
 
 const MODEL = `system Shop { region: eu, us }
-boundary Cart(cartId) @partition(shardKey="cartId")
+boundary Cart(cartId)
 user -> addItem(cartId) in Cart(cartId) @link(url="https://wiki.example.com/add-item")
   --[default]--> [item-added { cartId }]
-view Cart(cartId) = [item-added*(cartId)] => { n: count(item-added*(cartId)) } @link(to="containers", node="api", label="Who reads this") @link(url="/runbooks/cart")
+view Cart(cartId) = [item-added*(cartId)] => { n: count(item-added*(cartId)) } @link(to="context", node="sys", label="Who reads this") @link(url="/runbooks/cart")
 `;
 
 test('@link replaces the derived links of its element, in every diagram where the element appears', () => {
   const map = linkMap(parse(MODEL));
   assert.deepEqual(map.eventmodel['cmd:addItem'], [{ diagram: null, node: null, label: 'https://wiki.example.com/add-item', url: 'https://wiki.example.com/add-item' }]);
   assert.deepEqual(map.eventmodel['view:Cart'].map((t) => t.label), ['Who reads this', '/runbooks/cart']);
-  assert.deepEqual(map.dataflow['view:Cart'].map((t) => t.label), ['Who reads this', '/runbooks/cart']);
-  const self = linkMap(parse(MODEL.replace('to="containers", node="api"', 'to="containers", node="view:Cart"')));
-  assert.ok(!self.containers['view:Cart'].some((t) => t.node === 'view:Cart'), 'a box never links to itself');
-  assert.equal(self.eventmodel['view:Cart'][0].node, 'view:Cart', 'but another diagram can link to it');
+  assert.deepEqual(map.deployment['eu:view:Cart'].map((t) => t.label), ['Who reads this', '/runbooks/cart']);
+  const self = linkMap(parse(MODEL.replace('to="context", node="sys"', 'to="eventmodel", node="view:Cart"')));
+  assert.ok(!self.eventmodel['view:Cart'].some((t) => t.node === 'view:Cart'), 'a box never links to itself');
+  assert.equal(self.deployment['eu:view:Cart'][0].node, 'view:Cart', 'but another diagram can link to it');
   const nowhere = linkMap(parse(MODEL.replace('@link(url="https://wiki.example.com/add-item")', '@link(to="nonsense")')));
   assert.equal(nowhere.eventmodel['cmd:addItem'], undefined, 'an @link that resolves nowhere still replaces the derived links');
   const svg = render(parse(MODEL), 'eventmodel', 'svg', 'dark', { links: true });
@@ -74,20 +72,13 @@ test('@link replaces the derived links of its element, in every diagram where th
 test('check reports an @link that cannot work, and stays quiet about ones that do', () => {
   const rules = (text) => check(parse(text)).filter((i) => i.rule.startsWith('link')).map((i) => i.rule + ': ' + i.message);
   assert.deepEqual(rules(MODEL), []);
-  assert.equal(rules(MODEL.replace('to="containers", node="api"', 'to="nonsense"')).length, 1);
-  assert.equal(rules(MODEL.replace('node="api"', 'node="view:Nope"')).length, 1);
-  assert.equal(rules(MODEL.replace('to="containers", node="api", label="Who reads this"', 'label="nowhere"')).length, 1);
+  assert.equal(rules(MODEL.replace('to="context", node="sys"', 'to="nonsense"')).length, 1);
+  assert.equal(rules(MODEL.replace('node="sys"', 'node="view:Nope"')).length, 1);
+  assert.equal(rules(MODEL.replace('to="context", node="sys", label="Who reads this"', 'label="nowhere"')).length, 1);
   assert.equal(rules(MODEL.replace('url="/runbooks/cart"', 'url="ftp-ish"')).length, 1);
-  assert.match(rules(MODEL.replace('region: eu, us', '').replace('to="containers", node="api"', 'to="deployment"'))[0], /cannot draw yet/);
+  assert.match(rules(MODEL.replace('region: eu, us', '').replace('to="context", node="sys"', 'to="deployment"'))[0], /cannot draw yet/);
 });
 
-test('links: a named policy leads to each of its workers', () => {
-  const map = linkMap(parse('user -> go(id)\n  --[default]--> [x-done { id }]\npolicy Fan = x-done { id }\n  --[a]--> w1 -> one(id)\n  --[b]--> w2 -> two(id)'));
-  const to = (d) => (map.eventmodel['policy:Fan'] || []).filter((l) => l.diagram === d).map((l) => l.node).sort();
-  assert.deepEqual(to('containers'), ['worker:w1', 'worker:w2']);
-  assert.deepEqual(to('dataflow'), ['worker:w1', 'worker:w2']);
-  for (const d of ['containers', 'dataflow']) assert.ok(map[d]['worker:w1'].some((l) => l.diagram === 'eventmodel' && l.node === 'policy:Fan'), d);
-});
 test('links: @link on a named policy replaces its derived links', () => {
   const map = linkMap(parse('user -> go(id)\n  --[default]--> [x-done { id }]\npolicy Fan = x-done { id } @link(url="https://x.example/fan")\n  --[a]--> w1 -> one(id)'));
   assert.deepEqual(map.eventmodel['policy:Fan'].map((l) => l.url), ['https://x.example/fan']);
@@ -124,21 +115,10 @@ service Mailer
 mailer -> send(id) --[default]--> [sent { id }]
 `;
 
-test('links: a policy worker that is a declared service leads to and from its service boxes', () => {
-  const map = linkMap(parse(SERVICE_MODEL()));
-  const to = (kind, id) => (map[kind][id] || []).map((l) => `${l.diagram}#${l.node || ''}`);
-  assert.deepEqual(to('eventmodel', 'policy:Charge'), ['containers#service:billing', 'dataflow#service:billing']);
-  assert.deepEqual(to('eventmodel', 'pol:BILLING'), ['containers#service:billing']);
-  assert.deepEqual(to('deployment', 'a:worker:billing'), ['containers#service:billing']);
-  assert.deepEqual(to('containers', 'service:billing'), ['context#service:billing', 'dataflow#service:billing', 'eventmodel#policy:Charge', 'eventmodel#pol:BILLING']);
-  assert.deepEqual(to('dataflow', 'service:billing'), ['eventmodel#policy:Charge', 'eventmodel#pol:BILLING', 'containers#service:billing']);
-  assert.deepEqual(to('containers', 'service:mailer'), ['context#service:mailer', 'dataflow#service:mailer'], 'a service that runs no policy has no board box');
-});
-
-test('links: @link and source lines of a policy reach its service boxes in containers, dataflow and deployment', () => {
+test('links: @link and source lines of a policy reach its service box in deployment', () => {
   const model = parse(SERVICE_MODEL(' @link(url="https://x.example/charge")'));
   const map = linkMap(model);
-  for (const [kind, id] of [['containers', 'service:billing'], ['dataflow', 'service:billing'], ['deployment', 'a:worker:billing']]) {
+  for (const [kind, id] of [['deployment', 'a:worker:billing']]) {
     assert.deepEqual(map[kind][id].map((l) => l.url), ['https://x.example/charge'], `${kind} ${id}`);
     const lines = sourceRanges(model, kind).get(id).map(([from]) => from);
     assert.deepEqual(lines, [4, 5], `${kind} ${id} stands for both policies`);
@@ -161,5 +141,5 @@ test('links: a board repeat is not a box to link to, and does not change the che
   const bad = check(parse(src.replace('user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute)', 'user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute) @link(to="eventmodel", node="rep:0:view:TierLimit")')));
   assert.ok(bad.some((i) => i.rule === 'link-target' && /rep:0:view:TierLimit/.test(i.message)));
   assert.equal(linkMap(parse(src)).eventmodel['rep:0:view:TierLimit'], undefined);
-  assert.ok(linkMap(parse(src)).eventmodel['view:TierLimit']);
+  assert.ok(linkMap(parse(src.replace('  limit\n}', '  limit\n} @link(url="https://x.example/tier")'))).eventmodel['view:TierLimit'], 'the original keeps its link');
 });

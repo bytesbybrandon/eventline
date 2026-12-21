@@ -34,11 +34,11 @@ const rel = (file) => path.relative(root, file).split(path.sep).join('/');
 /* The diagrams site/diagrams.js holds (#196). site/eventline.js gets a stub for each module that forwards to
  * window.eventlineDiagrams once that has loaded and, before, throws NOT_LOADED; the page loads the file and draws again. */
 const SPLIT = new Map([
-  [lib('diagram/system.js'), ['BUILDERS', 'context', 'containers', 'dataflow', 'deployment', 'contextMap', 'short', 'subtitle']],
+  [lib('diagram/system.js'), ['BUILDERS', 'context', 'deployment', 'contextMap', 'short', 'subtitle']],
   [lib('diagram/graph.js'), ['renderGraph']],
   [lib('diagram/export.js'), ['toMermaid', 'toDot']],
 ]);
-const KIND_NAMES = ['context', 'containers', 'dataflow', 'deployment', 'contextmap', 'flow'];
+const KIND_NAMES = ['context', 'deployment', 'contextmap', 'flow'];
 /* The modules both files need, bundled once in site/eventline.js and published on window.eventline.modules. */
 const SHARED = ['model.js', 'summary.js', 'keywords.js', 'flows.js', 'diagram/svg.js', 'diagram/geometry.js'].map(lib);
 const LOADED = "function loaded() { var d = window.eventlineDiagrams; if (d) return d; var e = new Error('The diagram file has not loaded yet.'); e.code = 'NOT_LOADED'; throw e; }";

@@ -9,9 +9,9 @@ actor User { auth: session, tier: free|pro|enterprise }
 actor Admin { auth: oauth, mfa: required }
 actor Visitor { auth: none }
 
-boundary TweetFeed(tweetId) @partition(shardKey="tweetId")
-boundary UserTimeline(userId) @partition(shardKey="userId")
-boundary UserFollows(userId) @partition(shardKey="userId")
+boundary TweetFeed(tweetId)
+boundary UserTimeline(userId)
+boundary UserFollows(userId)
 
 readmodel UserTimeline(userId) = [
   user-followed*(userId, targetUserId),
@@ -21,15 +21,15 @@ readmodel UserTimeline(userId) = [
   tweetId, userId, content, media, createdAt,
   likes: count(tweet-liked*(tweetId)),
   retweets: count(tweet-retweeted*(tweetId))
-} @bergcache(key="timeline:{userId}", ttl=5m)
+}
 
 readmodel TweetDetails(tweetId) = [tweet-created(tweetId)] => {
   content, media, createdAt, likes, retweets
-} @bergcache(key="tweet:{tweetId}", ttl=1h)
+}
 
 readmodel UserProfile(userId) = [user-created(userId), user-updated*(userId)] => {
   name, handle, bio, followers, following
-} @bergcache(key="profile:{userId}", ttl=24h)
+}
 
 user -> postTweet(content, media?) in UserTimeline(userId)
   on [user-authenticated(userId)]

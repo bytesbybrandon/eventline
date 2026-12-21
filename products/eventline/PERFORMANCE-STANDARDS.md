@@ -37,7 +37,7 @@ It may only grow when `lib/` gains a feature, and the PR says by how much.
 
 `site/diagrams.js` holds every diagram but the board: the system diagram builders, the flow diagram, the graph drawing and the Mermaid and DOT export (#196).
 The page loads it the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram, and it uses the modules `site/eventline.js` shares instead of copies.
-Keep it at or under 8,500 bytes gzip; `test/site.test.js` enforces it.
+Keep it at or under 6,500 bytes gzip; `test/site.test.js` enforces it.
 A new diagram kind goes in this file, not in `site/eventline.js`.
 
 `site/format.js`, the formatter the app loads after `site/eventline.js` (#30), holds `lib/format.js` alone and uses the parser in `site/eventline.js`.

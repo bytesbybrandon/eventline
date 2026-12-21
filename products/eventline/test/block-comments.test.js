@@ -180,7 +180,7 @@ test('findings and source ranges name the written line after a block', () => {
   const lines = check(m).map((f) => f.line).filter((l) => typeof l === 'number');
   assert.ok(lines.length > 0);
   assert.ok(lines.every((l) => l === 4), JSON.stringify(lines));
-  assert.deepEqual(sourceRanges(m, 'dataflow').get('cmd:go'), [[4, 5]]);
+  assert.deepEqual(sourceRanges(m, 'eventmodel').get('cmd:go'), [[4, 5]]);
 });
 
 test('a folder model locates a line after a block in its own file', () => {

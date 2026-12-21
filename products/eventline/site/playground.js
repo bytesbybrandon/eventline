@@ -330,7 +330,7 @@
       '  slo: 99.9% uptime',
       '}',
       'actor Customer { auth: session }',
-      'boundary Cart(cartId) @partition(shardKey="cartId")',
+      'boundary Cart(cartId)',
       '',
       '// A command asks. The guards on its edges decide which events are recorded.',
       'Customer -> addItem(cartId, sku) in Cart(cartId)',
@@ -385,7 +385,7 @@
     const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
     const writeShowUnused = (on) => { try { localStorage.setItem(SHOW_UNUSED_KEY, on ? '1' : '0'); } catch { /* ignore */ } };
     let pgShowUnused = readShowUnused();
-    const KIND_FILE = { eventmodel: 'event-model', context: 'context', containers: 'containers', dataflow: 'data-flow', deployment: 'deployment', contextmap: 'context-map', flow: 'flow' };
+    const KIND_FILE = { eventmodel: 'event-model', context: 'context', deployment: 'deployment', contextmap: 'context-map', flow: 'flow' };
     /* A link inside the page: #d=<diagram>&n=<box>. Addresses outside the page stay as they are. */
     const hrefFor = (t) => t.url || ('#d=' + t.diagram + (t.node ? '&n=' + encodeURIComponent(t.node) : ''));
     const renderOpts = () => {

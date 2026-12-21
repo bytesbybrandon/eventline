@@ -34,8 +34,6 @@ test('twitter-pure: views, boundaries and policies parse with their details', ()
   const m = load('twitter-pure.dsl');
   const timeline = m.views.find((v) => v.name === 'UserTimeline');
   assert.deepEqual(timeline.sources.map((s) => [s.name, s.wildcard]), [['user-followed', true], ['tweet-created', true], ['tweet-retweeted', true]]);
-  assert.equal(timeline.annotations.bergcache.ttl, '5m');
-  assert.equal(m.boundaries.find((b) => b.name === 'UserFollows').annotations.partition.shardKey, 'userId');
 
   const trending = m.policies.find((p) => p.trigger.event === 'tweet-created').rules[0];
   assert.equal(trending.worker, 'trending-analyzer');

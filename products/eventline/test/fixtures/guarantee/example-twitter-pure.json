@@ -66,11 +66,7 @@
     "params": [
      "tweetId"
     ],
-    "annotations": {
-     "partition": {
-      "shardKey": "tweetId"
-     }
-    },
+    "annotations": {},
     "line": 12
    },
    {
@@ -78,11 +74,7 @@
     "params": [
      "userId"
     ],
-    "annotations": {
-     "partition": {
-      "shardKey": "userId"
-     }
-    },
+    "annotations": {},
     "line": 13
    },
    {
@@ -90,11 +82,7 @@
     "params": [
      "userId"
     ],
-    "annotations": {
-     "partition": {
-      "shardKey": "userId"
-     }
-    },
+    "annotations": {},
     "line": 14
    }
   ],
@@ -153,12 +141,7 @@
       "expr": "count(tweet-retweeted*(tweetId))"
      }
     ],
-    "annotations": {
-     "bergcache": {
-      "key": "timeline:{userId}",
-      "ttl": "5m"
-     }
-    },
+    "annotations": {},
     "notes": [],
     "triggers": [],
     "query": null,
@@ -202,12 +185,7 @@
       "name": "retweets"
      }
     ],
-    "annotations": {
-     "bergcache": {
-      "key": "tweet:{tweetId}",
-      "ttl": "1h"
-     }
-    },
+    "annotations": {},
     "notes": [],
     "triggers": [],
     "query": null,
@@ -256,12 +234,7 @@
       "name": "following"
      }
     ],
-    "annotations": {
-     "bergcache": {
-      "key": "profile:{userId}",
-      "ttl": "24h"
-     }
-    },
+    "annotations": {},
     "notes": [],
     "triggers": [],
     "query": null,
@@ -2501,8 +2474,7 @@
       "cmd:postTweet",
       "evt:tweet-rejected",
       "evt:tweet-created"
-     ],
-     "sub": "shard by userId"
+     ]
     },
     {
      "id": "bnd:UserFollows",
@@ -2512,8 +2484,7 @@
       "cmd:followUser",
       "evt:follow-rejected",
       "evt:user-followed"
-     ],
-     "sub": "shard by userId"
+     ]
     },
     {
      "id": "bnd:TweetFeed",
@@ -2529,8 +2500,7 @@
       "cmd:deleteTweet",
       "evt:delete-rejected",
       "evt:tweet-deleted"
-     ],
-     "sub": "shard by tweetId"
+     ]
     }
    ],
    "cols": 11
@@ -2617,369 +2587,6 @@
    ],
    "groups": []
   },
-  "containers": {
-   "title": "TwitterAPI · containers",
-   "subtitle": "slo 99.95% uptime, p99 < 100ms   ·   regions us-primary, eu-secondary, ap-southeast   ·   data public, pii",
-   "direction": "LR",
-   "nodes": [
-    {
-     "id": "actor:user",
-     "label": "User",
-     "sub": "auth session",
-     "kind": "actor"
-    },
-    {
-     "id": "actor:admin",
-     "label": "Admin",
-     "sub": "auth oauth",
-     "kind": "actor"
-    },
-    {
-     "id": "actor:visitor",
-     "label": "Visitor",
-     "sub": "auth none",
-     "kind": "actor"
-    },
-    {
-     "id": "api",
-     "label": "Command API",
-     "sub": "5 commands",
-     "kind": "process"
-    },
-    {
-     "id": "store",
-     "label": "Event store",
-     "sub": "partitioned by tweetId, userId",
-     "kind": "store"
-    },
-    {
-     "id": "view:UserTimeline",
-     "label": "UserTimeline",
-     "sub": "read model, cache ttl 5m",
-     "kind": "cache"
-    },
-    {
-     "id": "view:TweetDetails",
-     "label": "TweetDetails",
-     "sub": "read model, cache ttl 1h",
-     "kind": "cache"
-    },
-    {
-     "id": "view:UserProfile",
-     "label": "UserProfile",
-     "sub": "read model, cache ttl 24h",
-     "kind": "cache"
-    },
-    {
-     "id": "worker:trending-analyzer",
-     "label": "trending-analyzer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "worker:notification-worker",
-     "label": "notification-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ext:stripe",
-     "label": "stripe",
-     "sub": "payments · system dependency",
-     "kind": "external",
-     "side": "right"
-    },
-    {
-     "id": "ext:sentry",
-     "label": "sentry",
-     "sub": "monitoring · system dependency",
-     "kind": "external",
-     "side": "right"
-    },
-    {
-     "id": "ext:cloudfront",
-     "label": "cloudfront",
-     "sub": "cdn · system dependency",
-     "kind": "external",
-     "side": "right"
-    }
-   ],
-   "edges": [
-    {
-     "from": "actor:user",
-     "to": "api",
-     "label": "postTweet, followUser, likeTweet +2"
-    },
-    {
-     "from": "api",
-     "to": "store",
-     "label": "append 10 event types"
-    },
-    {
-     "from": "store",
-     "to": "view:UserTimeline",
-     "label": "user-followed, tweet-created +1"
-    },
-    {
-     "from": "store",
-     "to": "view:TweetDetails",
-     "label": "tweet-created"
-    },
-    {
-     "from": "store",
-     "to": "view:UserProfile",
-     "label": "user-created, user-updated"
-    },
-    {
-     "from": "store",
-     "to": "worker:trending-analyzer",
-     "label": "tweet-created"
-    },
-    {
-     "from": "worker:trending-analyzer",
-     "to": "store",
-     "label": "trend-detected",
-     "weak": true
-    },
-    {
-     "from": "store",
-     "to": "worker:notification-worker",
-     "label": "tweet-liked"
-    },
-    {
-     "from": "worker:notification-worker",
-     "to": "api",
-     "label": "sendLikeNotification",
-     "weak": true
-    }
-   ],
-   "groups": [
-    {
-     "id": "sys",
-     "label": "TwitterAPI (us-primary, eu-secondary, ap-southeast)",
-     "members": [
-      "api",
-      "store",
-      "view:UserTimeline",
-      "view:TweetDetails",
-      "view:UserProfile",
-      "worker:trending-analyzer",
-      "worker:notification-worker"
-     ]
-    }
-   ]
-  },
-  "dataflow": {
-   "title": "TwitterAPI · data flow",
-   "subtitle": "slo 99.95% uptime, p99 < 100ms   ·   regions us-primary, eu-secondary, ap-southeast   ·   data public, pii   ·   dashed = a command reads existing facts or a read model",
-   "direction": "LR",
-   "nodes": [
-    {
-     "id": "actor:user",
-     "label": "User",
-     "sub": "auth session",
-     "kind": "actor"
-    },
-    {
-     "id": "log",
-     "label": "Event log",
-     "sub": "data store, append only",
-     "kind": "store"
-    },
-    {
-     "id": "cmd:postTweet",
-     "label": "postTweet()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "cmd:followUser",
-     "label": "followUser()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "cmd:likeTweet",
-     "label": "likeTweet()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "cmd:retweet",
-     "label": "retweet()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "cmd:deleteTweet",
-     "label": "deleteTweet()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "view:UserTimeline",
-     "label": "UserTimeline",
-     "sub": "data store, read model",
-     "kind": "view"
-    },
-    {
-     "id": "view:TweetDetails",
-     "label": "TweetDetails",
-     "sub": "data store, read model",
-     "kind": "view"
-    },
-    {
-     "id": "view:UserProfile",
-     "label": "UserProfile",
-     "sub": "data store, read model",
-     "kind": "view"
-    },
-    {
-     "id": "worker:trending-analyzer",
-     "label": "trending-analyzer",
-     "sub": "process, async",
-     "kind": "worker"
-    },
-    {
-     "id": "worker:notification-worker",
-     "label": "notification-worker",
-     "sub": "process, async",
-     "kind": "worker"
-    },
-    {
-     "id": "cmd:sendLikeNotification",
-     "label": "sendLikeNotification()",
-     "sub": "command, not modeled",
-     "kind": "process",
-     "declared": false
-    }
-   ],
-   "edges": [
-    {
-     "from": "actor:user",
-     "to": "cmd:postTweet",
-     "label": "content, media?"
-    },
-    {
-     "from": "cmd:postTweet",
-     "to": "log",
-     "label": "tweet-rejected, tweet-created"
-    },
-    {
-     "from": "log",
-     "to": "cmd:postTweet",
-     "label": "user-authenticated",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "actor:user",
-     "to": "cmd:followUser",
-     "label": "targetUserId"
-    },
-    {
-     "from": "cmd:followUser",
-     "to": "log",
-     "label": "follow-rejected, user-followed"
-    },
-    {
-     "from": "log",
-     "to": "cmd:followUser",
-     "label": "user-authenticated, user-exists",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "actor:user",
-     "to": "cmd:likeTweet",
-     "label": "tweetId"
-    },
-    {
-     "from": "cmd:likeTweet",
-     "to": "log",
-     "label": "like-rejected, tweet-liked"
-    },
-    {
-     "from": "log",
-     "to": "cmd:likeTweet",
-     "label": "user-authenticated, tweet-exists",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "actor:user",
-     "to": "cmd:retweet",
-     "label": "tweetId"
-    },
-    {
-     "from": "cmd:retweet",
-     "to": "log",
-     "label": "retweet-rejected, tweet-retweeted"
-    },
-    {
-     "from": "log",
-     "to": "cmd:retweet",
-     "label": "user-authenticated, tweet-exists",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "actor:user",
-     "to": "cmd:deleteTweet",
-     "label": "tweetId"
-    },
-    {
-     "from": "cmd:deleteTweet",
-     "to": "log",
-     "label": "delete-rejected, tweet-deleted"
-    },
-    {
-     "from": "log",
-     "to": "cmd:deleteTweet",
-     "label": "user-authenticated, tweet-created",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "log",
-     "to": "view:UserTimeline",
-     "label": "user-followed, tweet-created +1"
-    },
-    {
-     "from": "log",
-     "to": "view:TweetDetails",
-     "label": "tweet-created"
-    },
-    {
-     "from": "log",
-     "to": "view:UserProfile",
-     "label": "user-created, user-updated"
-    },
-    {
-     "from": "log",
-     "to": "worker:trending-analyzer",
-     "label": "tweet-created"
-    },
-    {
-     "from": "worker:trending-analyzer",
-     "to": "log",
-     "label": "trend-detected",
-     "weak": true
-    },
-    {
-     "from": "log",
-     "to": "worker:notification-worker",
-     "label": "tweet-liked"
-    },
-    {
-     "from": "worker:notification-worker",
-     "to": "cmd:sendLikeNotification",
-     "label": "issues",
-     "weak": true
-    }
-   ],
-   "groups": []
-  },
   "deployment": {
    "title": "TwitterAPI · deployment",
    "subtitle": "slo 99.95% uptime, p99 < 100ms   ·   regions us-primary, eu-secondary, ap-southeast   ·   data public, pii   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
@@ -2995,37 +2602,37 @@
     {
      "id": "us-primary:shard:TweetFeed",
      "label": "TweetFeed shards",
-     "sub": "by tweetId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "us-primary:shard:UserTimeline",
      "label": "UserTimeline shards",
-     "sub": "by userId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "us-primary:shard:UserFollows",
      "label": "UserFollows shards",
-     "sub": "by userId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "us-primary:view:UserTimeline",
      "label": "UserTimeline",
-     "sub": "cache ttl 5m",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "us-primary:view:TweetDetails",
      "label": "TweetDetails",
-     "sub": "cache ttl 1h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "us-primary:view:UserProfile",
      "label": "UserProfile",
-     "sub": "cache ttl 24h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
@@ -3049,37 +2656,37 @@
     {
      "id": "eu-secondary:shard:TweetFeed",
      "label": "TweetFeed shards",
-     "sub": "by tweetId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "eu-secondary:shard:UserTimeline",
      "label": "UserTimeline shards",
-     "sub": "by userId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "eu-secondary:shard:UserFollows",
      "label": "UserFollows shards",
-     "sub": "by userId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "eu-secondary:view:UserTimeline",
      "label": "UserTimeline",
-     "sub": "cache ttl 5m",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "eu-secondary:view:TweetDetails",
      "label": "TweetDetails",
-     "sub": "cache ttl 1h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "eu-secondary:view:UserProfile",
      "label": "UserProfile",
-     "sub": "cache ttl 24h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
@@ -3103,37 +2710,37 @@
     {
      "id": "ap-southeast:shard:TweetFeed",
      "label": "TweetFeed shards",
-     "sub": "by tweetId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "ap-southeast:shard:UserTimeline",
      "label": "UserTimeline shards",
-     "sub": "by userId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "ap-southeast:shard:UserFollows",
      "label": "UserFollows shards",
-     "sub": "by userId · in 3 regions",
+     "sub": "in 3 regions",
      "kind": "store"
     },
     {
      "id": "ap-southeast:view:UserTimeline",
      "label": "UserTimeline",
-     "sub": "cache ttl 5m",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "ap-southeast:view:TweetDetails",
      "label": "TweetDetails",
-     "sub": "cache ttl 1h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
      "id": "ap-southeast:view:UserProfile",
      "label": "UserProfile",
-     "sub": "cache ttl 24h",
+     "sub": "read model",
      "kind": "cache"
     },
     {
@@ -3363,27 +2970,11 @@
      "url": null
     }
    ],
-   "cmd:postTweet": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:postTweet",
-     "label": "data flow: postTweet()",
-     "url": null
-    }
-   ],
    "actor:followUser": [
     {
      "diagram": "context",
      "node": "actor:user",
      "label": "system context: User",
-     "url": null
-    }
-   ],
-   "cmd:followUser": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:followUser",
-     "label": "data flow: followUser()",
      "url": null
     }
    ],
@@ -3395,14 +2986,6 @@
      "url": null
     }
    ],
-   "cmd:likeTweet": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:likeTweet",
-     "label": "data flow: likeTweet()",
-     "url": null
-    }
-   ],
    "actor:retweet": [
     {
      "diagram": "context",
@@ -3411,181 +2994,11 @@
      "url": null
     }
    ],
-   "cmd:retweet": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:retweet",
-     "label": "data flow: retweet()",
-     "url": null
-    }
-   ],
    "actor:deleteTweet": [
     {
      "diagram": "context",
      "node": "actor:user",
      "label": "system context: User",
-     "url": null
-    }
-   ],
-   "cmd:deleteTweet": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:deleteTweet",
-     "label": "data flow: deleteTweet()",
-     "url": null
-    }
-   ],
-   "evt:tweet-rejected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:tweet-created": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:follow-rejected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:user-followed": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:like-rejected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:tweet-liked": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:retweet-rejected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:tweet-retweeted": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:delete-rejected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:tweet-deleted": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "view:UserTimeline": [
-    {
-     "diagram": "containers",
-     "node": "view:UserTimeline",
-     "label": "containers: UserTimeline",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:UserTimeline",
-     "label": "data flow: UserTimeline",
-     "url": null
-    }
-   ],
-   "view:TweetDetails": [
-    {
-     "diagram": "containers",
-     "node": "view:TweetDetails",
-     "label": "containers: TweetDetails",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:TweetDetails",
-     "label": "data flow: TweetDetails",
-     "url": null
-    }
-   ],
-   "view:UserProfile": [
-    {
-     "diagram": "containers",
-     "node": "view:UserProfile",
-     "label": "containers: UserProfile",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:UserProfile",
-     "label": "data flow: UserProfile",
-     "url": null
-    }
-   ],
-   "pol:trending-analyzer": [
-    {
-     "diagram": "containers",
-     "node": "worker:trending-analyzer",
-     "label": "containers: trending-analyzer",
-     "url": null
-    }
-   ],
-   "evt:trend-detected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "pol:notification-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:notification-worker",
-     "label": "containers: notification-worker",
-     "url": null
-    }
-   ],
-   "cmd:sendLikeNotification": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:sendLikeNotification",
-     "label": "data flow: sendLikeNotification()",
      "url": null
     }
    ],
@@ -3614,353 +3027,8 @@
     }
    ]
   },
-  "context": {
-   "sys": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: TwitterAPI (us-primary, eu-secondary, ap-southeast)",
-     "url": null
-    }
-   ],
-   "actor:user": [
-    {
-     "diagram": "containers",
-     "node": "actor:user",
-     "label": "containers: User",
-     "url": null
-    }
-   ],
-   "actor:admin": [
-    {
-     "diagram": "containers",
-     "node": "actor:admin",
-     "label": "containers: Admin",
-     "url": null
-    }
-   ],
-   "actor:visitor": [
-    {
-     "diagram": "containers",
-     "node": "actor:visitor",
-     "label": "containers: Visitor",
-     "url": null
-    }
-   ],
-   "ext:stripe": [
-    {
-     "diagram": "containers",
-     "node": "ext:stripe",
-     "label": "containers: stripe",
-     "url": null
-    }
-   ],
-   "ext:sentry": [
-    {
-     "diagram": "containers",
-     "node": "ext:sentry",
-     "label": "containers: sentry",
-     "url": null
-    }
-   ],
-   "ext:cloudfront": [
-    {
-     "diagram": "containers",
-     "node": "ext:cloudfront",
-     "label": "containers: cloudfront",
-     "url": null
-    }
-   ]
-  },
-  "containers": {
-   "actor:user": [
-    {
-     "diagram": "context",
-     "node": "actor:user",
-     "label": "system context: User",
-     "url": null
-    }
-   ],
-   "actor:admin": [
-    {
-     "diagram": "context",
-     "node": "actor:admin",
-     "label": "system context: Admin",
-     "url": null
-    }
-   ],
-   "actor:visitor": [
-    {
-     "diagram": "context",
-     "node": "actor:visitor",
-     "label": "system context: Visitor",
-     "url": null
-    }
-   ],
-   "api": [
-    {
-     "diagram": "eventmodel",
-     "node": null,
-     "label": "event model",
-     "url": null
-    }
-   ],
-   "store": [
-    {
-     "diagram": "dataflow",
-     "node": "log",
-     "label": "data flow: Event log",
-     "url": null
-    }
-   ],
-   "view:UserTimeline": [
-    {
-     "diagram": "dataflow",
-     "node": "view:UserTimeline",
-     "label": "data flow: UserTimeline",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:UserTimeline",
-     "label": "event model: UserTimeline(userId)",
-     "url": null
-    }
-   ],
-   "view:TweetDetails": [
-    {
-     "diagram": "dataflow",
-     "node": "view:TweetDetails",
-     "label": "data flow: TweetDetails",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:TweetDetails",
-     "label": "event model: TweetDetails(tweetId)",
-     "url": null
-    }
-   ],
-   "view:UserProfile": [
-    {
-     "diagram": "dataflow",
-     "node": "view:UserProfile",
-     "label": "data flow: UserProfile",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:UserProfile",
-     "label": "event model: UserProfile(userId)",
-     "url": null
-    }
-   ],
-   "worker:trending-analyzer": [
-    {
-     "diagram": "dataflow",
-     "node": "worker:trending-analyzer",
-     "label": "data flow: trending-analyzer",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "pol:trending-analyzer",
-     "label": "event model: trending-analyzer",
-     "url": null
-    }
-   ],
-   "worker:notification-worker": [
-    {
-     "diagram": "dataflow",
-     "node": "worker:notification-worker",
-     "label": "data flow: notification-worker",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "pol:notification-worker",
-     "label": "event model: notification-worker",
-     "url": null
-    }
-   ],
-   "ext:stripe": [
-    {
-     "diagram": "context",
-     "node": "ext:stripe",
-     "label": "system context: stripe",
-     "url": null
-    }
-   ],
-   "ext:sentry": [
-    {
-     "diagram": "context",
-     "node": "ext:sentry",
-     "label": "system context: sentry",
-     "url": null
-    }
-   ],
-   "ext:cloudfront": [
-    {
-     "diagram": "context",
-     "node": "ext:cloudfront",
-     "label": "system context: cloudfront",
-     "url": null
-    }
-   ],
-   "sys": [
-    {
-     "diagram": "context",
-     "node": "sys",
-     "label": "system context: TwitterAPI",
-     "url": null
-    }
-   ]
-  },
-  "dataflow": {
-   "actor:user": [
-    {
-     "diagram": "context",
-     "node": "actor:user",
-     "label": "system context: User",
-     "url": null
-    }
-   ],
-   "log": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "cmd:postTweet": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:postTweet",
-     "label": "event model: postTweet(content, media?)",
-     "url": null
-    }
-   ],
-   "cmd:followUser": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:followUser",
-     "label": "event model: followUser(targetUserId)",
-     "url": null
-    }
-   ],
-   "cmd:likeTweet": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:likeTweet",
-     "label": "event model: likeTweet(tweetId)",
-     "url": null
-    }
-   ],
-   "cmd:retweet": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:retweet",
-     "label": "event model: retweet(tweetId)",
-     "url": null
-    }
-   ],
-   "cmd:deleteTweet": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:deleteTweet",
-     "label": "event model: deleteTweet(tweetId)",
-     "url": null
-    }
-   ],
-   "view:UserTimeline": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:UserTimeline",
-     "label": "event model: UserTimeline(userId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:UserTimeline",
-     "label": "containers: UserTimeline",
-     "url": null
-    }
-   ],
-   "view:TweetDetails": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:TweetDetails",
-     "label": "event model: TweetDetails(tweetId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:TweetDetails",
-     "label": "containers: TweetDetails",
-     "url": null
-    }
-   ],
-   "view:UserProfile": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:UserProfile",
-     "label": "event model: UserProfile(userId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:UserProfile",
-     "label": "containers: UserProfile",
-     "url": null
-    }
-   ],
-   "worker:trending-analyzer": [
-    {
-     "diagram": "eventmodel",
-     "node": "pol:trending-analyzer",
-     "label": "event model: trending-analyzer",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "worker:trending-analyzer",
-     "label": "containers: trending-analyzer",
-     "url": null
-    }
-   ],
-   "worker:notification-worker": [
-    {
-     "diagram": "eventmodel",
-     "node": "pol:notification-worker",
-     "label": "event model: notification-worker",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "worker:notification-worker",
-     "label": "containers: notification-worker",
-     "url": null
-    }
-   ],
-   "cmd:sendLikeNotification": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:sendLikeNotification",
-     "label": "event model: sendLikeNotification()",
-     "url": null
-    }
-   ]
-  },
+  "context": {},
   "deployment": {
-   "us-primary:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
    "us-primary:shard:TweetFeed": [
     {
      "diagram": "eventmodel",
@@ -3982,54 +3050,6 @@
      "diagram": "eventmodel",
      "node": "bnd:UserFollows",
      "label": "event model: UserFollows(userId)",
-     "url": null
-    }
-   ],
-   "us-primary:view:UserTimeline": [
-    {
-     "diagram": "containers",
-     "node": "view:UserTimeline",
-     "label": "containers: UserTimeline",
-     "url": null
-    }
-   ],
-   "us-primary:view:TweetDetails": [
-    {
-     "diagram": "containers",
-     "node": "view:TweetDetails",
-     "label": "containers: TweetDetails",
-     "url": null
-    }
-   ],
-   "us-primary:view:UserProfile": [
-    {
-     "diagram": "containers",
-     "node": "view:UserProfile",
-     "label": "containers: UserProfile",
-     "url": null
-    }
-   ],
-   "us-primary:worker:trending-analyzer": [
-    {
-     "diagram": "containers",
-     "node": "worker:trending-analyzer",
-     "label": "containers: trending-analyzer",
-     "url": null
-    }
-   ],
-   "us-primary:worker:notification-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:notification-worker",
-     "label": "containers: notification-worker",
-     "url": null
-    }
-   ],
-   "eu-secondary:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
      "url": null
     }
    ],
@@ -4057,54 +3077,6 @@
      "url": null
     }
    ],
-   "eu-secondary:view:UserTimeline": [
-    {
-     "diagram": "containers",
-     "node": "view:UserTimeline",
-     "label": "containers: UserTimeline",
-     "url": null
-    }
-   ],
-   "eu-secondary:view:TweetDetails": [
-    {
-     "diagram": "containers",
-     "node": "view:TweetDetails",
-     "label": "containers: TweetDetails",
-     "url": null
-    }
-   ],
-   "eu-secondary:view:UserProfile": [
-    {
-     "diagram": "containers",
-     "node": "view:UserProfile",
-     "label": "containers: UserProfile",
-     "url": null
-    }
-   ],
-   "eu-secondary:worker:trending-analyzer": [
-    {
-     "diagram": "containers",
-     "node": "worker:trending-analyzer",
-     "label": "containers: trending-analyzer",
-     "url": null
-    }
-   ],
-   "eu-secondary:worker:notification-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:notification-worker",
-     "label": "containers: notification-worker",
-     "url": null
-    }
-   ],
-   "ap-southeast:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
    "ap-southeast:shard:TweetFeed": [
     {
      "diagram": "eventmodel",
@@ -4126,70 +3098,6 @@
      "diagram": "eventmodel",
      "node": "bnd:UserFollows",
      "label": "event model: UserFollows(userId)",
-     "url": null
-    }
-   ],
-   "ap-southeast:view:UserTimeline": [
-    {
-     "diagram": "containers",
-     "node": "view:UserTimeline",
-     "label": "containers: UserTimeline",
-     "url": null
-    }
-   ],
-   "ap-southeast:view:TweetDetails": [
-    {
-     "diagram": "containers",
-     "node": "view:TweetDetails",
-     "label": "containers: TweetDetails",
-     "url": null
-    }
-   ],
-   "ap-southeast:view:UserProfile": [
-    {
-     "diagram": "containers",
-     "node": "view:UserProfile",
-     "label": "containers: UserProfile",
-     "url": null
-    }
-   ],
-   "ap-southeast:worker:trending-analyzer": [
-    {
-     "diagram": "containers",
-     "node": "worker:trending-analyzer",
-     "label": "containers: trending-analyzer",
-     "url": null
-    }
-   ],
-   "ap-southeast:worker:notification-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:notification-worker",
-     "label": "containers: notification-worker",
-     "url": null
-    }
-   ],
-   "region:us-primary": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: TwitterAPI (us-primary, eu-secondary, ap-southeast)",
-     "url": null
-    }
-   ],
-   "region:eu-secondary": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: TwitterAPI (us-primary, eu-secondary, ap-southeast)",
-     "url": null
-    }
-   ],
-   "region:ap-southeast": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: TwitterAPI (us-primary, eu-secondary, ap-southeast)",
      "url": null
     }
    ]
@@ -4277,100 +3185,6 @@
    ]
   },
   "context": {},
-  "containers": {
-   "view:UserTimeline": [
-    [
-     16,
-     24
-    ]
-   ],
-   "view:TweetDetails": [
-    [
-     26,
-     28
-    ]
-   ],
-   "view:UserProfile": [
-    [
-     30,
-     32
-    ]
-   ],
-   "worker:trending-analyzer": [
-    [
-     69,
-     72
-    ]
-   ],
-   "worker:notification-worker": [
-    [
-     74,
-     75
-    ]
-   ]
-  },
-  "dataflow": {
-   "cmd:postTweet": [
-    [
-     34,
-     39
-    ]
-   ],
-   "cmd:followUser": [
-    [
-     41,
-     46
-    ]
-   ],
-   "cmd:likeTweet": [
-    [
-     48,
-     53
-    ]
-   ],
-   "cmd:retweet": [
-    [
-     55,
-     60
-    ]
-   ],
-   "cmd:deleteTweet": [
-    [
-     62,
-     67
-    ]
-   ],
-   "view:UserTimeline": [
-    [
-     16,
-     24
-    ]
-   ],
-   "view:TweetDetails": [
-    [
-     26,
-     28
-    ]
-   ],
-   "view:UserProfile": [
-    [
-     30,
-     32
-    ]
-   ],
-   "worker:trending-analyzer": [
-    [
-     69,
-     72
-    ]
-   ],
-   "worker:notification-worker": [
-    [
-     74,
-     75
-    ]
-   ]
-  },
   "deployment": {
    "us-primary:view:UserTimeline": [
     [

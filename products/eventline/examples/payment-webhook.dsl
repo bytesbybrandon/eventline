@@ -6,7 +6,6 @@ system PaymentProcessor {
 
 // 1. Boundary with explicit time/cost/ops
 boundary InvoicePayment(invoiceId)
-  @partition(shardKey="invoiceId")
   @time(window="fixed:24h", source="clock.wall", clockSkewBudget="<500ms")
   @cost(regions=2, writeRpsPeak=5000)
   @ops(owner="billing-platform", slo="99.95%", alert="payment-webhook-delay")
@@ -43,7 +42,7 @@ readmodel PaymentStatusView(invoiceId) = [
   capturedAmount,
   refundedAmount,
   updatedAt
-} @bergcache(key="payment:{invoiceId}", ttl=24h)
+}
   @cost(memory="~150MB/region", readRpsPeak=12000)
   @ops(owner="billing-read-model", dashboard="invoice-payment-state")
 

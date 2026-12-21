@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const os = require('node:os');
-const { parse, check, render, linkMap } = require('../lib');
+const { parse, check, render } = require('../lib');
 const { buildBoard } = require('../lib/diagram/board');
 const { PROFILES } = require('../lib/rules/catalogue');
 
@@ -164,15 +164,11 @@ bob -> save(aVeryLongParameterName, anotherLongOne) --[default]--> [y { id }]
 `, 'actor:save@bob').length <= 32, true);
 });
 
-test('#62: deps, policies, the dataflow diagram and links treat the name as one command', () => {
+test('#62: deps and policies treat the name as one command', () => {
   const text = `${REPRO}item-saved -> worker -> save(id)\n`;
   const b = board(text);
   assert.ok(b.edges.some((e) => /^(rep:\d+:)?cmd:save$/.test(e.to) && e.from.startsWith('pol:'))); // a repeat of the shared box when it sits left of the policy
   assert.equal(b.nodes.filter((n) => n.id.startsWith('cmd:')).length, 1);
-  const flow = render(parse(text), 'dataflow', 'mermaid');
-  assert.equal((flow.match(/save\(\)/g) || []).length, 1);
-  const links = linkMap(parse(text));
-  assert.ok((links.dataflow['cmd:save'] || []).some((t) => t.diagram === 'eventmodel' && t.node === 'cmd:save'));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'el62-'));
   const file = path.join(dir, 'm.dsl');
   fs.writeFileSync(file, REPRO);

@@ -29,19 +29,16 @@ test('every annotation the library reads is on the known list', () => {
   read.delete('namespaced'); // the hidden list of namespaced annotations, not an annotation
   assert.ok(read.size > 20, 'the scan finds the annotations the code reads');
   assert.deepEqual([...read].filter((n) => !ANNOTATIONS.includes(n)), []);
-  // lib/diagram/system.js draws any read-model annotation whose name holds "cache"; the examples use these two.
-  for (const n of ['cache', 'bergcache']) assert.ok(ANNOTATIONS.includes(n), n);
 });
 
 test('no file in examples/ reports unknown-annotation', () => {
   for (const f of walk(path.join(root, 'examples')).filter((x) => x.endsWith('.dsl'))) assert.deepEqual(unknown(fs.readFileSync(f, 'utf8')), [], f);
 });
 
-test('the 50x bench model keeps its annotation names and reports no unknown-annotation (#171)', () => {
+test('the 50x bench model reports no unknown-annotation (#171)', () => {
   const file = path.join(fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bench-')), '50x.dsl');
   require('node:child_process').execFileSync(process.execPath, [path.join(root, 'scripts', 'bench.js'), '--write', file]);
   const text = fs.readFileSync(file, 'utf8');
-  assert.equal(text.match(/@partition\(/g).length, 50 * fs.readFileSync(path.join(root, 'examples', 'twitter-pure.dsl'), 'utf8').match(/@partition\(/g).length);
   assert.deepEqual(unknown(text), []);
 });
 

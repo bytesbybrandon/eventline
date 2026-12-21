@@ -120,7 +120,7 @@ test('examples/billing.dsl uses every new construct, validates clean of errors, 
   assert.deepEqual(check(m).filter((i) => i.severity === 'error'), []);
   assert.equal(m.contexts.length, 2);
   assert.ok(m.policies.some((p) => p.trigger.schedule) && m.commands.some((c) => c.branches.some((b) => b.reject)));
-  for (const kind of ['eventmodel', 'context', 'containers', 'dataflow', 'deployment', 'contextmap']) {
+  for (const kind of ['eventmodel', 'context', 'deployment', 'contextmap']) {
     for (const f of ['svg', 'mermaid', 'dot']) assert.ok(render(m, kind, f).length > 50, `${kind} ${f}`);
   }
 });

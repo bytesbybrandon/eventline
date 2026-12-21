@@ -37,6 +37,6 @@ const declarationPattern = (list = KEYWORDS) => `^(\\s*)(${list.map((k) => `${k.
 
 /* The annotations eventline knows: every one the library reads, every one the language reference documents, and the free ones the docs name.
    unknown-annotation warns on any other un-namespaced name; test/annotations-known.test.js keeps the list in step with lib/. */
-const ANNOTATIONS = Object.freeze(['accept', 'append', 'awaits', 'bergcache', 'cache', 'confidence', 'conflict', 'correlate', 'cost', 'dedupe', 'description', 'eventual', 'fresh', 'hotspot', 'id', 'leader', 'link', 'note', 'ops', 'optional', 'partition', 'planned', 'position', 'projection', 'query', 'replication', 'returns', 'slice', 'slo', 'source', 'split', 'state', 'story', 'strong', 'tags', 'time', 'trigger', 'update']);
+const ANNOTATIONS = Object.freeze(['accept', 'append', 'awaits', 'confidence', 'conflict', 'correlate', 'cost', 'dedupe', 'description', 'eventual', 'fresh', 'hotspot', 'id', 'link', 'note', 'ops', 'optional', 'planned', 'position', 'projection', 'query', 'returns', 'slice', 'slo', 'source', 'split', 'state', 'story', 'strong', 'tags', 'time', 'trigger', 'update']);
 
 module.exports = { KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern };

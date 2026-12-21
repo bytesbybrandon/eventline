@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { parse, ParseError, check, render } = require('../lib');
+const { parse, ParseError, check } = require('../lib');
 const { buildBoard } = require('../lib/diagram/board');
 
 const root = path.join(__dirname, '..');
@@ -83,7 +83,6 @@ test('US4: the board, diagrams and outputs show always events', () => {
   const events = [...buildBoard(m).nodes.values()].filter((n) => n.kind === 'event' && n.label === 'navigation-attempted');
   assert.equal(events.length, 1);
   assert.equal(events[0].sub, 'always');
-  assert.ok(render(m, 'dataflow', 'mermaid').includes('navigation-attempted'));
   const file = path.join(require('node:os').tmpdir(), `always-${process.pid}.dsl`);
   fs.writeFileSync(file, nav);
   try {

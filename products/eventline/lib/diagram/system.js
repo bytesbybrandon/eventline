@@ -13,18 +13,12 @@ const { SERVICE_KINDS } = require('../keywords');
  * which service hosts which command) the diagram says so instead of guessing.
  *
  *   context     the system, who uses it, what it depends on
- *   containers  command API, event store, read models, workers, externals
- *   dataflow    commands and workers as processes, the event log and read models as stores
  *   deployment  regions, each running the stack, with shards per boundary
  */
 
 const short = (list, n = 3) => {
   const u = [...new Set(list)];
   return u.length <= n ? u.join(', ') : `${u.slice(0, n).join(', ')} +${u.length - n}`;
-};
-const cacheOf = (view) => {
-  const key = Object.keys(view.annotations).find((k) => /cache/i.test(k));
-  return key ? view.annotations[key] : null;
 };
 /**
  * Events one command emits.
@@ -41,7 +35,6 @@ const eventsOf = (cmd) => Model.recordings(cmd).flatMap((b) => b.emits.map((e) =
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 /* How a read model keeps up, as its box says it: only what @update states. */
 const modeOf = (view) => (view.update === 'inline' ? 'inline' : view.update === 'async' ? 'async projector' : '');
-const cacheText = (c) => (c ? `cache ttl ${c.ttl || '?'}` : '');
 
 /**
  * The subtitle line from the system block.
@@ -142,7 +135,6 @@ function context(model) {
   return { title: `${sysName} · system context`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
 }
 
-/* Shared by containers and dataflow: who talks to the system, and the workers. */
 /**
  * Workers, with what triggers them and what they read, issue and emit.
  *
@@ -169,192 +161,6 @@ function workersOf(model) {
     }
   }
   return w;
-}
-
-/**
- * Builds the containers diagram.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(c·(a + x) + c·m + v·c·f + p·r) where c = commands, v = read models, f = from reads per command, a = actors, x = externals, m = emits; the v·c·f term is a commands.some per read model, plus s·E where s = declared services that are workers and E = arrows (one arrow check each); budget O(model size) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 27 measured; target <= 8, over budget
- * - Branch Coverage: 97.4% measured; target >= 90%
- * - CRAP Score: 27.0 measured; threshold <= 10, over budget
- * - Caching: none
- */
-function containers(model) {
-  const sysName = model.system ? model.system.name : 'System';
-  const { actors, externals } = people(model);
-  const nodes = [];
-  const edges = [];
-  const inside = [];
-  const keys = model.boundaries.map((b) => b.annotations.partition && b.annotations.partition.shardKey).filter(Boolean);
-
-  const boxes = new Map();
-  for (const a of actors) {
-    const box = { id: a.id, label: a.label, sub: a.sub, kind: 'actor' };
-    nodes.push(box);
-    boxes.set(a.id, box);
-    if (a.commands.length) edges.push({ from: a.id, to: 'api', label: short(a.commands, 3) });
-  }
-  const nCmd = new Set(model.commands.map((c) => bx(model, 'command', c))).size;
-  nodes.push({ id: 'api', label: 'Command API', sub: `${nCmd} command${nCmd === 1 ? '' : 's'}`, kind: 'process' });
-  nodes.push({ id: 'store', label: 'Event store', sub: keys.length ? `partitioned by ${short(keys, 3)}` : 'append only', kind: 'store' });
-  inside.push('api', 'store');
-  const appended = new Set(model.commands.flatMap(eventsOf));
-  edges.push({ from: 'api', to: 'store', label: `append ${appended.size} event types` });
-
-  for (const v of model.views) {
-    const name = bx(model, 'view', v);
-    const id = `view:${name}`;
-    nodes.push({ id, label: name, sub: ['read model', modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', '), kind: 'cache' });
-    inside.push(id);
-    // an inline read model is written by the Command API in the write's transaction, when a command records what it folds
-    const inline = v.update === 'inline' ? v.sources.map((s) => s.name).filter((e) => appended.has(e)) : [];
-    edges.push(inline.length ? { from: 'api', to: id, label: `inline: ${short(inline, 2)}` } : { from: 'store', to: id, label: short(v.sources.map((s) => s.name), 2) });
-    if (model.commands.some((cmd) => cmd.from.some((f) => Model.refBox(f) === name))) edges.push({ from: id, to: 'api', label: 'read', style: 'dashed', weak: true });
-  }
-  for (const [name, w] of workersOf(model)) {
-    const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
-    const id = svc ? `service:${slug(name)}` : `worker:${name}`;
-    // a declared service already has its box from people(): give it the schedule instead of drawing it twice
-    if (svc) boxes.get(id).sub = serviceSub(svc, w.schedules[0]);
-    else nodes.push({ id, label: name, sub: w.schedules.length ? `runs ${w.schedules[0]}` : 'async worker', kind: 'worker' });
-    inside.push(id);
-    if (w.triggers.length) edges.push({ from: 'store', to: id, label: short(w.triggers, 2) });
-    else if (w.commands.length || w.emits.length) edges.push({ from: 'api', to: id, label: 'invoke', style: 'dashed', weak: true });
-    for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
-    // a service that also issues the same commands directly already has this arrow
-    if (w.commands.length && !(svc && edges.some((e) => e.from === id && e.to === 'api' && e.label === short(w.commands, 2)))) edges.push({ from: id, to: 'api', label: short(w.commands, 2), weak: true });
-    if (w.emits.length) edges.push({ from: id, to: 'store', label: short(w.emits, 2), weak: true });
-  }
-  for (const e of externals) {
-    // The model says the system depends on an outside service, not which container calls it,
-    // so an outbound dependency is drawn beside the system with no arrow into a container.
-    if (e.inbound.length) {
-      nodes.push({ id: e.id, label: e.label, sub: e.sub, kind: 'external' });
-      edges.push({ from: e.id, to: 'api', label: short(e.inbound, 2) });
-    } else nodes.push({ id: e.id, label: e.label, sub: `${e.sub} · system dependency`, kind: 'external', side: 'right' });
-  }
-  const regions = model.system && model.system.regions.length ? ` (${model.system.regions.join(', ')})` : '';
-  return { title: `${sysName} · containers`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [{ id: 'sys', label: `${sysName}${regions}`, members: inside }] };
-}
-
-/* A worker's box id in the containers and data flow diagrams: its declared service's, else its own. */
-const workerBox = (model, name) => (model.services.some((s) => s.name.toLowerCase() === name.toLowerCase()) ? `service:${slug(name)}` : `worker:${name}`);
-
-/**
- * Which data flow boxes record each event, in drawing order: each command box, then each worker or service box.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(c·β·m + w·(m + s)) where c = commands, β = branches, m = emits, w = workers, s = services; built once per data flow diagram that has an inline read model (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
- * - Caching: none
- */
-function recorderIndex(model, workers) {
-  const index = new Map();
-  const put = (event, id) => {
-    if (!index.has(event)) index.set(event, new Set());
-    index.get(event).add(id);
-  };
-  for (const cmd of model.commands) for (const e of eventsOf(cmd)) put(e, `cmd:${bx(model, 'command', cmd)}`);
-  for (const [name, w] of workers) for (const e of w.emits) put(e, workerBox(model, name));
-  return index;
-}
-
-/**
- * An inline read model's arrows in the data flow diagram: one from each box that records a folded event,
- * and one from the event log for the folded events nothing in the diagram records, so no event loses its path.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(s·u) where s = sources, u = recorder boxes per event (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
- * - Caching: reads recorderIndex
- */
-function inlineFeeds(v, recorders, to) {
-  const from = new Map();
-  const rest = [];
-  for (const e of new Set(v.sources.map((s) => s.name))) {
-    const ids = recorders.get(e);
-    if (!ids) { rest.push(e); continue; }
-    for (const id of ids) from.set(id, [...(from.get(id) || []), e]);
-  }
-  const edges = [...from].map(([id, events]) => ({ from: id, to, label: short(events, 2) }));
-  if (rest.length) edges.push({ from: 'log', to, label: short(rest, 2) });
-  return edges;
-}
-
-/**
- * Builds the data flow diagram.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(c·(a + x) + v + p·r + N + E) where c = commands, a = actors, x = externals, v = read models, N and E = boxes and arrows drawn, plus recorderIndex and inlineFeeds when a read model is @update(inline) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 23 measured; target <= 8, over budget
- * - Branch Coverage: 96.6% measured; target >= 90%
- * - CRAP Score: 23.0 measured; threshold <= 10, over budget
- * - Caching: none; recorderIndex is built once when some read model is inline
- */
-function dataflow(model) {
-  const sysName = model.system ? model.system.name : 'System';
-  const { actors, externals } = people(model);
-  const nodes = [];
-  const edges = [];
-  const boxes = new Map();
-  for (const a of actors) {
-    const box = { id: a.id, label: a.label, sub: a.sub, kind: 'actor' };
-    nodes.push(box);
-    boxes.set(a.id, box);
-  }
-  for (const e of externals) nodes.push({ id: e.id, label: e.label, sub: e.sub, kind: 'external' });
-  nodes.push({ id: 'log', label: 'Event log', sub: 'data store, append only', kind: 'store' });
-
-  const seen = new Set();
-  for (const cmd of model.commands) {
-    const name = bx(model, 'command', cmd);
-    const cid = `cmd:${name}`;
-    if (!seen.has(name)) {
-      seen.add(name);
-      nodes.push({ id: cid, label: `${name}()`, sub: 'command', kind: 'process' });
-    }
-    const kind = model.actorKind(cmd.actor);
-    const who = kind === 'external' ? externals.find((e) => cmd.actor.toLowerCase().startsWith(e.label.toLowerCase())) : actors.find((a) => a.label.toLowerCase() === cmd.actor.toLowerCase());
-    if (who) edges.push({ from: who.id, to: cid, label: cmd.params.join(', ') });
-    edges.push({ from: cid, to: 'log', label: short(eventsOf(cmd), 2) });
-    if (cmd.on.length) edges.push({ from: 'log', to: cid, label: short(cmd.on.map((f) => f.name), 2), style: 'dashed', weak: true });
-    for (const f of cmd.from) if (Model.refBox(f)) edges.push({ from: `view:${Model.refBox(f)}`, to: cid, label: 'read', style: 'dashed', weak: true });
-  }
-  const workers = workersOf(model);
-  const recorders = model.views.some((v) => v.update === 'inline') ? recorderIndex(model, workers) : null;
-  for (const v of model.views) {
-    const name = bx(model, 'view', v);
-    nodes.push({ id: `view:${name}`, label: name, sub: ['data store, read model', modeOf(v)].filter(Boolean).join(', '), kind: 'view' });
-    if (v.update === 'inline') edges.push(...inlineFeeds(v, recorders, `view:${name}`));
-    else edges.push({ from: 'log', to: `view:${name}`, label: short(v.sources.map((s) => s.name), 2) });
-  }
-  for (const [name, w] of workers) {
-    const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
-    const id = svc ? `service:${slug(name)}` : `worker:${name}`;
-    if (svc) boxes.get(id).sub = serviceSub(svc, w.schedules[0]);
-    else nodes.push({ id, label: name, sub: w.schedules.length ? `process, ${w.schedules[0]}` : 'process, async', kind: 'worker' });
-    if (w.triggers.length) edges.push({ from: 'log', to: id, label: short(w.triggers, 2) });
-    for (const v of new Set(w.reads)) edges.push({ from: `view:${v}`, to: id, label: 'read', style: 'dashed', weak: true });
-    for (const c of [...new Set(w.commands)]) {
-      if (!seen.has(c)) { seen.add(c); nodes.push({ id: `cmd:${c}`, label: `${c}()`, sub: 'command, not modeled', kind: 'process', declared: false }); }
-      edges.push({ from: id, to: `cmd:${c}`, label: 'issues', weak: true });
-    }
-    if (w.emits.length) edges.push({ from: id, to: 'log', label: short(w.emits, 2), weak: true });
-  }
-  const known = new Set(nodes.map((n) => n.id));
-  const flows = edges.filter((e) => known.has(e.from) && known.has(e.to));
-  const connected = new Set(flows.flatMap((e) => [e.from, e.to]));
-  return { title: `${sysName} · data flow`, subtitle: `${subtitle(model)}   ·   dashed = a command reads existing facts or a read model`, direction: 'LR', nodes: nodes.filter((n) => connected.has(n.id)), edges: flows, groups: [] };
 }
 
 /**
@@ -404,7 +210,7 @@ function feeders(ctx, events) {
 }
 
 /**
- * "by userId · 100 shards · in 2 regions · refuses writes when cut off": what a shard box says about its boundary, the stated @split last.
+ * "100 shards · in 2 regions · refuses writes when cut off": what a shard box says about its boundary, the stated @split last.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -416,9 +222,8 @@ function feeders(ctx, events) {
  */
 const shardSub = (b, count) => {
   const cost = b.annotations.cost || {};
-  const key = b.annotations.partition && b.annotations.partition.shardKey;
   const split = b.split ? `${b.split === 'refuse' ? 'refuses' : 'accepts'} writes when cut off` : '';
-  return [key ? `by ${key}` : '', cost.shardFanout ? `${cost.shardFanout} shards` : '', count > 1 ? `in ${count} regions` : 'this region only', split].filter(Boolean).join(' · ');
+  return [cost.shardFanout ? `${cost.shardFanout} shards` : '', count > 1 ? `in ${count} regions` : 'this region only', split].filter(Boolean).join(' · ');
 };
 
 /**
@@ -460,9 +265,8 @@ const feedEdges = (ctx, r, id, from) => {
  */
 function regionReaders(ctx, r) {
   for (const v of ctx.model.views) {
-    const sub = [modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', ');
     const name = bx(ctx.model, 'view', v);
-    ctx.add({ id: `view:${name}`, label: name, sub: sub || 'read model', kind: 'cache' });
+    ctx.add({ id: `view:${name}`, label: name, sub: modeOf(v) || 'read model', kind: 'cache' });
     feedEdges(ctx, r, `view:${name}`, feeders(ctx, v.sources.map((s) => s.name)));
   }
   for (const w of ctx.workers) {
@@ -473,11 +277,11 @@ function regionReaders(ctx, r) {
 
 /**
  * The worker boxes every region draws: a worker that is a declared service, in any spelling, is one box drawn as
- * that service under its first spelling, with the line containers shows (the last spelling's first schedule).
+ * that service under its first spelling, with the last spelling's first schedule on its line.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(w·s + t) where w = workers, s = declared services, t = triggers; the same service lookup containers does (derived by reading the code)
+ * - Complexity: O(w·s + t) where w = workers, s = declared services, t = triggers (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 6.0 measured; threshold <= 10
@@ -491,7 +295,7 @@ function regionWorkers(model, workers) {
     if (!out.has(key)) out.set(key, svc ? { name, label: svc.name, kind: 'actor', triggers: [] } : { name, label: name, sub: 'async worker', kind: 'worker', triggers: [] });
     const box = out.get(key);
     box.triggers.push(...w.triggers);
-    // containers overwrites the line at each spelling, so the last spelling's first schedule shows; match it
+    // the line is overwritten at each spelling, so the last spelling's first schedule shows
     if (svc) box.sub = serviceSub(svc, w.schedules[0]);
   }
   return [...out.values()];
@@ -582,6 +386,6 @@ function contextMap(model) {
 }
 
 // flow.js requires this module for short and subtitle, so it is required when first drawn
-const BUILDERS = { context, containers, dataflow, deployment, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
+const BUILDERS = { context, deployment, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
 
-module.exports = { BUILDERS, context, containers, dataflow, deployment, contextMap, short, subtitle };
+module.exports = { BUILDERS, context, deployment, contextMap, short, subtitle };
