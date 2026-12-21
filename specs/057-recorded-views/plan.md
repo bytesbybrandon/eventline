@@ -72,4 +72,4 @@ It is not exported and not on `Model`, so the bundle grows only by the helper.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
-| `unusedIds` stays over its CC 8 and CRAP 10 targets (CC 12 on main) | the live-event logic goes in `liveEvents`, so `unusedIds` gains only one `.some` check | splitting `unusedIds` further is a refactor the issue does not ask for |
+| `unusedIds` stays over its CC 8 and CRAP 10 targets (CC 12 and CRAP 12.1 on main, 11 and 11.1 measured on the branch) | the live-event logic goes in `liveEvents`, so `unusedIds` gains only one `.some` check | splitting `unusedIds` further is a refactor the issue does not ask for |

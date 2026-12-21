@@ -108,6 +108,7 @@ The playground checkbox reads "Show loose ends".
 - **FR-006**: No rule is added or changed; `validate` output MUST be unchanged for every model.
 - **FR-007**: The playground checkbox in `site/index.html` and `site/app/index.html` MUST read "Show loose ends".
   Its id `pg-show-unused`, the library option `showUnused` and the browser storage key `eventline.showUnused` stay as they are, so a browser that remembered the box on keeps it on.
+- **FR-008a**: `docs/ARCHITECTURE.md` (The board) MUST define loose ends and live events as FR-001 to FR-003 state them, and the `docs/LANGUAGE.md` worker paragraph MUST link to that definition (owner: the docs must describe the new behaviour correctly).
 - **FR-008**: The comment and performance budget block of `unusedIds` in `lib/diagram/board.js` MUST describe the new rule, and these MUST name loose ends in place of unused elements or unused read models:
   - `docs/LANGUAGE.md`, the worker paragraph's "hidden with other unused elements";
   - `docs/ARCHITECTURE.md`, the crossings test line "with unused read models shown and hidden";
@@ -140,5 +141,5 @@ The playground checkbox reads "Show loose ends".
 
 ## Assumptions
 
-- Only the label of the playground toggle changes; renaming the option, the element id or the storage key would break remembered settings and tests for no visible gain.
+- Only the label of the playground toggle changes; the owner keeps no backward compatibility, so the option, element id and storage key could be renamed, but they stay because renaming them is not simpler or clearer for a reader of the docs.
 - No guarantee golden changes: the guarantee fixtures are built with every element shown.
