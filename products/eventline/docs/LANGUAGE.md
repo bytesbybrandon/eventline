@@ -420,7 +420,7 @@ from [OrdersToShip] -> fulfilment-worker -> shipOrder(cartId)
 Defines the dynamic consistency boundary and partition strategy without rigid aggregate roots.
 A command states the boundary it decides in with `in BoundaryName(key)` after its parameters, which is what lets tools bracket it on a diagram.
 The binding gives one argument per key the boundary declares, in order, and each argument may be any expression, such as `in Order(orderId, tenant(id))`; a boundary declared with no keys, `boundary Global()`, is bound as `in Global()`.
-`validate` warns (`boundary-arity`) when a binding has more or fewer arguments than every declaration of that boundary has keys; commas inside brackets or strings do not separate arguments, and argument names are not compared with key names.
+`validate` warns (`boundary-arity`) when a binding has more or fewer arguments than the boundary declares keys; commas inside brackets or strings do not separate arguments, and argument names are not compared with key names.
 In a dynamic consistency boundary there are no fixed streams: a decision's boundary is the query it reads, its event types and tags, checked when it writes by an append condition over that same query.
 So a [tag query](#tag-queries) in `on [...]` is also a stated boundary, and `validate` accepts either.
 A command may state both, and then reads the boundary's events and its tag queries.
@@ -669,6 +669,40 @@ A context is not a boundary.
 A boundary (section 3) is a consistency scope: the key a decision reads and writes by.
 One boundary, such as `Slice(sliceId)`, can be touched by commands in several contexts, and one context usually uses several boundaries.
 
+#### Names in a context
+
+Read models, commands, boundaries and named policies belong to their context, or to the top level when they are outside any context.
+Two contexts may each define a `ShortUrls` read model; they are two read models.
+Inside one context, or at the top level, a read model, boundary or named policy is defined once, and a second definition is a parse error that names the first one's line, such as `read model ShortUrls is defined twice in Navigation (first on line 12); a read model is defined once in its context`.
+A command still takes several blocks, which together are one command (see [Strings, comments and repeated blocks](#strings-comments-and-repeated-blocks)).
+Events are not scoped: an event name means one event across the model.
+
+A bare name in a reference means the element of the same context, then the one at the top level, then the one other context that defines it.
+`Context.Name` names another context's element, with no spaces around the dot, wherever a read model, command, boundary or named policy is referenced: `from [...]`, `in Boundary(...)`, a policy rule's command, `@awaits(...)`, `@append(...)` and a flow step.
+A definition stays bare: `readmodel Shop.Orders` is a parse error.
+
+```text
+context Management {
+  readmodel ShortUrls(slug) = [url-created*(slug)] => { slug, target }
+}
+
+context Navigation {
+  readmodel ShortUrls(slug) = [url-visited*(slug)] => { slug, target }
+  ShortUrlUser -> navigateTo(slug) from [ShortUrls(slug)]
+    --[default]--> [url-visited { slug }]
+  ShortUrlUser -> audit(slug) from [Management.ShortUrls(slug)]
+    --[default]--> [url-audited { slug }]
+}
+```
+
+`validate` reports a bare name that two other contexts define and the reference's own scope does not (`ambiguous-name`), and a `Context.Name` whose context the model lacks (`unknown-context`).
+In the `eventmodeling` profile it notes a command or policy that reads another context's read model (`cross-context-read`), because contexts usually share published events rather than read models.
+
+Diagrams name an element by its name when only one scope defines it, and as `Context.Name` otherwise, in box ids and labels, such as `view:Navigation.ShortUrls`.
+An element at the top level keeps its bare name.
+A reference that is ambiguous draws no arrow; one that names nothing draws the "not declared" box, as before.
+`parse -f json` keeps every name as written.
+
 `eventline-axi validate` warns when a context reads an event that another context emits but does not list in `publishes`.
 `eventline-axi diagram contextmap` draws the contexts and the events that cross between them.
 
@@ -722,8 +756,8 @@ policy NightlyReport = every 1 days -> reporter -> buildReport()
 `policy Name =` gives a policy a name.
 What follows the `=` is any policy: one that starts on an event, on a timer or on `from [...]`.
 The name is written like a read model name, such as `NotifyLiker`.
-It is unique across the whole model, contexts included, and may not be the name of a command, read model or event, so `deps <file> NotifyLiker` always means one thing.
-A repeated name is a parse error.
+It is unique in its context, or at the top level, and may not be the name of a command or read model of that scope, or of any event.
+A repeated name in one scope is a parse error; two contexts may each name a policy `Notify`, and `deps <file> Billing.Notify` picks one (see [Names in a context](#names-in-a-context)).
 
 The board draws a named policy as one processor, labelled with its name and listing its workers under it.
 Each rule's result hangs off that one box, labelled with the rule's own guard.
@@ -765,8 +799,9 @@ The name follows the rule for policy names, and a flow name is declared once acr
 A flow goes at the top level, outside any context, because it crosses them; a flow inside a context, or one with no steps, is a parse error.
 
 Each step names a command, a read model or a named policy, wherever it is defined: in any context, in any file of a folder model.
+A step resolves as a reference at the top level does: the top-level element, else the one context that defines the name; `Shop.checkout` names the one in `Shop`.
 A command a policy runs but no statement writes, such as `sendReceipt` above, counts as a command in that policy's context.
-A step that names nothing, or names more than one element, such as a command and a read model with one name, or one name in two contexts, is reported as `flow-step`.
+A step that names nothing, names a context the model lacks, or names more than one element, such as a command and a read model with one name, or one name in two contexts, is reported as `flow-step`.
 A flow is one path; an alternative, such as a payment that fails, is a flow of its own, and two flows may share their first steps.
 
 `validate` checks that each step leads to the next one through an event or a policy, and reports a gap as `flow-gap`, such as `flow PlaceOrder: nothing connects checkout to chargeCard`:
@@ -1072,7 +1107,7 @@ Ids are optional: an element without one is identified by its name, as before, a
 Some elements are written in several places, and the id belongs to the element, not to the block:
 
 - A command written in several blocks, by one actor or several, is one command; the same name in two contexts is two commands.
-- A boundary or read model written more than once under one name in one context, or outside any context, is one element.
+- A boundary or read model is defined once in its context, or outside any context, so it is never written twice.
 - A context written again under the same name is the same context.
 - An actor or service declared twice under one name, matched without regard to case, is one element.
 - A worker is declared once, so each worker declaration is one element.
@@ -1225,6 +1260,7 @@ With `--profile eventmodeling` or `workshop`, an open hotspot is reported as a h
 - Scenario prose is kept as written, comments included; inside a typed step's brackets a block comment closes on its own line.
 - An extension block reads comments as brackets do, but only `{` and `}` count toward its end, so a stray `)` in its text neither ends it nor hides a comment (see [Extension blocks](#extension-blocks)).
 - A block comment that is never closed stops the parse with `Unclosed "/*"` at the line where it opened.
+- A read model, boundary or named policy is defined once in its scope; a second definition is a parse error (see [Names in a context](#names-in-a-context)).
 - A command written twice with the same actor and name is one command with more branches and facts.
   Each block keeps its own annotations, such as its own `@slice`, and the board draws one command.
 - A command name written by several actors is also one command, with several callers.
