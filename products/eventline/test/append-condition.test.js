@@ -31,7 +31,7 @@ test('foundational: a command with no @append or @conflict has neither key', () 
 test('foundational: boundaryEvents and appendCoverage resolve #tag, boundary, alias and event in order', () => {
   const bank = parse(BANK('@append(Account)', 'deposited*(id), withdrawn*(id) as gone'));
   const ev = Model.boundaryEvents(bank);
-  assert.deepEqual([...ev.get('Account')], ['deposited', 'withdrawn']);
+  assert.deepEqual([...ev.get(Model.boundaryKey(bank.commands[0].boundary))], ['deposited', 'withdrawn']); // keyed by the resolved boundary (#51)
   const w = bank.commands[1];
   assert.equal(Model.appendCoverage(bank.commands[0], ev), null);
   assert.equal(Model.appendCoverage(w, ev).covered.size, 2);

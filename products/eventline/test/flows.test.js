@@ -71,12 +71,12 @@ test('steps resolve model-wide: commands across blocks, read models, named polic
 
 test('a name in two contexts, a command and a read model with one name, or a command two contexts run, is ambiguous', () => {
   const two = parse(['context A {', CMD('u', 'go', 'a-done'), '}', 'context B {', CMD('u', 'go', 'b-done'), '}', 'flow F { go }'].join('\n'));
-  assert.deepEqual(flowFindings(two), [['flow-step', 'error', 'flow F: step go is ambiguous: command go in A, command go in B', 11]]);
+  assert.deepEqual(flowFindings(two), [['flow-step', 'error', 'flow F: step go is ambiguous: command A.go, command B.go; write the step with its context', 11]]);
   const kinds = parse(`${CMD('u', 'Cart', 'x-done')}view Cart(id) = [x-done*(id)] => { id }\nflow F { Cart }`);
   assert.deepEqual(flowFindings(kinds).map((f) => f[2]), ['flow F: step Cart is ambiguous: command Cart at the top level, read model Cart at the top level']);
   const runners = parse('context A {\n  a-done { id } -> w -> mail(id)\n}\ncontext B {\n  b-done { id } -> w -> mail(id)\n}\nflow F { mail }');
   assert.equal(runners.flows[0].steps[0].kind, null);
-  assert.match(flowFindings(runners)[0][2], /step mail is ambiguous: command mail in A, command mail in B/);
+  assert.match(flowFindings(runners)[0][2], /step mail is ambiguous: command A.mail, command B.mail; write the step with its context/);
 });
 
 test('an unknown step is an error with the nearest name, and no gap is checked beside it', () => {

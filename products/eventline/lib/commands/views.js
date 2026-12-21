@@ -1,5 +1,7 @@
 'use strict';
 
+const Model = require('../model');
+
 /* `readmodels` and `views` both run this. The output key stays "views". */
 module.exports = {
   /**
@@ -17,7 +19,7 @@ module.exports = {
     const Formatter = require('../output');
     const fmt = new Formatter(opts.format);
     const rows = model.views.map((v) => ({
-      name: v.name,
+      name: Model.listed(model, opts, 'view', v),
       params: v.params.join(','),
       sources: [...new Set(v.sources.map((s) => s.name))].join(','),
       annotations: [...Object.keys(v.annotations), ...(v.update ? [`update ${v.update}`] : [])].join(',')

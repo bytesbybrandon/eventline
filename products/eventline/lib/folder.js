@@ -139,10 +139,21 @@ function folder(target) {
   let at = 1;
   for (const p of parts) { const n = lines(p.text); list.push({ name: p.name, start: at, end: at + n - 1 }); at += n; }
   const text = parts.map((p) => p.text).join('');
-  return {
-    model: parse(text), text, files: list,
-    locate: (line) => { const f = list.find((x) => line >= x.start && line <= x.end); return f ? { file: f.name, line: line - f.start + 1 } : { file: null, line }; },
-  };
+  const locate = (line) => { const f = list.find((x) => line >= x.start && line <= x.end); return f ? { file: f.name, line: line - f.start + 1 } : { file: null, line }; };
+  return { model: joined(text, locate), text, files: list, locate };
+}
+
+/* Parses the joined folder; a repeat across two files (#51) names the file and line of both, as a part's error does.
+   shortcut: other joined-only errors (a worker, event or flow declared in two files, a policy clashing with a command) keep joined line numbers, until they carry their first line too. */
+function joined(text, locate) {
+  try { return parse(text); } catch (err) {
+    if (!err.first) throw err;
+    const [at, first] = [locate(err.line), locate(err.first)];
+    const msg = err.message.replace(` (first on line ${err.first})`, ` (first in ${first.file} on line ${first.line})`).replace(/ \(line \d+\)$/, ` (line ${at.line})`);
+    const e = new Error(`${at.file}: ${msg}`);
+    e.file = at.file; e.line = at.line;
+    throw e;
+  }
 }
 
 module.exports = { load, files, prepare, requireExtension };

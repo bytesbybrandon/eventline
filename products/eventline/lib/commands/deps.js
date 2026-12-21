@@ -1,6 +1,9 @@
 'use strict';
 
 const Model = require('../model');
+const { find } = require('../scopes');
+
+const KIND = { view: 'read model', command: 'command', policy: 'policy' };
 
 /* What does this thing read, and what reads it? Works for an event, read model, command, or worker. */
 module.exports = {
@@ -23,33 +26,53 @@ module.exports = {
     const label = (kind, name) => `${kind}:${name}`;
     let kind = null;
 
+    // A read model, command or named policy resolves as a flow step does (#51): Context.Name, or a bare name from the top level.
+    const contexts = new Set(model.contexts.map((c) => c.name));
+    const hit = (k) => find(model.scopes, contexts, [k], entity, null);
+    const found = ['view', 'command', 'policy'].map((k) => [k, hit(k)]);
+    const many = found.find(([, r]) => r.matches);
+    if (many) {
+      console.error(`error: ${entity} names ${many[1].matches.map((m) => `${KIND[many[0]]} ${m.box}`).join(', ')}; write it with its context`);
+      process.exitCode = 1;
+      return;
+    }
+    const lost = found.find(([, r]) => r.context);
+    if (lost) {
+      console.error(`error: ${entity} names context ${lost[1].context}, which the model does not have`);
+      process.exitCode = 1;
+      return;
+    }
+    const [viewHit, cmdHit, polHit] = found.map(([, r]) => r.target);
+    const box = (k, x) => Model.box(model, k, x);
+    const cmdLabel = (c) => label('command', box('command', c));
+    const viewRef = (f) => label('view', Model.refBox(f) || f.name);
+
     const ev = model.events.get(entity);
     if (ev) {
       kind = 'event';
       ev.emittedBy.forEach((x) => dependsOn.add(label(x.kind, x.name)));
       ev.consumedBy.forEach((x) => dependedBy.add(label(x.kind, x.name)));
     }
-    const view = model.views.find((v) => v.name === entity);
-    if (view) {
+    if (viewHit) {
       kind = 'view';
-      view.sources.forEach((s) => dependsOn.add(label('event', s.name)));
-      for (const c of model.commands) if (c.from.some((f) => f.name === entity)) dependedBy.add(label('command', c.name));
+      for (const v of viewHit.els) v.sources.forEach((s) => dependsOn.add(label('event', s.name)));
+      for (const c of model.commands) if (c.from.some((f) => f.target === viewHit)) dependedBy.add(cmdLabel(c));
     }
-    for (const c of model.commands.filter((x) => x.name === entity)) {
+    for (const c of cmdHit ? cmdHit.els : []) {
       kind = 'command';
       c.on.forEach((f) => dependsOn.add(label('event', f.name)));
-      c.from.forEach((f) => dependsOn.add(label('view', f.name)));
+      c.from.forEach((f) => dependsOn.add(viewRef(f)));
       Model.recordings(c).forEach((b) => b.emits.forEach((e) => dependedBy.add(label('event', e.event))));
     }
     for (const p of model.policies) {
       for (const r of p.rules) {
-        const named = p.name === entity;
+        const named = !!polHit && polHit.els.includes(p);
         if (r.worker !== entity && !named) continue;
         kind = named ? 'policy' : 'worker';
         if (p.trigger.event) dependsOn.add(label('event', p.trigger.event));
         else if (p.trigger.schedule) dependsOn.add(label('schedule', p.trigger.schedule));
-        p.from.forEach((f) => dependsOn.add(label('view', f.name)));
-        if (r.command) dependedBy.add(label('command', r.command.name));
+        p.from.forEach((f) => dependsOn.add(viewRef(f)));
+        if (r.command) dependedBy.add(label('command', Model.refBox(r.command) || r.command.name));
         r.emits.forEach((e) => dependedBy.add(label('event', e.event)));
       }
     }

@@ -22,26 +22,14 @@ const hasTagQuery = (cmd) => cmd.on.some((f) => f.tags);
 /* A command states its consistency scope with a tag query or a written append condition (its in boundary is checked apart). */
 const statesScope = (cmd) => hasTagQuery(cmd) || Boolean(cmd.append);
 
-/* Each boundary name's distinct declared key counts, in source order; names are global until #51 scopes them. */
-function boundaryKeys(model) {
-  const out = new Map();
-  for (const b of model.boundaries) {
-    const counts = out.get(b.name) || [];
-    if (!counts.includes(b.params.length)) counts.push(b.params.length);
-    out.set(b.name, counts);
-  }
-  return out;
-}
-
 /* What every rule may look up: read model names, whether any trigger is stated, the commands a policy invokes, which commands have a default branch, and each boundary's key counts. */
 function facts(model) {
   return {
     viewNames: new Set(model.views.map((v) => v.name)),
-    views: new Map(model.views.map((v) => [v.name, v])),
     anyTrigger: model.commands.some((c) => c.triggers.length) || model.views.some((v) => v.triggers.length),
-    invoked: new Set(model.policies.flatMap((p) => p.rules.map((r) => r.command && r.command.name).filter(Boolean))),
-    withDefault: new Set(model.commands.filter((c) => c.branches.some((b) => b.default)).map((c) => `${c.actor}>${c.name}`)),
-    boundaryKeys: boundaryKeys(model),
+    cmdBox: (c) => Model.box(model, 'command', c), // commands of one name in two contexts are two commands (#51)
+    invoked: new Set(model.policies.flatMap((p) => p.rules.map((r) => r.command && Model.refBox(r.command)).filter(Boolean))),
+    withDefault: new Set(model.commands.filter((c) => c.branches.some((b) => b.default)).map((c) => `${c.actor}>${Model.box(model, 'command', c)}`)),
   };
 }
 
@@ -110,7 +98,7 @@ function branchIssues(cmd, id, f) {
       if (/(-rejected|Rejected)$/.test(e.event)) out.push(finding('info', 'rejection-as-event', `Command "${id}" emits "${e.event}". If nothing is recorded, write --[...]--> reject CODE instead`, b.line));
     }
   }
-  if (!cmd.always && !f.withDefault.has(`${cmd.actor}>${cmd.name}`)) out.push(finding('warn', 'missing-default', `Command "${id}" has no --[default]--> branch`, cmd.line));
+  if (!cmd.always && !f.withDefault.has(`${cmd.actor}>${f.cmdBox(cmd)}`)) out.push(finding('warn', 'missing-default', `Command "${id}" has no --[default]--> branch`, cmd.line));
   return [...out, ...alwaysRepeated(cmd, id), ...branchOrderIssues(cmd, id)];
 }
 
@@ -157,8 +145,8 @@ function factIssues(cmd, id, f) {
     if (f.viewNames.has(x.name)) out.push(finding('error', 'on-facts', `Command "${id}" lists read model "${x.name}" in on [...]; on takes events, from takes read models`, cmd.line));
   }
   for (const x of cmd.from) {
-    if (!f.viewNames.has(x.name)) out.push(finding('warn', 'from-facts', `Command "${id}" reads "${x.name}" in from [...], but no such read model is declared`, cmd.line));
-    else out.push(...readIssue(cmd, id, x, f.views.get(x.name)), ...listReadIssue(cmd, id, x, f.views.get(x.name)));
+    if (x.target) out.push(...readIssue(cmd, id, x, x.target.els[0]), ...listReadIssue(cmd, id, x, x.target.els[0]));
+    else if (!x.matches.length && !x.lost) out.push(finding('warn', 'from-facts', `Command "${id}" reads "${x.name}" in from [...], but no such read model is declared`, cmd.line)); // an ambiguous read is ambiguous-name's
   }
   return out;
 }
@@ -210,17 +198,13 @@ function laggingGuard(cmd, read) {
 
 /* "2", "1 or 2", "1, 2 or 3" followed by key or keys. */
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-function keyCounts(counts) {
-  const list = counts.length > 1 ? `${counts.slice(0, -1).join(', ')} or ${counts[counts.length - 1]}` : `${counts[0]}`;
-  return `${list} key${counts.length === 1 && counts[0] === 1 ? '' : 's'}`;
-}
 
-/* boundary-arity: the binding supplies as many arguments, split as the parser splits a declaration's keys, as some declaration has keys. */
-function arityIssue(cmd, id, counts) {
+/* boundary-arity: the binding supplies as many arguments, split as the parser splits a declaration's keys, as the boundary's one declaration has keys (#51). */
+function arityIssue(cmd, id, keys) {
   const n = splitTop(cmd.boundary.args).length;
-  if (counts.includes(n)) return [];
+  if (n === keys) return [];
   const name = cmd.boundary.name;
-  return [finding('warn', 'boundary-arity', `Command "${id}" binds boundary ${name} with ${plural(n, 'argument')}, but ${name} declares ${keyCounts(counts)}`, cmd.line)];
+  return [finding('warn', 'boundary-arity', `Command "${id}" binds boundary ${name} with ${plural(n, 'argument')}, but ${name} declares ${plural(keys, 'key')}`, cmd.line)];
 }
 
 /**
@@ -228,19 +212,19 @@ function arityIssue(cmd, id, counts) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(a + d) per command where a = length of the binding's argument text, split once, d = distinct declared key counts of its boundary; one map lookup instead of a scan of every boundary (derived by reading the code)
+ * - Complexity: O(a) per command where a = length of the binding's argument text, split once; the boundary comes resolved from lib/scopes.js (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 6.0 measured; threshold <= 10
- * - Caching: the boundary key counts come from facts(), built once per check call
+ * - Caching: the resolved boundary, set once per parse by Model.finalize
  */
 function placementIssues(model, cmd, id, f) {
   const out = [];
   if (model.actorKind(cmd.actor) === 'unknown') out.push(finding('info', 'unknown-actor', `"${cmd.actor}" in "${cmd.name}" is neither a declared actor nor a system external`, cmd.line));
   if (cmd.boundary) {
-    const counts = f.boundaryKeys.get(cmd.boundary.name);
-    if (!counts) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
-    else out.push(...arityIssue(cmd, id, counts));
+    const b = cmd.boundary.target;
+    if (b) out.push(...arityIssue(cmd, id, b.els[0].params.length));
+    else if (!cmd.boundary.matches.length && !cmd.boundary.lost) out.push(finding('error', 'unknown-boundary', `Command "${id}" is in boundary "${cmd.boundary.name}", which is not declared`, cmd.line));
   } else if (model.boundaries.length && !statesScope(cmd)) out.push(finding('info', 'command-boundary', `Command "${id}" does not state a boundary, a tag query or an append condition (add: in BoundaryName(key), a #tag: value query in on [...], or @append(...))`, cmd.line));
   return out;
 }
@@ -262,7 +246,7 @@ function sourceIssues(cmd, id) {
 }
 
 /* command-trigger: once any statement says how it is reached, every command should, unless a policy invokes it. */
-const triggerHint = (cmd, id, f) => (f.anyTrigger && !cmd.triggers.length && !f.invoked.has(cmd.name)
+const triggerHint = (cmd, id, f) => (f.anyTrigger && !cmd.triggers.length && !f.invoked.has(f.cmdBox(cmd))
   ? [finding('info', 'command-trigger', `Command "${id}" does not say what is used to reach it (add: @trigger(type=ui, name="..."))`, cmd.line)]
   : []);
 
@@ -324,7 +308,7 @@ function policyIssues(model, f) {
   return model.policies.flatMap((pol) => {
     const who = policyWho(pol);
     return [
-      ...pol.from.filter((x) => !f.viewNames.has(x.name)).map((x) => finding('warn', 'from-facts', `Policy ${who} reads "${x.name}" in from [...], but no such read model is declared`, pol.line)),
+      ...pol.from.filter((x) => !x.target && !x.matches.length && !x.lost).map((x) => finding('warn', 'from-facts', `Policy ${who} reads "${x.name}" in from [...], but no such read model is declared`, pol.line)),
       ...(pol.trigger.event ? pol.rules.filter((r) => !r.guard).map((r) => finding('info', 'policy-guard', `Policy ${who} has an unguarded rule`, r.line)) : []),
     ];
   });
@@ -587,7 +571,7 @@ function commandAppendIssues(cmd, bEvents) {
 
 /* What an @append may name on this command: its tags as #name, aliases, events and boundary. */
 function appendNames(cmd) {
-  const all = [...cmd.on.flatMap((f) => (f.tags || []).map((t) => `#${t.name}`)), ...cmd.on.map((f) => f.alias).filter(Boolean), ...cmd.on.map((f) => f.name), ...(cmd.boundary ? [cmd.boundary.name] : [])];
+  const all = [...cmd.on.flatMap((f) => (f.tags || []).map((t) => `#${t.name}`)), ...cmd.on.map((f) => f.alias).filter(Boolean), ...cmd.on.map((f) => f.name), ...(cmd.boundary ? [cmd.boundary.target ? cmd.boundary.target.name : cmd.boundary.name] : [])];
   return [...new Set(all)].join(', ');
 }
 
@@ -678,9 +662,8 @@ function carriedFields(model, emission) {
 function awaitIssues(model) {
   const views = model.views.filter((v) => v.awaits);
   if (!views.length) return [];
-  const byName = new Map();
-  for (const c of model.commands) byName.set(c.name, [...(byName.get(c.name) || []), c]);
-  return views.flatMap((v) => [inlineAwait(v), ...v.awaits.map((name) => awaitFinding(v, name, byName.get(name) || []))].filter(Boolean));
+  // Each awaited name comes resolved from lib/scopes.js; an ambiguous one is ambiguous-name's (#51).
+  return views.flatMap((v) => [inlineAwait(v), ...v.awaitTargets.map((r) => (r.matches.length > 1 || r.lost ? null : awaitFinding(v, r.name, r.target ? r.target.els : [])))].filter(Boolean));
 }
 
 /* inline-await: an inline read model is current when the write returns, so a position wait on it waits for nothing. */
@@ -718,10 +701,8 @@ function awaitFinding(view, name, lines) {
 function splitIssues(model) {
   const all = model.system ? model.system.regions.length : 0;
   if (all < 2) return [];
-  const byName = new Map();
-  for (const b of model.boundaries) byName.set(b.name, [...(byName.get(b.name) || []), b]);
   return model.commands.flatMap((cmd) => {
-    const scope = (cmd.boundary ? byName.get(cmd.boundary.name) || [] : [cmd]).find((x) => x.split === 'accept' && Model.regionCount(x, all) > 1);
+    const scope = (cmd.boundary ? (cmd.boundary.target ? cmd.boundary.target.els : []) : [cmd]).find((x) => x.split === 'accept' && Model.regionCount(x, all) > 1);
     return scope ? splitFinding(cmd, scope === cmd ? 'the command' : `boundary ${cmd.boundary.name}`, Model.regionCount(scope, all)) : [];
   });
 }
@@ -758,6 +739,15 @@ function splitFinding(cmd, scope, count) {
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: facts() builds the lookups once per call
  */
+/* How a finding names the element that writes a reference: a command, a policy or a read model. */
+const referrer = (x) => (x.branches ? `Command "${x.actor} -> ${x.name}"` : x.rules ? `Policy ${policyWho(x)}` : `Read model "${x.name}"`);
+const joined = (xs, last) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${last} ${xs[xs.length - 1]}` : xs[0]);
+
+/* ambiguous-name and unknown-context: the references lib/scopes.js could not resolve to one element (#51); flow steps are flow-step's. */
+const nameIssues = (model) => model.nameIssues.map((r) => (r.context
+  ? finding('error', 'unknown-context', `${referrer(r.holder)} ${r.verb} "${r.written}", but the model has no context "${r.context}"`, r.holder.line)
+  : finding('error', 'ambiguous-name', `${referrer(r.holder)} ${r.verb} "${r.written}", which ${joined(r.matches.map((m) => m.context), 'and')} define; write ${joined(r.matches.map((m) => `"${m.context}.${m.name}"`), 'or')}`, r.holder.line)));
+
 /**
  * command-signature-mismatch: a declaration whose parameter list (names, order, types, optional marks) differs from the
  * first declaration of its command name in the same context, or outside any context, #62.
@@ -785,7 +775,7 @@ function signatureIssues(model) {
 
 function check(model) {
   const f = facts(model);
-  return [...namingIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
+  return [...namingIssues(model), ...nameIssues(model), ...commandIssues(model, f), ...signatureIssues(model), ...viewIssues(model, f), ...policyIssues(model, f), ...contextIssues(model), ...modelIssues(model), ...tagIssues(model), ...confidenceIssues(model), ...tagQueryIssues(model), ...appendIssues(model), ...returnIssues(model), ...awaitIssues(model), ...serviceIssues(model), ...workerIssues(model), ...splitIssues(model), ...idIssues(model)];
 }
 
 module.exports = { coreIssues: check };

@@ -36,9 +36,9 @@ test('every catalogue entry is eventline core', () => {
 test('RULES equals 1.22 apart from namespace and tier, plus exactly deprecated-construct (#161), always-repeated (#185), flow-step and flow-gap (#34), with four why and fix texts reworded (#185), slicerm and key order included', () => {
   const main = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rules-1.22.json'), 'utf8'));
   // #185: always-repeated is new, and these four keep everything but their why and fix text.
-  const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await']);
+  const reworded = new Set(['missing-default', 'no-events', 'unknown-return', 'unknown-await', 'boundary-arity', 'id-conflict']); // #51 rewords the last two
   const keep = (r) => (reworded.has(r.id) ? without(r, 'why', 'fix') : r);
-  assert.equal(JSON.stringify(RULES.filter((r) => !['deprecated-construct', 'always-repeated', 'flow-step', 'flow-gap'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier')))), JSON.stringify(main.map(keep)));
+  assert.equal(JSON.stringify(RULES.filter((r) => !['deprecated-construct', 'always-repeated', 'flow-step', 'flow-gap', 'ambiguous-name', 'unknown-context', 'cross-context-read'].includes(r.id)).map((r) => keep(without(r, 'namespace', 'tier')))), JSON.stringify(main.map(keep)));
   assert.deepEqual(without(RULES.find((r) => r.id === 'always-repeated'), 'why', 'fix', 'title'), { id: 'always-repeated', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'warn', category: 'structure' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'deprecated-construct'), 'why', 'fix', 'title'), { id: 'deprecated-construct', namespace: 'eventline', tier: 'core', profile: 'eventmodeling', severity: 'info', category: 'hints' });
   assert.deepEqual(without(RULES.find((r) => r.id === 'flow-step'), 'why', 'fix', 'title', 'example'), { id: 'flow-step', namespace: 'eventline', tier: 'core', profile: 'core', severity: 'error', category: 'references' });

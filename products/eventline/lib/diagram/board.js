@@ -57,8 +57,9 @@ function commandGroups(model) {
   const groups = new Map();
   const bEvents = Model.boundaryEvents(model);
   for (const cmd of model.commands) {
-    if (!groups.has(cmd.name)) groups.set(cmd.name, { ranges: [], actor: cmd.actor, name: cmd.name, params: cmd.params, paramDefs: cmd.paramDefs, boundary: cmd.boundary, bindings: [], on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [], returnsNotes: [], callers: new Map() });
-    const g = groups.get(cmd.name);
+    const box = Model.box(model, 'command', cmd); // one box per command; one name in two contexts is two (#51)
+    if (!groups.has(box)) groups.set(box, { ranges: [], actor: cmd.actor, name: box, params: cmd.params, paramDefs: cmd.paramDefs, boundary: cmd.boundary, bindings: [], on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [], returnsNotes: [], callers: new Map() });
+    const g = groups.get(box);
     callerOf(g, cmd);
     g.ranges.push([cmd.line, cmd.endLine]);
     g.on.push(...cmd.on);
@@ -102,11 +103,11 @@ function callerOf(g, cmd) {
 function orderCommands(model, cmds) {
   const emittedBy = new Map();
   cmds.forEach((c, i) => c.branches.forEach((b) => b.emits.forEach((e) => { if (!emittedBy.has(e.event)) emittedBy.set(e.event, new Set()); emittedBy.get(e.event).add(i); })));
-  const viewFeeders = new Map(model.views.map((v) => [v.name, new Set(v.sources.flatMap((s) => [...(emittedBy.get(s.name) || [])]))]));
+  const viewFeeders = new Map(model.views.map((v) => [Model.box(model, 'view', v), new Set(v.sources.flatMap((s) => [...(emittedBy.get(s.name) || [])]))]));
   const deps = cmds.map((c, i) => {
     const d = new Set();
     for (const f of c.on) (emittedBy.get(f.name) || []).forEach((j) => j !== i && d.add(j));
-    for (const f of c.from) (viewFeeders.get(f.name) || []).forEach((j) => j !== i && d.add(j));
+    for (const f of c.from) (viewFeeders.get(Model.refBox(f)) || []).forEach((j) => j !== i && d.add(j));
     return d;
   });
   const depth = new Array(cmds.length).fill(-1);
@@ -120,8 +121,9 @@ function orderCommands(model, cmds) {
   };
   cmds.forEach((_, i) => walk(i, new Set()));
   const bFirst = new Map();
-  cmds.forEach((c, i) => { if (c.boundary && !bFirst.has(c.boundary.name)) bFirst.set(c.boundary.name, i); });
-  return cmds.map((c, i) => ({ c, i })).sort((a, b) => depth[a.i] - depth[b.i] || (bFirst.get(a.c.boundary && a.c.boundary.name) ?? a.i) - (bFirst.get(b.c.boundary && b.c.boundary.name) ?? b.i) || a.i - b.i).map((x) => x.c);
+  const bk = (c) => c.boundary && Model.refBox(c.boundary);
+  cmds.forEach((c, i) => { if (bk(c) && !bFirst.has(bk(c))) bFirst.set(bk(c), i); });
+  return cmds.map((c, i) => ({ c, i })).sort((a, b) => depth[a.i] - depth[b.i] || (bFirst.get(bk(a.c)) ?? a.i) - (bFirst.get(bk(b.c)) ?? b.i) || a.i - b.i).map((x) => x.c);
 }
 
 /**
@@ -176,11 +178,11 @@ function grid() {
 /* What the phases look up about events, read models, actors and boundaries, built once. */
 function lookups(model) {
   const views = new Map();
-  for (const v of model.views) if (!views.has(v.name)) views.set(v.name, v);
+  for (const v of model.views) views.set(Model.box(model, 'view', v), v);
   const actors = new Map();
   for (const a of model.actors) if (!actors.has(a.name.toLowerCase())) actors.set(a.name.toLowerCase(), a);
   const boundaries = new Map();
-  for (const b of model.boundaries) if (!boundaries.has(b.name)) boundaries.set(b.name, b);
+  for (const b of model.boundaries) boundaries.set(Model.box(model, 'boundary', b), b);
   const assumed = (name) => !(model.events.get(name) || { emittedBy: [] }).emittedBy.length;
   return {
     views, actors, boundaries, assumed,
@@ -424,7 +426,8 @@ function placeViews(model, g, h) {
     const srcCols = view.sources.map((s) => g.colOf.get(`evt:${s.name}`)).filter((c) => c !== undefined);
     const col = srcCols.length ? g.next('command', Math.max(...srcCols)) : g.free('command', g.end);
     const planned = !!view.annotations.planned;
-    const v = g.put(`view:${view.name}`, 'command', h.viewLabel(view.name), col, { kind: 'view', sub: planned ? 'planned' : 'state view', slice: 'state view', planned, ranges: [[view.line, view.endLine]], fullNotes: view.notes, notes: [] });
+    const box = Model.box(model, 'view', view);
+    const v = g.put(`view:${box}`, 'command', h.viewLabel(box), col, { kind: 'view', sub: planned ? 'planned' : 'state view', slice: 'state view', planned, ranges: [[view.line, view.endLine]], fullNotes: view.notes, notes: [] });
     v.notes.push(...viewNotes(h, view));
     for (const s of view.sources) if (g.nodes.has(`evt:${s.name}`)) g.addEdge(`evt:${s.name}`, v.id, 'projects');
     g.bump(col);
@@ -443,7 +446,7 @@ const readLabel = (f) => [f.freshness ? `fresh ${f.freshness}` : '', f.optional 
 
 /* A command reads a read model (when it sits to its right, placeRepeats draws a repeat of it left of the command). */
 function placeReads(g, h, cmds) {
-  for (const cmd of cmds) for (const f of cmd.from) g.addEdge(readModel(g, h, f.name).id, `cmd:${cmd.name}`, 'reads', readLabel(f));
+  for (const cmd of cmds) for (const f of cmd.from) if (Model.refBox(f)) g.addEdge(readModel(g, h, Model.refBox(f)).id, `cmd:${cmd.name}`, 'reads', readLabel(f)); // an ambiguous read draws nothing (#51)
 }
 
 /* An on [...] fact as its decides-from arrow shows it: *, the tags it queries, its window, its alias, and not in append when its line's written
@@ -517,7 +520,7 @@ function gateOf(model, g, h, pol, reads, ranges, todo) {
   }
   if (!pol.trigger.event) return undefined;
   const eid = triggerEvent(g, h, pol.trigger.event);
-  const fed = reads.find((r, k) => !needsImpliedReadModel(model, { ...pol, from: [pol.from[k]] }));
+  const fed = reads.find((r) => !needsImpliedReadModel(model, { ...pol, from: [r.f] }));
   if (!fed && !todo) return g.nodes.get(eid); // core: the model states no read model, so the event starts the processor itself
   const gate = fed ? fed.node : impliedReadModel(g, pol.trigger.event, eid, ranges);
   g.addEdge(eid, gate.id, 'projects');
@@ -534,7 +537,7 @@ function processorSub(pol, rule) {
 }
 
 /* Who a rule's slice and box are named after. */
-const processorName = (pol, rule) => pol.name || rule.worker || 'automation';
+const processorName = (pol, rule) => rule.worker || 'automation';
 
 /**
  * The processor box of one rule, right of what it reads and of earlier processors on the same trigger.
@@ -548,13 +551,13 @@ const processorName = (pol, rule) => pol.name || rule.worker || 'automation';
  * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
-function placeProcessor(g, r) {
+function placeProcessor(model, g, r) {
   const { pol, rule, i, gate, reads, placed, ranges } = r;
-  const wid = ruleBoxId(pol, rule, i);
+  const wid = ruleBoxId(model, pol, rule, i);
   const after = Math.max(-1, ...[gate, ...reads.map((x) => x.node), ...placed.map((id) => g.nodes.get(id))].filter(Boolean).map((n) => n.col)); // live: inserts shift columns
   if (!g.nodes.has(wid)) placed.push(wid);
   const sub = processorSub(pol, rule);
-  const w = g.nodes.get(wid) || g.put(wid, 'actor', processorName(pol, rule), g.next('actor', after), { kind: 'policy', sub, slice: 'automation', planned: !!pol.annotations.planned, fullNotes: pol.notes, notes: [] });
+  const w = g.nodes.get(wid) || g.put(wid, 'actor', pol.name ? wid.slice(7) : processorName(pol, rule), g.next('actor', after), { kind: 'policy', sub, slice: 'automation', planned: !!pol.annotations.planned, fullNotes: pol.notes, notes: [] });
   if (!pol.name || i === 0) (w.ranges = w.ranges || []).push(...ranges); // a named policy's box stands for its lines once
   g.bump(w.col);
   return w;
@@ -571,7 +574,7 @@ function placeRuleCommand(g, r, w, at, ruleGuard) {
   const { pol, rule, placed, members } = r;
   if (!rule.command) return;
   const label = pol.name ? ruleGuard : clip(rule.command.args, 24);
-  const cid = `cmd:${rule.command.name}`;
+  const cid = `cmd:${Model.refBox(rule.command) || rule.command.name}`;
   if (!g.nodes.has(cid)) { const col = g.next('command', at); g.put(cid, 'command', `${rule.command.name}()`, col, { kind: 'command', declared: false, sub: 'not modeled' }); g.bump(col); placed.push(cid); }
   g.addEdge(w.id, cid, 'invokes', label);
   members.push(cid);
@@ -608,7 +611,7 @@ const sliceName = (pol, rule) => pol.name || rule.worker || Model.policyLabel(po
  */
 function placeRule(model, g, r) {
   const { pol, rule, gate, reads, placed } = r;
-  const w = placeProcessor(g, r);
+  const w = placeProcessor(model, g, r);
   const ruleGuard = clip(rule.guard || '', 24);
   const at = pol.name ? Math.max(w.col, ...placed.map((id) => g.nodes.get(id).col)) : w.col;
   wireInputs(g, w, reads, gate, pol.name ? '' : ruleGuard);
@@ -634,7 +637,7 @@ function placePolicies(model, g, h, todo) {
   const siblings = new Map();
   for (const pol of model.policies) {
     const ranges = [[pol.line, pol.endLine]];
-    const reads = pol.from.map((f) => ({ node: readModel(g, h, f.name), label: f.freshness ? `fresh ${f.freshness}` : '' }));
+    const reads = pol.from.filter(Model.refBox).map((f) => ({ f, node: readModel(g, h, Model.refBox(f)), label: f.freshness ? `fresh ${f.freshness}` : '' }));
     const gate = gateOf(model, g, h, pol, reads, ranges, todo);
     const sibKey = gate ? gate.id : reads.map((x) => x.node.id).join(',');
     if (!siblings.has(sibKey)) siblings.set(sibKey, []);
@@ -745,7 +748,8 @@ function boundaryGroups(g, h, cmds, membersOf) {
   const byBoundary = new Map();
   for (const cmd of cmds) {
     if (!cmd.boundary) continue;
-    const name = cmd.boundary.name;
+    const name = Model.refBox(cmd.boundary);
+    if (!name) continue; // an ambiguous boundary draws no bracket (#51)
     if (!byBoundary.has(name)) byBoundary.set(name, { id: `bnd:${name}`, label: bindingKey(cmd.boundary), kind: 'boundary', members: new Set(), cmds: [] });
     const grp = byBoundary.get(name);
     grp.members.add(`cmd:${cmd.name}`);
@@ -783,7 +787,7 @@ function showBindings(g, groups) {
 }
 
 /* A command's boundary binding as written: the boundary name and its keys as the parser squashed them (#67). */
-const bindingKey = (b) => `${b.name}(${b.args})`;
+const bindingKey = (b) => `${Model.refBox(b) || b.name}(${b.args})`;
 
 /* Keeps each distinct binding of a command name's declarations, in source order; no two expressions are inferred equal. */
 const addBinding = (g, cmd) => { if (cmd.boundary && !g.bindings.some((b) => b.name === cmd.boundary.name && b.args === cmd.boundary.args)) g.bindings.push(cmd.boundary); };
@@ -853,12 +857,11 @@ function layoutBoard(model, todo) {
  */
 function unusedIds(model) {
   const used = new Set();
-  for (const cmd of model.commands) for (const f of cmd.from) used.add(`view:${f.name}`);
-  for (const v of model.views) if ((v.triggers || []).length) used.add(`view:${v.name}`);
-  for (const pol of model.policies) for (const f of pol.from) used.add(`view:${f.name}`);
+  for (const x of [...model.commands, ...model.policies]) for (const f of x.from) used.add(`view:${Model.refBox(f)}`);
+  for (const v of model.views) if ((v.triggers || []).length) used.add(`view:${Model.box(model, 'view', v)}`);
   const out = new Set();
   for (const v of model.views) {
-    const id = `view:${v.name}`;
+    const id = `view:${Model.box(model, 'view', v)}`;
     if (!used.has(id)) out.add(id);
   }
   const run = Model.runWorkers(model);

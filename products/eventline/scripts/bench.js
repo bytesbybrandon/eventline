@@ -17,8 +17,9 @@ const src = fs.readFileSync(path.join(root, 'examples/twitter-pure.dsl'), 'utf8'
 // Annotation names (after @) stay as they are, so check sees known annotations rather than made-up ones (#171).
 const body = src.replace(/^system[\s\S]*?^}\n?/m, '');
 const shared = (i) => body.replace(/\b([a-z]+(?:-[a-z]+)+)\b/g, `$1-x${i}`).replace(/(?<!@)\b([a-z][A-Za-z]+)\(/g, `$1X${i}(`);
-// Boundary names are renamed as whole words everywhere, so a read model sharing a boundary's name is renamed too.
-const boundaries = [...new Set(parse(src).boundaries.map((b) => b.name))];
+// Boundary and read model names are renamed as whole words everywhere: one scope defines each once (#51).
+const parsedSrc = parse(src);
+const boundaries = [...new Set([...parsedSrc.boundaries, ...parsedSrc.views].map((b) => b.name))];
 const copy = (i) => boundaries.reduce((t, name) => t.replace(new RegExp(`\\b${name}\\b`, 'g'), `${name}X${i}`), shared(i));
 const build = (n, c) => {
   let text = src;

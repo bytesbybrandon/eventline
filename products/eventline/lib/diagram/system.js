@@ -1,6 +1,9 @@
 'use strict';
 
 const Model = require('../model');
+
+/* A box name (#51): bare, or Context.Name when two scopes define one name. */
+const bx = (model, kind, x) => Model.box(model, kind, x);
 const { serviceTeam, serviceKind } = require('../summary');
 const { SERVICE_KINDS } = require('../keywords');
 
@@ -160,8 +163,8 @@ function workersOf(model) {
       const x = w.get(r.worker);
       if (p.trigger.event) x.triggers.push(p.trigger.event);
       else if (p.trigger.schedule) x.schedules.push(p.trigger.schedule);
-      x.reads.push(...p.from.map((f) => f.name));
-      if (r.command) x.commands.push(r.command.name);
+      x.reads.push(...p.from.map(Model.refBox).filter(Boolean));
+      if (r.command) x.commands.push(Model.refBox(r.command) || r.command.name);
       x.emits.push(...r.emits.map((e) => e.event));
     }
   }
@@ -194,7 +197,7 @@ function containers(model) {
     boxes.set(a.id, box);
     if (a.commands.length) edges.push({ from: a.id, to: 'api', label: short(a.commands, 3) });
   }
-  const nCmd = new Set(model.commands.map((c) => c.name)).size;
+  const nCmd = new Set(model.commands.map((c) => bx(model, 'command', c))).size;
   nodes.push({ id: 'api', label: 'Command API', sub: `${nCmd} command${nCmd === 1 ? '' : 's'}`, kind: 'process' });
   nodes.push({ id: 'store', label: 'Event store', sub: keys.length ? `partitioned by ${short(keys, 3)}` : 'append only', kind: 'store' });
   inside.push('api', 'store');
@@ -202,13 +205,14 @@ function containers(model) {
   edges.push({ from: 'api', to: 'store', label: `append ${appended.size} event types` });
 
   for (const v of model.views) {
-    const id = `view:${v.name}`;
-    nodes.push({ id, label: v.name, sub: ['read model', modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', '), kind: 'cache' });
+    const name = bx(model, 'view', v);
+    const id = `view:${name}`;
+    nodes.push({ id, label: name, sub: ['read model', modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', '), kind: 'cache' });
     inside.push(id);
     // an inline read model is written by the Command API in the write's transaction, when a command records what it folds
     const inline = v.update === 'inline' ? v.sources.map((s) => s.name).filter((e) => appended.has(e)) : [];
     edges.push(inline.length ? { from: 'api', to: id, label: `inline: ${short(inline, 2)}` } : { from: 'store', to: id, label: short(v.sources.map((s) => s.name), 2) });
-    if (model.commands.some((cmd) => cmd.from.some((f) => f.name === v.name))) edges.push({ from: id, to: 'api', label: 'read', style: 'dashed', weak: true });
+    if (model.commands.some((cmd) => cmd.from.some((f) => Model.refBox(f) === name))) edges.push({ from: id, to: 'api', label: 'read', style: 'dashed', weak: true });
   }
   for (const [name, w] of workersOf(model)) {
     const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
@@ -256,7 +260,7 @@ function recorderIndex(model, workers) {
     if (!index.has(event)) index.set(event, new Set());
     index.get(event).add(id);
   };
-  for (const cmd of model.commands) for (const e of eventsOf(cmd)) put(e, `cmd:${cmd.name}`);
+  for (const cmd of model.commands) for (const e of eventsOf(cmd)) put(e, `cmd:${bx(model, 'command', cmd)}`);
   for (const [name, w] of workers) for (const e of w.emits) put(e, workerBox(model, name));
   return index;
 }
@@ -273,7 +277,7 @@ function recorderIndex(model, workers) {
  * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: reads recorderIndex
  */
-function inlineFeeds(v, recorders) {
+function inlineFeeds(v, recorders, to) {
   const from = new Map();
   const rest = [];
   for (const e of new Set(v.sources.map((s) => s.name))) {
@@ -281,8 +285,8 @@ function inlineFeeds(v, recorders) {
     if (!ids) { rest.push(e); continue; }
     for (const id of ids) from.set(id, [...(from.get(id) || []), e]);
   }
-  const edges = [...from].map(([id, events]) => ({ from: id, to: `view:${v.name}`, label: short(events, 2) }));
-  if (rest.length) edges.push({ from: 'log', to: `view:${v.name}`, label: short(rest, 2) });
+  const edges = [...from].map(([id, events]) => ({ from: id, to, label: short(events, 2) }));
+  if (rest.length) edges.push({ from: 'log', to, label: short(rest, 2) });
   return edges;
 }
 
@@ -313,23 +317,26 @@ function dataflow(model) {
 
   const seen = new Set();
   for (const cmd of model.commands) {
-    if (!seen.has(cmd.name)) {
-      seen.add(cmd.name);
-      nodes.push({ id: `cmd:${cmd.name}`, label: `${cmd.name}()`, sub: 'command', kind: 'process' });
+    const name = bx(model, 'command', cmd);
+    const cid = `cmd:${name}`;
+    if (!seen.has(name)) {
+      seen.add(name);
+      nodes.push({ id: cid, label: `${name}()`, sub: 'command', kind: 'process' });
     }
     const kind = model.actorKind(cmd.actor);
     const who = kind === 'external' ? externals.find((e) => cmd.actor.toLowerCase().startsWith(e.label.toLowerCase())) : actors.find((a) => a.label.toLowerCase() === cmd.actor.toLowerCase());
-    if (who) edges.push({ from: who.id, to: `cmd:${cmd.name}`, label: cmd.params.join(', ') });
-    edges.push({ from: `cmd:${cmd.name}`, to: 'log', label: short(eventsOf(cmd), 2) });
-    if (cmd.on.length) edges.push({ from: 'log', to: `cmd:${cmd.name}`, label: short(cmd.on.map((f) => f.name), 2), style: 'dashed', weak: true });
-    for (const f of cmd.from) edges.push({ from: `view:${f.name}`, to: `cmd:${cmd.name}`, label: 'read', style: 'dashed', weak: true });
+    if (who) edges.push({ from: who.id, to: cid, label: cmd.params.join(', ') });
+    edges.push({ from: cid, to: 'log', label: short(eventsOf(cmd), 2) });
+    if (cmd.on.length) edges.push({ from: 'log', to: cid, label: short(cmd.on.map((f) => f.name), 2), style: 'dashed', weak: true });
+    for (const f of cmd.from) if (Model.refBox(f)) edges.push({ from: `view:${Model.refBox(f)}`, to: cid, label: 'read', style: 'dashed', weak: true });
   }
   const workers = workersOf(model);
   const recorders = model.views.some((v) => v.update === 'inline') ? recorderIndex(model, workers) : null;
   for (const v of model.views) {
-    nodes.push({ id: `view:${v.name}`, label: v.name, sub: ['data store, read model', modeOf(v)].filter(Boolean).join(', '), kind: 'view' });
-    if (v.update === 'inline') edges.push(...inlineFeeds(v, recorders));
-    else edges.push({ from: 'log', to: `view:${v.name}`, label: short(v.sources.map((s) => s.name), 2) });
+    const name = bx(model, 'view', v);
+    nodes.push({ id: `view:${name}`, label: name, sub: ['data store, read model', modeOf(v)].filter(Boolean).join(', '), kind: 'view' });
+    if (v.update === 'inline') edges.push(...inlineFeeds(v, recorders, `view:${name}`));
+    else edges.push({ from: 'log', to: `view:${name}`, label: short(v.sources.map((s) => s.name), 2) });
   }
   for (const [name, w] of workers) {
     const svc = (model.services || []).find((s) => s.name.toLowerCase() === name.toLowerCase());
@@ -363,16 +370,17 @@ function dataflow(model) {
  * - Caching: none
  */
 function boundaryIndex(model) {
-  const byName = new Map();
-  model.boundaries.forEach((b, i) => byName.set(b.name, [...(byName.get(b.name) || []), i]));
+  const byName = new Map(); // by box name: one declaration per scope (#51)
+  model.boundaries.forEach((b, i) => byName.set(bx(model, 'boundary', b), i));
   const commandsOf = new Map();
   const feedersOf = new Map();
   for (const c of model.commands) {
-    if (!c.boundary) continue;
-    commandsOf.set(c.boundary.name, [...(commandsOf.get(c.boundary.name) || []), c.name]);
+    const b = c.boundary && Model.refBox(c.boundary);
+    if (!b) continue;
+    commandsOf.set(b, [...(commandsOf.get(b) || []), bx(model, 'command', c)]);
     for (const e of eventsOf(c)) {
       if (!feedersOf.has(e)) feedersOf.set(e, new Set());
-      for (const i of byName.get(c.boundary.name) || []) feedersOf.get(e).add(i);
+      if (byName.has(b)) feedersOf.get(e).add(byName.get(b));
     }
   }
   return { commandsOf, feedersOf };
@@ -427,14 +435,15 @@ const shardSub = (b, count) => {
 function regionShards(ctx, r) {
   ctx.model.boundaries.forEach((b, i) => {
     if (!ctx.isLive(i)) return;
-    ctx.add({ id: `shard:${b.name}`, label: `${b.name} shards`, sub: shardSub(b, Model.regionCount(b, ctx.regions)), kind: 'store' });
-    ctx.edges.push({ from: `${r}:api`, to: `${r}:shard:${b.name}`, label: ctx.scoped ? short(ctx.index.commandsOf.get(b.name) || [], 2) : '' });
+    const name = bx(ctx.model, 'boundary', b);
+    ctx.add({ id: `shard:${name}`, label: `${name} shards`, sub: shardSub(b, Model.regionCount(b, ctx.regions)), kind: 'store' });
+    ctx.edges.push({ from: `${r}:api`, to: `${r}:shard:${name}`, label: ctx.scoped ? short(ctx.index.commandsOf.get(name) || [], 2) : '' });
   });
 }
 
 /* Edges into one box: from each shard that feeds it, or from the Command API when none does. */
 const feedEdges = (ctx, r, id, from) => {
-  if (from.length) for (const b of from) ctx.edges.push({ from: `${r}:shard:${b.name}`, to: `${r}:${id}`, label: '' });
+  if (from.length) for (const b of from) ctx.edges.push({ from: `${r}:shard:${bx(ctx.model, 'boundary', b)}`, to: `${r}:${id}`, label: '' });
   else ctx.edges.push({ from: `${r}:api`, to: `${r}:${id}`, label: '' });
 };
 
@@ -452,8 +461,9 @@ const feedEdges = (ctx, r, id, from) => {
 function regionReaders(ctx, r) {
   for (const v of ctx.model.views) {
     const sub = [modeOf(v), cacheText(cacheOf(v))].filter(Boolean).join(', ');
-    ctx.add({ id: `view:${v.name}`, label: v.name, sub: sub || 'read model', kind: 'cache' });
-    feedEdges(ctx, r, `view:${v.name}`, feeders(ctx, v.sources.map((s) => s.name)));
+    const name = bx(ctx.model, 'view', v);
+    ctx.add({ id: `view:${name}`, label: name, sub: sub || 'read model', kind: 'cache' });
+    feedEdges(ctx, r, `view:${name}`, feeders(ctx, v.sources.map((s) => s.name)));
   }
   for (const w of ctx.workers) {
     ctx.add({ id: `worker:${w.name}`, label: w.label, sub: w.sub, kind: w.kind });

@@ -123,13 +123,13 @@ function linkIndex(model) {
   const policyWorkers = new Map();
   for (const p of model.policies) {
     const ws = workersOf(p);
-    if (p.name) policyWorkers.set(p.name, ws);
+    if (p.name) policyWorkers.set(Model.box(model, 'policy', p), ws);
     for (const w of ws) {
       if (!p.name) own.add(w);
-      else named.set(w, [...(named.get(w) || []), `policy:${p.name}`]);
+      else named.set(w, [...(named.get(w) || []), `policy:${Model.box(model, 'policy', p)}`]);
     }
   }
-  const first = (list) => { const m = new Map(); for (const x of list) if (!m.has(x.context)) m.set(x.context, x.name); return m; };
+  const first = (kind, list) => { const m = new Map(); for (const x of list) if (!m.has(x.context)) m.set(x.context, Model.box(model, kind, x)); return m; };
   // flows (#34): each flow box's board box, and each board box's first flow box and how many flows hold it
   const flowBoard = new Map();
   const boardFlow = new Map();
@@ -147,8 +147,8 @@ function linkIndex(model) {
     boardFlow,
     boxesOf: (w) => { const n = named.get(w) || []; return own.has(w) || !n.length ? [...n, `pol:${w}`] : n; },
     policyWorkers,
-    firstCommand: first(model.commands),
-    firstView: first(model.views),
+    firstCommand: first('command', model.commands),
+    firstView: first('view', model.views),
     region: model.system && model.system.regions.length ? slug(model.system.regions[0]) : null,
     ...serviceIndex(model),
   };
@@ -301,20 +301,22 @@ const linksOf = (annotations) => [].concat((annotations && annotations.link) || 
 function elements(model, inv, ix) {
   const out = [];
   const ids = (kind, test) => (inv[kind] ? [...inv[kind].labels.keys()].filter(test) : []);
-  for (const c of model.commands) out.push({ what: `command ${c.name}`, line: c.line, ranges: [[c.line, c.endLine]], links: linksOf(c.annotations), boxes: { eventmodel: [`cmd:${c.name}`], dataflow: [`cmd:${c.name}`] } });
+  const box = (kind, x) => Model.box(model, kind, x); // Context.Name when two scopes define the name (#51)
+  for (const c of model.commands) out.push({ what: `command ${c.name}`, line: c.line, ranges: [[c.line, c.endLine]], links: linksOf(c.annotations), boxes: { eventmodel: [`cmd:${box('command', c)}`], dataflow: [`cmd:${box('command', c)}`] } });
   for (const v of model.views) {
-    out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [`view:${v.name}`], containers: [`view:${v.name}`], dataflow: [`view:${v.name}`], deployment: ids('deployment', (id) => id.endsWith(`:view:${v.name}`)) } });
+    const id = `view:${box('view', v)}`;
+    out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [id], containers: [id], dataflow: [id], deployment: ids('deployment', (d) => d.endsWith(`:${id}`)) } });
   }
   for (const p of model.policies) {
     const names = workersOf(p);
     const boxes = [...new Set(names.map(ix.serviceBox))];
     out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: {
-      eventmodel: p.name ? [`policy:${p.name}`] : names.map((w) => `pol:${w}`), containers: boxes, dataflow: boxes,
+      eventmodel: p.name ? [`policy:${box('policy', p)}`] : names.map((w) => `pol:${w}`), containers: boxes, dataflow: boxes,
       deployment: [...new Set(names.map(ix.deployBox))].flatMap((b) => ids('deployment', (id) => id.endsWith(`:${b}`))),
     } });
   }
   for (const f of model.flows) f.steps.forEach((s, k) => out.push({ what: `flow ${f.name}`, line: s.line, ranges: [[s.line, s.line]], links: [], boxes: { flow: [`flow:${f.name}:${k + 1}`] } }));
-  for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${b.name}`], deployment: ids('deployment', (id) => id.endsWith(`:shard:${b.name}`)) } });
+  for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${box('boundary', b)}`], deployment: ids('deployment', (id) => id.endsWith(`:shard:${box('boundary', b)}`)) } });
   return out;
 }
 

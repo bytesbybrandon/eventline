@@ -105,6 +105,8 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`service-kind`](#service-kind) | eventline | core | core | warn | attributes |
 | [`worker-kind-conflict`](#worker-kind-conflict) | eventline | core | core | error | references |
 | [`flow-step`](#flow-step) | eventline | core | core | error | references |
+| [`ambiguous-name`](#ambiguous-name) | eventline | core | core | error | references |
+| [`unknown-context`](#unknown-context) | eventline | core | core | error | references |
 | [`flow-gap`](#flow-gap) | eventline | core | core | warn | triggers |
 | [`worker-unused`](#worker-unused) | eventline | core | core | warn | hints |
 | [`trigger-type`](#trigger-type) | eventline | core | core | warn | triggers |
@@ -150,6 +152,7 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`translation-no-dedupe`](#translation-no-dedupe) | eventline | core | eventmodeling | info | fields |
 | [`many-events`](#many-events) | eventline | core | eventmodeling | info | hints |
 | [`event-declared-unused`](#event-declared-unused) | eventline | core | eventmodeling | info | hints |
+| [`cross-context-read`](#cross-context-read) | eventline | core | eventmodeling | info | references |
 | [`worker-undeclared`](#worker-undeclared) | eventline | core | eventmodeling | info | references |
 | [`view-many-sources`](#view-many-sources) | eventline | core | eventmodeling | info | hints |
 | [`deprecated-construct`](#deprecated-construct) | eventline | core | eventmodeling | info | hints |
@@ -218,7 +221,7 @@ Severity: warn.
 Category: boundary.
 
 in Name(...) gives one argument per key the boundary declares, in order, as any expression.
-A binding with more or fewer arguments than every declaration of Name has keys names a consistency scope the model does not define.
+A binding with more or fewer arguments than the boundary declares keys names a consistency scope the model does not define.
 Commas inside brackets or strings do not separate arguments, and argument names are not compared with key names.
 
 How to fix it: Give one argument per declared key, or change the boundary declaration.
@@ -721,7 +724,7 @@ boundary Order(id) @id(order)
 Severity: error.
 Category: references.
 
-A command, boundary, read model, context, actor or service written in several blocks is one element, so it has one id.
+A command, context, actor or service written in several blocks is one element, so it has one id; a read model or boundary is defined once in its scope, so it never has two.
 Blocks that state different ids leave a tool unsure which one to keep.
 
 How to fix it: Write the same @id on every block that states one, or on one block only.
@@ -833,6 +836,76 @@ user -> pay(id)
   -[default]-> [paid { id }]
 
 flow Buy { pay }
+```
+
+### ambiguous-name
+
+**A name means an element in several contexts.**
+Severity: error.
+Category: references.
+
+A read model, command, boundary or named policy belongs to its context.
+A bare name means the one in the same context, then the one outside any context, then the only context that defines it.
+When several other contexts define it, the name cannot say which one it means.
+
+How to fix it: Write the name with its context, such as Shop.Orders.
+
+Instead of:
+
+```text
+// counterexample
+context A {
+  readmodel V(id) = [e*(id)] => { id }
+}
+context B {
+  readmodel V(id) = [e*(id)] => { id }
+}
+u -> go(id) from [V(id)]
+  -[default]-> [e { id }]
+```
+
+write:
+
+```text
+context A {
+  readmodel V(id) = [e*(id)] => { id }
+}
+context B {
+  readmodel V(id) = [e*(id)] => { id }
+}
+u -> go(id) from [A.V(id)]
+  -[default]-> [e { id }]
+```
+
+### unknown-context
+
+**A qualified name names a context that does not exist.**
+Severity: error.
+Category: references.
+
+Context.Name reaches an element of another context, so the part before the dot must be a context of the model.
+
+How to fix it: Fix the context name, or write the name without it.
+
+Instead of:
+
+```text
+// counterexample
+context A {
+  readmodel V(id) = [e*(id)] => { id }
+}
+u -> go(id) from [B.V(id)]
+  -[default]-> [e { id }]
+```
+
+write:
+
+```text
+context A {
+  readmodel V(id) = [e*(id)] => { id }
+}
+u -> go(id) from [A.V(id)]
+  -[default]-> [e { id }]
 ```
 
 ### flow-gap
@@ -1776,6 +1849,42 @@ write:
 event item-added { cartId, sku }
 user -> addItem(cartId, sku)
   --[default]--> [item-added { cartId, sku }]
+```
+
+### cross-context-read
+
+**A context reads another context's read model.**
+Severity: info.
+Category: references.
+
+Bounded contexts usually integrate through the events one publishes and the other reads, so each keeps its own read models.
+Reading another context's read model ties the two together.
+
+How to fix it: Build a read model in this context from the events the other context publishes, or accept the finding with a reason.
+
+Instead of:
+
+```text
+context A {
+  readmodel V(id) = [e*(id)] => { id }
+}
+context B {
+  u -> go(id) from [A.V(id)]
+    -[default]-> [f { id }]
+}
+```
+
+write:
+
+```text
+context A {
+  readmodel V(id) = [e*(id)] => { id }
+}
+context B {
+  readmodel W(id) = [e*(id)] => { id }
+  u -> go(id) from [W(id)]
+    -[default]-> [f { id }]
+}
 ```
 
 ### worker-undeclared
