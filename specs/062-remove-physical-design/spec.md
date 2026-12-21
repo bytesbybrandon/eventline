@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #202 (https://github.com/bytesbybrandon/eventline/issues/202): remove `@cache`, `@bergcache`, `@replication`, `@leader` and `@partition(shardKey=...)` from the language, the annotation list, the model, the board, the boundaries table and every diagram; each becomes a parse error at its line naming archline's replacement (`cache <read model> [redis | memcache | bergcache] [ttl ...]`, `store`/`primary { shard: ...; replicas: ... }` and `replicate`). Issue #203 (https://github.com/bytesbybrandon/eventline/issues/203): retire the `containers` and `dataflow` diagram kinds from KINDS, the CLI, links, the playground and app tabs, `site/diagrams.js`, the practice UI, docs and goldens; remove whatever only those diagrams used; lower the site budgets to fit what remains. Owner decision: remove directly, with no deprecation phase, because eventline has no other users. One spec and one PR for both issues; the release is a minor version whose release note states the breaking removals plainly. #197, #198 and #199 (`slo`, `@ops`, `@cost`, `region` and the deployment diagram) are a separate lane and out of scope here."
 
@@ -94,22 +94,20 @@ For a model that never wrote the removed annotations, the event model board, the
 
 ### Session 2026-12-21
 
-[NEEDS CLARIFICATION: Q1, the parse error wording. The issue gives three replacements for five annotations and gives none for `@leader`. Drafted messages are in FR-002. Should they name archline, which is not public yet, or name only the replacement statement? Options: (A) name archline and the statement, as drafted; (B) name only the statement, as in "state caches with `cache <read model> ...`"; (C) name archline only, with no syntax.]
-
-[NEEDS CLARIFICATION: Q2, default links that pointed into the removed diagrams. Today every system context box links only to its containers box, and board commands, read models, policies and events link to containers or data flow boxes. After the removal those boxes have no derived link there. Options: (A) drop them, so a context box has no derived link and a board box keeps only its flow, deployment and context links; (B) retarget each to the nearest remaining diagram, such as a context service box to its board boxes.]
-
-[NEEDS CLARIFICATION: Q3, the new site budgets. #203 asks to lower the budgets in `test/site.test.js` and the constitution to fit what remains, and the #197 to #199 lane also shrinks `site/diagrams.js`. Options: (A) set each budget to its measured size on this branch rounded up to the next 500 bytes, and whichever lane merges second lowers them again to its own measurement; (B) a fixed 1,000 bytes of headroom over the measured size; (C) lower only `site/diagrams.js`, since `site/eventline.js` barely shrinks.]
+- Q: Should the parse errors for the removed annotations name archline, which is not public yet, or only the replacement statement? → A: Name archline and the statement, as drafted in FR-002; never link or name a repository.
+- Q: What happens to default links that pointed into the containers and data flow diagrams? → A: Drop them and invent nothing: a system context box has no derived link, and a board box keeps only its flow, deployment and context links.
+- Q: How are the site budgets lowered? → A: `site/eventline.js` keeps its 62,500-byte budget, because that room is for features. Only `site/diagrams.js` is lowered, to its size measured on this branch rounded up to the next 500 bytes, and Principle IV states it in a MINOR constitution amendment. Whichever of the two removal lanes (#197 to #199, and this one) merges second measures `site/diagrams.js` again and lowers its budget again.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: `cache`, `bergcache`, `replication`, `leader` and `partition` MUST be gone from `ANNOTATIONS` in `lib/keywords.js`, and so from editor completion, the unknown-annotation rule's suggestions and every list built from `ANNOTATIONS`.
-- **FR-002**: A non-namespaced annotation with one of those five names (exact case), in any form (bare, `(...)` or `<...>`), on any statement that takes annotations, MUST be a parse error at the annotation's line with these messages (subject to Q1):
-  - `@cache` and `@bergcache`: `@cache is removed; state the cache in archline: cache <read model> [redis | memcache | bergcache] [ttl ...]` (with `@bergcache` in place of `@cache` for that one).
-  - `@partition`: `@partition is removed; state the shard key in archline: store or primary { shard: ...; replicas: ... }`.
-  - `@replication`: `@replication is removed; state replicas in archline: primary { replicas: ... }, or replicate`.
-  - `@leader`: `@leader is removed; state the primary and its replicas in archline: primary { replicas: ... }, or replicate`.
+- **FR-002**: A non-namespaced annotation with one of those five names (exact case), in any form (bare, `(...)` or `<...>`), on any statement that takes annotations, MUST be a parse error at the annotation's line with the message `@<name> was removed; <replacement>`, from one table of removed names shared with the #197 to #199 lane, where `<replacement>` is:
+  - `@cache` and `@bergcache`: `state the cache in archline: cache <read model> [redis | memcache | bergcache] [ttl ...]`.
+  - `@partition`: `state the shard key in archline: store or primary { shard: ...; replicas: ... }`.
+  - `@replication`: `state replicas in archline: primary { replicas: ... }, or replicate`.
+  - `@leader`: `state the primary and its replicas in archline: primary { replicas: ... }, or replicate`.
 - **FR-003**: Namespaced annotations (`@ns.name`) MUST parse as today whatever their namespace or name.
 - **FR-004**: No code in `lib/` MUST read `annotations.cache`, `annotations.bergcache`, `annotations.replication`, `annotations.leader`, `annotations.partition` or any annotation matched by a pattern such as `/cache/i`.
 - **FR-005**: `boundaries` MUST drop its `shardKey` column in TOON, text and JSON; `split` keeps its place after `params` when shown.
@@ -117,14 +115,14 @@ For a model that never wrote the removed annotations, the event model board, the
 - **FR-007**: On this branch the deployment diagram MUST NOT read the removed annotations: a shard box drops its "by <key>" part and a read model box drops its "cache ttl ..." part; nothing else in it changes.
 - **FR-008**: `containers` and `dataflow` MUST be gone from `KINDS` and `NAMES` in `lib/diagram/kinds.js`, from `BUILDERS` and the exports of `lib/diagram/system.js`, from the `diagram` command's description, from the `diagrams` output, from `scripts/build-site.js`'s split list and kind names, from `site/diagrams.js`, from the playground and app tabs and their file names, and from the practice UI.
 - **FR-009**: Code in `lib/diagram/system.js`, `lib/diagram/links.js` and `lib/model.js` used only by the containers or data flow diagrams MUST be removed; code also used by a remaining diagram stays.
-- **FR-010**: Default links MUST no longer target the containers or data flow diagrams, and those diagrams' own default links go with them (subject to Q2).
+- **FR-010**: Default links MUST no longer target the containers or data flow diagrams, and those diagrams' own default links go with them; no link is retargeted or added in their place.
 - **FR-011**: `@link(to="containers")` and `@link(to="dataflow")` MUST be reported by `link-target` as not a diagram, listing the remaining kinds, with no new code beyond FR-008.
 - **FR-012**: For a model that never wrote the removed annotations, every remaining diagram kind MUST draw byte-identical SVG, Mermaid and DOT, before and after.
 - **FR-013**: The examples (`examples/*.dsl`), the playground's starter text and editor completion snippet, the test fixtures and the guarantee models MUST no longer write the removed annotations or name the removed diagrams; each is rewritten without them, keeping the rest of the model.
 - **FR-014**: Guarantee goldens MUST be regenerated on purpose only, and the PR MUST list each changed golden with its reason from US4 scenario 2.
 - **FR-015**: `BROKEN` in the guarantee models MUST gain one case per removed annotation, pinning its message and line.
 - **FR-016**: The docs MUST drop the removed annotations and diagrams: `docs/LANGUAGE.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md`, `docs/ARCHITECTURE.md` and every other doc that names them; `docs/RULES.md` is regenerated; the docs site copies follow from `docs-site/scripts/sync-docs.mjs`; docs stay one sentence per line with no em dashes.
-- **FR-017**: The `site/eventline.js` and `site/diagrams.js` budgets in `test/site.test.js` and Principle IV of `specs/constitution.md` MUST be lowered to fit what remains (subject to Q3); the constitution change is a MINOR version with its sync note.
+- **FR-017**: The `site/diagrams.js` budget MUST be lowered to its gzip size measured on this branch rounded up to the next 500 bytes, in `test/site.test.js`, `PERFORMANCE-STANDARDS.md` and `docs/ARCHITECTURE.md`, and Principle IV of `specs/constitution.md` MUST state it, as a MINOR amendment with its version line. The `site/eventline.js` budget stays 62,500 bytes.
 - **FR-018**: The release is a minor version, set at merge, whose release note in the PR states each breaking removal plainly: the five annotations now fail to parse, `containers` and `dataflow` are no longer diagrams, and `boundaries` has no `shardKey` column.
 
 ### Key Entities
@@ -140,7 +138,7 @@ For a model that never wrote the removed annotations, the event model board, the
 - **SC-002**: `grep -rnE "annotations\.(cache|bergcache|replication|leader|partition)|/cache/i" products/eventline/lib` finds nothing.
 - **SC-003**: `diagram containers` and `diagram dataflow` exit 1 with the unknown-diagram error listing the remaining kinds.
 - **SC-004**: The before-and-after drawings of US4 are byte-identical for every guarantee fixture and example in every kept kind and format.
-- **SC-005**: `npm test` passes, and `site/eventline.js` and `site/diagrams.js` are at or under their new budgets, with sizes before and after in the PR.
+- **SC-005**: `npm test` passes, `site/eventline.js` is at or under 62,500 bytes gzip and `site/diagrams.js` at or under its new budget, with every bundle's size before and after in the PR.
 
 ## Assumptions
 
