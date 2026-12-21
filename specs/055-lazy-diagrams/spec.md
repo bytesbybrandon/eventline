@@ -145,43 +145,79 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 
 #### Bundles
 
-- **FR-001**: `scripts/build-site.js` MUST write a second script, `site/diagrams.js` , bundled from the five system diagram builders in `lib/diagram/system.js`, the flow diagram builder in `lib/diagram/flow.js`, the graph drawing and the Mermaid and DOT export, minified with the same terser options and a banner of its own.
-- **FR-002**: `site/eventline.js` MUST NOT contain the code of FR-001; in its place it MUST contain stubs that call into `site/diagrams.js` once it has loaded and, before that, throw an Error with `code` `NOT_LOADED`.
+- **FR-001**: `scripts/build-site.js` MUST write a second script, `site/diagrams.js`, minified with the same terser options and a banner of its own.
+  Every module of `lib/diagram/` has exactly one home:
+
+  | Module | Home |
+  |---|---|
+  | `system.js` (the five system builders) | `site/diagrams.js`; `site/eventline.js` has a stub (FR-002) |
+  | `flow.js` (the flow builder) | `site/diagrams.js` only, reached from `system.js` |
+  | `graph.js` (`layoutLayered`, `renderGraph`, FR-015) | `site/diagrams.js`; `site/eventline.js` has a stub |
+  | `layout.js` (the layering `layoutLayered` uses) | `site/diagrams.js` only, reached from `graph.js` |
+  | `export.js` (Mermaid and DOT) | `site/diagrams.js`; `site/eventline.js` has a stub |
+  | `board.js`, `geometry.js`, `svg.js` (the board) | `site/eventline.js` only |
+  | `kinds.js`, `links.js`, `index.js` | `site/eventline.js` only |
+
+- **FR-002**: `site/eventline.js` MUST replace exactly three modules with stubs: `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib/diagram/export.js`.
+  Each stub exports the same names as the module it replaces; each exported function calls the real one in `site/diagrams.js` once that file has loaded and, before that, throws an Error with `code` `NOT_LOADED` and the message `The diagram file has not loaded yet.`
+  The stubs go in the main bundle's own externals map, never in the global `STUBS` map, which every bundle gets, so `site/diagrams.js` keeps the real modules.
   `entryOf` in `lib/diagram/links.js` already rethrows every code it does not skip, so a `NOT_LOADED` from a stub reaches the caller of `check()`, `render()` or `linkMap()` and never becomes a missing diagram.
-- **FR-003**: Code that both files need MUST be bundled once, in `site/eventline.js`: the split file reaches it through the per-bundle externals map that `site/format.js` uses (#30), extended so `site/eventline.js` publishes the shared internal modules the split file needs (such as `lib/model.js`, `lib/summary.js`, `lib/flows.js`, `lib/diagram/svg.js` and `lib/diagram/geometry.js`) on one window global.
+  Before the load, `render()` for a non-board kind, for the board with links on, or to Mermaid or DOT throws `NOT_LOADED`; after the load, a kind the model cannot draw throws the kind's own code (`NO_REGIONS`, `NO_CONTEXTS`, `NO_FLOWS`), as `lib/` does.
+- **FR-003**: Code that both files need MUST be bundled once, in `site/eventline.js`.
+  `bundle()` in `scripts/build-site.js` gains one option: the bundle publishes chosen modules by their path relative to `products/eventline` on one window global, `window.eventline.modules` (for example `window.eventline.modules['lib/model.js']`).
+  `site/eventline.js` publishes exactly six: `lib/model.js`, `lib/summary.js`, `lib/keywords.js`, `lib/flows.js`, `lib/diagram/svg.js` and `lib/diagram/geometry.js`.
+  `site/diagrams.js` resolves each of those six to `window.eventline.modules[...]` through its own per-bundle externals map, the mechanism `site/format.js` uses (#30), so it holds no second copy of any of them and never reaches `lib/diagram/board.js`.
   No loader framework, no module format and no new dependency are added.
 - **FR-004**: The library path from `lib/index.js` and the npm package MUST behave exactly as today for Node users: same exports, same outputs, no new runtime dependency, no file or network access; the only `lib/` change is the move of `layoutLayered` and `renderGraph` into `lib/diagram/graph.js` (FR-015).
 
 #### When the page loads the split file
 
 - **FR-005**: The page MUST request the split file only when a call needs it: drawing a non-board kind, drawing the board with links on, or checking a model with an `@link` that names a non-board diagram.
-  It MUST NOT request it for the board with links off, for a model that does not parse or has nothing to draw, or for a tab that is disabled.
-- **FR-006**: The split file MUST load at most once per page, by one script element added to the document head, resolved against the same `base` as `site/eventline.js` (`''` on the landing page, `'../'` in the modeling app); a failed load MUST be retried on the next call that needs it, as `loadEventline` does.
-- **FR-007**: Every page caller of `render()` and `check()` MUST handle `NOT_LOADED` by starting the load, showing that the diagram is loading in place of it, and drawing again when the load finishes: the playground's board (`drawBoard`, used by the landing page and the modeling app), its SVG download, `drawStatic` (the practice review's two boards) and the practice review's findings.
-  The redraw MUST draw the tab and view current when the file arrives.
-- **FR-008**: A failed load MUST show, in place of the diagram, an error that says the diagram did not load and to check the connection and try again; the board tab, the editor and the checks of a model without such an `@link` MUST keep working.
+  It MUST NOT request it for the board with links off and no such `@link`, for a model that does not parse or has nothing to draw, or for a tab that is disabled.
+- **FR-006**: One loader in `site/playground.js` MUST own the split file for the whole page:
+  - at most one load is in flight at a time, and every caller waiting on it shares that one load;
+  - a page that already has the split file (`window.eventlineDiagrams` set, by an earlier load or by a script tag of its own) never loads it again;
+  - one script element is added to the document head, resolved against the same `base` as `site/eventline.js` (`''` on the landing page, `'../'` in the modeling app);
+  - after a failed load, the next attempt happens no sooner than the next user action that needs the file (a tab click, the links toggle, opening a practice review's kind) or 30 seconds after the failure, whichever comes first, and never on each debounced edit.
+- **FR-007**: Every page caller of `render()` and `check()` MUST tell `NOT_LOADED` apart from every other error, and on `NOT_LOADED` start the load and draw again when it finishes, drawing the tab, view and model current at that moment:
+  - `drawBoard` (the playground, on the landing page and in the modeling app) catches `render()` and `check()` separately (FR-008);
+  - the SVG download, on `NOT_LOADED`, starts the load and says in the status line that the diagram is still loading;
+  - `drawStatic` (the practice review's two boards) waits for the load and draws, and resolves false only for a real failure or a model that cannot be drawn;
+  - the practice review's `findings()` waits for the load and checks, and reports a parse error only when the model does not parse.
+- **FR-008**: In `drawBoard`:
+  - when `render()` throws `NOT_LOADED` (a non-board tab, or the board with links on), the board area shows `Loading the diagram…` until the file arrives, then the diagram; on a failed load it shows `Couldn't load the diagram file. Check your connection and try again.` in place of the diagram;
+  - when `render()` succeeds and `check()` throws `NOT_LOADED` (the board with links off and a model with an `@link` to a non-board diagram), the board stays drawn and the findings list shows one line, `Loading link checks…`, replaced by the real findings when the file arrives, or by `Couldn't load the diagram file; link checks skipped.` on a failed load;
+  - with links on, the board tab keeps drawing as soon as the file is there; only the link targets wait for the load;
+  - the editor, the board with links off and the checks of a model without such an `@link` never wait for or depend on the split file.
 - **FR-009**: The event model board's edit loop with links off MUST stay synchronous and make no new call per edit beyond today's; the P0 budget of `mount` is unchanged.
+  `drawBoard` changes (FR-007, FR-008), and its edit loop is covered by the edit-loop test, which measures the board path without links before and after.
 
 #### Budgets and freshness
 
-- **FR-010**: `test/site.test.js` MUST hold `site/eventline.js` at or under its new budget and the split file at or under its own, each measured as `zlib.gzipSync` of the whole file.
-- **FR-011**: The split file MUST have a freshness test like those of `site/eventline.js` and `site/format.js`: loaded after `site/eventline.js` in `node:vm`, every kind of every playground example, and of a fixture with `@link` to a non-board diagram, MUST render byte for byte as `lib/` does in SVG, Mermaid and DOT with links on and off, and `check()` MUST equal `lib/` in every profile; the test names `node scripts/build-site.js` in its failure message.
-- **FR-012**: A test MUST pin that `site/eventline.js` alone draws the board without links for every example, throws `NOT_LOADED` for a non-board kind, and does not contain the split code (a marker string from it, as the format test does for the parser).
+- **FR-010**: `test/site.test.js` MUST hold `site/eventline.js` at or under 62,000 bytes gzip and `site/diagrams.js` at or under 8,500, each measured as `zlib.gzipSync` of the whole file.
+- **FR-011**: The split file MUST have a freshness and equivalence test like those of `site/eventline.js` and `site/format.js`.
+  It loads `site/eventline.js` then `site/diagrams.js` in `node:vm`; for every kind of every playground example and of a fixture that declares both an `@link` to a non-board diagram and a flow (so the flow builder runs), it MUST render byte for byte as `lib/` does in SVG, Mermaid and DOT with links on and off, a kind the model cannot draw MUST throw the same error code from both, and `check()` MUST equal `lib/` in every profile.
+  The test names `node scripts/build-site.js` in its failure message.
+- **FR-012**: Tests MUST pin:
+  - that `site/eventline.js` alone draws the board without links for every example, and throws `NOT_LOADED` for a non-board kind, for the board with links on, and for Mermaid or DOT;
+  - that `site/eventline.js` does not contain the split code (a marker string from `system.js` or `graph.js`, as the format test does for the parser);
+  - that `site/diagrams.js` contains neither `board.js` nor a second copy of any of the six shared modules (a marker string from each).
 - **FR-013**: The budget text MUST match the new numbers in `PERFORMANCE-STANDARDS.md` (Bundle budget and the measurements table), `docs/ARCHITECTURE.md`, the constitution's Principle IV (66 kB to 62 kB, a MINOR version with its sync report), and `scripts/bench.js` MUST print the split file's size beside `site/eventline.js`.
-- **FR-014**: No P0 function's body changes; the FR-015 move keeps `layoutLayered` and `renderGraph` byte for byte apart from where their helpers come from, and `node scripts/bench.js` runs before and after with both tables in the PR.
+- **FR-014**: No P0 function in `lib/` changes its body; the FR-015 move keeps `layoutLayered` and `renderGraph` byte for byte apart from where their helpers come from, and `node scripts/bench.js` runs before and after with both tables in the PR.
+  The page's `drawBoard` is covered by FR-009, not by this requirement.
 - **FR-015**: `layoutLayered` and `renderGraph` MUST move unchanged from `lib/diagram/svg.js` into a new `lib/diagram/graph.js`; `svg.js` exports the helpers they use and `lib/diagram/index.js` takes `renderGraph` from `graph.js`.
 
 ### Key Entities
 
-- **Main bundle** (`site/eventline.js`): the parser, `check()`, the event model board, links and flow paths, the lazy stubs, and the shared modules it publishes.
-- **Split file** (`site/diagrams.js`): the six non-board builders, graph drawing and export, using the main bundle's shared modules.
-- **Diagram loader** (in `site/playground.js`): loads the split file once per page and retries after a failure.
+- **Main bundle** (`site/eventline.js`): the parser, `check()`, the event model board, links and flow paths, the three stubs, and the six shared modules it publishes on `window.eventline.modules`.
+- **Split file** (`site/diagrams.js`, `window.eventlineDiagrams`): `system.js`, `flow.js`, `graph.js`, `layout.js` and `export.js`, using the main bundle's six shared modules.
+- **Diagram loader** (in `site/playground.js`): loads the split file once per page, one load at a time, and retries after a failure on the next user action or after 30 seconds.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` is at most about 60,100 bytes gzip at least 5,800 bytes under today's 65,903.
+- **SC-001**: `site/eventline.js` is at or under 62,000 bytes gzip (the prototype measured 60,093, down from 65,903).
 - **SC-002**: A real-browser run of the landing page with the board and links off shows no request for the split file; opening a non-board tab shows exactly one.
 - **SC-003**: The freshness test compares at least every kind of every playground example in three formats with links on and off, with zero differences.
 - **SC-004**: `npm test` passes from the root with no golden regenerated.
@@ -191,4 +227,5 @@ A modeler on a flaky connection opens the deployment tab and the diagram file fa
 - The site build and the tests are the only producers and judges of `site/*.js`; GitHub Pages serves `site/` as files, so a second script needs no server change.
 - The docs site does not load `site/eventline.js`, so it is unaffected.
 - No version bump in this PR; the release note goes in the PR body.
+- After a deploy, a browser may briefly hold a cached old `site/eventline.js` beside a new `site/diagrams.js`; the risk is low because GitHub Pages caches for minutes, and a reload fixes it, so no version query is added.
 - The catalogue's size is out of scope and noted as a follow-up.
