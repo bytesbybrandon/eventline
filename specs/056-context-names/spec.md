@@ -168,6 +168,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
   It applies to every box id built from an element name: `cmd:`, `view:`, `policy:`, `bnd:`, `actor:<command>`, the deployment ids ending in `:view:<name>` and `:shard:<boundary>`, and the board ids the flow highlight returns.
   A box name is bare while the name is unique and becomes qualified when a second scope adds the same kind and name, so adding the second definition renames the existing box too: a share link (`&n=`) or `@link(node=...)` to the old bare id then misses, and `link-target` reports the `@link`. This is intended; the owner is the only user, so there is no alias for the old id.
 - **FR-015**: A box whose name is qualified MUST show the qualified name as its label, such as `Navigation.ShortUrls(key)`.
+  This holds on the board and in the system diagrams (context, containers, dataflow, deployment), which label commands and read models from the same box name.
 - **FR-016**: `@link(node=...)`, share links (`&n=`) and the derived links between diagrams MUST address boxes by the FR-014 ids, so every link in a model without a repeated name is unchanged.
   Tests MUST pin a qualified id through a Mermaid and a DOT export, a derived link href, an `@link(node="view:Shop.Orders")` target that `link-target` accepts, and the playground's `&n=` lookup.
 
@@ -175,7 +176,9 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 
 - **FR-017**: `deps <file> <entity>` MUST accept `Context.Name` for a read model, command, boundary or named policy; a bare name defined in several scopes is an error listing each as `Context.Name`; a bare name defined once works as today.
   Its `dependsOn` and `dependedBy` labels name an element bare when its name is defined in one scope and qualified otherwise, such as `command:Navigation.navigateTo`, matching the box ids (FR-014).
-- **FR-018**: Every other CLI listing (`commands`, `readmodels`, `boundaries`, `policies`, `triggers`, `scenarios`) MUST list each element once per scope, with its `context` column as today.
+- **FR-018**: The listings have no `context` column on main, so two read models named `ShortUrls` print as two identical-looking rows.
+  `commands`, `readmodels`, `boundaries`, `policies`, `triggers` and `scenarios` MUST print an element's box name (FR-014) in their name column, and `commands` its `reads` by the target's box name, so a repeated name shows as `Navigation.ShortUrls`; a model with unique names prints exactly as on main.
+  The JSON format of the listings keeps the bare `name` (FR-004).
 
 #### Docs, size and speed
 
