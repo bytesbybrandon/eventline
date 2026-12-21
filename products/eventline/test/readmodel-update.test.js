@@ -8,12 +8,10 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { parse, ParseError, check, render } = require('../lib');
-const { containers, dataflow, deployment } = require('../lib/diagram/system');
+const { containers, dataflow } = require('../lib/diagram/system');
 
 const ROOT = path.join(__dirname, '..');
-const SHORT = (inline = ' @update(inline)', asyncMode = ' @update(async)') => `system Shortener {
-  region: eu, us
-}
+const SHORT = (inline = ' @update(inline)', asyncMode = ' @update(async)') => `system Shortener {}
 actor user
 boundary ShortUrl(key)
 
@@ -175,16 +173,6 @@ test('US4: containers keeps the store arrow when no command records a folded eve
   assert.deepEqual(into(d, 'view:R').map((e) => e.from), ['store']);
 });
 
-test('US4: deployment labels each region box with the mode', () => {
-  const d = deployment(parse(SHORTENER));
-  assert.equal(node(d, 'eu:view:ShortUrls').sub, 'inline');
-  assert.equal(node(d, 'us:view:ClickStats').sub, 'async projector');
-  const plain = deployment(parse(PLAIN));
-  assert.deepEqual(into(d, 'eu:view:ShortUrls'), into(plain, 'eu:view:ShortUrls'));
-  const cached = deployment(parse(SHORTENER.replace('{ target } @update(inline)', '{ target } @update(inline) @cache(key="s", ttl=1h)')));
-  assert.equal(node(cached, 'eu:view:ShortUrls').sub, 'inline, cache ttl 1h');
-});
-
 test('US4: data flow feeds an inline read model from its recorders and keeps the log for the rest', () => {
   const d = dataflow(parse(SHORTENER));
   assert.equal(node(d, 'view:ShortUrls').sub, 'data store, read model, inline');
@@ -203,7 +191,6 @@ test('US4: no @update draws every diagram and the board as before; the board ign
   assert.equal(node(before, 'view:ShortUrls').sub, 'read model');
   assert.deepEqual(into(before, 'view:ShortUrls').map((e) => e.from), ['store']);
   assert.equal(node(dataflow(parse(PLAIN)), 'view:ShortUrls').sub, 'data store, read model');
-  assert.equal(node(deployment(parse(PLAIN)), 'eu:view:ShortUrls').sub, 'read model');
 });
 
 test('US4: views shows the mode at the end of the annotations column', () => {

@@ -85,7 +85,7 @@ test('the browser bundle stays within the 62.5 kB gzip budget in PERFORMANCE-STA
 });
 
 /* site/diagrams.js (#196): every diagram but the board, loaded by the page when first needed. */
-const KINDS = ['eventmodel', 'context', 'containers', 'dataflow', 'deployment', 'contextmap', 'flow'];
+const KINDS = ['eventmodel', 'context', 'containers', 'dataflow', 'contextmap', 'flow'];
 const DIAGRAM_TEXTS = () => [...fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f, read(`examples/${f}`)]), ['fixtures/links-flow.dsl', read('test/fixtures/links-flow.dsl')]];
 const outcome = (f) => { try { return f(); } catch (err) { return `throws ${err.code || err.message}`; } };
 function browser(withDiagrams) {

@@ -88,7 +88,7 @@ function layoutLayered(nodes, edges, groups) {
 }
 
 /* Layered left-to-right graph. Groups are dashed boxes; with graph.stack each group is
-   laid out on its own and the groups are stacked top to bottom (regions). */
+   laid out on its own and the groups are stacked top to bottom (flows). */
 /**
  * Draws a system diagram as SVG.
  *

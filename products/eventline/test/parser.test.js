@@ -46,9 +46,10 @@ test('twitter-pure: views, boundaries and policies parse with their details', ()
 });
 
 test('system block: externals keep their roles, lists split, constraints collect', () => {
-  const m = parse('system S {\n external: stripe (payments), sentry\n region: a, b\n constraint: x y\n}\n');
+  const m = parse('system S {\n external: stripe (payments), sentry\n data-classification: pii, pci\n constraint: x y\n}\n');
   assert.deepEqual(m.system.externals, [{ name: 'stripe', role: 'payments' }, { name: 'sentry', role: '' }]);
-  assert.deepEqual(m.system.regions, ['a', 'b']);
+  assert.deepEqual(m.system.dataClassification, ['pii', 'pci']);
+  assert.deepEqual(Object.keys(m.system), ['name', 'externals', 'dataClassification', 'constraints', 'attrs', 'line']); // no slo or regions (#197, #198)
   assert.deepEqual(m.system.constraints, ['x y']);
 });
 
@@ -71,7 +72,6 @@ test('payment-webhook: an outside actor issues a command that decides from alias
   const ingest = m.commands.filter((c) => c.name === 'ingestCharge');
   assert.equal(ingest.length, 1);
   assert.deepEqual(ingest[0].on.map((o) => o.alias || o.name), ['invoice-issued', 'sameDelivery', 'forInvoice']);
-  assert.equal(m.boundaries[0].annotations.cost.regions, '2');
 });
 
 test('a command can have variants, and an emitted event can carry @confidence', () => {
@@ -104,7 +104,7 @@ test('comments and CRLF line endings do not change the result', () => {
 });
 
 test('errors say what was expected and on which line', () => {
-  assert.throws(() => parse('system S {\n  slo: x\n'), (e) => e instanceof ParseError && e.line === 1 && /Unclosed/.test(e.message));
+  assert.throws(() => parse('system S {\n  constraint: x\n'), (e) => e instanceof ParseError && e.line === 1 && /Unclosed/.test(e.message));
   assert.throws(() => parse('actor A { auth: none }\n\nbanana split\n'), (e) => e.line === 3 && /Unexpected "banana"/.test(e.message));
   assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => /needs at least one/.test(e.message));
   assert.throws(() => parse('a-b { x } \n'), (e) => /needs a rule/.test(e.message));
@@ -320,4 +320,10 @@ test('isUsed: recorded, checked with on, folded, or starting an automation; not 
 test('error messages mention the short guard, named policies and event declarations', () => {
   assert.throws(() => parse('user -> go() on [a-b]\n'), (e) => /-\[guard\]->/.test(e.message));
   assert.throws(() => parse('banana split\n'), (e) => /policy Name = \.\.\./.test(e.message) && /event name \{ fields \}/.test(e.message));
+});
+
+test('ANNOTATIONS no longer knows slo, ops or cost (#197)', () => {
+  const { ANNOTATIONS } = require('../lib');
+  for (const name of ['slo', 'ops', 'cost']) assert.ok(!ANNOTATIONS.includes(name), name);
+  assert.ok(ANNOTATIONS.includes('split'));
 });

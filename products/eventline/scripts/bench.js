@@ -1,6 +1,6 @@
 'use strict';
 
-/* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board, the deployment diagram and format (P1) at 1x, 10x and 50x
+/* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board and format (P1) at 1x, 10x and 50x
  * the twitter example, plus the size of the browser bundle. Prints a table; never fails.
  * Run: node scripts/bench.js
  * Or:  node scripts/bench.js --write <file>   writes the 50x model to <file> (the input of the P1 diagram timing)
@@ -42,19 +42,19 @@ function ms(fn, runs) {
 
 // check and board columns include their own parse; the loop column is one parse, then check and board on that model.
 // format (P1, < 300 ms at 50x) includes its two parses.
-console.log('scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms format ms');
-// The @link rows add one @link, which makes check build the diagram it names: the deployment diagram, then the board.
-// 50x-shared keeps the boundary names shared across copies, the model where deployment once went quadratic (#120);
+console.log('scale      bytes    parse ms  check ms  board ms  loop ms   format ms');
+// The @link rows add one @link, which makes check build the diagram it names: the system context, then the board.
+// 50x-shared keeps the boundary names shared across copies, the model where a system diagram once went quadratic (#120);
 // each copy sits in its own context, because one scope defines a boundary once (#51).
 const link = (to) => `\nuser -> linkProbe(id) @link(to="${to}")\n  -[default]-> [link-probed { id }]\n`;
-for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], [50, '50x', '', copy], [50, '50x+@link', link('deployment'), copy], [50, '50x+@board', link('eventmodel'), copy], [50, '50x-shared', '', (i) => `context Copy${i} {\n${shared(i)}}\n`]]) {
+for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], [50, '50x', '', copy], [50, '50x+@link', link('context'), copy], [50, '50x+@board', link('eventmodel'), copy], [50, '50x-shared', '', (i) => `context Copy${i} {\n${shared(i)}}\n`]]) {
   const text = build(n, c) + extra;
   const runs = n === 50 ? 1 : 5;
   const row = [label.padEnd(10), String(text.length).padEnd(8), ms(() => parse(text), runs).padEnd(9), ms(() => check(parse(text)), runs).padEnd(9), ms(() => render(parse(text), 'eventmodel'), runs).padEnd(9), ms(() => {
     const model = parse(text);
     check(model);
     render(model, 'eventmodel');
-  }, runs).padEnd(9), ms(() => render(parse(text), 'deployment'), runs).padEnd(9), ms(() => format(text), runs)];
+  }, runs).padEnd(9), ms(() => format(text), runs)];
   console.log(row.join(' '));
 }
 
