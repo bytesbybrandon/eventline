@@ -67,8 +67,8 @@ Every rule has every field it has today, with the same values.
 
 - A rule added to or edited in the catalogue without `node scripts/build-site.js`: the freshness test fails, as today.
 - A rule given a new prose field later: it stays in the browser bundle unless it is added to the stripped list, so the strip never drops a field the checks read.
-- `check()` in the browser reads only `severity`, `category` and `profile` of a rule, through `BY_ID` and the host definition, so its findings are unchanged.
-- The host definition in `lib/rules/host.js` copies `why` and `fix` into its rule list; in the browser those are absent, and nothing in the browser reads them.
+- `check()` in the browser reads only fields the strip keeps: `enrich` and `accepted` read `severity`, `category` and `profile` through `BY_ID`; profile resolution (`lib/rules/profiles.js` and the kernel's `resolveProfiles`) reads `id`, `namespace`, `tier`, `profile` and `severity`; `runSets` reads `id` and the checks in `lib/rules/host.js`. So its findings are unchanged.
+- The host definition in `lib/rules/host.js` copies `why` and `fix` into its rule list; in the browser those values are `undefined`, nothing in the browser reads them, and a late strip that removed them only from `RULES` would leave the strings in the bundle, which FR-007 catches.
 
 ## Clarifications
 
@@ -82,16 +82,41 @@ Every rule has every field it has today, with the same values.
 
 ### Functional Requirements
 
-- **FR-001**: `scripts/build-site.js` MUST build `site/eventline.js` with the rules' `why`, `fix` and `example` removed, at build time.
-- **FR-002**: `site/eventline.js` MUST keep every other catalogue field of every rule (`id`, `namespace`, `tier`, `profile`, `severity`, `category`, `title`, `slicerm` where present), the categories, the profile list and the profile definitions, in the catalogue's order.
-- **FR-003**: `check()` in `site/eventline.js` MUST return exactly what `check()` from `lib/` returns, in every profile, for every playground example.
-- **FR-004**: The library path from `lib/index.js`, the CLI (`eventline-axi rules` in every format) and `docs/RULES.md` MUST stay byte for byte as on `main`: same exports, same fields, same values, no new runtime dependency, no file or network access.
+#### Bundle
+
+- **FR-001**: `scripts/build-site.js` MUST build `site/eventline.js` with every rule's `why`, `fix` and `example` removed, at build time, by replacing `lib/rules/catalogue.js` for the main bundle only through the existing externals map of `bundle()`, with a module generated from the real catalogue when the build runs.
+  `site/diagrams.js` and `site/format.js` do not bundle the catalogue and are unaffected.
+- **FR-002**: The replaced catalogue MUST export everything the real one exports: `RULES`, `BY_ID` (a `Map` from rule id to the same rule object as in `RULES`), `CATEGORIES`, `PROFILES` and `PROFILE_DEFS`.
+  Of these, only `RULES` is exposed on `window.eventline` (through `lib/index.js`); `BY_ID`, `CATEGORIES`, `PROFILES` and `PROFILE_DEFS` are held inside the bundle for `check()` and are unchanged from the real catalogue.
+  Each rule in `RULES` keeps every field but `why`, `fix` and `example` (`id`, `namespace`, `tier`, `profile`, `severity`, `category`, `title`, and `slicerm` where present), with the rules in the catalogue's order and the fields inside each rule in the catalogue's key order.
+- **FR-003**: `check()` in `site/eventline.js` MUST return exactly what `check()` from `lib/` returns, compared with `JSON.stringify`, for every model in `examples/` (all seven) in each of the four profiles `core`, `workshop`, `eventmodeling` and `slicerm`.
+
+#### What does not change
+
+- **FR-004**: The `lib/` source MUST be unchanged, and so MUST the outputs built from it outside the site: `RULES` from `lib/index.js` (every field and value), `eventline-axi rules` in every format, and `docs/RULES.md` as `node scripts/build-rules-doc.js` writes it.
+  No new runtime dependency, no file or network access.
   The rule text stays authored in one place, `lib/rules/catalogue.js`, as `AGENTS.md` tells contributors.
-- **FR-005**: `site/playground.js`, `site/diagrams.js` and `site/format.js` MUST NOT change; the "why" link stays a link to the rule's section of the docs site.
-- **FR-006**: `test/site.test.js` MUST compare `window.eventline.RULES` with `lib`'s `RULES` minus `why`, `fix` and `example`, field for field, and MUST fail if any rule in `site/eventline.js` carries one of those fields.
-- **FR-007**: `test/site.test.js` MUST keep `site/eventline.js` at or under 62,500 bytes gzip, unchanged.
-- **FR-008**: `PERFORMANCE-STANDARDS.md` (the measurements table) and `docs/ARCHITECTURE.md` MUST say that the browser bundle carries the rules without their text, with the new size.
-- **FR-009**: No P0 function in `lib/` changes its body; if the plan finds one must, `node scripts/bench.js` runs before and after with both tables in the PR.
+- **FR-005**: Nothing else the site build writes or the site serves MUST change: `site/playground.js`, `site/diagrams.js`, `site/format.js`, everything under `site/app/`, the HTML pages, `site/examples/` and `site/assets/eventmodel.svg`.
+  The "why" link stays a link to the rule's section of the docs site.
+
+#### Tests
+
+- **FR-006**: The assertion at `test/site.test.js:50`, which requires `window.eventline.RULES` to equal `lib`'s `RULES`, MUST be replaced by one that compares, with `JSON.stringify`, `window.eventline.RULES` with `lib`'s `RULES` with `why`, `fix` and `example` removed from each rule (so rule order and key order count), and that fails if any rule in the bundle has one of those three fields.
+- **FR-007**: `test/site.test.js` MUST fail if the built `site/eventline.js` source contains any of a sample of the rule text strings: at least one `why`, one `fix` and one `example` string taken from `lib`'s `RULES` when the test runs, chosen so that each is distinctive and long enough not to appear elsewhere in the bundle.
+- **FR-008**: The freshness test of FR-003 MUST cover the seven examples and four profiles named there, replacing today's four playground examples and three profiles for the `check()` comparison.
+- **FR-009**: `test/site.test.js` MUST keep `site/eventline.js` at or under 62,500 bytes gzip, unchanged.
+
+#### Docs
+
+- **FR-010**: These MUST say that the browser bundle carries the rules without their text, and give the new size where they give one:
+  the header comment of `scripts/build-site.js` (its `site/eventline.js` line, line 7 on `main`);
+  `PERFORMANCE-STANDARDS.md`, both the Bundle budget prose (lines 33 to 35 on `main`) and the measurements table;
+  and `docs/ARCHITECTURE.md`, where it describes `site/eventline.js`.
+- **FR-011**: After the doc changes, the `docs-steward` skill MUST run in maintain mode to refresh `.documentation/project.json`, with the owner's approval of its plan, and the file's `root` set back to `"."` before committing.
+
+#### Performance
+
+- **FR-012**: No P0 function in `lib/` changes its body; the change is confined to the site build and tests, so no bench is needed. If the plan finds one must change, `node scripts/bench.js` runs before and after with both tables in the PR.
 
 ### Key Entities
 
@@ -102,9 +127,9 @@ Every rule has every field it has today, with the same values.
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` is at or under 62,500 bytes gzip and at least 8,000 bytes smaller than `main`'s 62,087 (the prototype measured 53,244).
-- **SC-002**: The freshness test compares every kept field of all 93 rules between the bundle and `lib/`, with zero differences, and `check()` output for every example in every profile, with zero differences.
-- **SC-003**: `RULES` from `lib/index.js`, `eventline-axi rules` output and `docs/RULES.md` are identical to `main`'s.
+- **SC-001**: `site/eventline.js` is at or under 62,500 bytes gzip and at least 8,000 bytes smaller than `site/eventline.js` built from `main` at merge time, since other lanes may land first; both sizes go in the PR (on `main` at 00ee8a9, 62,087, and the prototype measured 53,244).
+- **SC-002**: The freshness tests compare every kept field of all 93 rules between the bundle and `lib/`, and `check()` output for the seven examples in the four profiles, with zero differences; the bundle source holds none of the sampled rule text.
+- **SC-003**: The `lib/` source, `RULES` from `lib/index.js`, `eventline-axi rules` output and `docs/RULES.md` are identical to `main`'s.
 - **SC-004**: `npm test` passes from the root with no golden regenerated.
 
 ## Assumptions
@@ -112,4 +137,5 @@ Every rule has every field it has today, with the same values.
 - "Library API" in the issue means the npm package's `lib/index.js`; `window.eventline` in the browser is the site's own bundle, as #196 treated it when its stubs began to throw `NOT_LOADED`.
 - The practice review in the modeling app and the board's finding marks show no rule text and are unaffected.
 - The 62,500 budget is not lowered; the room freed stays for features, so the constitution's Principle IV is unchanged.
+- The stripped catalogue never reaches the kernel's extension validation in the browser: `packages/kernel/lib/extension.js` (line 42 on `main`) requires `why` and `fix` on every rule of a definition, and the browser bundle reaches it only through `lib/rules/extensions.js`, which the site build already replaces with a stub that throws (#157). If that stub is ever removed, this strip has to be revisited.
 - Lane #212 also rebuilds `site/eventline.js`; whichever merges second rebuilds the bundles after rebasing.
