@@ -108,7 +108,10 @@ node scripts/build-site.js
 ```
 
 The Write one section on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
-The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 66 kB gzip.
+The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 62 kB gzip.
+Every diagram but the board is in a second file, `site/diagrams.js`, which the page loads the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram (#196).
+In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib/diagram/export.js` are stubs that throw an Error with code `NOT_LOADED` until that file has loaded, and the page then loads it and draws again.
+`site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over 8,500 bytes gzip or draws anything differently from `lib/`.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.

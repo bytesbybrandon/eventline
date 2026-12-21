@@ -56,5 +56,7 @@ for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], 
   console.log(row.join(' '));
 }
 
-const bundle = fs.readFileSync(path.join(root, 'site/eventline.js'));
-console.log(`site/eventline.js: ${(bundle.length / 1000).toFixed(1)} kB raw, ${(zlib.gzipSync(bundle).length / 1000).toFixed(1)} kB gzip`);
+for (const file of ['site/eventline.js', 'site/diagrams.js']) {
+  const bundle = fs.readFileSync(path.join(root, file));
+  console.log(`${file}: ${(bundle.length / 1000).toFixed(1)} kB raw, ${(zlib.gzipSync(bundle).length / 1000).toFixed(1)} kB gzip`);
+}
