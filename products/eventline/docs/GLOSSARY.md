@@ -219,6 +219,7 @@ quota-anomaly-detected { userId, excessCount }
 A bounded context: a group of commands, read models and policies with its own language and rules, written as `context Name { ... }`.
 It lists the events other contexts may rely on in `publishes`.
 It is not a [boundary](#boundary-dynamic-consistency-boundary), which is a consistency scope.
+Its read models, commands, boundaries and named policies belong to it, so two contexts may each define a name, and `Context.Name` reaches another context's element (see [Names in a context](LANGUAGE.md#names-in-a-context)).
 
 ### Refusal
 

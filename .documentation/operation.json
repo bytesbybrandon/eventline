@@ -1,8 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "f55fd48624e6de2d2ce9c076d0ccd41c86eb756c9fba596341ff783ccde89daa",
-  "source_fingerprint": "7bb2e9cc535c4d1d08489630a2ea904351bf3cfb8946e2d8b48f12759f08a488",
-  "checkpoint_hash": "2763160c58c8b13656a62637e1a5277223a05c97f63985dadb8a32331f19a4e9",
+  "plan_hash": "52b97b834c381c867e6284f5ac54f32536599bfff6998b5fd526b1900ac4ef16",
+  "source_fingerprint": "d072ce252a7f6833fd6c3c23ab402ad2876a450a2c4a78f7524ed0ef075e075a",
+  "checkpoint_hash": "98a73a794dad1015a35c90e9ed5e143908693026c176af5da1fb3924545c495c",
   "status": "verified",
-  "operations": []
+  "operations": [
+    {
+      "id": "OP-001",
+      "type": "edit",
+      "path": "products/eventline/docs/GLOSSARY.md",
+      "status": "completed",
+      "output_hash": "6809d6d7991ee62a367cca42e7ad38e3ef8bf888d12ffb831b97faab7fdfc2b8"
+    }
+  ]
 }
