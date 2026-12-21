@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "Issue #214 (https://github.com/bytesbybrandon/eventline/issues/214): In a folder model, a few repeated-declaration errors report the line number of the joined text, not the file and line where each declaration is written. #51 fixed this for read models, boundaries and named policies; these still report joined lines: a worker declared in two files; an event declared in two files; a flow declared in two files; a named policy whose name clashes with a command. Change: report each of these the way #51 reports a repeated read model: name both files and the line in each. Acceptance: a test per case, with the two declarations in different files of one folder, checks both file names and lines in the message. The single-file messages are unchanged."
 
@@ -40,12 +40,13 @@ After this change it is `b.dsl: Policy "charge" has the same name as a command i
 
 **Why this priority**: the issue lists it with the other three.
 
-**Independent Test**: validate a two-file folder with a command in one file and a policy of the same name in the other.
+**Independent Test**: validate a two-file folder with a command, read model or event in one file and a policy of the same name in the other.
 
 **Acceptance Scenarios**:
 
 1. **Given** `a.dsl` with the command `charge` on line 3 and `b.dsl` with `policy charge = ...` on line 3, **When** validated, **Then** the error is `b.dsl: Policy "charge" has the same name as a command in a.dsl on line 3; give the policy another name (line 3)`.
-2. [NEEDS CLARIFICATION: Q1, does the same mapping apply when the policy clashes with a read model or an event in another file, which is the same message with "a read model", "an event declared" or "an event" in place of "a command"?]
+2. **Given** `b.dsl` with `policy Totals = ...` and `a.dsl` with the read model `Totals` on line 1, **When** validated, **Then** the error is `b.dsl: Policy "Totals" has the same name as a read model in a.dsl on line 1; give the policy another name (line <n>)` (Q1).
+3. **Given** `b.dsl` with `policy order-placed = ...` and `a.dsl` with `event order-placed { id }` on line 1, **When** validated, **Then** the error says `an event declared in a.dsl on line 1`; for an event that is only recorded, not declared, it says `an event in <file> on line <n>` with the file and line where the event first appears (Q1).
 
 ---
 
@@ -71,14 +72,21 @@ A model in one file that repeats a worker, event or flow, or names a policy like
 - The playground and `lib/index.js` never see a folder, so their messages do not change.
 - An error inside one file (parsed alone) already names that file; this change does not touch that path.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q1: Does the mapping also apply when a named policy clashes with a read model or an event in another file? → A: Yes, every clash kind of that message (command, read model, declared event, recorded event) names both files and lines.
+- Q2: Which version level? → A: Patch, set at merge; the release note goes in the PR body.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: In a folder model, the errors for a worker, an event or a flow declared twice MUST name the file and line of the second declaration and the file and line of the first, in the #51 form: `<file>: <message with "(first in <file> on line <n>)"> (line <n>)`.
-- **FR-002**: In a folder model, the error for a named policy whose name is a command's MUST name the policy's file and line and the command's file and line: `<file>: Policy "<name>" has the same name as a command in <file> on line <n>; give the policy another name (line <n>)`.
+- **FR-002**: In a folder model, the error for a named policy whose name is a command's, a read model's or an event's MUST name the policy's file and line and the other element's file and line: `<file>: Policy "<name>" has the same name as <a command | a read model | an event declared | an event> in <file> on line <n>; give the policy another name (line <n>)` (Q1).
 - **FR-003**: The single-file text of every message in FR-001 and FR-002 MUST stay the same as on main, in the library, `validate` and the playground.
-- **FR-004**: A test per case (worker, event, flow, policy and command) MUST put the two declarations in different files of one folder and check both file names and both lines in the message.
+- **FR-004**: A test per case (worker, event, flow, and a policy clashing with a command, a read model and an event) MUST put the two declarations in different files of one folder and check both file names and both lines in the message.
 - **FR-005**: The parser MUST carry the first declaration's line on these errors the way it already does for the #51 repeats, so the folder loader maps them with the code it already has; no second mapping path.
 - **FR-006**: `site/eventline.js` stays under its gzip budget, and the parser change, in P0 functions, is benched against main.
 
@@ -98,4 +106,3 @@ A model in one file that repeats a worker, event or flow, or names a policy like
 
 - "The way #51 reports a repeated read model" means the existing folder form `b.dsl: ... (first in a.dsl on line 1) ... (line 3)`, which `test/context-names.test.js` pins.
 - No docs change: `docs/LANGUAGE.md` describes folder models but does not quote these messages.
-- Patch-level change; the release note goes in the PR body.
