@@ -9,7 +9,8 @@ export function normalizeView(view) {
     persistence: view.persistence,
     topology: view.topology,
     nodes: sort(view.nodes.map((n) => `${n.role}/${n.kind}:${n.label} x${n.instances ?? 1} refs=[${sort(n.sourceRefs || []).join(',')}]${n.meta ? ' meta=' + JSON.stringify(n.meta) : ''}`)),
-    edges: sort(view.edges.map((e) => `${label.get(e.from) ?? '?' + e.from} -[${e.label}]-> ${label.get(e.to) ?? '?' + e.to}`)),
+    // A pull (spec 004) is recorded with ~> instead of ->.
+    edges: sort(view.edges.map((e) => `${label.get(e.from) ?? '?' + e.from} -[${e.label}]${e.pull ? '~>' : '->'} ${label.get(e.to) ?? '?' + e.to}`)),
     groups: sort((view.groups || []).map((g) => `${g.kind}:${g.label}`)),
     timeline: (view.timeline || []).map((r) => ({
       event: r.event.name, params: r.event.params, summary: r.summary,

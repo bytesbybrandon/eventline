@@ -41,10 +41,8 @@ test('no repeated names and no invoke arrows in any recording', () => {
     const v = view(doc);
     for (const e of v.edges) { const parts = e.label.split(', '); assert.equal(new Set(parts).size, parts.length, `${name}: ${e.label}`); }
     assert.deepEqual(v.edges.filter((e) => e.label === 'invoke'), [], name);
-    for (const c of v.nodes.filter((n) => n.role === 'cache')) {
-      const fills = v.edges.filter((e) => e.from === c.id && e.label === 'miss/fill' && ['store', 'read-replica'].includes(v.nodes.find((n) => n.id === e.to)?.role));
-      assert(fills.length <= 1, `${name}: ${c.label} has ${fills.length} backing sources`);
-    }
+    // Spec 004: a cache has no edges of its own.
+    for (const c of v.nodes.filter((n) => n.role === 'cache')) assert.deepEqual(v.edges.filter((e) => e.from === c.id).map((e) => e.label), [], `${name}: ${c.label}`);
     for (const n of v.nodes) assert.equal(new Set(n.sourceRefs).size, n.sourceRefs.length, `${name}: ${n.label}`);
   }
 });
@@ -59,8 +57,10 @@ test('microservices own their data in every recording', () => {
       for (const e of v.edges.filter((x) => x.to === n.id && storeIds.has(x.from))) {
         const store = v.nodes.find((s) => s.id === e.from);
         if (n.role === 'read-model') {
-          const owner = v.edges.find((x) => x.to === n.id && ((x.label === 'query' && v.nodes.find((s) => s.id === x.from)?.role === 'microservice') || (x.label === 'miss/fill' && v.nodes.find((s) => s.id === x.from)?.role === 'cache')));
-          const ownerId = owner && (v.nodes.find((s) => s.id === owner.from).role === 'cache' ? v.edges.find((x) => x.to === owner.from && x.label === 'query')?.from : owner.from);
+          // The owner queries the read model, or the cache the read model fills (spec 004).
+          const direct = v.edges.find((x) => x.to === n.id && x.label === 'query' && v.nodes.find((s) => s.id === x.from)?.role === 'microservice');
+          const fill = v.edges.find((x) => x.from === n.id && x.label === 'fill');
+          const ownerId = direct ? direct.from : fill && v.edges.find((x) => x.to === fill.to && x.label === 'query')?.from;
           assert(store.owners.includes(ownerId), `${name}: ${n.label} projects from ${store.label}`);
         } else assert.fail(`${name}: ${n.label} consumes from ${store.label}`);
       }

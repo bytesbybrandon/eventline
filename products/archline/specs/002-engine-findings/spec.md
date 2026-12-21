@@ -15,7 +15,7 @@ The owner decided three open questions on 2026-12-17 (see Clarifications); the r
 
 These hold for every rule in this spec.
 
-- **Arrow direction**: a request, command, query or read points from the caller to the callee (client to load balancer, gateway to service, service to cache, service or worker to read model); an event flow points from producer to consumer (store to bus, bus to worker or projection, store to read model when it projects).
+- **Arrow direction** (amended 2026-12-21 by spec 004, the Dyad standard): every edge points from the node that starts the interaction; a request, command, query or read points from the caller to the callee; an edge started by its head node is a pull (`pull: true`, drawn dashed): event triggers from a bus or event store, `project` into a read model, `dequeue`, and `outbox events`.
 - **The owner of a command**: in a monolith, the API; in microservices, the service for the command's context, else its boundary; a command with neither, or a command a worker calls that no service declares, belongs to the core service.
 - **The core service**: exists in microservices whenever a command, worker call, policy or read model falls back to it under these rules, and is dropped otherwise; the microservices baseline with no model has it.
 - **The owner of a policy**: the service for the policy's context, else the service that owns the command it calls, else the service whose commands record the same events it records, else the service that records its trigger event, else the core service; in a monolith, the API. (Amended 2026-12-17 after the second review, N2.)

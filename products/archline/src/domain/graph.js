@@ -46,10 +46,12 @@ export function addNode(g, node) {
   if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
 }
 
-export function addEdge(g, from, to, lbl) {
+// Every edge points from the node that starts the interaction; `pull` marks one started by its head node (spec 004).
+export function addEdge(g, from, to, lbl, { pull = false } = {}) {
   const id = `${from}>${to}:${lbl}`;
-  if (!g.edges.some((e) => e.id === id)) g.edges.push({ id, from, to, label: lbl });
+  if (!g.edges.some((e) => e.id === id)) g.edges.push({ id, from, to, label: lbl, pull });
 }
+export const PULL = { pull: true };
 
 export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
 export const one = (g, role) => g.nodes.find((n) => n.role === role);
@@ -81,7 +83,7 @@ function addOutboxRelay(g, store) {
   if (!bus) return;
   const relay = scoped(g, store, 'b:outbox-relay', 'Outbox Relay');
   addNode(g, { id: relay.id, role: 'outbox-relay', kind: 'relay', label: relay.label });
-  addEdge(g, store.id, relay.id, 'read outbox');
+  addEdge(g, store.id, relay.id, 'outbox events', PULL);
   addEdge(g, relay.id, bus.id, 'publish');
 }
 
@@ -257,9 +259,9 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
     // A read model's own events are those already in its owner's store (a shared store counts as its own).
     const mine = rm.sources.filter((ev) => micro && own.eventOwner(ev) && storeOf(own.eventOwner(ev)) === storeOf(owner));
     if (micro) {
-      if (mine.length || !rm.sources.length) addEdge(g, storeOf(owner).id, rm.key, rel.project);
-      if (rm.sources.some((ev) => !mine.includes(ev))) addEdge(g, bus.id, rm.key, 'project');
-    } else addEdge(g, (bus || storeOf()).id, rm.key, bus ? 'project' : rel.project);
+      if (mine.length || !rm.sources.length) addEdge(g, storeOf(owner).id, rm.key, rel.project, PULL);
+      if (rm.sources.some((ev) => !mine.includes(ev))) addEdge(g, bus.id, rm.key, 'project', PULL);
+    } else addEdge(g, (bus || storeOf()).id, rm.key, bus ? 'project' : rel.project, PULL);
   }
 
   const read = (reader, rmName) => {
@@ -275,7 +277,7 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
   for (const p of draft.policies || []) {
     if (p.trigger) {
       const source = micro ? bus.id : g.mode === 'eda' ? (bus || storeOf()).id : api;
-      addEdge(g, source, p.worker, p.trigger);
+      addEdge(g, source, p.worker, p.trigger, { pull: source !== api });
     }
     for (const cmd of p.calls) addEdge(g, p.worker, own.commandOwner(cmd), cmd);
     if (p.records.length) addEdge(g, p.worker, storeOf(own.policyOwner(p)).id, rel.append);
