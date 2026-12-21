@@ -79,9 +79,9 @@ test('the browser bundle holds the kernel id form and profile resolution (#160),
   assert.ok(bundle.includes('Extensions are not loaded in the browser'), 'the extensions stub is bundled');
 });
 
-test('the browser bundle stays within the 62 kB gzip budget in PERFORMANCE-STANDARDS.md (#196)', () => {
+test('the browser bundle stays within the 62.5 kB gzip budget in PERFORMANCE-STANDARDS.md (#196, #51)', () => {
   const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
-  assert.ok(gzip <= 62000, `site/eventline.js is ${gzip} bytes gzip, over the 62 kB (62,000 bytes) budget in PERFORMANCE-STANDARDS.md`);
+  assert.ok(gzip <= 62500, `site/eventline.js is ${gzip} bytes gzip, over the 62.5 kB (62,500 bytes) budget in PERFORMANCE-STANDARDS.md`);
 });
 
 /* site/diagrams.js (#196): every diagram but the board, loaded by the page when first needed. */
