@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #51 (https://github.com/bytesbybrandon/eventline/issues/51): contexts are bounded contexts, each with its own language, so the same word can name different things in two contexts. eventline treats every name as global, and a repeated name is silently lost. Names are scoped to the context that defines them: read models, commands, named policies and boundaries are scoped; events and the system block stay model-wide. A bare reference resolves in its own context, then outside any context; another context's element is written with its context, such as `Management.ShortUrls`. A box keeps its bare id when the name is unique in the model, and gets a qualified id when two contexts define the name."
 
@@ -90,6 +90,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 - Q: How do flow steps, which sit at the top level, resolve? → A: As top-level references: the top level first, then a unique element in any context; `Context.Name` disambiguates. A command and a read model with one name in one scope stay ambiguous.
 - Q: Does `parse -f json` change? → A: No. Definitions keep their bare `name` and their `context`, and references keep the text as written.
 - Q: Where do the named-policy name clashes from #33 apply? → A: A policy against a command or read model, in the same scope only; a policy against an event, model-wide.
+- Q: A boundary declared twice in one scope with different keys (multi-arity), which `boundary-arity` accepts on main? → A: Removed: one declaration per boundary per scope; any second declaration, whatever its keys, is the repeat parse error.
 - Q: Does reading another context's read model get a hint (the issue's open question)? → A: Yes: an `info` rule in the `eventmodeling` rule set, and so in `workshop` and `slicerm`, which include it; never in `core`.
 
 ## Requirements *(mandatory)*
@@ -106,6 +107,7 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
   - `read model ShortUrls is defined twice in Navigation (first on line 12); a read model is defined once in its context`;
   - `boundary Slice is defined twice at the top level (first on line 3); a boundary is defined once outside any context`.
   Two named policies with one name in one scope MUST stay a parse error at the second policy's line: `policy Notify is named twice in Billing (first on line 8); a policy name is unique in its context`, or `... at the top level (first on line 8); a policy name is unique outside any context`.
+  A boundary is declared once per scope, whatever its keys: `boundary Order(a)` followed by `boundary Order(a, b)` in one scope is the same parse error, so multi-arity boundaries are removed (owner decision, 2026-12-20).
   The parse error MUST carry the first definition's line as well as its own.
   In a folder model the check runs on the joined model, so a repeat across two files is reported too; `lib/folder.js` MUST then map both lines through its existing `locate()` and name the file and line of each, such as `billing.dsl: read model ShortUrls is defined twice in Navigation (first in orders.dsl on line 4); a read model is defined once in its context (line 9)`, never a line number of the joined text.
   `lib/commands/format.js` re-maps a joined-model parse error with its own `locate()`; it MUST pass an error `lib/folder.js` already mapped through unchanged, and a format test MUST pin a repeat across two files of a folder.
@@ -179,6 +181,10 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 
 - **FR-019**: `docs/LANGUAGE.md` MUST describe scoped names and `Context.Name` in section 9 under Contexts, update the named-policy, flow, stable-id and repeated-block paragraphs that say "unique across the model", and rewrite the stable-ids line "A boundary or read model written more than once under one name in one context, or outside any context, is one element" (line 1075) to say it is a parse error.
   `EVENTLINE-AXI.md` MUST describe `deps` with a qualified name; one sentence per line, no em dashes.
+- **FR-019b**: `boundary-arity` MUST compare a binding with the one declaration of the resolved boundary: its message becomes `Command "user -> place" binds boundary Order with 3 arguments, but Order declares 2 keys`, never a list of counts.
+  `docs/LANGUAGE.md` line 423 ("than every declaration of that boundary has keys") and the catalogue's `boundary-arity` text ("than every declaration of Name has keys") MUST say "than the boundary declares keys", and `docs/RULES.md` is regenerated.
+  Changed tests, listed in the PR: `test/boundary-arity.test.js` lines 45 and 48 (several declarations of `Order` become the repeat parse error; the case moves to one declaration per scope) and `test/split-choice.test.js` line 133 (a repeated `Username` boundary becomes the parse error; the test keeps one declaration with `@split(accept)`).
+  A scan of every `.md` example and `.dsl` file in the repository (outside `specs/` and `archive/`) found no repeated boundary or read model in one scope, so no example changes.
 - **FR-019a**: `id-conflict` can no longer fire for a read model or boundary, because the repeat is a parse error first; it keeps covering commands written in several blocks, contexts written again, and actors and services declared twice, and its catalogue text and `docs/LANGUAGE.md` MUST say so.
   `duplicate-id` is unchanged.
   Changed tests, listed in the PR: `test/stable-ids.test.js` lines 160 to 161 (four `boundary B` blocks in one scope become a parse error, so the `id-conflict` case moves to a command written in four blocks), line 165 (two `view V` blocks in one scope become a parse error) and line 167 (the read model `id-conflict` case moves to a command); line 168 (one boundary name in two contexts) stays as it is.
