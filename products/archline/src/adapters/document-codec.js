@@ -4,7 +4,7 @@ import { ok, fail } from '../domain/result.js';
 import { DOC_VERSION, withArch } from '../domain/decider.js';
 import { REQUIREMENTS } from '../domain/requirements.js';
 import { project } from '../domain/projection.js';
-import { parseArch } from '../arch/index.js';
+import { parseArch } from '../domain/arch/index.js';
 
 // What a document saves: facts only. Style, groupings and counts are derived from the .arch text on load.
 const SAVED = ['version', 'arch', 'draft', 'requirements', 'positions'];

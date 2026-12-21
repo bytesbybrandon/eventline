@@ -5,11 +5,11 @@
 // `persistence`, `topology`, `groupings` and `scaling` are what that text decides, recomputed whenever it changes
 // (and by the codec on load), so readers can keep using them; they are never saved. UI choices are written into the text as line edits.
 import { ok, fail } from './result.js';
-import { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES } from './graph.js';
+import { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES } from './style.js';
 import { REQUIREMENTS } from './requirements.js';
-import { parseArch, DEFAULT_ARCH } from '../arch/index.js';
-import { setStyle, addGrouping, removeGrouping, setScale, removeScale, clearDeployment } from '../arch/edit.js';
-import { GROUP_LABEL_MAX, slug } from '../arch/groupings.js';
+import { parseArch, DEFAULT_ARCH } from './arch/index.js';
+import { setStyle, addGrouping, removeGrouping, setScale, removeScale, clearDeployment } from './arch/edit.js';
+import { GROUP_LABEL_MAX, slug } from './arch/groupings.js';
 
 export { GROUP_LABEL_MAX };
 

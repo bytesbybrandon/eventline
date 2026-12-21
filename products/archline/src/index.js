@@ -7,4 +7,4 @@ export { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES } from './domain
 export { importEventlineDsl, translateEventlineModel } from './adapters/eventline.js';
 export { systemClock, uuidv7Ids } from './adapters/ports.js';
 export { encodeDocument, encodeShare, decodeShare, decodeDocument } from './adapters/document-codec.js';
-export { parseArch, DEFAULT_ARCH } from './arch/index.js';
+export { parseArch, DEFAULT_ARCH } from './domain/arch/index.js';

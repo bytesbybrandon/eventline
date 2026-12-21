@@ -4,7 +4,9 @@
 // upgrade with eventline's stable ids (issue #5).
 import { ok, fail } from '../domain/result.js';
 
-export const elementKey = (role, name) => `el:${role}:${String(name).toLowerCase()}`;
+import { elementKey } from '../domain/keys.js';
+
+export { elementKey };
 const key = elementKey;
 const uniq = (xs) => [...new Set(xs.filter((x) => x !== undefined && x !== null && x !== ''))];
 const lc = (s) => String(s).toLowerCase();

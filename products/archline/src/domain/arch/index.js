@@ -1,5 +1,5 @@
 // The arch extension: .arch text in, an overlay per module, diagnostics, and the document fields the overlay decides.
-import { defineExtension, diagnostic, hasErrors } from '../kernel/index.js';
+import { defineExtension, diagnostic, hasErrors } from '../../kernel/index.js';
 import { statements, shape, list } from './lexer.js';
 import style from './modules/style.js';
 import deploy from './modules/deploy.js';

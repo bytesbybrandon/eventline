@@ -1,8 +1,8 @@
 // .arch text: diagnostics for each statement and module rule, and UI edits that round-trip and keep comments.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArch, DEFAULT_ARCH } from '../src/arch/index.js';
-import { setStyle, addGrouping, removeGrouping, setScale, removeScale, clearDeployment } from '../src/arch/edit.js';
+import { parseArch, DEFAULT_ARCH } from '../src/domain/arch/index.js';
+import { setStyle, addGrouping, removeGrouping, setScale, removeScale, clearDeployment } from '../src/domain/arch/edit.js';
 
 const head = 'arch 1\nuses style, deploy\n';
 const services = ['Orders', 'Payments', 'Shipping'].map((label) => ({ key: `el:microservice:${label.toLowerCase()}`, label }));
