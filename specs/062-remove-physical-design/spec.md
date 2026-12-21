@@ -4,27 +4,26 @@
 
 **Created**: 2026-12-21
 
-**Status**: Clarified
+**Status**: Clarified (revised)
 
-**Input**: User description: "Issue #202 (https://github.com/bytesbybrandon/eventline/issues/202): remove `@cache`, `@bergcache`, `@replication`, `@leader` and `@partition(shardKey=...)` from the language, the annotation list, the model, the board, the boundaries table and every diagram; each becomes a parse error at its line naming archline's replacement (`cache <read model> [redis | memcache | bergcache] [ttl ...]`, `store`/`primary { shard: ...; replicas: ... }` and `replicate`). Issue #203 (https://github.com/bytesbybrandon/eventline/issues/203): retire the `containers` and `dataflow` diagram kinds from KINDS, the CLI, links, the playground and app tabs, `site/diagrams.js`, the practice UI, docs and goldens; remove whatever only those diagrams used; lower the site budgets to fit what remains. Owner decision: remove directly, with no deprecation phase, because eventline has no other users. One spec and one PR for both issues; the release is a minor version whose release note states the breaking removals plainly. #197, #198 and #199 (`slo`, `@ops`, `@cost`, `region` and the deployment diagram) are a separate lane and out of scope here."
+**Input**: User description: "Issue #202 (https://github.com/bytesbybrandon/eventline/issues/202): remove `@cache`, `@bergcache`, `@replication`, `@leader` and `@partition(shardKey=...)` from the language, the annotation list, the model, the board, the boundaries table and every diagram; the issue asked for a parse error naming archline's replacement, which the owner's no-compatibility rule overrides. Issue #203 (https://github.com/bytesbybrandon/eventline/issues/203): retire the `containers` and `dataflow` diagram kinds from KINDS, the CLI, links, the playground and app tabs, `site/diagrams.js`, the practice UI, docs and goldens; remove whatever only those diagrams used; lower the site budgets to fit what remains. Owner decision: remove directly, with no backward compatibility of any kind: no deprecation phase, no migration errors and no special-casing of the old forms, which get whatever eventline already does for unknown syntax; the docs just have to be correct. One spec and one PR for both issues; the release is a minor version whose release note states the breaking removals plainly. #197, #198 and #199 (`slo`, `@ops`, `@cost`, `region` and the deployment diagram) are a separate lane and out of scope here."
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - A removed annotation tells the modeler where it went (Priority: P1)
+### User Story 1 - The language no longer has the physical design annotations (Priority: P1)
 
-A modeler opens a model that still writes `@partition(shardKey="userId")` on a boundary or `@cache(key="quota:{userId}", ttl=60s)` on a read model.
-`eventline-axi check`, the playground and every other reader stop at that line with a parse error that says the annotation is removed and names the statement that replaces it.
+A modeler reading the language reference, the glossary, the examples or the playground finds no `@cache`, `@bergcache`, `@replication`, `@leader` or `@partition`.
+A model that still writes one is treated as any model with an annotation eventline does not know.
 
-**Why this priority**: physical design (caches, shard keys, replicas) now has one home; a model that silently kept or ignored these facts would let two tools disagree.
+**Why this priority**: physical design (caches, shard keys, replicas) now has one home; eventline stating the same facts would let two tools disagree.
 
-**Independent Test**: Parse one model per removed annotation and compare the error message and line.
+**Independent Test**: Read `ANNOTATIONS`, grep the docs and examples, and check a model that writes `@partition(shardKey="userId")`.
 
 **Acceptance Scenarios**:
 
-1. **Given** a boundary with `@partition(shardKey="userId")` on line 9, **When** the model is parsed, **Then** parsing fails at line 9 with the `@partition` message of FR-002.
-2. **Given** a read model ending in `@cache(...)` or `@bergcache(...)`, **When** the model is parsed, **Then** parsing fails at the annotation's line with the cache message of FR-002.
-3. **Given** `@replication` or `@leader` in any form (bare, with `(...)` or with `<...>`), on any statement that takes annotations, **When** the model is parsed, **Then** parsing fails at that line with its message of FR-002.
-4. **Given** a namespaced annotation whose namespace or name is one of the removed words, such as `@cache.ttl(5m)` or `@ops.partition(x)`, **When** the model is parsed, **Then** it parses as any namespaced annotation does today.
+1. **Given** `ANNOTATIONS` in `lib/keywords.js`, **When** it is read, **Then** none of the five names is in it.
+2. **Given** a model that writes one of the five, **When** it is checked, **Then** it gets the existing `unknown-annotation` warning, with no message, rule or code written for these names.
+3. **Given** the docs, examples, playground text and completion snippets, **When** searched, **Then** none mentions the five annotations.
 
 ---
 
@@ -56,11 +55,11 @@ A modeler runs `eventline-axi diagram containers model.dsl` or `diagram dataflow
 
 **Acceptance Scenarios**:
 
-1. **Given** any model, **When** `diagram containers` or `diagram dataflow` runs, **Then** it exits 1 with `Unknown diagram "containers". Choose one of: <remaining kinds>` (or `"dataflow"`), listing exactly the remaining kinds in KINDS order.
+1. **Given** any model, **When** `diagram containers` or `diagram dataflow` runs, **Then** it gets the existing unknown-diagram error, which lists the remaining kinds from KINDS.
 2. **Given** a model, **When** `diagrams -o out` runs, **Then** `out/` holds no `containers.*` or `dataflow.*` file and every other file is byte-identical to today's for a model without the removed annotations.
 3. **Given** the playground or the modeling app, **When** it loads, **Then** neither shows a Containers or Data flow tab.
 4. **Given** a shared playground link with `&d=containers` or `&d=dataflow`, **When** it opens, **Then** the playground opens on its default diagram, as for any unknown `d`.
-5. **Given** `@link(to="containers", ...)` or `@link(to="dataflow", ...)`, **When** the model is checked, **Then** `link-target` reports `... to "containers", which is not a diagram. Choose one of: <remaining kinds>.`
+5. **Given** `@link(to="containers", ...)` or `@link(to="dataflow", ...)`, **When** the model is checked, **Then** the existing `link-target` finding reports it as not a diagram.
 
 ---
 
@@ -81,20 +80,16 @@ For a model that never wrote the removed annotations, the event model board, the
 
 ### Edge Cases
 
-- A removed annotation written twice on one statement fails at the first one.
-- A removed annotation on a statement that already fails for another reason later in the text: the first error in reading order wins, as today.
-- `@partition` with no arguments or with other keys fails the same way as `@partition(shardKey=...)`.
-- A removed name inside a comment, a string or a `@note(...)` value is not an annotation and does not fail.
-- `@Cache` (different case) is not one of the removed names; it stays an unknown annotation reported by the existing unknown-annotation rule, as any misspelling is.
-- An event or a read model named `cache`, `leader` or `partition` is a name, not an annotation, and keeps parsing.
-- A playground or app session restored with the Containers or Data flow tab selected falls back to the default diagram.
+- A model that writes a removed annotation, or names a removed diagram in `@link` or on the command line, gets exactly what eventline already gives unknown syntax; nothing is special-cased and no test pins the old forms.
+- A namespaced annotation whose namespace or name is one of the removed words, such as `@cache.ttl(5m)`, is a namespaced annotation as today.
+- A playground or app session restored with the Containers or Data flow tab selected falls back to the default diagram, as for any unknown kind.
 - The deployment diagram still exists on this branch until #198 merges; it keeps drawing, without the removed facts.
 
 ## Clarifications
 
 ### Session 2026-12-21
 
-- Q: Should the parse errors for the removed annotations name archline, which is not public yet, or only the replacement statement? → A: Name archline and the statement, as drafted in FR-002; never link or name a repository.
+- Q: Do the removed annotations become parse errors naming their replacement, as the issue asks? → A: No. The owner's standing rule is no backward compatibility of any kind: the annotations and diagrams are deleted, removed syntax gets whatever eventline already does for unknown syntax (the `unknown-annotation` warning, the unknown-diagram error, `link-target`), with no special-casing and no tests for the old forms, and every doc stops mentioning them. This supersedes the earlier answer on the error wording.
 - Q: What happens to default links that pointed into the containers and data flow diagrams? → A: Drop them and invent nothing: a system context box has no derived link, and a board box keeps only its flow, deployment and context links.
 - Q: How are the site budgets lowered? → A: `site/eventline.js` keeps its 62,500-byte budget, because that room is for features. Only `site/diagrams.js` is lowered, to its size measured on this branch rounded up to the next 500 bytes, and Principle IV states it in a MINOR constitution amendment. Whichever of the two removal lanes (#197 to #199, and this one) merges second measures `site/diagrams.js` again and lowers its budget again.
 
@@ -103,11 +98,7 @@ For a model that never wrote the removed annotations, the event model board, the
 ### Functional Requirements
 
 - **FR-001**: `cache`, `bergcache`, `replication`, `leader` and `partition` MUST be gone from `ANNOTATIONS` in `lib/keywords.js`, and so from editor completion, the unknown-annotation rule's suggestions and every list built from `ANNOTATIONS`.
-- **FR-002**: A non-namespaced annotation with one of those five names (exact case), in any form (bare, `(...)` or `<...>`), on any statement that takes annotations, MUST be a parse error at the annotation's line with the message `@<name> was removed; <replacement>`, from one table of removed names shared with the #197 to #199 lane, where `<replacement>` is:
-  - `@cache` and `@bergcache`: `state the cache in archline: cache <read model> [redis | memcache | bergcache] [ttl ...]`.
-  - `@partition`: `state the shard key in archline: store or primary { shard: ...; replicas: ... }`.
-  - `@replication`: `state replicas in archline: primary { replicas: ... }, or replicate`.
-  - `@leader`: `state the primary and its replicas in archline: primary { replicas: ... }, or replicate`.
+- **FR-002**: The parser, the rules and the CLI MUST NOT special-case the five names or the two diagram kinds: no migration message, no removed-name table, no test of the old forms.
 - **FR-003**: Namespaced annotations (`@ns.name`) MUST parse as today whatever their namespace or name.
 - **FR-004**: No code in `lib/` MUST read `annotations.cache`, `annotations.bergcache`, `annotations.replication`, `annotations.leader`, `annotations.partition` or any annotation matched by a pattern such as `/cache/i`.
 - **FR-005**: `boundaries` MUST drop its `shardKey` column in TOON, text and JSON; `split` keeps its place after `params` when shown.
@@ -116,27 +107,25 @@ For a model that never wrote the removed annotations, the event model board, the
 - **FR-008**: `containers` and `dataflow` MUST be gone from `KINDS` and `NAMES` in `lib/diagram/kinds.js`, from `BUILDERS` and the exports of `lib/diagram/system.js`, from the `diagram` command's description, from the `diagrams` output, from `scripts/build-site.js`'s split list and kind names, from `site/diagrams.js`, from the playground and app tabs and their file names, and from the practice UI.
 - **FR-009**: Code in `lib/diagram/system.js`, `lib/diagram/links.js` and `lib/model.js` used only by the containers or data flow diagrams MUST be removed; code also used by a remaining diagram stays.
 - **FR-010**: Default links MUST no longer target the containers or data flow diagrams, and those diagrams' own default links go with them; no link is retargeted or added in their place.
-- **FR-011**: `@link(to="containers")` and `@link(to="dataflow")` MUST be reported by `link-target` as not a diagram, listing the remaining kinds, with no new code beyond FR-008.
+- **FR-011**: Every doc MUST stop mentioning the five annotations and the two diagrams, except the release note and history under `specs/` and `docs/superpowers/`.
 - **FR-012**: For a model that never wrote the removed annotations, every remaining diagram kind MUST draw byte-identical SVG, Mermaid and DOT, before and after.
 - **FR-013**: The examples (`examples/*.dsl`), the playground's starter text and editor completion snippet, the test fixtures and the guarantee models MUST no longer write the removed annotations or name the removed diagrams; each is rewritten without them, keeping the rest of the model.
 - **FR-014**: Guarantee goldens MUST be regenerated on purpose only, and the PR MUST list each changed golden with its reason from US4 scenario 2.
-- **FR-015**: `BROKEN` in the guarantee models MUST gain one case per removed annotation, pinning its message and line.
-- **FR-016**: The docs MUST drop the removed annotations and diagrams: `docs/LANGUAGE.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md`, `docs/ARCHITECTURE.md` and every other doc that names them; `docs/RULES.md` is regenerated; the docs site copies follow from `docs-site/scripts/sync-docs.mjs`; docs stay one sentence per line with no em dashes.
-- **FR-017**: The `site/diagrams.js` budget MUST be lowered to its gzip size measured on this branch rounded up to the next 500 bytes, in `test/site.test.js`, `PERFORMANCE-STANDARDS.md` and `docs/ARCHITECTURE.md`, and Principle IV of `specs/constitution.md` MUST state it, as a MINOR amendment with its version line. The `site/eventline.js` budget stays 62,500 bytes.
-- **FR-018**: The release is a minor version, set at merge, whose release note in the PR states each breaking removal plainly: the five annotations now fail to parse, `containers` and `dataflow` are no longer diagrams, and `boundaries` has no `shardKey` column.
+- **FR-015**: The docs MUST drop the removed annotations and diagrams: `docs/LANGUAGE.md`, `docs/GLOSSARY.md`, `EVENTLINE-AXI.md`, `docs/ARCHITECTURE.md` and every other doc that names them; `docs/RULES.md` is regenerated; the docs site copies follow from `docs-site/scripts/sync-docs.mjs`; docs stay one sentence per line with no em dashes.
+- **FR-016**: The `site/diagrams.js` budget MUST be lowered to its gzip size measured on this branch rounded up to the next 500 bytes, in `test/site.test.js`, `PERFORMANCE-STANDARDS.md` and `docs/ARCHITECTURE.md`, and Principle IV of `specs/constitution.md` MUST state it, as a MINOR amendment with its version line. The `site/eventline.js` budget stays 62,500 bytes.
+- **FR-017**: The release is a minor version, set at merge, whose release note in the PR states each breaking removal plainly: the five annotations are no longer eventline annotations (a model that writes one gets the unknown-annotation warning), `containers` and `dataflow` are no longer diagrams, and `boundaries` has no `shardKey` column.
 
 ### Key Entities
 
-- **Removed annotation**: a non-namespaced annotation name the parser refuses, mapped to its message.
 - **Diagram kind**: an entry of `KINDS`; after this change `eventmodel, context, deployment, contextmap, flow` on this branch.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Each of the five removed annotations, in each of its three forms, fails to parse at its line with its FR-002 message.
+- **SC-001**: `ANNOTATIONS` holds none of the five names, and `grep -rnE "@(cache|bergcache|replication|leader|partition)\b|containers|dataflow|data flow"` over the docs, examples and site sources (outside history under `specs/` and `docs/superpowers/`) finds no mention of them.
 - **SC-002**: `grep -rnE "annotations\.(cache|bergcache|replication|leader|partition)|/cache/i" products/eventline/lib` finds nothing.
-- **SC-003**: `diagram containers` and `diagram dataflow` exit 1 with the unknown-diagram error listing the remaining kinds.
+- **SC-003**: `KINDS` holds neither `containers` nor `dataflow`, and no kind list, diagram tab, link target, file name or help text under `lib/`, `bin/` or `site/` names them.
 - **SC-004**: The before-and-after drawings of US4 are byte-identical for every guarantee fixture and example in every kept kind and format.
 - **SC-005**: `npm test` passes, `site/eventline.js` is at or under 62,500 bytes gzip and `site/diagrams.js` at or under its new budget, with every bundle's size before and after in the PR.
 
@@ -147,4 +136,4 @@ For a model that never wrote the removed annotations, the event model board, the
 - `@cost(shardFanout=...)` stays; it belongs to #197.
 - The drawing shape `cache` in `lib/diagram/svg.js`, `flow.js` and `export.js` is a box shape, not the annotation, and stays.
 - Old specs and plans under `specs/` and `docs/superpowers/` are history and are not rewritten.
-- No deprecation phase and no compatibility tests for the old forms, by owner decision.
+- No backward compatibility of any kind, by the owner's standing rule.
