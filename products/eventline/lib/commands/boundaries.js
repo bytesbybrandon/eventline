@@ -1,5 +1,7 @@
 'use strict';
 
+const Model = require('../model');
+
 module.exports = {
   /**
    * Prints the boundaries.
@@ -18,7 +20,7 @@ module.exports = {
     const fmt = new Formatter(opts.format);
     const shows = model.boundaries.some((b) => b.split); // the split column appears only when some boundary states @split
     const rows = model.boundaries.map((b) => ({
-      name: b.name,
+      name: Model.listed(model, opts, 'boundary', b),
       params: b.params.join(','),
       shardKey: (b.annotations.partition && b.annotations.partition.shardKey) || '',
       ...(shows ? { split: b.split || '' } : {}),

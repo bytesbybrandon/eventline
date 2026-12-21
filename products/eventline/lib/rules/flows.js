@@ -2,9 +2,13 @@
 
 /* Flow checks (#34): flow-step for a step that names nothing or more than one element, flow-gap for consecutive steps nothing connects. */
 const { nearest } = require('@productline/kernel/nearest');
-const { linkIndex, pairs, triggered, stepIndex } = require('../flows');
+const { linkIndex, pairs, triggered, stepNames } = require('../flows');
 
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line });
+/* Elements in different contexts are told apart by Context.Name (#51); two kinds in one scope only by a new name. */
+const ambiguity = (ms) => (new Set(ms.map((m) => m.context)).size === ms.length && ms.every((m) => m.context)
+  ? `${ms.map((m) => `${m.kind === 'view' ? 'read model' : m.kind} ${m.context}.${m.name}`).join(', ')}; write the step with its context`
+  : ms.map(where).join(', '));
 const where = (m) => `${m.kind === 'view' ? 'read model' : m.kind} ${m.name} ${m.context ? `in ${m.context}` : 'at the top level'}`;
 
 /**
@@ -26,11 +30,16 @@ function flowIssues(model) {
   for (const f of model.flows) {
     for (const s of f.steps) {
       if (s.kind) continue;
-      if (s.matches.length) {
-        out.push(finding('error', 'flow-step', `flow ${f.name}: step ${s.name} is ambiguous: ${s.matches.map(where).join(', ')}`, s.line));
+      const ctx = s.name.includes('.') && s.name.split('.')[0];
+      if (ctx && !model.contexts.some((c) => c.name === ctx)) {
+        out.push(finding('error', 'flow-step', `flow ${f.name}: step ${s.name} names context ${ctx}, which the model does not have`, s.line));
         continue;
       }
-      names = names || [...stepIndex(model).keys()];
+      if (s.matches.length) {
+        out.push(finding('error', 'flow-step', `flow ${f.name}: step ${s.name} is ambiguous: ${ambiguity(s.matches)}`, s.line));
+        continue;
+      }
+      names = names || stepNames(model);
       const near = nearest(s.name, names);
       out.push(finding('error', 'flow-step', `flow ${f.name}: step ${s.name} is not a command, read model or named policy${near ? `; did you mean ${near}?` : ''}`, s.line));
     }

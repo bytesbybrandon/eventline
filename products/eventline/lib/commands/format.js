@@ -40,7 +40,7 @@ function formatAll(target, isDir, parts) {
     p.formatted = r.text;
   }
   if (isDir && !errors.length) {
-    try { folder.load(target); } catch (err) { errors.push(`error: parse failed: ${err.line ? locate(err, parts) : err.message}`); }
+    try { folder.load(target); } catch (err) { errors.push(`error: parse failed: ${err.line && !err.file ? locate(err, parts) : err.message}`); } // folder.js maps a repeat across files itself (#51)
   }
   return errors;
 }

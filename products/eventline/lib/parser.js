@@ -30,6 +30,8 @@ class ParseError extends Error {
 }
 
 const IDENT = /[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*/y;
+// A reference may name another context's element as Context.Name (#51); definitions stay bare.
+const QIDENT = /[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*(?:\.[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*)?/y;
 
 class Scanner {
   constructor(src, lineOffset = 0) {
@@ -103,17 +105,17 @@ class Scanner {
     if (!this.eat(str)) this.fail(`Expected ${what || `"${str}"`}`);
   }
 
-  tryIdent() {
+  tryIdent(re = IDENT) {
     this.ws();
-    IDENT.lastIndex = this.i;
-    const m = IDENT.exec(this.s);
+    re.lastIndex = this.i;
+    const m = re.exec(this.s);
     if (!m) return null;
     this.i += m[0].length;
     return m[0];
   }
 
-  ident(what = 'a name') {
-    const id = this.tryIdent();
+  ident(what = 'a name', re) {
+    const id = this.tryIdent(re);
     if (id === null) this.fail(`Expected ${what}`);
     return id;
   }
@@ -400,7 +402,7 @@ function readTagQueries(fact, line, queries) {
  */
 function parseFact(text, line, queries, idMsg) {
   const sc = new Scanner(text, line - 1);
-  const name = sc.ident('an event or read model name');
+  const name = sc.ident('an event or read model name', idMsg === VIEW_ID ? QIDENT : IDENT);
   const wildcard = sc.s[sc.i] === '*';
   if (wildcard) sc.i++;
   const args = sc.s[sc.i] === '(' ? squash(sc.balanced()) : '';
@@ -661,7 +663,7 @@ function parseCommand(sc, model, actor, line) {
   const paramDefs = parseParams(sc.balanced());
   const cmd = { actor, name, params: paramNames(paramDefs), paramDefs, boundary: null, on: [], from: [], branches: [], always: null, annotations: {}, notes: [], scenarios: [], line, endLine: 0 };
   sc.ws();
-  const inClause = /^in\s+([A-Za-z_][\w-]*)\s*\(/.exec(sc.s.slice(sc.i, sc.i + 120));
+  const inClause = /^in\s+([A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?)\s*\(/.exec(sc.s.slice(sc.i, sc.i + 120));
   if (inClause) {
     sc.i += inClause[0].length - 1;
     cmd.boundary = { name: inClause[1], args: squash(sc.balanced()) };
@@ -700,7 +702,7 @@ function parseCommand(sc, model, actor, line) {
   sc.last = cmd;
 }
 
-const APPEND_NAME = /^#?[A-Za-z_][\w-]*$/;
+const APPEND_NAME = /^#?[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?$/;
 
 /* Takes a command annotation out of the annotations: undefined when not written, a parse error when written twice. */
 function takeOnce(ann, name, form, line) {
@@ -849,7 +851,7 @@ function awaitsNames(raw, line) {
   if (raw.includes('"')) throw new ParseError(`${AWAITS_FORM}; write names without quotes`, line);
   if (raw.includes('=')) throw new ParseError(`${AWAITS_FORM}; @awaits takes no key=value`, line);
   const names = raw.split(',').map((n) => n.trim());
-  const bad = names.find((n) => !RETURN_NAME.test(n));
+  const bad = names.find((n) => !/^[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?$/.test(n));
   if (bad !== undefined) throw new ParseError(`${AWAITS_FORM}; ${bad ? `"${bad}" is not a plain name` : 'a name is empty'}`, line);
   const twice = names.find((n, i) => names.indexOf(n) !== i);
   if (twice) throw new ParseError(`${AWAITS_FORM}; "${twice}" is named twice`, line);
@@ -972,7 +974,7 @@ function parsePolicy(sc, model, trigger, line) {
       sc.expect('->', '"->" after the worker');
       if (sc.peek('[')) rule.emits = parseEmissions(sc);
       else {
-        const cname = sc.ident('a command name');
+        const cname = sc.ident('a command name', QIDENT);
         rule.command = { name: cname, args: squash(sc.balanced()) };
       }
     }
@@ -1064,7 +1066,7 @@ function parseFlow(sc, model, ctx, line) {
   const steps = [];
   if (sc.peek(',') && (sc.i++, !sc.peek('}'))) sc.fail('Expected a step name');
   while (!sc.eat('}')) {
-    steps.push({ name: sc.ident('a step name, or "}"'), kind: null, context: null, line: sc.lineAt() });
+    steps.push({ name: sc.ident('a step name, or "}"', QIDENT), kind: null, context: null, line: sc.lineAt() });
     if (!sc.eat(',') && !sc.peek('}')) sc.fail('Expected "," or "}" after a flow step');
   }
   if (!steps.length) throw new ParseError(`flow ${name} names no steps; write flow ${name} { first, second }`, line);
@@ -1376,32 +1378,66 @@ function scannerFor(text) {
   return sc;
 }
 
+const scopeOf = (x) => (x.context ? ['in ' + x.context, 'in its context'] : ['at the top level', 'outside any context']);
+
+/* The parse error for the second of two elements one scope defines, carrying the first one's line (#51). */
+function twice(x, first, what, rest) {
+  const [where, tail] = scopeOf(x);
+  const err = new ParseError(`${what} ${x.name} is ${rest === 'name' ? 'named' : 'defined'} twice ${where} (first on line ${first.line}); ${rest === 'name' ? `a policy name is unique ${tail}` : `${what === 'boundary' ? 'a boundary' : 'a read model'} is defined once ${tail}`}`, x.line);
+  err.first = first.line;
+  return err;
+}
+
+/**
+ * A read model, boundary or named policy defined twice in one scope, and a named policy sharing a name with a command or read
+ * model of its scope or with any event (#33, #51): throws the error at the earliest second definition.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(v + b + c + p) with one Map per kind (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 7 derived by reading the code; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 7.0 derived; threshold <= 10
+ * - Caching: none
+ */
+function repeats(model) {
+  const errs = [];
+  const key = (x) => `${x.context || ''}\u0000${x.name}`;
+  for (const [list, what, rest] of [[model.views, 'read model'], [model.boundaries, 'boundary'], [model.policies.filter((p) => p.name), 'policy', 'name']]) {
+    const seen = new Map();
+    for (const x of list) {
+      const first = seen.get(key(x));
+      if (first) errs.push(twice(x, first, what, rest));
+      else seen.set(key(x), x);
+    }
+  }
+  const taken = new Map([...model.commands.map((x) => [key(x), `a command on line ${x.line}`]), ...model.views.map((x) => [key(x), `a read model on line ${x.line}`])].reverse());
+  for (const p of model.policies) {
+    if (!p.name) continue;
+    const e = model.events.get(p.name);
+    const clash = taken.get(key(p)) || (e && (e.declared ? `an event declared on line ${e.declared.line}` : `an event on line ${eventLine(model, p.name)}`));
+    if (clash) errs.push(new ParseError(`Policy "${p.name}" has the same name as ${clash}; give the policy another name`, p.line));
+  }
+  if (errs.length) throw errs.reduce((a, b) => (b.line < a.line ? b : a));
+}
+
 /**
  * Parses DSL text into a finalized Model.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(n) where n = characters (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Complexity: O(n) where n = characters, plus repeats() over the elements (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8 (the repeat checks moved to repeats(), #51)
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 9.0 measured; threshold <= 10
- * - Caching: none; Model.finalize builds the event index once
+ * - CRAP Score: 2.0 derived; threshold <= 10
+ * - Caching: none; Model.finalize builds the event index and the name scopes once
  */
 function parse(content) {
   const model = new Model();
   const sc = scannerFor(content.replace(/\r\n?/g, '\n'));
   while (!sc.eof) parseStatement(sc, model, null);
   model.finalize();
-  const taken = new Map([...model.commands.map((x) => [x.name, `a command on line ${x.line}`]), ...model.views.map((x) => [x.name, `a read model on line ${x.line}`])].reverse());
-  const seen = new Set();
-  for (const p of model.policies) {
-    if (!p.name) continue;
-    if (seen.has(p.name)) throw new ParseError(`policy ${p.name} is named twice; policy names are unique across the model`, p.line);
-    const e = model.events.get(p.name);
-    const clash = taken.get(p.name) || (e && (e.declared ? `an event declared on line ${e.declared.line}` : `an event on line ${eventLine(model, p.name)}`));
-    if (clash) throw new ParseError(`Policy "${p.name}" has the same name as ${clash}; give the policy another name`, p.line);
-    seen.add(p.name);
-  }
+  repeats(model);
   return model;
 }
 

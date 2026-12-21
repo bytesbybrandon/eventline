@@ -285,7 +285,7 @@ function dependencyCycles(model) {
   model.policies.forEach((p, i) => {
     if (p.trigger.event) for (const from of emitters(p.trigger.event)) edge(from, `p:${i}`);
     // a read-model policy waits on whatever emits the events its read models are built from
-    if (p.trigger.readModels) for (const f of p.from) for (const v of model.views.filter((x) => x.name === f.name)) for (const s of v.sources) for (const from of emitters(s.name)) edge(from, `p:${i}`);
+    if (p.trigger.readModels) for (const f of p.from) for (const v of f.target ? f.target.els : []) for (const s of v.sources) for (const from of emitters(s.name)) edge(from, `p:${i}`);
     for (const r of p.rules) if (r.command) edge(`p:${i}`, `c:${r.command.name}`);
   });
   for (const group of loops(edges)) {
@@ -457,6 +457,19 @@ function acceptProblem(o, ref, known, who) {
 /* A policy as findings name it, as policyWho in core.js: its name, its from [...] list, or on "trigger". */
 const policyWho = (p) => p.name || (p.trigger.readModels ? Model.policyLabel(p) : `on "${Model.policyLabel(p)}"`);
 
+/* cross-context-read: a command or policy in a context reads a read model of another context (#51); contexts usually share published events. */
+function crossContextReads(model) {
+  const out = [];
+  const each = (x, who) => {
+    if (!x.context) return;
+    for (const f of x.from) if (f.target && f.target.context && f.target.context !== x.context) out.push(issue('cross-context-read', `${who} in ${x.context} reads read model "${f.name}" of ${f.target.context}; contexts usually share published events, not read models`, x.line));
+  };
+  for (const c of model.commands) each(c, `Command "${c.actor} -> ${c.name}"`);
+  for (const p of model.policies) each(p, `Policy ${policyWho(p)}`);
+  return out;
+}
+
+
 /**
  * worker-undeclared: a policy runs a worker that is neither a declared worker (exact name) nor a declared service (case ignored),
  * once per policy and worker, and only when the model declares at least one worker.
@@ -552,7 +565,7 @@ module.exports = {
    * - CRAP Score: 1.0 measured; threshold <= 10
    * - Caching: none
    */
-  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...workerUndeclared(model), ...hints(model), ...idCoverage(model)],
+  eventmodelingIssues: (model) => [...unsourcedEventFields(model), ...unsourcedViewFields(model), ...eventContract(model), ...dependencyCycles(model), ...sliceShapes(model), ...scenarioCoverage(model), ...dedupeCoverage(model), ...automationReadsEvent(model), ...workerUndeclared(model), ...crossContextReads(model), ...hints(model), ...idCoverage(model)],
   /**
    * All slicerm-profile rules.
    *

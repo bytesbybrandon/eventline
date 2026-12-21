@@ -916,6 +916,25 @@
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "cross-context-read",
+    "category": "references",
+    "profile": "eventmodeling",
+    "message": "Policy Charge in Pay reads read model \"Due\" of Shop; contexts usually share published events, not read models",
+    "line": 7,
+    "endLine": 7,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Charge",
+     "line": 7,
+     "endLine": 7
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#cross-context-read",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "eventmodeling": [
@@ -1188,6 +1207,25 @@
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
     "namespace": "eventline",
     "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "cross-context-read",
+    "category": "references",
+    "profile": "eventmodeling",
+    "message": "Policy Charge in Pay reads read model \"Due\" of Shop; contexts usually share published events, not read models",
+    "line": 7,
+    "endLine": 7,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Charge",
+     "line": 7,
+     "endLine": 7
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#cross-context-read",
+    "namespace": "eventline",
+    "tier": "core"
    }
   ],
   "slicerm": [
@@ -1458,6 +1496,25 @@
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "cross-context-read",
+    "category": "references",
+    "profile": "eventmodeling",
+    "message": "Policy Charge in Pay reads read model \"Due\" of Shop; contexts usually share published events, not read models",
+    "line": 7,
+    "endLine": 7,
+    "subject": {
+     "kind": "policy",
+     "name": "policy Charge",
+     "line": 7,
+     "endLine": 7
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#cross-context-read",
     "namespace": "eventline",
     "tier": "core"
    }

@@ -108,7 +108,8 @@ test('board crossings: the check names an arrow through a box and a label on a l
 function benchCopies(n) {
   const src = fs.readFileSync(path.join(root, 'examples', 'twitter-pure.dsl'), 'utf8');
   const body = src.replace(/^system[\s\S]*?^}\n?/m, '');
-  const names = [...new Set(parse(src).boundaries.map((b) => b.name))];
+  const parsed = parse(src);
+  const names = [...new Set([...parsed.boundaries, ...parsed.views].map((b) => b.name))];
   let text = src;
   for (let i = 1; i < n; i++) text += `\n${names.reduce((t, b) => t.replace(new RegExp(`\\b${b}\\b`, 'g'), `${b}X${i}`), body.replace(/\b([a-z]+(?:-[a-z]+)+)\b/g, `$1-x${i}`).replace(/(?<!@)\b([a-z][A-Za-z]+)\(/g, `$1X${i}(`))}`;
   return text;

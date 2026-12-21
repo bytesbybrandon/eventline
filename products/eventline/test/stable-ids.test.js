@@ -157,14 +157,16 @@ test('US3: duplicate-id and id-conflict on the fixtures', () => {
 test('US3: three users, unnamed policies and three ids', () => {
   const three = 'boundary B(id) @id(x)\nservice S @id(x)\norder-placed { id } @id(x) -> w -> go(id)\n';
   assert.deepEqual(found(three), [['duplicate-id', 'error', 2, 'id x is used by boundary B (line 1), service S (line 2) and policy on "order-placed" (line 3)']]);
-  const ids = 'boundary B(id) @id(a)\nboundary B(id) @id(b)\nboundary B(id) @id(a)\nboundary B(id) @id(c)\n';
-  assert.deepEqual(found(ids), [['id-conflict', 'error', 2, 'boundary B has 3 ids: a (line 1), b (line 2) and c (line 4)']]);
+  // #51: a boundary is declared once per scope, so the id-conflict case is a command written in four blocks.
+  const ids = ['a', 'b', 'a', 'c'].map((id) => `user -> go(x) @id(${id})\n  --[default]--> [gone { x }]\n`).join('');
+  assert.deepEqual(found(ids), [['id-conflict', 'error', 3, 'command go has 3 ids: a (line 1), b (line 3) and c (line 7)']]);
 });
 
-test('US3: read models and contexts written twice are one element; boundaries and read models are scoped by context', () => {
-  assert.deepEqual(found('view V(x) = [e] => { x } @id(v)\nview V(x) = [e] => { x } @id(v)\ncontext A @id(a) {\n}\ncontext A @id(a) {\n}\n'), []);
+test('US3: contexts written twice are one element; a read model is defined once per scope (#51); boundaries and read models are scoped by context', () => {
+  assert.throws(() => parse('view V(x) = [e] => { x } @id(v)\nview V(x) = [e] => { x } @id(v)\n'), /read model V is defined twice at the top level/);
+  assert.deepEqual(found('context A @id(a) {\n}\ncontext A @id(a) {\n}\n'), []);
   assert.deepEqual(found('context A @id(a) {\n}\ncontext A @id(b) {\n}\n'), [['id-conflict', 'error', 3, 'context A has two ids: a (line 1) and b (line 3)']]);
-  assert.deepEqual(found('view V(x) = [e] => { x } @id(v)\nview V(x) = [e] => { x } @id(w)\n'), [['id-conflict', 'error', 2, 'read model V has two ids: v (line 1) and w (line 2)']]);
+  assert.deepEqual(found('user -> go(x) @id(v)\n  --[default]--> [gone { x }]\nuser -> go(x) @id(w)\n  --[default]--> [gone { x }]\n'), [['id-conflict', 'error', 3, 'command go has two ids: v (line 1) and w (line 3)']]);
   assert.deepEqual(found('context A {\n  boundary B(id) @id(b)\n}\ncontext C {\n  boundary B(id) @id(b)\n}\n'), [['duplicate-id', 'error', 5, 'id b is used by boundary B (line 2) and boundary B (line 5)']]);
 });
 

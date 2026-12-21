@@ -1,5 +1,7 @@
 'use strict';
 
+const scopes = require('./scopes');
+
 /*
  * The parsed model plus the indexes every command and diagram needs.
  * The parser fills the arrays; finalize() derives the rest, so no command
@@ -34,6 +36,7 @@ class Model {
    * - Caching: builds this.events, the index check and render read instead of rescanning
    */
   finalize() {
+    scopes.resolve(this); // which element each name means (#51), before anything reads a reference
     this.events = new Map();
     const ev = (name) => {
       if (!this.events.has(name)) this.events.set(name, { name, emittedBy: [], consumedBy: [], fields: [], declared: null });
@@ -156,12 +159,26 @@ Model.runWorkers = (model) => new Set(model.policies.flatMap((p) => p.rules.map(
 /* What a command records: its branches, then its always edge shaped like a branch (guard "always"). */
 Model.recordings = (cmd) => (cmd.always ? cmd.branches.concat({ guard: 'always', default: false, always: true, emits: cmd.always.emits, reject: null, line: cmd.always.line }) : cmd.branches);
 
-/* Each boundary's events: the event types recorded by any command that states it. */
+/* An element's box name (#51): its name, or Context.Name when another scope defines the same kind and name. kind: view, command, boundary or policy. */
+Model.box = (model, kind, x) => scopes.boxOf(model.scopes, kind, x);
+
+/* The box a reference leads to: its element's, the name as written when it names nothing, null when it is ambiguous. */
+Model.refBox = (ref) => (ref.target ? ref.target.box : ref.matches && ref.matches.length ? null : ref.name);
+
+/* The key of a command's boundary: its element (lib/scopes.js), or the name as written when it is not declared. */
+/* The name a listing prints (#51): the box name, or the name as written in JSON, which keeps names as written. */
+Model.listed = (model, opts, kind, x) => (opts.format === 'json' ? x.name : Model.box(model, kind, x));
+Model.listedRef = (opts, ref) => (opts.format === 'json' ? ref.name : Model.refBox(ref) || ref.name);
+
+Model.boundaryKey = (b) => b.target || b.name;
+
+/* Each boundary's events, keyed by Model.boundaryKey: the event types recorded by any command that states it. */
 Model.boundaryEvents = (model) => {
   const out = new Map();
   for (const cmd of model.commands) {
     if (!cmd.boundary) continue;
-    const set = out.get(cmd.boundary.name) || out.set(cmd.boundary.name, new Set()).get(cmd.boundary.name);
+    const k = Model.boundaryKey(cmd.boundary);
+    const set = out.get(k) || out.set(k, new Set()).get(k);
     for (const br of Model.recordings(cmd)) for (const em of br.emits) set.add(em.event);
   }
   return out;
@@ -195,11 +212,14 @@ Model.appendCoverage = (cmd, boundaryEvents) => {
 /* The on facts one @append name selects; 'shared' for an alias several facts hold, 'none' when it names nothing the command reads. */
 function appendSelect(cmd, name, boundaryEvents) {
   if (name.startsWith('#')) return orNone(cmd.on.filter((f) => (f.tags || []).some((t) => t.name === name.slice(1))));
-  if (cmd.boundary && cmd.boundary.name === name) return cmd.on.filter((f) => (boundaryEvents.get(name) || new Set()).has(f.name));
+  if (cmd.boundary && namesBoundary(cmd.boundary, name)) return cmd.on.filter((f) => (boundaryEvents.get(Model.boundaryKey(cmd.boundary)) || new Set()).has(f.name));
   const aliased = cmd.on.filter((f) => f.alias === name);
   if (aliased.length > 1) return 'shared';
   return orNone(aliased.length ? aliased : cmd.on.filter((f) => f.name === name));
 }
+
+/* @append names the command's boundary bare, as written in its in clause, or as Context.Name (#51). */
+const namesBoundary = (b, name) => name === b.name || (!!b.target && (name === b.target.name || name === `${b.target.context}.${b.target.name}`));
 
 const orNone = (facts) => (facts.length ? facts : 'none');
 
@@ -265,7 +285,7 @@ Model.noMatchResponse = (cmd) => (cmd.always && !cmd.branches.some((b) => b.defa
 Model.returnsPosition = (cmd) => !!cmd.position && Model.recordedEvents(cmd).size > 0;
 
 /* The board box of a policy rule: one box for every rule of a named policy; an unnamed rule gets its worker's box, or its own. */
-Model.ruleBoxId = (pol, rule, i) => (pol.name ? `policy:${pol.name}` : rule.worker ? `pol:${rule.worker}` : `auto:${pol.line}:${i}`);
+Model.ruleBoxId = (model, pol, rule, i) => (pol.name ? `policy:${Model.box(model, 'policy', pol)}` : rule.worker ? `pol:${rule.worker}` : `auto:${pol.line}:${i}`);
 
 Model.policyLabel = (p) => p.trigger.event || p.trigger.schedule || `from [${p.from.map((f) => f.name).join(', ')}]`;
 
@@ -321,9 +341,6 @@ Model.paramKey = (cmd) => cmd.paramDefs.map((p) => `${p.name}${p.optional ? '?' 
  * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
-Model.needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => {
-  const v = model.views.find((x) => x.name === f.name);
-  return v && v.sources.some((s) => s.name === pol.trigger.event);
-});
+Model.needsImpliedReadModel = (model, pol) => !!pol.trigger.event && !pol.from.some((f) => !!f.target && f.target.els.some((v) => v.sources.some((s) => s.name === pol.trigger.event)));
 
 module.exports = Model;

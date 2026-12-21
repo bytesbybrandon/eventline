@@ -41,11 +41,10 @@ test('US1: nesting, strings, names and whitespace never change the count; an emp
   assert.deepEqual(messages(ORDER + bind(', t')), ['Command "user -> place" binds boundary Order with 1 argument, but Order declares 2 keys']);
 });
 
-test('Q3: a binding matching any declaration is valid, and the finding lists every declared count in source order', () => {
-  const two = 'boundary Order(a)\nboundary Order(a, b)\n';
-  assert.deepEqual(messages(two + bind('x') + bind('x, y', 'ship')), []);
-  assert.deepEqual(messages(two + bind('x, y, z')), ['Command "user -> place" binds boundary Order with 3 arguments, but Order declares 1 or 2 keys']);
-  assert.deepEqual(messages(`${two}boundary Order(a, b, c)\nboundary Order(c)\n${bind('')}`), ['Command "user -> place" binds boundary Order with 0 arguments, but Order declares 1, 2 or 3 keys']);
+test('#51: a boundary is declared once per scope, so a second declaration with other keys is a parse error, and one per context checks each binding against its own', () => {
+  assert.throws(() => parse('boundary Order(a)\nboundary Order(a, b)\n'), /boundary Order is defined twice at the top level \(first on line 1\); a boundary is defined once outside any context \(line 2\)/);
+  const two = 'context A {\n  boundary Order(a)\n  user -> place(id) in Order(x, y) --[default]--> [order-placed { id }]\n}\ncontext B {\n  boundary Order(a, b)\n  user -> ship(id) in Order(x, y) --[default]--> [order-shipped { id }]\n}\n';
+  assert.deepEqual(messages(two), ['Command "user -> place" binds boundary Order with 2 arguments, but Order declares 1 key']);
 });
 
 test('an undeclared boundary keeps only unknown-boundary', () => {

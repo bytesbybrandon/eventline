@@ -24,9 +24,9 @@ module.exports = {
           event: Model.policyLabel(p),
           guard: r.guard || '',
           worker: r.worker || '',
-          reads: p.from.map((f) => f.name).join(','),
-          then: r.command ? `${r.command.name}()` : r.emits.map((e) => e.event).join(','),
-          name: p.name || ''
+          reads: p.from.map((f) => Model.listedRef(opts, f)).join(','),
+          then: r.command ? `${Model.listedRef(opts, r.command)}()` : r.emits.map((e) => e.event).join(','),
+          name: p.name ? Model.listed(model, opts, 'policy', p) : ''
         });
       }
     }

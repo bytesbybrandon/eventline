@@ -16,7 +16,7 @@
  },
  {
   "text": "policy P = x-done { id } -> w -> go(id)\npolicy P = y-done { id } -> w -> go(id)",
-  "error": "policy P is named twice; policy names are unique across the model (line 2)",
+  "error": "policy P is named twice at the top level (first on line 1); a policy name is unique outside any context (line 2)",
   "line": 2
  },
  {

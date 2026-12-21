@@ -129,8 +129,9 @@ test('split-guard: one finding per command, naming its first history guard', () 
   assert.match(found[0].message, /rejects TAKEN/);
 });
 
-test('split-guard: a repeated boundary name with one accepting declaration still reports', () => {
-  assert.equal(guard(USERNAME({ split: '' }).replace('boundary Username(username) \n', 'boundary Username(username)\nboundary Username(username) @split(accept)\n')).length, 1);
+test('split-guard: a boundary is declared once per scope (#51), so the accepting declaration is the one the command binds', () => {
+  assert.throws(() => parse(USERNAME({ split: '' }).replace('boundary Username(username) \n', 'boundary Username(username)\nboundary Username(username) @split(accept)\n')), /boundary Username is defined twice/);
+  assert.equal(guard(USERNAME()).length, 1);
 });
 
 test('the boundaries listing without @split is byte for byte unchanged', () => {

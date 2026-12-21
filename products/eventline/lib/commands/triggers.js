@@ -23,10 +23,10 @@ function columns(model) {
 }
 
 /* One row per command trigger; returns and awaits only when cols has them. */
-const commandRows = (model, cols) => model.commands.flatMap((c) => c.triggers.map((t) => ({ ...cells(t), actor: c.actor, reaches: `${c.name}()`, ...(cols.includes('returns') ? { returns: Model.responseText(c) } : {}), ...(cols.includes('awaits') ? { awaits: '' } : {}) })));
+const commandRows = (model, cols, opts) => model.commands.flatMap((c) => c.triggers.map((t) => ({ ...cells(t), actor: c.actor, reaches: `${Model.listed(model, opts, 'command', c)}()`, ...(cols.includes('returns') ? { returns: Model.responseText(c) } : {}), ...(cols.includes('awaits') ? { awaits: '' } : {}) })));
 
 /* One row per read model trigger; returns and awaits only when cols has them. */
-const viewRows = (model, cols) => model.views.flatMap((v) => v.triggers.map((t) => ({ ...cells(t), actor: '', reaches: `read model ${v.name}`, ...(cols.includes('returns') ? { returns: '' } : {}), ...(cols.includes('awaits') ? { awaits: (v.awaits || []).join(', ') } : {}) })));
+const viewRows = (model, cols, opts) => model.views.flatMap((v) => v.triggers.map((t) => ({ ...cells(t), actor: '', reaches: `read model ${Model.listed(model, opts, 'view', v)}`, ...(cols.includes('returns') ? { returns: '' } : {}), ...(cols.includes('awaits') ? { awaits: (v.awaits || []).join(', ') } : {}) })));
 
 /**
  * One row per trigger, commands first.
@@ -39,9 +39,9 @@ const viewRows = (model, cols) => model.views.flatMap((v) => v.triggers.map((t) 
  * - CRAP Score: 1.0 measured; threshold <= 15
  * - Caching: none
  */
-function rows(model) {
+function rows(model, opts = {}) {
   const cols = columns(model);
-  return [...commandRows(model, cols), ...viewRows(model, cols)];
+  return [...commandRows(model, cols, opts), ...viewRows(model, cols, opts)];
 }
 
 module.exports = {
@@ -61,6 +61,6 @@ module.exports = {
   run(model, opts) {
     const Formatter = require('../output');
     const fmt = new Formatter(opts.format);
-    console.log(fmt.formatOutput('triggers', rows(model), columns(model)));
+    console.log(fmt.formatOutput('triggers', rows(model, opts), columns(model)));
   }
 };

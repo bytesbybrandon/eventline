@@ -17,8 +17,9 @@ const src = fs.readFileSync(path.join(root, 'examples/twitter-pure.dsl'), 'utf8'
 // Annotation names (after @) stay as they are, so check sees known annotations rather than made-up ones (#171).
 const body = src.replace(/^system[\s\S]*?^}\n?/m, '');
 const shared = (i) => body.replace(/\b([a-z]+(?:-[a-z]+)+)\b/g, `$1-x${i}`).replace(/(?<!@)\b([a-z][A-Za-z]+)\(/g, `$1X${i}(`);
-// Boundary names are renamed as whole words everywhere, so a read model sharing a boundary's name is renamed too.
-const boundaries = [...new Set(parse(src).boundaries.map((b) => b.name))];
+// Boundary and read model names are renamed as whole words everywhere: one scope defines each once (#51).
+const parsedSrc = parse(src);
+const boundaries = [...new Set([...parsedSrc.boundaries, ...parsedSrc.views].map((b) => b.name))];
 const copy = (i) => boundaries.reduce((t, name) => t.replace(new RegExp(`\\b${name}\\b`, 'g'), `${name}X${i}`), shared(i));
 const build = (n, c) => {
   let text = src;
@@ -43,9 +44,10 @@ function ms(fn, runs) {
 // format (P1, < 300 ms at 50x) includes its two parses.
 console.log('scale      bytes    parse ms  check ms  board ms  loop ms   deploy ms format ms');
 // The @link rows add one @link, which makes check build the diagram it names: the deployment diagram, then the board.
-// 50x-shared keeps the boundary names shared across copies, the model where deployment once went quadratic (#120).
+// 50x-shared keeps the boundary names shared across copies, the model where deployment once went quadratic (#120);
+// each copy sits in its own context, because one scope defines a boundary once (#51).
 const link = (to) => `\nuser -> linkProbe(id) @link(to="${to}")\n  -[default]-> [link-probed { id }]\n`;
-for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], [50, '50x', '', copy], [50, '50x+@link', link('deployment'), copy], [50, '50x+@board', link('eventmodel'), copy], [50, '50x-shared', '', shared]]) {
+for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], [50, '50x', '', copy], [50, '50x+@link', link('deployment'), copy], [50, '50x+@board', link('eventmodel'), copy], [50, '50x-shared', '', (i) => `context Copy${i} {\n${shared(i)}}\n`]]) {
   const text = build(n, c) + extra;
   const runs = n === 50 ? 1 : 5;
   const row = [label.padEnd(10), String(text.length).padEnd(8), ms(() => parse(text), runs).padEnd(9), ms(() => check(parse(text)), runs).padEnd(9), ms(() => render(parse(text), 'eventmodel'), runs).padEnd(9), ms(() => {

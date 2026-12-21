@@ -22,9 +22,9 @@ module.exports = {
     const rows = model.commands.map((c) => ({
       actor: c.actor,
       kind: model.actorKind(c.actor),
-      name: c.name,
+      name: Model.listed(model, opts, 'command', c),
       params: c.params.join(','),
-      reads: c.from.map((f) => f.name).join(','),
+      reads: c.from.map((f) => Model.listedRef(opts, f)).join(','),
       emits: [...new Set(Model.recordings(c).flatMap((b) => b.emits.map((e) => e.event)))].join(','),
       ...(shows ? { returns: Model.responseText(c) } : {}),
       ...(split ? { split: c.split || '' } : {})

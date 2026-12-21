@@ -62,9 +62,10 @@ test('FR-005: inline-foreign-event keeps its place and inline-await also fires',
   assert.deepEqual(rules, ['inline-foreign-event', 'inline-await']);
 });
 
-test('Edge: two read model lines of one name warn each on its own line', () => {
-  const text = SWIPE + VIEW() + VIEW();
+test('Edge: two read models of one name, in two contexts (#51), warn each on its own line', () => {
+  const text = `${SWIPE}context A {\n${VIEW()}}\ncontext B {\n${VIEW()}}\n`;
   const lines = text.split('\n').map((l, i) => l.startsWith('readmodel') && i + 1).filter(Boolean);
+  assert.equal(lines.length, 2);
   assert.deepEqual(found(text).map((f) => f.line), lines);
 });
 

@@ -20,7 +20,7 @@ npx eventline-axi examples/twitter-pure.dsl
 # Parse structure (a tags{event,tags} table after boundaries when any event has @tags)
 npx eventline-axi parse examples/twitter-pure.dsl
 
-# List entities
+# List entities; a name two contexts define prints as Context.Name, such as Navigation.ShortUrls (-f json keeps the name as written)
 npx eventline-axi actors <file>      # actors, then services: kind,name,auth,tier,mfa,scope,team,component,attributes; then workers{name,attributes,notes} when declared
 npx eventline-axi commands <file>
 npx eventline-axi events <file>      # declared events say "not used" or "not recorded"; a tags column when any event has @tags
@@ -28,7 +28,9 @@ npx eventline-axi readmodels <file>   # `views` still works
 npx eventline-axi boundaries <file>
 npx eventline-axi policies <file>    # a named policy shows its name in the name column
 
-# Trace dependencies (an entity is a command, read model, event, or a named policy's name)
+# Trace dependencies (an entity is a command, read model, boundary, event, or a named policy's name)
+# Context.Name picks one of several elements of one name, such as Navigation.ShortUrls; a bare name that
+# several contexts define is an error listing each, and labels name a repeated element as command:Navigation.navigateTo
 npx eventline-axi deps <file> <entity>
 
 # Validate against checklist (core), or the Event Modeling guidelines, or the stricter set
