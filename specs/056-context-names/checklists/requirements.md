@@ -30,3 +30,12 @@
 
 - [x] CHK014 Can every success criterion be checked by a command or test, including byte budgets and the bench? [Measurability, Spec §SC-001 to §SC-004]
 - [x] CHK015 Are the out-of-scope items stated: archline unchanged, no editor completion for qualified names, no deprecation phase? [Scope, Spec §Assumptions, §FR-022]
+
+## Approval
+
+The reviewer ticked 12 of 15 items at re-review.
+The team lead approved the spec on 2026-12-20 once the remaining three were fixed, and those three stay unticked here because only the reviewer ticks items:
+
+- CHK005: FR-010 and FR-013 name a policy with `policyWho`, and the FR-002 folder example carries the full text with its tail.
+- CHK010: the workshop wording is consistent: `cross-context-read` is an `eventmodeling` rule, so `workshop` and `slicerm`, which include `eventmodeling`, report it too.
+- CHK013: the boundary decision: a boundary is declared once per scope, multi-arity boundaries are removed, and FR-002, FR-019 and FR-019a, `docs/LANGUAGE.md` and the `boundary-arity` tests say so.
