@@ -4,32 +4,30 @@
 
 **Created**: 2026-12-21
 
-**Status**: Clarified
+**Status**: Clarified (revised 2026-12-21: no migration errors)
 
 **Input**: User description: "Issues #197, #198 and #199 (https://github.com/bytesbybrandon/eventline/issues/197, /198, /199), as one change.
 #197: `slo:` in the system block, `@slo(...)`, `@ops(...)` and `@cost(...)` become parse errors naming archline's `target` line and its `C:`/`Q:` load lines with response times (and `default`); remove them from the model, the summary, every diagram, the examples, the `system` sample in lib/keywords.js, the annotation list and lib/rules/deprecations.js.
 #198: split-guard stops counting regions and fires on `@split(accept)` with a reject on history it reads; the deployment diagram is retired; `region:` in the system block and `regions=` in `@cost(...)` become parse errors naming archline's `region` line; remove the `system region` deprecation entry and every other reader of regions.
 #199: `data-classification` stays in eventline; remove its deprecation entry and any text saying it moves, and decide whether lib/rules/deprecations.js and the `deprecated-construct` rule still earn their place.
-The owner decided: remove directly, no deprecation phase, since eventline has no other users."
+The owner decided: remove directly, no deprecation phase, since eventline has no other users; later, no backward compatibility of any kind, so no migration errors either."
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - A removed construct stops the parse and names its replacement (Priority: P1)
+### User Story 1 - The removed constructs are gone from the language (Priority: P1)
 
-A modeler opens a model that still writes `slo: 99.9% uptime` or `region: eu, us` in its system block, or `@cost(...)`, `@ops(...)` or `@slo(...)` on a statement.
-`parse`, `check`, `render` and the playground report a parse error at the line of that construct, saying it was removed and what to write instead in archline.
+`slo:` and `region:` in the system block, and `@slo`, `@ops` and `@cost` on statements, are no longer part of eventline.
+A model that still writes them gets whatever eventline already does for syntax it does not know, with nothing special for these names.
 
-**Why this priority**: removing a construct silently would drop what the modeler wrote; the error is the only migration path, since there is no deprecation phase.
+**Why this priority**: the owner's standing rule is no backward compatibility of any kind; the language and its docs only have to be correct.
 
-**Independent Test**: Parse each removed form on its own in a small model and read the error and its line.
+**Independent Test**: Parse and check a model that writes each removed form, and confirm nothing in the model, summary or diagrams reads it.
 
 **Acceptance Scenarios**:
 
-1. **Given** a system block whose third line is `slo: 99.9% uptime`, **When** the model is parsed, **Then** parsing fails with a parse error at that line whose message names archline's `target` line.
-2. **Given** a system block with `region: eu, us`, **When** the model is parsed, **Then** parsing fails at that line with a message naming archline's `region` line.
-3. **Given** `@cost(regions=3)`, `@cost(writeRpsPeak=5000)`, `@ops(owner="x")` or `@slo(...)` on a boundary, read model, policy or command, **When** the model is parsed, **Then** parsing fails at the line of the `@` with a message naming the replacement (FR-002).
-4. **Given** a namespaced `@acme.cost(...)` or `@acme.ops(...)`, **When** the model is parsed, **Then** it parses as today, since namespaced annotations belong to their extension.
-5. **Given** `data-classification: pii` in the system block, **When** the model is parsed, **Then** it parses as today and still shows in the summary and the diagram subtitles.
+1. **Given** `slo: 99.9% uptime` or `region: eu, us` in a system block, **When** the model is parsed, **Then** the key is an ordinary system attribute like any other unknown key, and no summary line, diagram or rule reads it.
+2. **Given** `@slo(...)`, `@ops(...)` or `@cost(...)` on a statement, **When** `check` runs, **Then** it draws the existing `unknown-annotation` warning, as any annotation eventline does not know.
+3. **Given** `data-classification: pii` in the system block, **When** the model is parsed, **Then** it parses as today and still shows in the summary and the diagram subtitles.
 
 ---
 
@@ -70,68 +68,63 @@ A modeler or agent who asks for the deployment diagram gets the answer that it i
 
 ### User Story 4 - The examples and docs describe only what eventline keeps (Priority: P2)
 
-A reader of LANGUAGE.md, GLOSSARY.md, RULES.md, the examples and the site sees no `slo`, `region`, `@cost`, `@ops`, `@slo` or deployment diagram, except the line saying they were removed and where they went.
+A reader of LANGUAGE.md, GLOSSARY.md, RULES.md, the examples and the site sees no `slo`, `region`, `@cost`, `@ops`, `@slo` or deployment diagram at all.
 
-**Why this priority**: docs that teach removed syntax produce parse errors in the reader's first model.
+**Why this priority**: docs that teach removed syntax teach something eventline no longer reads.
 
 **Independent Test**: Parse every example and run the site tests; search the docs.
 
 **Acceptance Scenarios**:
 
 1. **Given** every example in `examples/` and `site/examples/`, the home page model and the playground sample, **When** each is parsed, **Then** it parses with no error and keeps everything it modeled apart from the removed lines.
-2. **Given** LANGUAGE.md, **When** it is read, **Then** it lists the removed constructs once with their replacements, and no longer promises they work until 2.0.
+2. **Given** LANGUAGE.md, **When** it is read, **Then** it describes none of the removed constructs and no longer promises anything about them until 2.0.
 3. **Given** RULES.md, **When** it is regenerated, **Then** split-guard's text names no regions count or `@cost`, and the `deprecated-construct` section is gone.
 
 ---
 
 ### Edge Cases
 
-- `slo:` or `region:` with an empty value is still the removed key and still an error.
-- A system block written on one line, `system Shop { region: eu }`: the error is at that line.
-- A system block with a removed key on a later line after a blank line or a comment: the error names the line the key is on, not the `system` line.
-- Two removed constructs in one model: the parse error reports the first one in the file, as every parse error does today.
-- A key that only starts like a removed one, such as `slos:` or `regional:`, stays an ordinary system attribute.
-- `@cost` repeated on one statement: the first one fails.
 - A command with `@split(accept)` and no system block: split-guard now fires where it was quiet before (no regions meant fewer than two). This is the intended change; the PR names it.
 - A guarantee golden or test model that only wrote `region:` to make split-guard or the deployment diagram run loses that line.
+- No test exercises the removed forms; the existing tests that did are rewritten or deleted.
 
 ## Clarifications
 
 ### Session 2026-12-21
 
+- Q: Do the removed forms give parse errors that name their replacement, as the issues say? → A: No. The owner's standing rule is no backward compatibility of any kind: delete the constructs from the grammar, model, diagrams, examples and docs, and let removed syntax get whatever the parser already does for unknown syntax, with no special-casing and no tests for the old forms.
 - Q: After the `system slo`, `system region` and `system data-classification` entries go, `lib/rules/deprecations.js` holds only `@trigger(type=ui)` and `@trigger(route)`, both with no replacement, so `deprecated-construct` can never fire. What happens to the file and the rule? → A: Remove `lib/rules/deprecations.js`, the `deprecated-construct` rule, its catalogue entry, its RULES.md section, its tests, and the system-block subject only it uses in lib/rules/index.js. `@trigger(type=ui)` and `@trigger(route)` stay as ordinary syntax for now.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The system block MUST reject the keys `slo` and `region` with a parse error at the line the key is written on. The `slo` message MUST say it was removed and name archline's `target` line (for example `target 99.95%`) and its `C:`/`Q:` load lines with response times on `default` (for example `default (20 rps) -> <100ms p99`). The `region` message MUST say it was removed and name archline's `region` line.
-- **FR-002**: The annotations `@slo`, `@ops` and `@cost`, with or without arguments, MUST be a parse error at the line of the `@`, on any statement that takes annotations. `@slo` and `@ops` MUST name archline's `target` line and its load lines with response times; `@cost` MUST name archline's load lines, and archline's `region` line for `regions=`. Namespaced forms such as `@acme.cost(...)` MUST NOT be affected.
-- **FR-003**: The messages MAY name `target` and a response time on `default` although archline has not built them yet. They MUST NOT link to archline or any other repository, since its migration notes are not published.
+- **FR-001**: The system block parser MUST no longer recognize `slo` or `region`; written, they fall to the existing handling of any other key (an entry in `attrs`), with no special message.
+- **FR-002**: `@slo`, `@ops` and `@cost` MUST no longer be known annotations; written, they get the existing `unknown-annotation` warning, with no special message.
+- **FR-003**: No code, message or test MAY single out the removed forms; the existing tests that used them are rewritten without them or deleted.
 - **FR-004**: The parsed system MUST no longer have `slo` or `regions` fields. It MUST keep `name`, `externals`, `dataClassification`, `constraints`, `attrs` and `line`.
 - **FR-005**: `Model.regionCount` and every reader of `@cost` or system regions MUST be removed: the summary's `slo:` and `region:` lines, the diagram subtitle's `slo` and `regions` parts, the containers diagram's region suffix on the system group label, and the deployment diagram. The summary and subtitles MUST keep `data-classification` as today.
 - **FR-006**: split-guard MUST fire for a command whose scope (its boundary's declarations, or the command itself with no boundary) states `@split(accept)` and which rejects on a fact it reads in `on [...]` or `from [...]`, regardless of regions. Its message MUST drop the region count and the `@cost(regions=1)` remedy, offering `@split(refuse)` or an `@accept` with a reason. Its catalogue title, why and fix MUST say the same, and RULES.md MUST be regenerated. `@accept(rule="split-guard", ...)` MUST keep working.
 - **FR-007**: The deployment diagram MUST be retired: removed from `KINDS` and kind names, the diagram builders, links (its default links, the board's links into shards, the `boxes.deployment` entries), `scripts/build-site.js`, the CLI `render` description, the playground's kind tabs and file names, the app's kind tabs, the home page tab, `scripts/bench.js` and PERFORMANCE-STANDARDS.md, and the docs. An unknown-kind request for `deployment` MUST behave as any unknown kind does today.
-- **FR-008**: `lib/keywords.js` MUST drop `cost`, `ops` and `slo` from `ANNOTATIONS`, and the `system` keyword sample MUST no longer write `slo:`; it MUST still be a valid system block.
+- **FR-008**: `lib/keywords.js` MUST drop `cost`, `ops` and `slo` from `ANNOTATIONS` (which is what makes them unknown), and the `system` keyword sample MUST no longer write `slo:`; it MUST still be a valid system block.
 - **FR-009**: `lib/rules/deprecations.js` MUST be removed with its `system slo`, `system region`, `system data-classification`, `@trigger(type=ui)` and `@trigger(route)` entries, together with the `deprecated-construct` rule: its catalogue entry, its call in lib/rules/host.js, its RULES.md section (regenerated), its tests, and the finding subject that only it carries in lib/rules/index.js. `@trigger(type=ui)` and `@trigger(route)` MUST keep parsing and behaving as today.
 - **FR-010**: Every example (`examples/` and its copies in `site/examples/`, `site/twitter-pure.dsl`, the home page's model in `site/index.html` and the playground's sample) MUST drop its `slo:`, `region:`, `@cost(...)` and `@ops(...)` lines and parse with no error. Known users: rate-limiter, twitter-pure, payment-webhook (`region:`, `@cost`, `@ops`) and billing (`region:`). Test fixtures (`test/fixtures/guarantee/forms.dsl`, `models.js`, `test/fixtures/links-flow.dsl`) MUST drop them the same way.
-- **FR-011**: LANGUAGE.md MUST list the removed constructs once with their archline replacements, drop the grammar lines for `@cost` and `@ops`, drop normative rule 7, drop `@cost`, `@ops` and `@slo` from the known-annotation list, drop every deployment diagram mention, drop the "moves to an extension, keeps working until 2.0" text for the system block, and describe split-guard without regions. GLOSSARY.md MUST drop its `@cost` and `@ops` entries and the `slo` and `region` lines of its system example. SYSTEM-CONTEXT.md, ARCHITECTURE.md, EVENTLINE-AXI.md, EXAMPLES.md and the other docs that teach a removed construct or the deployment diagram MUST be updated. Prose that uses "region" for the concept behind `@split` stays. Docs stay one sentence per line with no em dashes.
+- **FR-011**: No doc MAY mention `slo`, `region`, `@slo`, `@ops`, `@cost` or the deployment diagram, not even as removed: LANGUAGE.md (grammar lines for `@cost` and `@ops`, normative rule 7, the known-annotation list, the system block text, split-guard), GLOSSARY.md (its `@cost` and `@ops` entries and the system example), the generated RULES.md, SYSTEM-CONTEXT.md, ARCHITECTURE.md, EVENTLINE-AXI.md, PERFORMANCE-STANDARDS.md, EXAMPLES.md, the other docs, and the docs site copies. Prose that uses "region" for the concept behind `@split` stays. Docs stay one sentence per line with no em dashes.
 - **FR-012**: No doc MAY mention the `deprecated-construct` rule or say that `data-classification`, `slo` or `region` move to an extension.
 - **FR-013**: The guarantee goldens MUST be regenerated on purpose. Every golden records each diagram in `KINDS`, so every golden changes by losing its deployment output; the PR MUST list each golden and say what else changed in it beyond that (subtitles, the containers group label, split-guard findings).
-- **FR-014**: The change ships in a minor version whose release note, in the PR body, states plainly that `slo:`, `region:`, `@slo`, `@ops` and `@cost` are now parse errors, that the deployment diagram is gone, that split-guard no longer needs regions, and that the `deprecated-construct` rule is removed.
-- **FR-015**: `site/eventline.js` MUST stay within its 62,500-byte gzip budget and `site/diagrams.js` within 8,500; the PR reports both before and after.
+- **FR-014**: The change ships in a minor version whose release note, in the PR body, states plainly that `slo:`, `region:`, `@slo`, `@ops` and `@cost` are removed from the language (an old model gets an ordinary attribute or the `unknown-annotation` warning), that the deployment diagram is gone, that split-guard no longer needs regions, and that the `deprecated-construct` rule is removed.
+- **FR-015**: `site/eventline.js` MUST stay within its 62,500-byte gzip budget. The `site/diagrams.js` budget in `test/site.test.js` and the performance standards MUST be lowered to its measured gzip size rounded up to the next 500 bytes; whichever of this change and lane 062 merges second re-measures and lowers it again. The PR reports both sizes before and after.
 
 ### Key Entities
 
 - **System block**: `{ name, externals, dataClassification, constraints, attrs, line }` after the change; `slo` and `regions` gone.
-- **Removed construct**: a system key or annotation name, the replacement its parse error names, and the line it is reported at.
 - **split-guard scope**: a boundary's declarations, or a command with no boundary, that state `@split(accept)`.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Each of `slo:`, `region:`, `@slo(...)`, `@ops(...)`, `@cost(...)` and `@cost(regions=n)` gives a parse error at its own line naming its replacement, each with a test.
+- **SC-001**: A search of `lib/`, `site/` sources, `examples/` and the docs finds no `slo`, `region:`, `@slo`, `@ops`, `@cost` or deployment diagram, outside prose about the `@split` concept.
 - **SC-002**: Every split-guard test model that gets the finding today still gets it at the same line after its `region:` line and any `@cost(regions=...)` are removed, and a model with `@split(accept)` and no system block gets it too.
 - **SC-003**: No diagram, summary, rule or link reads regions or `@cost`: a search of `lib/` for `regions`, `regionCount`, `annotations.cost` and `deployment` finds nothing outside comments that describe the removal.
 - **SC-004**: All tests pass; every example parses; the site builds and its tests pass within both bundle budgets.
@@ -139,9 +132,9 @@ A reader of LANGUAGE.md, GLOSSARY.md, RULES.md, the examples and the site sees n
 
 ## Assumptions
 
-- archline's names `target`, `C:`/`Q:` load lines, response times on `default`, and `region` are as the issues give them; the error text can be updated when archline publishes its migration notes.
+- archline takes over service-level objectives, load and regions; eventline names no replacement anywhere, so nothing needs updating when archline publishes.
 - `@link(to=deployment)` needs no special message: the existing `link-target` finding covers it.
-- Lane 062 (#202, #203) removes caches, partition and related annotations and the containers and data flow diagrams in parallel. Where both touch the same code (the annotation check, `KINDS`, links, playground tabs, the containers diagram), whichever merges second resolves, and this spec does not depend on the other's outcome.
+- Lane 062 (#202, #203) removes caches, partition and related annotations and the containers and data flow diagrams in parallel. Where both touch the same code (the annotation check, `KINDS`, links, playground tabs, the containers diagram), whichever merges second resolves, re-measuring the diagrams budget and regenerating the goldens and bundles rather than hand-merging them, and this spec does not depend on the other's outcome.
 - Lane 058 (#213) changes how the site bundle carries rule text; the split-guard text and the removed `deprecated-construct` entry may conflict with it, resolved by whichever merges second.
 - The docs-steward refresh runs in maintain mode for the doc changes, with its plan approved before it applies.
 - No version bump in this PR; the version is set at merge.

@@ -6,7 +6,7 @@
 
 ## Completeness
 
-- [ ] CHK001 Is every removed construct named, with the replacement its parse error names? [Completeness, Spec §FR-001, §FR-002]
+- [ ] CHK001 Is every removed construct named, and is what an old model gets for it (an ordinary attribute or `unknown-annotation`) stated? [Completeness, Spec §FR-001, §FR-002]
 - [ ] CHK002 Is every reader of regions and `@cost` named for removal (summary, subtitle, containers group label, deployment diagram, `Model.regionCount`, split-guard)? [Completeness, Spec §FR-005, §FR-006]
 - [ ] CHK003 Is every place the deployment diagram appears listed for removal? [Completeness, Spec §FR-007]
 - [ ] CHK004 Are all examples and fixtures that use a removed construct listed, beyond the two the issue names? [Completeness, Spec §FR-010]
@@ -14,7 +14,7 @@
 
 ## Clarity
 
-- [ ] CHK006 Is the line each parse error reports at defined for system keys and for annotations? [Clarity, Spec §FR-001, §FR-002, Edge Cases]
+- [ ] CHK006 Is it unambiguous that nothing singles out the removed forms, in code, messages or tests? [Clarity, Spec §FR-003]
 - [ ] CHK007 Is the new split-guard condition stated precisely enough to decide any model, including one with no system block? [Clarity, Spec §FR-006, Edge Cases]
 - [ ] CHK008 Is it clear which uses of the word "region" in the docs stay? [Clarity, Spec §FR-011]
 
@@ -30,10 +30,10 @@
 
 ## Scenario and Edge Case Coverage
 
-- [ ] CHK013 Are lookalike keys (`slos:`, `regional:`) and empty values covered? [Edge Case, Spec Edge Cases]
+- [ ] CHK013 Is it clear what happens to the existing tests that use the removed forms? [Edge Case, Spec §FR-003, Edge Cases]
 - [ ] CHK014 Is the behaviour of a request or link for the retired kind defined? [Coverage, Spec §US3]
 
 ## Dependencies and Assumptions
 
 - [ ] CHK015 Are the overlaps with lanes 062 and 058 (rule text on the site) and the merge order stated? [Dependency, Spec Assumptions]
-- [ ] CHK016 Are the bundle budgets, the release note and the no-link rule for archline stated? [Assumption, Spec §FR-003, §FR-014, §FR-015]
+- [ ] CHK016 Are the bundle budgets (including lowering the diagrams budget), the release note and the no-docs-mention rule stated? [Assumption, Spec §FR-011, §FR-014, §FR-015]
