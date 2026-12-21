@@ -212,6 +212,9 @@ A flow step uses the same resolution and the same `Context.Name` form as every o
 - **SC-001**: The issue's ShortUrls model draws two read model boxes, wires `navigateTo` to Navigation's, and `deps` reports each read model on its own.
 - **SC-002**: Every model in the repository keeps the same `parse -f json` output, apart from the flow steps FR-004 names, and every model whose names are unique keeps the same board ids, labels and links as main; each changed golden and each doc example rewritten for the new parse error is listed in the PR with its reason.
 - **SC-003**: `site/eventline.js` stays at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500, and the P0 bench shows no cell more than 5% slower.
+  Approved exception (owner decision during implementation): parse is about 20% slower at 50x, measured as 6.1 to 6.4 ms on main against 7.3 to 8.0 ms on the branch over 60 runs.
+  The name resolver accounts for nearly all of it: about 0.5 ms of its own work (index, lookups and three hidden properties per reference) and about 0.5 ms of extra garbage collection.
+  The edit loop at 10x stays level with main, about 15 ms against the 50 ms target, and follow-up #208 tracks recovering the parse time.
 - **SC-004**: `npm test` passes from the root.
 
 ## Assumptions
