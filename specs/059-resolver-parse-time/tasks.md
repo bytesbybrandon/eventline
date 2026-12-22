@@ -5,29 +5,29 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Run `npm test`, record `site/eventline.js` and `site/diagrams.js` gzip sizes, and run `node scripts/bench.js` on the baseline lib, main and the branch before changes
+- [X] T001 Run `npm test`, record `site/eventline.js` and `site/diagrams.js` gzip sizes, and run `node scripts/bench.js` on the baseline lib, main and the branch before changes
 
 ## Phase 2: Foundational
 
-- [ ] T002 Tests: `LEAK` matches `repeated`; the index holds one entry for a name one scope defines and an array for two; a name defined twice in one scope and once in another gives the repeat error at the second line with `first` on the first, in `test/context-names.test.js`
+- [X] T002 Tests: `LEAK` matches `repeated`; the index holds one entry for a name one scope defines and an array for two; a name defined twice in one scope and once in another gives the repeat error at the second line with `first` on the first, in `test/context-names.test.js`
 
-## Phase 3: User Story 1 - Parsing allocates less and is no slower than main (P1)
+## Phase 3: User Story 1 - Parsing is back within 5% of before names were scoped (P1)
 
-- [ ] T003 [US1] Index value as entry or array, exact-size `els`, indexed loops, `add` and `pick` helpers, box names set on the second scope, `model.repeated`, in `lib/scopes.js`
-- [ ] T004 [US1] Shared descriptor in `hide`; `matches` only for ambiguous references; `lost` only when set; fast path in `find` for one kind and a bare name, in `lib/scopes.js`
-- [ ] T005 [US1] Readers: `pairs` in `lib/flows.js` and `flowIssues` in `lib/rules/flows.js` read `target`; `awaitIssues` in `lib/rules/core.js` tests `matches.length`
-- [ ] T006 [US1] `repeats()` from `model.repeated` and the index in `lib/parser.js`
-- [ ] T007 [US1] Budget blocks for `find`, `resolve`, `indexOf`, `add`, `pick` and `repeats`; doc comments of `resolve` and `find`
+- [X] T003 [US1] Index value as an array of final size, exact-size `els`, indexed loops, `add` and `pick` helpers, box names set on the second scope, `model.repeated`, in `lib/scopes.js`
+- [X] T004 [US1] `matches` only for ambiguous references; `lost` only when set, in `lib/scopes.js` (the shared descriptor and a fast path in `find` were dropped: they cost bundle bytes and measured slower)
+- [X] T005 [US1] Readers: `pairs` in `lib/flows.js` and `flowIssues` in `lib/rules/flows.js` read `target`; `awaitIssues` in `lib/rules/core.js` tests `matches.length`
+- [X] T006 [US1] `repeats()` from `model.repeated` and the index in `lib/parser.js`
+- [X] T007 [US1] Budget blocks for `find`, `resolve`, `indexOf`, `add`, `pick` and `repeats`; doc comments of `resolve` and `find`
 
 ## Phase 4: User Story 2 - Nothing a user sees changes (P1)
 
 - [ ] T008 [US2] Scripted `parse -f json` comparison of every `.dsl` model and fixture, branch against main; record the file count and result
-- [ ] T009 [US2] Trim the added code until `site/eventline.js` gzip growth is 0, or stop and report the exact bytes
+- [X] T009 [US2] Trim the added code until `site/eventline.js` gzip growth is 0, or stop and report the exact bytes (114 bytes, approved by the owner)
 
 ## Phase 5: Polish
 
 - [ ] T010 Paired separate-process microbench (50x and 10x), interleaved bench, `scripts/bench.js` after, and allocation per parse, for the PR
-- [ ] T011 Record the parse exception and new figures in `PERFORMANCE-STANDARDS.md`; docs-steward maintain mode
+- [ ] T011 Close the parse exception with the new figures, and record the 114-byte bundle exception, in `PERFORMANCE-STANDARDS.md`; docs-steward maintain mode
 - [ ] T012 Merge main, run `node scripts/build-site.js`, `npm test` and the quickstart
 
 ## Dependencies

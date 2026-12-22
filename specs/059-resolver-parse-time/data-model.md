@@ -5,7 +5,7 @@ All values below are non-enumerable and stay out of `parse -f json`.
 ## Index (`model.scopes`)
 
 `Map(kind -> Map(name -> value))`, kinds `view`, `command`, `boundary`, `policy`.
-A value is the one entry of the scope that defines the name, or an array of entries in definition order when several scopes do (main: a `Map(scope -> entry)`).
+A value is an array of entries, one per scope that defines the name, in definition order, created at its final size (main: a `Map(scope -> entry)`).
 Readers go through `pick(value, scope)` or `find`: `boxOf`, `find` (and `deps`), `repeats()`; `stepNames` reads the names only.
 
 ## Index entry
