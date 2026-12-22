@@ -20,6 +20,7 @@
  */
 
 const Model = require('./model');
+const { pick } = require('./scopes');
 const { blockComments, maskComments } = require('./comments');
 
 class ParseError extends Error {
@@ -1391,32 +1392,34 @@ function twice(x, first, what, rest) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(v + b + c + p) with one Map per kind (derived by reading the code)
+ * - Complexity: O(r + p) where r = repeats the name index recorded, p = policies, a few Map reads each (derived by reading the code)
  * - Cyclomatic Complexity (CC): 7 derived by reading the code; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 7.0 derived; threshold <= 10
- * - Caching: none
+ * - Caching: none; reads the name index lib/scopes.js built in Model.finalize instead of indexing again (#208)
  */
 function repeats(model) {
   const errs = [];
-  const key = (x) => `${x.context || ''}\u0000${x.name}`;
-  for (const [list, what, rest] of [[model.views, 'read model'], [model.boundaries, 'boundary'], [model.policies.filter((p) => p.name), 'policy', 'name']]) {
-    const seen = new Map();
-    for (const x of list) {
-      const first = seen.get(key(x));
-      if (first) errs.push(twice(x, first, what, rest));
-      else seen.set(key(x), x);
-    }
+  for (const e of model.repeated) {
+    const [what, rest] = REPEATED[e.kind] || [];
+    if (what) for (let i = 1; i < e.els.length; i++) errs.push(twice(e.els[i], e.els[0], what, rest));
   }
-  const taken = new Map([...model.commands.map((x) => [key(x), ['a command', x.line]]), ...model.views.map((x) => [key(x), ['a read model', x.line]])].reverse());
+  const first = (kind, p) => {
+    const e = pick(model.scopes.get(kind).get(p.name) || [], p.context || null);
+    return e && e.els.length ? e.els[0].line : 0;
+  };
   for (const p of model.policies) {
     if (!p.name) continue;
     const e = model.events.get(p.name);
-    const clash = taken.get(key(p)) || (e && (e.declared ? ['an event declared', e.declared.line] : ['an event', eventLine(model, p.name)]));
+    const cmd = first('command', p);
+    const view = !cmd && first('view', p);
+    const clash = cmd ? ['a command', cmd] : view ? ['a read model', view] : e && (e.declared ? ['an event declared', e.declared.line] : ['an event', eventLine(model, p.name)]);
     if (clash) errs.push(new ParseError(`Policy "${p.name}" has the same name as ${clash[0]} on line ${clash[1]}; give the policy another name`, p.line, clash[1]));
   }
   if (errs.length) throw errs.reduce((a, b) => (b.line < a.line ? b : a));
 }
+
+const REPEATED = { view: ['read model'], boundary: ['boundary'], policy: ['policy', 'name'] };
 
 /**
  * Parses DSL text into a finalized Model.

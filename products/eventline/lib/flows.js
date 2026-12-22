@@ -112,7 +112,7 @@ function pairs(ix, flow) {
     const a = flow.steps[k - 1];
     const b = flow.steps[k];
     const ok = a.kind && b.kind;
-    out.push({ a, b, k, via: ok ? connect(ix, a.matches[0], b.matches[0]) : null });
+    out.push({ a, b, k, via: ok ? connect(ix, a.target, b.target) : null });
   }
   return out;
 }

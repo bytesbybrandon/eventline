@@ -1,58 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "9e730a4d589cbb965a325f0dc6ec008da192d68071fdbfa823b32e1e2394e28d",
-  "source_fingerprint": "e051fabd668ea81e347fc0e8a96f30d297c9a3423efef88843298cabc8c4629b",
+  "plan_hash": "277a205fb47a9da0d2a3147f775d7f44e2b683b2a9502a8ccf3ba373a354357d",
+  "source_fingerprint": "a5fca17ab9880aacd45592c035026648a18ed8bc4c47b5e0d1d64aef5a7236db",
   "checkpoint_hash": "0cffff63f01487aacc371739d3bbd098a739644a555d3fe031a1c31b99c2c21f",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
-      "status": "completed",
-      "output_hash": "d268339d5f26c8699ba16f25470b8212f550a782e4307577912a0252e41a431a"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
       "path": "products/eventline/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "3a617a42f3eb193d71475b6ff3995e388b23fbc136be85b58488c46e6cfd5002"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/ACTORS.md",
-      "status": "completed",
-      "output_hash": "fc894458280f36c87dae197d58ac9cc957369296036bbe81be0a5843dd56b4b5"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "568fffad7e863ca0b19b15373ace98a2b4aeb8dcc89c763d34bb51187c429080"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "43fd6d26af40ab4c3a5914542dc8d62ff07b5668ec029eef9da5e508828d7a31"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "7c2a2290096e91c026996bfaeb4c854ed5407254b250bb100dcd74dbb423142e"
-    },
-    {
-      "id": "OP-007",
-      "type": "edit",
-      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
-      "status": "completed",
-      "output_hash": "4fefe7a463b45256a8b299a00463372ecd94bc53f3eaa5dedd327fd823508a78"
+      "output_hash": "346744500de2074ed453b481c0ea0477a91695e9d076da689705f4f27dccfb40"
     }
   ]
 }

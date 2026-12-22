@@ -663,7 +663,7 @@ function awaitIssues(model) {
   const views = model.views.filter((v) => v.awaits);
   if (!views.length) return [];
   // Each awaited name comes resolved from lib/scopes.js; an ambiguous one is ambiguous-name's (#51).
-  return views.flatMap((v) => [inlineAwait(v), ...v.awaitTargets.map((r) => (r.matches.length > 1 || r.lost ? null : awaitFinding(v, r.name, r.target ? r.target.els : [])))].filter(Boolean));
+  return views.flatMap((v) => [inlineAwait(v), ...v.awaitTargets.map((r) => (r.matches.length || r.lost ? null : awaitFinding(v, r.name, r.target ? r.target.els : [])))].filter(Boolean));
 }
 
 /* inline-await: an inline read model is current when the write returns, so a position wait on it waits for nothing. */
