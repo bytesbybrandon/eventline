@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Clarified
+**Status**: Approved
 
 **Input**: User description: "Issue #212 (https://github.com/bytesbybrandon/eventline/issues/212): the playground board hides unused elements unless Show unused elements is ticked, and that box is off by default. A read model counts as unused when no command or policy reads it and no trigger reaches it (`unusedIds` in `lib/diagram/board.js`). That hides state views that exist only to show information on a screen, which are deliberate parts of a design. A read model built from at least one event the model records (by a command or a policy) is always drawn, whether or not anything reads it. A read model built only from events nothing records stays a loose end and is hidden with the other unused elements, as are declared workers no policy runs. The playground toggle is renamed to Show loose ends. No rule warns about a read model nothing reads. The command line already draws every element by default, so its output does not change."
 
