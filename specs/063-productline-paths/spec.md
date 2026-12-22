@@ -1,0 +1,111 @@
+# Feature Specification: Move the site and every reference for the productline repository name
+
+**Feature Directory**: `specs/063-productline-paths`
+
+**Created**: 2026-12-22
+
+**Status**: Draft
+
+**Input**: User description: "The owner approved renaming the GitHub repository bytesbybrandon/eventline to bytesbybrandon/productline. GitHub Pages then serves the repository at https://bytesbybrandon.github.io/productline/. Serve eventline at /productline/eventline/ exactly as /eventline/ serves it today, serve a small products page at /productline/ that lists eventline only, change the Pages workflow to that layout, fix every base path and address that assumes /eventline/ at the site root, and update every current file that names the old repository or address. Dated historical records stay as written. The rename itself is done outside this change."
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - eventline works at its new address (Priority: P1)
+
+A visitor opens https://bytesbybrandon.github.io/productline/eventline/ after the rename.
+The landing page, the playground, the app and the docs site work as they work at /eventline/ today, with every asset loading.
+
+**Why this priority**: after the rename GitHub serves nothing at /eventline/, so this is the only address the site has.
+
+**Independent Test**: Build the Pages artifact as `pages.yml` does, serve it so it appears at /productline/, and open the pages in Chromium (SC-001).
+
+**Acceptance Scenarios**:
+
+1. **Given** the built artifact served at /productline/, **When** a visitor opens /productline/eventline/, **Then** the landing page loads with no page errors and no failed requests and the playground draws a board.
+2. **Given** the same server, **When** a visitor opens /productline/eventline/app/, **Then** the app loads with no page errors and no failed requests.
+3. **Given** the same server, **When** a visitor opens the docs home and deep docs pages under /productline/eventline/docs/, **Then** their styles, scripts and images load and their links between pages resolve.
+4. **Given** a share link /productline/eventline/#play=<encoded model> or /productline/eventline/app/#play=<encoded model>, **When** it opens, **Then** the playground or app shows that model.
+
+---
+
+### User Story 2 - A products page at the repository address (Priority: P1)
+
+A visitor opens https://bytesbybrandon.github.io/productline/.
+A small page names the products in the repository, which today is eventline only, and links to it.
+
+**Why this priority**: the repository address must not be a 404 once the repository holds more than one product.
+
+**Independent Test**: Open /productline/ on the same local server and follow its link.
+
+**Acceptance Scenarios**:
+
+1. **Given** the served artifact, **When** a visitor opens /productline/, **Then** a page lists eventline with a one-line description and a link to /productline/eventline/.
+2. **Given** the products page, **When** it is read, **Then** it names no product other than eventline.
+
+---
+
+### User Story 3 - Nothing current points at the old repository or address (Priority: P1)
+
+A reader of the READMEs, the docs, the site, the package metadata or the workflows finds only the new repository name and the new address.
+
+**Why this priority**: npm provenance checks that the package `repository` field names the repository that publishes it, and every old link stops working after the rename.
+
+**Independent Test**: A test lists the tracked files and fails on the old address or the old repository name outside the historical records (SC-003).
+
+**Acceptance Scenarios**:
+
+1. **Given** `products/eventline/package.json` and `packages/kernel/package.json`, **When** read, **Then** `repository`, `homepage` and `bugs` name `bytesbybrandon/productline` and the new address.
+2. **Given** a rule finding printed by the CLI or the app, **When** it links to its rule page, **Then** the link is under https://bytesbybrandon.github.io/productline/eventline/docs/rules/.
+3. **Given** the tracked files outside the historical records, **When** the test runs, **Then** no file names `github.io/eventline` or `bytesbybrandon/eventline`.
+
+---
+
+### Edge Cases
+
+- `@productline/kernel` and the `productline` workspace name already use the new word and are not repository references.
+- The full address `https://bytesbybrandon.github.io/productline/eventline/...` contains the new root path; it is a full address, not a root path, and the existing root-path test lets it through.
+- The products page sits outside the eventline root, so it links to eventline with a relative link and needs no root path.
+- The old address /eventline/ stops serving after the rename; links already copied elsewhere break (see Assumptions).
+
+## Clarifications
+
+### Session 2026-12-22
+
+[NEEDS CLARIFICATION: Old links. GitHub does not redirect a Pages project site after a repository rename, so /eventline/ share links, the rule links printed by published eventline-axi versions, and the npm README links all stop working at the rename. Options: (A) accept the break, since the owner is the only user (recommended); (B) later, the owner creates a small repository named eventline whose Pages site redirects to the new address, outside this change.]
+
+[NEEDS CLARIFICATION: Order of rename and merge. The docs site is built for one base path, so merging first breaks the live docs until the rename, and renaming first leaves the live site at a dead address until the merge. Options: (A) rename, then merge this PR right away so Pages redeploys at the new address (recommended); (B) merge first, then rename right away.]
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: `pages.json` MUST hold two values: `site`, the path GitHub Pages serves the repository at (`/productline/`), and `root`, the path eventline is served at (`/productline/eventline/`). Every path in the published site, the docs build and the scripts MUST come from these two values, as `root` does today.
+- **FR-002**: `scripts/build-pages.js` MUST assemble the artifact as: the products page at the artifact top, `products/eventline/site/` under the folder that `root` names below `site` (`eventline/`), and `docs-site/dist/` under that folder's `docs/`. The folder MUST be derived from `pages.json`, so the layout and the base paths cannot drift apart. It keeps its existing refusals (output exists, a source is missing, two sources write the same file).
+- **FR-003**: A products page source MUST be added and copied to the artifact top. It MUST list eventline only, with a one-line description and a relative link to `eventline/`, MUST NOT name or link any other product, and MUST pass the accessibility check and the disclosure scan that already run over the whole artifact.
+- **FR-004**: `scripts/a11y.js` MUST serve the artifact at `site` and check every page in it, the products page included.
+- **FR-005**: `.github/workflows/pages.yml` and `.github/workflows/ci.yml` MUST build and stage this layout with the same script, and their step names and comments MUST describe it. The disclosure check MUST stay as it is.
+- **FR-006**: Every current file that names the old address `https://bytesbybrandon.github.io/eventline/` or the old repository `bytesbybrandon/eventline` MUST name `https://bytesbybrandon.github.io/productline/eventline/` and `bytesbybrandon/productline` instead. This covers the package metadata (`repository`, `homepage`, `bugs`), the READMEs, the docs, the landing page head and footer, `robots.txt`, `sitemap.xml`, the docs site config and sync script, the rule link base in `lib/rules/index.js`, the workflows and `CONTRIBUTING.md`. Prose that says the docs live at `/eventline/docs/` MUST say `/productline/eventline/docs/`.
+- **FR-007**: The historical records MUST stay as written: `specs/`, `archive/`, `bugs/`, `.docs/` and the dated design records under `docs/superpowers/`.
+- **FR-008**: A test MUST list the tracked files and fail on `github.io/eventline` or `bytesbybrandon/eventline` outside the historical records, and its own pattern MUST NOT match itself.
+- **FR-009**: The site tests MUST check the new layout: the `pages.json` values, the folder `build-pages.js` derives, and the rule link base in the bundle.
+- **FR-010**: Generated files MUST be regenerated, never hand-edited: `site/eventline.js` by `node scripts/build-site.js`, and the guarantee goldens by `UPDATE_GOLDENS=1`, whose diff MUST change only the rule link addresses.
+- **FR-011**: Share links MUST keep their `#play=` hash format.
+- **FR-012**: The change MUST NOT rename the repository, create a repository, push a tag or bump a version.
+
+### Key Entities
+
+- **Pages layout**: `pages.json` `{ site, root }` and the artifact tree `index.html` (products page), `eventline/` (landing page and app), `eventline/docs/` (docs site).
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: With the artifact built as `pages.yml` builds it and served at /productline/ only, Chromium loads the products page, the landing page (the playground draws a board), the app, the docs home and at least three deep docs pages, and both share link forms, with no page errors and no failed requests.
+- **SC-002**: A link crawl over the served artifact, which treats `https://bytesbybrandon.github.io/productline/...` as local, finds zero 404s; only links to other hosts are left unchecked.
+- **SC-003**: The old-reference test passes, and it fails when an old address is added to any current file.
+- **SC-004**: `npm test` and `node scripts/a11y.js` pass, and `site/eventline.js` stays at or under 62,500 bytes gzip and `site/diagrams.js` at or under 5,000.
+
+## Assumptions
+
+- `bugs/` is a dated record like `specs/`, as `test/pages-root.test.js` already treats it.
+- These follow-ups belong to the owner and are outside this change: the npmjs.com trusted publisher for both packages must name `bytesbybrandon/productline` before the next publish; the Search Console verification file moves to the new address, so the property needs verifying again; published CLI versions keep printing the old rule links until the next release.
