@@ -50,7 +50,7 @@ Plain version tags such as `1.22.0` no longer publish.
 The kernel's first release, `0.1.0` with `eventline-axi` 1.23.0, goes in this order:
 1. The release pull request removes `private: true` from `packages/kernel/package.json`, sets the kernel's version to `0.1.0`, and sets `eventline-axi`'s dependency on it to `0.1.0`.
 2. The owner publishes `@productline/kernel@0.1.0` once by hand with two-factor authentication: `npm publish --workspace @productline/kernel`.
-3. Right after, the owner adds `bytesbybrandon/eventline` with workflow `publish.yml` as a trusted publisher for `@productline/kernel` on npmjs.com, or later tag-driven kernel releases fail at the OIDC step.
+3. Right after, the owner adds `bytesbybrandon/productline` with workflow `publish.yml` as a trusted publisher for `@productline/kernel` on npmjs.com, or later tag-driven kernel releases fail at the OIDC step.
 4. Then `eventline-axi` publishes on its tag as usual.
 
 Later kernel releases use their own tag, for example `@productline/kernel@0.2.0`, and publish before any `eventline-axi` release that needs them.

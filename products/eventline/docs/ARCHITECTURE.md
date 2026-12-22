@@ -101,7 +101,7 @@ The board graph is internal and is not public API; the library API and the outpu
 Links between diagrams are in `lib/diagram/links.js`: one place that knows how the six diagrams name the same box, with `@link` annotations overriding what it derives.
 `render(..., { links: true })` hands the result to the SVG, Mermaid and DOT writers.
 
-`site/` is the GitHub Pages site and is published by `.github/workflows/pages.yml`.
+`site/` is eventline's part of the GitHub Pages site, served at `/productline/eventline/`, and is published by `.github/workflows/pages.yml`.
 Its example file, its board image and the browser bundle come from the model, so run this after changing an example, the diagram code or anything in `lib/`:
 
 ```bash
@@ -117,7 +117,7 @@ In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
-A model can be shared as `/eventline/#play=<base64url of the text>`; the docs link to the app with the same hash, `/eventline/app/#play=...`.
+A model can be shared as `/productline/eventline/#play=<base64url of the text>`; the docs link to the app with the same hash, `/productline/eventline/app/#play=...`.
 The link can also name a diagram and a box, `&d=context&n=actor%3Auser`, and turn on links between diagrams, `&links=1`.
 The editor's diagram tabs and Links button read and write those parts, and the back button walks the links you followed.
 
@@ -142,16 +142,16 @@ The Write one section's "Open in the app" button and the docs' Open in the app l
 
 ## The docs site
 
-`docs-site/` at the repository root builds the documentation site at `/eventline/docs/` with Astro Starlight.
+`docs-site/` at the repository root builds the documentation site at `/productline/eventline/docs/` with Astro Starlight.
 The Markdown in `docs/`, `EVENTLINE-AXI.md` and the repository's `CONTRIBUTING.md` stays the source.
 `docs-site/scripts/sync-docs.mjs` turns it into Starlight pages when the site builds:
 it takes the title from the first heading, turns links between docs into site routes, tags code blocks that hold eventline source so they are highlighted, renders the diagrams derived from `examples/billing.dsl`, and replaces each `<!-- board: NAME -->` line with the event model board of `examples/NAME.dsl`, as the consistency guide does.
 A block that parses as a model with a command, read model or policy also gets an Open in the app link.
 Nothing it writes is committed.
 The build fails on a broken link between pages.
-`.github/workflows/pages.yml` builds the docs next to the landing page and deploys both as one Pages artifact.
+`.github/workflows/pages.yml` runs `scripts/build-pages.js`, which puts the products page at `/productline/`, the landing page and app under `eventline/` and the docs under `eventline/docs/`, and deploys them as one Pages artifact.
 
-To preview locally, run `npm ci && npm run build` in `docs-site/` and serve `dist/` under `/eventline/docs/`.
+To preview locally, run `npm ci && npm run build` in `docs-site/`, then `node scripts/build-pages.js <dir>/productline` at the repository root, and serve `<dir>` so the artifact appears at `/productline/`.
 A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.
 `test/docs-site.test.js` fails if either is missing.
 

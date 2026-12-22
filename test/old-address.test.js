@@ -1,7 +1,7 @@
 'use strict';
 
-/* The repository was renamed from eventline to productline, and the site moved from /eventline/ to /productline/eventline/.
- * Fails on the old Pages address, the old repository name or a bare /eventline/ root path in any current tracked file.
+/* The repository was renamed from eventline to productline, and eventline moved from the Pages root to a folder below it.
+ * Fails on the old Pages address, the old repository name or the old bare root path in any current tracked file.
  * The dated records under archive/, specs/, bugs/, .docs/ and products/eventline/docs/superpowers/ stay as written.
  */
 const test = require('node:test');
@@ -13,6 +13,7 @@ const path = require('node:path');
 const repo = path.join(__dirname, '..');
 const SKIP = /^(archive\/|specs\/|bugs\/|\.docs\/|products\/eventline\/docs\/superpowers\/)/;
 const OLD = 'eventline';
+const { root } = require('../pages.json');
 // Built from parts so this file does not match itself.
 const PATTERNS = [
   // A slash may be escaped, as in a RegExp literal.
@@ -43,5 +44,5 @@ test('no current file names the old address or repository', () => {
 test('the check catches old addresses and lets the new ones and folder paths through', () => {
   const host = 'https://bytesbybrandon.github.io';
   assert.deepEqual(hits(`${host}/${OLD}/\ngithub.com/bytesbybrandon/${OLD}.git\nserve it under /${OLD}/docs/\nhref="/${OLD}/#play=x"\n/bytesbybrandon\\/${OLD}\\/edit/`), [1, 2, 3, 4, 5]);
-  assert.deepEqual(hits(`${host}/productline/${OLD}/\ngithub.com/bytesbybrandon/productline\nproducts/${OLD}/lib\n@productline/kernel\n./products/${OLD}/docs/\n/products\\/${OLD}\\/lib/`), []);
+  assert.deepEqual(hits(`${host}${root}\ngithub.com/bytesbybrandon/productline\nproducts/${OLD}/lib\n@productline/kernel\n./products/${OLD}/docs/\n/products\\/${OLD}\\/lib/`), []);
 });

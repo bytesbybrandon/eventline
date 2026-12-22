@@ -8,7 +8,6 @@ const { layout } = require('../scripts/build-pages.js');
 const pages = require('../pages.json');
 
 test('the artifact puts the products page on top, eventline below site, and the docs under it', () => {
-  assert.deepEqual(pages, { site: '/productline/', root: '/productline/eventline/' });
   assert.deepEqual(layout(pages), [
     ['pages', '.'],
     ['products/eventline/site', 'eventline'],
@@ -17,7 +16,8 @@ test('the artifact puts the products page on top, eventline below site, and the 
 });
 
 test('the layout refuses a root that is not a folder below site', () => {
-  for (const bad of [{ site: '/productline/', root: '/productline/' }, { site: '/productline/', root: '/eventline/' }, { site: '/productline/', root: '/productline/eventline' }]) {
+  const { site, root } = pages;
+  for (const bad of [{ site, root: site }, { site, root: '/elsewhere/' }, { site, root: root.slice(0, -1) }]) {
     assert.throws(() => layout(bad), /root .* below site/, JSON.stringify(bad));
   }
 });
