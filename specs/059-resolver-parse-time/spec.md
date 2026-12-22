@@ -43,11 +43,11 @@ The interleaved run and `bench.js` show a gain, but the interleaved run also hal
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Parsing is back within 5% of before names were scoped (Priority: P1)
+### User Story 1 - Parsing gets back part of the time names added (Priority: P1)
 
 A modeler edits a large model in the playground, or an agent runs `eventline-axi parse` in a loop.
 Every keystroke and every call parses the model, so the parse cost #51 added is paid on every edit.
-After this change, parsing is within 5% of the pre-#51 baseline and allocates less than main.
+After this change, parsing is faster than main and allocates less, and the #51 parse exception stays open with the new figures.
 
 **Why this priority**: parse sits under every command and every playground update, and it is the P0 cell #207 left over budget.
 
@@ -55,7 +55,7 @@ After this change, parsing is within 5% of the pre-#51 baseline and allocates le
 
 **Acceptance Scenarios**:
 
-1. **Given** the 50x and 10x bench models, **When** the separate-process microbench alternates the baseline, main and the branch, **Then** the branch meets SC-001: within 5% of the baseline.
+1. **Given** the 50x and 10x bench models, **When** the separate-process microbench alternates the baseline, main and the branch, **Then** the branch meets SC-001: faster than main, with its ratio to the baseline recorded.
 2. **Given** the same model, **When** one parse runs, **Then** the branch allocates less than main does.
 3. **Given** `node scripts/bench.js` run on the baseline, main and the branch, **When** the tables are compared, **Then** no cell of the branch is slower than main beyond run-to-run noise, and the edit loop at 10x stays under 50 ms.
 
@@ -95,11 +95,15 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 
 - Q: The leaner build (an array per name, no fast path in `find`) is within about 2% of the baseline on the separate-process microbench, allocates about 400 kB less than main, and adds 114 bytes gzip to `site/eventline.js`. Accept the bytes, and retarget SC-001 and SC-002? → A: Yes to all three: the 114 bytes are an owner exception recorded in the bundle audit row; SC-001 is within 5% of the pre-#51 baseline and the #207 exception closes; SC-002 is at least 300 kB less than main.
 
+### Session 2026-12-22 (after merging main 8bf0c23)
+
+- Q: On main 8bf0c23 the branch is 5.6% to 7.1% above the baseline at 50x and 8.5% at 10x, while main is 11% to 13% above. Ship as a narrowing and keep the #51 exception open, or keep working toward 5%? → A: Ship as a narrowing; the exception stays open with the new figures. This supersedes the build gate's SC-001 target and FR-007's closing of the exception.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Parse MUST be within 5% of the pre-#51 baseline as SC-001 measures it, without changing output (Clarification of 2026-12-22, which supersedes the first answer's "keep the exception").
+- **FR-001**: Parse MUST be faster than main as SC-001 measures it, without changing output (Clarification of 2026-12-22 after merging main, which supersedes the build gate's 5% target).
 - **FR-002**: One parse of the 50x model MUST allocate less than on main (SC-002).
 - **FR-003**: Output MUST NOT change: `parse -f json`, every finding, every parse error with its line and `first` line (single file and folder), and every board id and label stay as on main.
 - **FR-004**: The resolution a reference carries MUST keep its meaning for every in-repo reader.
@@ -125,7 +129,7 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
   - `node scripts/bench.js` before and after, on the baseline lib, main and the branch, alternating;
   - the bytes one parse allocates on each.
 - **FR-006**: Every changed or new P0 function MUST carry a current `# Performance & Risk Budget` block: `find`, `resolve` and the index builder `indexOf` with its new helpers `add` and `pick` in `lib/scopes.js`, and `repeats` in `lib/parser.js`, whose block today says "one Map per kind".
-- **FR-007**: `products/eventline/PERFORMANCE-STANDARDS.md` MUST record that the #207 parse exception is closed: the `parse` row (measured 2026-12-14) gets the new figures and date, and the bundle audit row records the owner's exception of 114 bytes gzip for this change.
+- **FR-007**: `products/eventline/PERFORMANCE-STANDARDS.md` MUST keep the #51 parse exception open with the new figures: the `parse` row (measured 2026-12-14) gets the new figures and date and says #208 narrows the cost but does not close it, and the bundle audit row records the owner's exception of 114 bytes gzip for this change.
 - **FR-008**: The doc comments of `resolve` and `find` in `lib/scopes.js` MUST describe the new index value and the new meaning of `matches` and `lost`.
 - **FR-009**: The `LEAK` pattern in `products/eventline/test/context-names.test.js` MUST also match `repeated`, so a test fails if it ever reaches the JSON.
 
@@ -141,7 +145,7 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 
 ### Measurable Outcomes
 
-- **SC-001**: On the 50x and 10x bench models, the separate-process parse-only microbench (one lib per process, alternating, at least 15 rounds) puts the branch's median ratio to the pre-#51 baseline at or under +5%, with quartiles reported; main is measured in the same rounds. The interleaved microbench and `scripts/bench.js` are reported beside it, without a pass mark.
+- **SC-001**: On the 50x and 10x bench models, the separate-process parse-only microbench (one lib per process, alternating, at least 15 rounds) puts the branch's median ratio to the pre-#51 baseline below main's in the same rounds, with quartiles reported for both. The interleaved microbench and `scripts/bench.js` are reported beside it, without a pass mark.
 - **SC-002**: One parse of the 50x model allocates at least 300 kB less than on main.
 - **SC-003**: `parse -f json` of every `.dsl` model and fixture in the repository, run on the branch and on main, is byte-identical (a scripted comparison whose file count and result the PR states), and no guarantee golden is regenerated.
 - **SC-004**: All tests pass, with the one change FR-009 makes. `site/eventline.js` grows by at most the 114 bytes gzip the owner approved, and stays at or under 62,500. `site/diagrams.js` stays at or under 8,500.

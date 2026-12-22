@@ -19,7 +19,7 @@ Output does not change; parse comes back within about 2% of the pre-#51 baseline
 **Testing**: `npm test`; the guarantee goldens, `test/context-names.test.js`, and a scripted `parse -f json` comparison against main.
 **Target Platform**: Node CLI and the browser bundle `site/eventline.js`.
 **Project Type**: library plus CLI plus static site.
-**Performance Goals**: within 5% of the pre-#51 baseline on the separate-process microbench (SC-001); at least 300 kB less allocation than main per 50x parse (SC-002).
+**Performance Goals**: faster than main on the separate-process microbench, with the ratio to the pre-#51 baseline recorded (SC-001); at least 300 kB less allocation than main per 50x parse (SC-002).
 **Constraints**: `lib/` stays pure; no output change; `site/eventline.js` grows by at most the 114 bytes gzip the owner approved; docs one sentence per line, no em dashes.
 **Scale/Scope**: `lib/scopes.js`, `lib/parser.js`, three one-line reader changes, one test regex, `PERFORMANCE-STANDARDS.md`.
 
@@ -30,7 +30,7 @@ Output does not change; parse comes back within about 2% of the pre-#51 baseline
 | I. Pure Library Core | `lib/scopes.js` and `lib/parser.js` stay pure | pass |
 | II. Model is the source of truth | same resolution, same errors | pass |
 | III. One implementation | the repeat checks reuse the index instead of a second pass | pass |
-| IV. Performance | P0 change with bench before and after; budget blocks current; bundle under 62,500 | pass; the #207 parse exception closes, and the owner approved 114 bundle bytes |
+| IV. Performance | P0 change with bench before and after; budget blocks current; bundle under 62,500 | pass; the #51 parse exception narrows and stays open, and the owner approved 114 bundle bytes |
 | V. Generated docs | no generated doc changes | pass |
 | VI. Verified changes | tests, site build, bench | pass |
 
@@ -60,7 +60,7 @@ products/eventline/lib/flows.js         # pairs reads target
 products/eventline/lib/rules/flows.js   # flowIssues reads target
 products/eventline/lib/rules/core.js    # awaitIssues: matches.length
 products/eventline/test/context-names.test.js  # LEAK matches repeated; index shape and repeat-order tests
-products/eventline/PERFORMANCE-STANDARDS.md    # parse row closes the exception; bundle row records 114 bytes
+products/eventline/PERFORMANCE-STANDARDS.md    # parse row narrows the exception; bundle row records the bytes
 products/eventline/site/eventline.js    # rebuilt
 ```
 

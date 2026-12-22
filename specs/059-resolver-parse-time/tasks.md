@@ -11,7 +11,7 @@
 
 - [X] T002 Tests: `LEAK` matches `repeated`; the index holds one entry for a name one scope defines and an array for two; a name defined twice in one scope and once in another gives the repeat error at the second line with `first` on the first, in `test/context-names.test.js`
 
-## Phase 3: User Story 1 - Parsing is back within 5% of before names were scoped (P1)
+## Phase 3: User Story 1 - Parsing gets back part of the time names added (P1)
 
 - [X] T003 [US1] Index value as an array of final size, exact-size `els`, indexed loops, `add` and `pick` helpers, box names set on the second scope, `model.repeated`, in `lib/scopes.js`
 - [X] T004 [US1] `matches` only for ambiguous references; `lost` only when set, in `lib/scopes.js` (the shared descriptor and a fast path in `find` were dropped: they cost bundle bytes and measured slower)
@@ -27,7 +27,7 @@
 ## Phase 5: Polish
 
 - [ ] T010 Paired separate-process microbench (50x and 10x), interleaved bench, `scripts/bench.js` after, and allocation per parse, for the PR
-- [ ] T011 Close the parse exception with the new figures, and record the 114-byte bundle exception, in `PERFORMANCE-STANDARDS.md`; docs-steward maintain mode
+- [X] T011 Narrow the parse exception with the new figures, and record the bundle exception (+111 bytes on main 8bf0c23, within the 114 approved), in `PERFORMANCE-STANDARDS.md`; docs-steward maintain mode
 - [ ] T012 Merge main, run `node scripts/build-site.js`, `npm test` and the quickstart
 
 ## Dependencies
