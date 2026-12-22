@@ -30,6 +30,9 @@ test('the app has every element the playground needs and loads its modules', () 
   for (const src of ['../eventline.js', '../format.js', '../playground.js', 'store.js', 'session.js', 'zip.js', 'app.js']) assert.ok(app.includes(`src="${src}"`), src);
 });
 
+test('both pages label the loose-ends toggle for what it hides (#212)', () => {
+  for (const page of ['site/index.html', 'site/app/index.html']) assert.match(read(page), /<input type="checkbox" id="pg-show-unused">Show loose ends<\/label>/, page);
+});
 test('the app loads the formatter right after eventline.js, whose parser it uses, and offers Format in the editor bar (#30)', () => {
   const app = read('site/app/index.html');
   assert.ok(app.includes('<script src="../eventline.js"></script>\n<script src="../format.js"></script>'), 'format.js follows eventline.js');

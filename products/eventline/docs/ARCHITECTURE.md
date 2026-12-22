@@ -67,6 +67,10 @@ The board graph is internal and is not public API; the library API and the outpu
 - A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.
 - `buildBoard(model, { profile, profiles, extensions })` and `render(..., { profile, profiles, extensions })` take the rule set as `check` does, `core` by default, and throw on an unknown profile.
   The board draws the to-do read model when the resolved list includes `eventline:eventmodeling`, and its cache keys on the resolved list and `showUnused`.
+- `buildBoard(model, { showUnused: false })`, which the playground uses while its "Show loose ends" box is off, leaves out the loose ends: each read model that no command or policy reads with `from [...]`, that no `@trigger` reaches and that no live event feeds, and each declared worker no policy runs.
+  An event is live when a command can record it, a policy rule records it, or it starts a policy.
+  A refusing branch records nothing, and neither does an `always` edge that can never run because every outcome refuses; an `on [...]` check or an `event` declaration alone does not make an event live.
+  By default, and in every CLI output, the board draws every element.
 - When an event starts a policy and no `from [...]` read model it reads is fed by that event, the board under `core` draws a solid `triggers` arrow from the event to the processor, which sits in the column after the event.
   The arrow carries the rule's guard for an unnamed policy and no label for a named one.
 - Under `workshop`, `eventmodeling` and `slicerm` the board instead draws an implied read model with the id `implied:<event>` between the event and the processor.
@@ -92,7 +96,7 @@ The board graph is internal and is not public API; the library API and the outpu
 - An arrow label sits 6 px above its horizontal run, at the first place along it where it meets no line, box, note, bracket or other label.
   A bracket's label sits above its top edge and slides right past any line it would meet.
   When a label finds no room, the column or gap it needs grows and the layout is worked out again.
-- `test/board-crossings.test.js` checks this on the geometry for every example, the guarantee models and the model in issue #102, under every rule set, with unused read models shown and hidden.
+- `test/board-crossings.test.js` checks this on the geometry for every example, the guarantee models and the model in issue #102, under every rule set, with loose ends shown and hidden.
 
 ## The site
 

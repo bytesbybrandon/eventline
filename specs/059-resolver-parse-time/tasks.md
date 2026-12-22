@@ -21,14 +21,14 @@
 
 ## Phase 4: User Story 2 - Nothing a user sees changes (P1)
 
-- [ ] T008 [US2] Scripted `parse -f json` comparison of every `.dsl` model and fixture, branch against main; record the file count and result
+- [X] T008 [US2] Scripted `parse -f json` comparison of every `.dsl` model and fixture, branch against main; record the file count and result
 - [X] T009 [US2] Trim the added code until `site/eventline.js` gzip growth is 0, or stop and report the exact bytes (114 bytes, approved by the owner)
 
 ## Phase 5: Polish
 
-- [ ] T010 Paired separate-process microbench (50x and 10x), interleaved bench, `scripts/bench.js` after, and allocation per parse, for the PR
+- [X] T010 Paired separate-process microbench (50x and 10x), interleaved bench, `scripts/bench.js` after, and allocation per parse, for the PR
 - [X] T011 Narrow the parse exception with the new figures, and record the bundle exception (+111 bytes on main 8bf0c23, within the 114 approved), in `PERFORMANCE-STANDARDS.md`; docs-steward maintain mode
-- [ ] T012 Merge main, run `node scripts/build-site.js`, `npm test` and the quickstart
+- [X] T012 Merge main, run `node scripts/build-site.js`, `npm test` and the quickstart
 
 ## Dependencies
 
