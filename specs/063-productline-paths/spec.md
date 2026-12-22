@@ -91,11 +91,11 @@ The replacements are exact:
 - **FR-007**: The historical records MUST stay as written, and every file under them is skipped by the tests in FR-008: `specs/`, `archive/`, `bugs/`, `.docs/` and `products/eventline/docs/superpowers/`.
 - **FR-008**: A test MUST list the tracked files and, outside the historical records, fail on `github.io/eventline`, on `bytesbybrandon/eventline`, and on a bare `/eventline/` root path (one not preceded by a word character, `.` or `-`, so `products/eventline/` and `github.io/productline/eventline/` pass) in current Markdown and source alike. Its own patterns MUST NOT match itself. The existing root-path test MUST also guard the new `site` value the way it guards `root`.
 - **FR-009**: The site tests MUST check the new layout: the `pages.json` values, the folder `build-pages.js` derives and its refusal when `root` is not under `site`, the rule link base in the bundle, and that the products page links only to `eventline/` and names no product other than eventline.
-- **FR-013**: Current docs and comments MUST describe the new layout: `products/eventline/docs/ARCHITECTURE.md` lines 104, 145, 152 and 154 (the local preview serves the artifact at `/productline/`), the root `README.md` line on the app served at `/app` and its `scripts` row, the header comments of `scripts/build-pages.js` and `scripts/a11y.js`, and the step names and comments in `pages.yml` and `ci.yml`.
-- **FR-014**: `robots.txt` stays in the eventline site where it is today; under a project path it has no effect, as today, and only its sitemap addresses change. `sitemap.xml` lists the `/productline/eventline/` pages; the products page needs no sitemap entry.
 - **FR-010**: Generated files MUST be regenerated, never hand-edited: `site/eventline.js` by `node scripts/build-site.js`, and the guarantee goldens by `UPDATE_GOLDENS=1`, whose diff MUST change only the rule link addresses.
 - **FR-011**: Share links MUST keep their `#play=` hash format.
 - **FR-012**: The change MUST NOT rename the repository, create a repository, push a tag or bump a version.
+- **FR-013**: Current docs and comments MUST describe the new layout: `products/eventline/docs/ARCHITECTURE.md` lines 104, 145, 152 and 154 (the local preview serves the artifact at `/productline/`), the root `README.md` line on the app served at `/app` and its `scripts` row, the header comments of `scripts/build-pages.js` and `scripts/a11y.js`, and the step names and comments in `pages.yml` and `ci.yml`.
+- **FR-014**: `robots.txt` stays in the eventline site where it is today; under a project path it has no effect, as today, and only its sitemap addresses change. `sitemap.xml` lists the `/productline/eventline/` pages; the products page needs no sitemap entry.
 
 ### Key Entities
 
