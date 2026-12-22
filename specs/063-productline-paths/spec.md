@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Draft
+**Status**: Clarified
 
 **Input**: User description: "The owner approved renaming the GitHub repository bytesbybrandon/eventline to bytesbybrandon/productline. GitHub Pages then serves the repository at https://bytesbybrandon.github.io/productline/. Serve eventline at /productline/eventline/ exactly as /eventline/ serves it today, serve a small products page at /productline/ that lists eventline only, change the Pages workflow to that layout, fix every base path and address that assumes /eventline/ at the site root, and update every current file that names the old repository or address. Dated historical records stay as written. The rename itself is done outside this change."
 
@@ -65,15 +65,14 @@ A reader of the READMEs, the docs, the site, the package metadata or the workflo
 - `@productline/kernel` and the `productline` workspace name already use the new word and are not repository references.
 - The full address `https://bytesbybrandon.github.io/productline/eventline/...` contains the new root path; it is a full address, not a root path, and the existing root-path test lets it through.
 - The products page sits outside the eventline root, so it links to eventline with a relative link and needs no root path.
-- The old address /eventline/ stops serving after the rename; links already copied elsewhere break (see Assumptions).
+- The old address /eventline/ is no longer served by this repository after the rename; the owner's site forwards it (see Clarifications).
 
 ## Clarifications
 
 ### Session 2026-12-22
 
-[NEEDS CLARIFICATION: Old links. GitHub does not redirect a Pages project site after a repository rename, so /eventline/ share links, the rule links printed by published eventline-axi versions, and the npm README links all stop working at the rename. Options: (A) accept the break, since the owner is the only user (recommended); (B) later, the owner creates a small repository named eventline whose Pages site redirects to the new address, outside this change.]
-
-[NEEDS CLARIFICATION: Order of rename and merge. The docs site is built for one base path, so merging first breaks the live docs until the rename, and renaming first leaves the live site at a dead address until the merge. Options: (A) rename, then merge this PR right away so Pages redeploys at the new address (recommended); (B) merge first, then rename right away.]
+- Q: Old links: GitHub does not redirect a Pages project site after a repository rename, so what happens to /eventline/ share links, the rule links printed by published eventline-axi versions and the npm README links? → A: They keep working without anything built in this change. The owner's site repository bytesbybrandon.github.io serves a fallback 404.html that forwards /eventline/... to /productline/eventline/..., keeping the path, query and hash; it takes over /eventline/ once the rename frees it. A repository named eventline must never be created, because it would end GitHub's rename forwarding.
+- Q: Which comes first, the rename or the merge? → A: The rename, then this PR merges right away so Pages redeploys at the new address.
 
 ## Requirements *(mandatory)*
 
@@ -108,4 +107,5 @@ A reader of the READMEs, the docs, the site, the package metadata or the workflo
 ## Assumptions
 
 - `bugs/` is a dated record like `specs/`, as `test/pages-root.test.js` already treats it.
-- These follow-ups belong to the owner and are outside this change: the npmjs.com trusted publisher for both packages must name `bytesbybrandon/productline` before the next publish; the Search Console verification file moves to the new address, so the property needs verifying again; published CLI versions keep printing the old rule links until the next release.
+- Forwarding of /eventline/ is handled by bytesbybrandon.github.io and is not built here.
+- These follow-ups belong to the owner and are outside this change: the npmjs.com trusted publisher for both packages must name `bytesbybrandon/productline` before the next publish; the Search Console verification file moves to the new address, so the property needs verifying again; published CLI versions keep printing the old rule links, which the forwarding covers, until the next release.
