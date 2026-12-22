@@ -278,7 +278,7 @@
      "endLine": 10
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -299,7 +299,7 @@
      "endLine": 10
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -320,7 +320,7 @@
      "endLine": 10
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }

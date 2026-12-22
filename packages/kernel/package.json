@@ -22,7 +22,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bytesbybrandon/eventline.git",
+    "url": "git+https://github.com/bytesbybrandon/productline.git",
     "directory": "packages/kernel"
   },
   "scripts": {

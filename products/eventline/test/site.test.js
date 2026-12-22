@@ -91,7 +91,7 @@ test('the browser bundle carries no comments from lib/ and keeps every literal',
   assert.ok(bundle.startsWith('/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */\n'), 'the build banner is the first line');
   assert.match(read('lib/diagram/system.js'), /System diagrams inferred from a model/);
   for (const comment of ['System diagrams inferred from a model', '# Performance & Risk Budget']) assert.ok(!bundle.includes(comment), `${comment}: run node scripts/build-site.js`);
-  for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'dotted arrow = decides from (on [...])'"]) assert.ok(bundle.includes(literal), literal);
+  for (const literal of ["'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'dotted arrow = decides from (on [...])'"]) assert.ok(bundle.includes(literal), literal);
 });
 
 test('the browser bundle holds the kernel id form and profile resolution (#160), and none of its registry, carrier or overlay code', () => {

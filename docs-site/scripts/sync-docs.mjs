@@ -19,7 +19,7 @@ const product = path.join(root, 'products', 'eventline');
 const out = path.join(site, 'src', 'content', 'docs');
 
 const BASE = `${require('../../pages.json').root}docs`;
-const REPO = 'https://github.com/bytesbybrandon/eventline';
+const REPO = 'https://github.com/bytesbybrandon/productline';
 
 /* repo path -> page slug. The order here is not the sidebar order; astro.config.mjs owns that. */
 export const PAGES = {
@@ -167,7 +167,7 @@ export function convert(source, from, titles = {}) {
   const description = DESCRIPTIONS[slug];
   if (!description) throw new Error(`${from} has no entry in DESCRIPTIONS`);
   const url = `https://bytesbybrandon.github.io${route(slug)}`;
-  const ld = { '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description, url, inLanguage: 'en', isPartOf: { '@type': 'WebSite', name: 'eventline', url: 'https://bytesbybrandon.github.io/eventline/docs/' }, author: { '@type': 'Person', name: 'Brandon D. Phillips' } };
+  const ld = { '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description, url, inLanguage: 'en', isPartOf: { '@type': 'WebSite', name: 'eventline', url: 'https://bytesbybrandon.github.io/productline/eventline/docs/' }, author: { '@type': 'Person', name: 'Brandon D. Phillips' } };
   const lines = ['---', `title: ${JSON.stringify(title)}`, `description: ${JSON.stringify(description)}`, `editUrl: ${REPO}/edit/main/${from}`];
   if (LABELS[slug]) lines.push('sidebar:', `  label: ${JSON.stringify(LABELS[slug])}`);
   lines.push('head:', '  - tag: script', '    attrs:', '      type: application/ld+json', `    content: ${JSON.stringify(JSON.stringify(ld))}`, '---', '');

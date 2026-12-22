@@ -29,8 +29,8 @@ test('links between docs become site routes, and links to other repo files becom
   assert.equal(rewriteLink('./LANGUAGE.md', 'products/eventline/docs/README.md'), `${ROOT}docs/language/`);
   assert.equal(rewriteLink('../EVENTLINE-AXI.md#derived-diagrams', 'products/eventline/docs/README.md'), `${ROOT}docs/eventline-axi/#derived-diagrams`);
   assert.equal(rewriteLink('./products/eventline/docs/README.md', 'CONTRIBUTING.md'), `${ROOT}docs/`);
-  assert.equal(rewriteLink('../examples/billing.dsl', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/blob/main/products/eventline/examples/billing.dsl');
-  assert.equal(rewriteLink('../examples', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/eventline/tree/main/products/eventline/examples');
+  assert.equal(rewriteLink('../examples/billing.dsl', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/productline/blob/main/products/eventline/examples/billing.dsl');
+  assert.equal(rewriteLink('../examples', 'products/eventline/docs/EXAMPLES.md'), 'https://github.com/bytesbybrandon/productline/tree/main/products/eventline/examples');
   for (const same of ['https://eventmodeling.org', '#section', 'mailto:a@b.c']) assert.equal(rewriteLink(same, 'products/eventline/docs/README.md'), null);
 });
 
@@ -38,7 +38,7 @@ test('a page takes its title from the first heading, and a link written as a fil
   const { convert } = await load();
   const titles = { 'products/eventline/docs/GLOSSARY.md': 'Glossary of terms' };
   const out = convert('# My page\r\n\r\nSee [GLOSSARY.md](./GLOSSARY.md) and [the guide](./LANGUAGE.md#x).\r\n', 'products/eventline/docs/README.md', titles);
-  assert.match(out, /^---\ntitle: "My page"\ndescription: "[^"]+"\neditUrl: https:\/\/github.com\/bytesbybrandon\/eventline\/edit\/main\/products\/eventline\/docs\/README.md\nsidebar:\n {2}label: "Overview"\nhead:\n/);
+  assert.match(out, /^---\ntitle: "My page"\ndescription: "[^"]+"\neditUrl: https:\/\/github.com\/bytesbybrandon\/productline\/edit\/main\/products\/eventline\/docs\/README.md\nsidebar:\n {2}label: "Overview"\nhead:\n/);
   assert.match(out, /type: application\/ld\+json\n {4}content: "\{\\"@context\\":\\"https:\/\/schema.org\\",\\"@type\\":\\"TechArticle\\"/);
   assert.ok(!/^# /m.test(out), 'the heading becomes the title and leaves the body');
   assert.ok(out.includes(`[Glossary of terms](${ROOT}docs/glossary/)`));
@@ -72,7 +72,7 @@ test('every docs page has its own search snippet of a usable length, and the key
 
 test('every docs page shares the social image', () => {
   const config = fs.readFileSync(path.join(root, '..', '..', 'docs-site', 'astro.config.mjs'), 'utf8');
-  assert.ok(config.includes("property: 'og:image', content: 'https://bytesbybrandon.github.io/eventline/og.png'"));
+  assert.ok(config.includes("property: 'og:image', content: 'https://bytesbybrandon.github.io/productline/eventline/og.png'"));
   assert.ok(config.includes("name: 'twitter:image'"));
   assert.ok(fs.existsSync(path.join(root, 'site', 'og.png')));
 });

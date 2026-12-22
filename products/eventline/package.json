@@ -23,14 +23,14 @@
   ],
   "license": "MIT",
   "author": "Brandon D. Phillips",
-  "homepage": "https://bytesbybrandon.github.io/eventline/",
+  "homepage": "https://bytesbybrandon.github.io/productline/eventline/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bytesbybrandon/eventline.git",
+    "url": "git+https://github.com/bytesbybrandon/productline.git",
     "directory": "products/eventline"
   },
   "bugs": {
-    "url": "https://github.com/bytesbybrandon/eventline/issues"
+    "url": "https://github.com/bytesbybrandon/productline/issues"
   },
   "files": [
     "bin",
