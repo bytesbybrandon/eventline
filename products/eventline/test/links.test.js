@@ -31,12 +31,11 @@ for (const name of ['twitter-pure', 'billing', 'rate-limiter', 'payment-webhook'
   });
 }
 
-test('the drill-down follows the levels: context to containers, a container to its data flow and board, a shard to its boundary', () => {
+test('the drill-down follows the levels: context to containers, a container to its data flow and board', () => {
   const map = linkMap(parse(example('twitter-pure')));
   assert.equal(map.context.sys[0].diagram, 'containers');
   assert.deepEqual(map.containers['view:UserTimeline'].map((t) => t.diagram), ['dataflow', 'eventmodel']);
   assert.equal(map.eventmodel['cmd:postTweet'][0].node, 'cmd:postTweet');
-  assert.equal(map.deployment['us-primary:shard:TweetFeed'][0].node, 'bnd:TweetFeed');
   assert.equal(map.containers.sys[0].diagram, 'context', 'and back up');
 });
 
@@ -50,7 +49,7 @@ test('without the links option no diagram carries a link, in any format', () => 
   assert.ok(/URL="dataflow\.dot#view:UserTimeline"/.test(render(model, 'containers', 'dot', 'light', { links: true })));
 });
 
-const MODEL = `system Shop { region: eu, us }
+const MODEL = `system Shop {}
 boundary Cart(cartId) @partition(shardKey="cartId")
 user -> addItem(cartId) in Cart(cartId) @link(url="https://wiki.example.com/add-item")
   --[default]--> [item-added { cartId }]
@@ -78,7 +77,7 @@ test('check reports an @link that cannot work, and stays quiet about ones that d
   assert.equal(rules(MODEL.replace('node="api"', 'node="view:Nope"')).length, 1);
   assert.equal(rules(MODEL.replace('to="containers", node="api", label="Who reads this"', 'label="nowhere"')).length, 1);
   assert.equal(rules(MODEL.replace('url="/runbooks/cart"', 'url="ftp-ish"')).length, 1);
-  assert.match(rules(MODEL.replace('region: eu, us', '').replace('to="containers", node="api"', 'to="deployment"'))[0], /cannot draw yet/);
+  assert.match(rules(MODEL.replace('to="containers", node="api"', 'to="contextmap"'))[0], /cannot draw yet/);
 });
 
 test('links: a named policy leads to each of its workers', () => {
@@ -107,14 +106,14 @@ test('a diagram builder bug surfaces when links need that diagram, and check ski
   }
 });
 
-test('links: a context with only read models opens the board at its first one, and a boundary without regions opens nothing', () => {
+test('links: a context with only read models opens the board at its first one, and a boundary opens nothing', () => {
   const map = linkMap(parse('context Sales {\n  user -> go(id) in Thing(id)\n    -[default]-> [x-done { id }]\n}\ncontext Reports {\n  view Totals(id) = [x-done(id)] => { id }\n}\nboundary Thing(id)\n'));
   assert.deepEqual(map.contextmap['ctx:Reports'].map((l) => l.node), ['view:Totals']);
   assert.deepEqual(map.contextmap['ctx:Sales'].map((l) => l.node), ['cmd:go']);
   assert.equal(map.eventmodel['bnd:Thing'], undefined);
 });
 
-const SERVICE_MODEL = (link = '') => `system S { region: a }
+const SERVICE_MODEL = (link = '') => `system S {}
 service Billing
 u -> go(id) --[default]--> [went { id }]
 policy Charge = went { id }${link} -> billing -> charge(id)
@@ -129,16 +128,15 @@ test('links: a policy worker that is a declared service leads to and from its se
   const to = (kind, id) => (map[kind][id] || []).map((l) => `${l.diagram}#${l.node || ''}`);
   assert.deepEqual(to('eventmodel', 'policy:Charge'), ['containers#service:billing', 'dataflow#service:billing']);
   assert.deepEqual(to('eventmodel', 'pol:BILLING'), ['containers#service:billing']);
-  assert.deepEqual(to('deployment', 'a:worker:billing'), ['containers#service:billing']);
   assert.deepEqual(to('containers', 'service:billing'), ['context#service:billing', 'dataflow#service:billing', 'eventmodel#policy:Charge', 'eventmodel#pol:BILLING']);
   assert.deepEqual(to('dataflow', 'service:billing'), ['eventmodel#policy:Charge', 'eventmodel#pol:BILLING', 'containers#service:billing']);
   assert.deepEqual(to('containers', 'service:mailer'), ['context#service:mailer', 'dataflow#service:mailer'], 'a service that runs no policy has no board box');
 });
 
-test('links: @link and source lines of a policy reach its service boxes in containers, dataflow and deployment', () => {
+test('links: @link and source lines of a policy reach its service boxes in containers and dataflow', () => {
   const model = parse(SERVICE_MODEL(' @link(url="https://x.example/charge")'));
   const map = linkMap(model);
-  for (const [kind, id] of [['containers', 'service:billing'], ['dataflow', 'service:billing'], ['deployment', 'a:worker:billing']]) {
+  for (const [kind, id] of [['containers', 'service:billing'], ['dataflow', 'service:billing']]) {
     assert.deepEqual(map[kind][id].map((l) => l.url), ['https://x.example/charge'], `${kind} ${id}`);
     const lines = sourceRanges(model, kind).get(id).map(([from]) => from);
     assert.deepEqual(lines, [4, 5], `${kind} ${id} stands for both policies`);

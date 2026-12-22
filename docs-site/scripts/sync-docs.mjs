@@ -112,7 +112,7 @@ export const DESCRIPTIONS = {
   'thinking-guide': 'A guide to thinking in events for system design: how to find the commands, events, boundaries and views before drawing boxes.',
   glossary: 'Definitions for every eventline term: facts, events, views, commands, boundaries (DCB), policies, guards and freshness.',
   actors: 'Declare the people, services and systems that act in an eventline model, together with how each one authenticates.',
-  'system-context': 'Describe a system\u2019s context in eventline: its external dependencies, SLOs, regions and constraints, and how diagrams show them.',
+  'system-context': 'Describe a system\u2019s context in eventline: its external dependencies, data classification and constraints, and how diagrams show them.',
   'twitter-translation': 'Design Twitter with an event model: how an eventline description of tweets, likes and timelines translates into an architecture.',
   consistency: 'How an eventline decision stays consistent: what it reads, how tags and append conditions guard the write, and what the caller sees.',
   rules: 'Every eventline validation rule: what it checks, why it matters and how to fix it, in the core, Event Modeling and stricter profiles.',

@@ -138,8 +138,8 @@ test('a scenario head reads through blocks, and its prose stays as written', () 
 });
 
 test('a block inside brackets reads as one space with the spaces around it', () => {
-  const m = parse('system S {\n  slo: 99 /* c */ uptime\n}\nuser -> go(id /* c */, n)\n  --[a /* c */ > 1]--> [x-done { id }]\n  --[default]--> [y]');
-  assert.deepEqual(m.system.slo, ['99 uptime']);
+  const m = parse('system S {\n  data-classification: pii /* c */ pci\n}\nuser -> go(id /* c */, n)\n  --[a /* c */ > 1]--> [x-done { id }]\n  --[default]--> [y]');
+  assert.deepEqual(m.system.dataClassification, ['pii pci']);
   assert.deepEqual(m.commands[0].params, ['id', 'n']);
 });
 

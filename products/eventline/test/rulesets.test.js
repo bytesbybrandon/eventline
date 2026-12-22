@@ -1,6 +1,6 @@
 'use strict';
 
-// eventline's eventmodeling and slicerm rule sets as extensions, and deprecation notes (#161, specs/050-rulesets-as-extensions).
+// eventline's eventmodeling and slicerm rule sets as extensions (#161, specs/050-rulesets-as-extensions).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,7 +12,6 @@ const example = require('@productline/kernel/example');
 const { parse, check, RULES } = require('../lib');
 const { enrich, statements } = require('../lib/rules');
 const { HOST, runSets } = require('../lib/rules/host');
-const { DEPRECATED } = require('../lib/rules/deprecations');
 const { run } = require('../lib/rules/extensions');
 
 const root = path.join(__dirname, '..');
@@ -23,11 +22,12 @@ const PROFILES = ['core', 'workshop', 'eventmodeling', 'slicerm'];
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const PROFILE_OF = new Map(RULES.map((r) => [r.id, r.profile]));
 
-/* Runs f with one DEPRECATED entry changed, restoring it after. */
-function withEntry(i, change, f) {
-  const saved = { ...DEPRECATED[i] };
-  Object.assign(DEPRECATED[i], change);
-  try { return f(); } finally { Object.assign(DEPRECATED[i], saved); }
+/* Runs f with the eventmodeling set's check throwing, restoring it after. */
+function withFailingCheck(f) {
+  const rule = HOST.rules.find((r) => r.id === 'hotspot-open');
+  const saved = rule.check;
+  rule.check = () => { throw new Error('boom'); };
+  try { return f(); } finally { rule.check = saved; }
 }
 /* Runs f with each set check counted, restoring them after. */
 function counting(f) {
@@ -103,7 +103,7 @@ test('check gives the same eventline findings with and without an extension, for
 
 test('a set check that throws is the same rule-failed on both paths, after every eventline finding', () => {
   const model = parse(EXAMPLES[0][1]);
-  withEntry(0, { replacement: 'arch', uses: () => { throw new Error('boom'); } }, () => {
+  withFailingCheck(() => {
     const own = check(model, { profile: 'eventmodeling' });
     const kernel = eventlineOnly(check(model, { profile: 'eventmodeling', extensions: [example] }));
     assert.deepEqual(plain(kernel), plain(own));
@@ -130,65 +130,3 @@ test('open hotspots are reported after the core findings (Q3)', () => {
   assert.deepEqual(rules, ['hotspot-invalid', 'accept-invalid', 'hotspot-open', 'hotspot-open']);
 });
 
-// ---- User Story 3: deprecation notes ----
-
-const USES = `system Shop {
-  slo: p99 < 200ms
-  region: eu, us
-  data-classification: pii
-}
-actor user
-user -> place(id) @trigger(type=ui, name="Cart", part="Buy") @trigger(type=ui, name="Cart2") @trigger(route="POST /orders")
-  --[default]--> [order-placed { id }]
-view Orders(id) = [order-placed(id)] => { id } @trigger(type=ui, route="GET /orders")
-`;
-const deprecations = (findings) => findings.filter((f) => f.rule === 'deprecated-construct');
-
-test('the list holds the five constructs, with no replacement yet, and nothing is reported', () => {
-  assert.deepEqual(DEPRECATED.map((d) => [d.construct, d.replacement]), [['system slo', null], ['system region', null], ['system data-classification', null], ['@trigger(type=ui)', null], ['@trigger(route)', null]]);
-  assert.ok(!('DEPRECATED' in require('../lib')));
-  for (const p of PROFILES) assert.deepEqual(deprecations(check(parse(USES), { profile: p })), [], p);
-});
-
-test('a system construct with a replacement is an info note on the system block under the eventmodeling profiles, and none under core', () => {
-  const model = parse(USES);
-  const system = { kind: 'system', name: 'Shop', line: 1, endLine: 1 };
-  ['system slo', 'system region', 'system data-classification'].forEach((construct, i) => withEntry(i, { replacement: 'arch' }, () => {
-    for (const p of ['eventmodeling', 'workshop', 'slicerm']) {
-      assert.deepEqual(deprecations(check(model, { profile: p })), [{
-        severity: 'info', rule: 'deprecated-construct', category: 'hints', profile: 'eventmodeling',
-        message: `${construct} moves to arch; see the migration notes. It is removed in 2.0`,
-        line: 1, endLine: 1, subject: system, slice: null, docs: 'https://bytesbybrandon.github.io/eventline/docs/rules/#deprecated-construct', namespace: 'eventline', tier: 'core',
-      }], `${construct} ${p}`);
-    }
-    assert.deepEqual(deprecations(check(model, { profile: 'core' })), []);
-  }));
-});
-
-test('a trigger construct with a replacement is noted once per command or read model', () => {
-  const model = parse(USES);
-  [[3, '@trigger(type=ui)'], [4, '@trigger(route)']].forEach(([i, construct]) => withEntry(i, { replacement: 'ui' }, () => {
-    const found = deprecations(check(model, { profile: 'eventmodeling' }));
-    assert.deepEqual(found.map((f) => [f.message, f.line, f.subject.kind, f.subject.name]), [
-      [`${construct} moves to ui; see the migration notes. It is removed in 2.0`, 7, 'command', 'place'],
-      [`${construct} moves to ui; see the migration notes. It is removed in 2.0`, 9, 'view', 'Orders'],
-    ]);
-    assert.deepEqual(deprecations(check(model, { profile: 'core' })), []);
-  }));
-});
-
-test('a model with no system block and no triggers gives no note, even with every replacement recorded', () => {
-  const saved = DEPRECATED.map((d) => d.replacement);
-  DEPRECATED.forEach((d) => { d.replacement = 'x'; });
-  try {
-    assert.deepEqual(deprecations(check(parse('user -> go(id)\n  --[default]--> [x-done { id }]\n'), { profile: 'eventmodeling' })), []);
-    assert.equal(deprecations(check(parse(USES), { profile: 'eventmodeling' })).length, 7);
-  } finally { DEPRECATED.forEach((d, i) => { d.replacement = saved[i]; }); }
-});
-
-test('the constructs keep parsing and their findings elsewhere are unchanged', () => {
-  const model = parse(USES);
-  assert.deepEqual(model.system.slo, ['p99 < 200ms']);
-  assert.deepEqual(model.system.regions, ['eu', 'us']);
-  assert.deepEqual(model.commands[0].triggers.map((t) => t.type), ['ui', 'ui', null]);
-});

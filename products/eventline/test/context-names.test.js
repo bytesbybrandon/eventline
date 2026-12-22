@@ -59,7 +59,7 @@ test('US1: a model whose names are unique draws exactly as before, with bare ids
 });
 
 test('US1: the system diagrams label a repeated read model with its context', () => {
-  const text = `system S { region: eu }\n${SHORT()}`;
+  const text = `system S {}\n${SHORT()}`;
   for (const kind of ['containers', 'dataflow']) {
     const svg = render(parse(text), kind, 'svg', 'dark');
     assert.match(svg, /Management\.ShortUrls/, kind);

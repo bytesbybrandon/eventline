@@ -504,7 +504,7 @@ function parseSystem(sc, model) {
   const line = sc.lineAt();
   const name = sc.ident('a system name');
   const body = sc.balanced();
-  const sys = { name, externals: [], slo: [], regions: [], dataClassification: [], constraints: [], attrs: {}, line };
+  const sys = { name, externals: [], dataClassification: [], constraints: [], attrs: {}, line };
   for (const raw of body.split('\n')) {
     const m = raw.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/);
     if (!m) continue;
@@ -514,9 +514,7 @@ function parseSystem(sc, model) {
         const e = p.match(/^([\w-]+)\s*(?:\((.*)\))?$/);
         return e ? { name: e[1], role: e[2] ? e[2].trim() : '' } : { name: p, role: '' };
       });
-    } else if (key === 'slo') sys.slo = splitTop(val);
-    else if (key === 'region') sys.regions = splitTop(val);
-    else if (key === 'data-classification') sys.dataClassification = splitTop(val);
+    } else if (key === 'data-classification') sys.dataClassification = splitTop(val);
     else if (key === 'constraint') sys.constraints.push(val);
     else sys.attrs[key] = val;
   }
