@@ -78,9 +78,9 @@ const workersOf = (p) => [...new Set(p.rules.map((r) => r.worker).filter(Boolean
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(f·t + c + v) where f = flows, t = steps per flow, c = commands, v = read models (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
 function linkIndex(model) {
@@ -118,9 +118,9 @@ const fromContextMap = (ix, inv, id) => {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(1) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
 function fromEventModel(ix, inv, id) {
@@ -191,9 +191,9 @@ const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null,
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(I + ΣN + f·t + c + v + elements) where I = inventory cost, N = boxes per diagram, f·t = flow steps indexed once by linkIndex (derived by reading the code)
  * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
- * - Branch Coverage: 100% measured; target >= 90%
+ * - Branch Coverage: 93.3% measured; target >= 90%
  * - CRAP Score: 10.0 measured; threshold <= 10
- * - Largest nested function: CC 11 measured (branch cov 100%, CRAP 11.0), `const resolve = (from, fromId, t) =>`
+ * - Largest nested function: CC 11 measured (branch cov 92.9%, CRAP 11.0), `const resolve = (from, fromId, t) =>`
  * - Caching: none
  */
 function linkMap(model) {
@@ -240,8 +240,8 @@ function linkMap(model) {
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(I + elements) where I = inventory cost; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 83% measured; target >= 90%
- * - CRAP Score: 6.2 measured; threshold <= 10
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
 function sourceRanges(model, kind) {

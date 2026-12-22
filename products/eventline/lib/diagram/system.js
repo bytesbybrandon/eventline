@@ -47,21 +47,20 @@ function subtitle(model) {
 }
 
 /**
- * The line under a declared service: an allowed kind, then its team, or `service` with neither, then its schedule when it runs one.
+ * The line under a declared service: an allowed kind, then its team, or `service` with neither.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(1); one includes over the four service kinds (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
-function serviceSub(service, schedule) {
+function serviceSub(service) {
   const kind = serviceKind(service);
   const team = serviceTeam(service);
-  const what = [SERVICE_KINDS.includes(kind) ? kind : '', team ? `team ${team}` : ''].filter(Boolean).join(', ') || 'service';
-  return `${what}${schedule ? `, runs ${schedule}` : ''}`;
+  return [SERVICE_KINDS.includes(kind) ? kind : '', team ? `team ${team}` : ''].filter(Boolean).join(', ') || 'service';
 }
 
 /* Declared actors, services, outside systems, and undeclared command issuers, each with the commands they use. */
