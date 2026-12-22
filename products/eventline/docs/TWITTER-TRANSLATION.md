@@ -55,8 +55,6 @@ actor Visitor { auth: none }
 
 - `actor User` implies authenticated client devices → Mobile/Web clients
 - `actor Visitor` implies unauthenticated access → Public-facing pages cached at CDN
-- `@slo(p99 < 100ms)` in system context → CDN + Load Balancer required for latency
-- `region: us-primary, eu-secondary` → Multi-region load balancing, geo-routed DNS
 
 ### Interview Talking Points
 
@@ -118,11 +116,8 @@ user -> followUser(targetUserId)
 ```text
 boundary TweetFeed(tweetId)
   @partition(shardKey="tweetId")
-  @cost(readRpsPeak=100000, writeRpsPeak=1000)
-
 boundary UserTimeline(userId)
   @partition(shardKey="userId")
-  @cost(readRpsPeak=500000, writeRpsPeak=50000)
 ```
 
 ### Architecture
@@ -151,7 +146,6 @@ boundary UserTimeline(userId)
 ### Translation Notes
 
 - `@partition(shardKey="tweetId")` → Partition key in Cassandra/DynamoDB
-- `@cost(readRpsPeak=100000)` → High read throughput → Wide-row store optimized for reads
 - `TweetFeed` is write-seldom, read-often → Optimize for read path
 - `UserTimeline` is read-heavy (500k RPS) → Materialized view + cache
 
@@ -175,7 +169,6 @@ readmodel UserTimeline(userId) = [
   likes: count(tweet-liked*(tweetId)),
   retweets: count(tweet-retweeted*(tweetId))
 } @bergcache(key="timeline:{userId}", ttl=5m)
-  @cost(memory="~50MB/region", readRpsPeak=500000)
 ```
 
 ### Architecture
@@ -207,8 +200,6 @@ readmodel UserTimeline(userId) = [
 ### Translation Notes
 
 - `@bergcache` with `ttl=5m` → Redis cluster with 5-minute TTL
-- `readRpsPeak=500000` → Distributed cache required (single Redis can't handle 500k RPS alone)
-- `memory="~50MB/region"` → 3 regions × 50MB = 150MB total cache footprint
 - Projection worker → Async process that rebuilds timeline from events when cache misses
 
 ### Interview Talking Points
@@ -277,8 +268,6 @@ tweet-liked { userId, tweetId }
 ```text
 system TwitterAPI {
   external: stripe (payments), sentry (monitoring), cloudfront (cdn)
-  slo: 99.95% uptime, p99 < 100ms
-  region: us-primary, eu-secondary, ap-southeast
   data-classification: public, pii
 }
 
@@ -387,7 +376,6 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 | DSL Primitive | Architecture Component | Technology Examples |
 |---|---|---|
 | `actor User` | Mobile/Web Client | iOS, Android, React |
-| `system ... slo: p99 < 100ms` | CDN + Load Balancer | CloudFront, ALB |
 | `user -> postTweet()` | API Endpoint / Service | REST/GraphQL, Tweet Service |
 | `boundary TweetFeed(tweetId)` | Database Partition | Cassandra, DynamoDB |
 | `readmodel UserTimeline(userId) @bergcache` | Distributed Cache | Redis Cluster |
@@ -400,15 +388,13 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 
 1. **The DSL forces you to name actors before infrastructure.** Without `actor User` and `actor Visitor`, you might forget to model public vs. authenticated access patterns.
 
-2. **Boundaries dictate data stores.** `@partition(shardKey="tweetId")` + `@cost(readRpsPeak=100000)` immediately suggests Cassandra over PostgreSQL.
+2. **Boundaries dictate data stores.** `@partition(shardKey="tweetId")` on a feed read far more than it is written immediately suggests Cassandra over PostgreSQL.
 
 3. **Read models are caches.** Every `@bergcache` annotation is a Redis (or similar) cache.
-   The TTL and memory estimates tell you the cache strategy.
+   The TTL tells you the cache strategy.
 
 4. **Policies are async.** Every `event -> worker -> command()` is a Kafka consumer group or similar async processor.
    This keeps the write path fast.
-
-5. **System context drives global decisions.** `@slo(p99 < 100ms)` + `region: multi-region` implies CDN, load balancer, and geo-routed DNS before you even draw a box.
 
 ---
 
