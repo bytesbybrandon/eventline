@@ -5,8 +5,8 @@
  *
  * Each diagram names its boxes its own way, but they share a vocabulary: cmd:Name, view:Name,
  * worker:Name (pol:Name on the board, or policy:Name for a named policy; service:slug when the worker is a declared service), actor:slug. So a box can lead to the same thing seen from
- * another level: a flow step opens its place on the event model board, a board actor opens the system
- * context, a shard opens the boundary it holds.
+ * another level: a flow step opens its place on the event model board, and a board actor opens the system
+ * context.
  *
  * Those links are derived, so they cannot drift. An @link annotation on a command, view, policy or
  * boundary replaces the derived links of that element:
@@ -15,7 +15,7 @@
  *   @link(url="https://wiki.example.com/runbooks/orders")
  *
  * linkMap() returns { diagram: { boxId: [ { diagram, node, label, url } ] } }. A target that does not
- * exist in this model (no regions, no contexts, a box that is not drawn) is dropped.
+ * exist in this model (no contexts, a box that is not drawn) is dropped.
  */
 
 const { KINDS, NAMES } = require('./kinds');
@@ -25,10 +25,10 @@ const Model = require('../model');
 const { boardBox } = require('../flows');
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const SKIPPED = new Set(['NO_REGIONS', 'NO_CONTEXTS', 'NO_FLOWS']);
+const SKIPPED = new Set(['NO_CONTEXTS', 'NO_FLOWS']);
 
 /**
- * The box and group ids of one diagram, or null when the model cannot draw it yet (no regions, no contexts).
+ * The box and group ids of one diagram, or null when the model cannot draw it yet (no contexts).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -54,7 +54,7 @@ function entryOf(model, kind) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(B + C + Y + K) where B = buildBoard, C = context, Y = deployment, K = contextMap costs; dominated by deployment (derived by reading the code)
+ * - Complexity: O(B + C + K) where B = buildBoard, C = context, K = contextMap costs; dominated by the board (derived by reading the code)
  * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 3.0 measured; threshold <= 10
@@ -72,34 +72,12 @@ function inventory(model) {
 const workersOf = (p) => [...new Set(p.rules.map((r) => r.worker).filter(Boolean))];
 
 /**
- * Which box a policy worker is in the deployment diagram: a worker that is a declared service, matched without regard
- * to case as system.js matches it, is `worker:<first spelling>`; any other worker is `worker:<name>`.
- * Walks policies and rules in the order workersOf in system.js does.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(s + p·r) where s = declared services, p = policies, r = rules per policy (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
- * - Caching: none
- */
-function serviceIndex(model) {
-  const services = new Set(model.services.map((s) => s.name.toLowerCase()));
-  const first = new Map();
-  for (const p of model.policies) {
-    for (const w of p.rules.map((r) => r.worker).filter((x) => x && services.has(x.toLowerCase()))) if (!first.has(w.toLowerCase())) first.set(w.toLowerCase(), w);
-  }
-  return { deployBox: (w) => `worker:${first.get(w.toLowerCase()) || w}` };
-}
-
-/**
  * What the default links of one model need, built once per linkMap: the flow boxes of each board box and back,
- * the first command and read model of each context, the first region, and each policy worker's deployment box.
+ * and the first command and read model of each context.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(f·t + c + v + s + p·r) where f = flows, t = steps per flow, c = commands, v = read models, s = declared services and p·r = policy rules (serviceIndex) (derived by reading the code)
+ * - Complexity: O(f·t + c + v) where f = flows, t = steps per flow, c = commands, v = read models (derived by reading the code)
  * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 4.0 measured; threshold <= 10
@@ -124,16 +102,8 @@ function linkIndex(model) {
     boardFlow,
     firstCommand: first('command', model.commands),
     firstView: first('view', model.views),
-    region: model.system && model.system.regions.length ? slug(model.system.regions[0]) : null,
-    ...serviceIndex(model),
   };
 }
-
-/* Default links of a deployment box: a shard opens its boundary on the board. */
-const fromDeployment = (ix, inv, id) => {
-  const m = /^[^:]+:shard:(.+)$/.exec(id);
-  return m ? [['eventmodel', `bnd:${m[1]}`]] : [];
-};
 
 /* A context opens the board at its first command, else its first read model. */
 const fromContextMap = (ix, inv, id) => {
@@ -143,8 +113,7 @@ const fromContextMap = (ix, inv, id) => {
 };
 
 /**
- * Default links of a board box: a boundary opens its shard in the first region (none without regions), a flow step
- * its flow, an actor or external the system context.
+ * Default links of a board box: a flow step opens its flow, an actor or external the system context.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -155,7 +124,6 @@ const fromContextMap = (ix, inv, id) => {
  * - Caching: none
  */
 function fromEventModel(ix, inv, id) {
-  if (id.startsWith('bnd:')) return ix.region ? [['deployment', `${ix.region}:shard:${id.slice(4)}`]] : [];
   const flow = toFlow(ix, id);
   if (flow.length) return flow;
   const kind = inv.eventmodel.kinds.get(id);
@@ -174,7 +142,6 @@ function toFlow(ix, id) {
 
 const DERIVE = {
   context: () => [],
-  deployment: fromDeployment,
   contextmap: fromContextMap,
   eventmodel: fromEventModel,
   flow: (ix, inv, id) => (ix.flowBoard.has(id) ? [['eventmodel', ix.flowBoard.get(id)]] : []),
@@ -188,34 +155,30 @@ const linksOf = (annotations) => [].concat((annotations && annotations.link) || 
 
 /* Every element that can carry @link, with the boxes it appears as in each diagram. */
 /**
- * Every element that can carry @link, with its boxes per diagram; ix (serviceIndex) says which box a policy worker is.
+ * Every element that can carry @link, with its boxes per diagram; by diagram.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(c + v·Nd + p·w·Nd + b·Nd) where Nd = deployment boxes (each view, worker and boundary filters them all), w = workers per policy; budget O(c + v + p + b + Nd) (derived by reading the code)
+ * - Complexity: O(c + v + p·w + b) where w = workers per policy; budget O(c + v + p + b) (derived by reading the code)
  * - Cyclomatic Complexity (CC): 8 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
-function elements(model, inv, ix) {
+function elements(model) {
   const out = [];
-  const ids = (kind, test) => (inv[kind] ? [...inv[kind].labels.keys()].filter(test) : []);
   const box = (kind, x) => Model.box(model, kind, x); // Context.Name when two scopes define the name (#51)
   for (const c of model.commands) out.push({ what: `command ${c.name}`, line: c.line, ranges: [[c.line, c.endLine]], links: linksOf(c.annotations), boxes: { eventmodel: [`cmd:${box('command', c)}`] } });
   for (const v of model.views) {
     const id = `view:${box('view', v)}`;
-    out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [id], deployment: ids('deployment', (d) => d.endsWith(`:${id}`)) } });
+    out.push({ what: `read model ${v.name}`, line: v.line, ranges: [[v.line, v.endLine]], links: linksOf(v.annotations), boxes: { eventmodel: [id] } });
   }
   for (const p of model.policies) {
     const names = workersOf(p);
-    out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: {
-      eventmodel: p.name ? [`policy:${box('policy', p)}`] : names.map((w) => `pol:${w}`),
-      deployment: [...new Set(names.map(ix.deployBox))].flatMap((b) => ids('deployment', (id) => id.endsWith(`:${b}`))),
-    } });
+    out.push({ what: `policy ${p.name || Model.policyLabel(p)}`, line: p.line, ranges: [[p.line, p.endLine]], links: linksOf(p.annotations), boxes: { eventmodel: p.name ? [`policy:${box('policy', p)}`] : names.map((w) => `pol:${w}`) } });
   }
   for (const f of model.flows) f.steps.forEach((s, k) => out.push({ what: `flow ${f.name}`, line: s.line, ranges: [[s.line, s.line]], links: [], boxes: { flow: [`flow:${f.name}:${k + 1}`] } }));
-  for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${box('boundary', b)}`], deployment: ids('deployment', (id) => id.endsWith(`:shard:${box('boundary', b)}`)) } });
+  for (const b of model.boundaries) out.push({ what: `boundary ${b.name}`, line: b.line, ranges: [[b.line, b.line]], links: linksOf(b.annotations), boxes: { eventmodel: [`bnd:${box('boundary', b)}`] } });
   return out;
 }
 
@@ -226,7 +189,7 @@ const targetOf = (link) => ({ diagram: link.to || null, node: link.node || null,
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(I + ΣN + p·r + c + v + elements) where I = inventory cost, N = boxes per diagram, p·r = policy rules indexed once by linkIndex (derived by reading the code)
+ * - Complexity: O(I + ΣN + f·t + c + v + elements) where I = inventory cost, N = boxes per diagram, f·t = flow steps indexed once by linkIndex (derived by reading the code)
  * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 10.0 measured; threshold <= 10
@@ -256,7 +219,7 @@ function linkMap(model) {
       if (targets.length) map[kind][id] = targets;
     }
   }
-  for (const el of elements(model, inv, ix)) {
+  for (const el of elements(model)) {
     if (!el.links.length) continue;
     for (const [kind, ids] of Object.entries(el.boxes)) {
       if (!inv[kind]) continue;
@@ -275,7 +238,7 @@ function linkMap(model) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(I + s + p·r + elements) where I = inventory cost, s + p·r = serviceIndex; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
+ * - Complexity: O(I + elements) where I = inventory cost; each box appends with a spread, O(r²) for a box with r ranges (derived by reading the code)
  * - Cyclomatic Complexity (CC): 6 measured; target <= 8
  * - Branch Coverage: 83% measured; target >= 90%
  * - CRAP Score: 6.2 measured; threshold <= 10
@@ -285,7 +248,7 @@ function sourceRanges(model, kind) {
   const inv = inventory(model);
   const out = new Map();
   if (!inv[kind]) return out;
-  for (const el of elements(model, inv, serviceIndex(model))) {
+  for (const el of elements(model)) {
     for (const id of el.boxes[kind] || []) out.set(id, [...(out.get(id) || []), ...el.ranges]);
   }
   return out;

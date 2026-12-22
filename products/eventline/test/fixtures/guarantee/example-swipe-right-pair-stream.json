@@ -474,9 +474,6 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "error": "NO_REGIONS"
-  },
   "contextmap": {
    "error": "NO_CONTEXTS"
   }
@@ -510,7 +507,6 @@
    ]
   },
   "context": {},
-  "deployment": {},
   "contextmap": {}
  }
 }

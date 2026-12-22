@@ -3,7 +3,6 @@
 
 system BillingPlatform {
   external: stripe (payments)
-  region: eu-west, us-east
   event-naming: kebab
 }
 

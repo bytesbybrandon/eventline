@@ -16,15 +16,6 @@
      "role": "cdn"
     }
    ],
-   "slo": [
-    "99.95% uptime",
-    "p99 < 100ms"
-   ],
-   "regions": [
-    "us-primary",
-    "eu-secondary",
-    "ap-southeast"
-   ],
    "dataClassification": [
     "public",
     "pii"
@@ -41,7 +32,7 @@
      "auth": "session",
      "tier": "free|pro|enterprise"
     },
-    "line": 8
+    "line": 6
    },
    {
     "name": "Admin",
@@ -49,14 +40,14 @@
      "auth": "oauth",
      "mfa": "required"
     },
-    "line": 9
+    "line": 7
    },
    {
     "name": "Visitor",
     "attributes": {
      "auth": "none"
     },
-    "line": 10
+    "line": 8
    }
   ],
   "services": [],
@@ -67,7 +58,7 @@
      "tweetId"
     ],
     "annotations": {},
-    "line": 12
+    "line": 10
    },
    {
     "name": "UserTimeline",
@@ -75,7 +66,7 @@
      "userId"
     ],
     "annotations": {},
-    "line": 13
+    "line": 11
    },
    {
     "name": "UserFollows",
@@ -83,7 +74,7 @@
      "userId"
     ],
     "annotations": {},
-    "line": 14
+    "line": 12
    }
   ],
   "views": [
@@ -146,8 +137,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 16,
-    "endLine": 24
+    "line": 14,
+    "endLine": 22
    },
    {
     "name": "TweetDetails",
@@ -190,8 +181,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 26,
-    "endLine": 28
+    "line": 24,
+    "endLine": 26
    },
    {
     "name": "UserProfile",
@@ -239,8 +230,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 30,
-    "endLine": 32
+    "line": 28,
+    "endLine": 30
    }
   ],
   "commands": [
@@ -286,7 +277,7 @@
        }
       ],
       "reject": null,
-      "line": 36
+      "line": 34
      },
      {
       "guard": null,
@@ -313,15 +304,15 @@
        }
       ],
       "reject": null,
-      "line": 37
+      "line": 35
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 34,
-    "endLine": 39,
+    "line": 32,
+    "endLine": 37,
     "triggers": [],
     "source": null
    },
@@ -366,7 +357,7 @@
        }
       ],
       "reject": null,
-      "line": 43
+      "line": 41
      },
      {
       "guard": null,
@@ -390,15 +381,15 @@
        }
       ],
       "reject": null,
-      "line": 44
+      "line": 42
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 41,
-    "endLine": 46,
+    "line": 39,
+    "endLine": 44,
     "triggers": [],
     "source": null
    },
@@ -443,7 +434,7 @@
        }
       ],
       "reject": null,
-      "line": 50
+      "line": 48
      },
      {
       "guard": null,
@@ -467,15 +458,15 @@
        }
       ],
       "reject": null,
-      "line": 51
+      "line": 49
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 48,
-    "endLine": 53,
+    "line": 46,
+    "endLine": 51,
     "triggers": [],
     "source": null
    },
@@ -520,7 +511,7 @@
        }
       ],
       "reject": null,
-      "line": 57
+      "line": 55
      },
      {
       "guard": null,
@@ -544,15 +535,15 @@
        }
       ],
       "reject": null,
-      "line": 58
+      "line": 56
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 55,
-    "endLine": 60,
+    "line": 53,
+    "endLine": 58,
     "triggers": [],
     "source": null
    },
@@ -597,7 +588,7 @@
        }
       ],
       "reject": null,
-      "line": 64
+      "line": 62
      },
      {
       "guard": null,
@@ -618,15 +609,15 @@
        }
       ],
       "reject": null,
-      "line": 65
+      "line": 63
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 62,
-    "endLine": 67,
+    "line": 60,
+    "endLine": 65,
     "triggers": [],
     "source": null
    }
@@ -677,11 +668,11 @@
         "payload": "hashtag, volume, window: \"1h\", detectedAt: clock.wall()"
        }
       ],
-      "line": 70
+      "line": 68
      }
     ],
-    "line": 69,
-    "endLine": 72
+    "line": 67,
+    "endLine": 70
    },
    {
     "name": null,
@@ -710,11 +701,11 @@
        "args": "tweetId, userId"
       },
       "emits": [],
-      "line": 75
+      "line": 73
      }
     ],
-    "line": 74,
-    "endLine": 75
+    "line": 72,
+    "endLine": 73
    }
   ],
   "events": [
@@ -1054,13 +1045,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 36,
-    "endLine": 36,
+    "line": 34,
+    "endLine": 34,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1073,13 +1064,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 43,
-    "endLine": 43,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "command",
      "name": "followUser",
-     "line": 41,
-     "endLine": 46
+     "line": 39,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1092,13 +1083,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 50,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 48,
     "subject": {
      "kind": "command",
      "name": "likeTweet",
-     "line": 48,
-     "endLine": 53
+     "line": 46,
+     "endLine": 51
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1111,13 +1102,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 57,
-    "endLine": 57,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "command",
      "name": "retweet",
-     "line": 55,
-     "endLine": 60
+     "line": 53,
+     "endLine": 58
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1130,13 +1121,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 64,
-    "endLine": 64,
+    "line": 62,
+    "endLine": 62,
     "subject": {
      "kind": "command",
      "name": "deleteTweet",
-     "line": 62,
-     "endLine": 67
+     "line": 60,
+     "endLine": 65
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1149,13 +1140,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 75,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1184,13 +1175,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 36,
-    "endLine": 36,
+    "line": 34,
+    "endLine": 34,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1203,13 +1194,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 43,
-    "endLine": 43,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "command",
      "name": "followUser",
-     "line": 41,
-     "endLine": 46
+     "line": 39,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1222,13 +1213,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 50,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 48,
     "subject": {
      "kind": "command",
      "name": "likeTweet",
-     "line": 48,
-     "endLine": 53
+     "line": 46,
+     "endLine": 51
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1241,13 +1232,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 57,
-    "endLine": 57,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "command",
      "name": "retweet",
-     "line": 55,
-     "endLine": 60
+     "line": 53,
+     "endLine": 58
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1260,13 +1251,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 64,
-    "endLine": 64,
+    "line": 62,
+    "endLine": 62,
     "subject": {
      "kind": "command",
      "name": "deleteTweet",
-     "line": 62,
-     "endLine": 67
+     "line": 60,
+     "endLine": 65
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1279,13 +1270,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 75,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1312,13 +1303,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"TweetDetails\" shows \"likes\", \"retweets\", which no event it projects from carries. Add them to an event, or compute them (name: expression)",
-    "line": 26,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 26,
     "subject": {
      "kind": "view",
      "name": "TweetDetails",
-     "line": 26,
-     "endLine": 28
+     "line": 24,
+     "endLine": 26
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -1331,13 +1322,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
-    "line": 34,
-    "endLine": 39,
+    "line": 32,
+    "endLine": 37,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -1350,13 +1341,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"tweet-created\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingTrendingAnalyzer(...) fed by tweet-created, and start from it: \"tweet-created from [PendingTrendingAnalyzer] -> ...\" or \"from [PendingTrendingAnalyzer] -> ...\"",
-    "line": 69,
-    "endLine": 72,
+    "line": 67,
+    "endLine": 70,
     "subject": {
      "kind": "policy",
      "name": "tweet-created",
-     "line": 69,
-     "endLine": 72
+     "line": 67,
+     "endLine": 70
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1369,13 +1360,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"tweet-liked\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotificationWorker(...) fed by tweet-liked, and start from it: \"tweet-liked from [PendingNotificationWorker] -> ...\" or \"from [PendingNotificationWorker] -> ...\"",
-    "line": 74,
-    "endLine": 75,
+    "line": 72,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1390,13 +1381,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 36,
-    "endLine": 36,
+    "line": 34,
+    "endLine": 34,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1409,13 +1400,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 43,
-    "endLine": 43,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "command",
      "name": "followUser",
-     "line": 41,
-     "endLine": 46
+     "line": 39,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1428,13 +1419,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 50,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 48,
     "subject": {
      "kind": "command",
      "name": "likeTweet",
-     "line": 48,
-     "endLine": 53
+     "line": 46,
+     "endLine": 51
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1447,13 +1438,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 57,
-    "endLine": 57,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "command",
      "name": "retweet",
-     "line": 55,
-     "endLine": 60
+     "line": 53,
+     "endLine": 58
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1466,13 +1457,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 64,
-    "endLine": 64,
+    "line": 62,
+    "endLine": 62,
     "subject": {
      "kind": "command",
      "name": "deleteTweet",
-     "line": 62,
-     "endLine": 67
+     "line": 60,
+     "endLine": 65
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1485,13 +1476,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 75,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1518,13 +1509,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"TweetDetails\" shows \"likes\", \"retweets\", which no event it projects from carries. Add them to an event, or compute them (name: expression)",
-    "line": 26,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 26,
     "subject": {
      "kind": "view",
      "name": "TweetDetails",
-     "line": 26,
-     "endLine": 28
+     "line": 24,
+     "endLine": 26
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -1537,13 +1528,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
-    "line": 34,
-    "endLine": 39,
+    "line": 32,
+    "endLine": 37,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -1556,13 +1547,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"tweet-created\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingTrendingAnalyzer(...) fed by tweet-created, and start from it: \"tweet-created from [PendingTrendingAnalyzer] -> ...\" or \"from [PendingTrendingAnalyzer] -> ...\"",
-    "line": 69,
-    "endLine": 72,
+    "line": 67,
+    "endLine": 70,
     "subject": {
      "kind": "policy",
      "name": "tweet-created",
-     "line": 69,
-     "endLine": 72
+     "line": 67,
+     "endLine": 70
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1575,13 +1566,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"tweet-liked\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotificationWorker(...) fed by tweet-liked, and start from it: \"tweet-liked from [PendingNotificationWorker] -> ...\" or \"from [PendingNotificationWorker] -> ...\"",
-    "line": 74,
-    "endLine": 75,
+    "line": 72,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1596,13 +1587,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> postTweet\" emits \"tweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 36,
-    "endLine": 36,
+    "line": 34,
+    "endLine": 34,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1615,13 +1606,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> followUser\" emits \"follow-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 43,
-    "endLine": 43,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "command",
      "name": "followUser",
-     "line": 41,
-     "endLine": 46
+     "line": 39,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1634,13 +1625,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> likeTweet\" emits \"like-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 50,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 48,
     "subject": {
      "kind": "command",
      "name": "likeTweet",
-     "line": 48,
-     "endLine": 53
+     "line": 46,
+     "endLine": 51
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1653,13 +1644,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> retweet\" emits \"retweet-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 57,
-    "endLine": 57,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "command",
      "name": "retweet",
-     "line": 55,
-     "endLine": 60
+     "line": 53,
+     "endLine": 58
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1672,13 +1663,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> deleteTweet\" emits \"delete-rejected\". If nothing is recorded, write --[...]--> reject CODE instead",
-    "line": 64,
-    "endLine": 64,
+    "line": 62,
+    "endLine": 62,
     "subject": {
      "kind": "command",
      "name": "deleteTweet",
-     "line": 62,
-     "endLine": 67
+     "line": 60,
+     "endLine": 65
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-as-event",
@@ -1691,13 +1682,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"tweet-liked\" has an unguarded rule",
-    "line": 75,
-    "endLine": 75,
+    "line": 73,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1724,13 +1715,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"TweetDetails\" shows \"likes\", \"retweets\", which no event it projects from carries. Add them to an event, or compute them (name: expression)",
-    "line": 26,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 26,
     "subject": {
      "kind": "view",
      "name": "TweetDetails",
-     "line": 26,
-     "endLine": 28
+     "line": 24,
+     "endLine": 26
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -1743,13 +1734,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "8 of 8 commands and read models have no scenario, starting with \"postTweet\"",
-    "line": 34,
-    "endLine": 39,
+    "line": 32,
+    "endLine": 37,
     "subject": {
      "kind": "command",
      "name": "postTweet",
-     "line": 34,
-     "endLine": 39
+     "line": 32,
+     "endLine": 37
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -1762,13 +1753,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"tweet-created\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingTrendingAnalyzer(...) fed by tweet-created, and start from it: \"tweet-created from [PendingTrendingAnalyzer] -> ...\" or \"from [PendingTrendingAnalyzer] -> ...\"",
-    "line": 69,
-    "endLine": 72,
+    "line": 67,
+    "endLine": 70,
     "subject": {
      "kind": "policy",
      "name": "tweet-created",
-     "line": 69,
-     "endLine": 72
+     "line": 67,
+     "endLine": 70
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1781,13 +1772,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"tweet-liked\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotificationWorker(...) fed by tweet-liked, and start from it: \"tweet-liked from [PendingNotificationWorker] -> ...\" or \"from [PendingNotificationWorker] -> ...\"",
-    "line": 74,
-    "endLine": 75,
+    "line": 72,
+    "endLine": 73,
     "subject": {
      "kind": "policy",
      "name": "tweet-liked",
-     "line": 74,
-     "endLine": 75
+     "line": 72,
+     "endLine": 73
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1814,8 +1805,8 @@
      "kind": "actor",
      "ranges": [
       [
-       34,
-       34
+       32,
+       32
       ]
      ]
     },
@@ -1831,8 +1822,8 @@
      "planned": false,
      "ranges": [
       [
-       34,
-       39
+       32,
+       37
       ]
      ],
      "notes": [
@@ -1852,8 +1843,8 @@
      "kind": "actor",
      "ranges": [
       [
-       41,
-       41
+       39,
+       39
       ]
      ]
     },
@@ -1869,8 +1860,8 @@
      "planned": false,
      "ranges": [
       [
-       41,
-       46
+       39,
+       44
       ]
      ],
      "notes": [
@@ -1891,8 +1882,8 @@
      "kind": "actor",
      "ranges": [
       [
-       48,
-       48
+       46,
+       46
       ]
      ]
     },
@@ -1908,8 +1899,8 @@
      "planned": false,
      "ranges": [
       [
-       48,
-       53
+       46,
+       51
       ]
      ],
      "notes": [
@@ -1930,8 +1921,8 @@
      "kind": "actor",
      "ranges": [
       [
-       55,
-       55
+       53,
+       53
       ]
      ]
     },
@@ -1947,8 +1938,8 @@
      "planned": false,
      "ranges": [
       [
-       55,
-       60
+       53,
+       58
       ]
      ],
      "notes": [
@@ -1969,8 +1960,8 @@
      "kind": "actor",
      "ranges": [
       [
-       62,
-       62
+       60,
+       60
       ]
      ]
     },
@@ -1986,8 +1977,8 @@
      "planned": false,
      "ranges": [
       [
-       62,
-       67
+       60,
+       65
       ]
      ],
      "notes": [
@@ -2120,8 +2111,8 @@
      "planned": false,
      "ranges": [
       [
-       16,
-       24
+       14,
+       22
       ]
      ],
      "fullNotes": [],
@@ -2139,8 +2130,8 @@
      "planned": false,
      "ranges": [
       [
-       26,
-       28
+       24,
+       26
       ]
      ],
      "fullNotes": [],
@@ -2158,8 +2149,8 @@
      "planned": false,
      "ranges": [
       [
-       30,
-       32
+       28,
+       30
       ]
      ],
      "fullNotes": [],
@@ -2181,8 +2172,8 @@
      "notes": [],
      "ranges": [
       [
-       69,
-       72
+       67,
+       70
       ]
      ]
     },
@@ -2208,8 +2199,8 @@
      "notes": [],
      "ranges": [
       [
-       74,
-       75
+       72,
+       73
       ]
      ]
     },
@@ -2507,7 +2498,7 @@
   },
   "context": {
    "title": "TwitterAPI · system context",
-   "subtitle": "slo 99.95% uptime, p99 < 100ms   ·   regions us-primary, eu-secondary, ap-southeast   ·   data public, pii",
+   "subtitle": "data public, pii",
    "direction": "LR",
    "nodes": [
     {
@@ -2587,375 +2578,6 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "title": "TwitterAPI · deployment",
-   "subtitle": "slo 99.95% uptime, p99 < 100ms   ·   regions us-primary, eu-secondary, ap-southeast   ·   data public, pii   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
-   "direction": "LR",
-   "stack": true,
-   "nodes": [
-    {
-     "id": "us-primary:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "us-primary:shard:TweetFeed",
-     "label": "TweetFeed shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "us-primary:shard:UserTimeline",
-     "label": "UserTimeline shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "us-primary:shard:UserFollows",
-     "label": "UserFollows shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "us-primary:view:UserTimeline",
-     "label": "UserTimeline",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us-primary:view:TweetDetails",
-     "label": "TweetDetails",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us-primary:view:UserProfile",
-     "label": "UserProfile",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us-primary:worker:trending-analyzer",
-     "label": "trending-analyzer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us-primary:worker:notification-worker",
-     "label": "notification-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu-secondary:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "eu-secondary:shard:TweetFeed",
-     "label": "TweetFeed shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "eu-secondary:shard:UserTimeline",
-     "label": "UserTimeline shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "eu-secondary:shard:UserFollows",
-     "label": "UserFollows shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "eu-secondary:view:UserTimeline",
-     "label": "UserTimeline",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu-secondary:view:TweetDetails",
-     "label": "TweetDetails",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu-secondary:view:UserProfile",
-     "label": "UserProfile",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu-secondary:worker:trending-analyzer",
-     "label": "trending-analyzer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu-secondary:worker:notification-worker",
-     "label": "notification-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap-southeast:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "ap-southeast:shard:TweetFeed",
-     "label": "TweetFeed shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "ap-southeast:shard:UserTimeline",
-     "label": "UserTimeline shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "ap-southeast:shard:UserFollows",
-     "label": "UserFollows shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "ap-southeast:view:UserTimeline",
-     "label": "UserTimeline",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "ap-southeast:view:TweetDetails",
-     "label": "TweetDetails",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "ap-southeast:view:UserProfile",
-     "label": "UserProfile",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "ap-southeast:worker:trending-analyzer",
-     "label": "trending-analyzer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap-southeast:worker:notification-worker",
-     "label": "notification-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    }
-   ],
-   "edges": [
-    {
-     "from": "us-primary:api",
-     "to": "us-primary:shard:TweetFeed",
-     "label": "likeTweet, retweet +1"
-    },
-    {
-     "from": "us-primary:api",
-     "to": "us-primary:shard:UserTimeline",
-     "label": "postTweet"
-    },
-    {
-     "from": "us-primary:api",
-     "to": "us-primary:shard:UserFollows",
-     "label": "followUser"
-    },
-    {
-     "from": "us-primary:shard:TweetFeed",
-     "to": "us-primary:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "us-primary:shard:UserTimeline",
-     "to": "us-primary:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "us-primary:shard:UserFollows",
-     "to": "us-primary:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "us-primary:shard:UserTimeline",
-     "to": "us-primary:view:TweetDetails",
-     "label": ""
-    },
-    {
-     "from": "us-primary:api",
-     "to": "us-primary:view:UserProfile",
-     "label": ""
-    },
-    {
-     "from": "us-primary:shard:UserTimeline",
-     "to": "us-primary:worker:trending-analyzer",
-     "label": ""
-    },
-    {
-     "from": "us-primary:shard:TweetFeed",
-     "to": "us-primary:worker:notification-worker",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:api",
-     "to": "eu-secondary:shard:TweetFeed",
-     "label": "likeTweet, retweet +1"
-    },
-    {
-     "from": "eu-secondary:api",
-     "to": "eu-secondary:shard:UserTimeline",
-     "label": "postTweet"
-    },
-    {
-     "from": "eu-secondary:api",
-     "to": "eu-secondary:shard:UserFollows",
-     "label": "followUser"
-    },
-    {
-     "from": "eu-secondary:shard:TweetFeed",
-     "to": "eu-secondary:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:shard:UserTimeline",
-     "to": "eu-secondary:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:shard:UserFollows",
-     "to": "eu-secondary:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:shard:UserTimeline",
-     "to": "eu-secondary:view:TweetDetails",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:api",
-     "to": "eu-secondary:view:UserProfile",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:shard:UserTimeline",
-     "to": "eu-secondary:worker:trending-analyzer",
-     "label": ""
-    },
-    {
-     "from": "eu-secondary:shard:TweetFeed",
-     "to": "eu-secondary:worker:notification-worker",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:api",
-     "to": "ap-southeast:shard:TweetFeed",
-     "label": "likeTweet, retweet +1"
-    },
-    {
-     "from": "ap-southeast:api",
-     "to": "ap-southeast:shard:UserTimeline",
-     "label": "postTweet"
-    },
-    {
-     "from": "ap-southeast:api",
-     "to": "ap-southeast:shard:UserFollows",
-     "label": "followUser"
-    },
-    {
-     "from": "ap-southeast:shard:TweetFeed",
-     "to": "ap-southeast:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:shard:UserTimeline",
-     "to": "ap-southeast:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:shard:UserFollows",
-     "to": "ap-southeast:view:UserTimeline",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:shard:UserTimeline",
-     "to": "ap-southeast:view:TweetDetails",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:api",
-     "to": "ap-southeast:view:UserProfile",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:shard:UserTimeline",
-     "to": "ap-southeast:worker:trending-analyzer",
-     "label": ""
-    },
-    {
-     "from": "ap-southeast:shard:TweetFeed",
-     "to": "ap-southeast:worker:notification-worker",
-     "label": ""
-    }
-   ],
-   "groups": [
-    {
-     "id": "region:us-primary",
-     "label": "us-primary",
-     "members": [
-      "us-primary:api",
-      "us-primary:shard:TweetFeed",
-      "us-primary:shard:UserTimeline",
-      "us-primary:shard:UserFollows",
-      "us-primary:view:UserTimeline",
-      "us-primary:view:TweetDetails",
-      "us-primary:view:UserProfile",
-      "us-primary:worker:trending-analyzer",
-      "us-primary:worker:notification-worker"
-     ]
-    },
-    {
-     "id": "region:eu-secondary",
-     "label": "eu-secondary",
-     "members": [
-      "eu-secondary:api",
-      "eu-secondary:shard:TweetFeed",
-      "eu-secondary:shard:UserTimeline",
-      "eu-secondary:shard:UserFollows",
-      "eu-secondary:view:UserTimeline",
-      "eu-secondary:view:TweetDetails",
-      "eu-secondary:view:UserProfile",
-      "eu-secondary:worker:trending-analyzer",
-      "eu-secondary:worker:notification-worker"
-     ]
-    },
-    {
-     "id": "region:ap-southeast",
-     "label": "ap-southeast",
-     "members": [
-      "ap-southeast:api",
-      "ap-southeast:shard:TweetFeed",
-      "ap-southeast:shard:UserTimeline",
-      "ap-southeast:shard:UserFollows",
-      "ap-southeast:view:UserTimeline",
-      "ap-southeast:view:TweetDetails",
-      "ap-southeast:view:UserProfile",
-      "ap-southeast:worker:trending-analyzer",
-      "ap-southeast:worker:notification-worker"
-     ]
-    }
-   ]
-  },
   "contextmap": {
    "error": "NO_CONTEXTS"
   }
@@ -3001,336 +2623,92 @@
      "label": "system context: User",
      "url": null
     }
-   ],
-   "bnd:UserTimeline": [
-    {
-     "diagram": "deployment",
-     "node": "us-primary:shard:UserTimeline",
-     "label": "deployment: UserTimeline shards",
-     "url": null
-    }
-   ],
-   "bnd:UserFollows": [
-    {
-     "diagram": "deployment",
-     "node": "us-primary:shard:UserFollows",
-     "label": "deployment: UserFollows shards",
-     "url": null
-    }
-   ],
-   "bnd:TweetFeed": [
-    {
-     "diagram": "deployment",
-     "node": "us-primary:shard:TweetFeed",
-     "label": "deployment: TweetFeed shards",
-     "url": null
-    }
    ]
   },
-  "context": {},
-  "deployment": {
-   "us-primary:shard:TweetFeed": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:TweetFeed",
-     "label": "event model: TweetFeed(tweetId)",
-     "url": null
-    }
-   ],
-   "us-primary:shard:UserTimeline": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:UserTimeline",
-     "label": "event model: UserTimeline(userId)",
-     "url": null
-    }
-   ],
-   "us-primary:shard:UserFollows": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:UserFollows",
-     "label": "event model: UserFollows(userId)",
-     "url": null
-    }
-   ],
-   "eu-secondary:shard:TweetFeed": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:TweetFeed",
-     "label": "event model: TweetFeed(tweetId)",
-     "url": null
-    }
-   ],
-   "eu-secondary:shard:UserTimeline": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:UserTimeline",
-     "label": "event model: UserTimeline(userId)",
-     "url": null
-    }
-   ],
-   "eu-secondary:shard:UserFollows": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:UserFollows",
-     "label": "event model: UserFollows(userId)",
-     "url": null
-    }
-   ],
-   "ap-southeast:shard:TweetFeed": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:TweetFeed",
-     "label": "event model: TweetFeed(tweetId)",
-     "url": null
-    }
-   ],
-   "ap-southeast:shard:UserTimeline": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:UserTimeline",
-     "label": "event model: UserTimeline(userId)",
-     "url": null
-    }
-   ],
-   "ap-southeast:shard:UserFollows": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:UserFollows",
-     "label": "event model: UserFollows(userId)",
-     "url": null
-    }
-   ]
-  }
+  "context": {}
  },
  "ranges": {
   "eventmodel": {
    "cmd:postTweet": [
     [
-     34,
-     39
+     32,
+     37
     ]
    ],
    "cmd:followUser": [
     [
-     41,
-     46
+     39,
+     44
     ]
    ],
    "cmd:likeTweet": [
     [
-     48,
-     53
+     46,
+     51
     ]
    ],
    "cmd:retweet": [
     [
-     55,
-     60
+     53,
+     58
     ]
    ],
    "cmd:deleteTweet": [
     [
-     62,
-     67
+     60,
+     65
     ]
    ],
    "view:UserTimeline": [
     [
-     16,
-     24
+     14,
+     22
     ]
    ],
    "view:TweetDetails": [
     [
-     26,
-     28
+     24,
+     26
     ]
    ],
    "view:UserProfile": [
     [
-     30,
-     32
+     28,
+     30
     ]
    ],
    "pol:trending-analyzer": [
     [
-     69,
-     72
+     67,
+     70
     ]
    ],
    "pol:notification-worker": [
     [
-     74,
-     75
+     72,
+     73
     ]
    ],
    "bnd:TweetFeed": [
     [
-     12,
-     12
+     10,
+     10
     ]
    ],
    "bnd:UserTimeline": [
     [
-     13,
-     13
+     11,
+     11
     ]
    ],
    "bnd:UserFollows": [
     [
-     14,
-     14
+     12,
+     12
     ]
    ]
   },
   "context": {},
-  "deployment": {
-   "us-primary:view:UserTimeline": [
-    [
-     16,
-     24
-    ]
-   ],
-   "eu-secondary:view:UserTimeline": [
-    [
-     16,
-     24
-    ]
-   ],
-   "ap-southeast:view:UserTimeline": [
-    [
-     16,
-     24
-    ]
-   ],
-   "us-primary:view:TweetDetails": [
-    [
-     26,
-     28
-    ]
-   ],
-   "eu-secondary:view:TweetDetails": [
-    [
-     26,
-     28
-    ]
-   ],
-   "ap-southeast:view:TweetDetails": [
-    [
-     26,
-     28
-    ]
-   ],
-   "us-primary:view:UserProfile": [
-    [
-     30,
-     32
-    ]
-   ],
-   "eu-secondary:view:UserProfile": [
-    [
-     30,
-     32
-    ]
-   ],
-   "ap-southeast:view:UserProfile": [
-    [
-     30,
-     32
-    ]
-   ],
-   "us-primary:worker:trending-analyzer": [
-    [
-     69,
-     72
-    ]
-   ],
-   "eu-secondary:worker:trending-analyzer": [
-    [
-     69,
-     72
-    ]
-   ],
-   "ap-southeast:worker:trending-analyzer": [
-    [
-     69,
-     72
-    ]
-   ],
-   "us-primary:worker:notification-worker": [
-    [
-     74,
-     75
-    ]
-   ],
-   "eu-secondary:worker:notification-worker": [
-    [
-     74,
-     75
-    ]
-   ],
-   "ap-southeast:worker:notification-worker": [
-    [
-     74,
-     75
-    ]
-   ],
-   "us-primary:shard:TweetFeed": [
-    [
-     12,
-     12
-    ]
-   ],
-   "eu-secondary:shard:TweetFeed": [
-    [
-     12,
-     12
-    ]
-   ],
-   "ap-southeast:shard:TweetFeed": [
-    [
-     12,
-     12
-    ]
-   ],
-   "us-primary:shard:UserTimeline": [
-    [
-     13,
-     13
-    ]
-   ],
-   "eu-secondary:shard:UserTimeline": [
-    [
-     13,
-     13
-    ]
-   ],
-   "ap-southeast:shard:UserTimeline": [
-    [
-     13,
-     13
-    ]
-   ],
-   "us-primary:shard:UserFollows": [
-    [
-     14,
-     14
-    ]
-   ],
-   "eu-secondary:shard:UserFollows": [
-    [
-     14,
-     14
-    ]
-   ],
-   "ap-southeast:shard:UserFollows": [
-    [
-     14,
-     14
-    ]
-   ]
-  },
   "contextmap": {}
  }
 }

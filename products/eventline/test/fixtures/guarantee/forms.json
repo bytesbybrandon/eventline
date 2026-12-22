@@ -8,12 +8,6 @@
      "role": "payment"
     }
    ],
-   "slo": [],
-   "regions": [
-    "eu",
-    "us",
-    "ap"
-   ],
    "dataClassification": [],
    "constraints": [],
    "attrs": {},
@@ -28,7 +22,7 @@
      "order-placed"
     ],
     "attrs": {},
-    "line": 14
+    "line": 13
    },
    {
     "name": "Shipping",
@@ -36,7 +30,7 @@
     "role": "core",
     "publishes": [],
     "attrs": {},
-    "line": 34
+    "line": 33
    }
   ],
   "actors": [
@@ -45,7 +39,7 @@
     "attributes": {
      "auth": "session"
     },
-    "line": 6
+    "line": 5
    }
   ],
   "services": [],
@@ -56,14 +50,11 @@
      "cartId"
     ],
     "annotations": {
-     "cost": {
-      "regions": "1"
-     },
      "link": {
       "label": "nowhere"
      }
     },
-    "line": 8
+    "line": 7
    },
    {
     "name": "Order",
@@ -75,7 +66,7 @@
       "url": "https://wiki.example.com/order"
      }
     },
-    "line": 9
+    "line": 8
    }
   ],
   "views": [
@@ -119,8 +110,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 40,
-    "endLine": 40
+    "line": 39,
+    "endLine": 39
    },
    {
     "name": "OrdersToShip",
@@ -156,8 +147,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 41,
-    "endLine": 41
+    "line": 40,
+    "endLine": 40
    },
    {
     "name": "Activity",
@@ -193,8 +184,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 42,
-    "endLine": 42
+    "line": 41,
+    "endLine": 41
    }
   ],
   "commands": [
@@ -242,7 +233,7 @@
        }
       ],
       "reject": null,
-      "line": 20
+      "line": 19
      }
     ],
     "always": null,
@@ -262,12 +253,12 @@
      {
       "name": "adds an item",
       "text": "Given an empty cart\nWhen the user adds an item\nThen the cart has one item",
-      "line": 21,
+      "line": 20,
       "steps": null
      }
     ],
-    "line": 18,
-    "endLine": 20,
+    "line": 17,
+    "endLine": 19,
     "triggers": [
      {
       "type": "ui",
@@ -324,7 +315,7 @@
       "default": false,
       "emits": [],
       "reject": "CART_EMPTY",
-      "line": 30
+      "line": 29
      },
      {
       "guard": null,
@@ -344,15 +335,15 @@
        }
       ],
       "reject": null,
-      "line": 31
+      "line": 30
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "triggers": [],
     "source": null,
     "context": "Sales"
@@ -407,15 +398,15 @@
        }
       ],
       "reject": null,
-      "line": 37
+      "line": 36
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "triggers": [],
     "source": null,
     "context": "Shipping"
@@ -446,11 +437,11 @@
        "args": "orderId"
       },
       "emits": [],
-      "line": 44
+      "line": 43
      }
     ],
-    "line": 44,
-    "endLine": 44
+    "line": 43,
+    "endLine": 43
    },
    {
     "name": null,
@@ -477,11 +468,11 @@
        "args": "orderId"
       },
       "emits": [],
-      "line": 45
+      "line": 44
      }
     ],
-    "line": 45,
-    "endLine": 45
+    "line": 44,
+    "endLine": 44
    },
    {
     "name": null,
@@ -509,11 +500,11 @@
        "args": "orderId"
       },
       "emits": [],
-      "line": 46
+      "line": 45
      }
     ],
-    "line": 46,
-    "endLine": 46
+    "line": 45,
+    "endLine": 45
    },
    {
     "name": null,
@@ -548,11 +539,11 @@
         "payload": "cartId"
        }
       ],
-      "line": 48
+      "line": 47
      }
     ],
-    "line": 47,
-    "endLine": 48
+    "line": 46,
+    "endLine": 47
    },
    {
     "name": "Notify",
@@ -582,11 +573,11 @@
        "args": "orderId"
       },
       "emits": [],
-      "line": 50
+      "line": 49
      }
     ],
-    "line": 49,
-    "endLine": 50
+    "line": 48,
+    "endLine": 49
    },
    {
     "name": null,
@@ -621,11 +612,11 @@
         "payload": "cartId"
        }
       ],
-      "line": 53
+      "line": 52
      }
     ],
-    "line": 51,
-    "endLine": 53
+    "line": 50,
+    "endLine": 52
    },
    {
     "name": null,
@@ -652,11 +643,11 @@
        "args": ""
       },
       "emits": [],
-      "line": 55
+      "line": 54
      }
     ],
-    "line": 54,
-    "endLine": 55
+    "line": 53,
+    "endLine": 54
    },
    {
     "name": null,
@@ -688,11 +679,11 @@
        "args": "cartId"
       },
       "emits": [],
-      "line": 56
+      "line": 55
      }
     ],
-    "line": 56,
-    "endLine": 56
+    "line": 55,
+    "endLine": 55
    }
   ],
   "events": [
@@ -738,7 +729,7 @@
       "cartId",
       "sku"
      ],
-     "line": 11,
+     "line": 10,
      "context": null
     }
    },
@@ -849,7 +840,7 @@
     ],
     "declared": {
      "fields": null,
-     "line": 12,
+     "line": 11,
      "context": null
     }
    },
@@ -881,13 +872,13 @@
       "name": "sku"
      }
     ],
-    "line": 11,
+    "line": 10,
     "context": null
    },
    {
     "name": "cart-abandoned",
     "fields": null,
-    "line": 12,
+    "line": 11,
     "context": null
    }
   ]
@@ -914,13 +905,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
-    "line": 18,
-    "endLine": 20,
+    "line": 17,
+    "endLine": 19,
     "subject": {
      "kind": "command",
      "name": "addItem",
-     "line": 18,
-     "endLine": 20
+     "line": 17,
+     "endLine": 19
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -933,13 +924,13 @@
     "category": "references",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard",
@@ -952,13 +943,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -971,13 +962,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -990,11 +981,30 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"order-placed\" has an unguarded rule",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"payment-captured\" has an unguarded rule",
     "line": 44,
     "endLine": 44,
     "subject": {
      "kind": "policy",
-     "name": "order-placed",
+     "name": "payment-captured",
      "line": 44,
      "endLine": 44
     },
@@ -1008,33 +1018,14 @@
     "rule": "policy-guard",
     "category": "structure",
     "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 45,
-     "endLine": 45
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
     "message": "Policy Notify has an unguarded rule",
-    "line": 50,
-    "endLine": 50,
+    "line": 49,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1047,13 +1038,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1080,13 +1071,13 @@
     "category": "links",
     "profile": "core",
     "message": "read model CartView has an @link with url \"ftp-ish\". Use an http(s) address or a path.",
-    "line": 40,
-    "endLine": 40,
+    "line": 39,
+    "endLine": 39,
     "subject": {
      "kind": "view",
      "name": "CartView",
-     "line": 40,
-     "endLine": 40
+     "line": 39,
+     "endLine": 39
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-url",
@@ -1098,14 +1089,14 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, deployment, contextmap, flow.",
-    "line": 49,
-    "endLine": 50,
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1118,13 +1109,13 @@
     "category": "links",
     "profile": "core",
     "message": "policy cron \"0 * * * *\" has an @link to \"cmd:nope\", which is not a box on the event model.",
-    "line": 54,
-    "endLine": 55,
+    "line": 53,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "cron \"0 * * * *\"",
-     "line": 54,
-     "endLine": 55
+     "line": 53,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1137,13 +1128,13 @@
     "category": "links",
     "profile": "core",
     "message": "boundary Cart has an @link with neither to=\"...\" nor url=\"...\".",
-    "line": 8,
-    "endLine": 8,
+    "line": 7,
+    "endLine": 7,
     "subject": {
      "kind": "boundary",
      "name": "Cart",
-     "line": 8,
-     "endLine": 8
+     "line": 7,
+     "endLine": 7
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1172,13 +1163,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
-    "line": 18,
-    "endLine": 20,
+    "line": 17,
+    "endLine": 19,
     "subject": {
      "kind": "command",
      "name": "addItem",
-     "line": 18,
-     "endLine": 20
+     "line": 17,
+     "endLine": 19
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -1191,13 +1182,13 @@
     "category": "references",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard",
@@ -1210,13 +1201,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -1229,13 +1220,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -1248,11 +1239,30 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"order-placed\" has an unguarded rule",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"payment-captured\" has an unguarded rule",
     "line": 44,
     "endLine": 44,
     "subject": {
      "kind": "policy",
-     "name": "order-placed",
+     "name": "payment-captured",
      "line": 44,
      "endLine": 44
     },
@@ -1266,33 +1276,14 @@
     "rule": "policy-guard",
     "category": "structure",
     "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 45,
-     "endLine": 45
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
     "message": "Policy Notify has an unguarded rule",
-    "line": 50,
-    "endLine": 50,
+    "line": 49,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1305,13 +1296,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1338,13 +1329,13 @@
     "category": "links",
     "profile": "core",
     "message": "read model CartView has an @link with url \"ftp-ish\". Use an http(s) address or a path.",
-    "line": 40,
-    "endLine": 40,
+    "line": 39,
+    "endLine": 39,
     "subject": {
      "kind": "view",
      "name": "CartView",
-     "line": 40,
-     "endLine": 40
+     "line": 39,
+     "endLine": 39
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-url",
@@ -1356,14 +1347,14 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, deployment, contextmap, flow.",
-    "line": 49,
-    "endLine": 50,
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1376,13 +1367,13 @@
     "category": "links",
     "profile": "core",
     "message": "policy cron \"0 * * * *\" has an @link to \"cmd:nope\", which is not a box on the event model.",
-    "line": 54,
-    "endLine": 55,
+    "line": 53,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "cron \"0 * * * *\"",
-     "line": 54,
-     "endLine": 55
+     "line": 53,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1395,13 +1386,13 @@
     "category": "links",
     "profile": "core",
     "message": "boundary Cart has an @link with neither to=\"...\" nor url=\"...\".",
-    "line": 8,
-    "endLine": 8,
+    "line": 7,
+    "endLine": 7,
     "subject": {
      "kind": "boundary",
      "name": "Cart",
-     "line": 8,
-     "endLine": 8
+     "line": 7,
+     "endLine": 7
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1414,13 +1405,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"Activity\" shows \"n\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 42,
-    "endLine": 42,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "view",
      "name": "Activity",
-     "line": 42,
-     "endLine": 42
+     "line": 41,
+     "endLine": 41
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -1433,13 +1424,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -1452,13 +1443,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -1471,13 +1462,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
-    "line": 44,
-    "endLine": 44,
+    "line": 43,
+    "endLine": 43,
     "subject": {
      "kind": "policy",
      "name": "order-placed",
-     "line": 44,
-     "endLine": 44
+     "line": 43,
+     "endLine": 43
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1490,13 +1481,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
-    "line": 47,
-    "endLine": 48,
+    "line": 46,
+    "endLine": 47,
     "subject": {
      "kind": "policy",
      "name": "item-added",
-     "line": 47,
-     "endLine": 48
+     "line": 46,
+     "endLine": 47
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1509,13 +1500,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
-    "line": 49,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1528,13 +1519,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1563,13 +1554,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
-    "line": 18,
-    "endLine": 20,
+    "line": 17,
+    "endLine": 19,
     "subject": {
      "kind": "command",
      "name": "addItem",
-     "line": 18,
-     "endLine": 20
+     "line": 17,
+     "endLine": 19
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -1582,13 +1573,13 @@
     "category": "references",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard",
@@ -1601,13 +1592,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -1620,13 +1611,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -1639,11 +1630,30 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"order-placed\" has an unguarded rule",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"payment-captured\" has an unguarded rule",
     "line": 44,
     "endLine": 44,
     "subject": {
      "kind": "policy",
-     "name": "order-placed",
+     "name": "payment-captured",
      "line": 44,
      "endLine": 44
     },
@@ -1657,33 +1667,14 @@
     "rule": "policy-guard",
     "category": "structure",
     "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 45,
-     "endLine": 45
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
     "message": "Policy Notify has an unguarded rule",
-    "line": 50,
-    "endLine": 50,
+    "line": 49,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1696,13 +1687,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -1729,13 +1720,13 @@
     "category": "links",
     "profile": "core",
     "message": "read model CartView has an @link with url \"ftp-ish\". Use an http(s) address or a path.",
-    "line": 40,
-    "endLine": 40,
+    "line": 39,
+    "endLine": 39,
     "subject": {
      "kind": "view",
      "name": "CartView",
-     "line": 40,
-     "endLine": 40
+     "line": 39,
+     "endLine": 39
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-url",
@@ -1747,14 +1738,14 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, deployment, contextmap, flow.",
-    "line": 49,
-    "endLine": 50,
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1767,13 +1758,13 @@
     "category": "links",
     "profile": "core",
     "message": "policy cron \"0 * * * *\" has an @link to \"cmd:nope\", which is not a box on the event model.",
-    "line": 54,
-    "endLine": 55,
+    "line": 53,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "cron \"0 * * * *\"",
-     "line": 54,
-     "endLine": 55
+     "line": 53,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1786,13 +1777,13 @@
     "category": "links",
     "profile": "core",
     "message": "boundary Cart has an @link with neither to=\"...\" nor url=\"...\".",
-    "line": 8,
-    "endLine": 8,
+    "line": 7,
+    "endLine": 7,
     "subject": {
      "kind": "boundary",
      "name": "Cart",
-     "line": 8,
-     "endLine": 8
+     "line": 7,
+     "endLine": 7
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -1805,13 +1796,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"Activity\" shows \"n\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 42,
-    "endLine": 42,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "view",
      "name": "Activity",
-     "line": 42,
-     "endLine": 42
+     "line": 41,
+     "endLine": 41
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -1824,13 +1815,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -1843,13 +1834,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -1862,13 +1853,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
-    "line": 44,
-    "endLine": 44,
+    "line": 43,
+    "endLine": 43,
     "subject": {
      "kind": "policy",
      "name": "order-placed",
-     "line": 44,
-     "endLine": 44
+     "line": 43,
+     "endLine": 43
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1881,13 +1872,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
-    "line": 47,
-    "endLine": 48,
+    "line": 46,
+    "endLine": 47,
     "subject": {
      "kind": "policy",
      "name": "item-added",
-     "line": 47,
-     "endLine": 48
+     "line": 46,
+     "endLine": 47
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1900,13 +1891,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
-    "line": 49,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1919,13 +1910,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -1954,13 +1945,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> addItem\" lists no facts it needs (fine for a command that creates something)",
-    "line": 18,
-    "endLine": 20,
+    "line": 17,
+    "endLine": 19,
     "subject": {
      "kind": "command",
      "name": "addItem",
-     "line": 18,
-     "endLine": 20
+     "line": 17,
+     "endLine": 19
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -1973,13 +1964,13 @@
     "category": "references",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" decides \"cart.empty\" from read model \"CartView\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if CartView is updated in the same write",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#lagging-guard",
@@ -1992,13 +1983,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"user -> placeOrder\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -2011,13 +2002,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"stripe-webhook -> capture\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -2030,11 +2021,30 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"order-placed\" has an unguarded rule",
+    "line": 43,
+    "endLine": 43,
+    "subject": {
+     "kind": "policy",
+     "name": "order-placed",
+     "line": 43,
+     "endLine": 43
+    },
+    "slice": null,
+    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
+    "namespace": "eventline",
+    "tier": "core"
+   },
+   {
+    "severity": "info",
+    "rule": "policy-guard",
+    "category": "structure",
+    "profile": "core",
+    "message": "Policy on \"payment-captured\" has an unguarded rule",
     "line": 44,
     "endLine": 44,
     "subject": {
      "kind": "policy",
-     "name": "order-placed",
+     "name": "payment-captured",
      "line": 44,
      "endLine": 44
     },
@@ -2048,33 +2058,14 @@
     "rule": "policy-guard",
     "category": "structure",
     "profile": "core",
-    "message": "Policy on \"payment-captured\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
-    "subject": {
-     "kind": "policy",
-     "name": "payment-captured",
-     "line": 45,
-     "endLine": 45
-    },
-    "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
-    "namespace": "eventline",
-    "tier": "core"
-   },
-   {
-    "severity": "info",
-    "rule": "policy-guard",
-    "category": "structure",
-    "profile": "core",
     "message": "Policy Notify has an unguarded rule",
-    "line": 50,
-    "endLine": 50,
+    "line": 49,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -2087,13 +2078,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"readmodel\" has an unguarded rule",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -2120,13 +2111,13 @@
     "category": "links",
     "profile": "core",
     "message": "read model CartView has an @link with url \"ftp-ish\". Use an http(s) address or a path.",
-    "line": 40,
-    "endLine": 40,
+    "line": 39,
+    "endLine": 39,
     "subject": {
      "kind": "view",
      "name": "CartView",
-     "line": 40,
-     "endLine": 40
+     "line": 39,
+     "endLine": 39
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-url",
@@ -2138,14 +2129,14 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, deployment, contextmap, flow.",
-    "line": 49,
-    "endLine": 50,
+    "message": "policy Notify has an @link to \"nonsense\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -2158,13 +2149,13 @@
     "category": "links",
     "profile": "core",
     "message": "policy cron \"0 * * * *\" has an @link to \"cmd:nope\", which is not a box on the event model.",
-    "line": 54,
-    "endLine": 55,
+    "line": 53,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "cron \"0 * * * *\"",
-     "line": 54,
-     "endLine": 55
+     "line": 53,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -2177,13 +2168,13 @@
     "category": "links",
     "profile": "core",
     "message": "boundary Cart has an @link with neither to=\"...\" nor url=\"...\".",
-    "line": 8,
-    "endLine": 8,
+    "line": 7,
+    "endLine": 7,
     "subject": {
      "kind": "boundary",
      "name": "Cart",
-     "line": 8,
-     "endLine": 8
+     "line": 7,
+     "endLine": 7
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#link-target",
@@ -2196,13 +2187,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"Activity\" shows \"n\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 42,
-    "endLine": 42,
+    "line": 41,
+    "endLine": 41,
     "subject": {
      "kind": "view",
      "name": "Activity",
-     "line": 42,
-     "endLine": 42
+     "line": 41,
+     "endLine": 41
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -2215,13 +2206,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "5 of 6 commands and read models have no scenario, starting with \"placeOrder\"",
-    "line": 27,
-    "endLine": 31,
+    "line": 26,
+    "endLine": 30,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -2234,13 +2225,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"capture\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 35,
-    "endLine": 37,
+    "line": 34,
+    "endLine": 36,
     "subject": {
      "kind": "command",
      "name": "capture",
-     "line": 35,
-     "endLine": 37
+     "line": 34,
+     "endLine": 36
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -2253,13 +2244,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFulfilmentWorker(...) fed by order-placed, and start from it: \"order-placed from [PendingFulfilmentWorker] -> ...\" or \"from [PendingFulfilmentWorker] -> ...\"",
-    "line": 44,
-    "endLine": 44,
+    "line": 43,
+    "endLine": 43,
     "subject": {
      "kind": "policy",
      "name": "order-placed",
-     "line": 44,
-     "endLine": 44
+     "line": 43,
+     "endLine": 43
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -2272,13 +2263,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"item-added\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingGiftWorker(...) fed by item-added, and start from it: \"item-added from [PendingGiftWorker] -> ...\" or \"from [PendingGiftWorker] -> ...\"",
-    "line": 47,
-    "endLine": 48,
+    "line": 46,
+    "endLine": 47,
     "subject": {
      "kind": "policy",
      "name": "item-added",
-     "line": 47,
-     "endLine": 48
+     "line": 46,
+     "endLine": 47
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -2291,13 +2282,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation policy Notify on \"order-placed\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingNotify(...) fed by order-placed, and start from it: \"policy Notify = order-placed from [PendingNotify] -> ...\" or \"policy Notify = from [PendingNotify] -> ...\"",
-    "line": 49,
-    "endLine": 50,
+    "line": 48,
+    "endLine": 49,
     "subject": {
      "kind": "policy",
      "name": "policy Notify",
-     "line": 49,
-     "endLine": 50
+     "line": 48,
+     "endLine": 49
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -2310,13 +2301,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"readmodel\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingLister(...) fed by readmodel, and start from it: \"from [PendingLister] -> ...\"",
-    "line": 56,
-    "endLine": 56,
+    "line": 55,
+    "endLine": 55,
     "subject": {
      "kind": "policy",
      "name": "readmodel",
-     "line": 56,
-     "endLine": 56
+     "line": 55,
+     "endLine": 55
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -2329,13 +2320,13 @@
     "category": "scenarios",
     "profile": "slicerm",
     "message": "Command \"placeOrder\" can refuse with CART_EMPTY, and no scenario names it",
-    "line": 30,
-    "endLine": 30,
+    "line": 29,
+    "endLine": 29,
     "subject": {
      "kind": "command",
      "name": "placeOrder",
-     "line": 27,
-     "endLine": 31
+     "line": 26,
+     "endLine": 30
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#rejection-uncovered",
@@ -2362,8 +2353,8 @@
      "kind": "actor",
      "ranges": [
       [
-       18,
-       18
+       17,
+       17
       ]
      ]
     },
@@ -2379,8 +2370,8 @@
      "planned": false,
      "ranges": [
       [
-       18,
-       20
+       17,
+       19
       ]
      ],
      "notes": [],
@@ -2396,8 +2387,8 @@
      "kind": "actor",
      "ranges": [
       [
-       27,
-       27
+       26,
+       26
       ]
      ]
     },
@@ -2413,8 +2404,8 @@
      "planned": false,
      "ranges": [
       [
-       27,
-       31
+       26,
+       30
       ]
      ],
      "notes": [],
@@ -2433,8 +2424,8 @@
      "kind": "external",
      "ranges": [
       [
-       35,
-       35
+       34,
+       34
       ]
      ]
     },
@@ -2450,8 +2441,8 @@
      "planned": false,
      "ranges": [
       [
-       35,
-       37
+       34,
+       36
       ]
      ],
      "notes": [],
@@ -2503,8 +2494,8 @@
      "planned": false,
      "ranges": [
       [
-       40,
-       40
+       39,
+       39
       ]
      ],
      "fullNotes": [],
@@ -2522,8 +2513,8 @@
      "planned": false,
      "ranges": [
       [
-       41,
-       41
+       40,
+       40
       ]
      ],
      "fullNotes": [],
@@ -2541,8 +2532,8 @@
      "planned": false,
      "ranges": [
       [
-       42,
-       42
+       41,
+       41
       ]
      ],
      "fullNotes": [],
@@ -2562,12 +2553,12 @@
      "notes": [],
      "ranges": [
       [
-       44,
-       44
+       43,
+       43
       ],
       [
-       45,
-       45
+       44,
+       44
       ]
      ]
     },
@@ -2595,8 +2586,8 @@
      "notes": [],
      "ranges": [
       [
-       46,
-       46
+       45,
+       45
       ]
      ]
     },
@@ -2624,8 +2615,8 @@
      "notes": [],
      "ranges": [
       [
-       47,
-       48
+       46,
+       47
       ]
      ]
     },
@@ -2651,8 +2642,8 @@
      "notes": [],
      "ranges": [
       [
-       49,
-       50
+       48,
+       49
       ]
      ]
     },
@@ -2688,8 +2679,8 @@
      "notes": [],
      "ranges": [
       [
-       51,
-       53
+       50,
+       52
       ]
      ]
     },
@@ -2723,8 +2714,8 @@
      "notes": [],
      "ranges": [
       [
-       54,
-       55
+       53,
+       54
       ]
      ]
     },
@@ -2762,8 +2753,8 @@
      "notes": [],
      "ranges": [
       [
-       56,
-       56
+       55,
+       55
       ]
      ]
     },
@@ -3129,7 +3120,7 @@
   },
   "context": {
    "title": "Shop · system context",
-   "subtitle": "regions eu, us, ap",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -3165,473 +3156,9 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "title": "Shop · deployment",
-   "subtitle": "regions eu, us, ap   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
-   "direction": "LR",
-   "stack": true,
-   "nodes": [
-    {
-     "id": "eu:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "eu:shard:Cart",
-     "label": "Cart shards",
-     "sub": "this region only",
-     "kind": "store"
-    },
-    {
-     "id": "eu:shard:Order",
-     "label": "Order shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "eu:view:CartView",
-     "label": "CartView",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu:view:OrdersToShip",
-     "label": "OrdersToShip",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu:view:Activity",
-     "label": "Activity",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu:worker:fulfilment-worker",
-     "label": "fulfilment-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu:worker:packer",
-     "label": "packer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu:worker:gift-worker",
-     "label": "gift-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu:worker:notifier",
-     "label": "notifier",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu:worker:sweeper",
-     "label": "sweeper",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu:worker:reporter",
-     "label": "reporter",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu:worker:lister",
-     "label": "lister",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "us:shard:Order",
-     "label": "Order shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "us:view:CartView",
-     "label": "CartView",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us:view:OrdersToShip",
-     "label": "OrdersToShip",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us:view:Activity",
-     "label": "Activity",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us:worker:fulfilment-worker",
-     "label": "fulfilment-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:worker:packer",
-     "label": "packer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:worker:gift-worker",
-     "label": "gift-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:worker:notifier",
-     "label": "notifier",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:worker:sweeper",
-     "label": "sweeper",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:worker:reporter",
-     "label": "reporter",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us:worker:lister",
-     "label": "lister",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "ap:shard:Order",
-     "label": "Order shards",
-     "sub": "in 3 regions",
-     "kind": "store"
-    },
-    {
-     "id": "ap:view:CartView",
-     "label": "CartView",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "ap:view:OrdersToShip",
-     "label": "OrdersToShip",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "ap:view:Activity",
-     "label": "Activity",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "ap:worker:fulfilment-worker",
-     "label": "fulfilment-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:worker:packer",
-     "label": "packer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:worker:gift-worker",
-     "label": "gift-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:worker:notifier",
-     "label": "notifier",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:worker:sweeper",
-     "label": "sweeper",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:worker:reporter",
-     "label": "reporter",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ap:worker:lister",
-     "label": "lister",
-     "sub": "async worker",
-     "kind": "worker"
-    }
-   ],
-   "edges": [
-    {
-     "from": "eu:api",
-     "to": "eu:shard:Cart",
-     "label": "addItem"
-    },
-    {
-     "from": "eu:api",
-     "to": "eu:shard:Order",
-     "label": "placeOrder, capture"
-    },
-    {
-     "from": "eu:shard:Cart",
-     "to": "eu:view:CartView",
-     "label": ""
-    },
-    {
-     "from": "eu:shard:Order",
-     "to": "eu:view:OrdersToShip",
-     "label": ""
-    },
-    {
-     "from": "eu:shard:Cart",
-     "to": "eu:view:Activity",
-     "label": ""
-    },
-    {
-     "from": "eu:shard:Order",
-     "to": "eu:view:Activity",
-     "label": ""
-    },
-    {
-     "from": "eu:shard:Order",
-     "to": "eu:worker:fulfilment-worker",
-     "label": ""
-    },
-    {
-     "from": "eu:api",
-     "to": "eu:worker:packer",
-     "label": ""
-    },
-    {
-     "from": "eu:shard:Cart",
-     "to": "eu:worker:gift-worker",
-     "label": ""
-    },
-    {
-     "from": "eu:shard:Order",
-     "to": "eu:worker:notifier",
-     "label": ""
-    },
-    {
-     "from": "eu:api",
-     "to": "eu:worker:sweeper",
-     "label": ""
-    },
-    {
-     "from": "eu:api",
-     "to": "eu:worker:reporter",
-     "label": ""
-    },
-    {
-     "from": "eu:api",
-     "to": "eu:worker:lister",
-     "label": ""
-    },
-    {
-     "from": "us:api",
-     "to": "us:shard:Order",
-     "label": "placeOrder, capture"
-    },
-    {
-     "from": "us:api",
-     "to": "us:view:CartView",
-     "label": ""
-    },
-    {
-     "from": "us:shard:Order",
-     "to": "us:view:OrdersToShip",
-     "label": ""
-    },
-    {
-     "from": "us:shard:Order",
-     "to": "us:view:Activity",
-     "label": ""
-    },
-    {
-     "from": "us:shard:Order",
-     "to": "us:worker:fulfilment-worker",
-     "label": ""
-    },
-    {
-     "from": "us:api",
-     "to": "us:worker:packer",
-     "label": ""
-    },
-    {
-     "from": "us:api",
-     "to": "us:worker:gift-worker",
-     "label": ""
-    },
-    {
-     "from": "us:shard:Order",
-     "to": "us:worker:notifier",
-     "label": ""
-    },
-    {
-     "from": "us:api",
-     "to": "us:worker:sweeper",
-     "label": ""
-    },
-    {
-     "from": "us:api",
-     "to": "us:worker:reporter",
-     "label": ""
-    },
-    {
-     "from": "us:api",
-     "to": "us:worker:lister",
-     "label": ""
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:shard:Order",
-     "label": "placeOrder, capture"
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:view:CartView",
-     "label": ""
-    },
-    {
-     "from": "ap:shard:Order",
-     "to": "ap:view:OrdersToShip",
-     "label": ""
-    },
-    {
-     "from": "ap:shard:Order",
-     "to": "ap:view:Activity",
-     "label": ""
-    },
-    {
-     "from": "ap:shard:Order",
-     "to": "ap:worker:fulfilment-worker",
-     "label": ""
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:worker:packer",
-     "label": ""
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:worker:gift-worker",
-     "label": ""
-    },
-    {
-     "from": "ap:shard:Order",
-     "to": "ap:worker:notifier",
-     "label": ""
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:worker:sweeper",
-     "label": ""
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:worker:reporter",
-     "label": ""
-    },
-    {
-     "from": "ap:api",
-     "to": "ap:worker:lister",
-     "label": ""
-    }
-   ],
-   "groups": [
-    {
-     "id": "region:eu",
-     "label": "eu",
-     "members": [
-      "eu:api",
-      "eu:shard:Cart",
-      "eu:shard:Order",
-      "eu:view:CartView",
-      "eu:view:OrdersToShip",
-      "eu:view:Activity",
-      "eu:worker:fulfilment-worker",
-      "eu:worker:packer",
-      "eu:worker:gift-worker",
-      "eu:worker:notifier",
-      "eu:worker:sweeper",
-      "eu:worker:reporter",
-      "eu:worker:lister"
-     ]
-    },
-    {
-     "id": "region:us",
-     "label": "us",
-     "members": [
-      "us:api",
-      "us:shard:Order",
-      "us:view:CartView",
-      "us:view:OrdersToShip",
-      "us:view:Activity",
-      "us:worker:fulfilment-worker",
-      "us:worker:packer",
-      "us:worker:gift-worker",
-      "us:worker:notifier",
-      "us:worker:sweeper",
-      "us:worker:reporter",
-      "us:worker:lister"
-     ]
-    },
-    {
-     "id": "region:ap",
-     "label": "ap",
-     "members": [
-      "ap:api",
-      "ap:shard:Order",
-      "ap:view:CartView",
-      "ap:view:OrdersToShip",
-      "ap:view:Activity",
-      "ap:worker:fulfilment-worker",
-      "ap:worker:packer",
-      "ap:worker:gift-worker",
-      "ap:worker:notifier",
-      "ap:worker:sweeper",
-      "ap:worker:reporter",
-      "ap:worker:lister"
-     ]
-    }
-   ]
-  },
   "contextmap": {
    "title": "Shop · context map",
-   "subtitle": "regions eu, us, ap   ·   dashed = an event the sender does not publish",
+   "subtitle": "   ·   dashed = an event the sender does not publish",
    "direction": "LR",
    "nodes": [
     {
@@ -3676,14 +3203,6 @@
      "url": null
     }
    ],
-   "bnd:Order": [
-    {
-     "diagram": null,
-     "node": null,
-     "label": "https://wiki.example.com/order",
-     "url": "https://wiki.example.com/order"
-    }
-   ],
    "cmd:addItem": [
     {
      "diagram": "eventmodel",
@@ -3705,77 +3224,17 @@
      "label": "ftp-ish",
      "url": "ftp-ish"
     }
+   ],
+   "bnd:Order": [
+    {
+     "diagram": null,
+     "node": null,
+     "label": "https://wiki.example.com/order",
+     "url": "https://wiki.example.com/order"
+    }
    ]
   },
   "context": {},
-  "deployment": {
-   "eu:shard:Order": [
-    {
-     "diagram": null,
-     "node": null,
-     "label": "https://wiki.example.com/order",
-     "url": "https://wiki.example.com/order"
-    }
-   ],
-   "us:shard:Order": [
-    {
-     "diagram": null,
-     "node": null,
-     "label": "https://wiki.example.com/order",
-     "url": "https://wiki.example.com/order"
-    }
-   ],
-   "ap:shard:Order": [
-    {
-     "diagram": null,
-     "node": null,
-     "label": "https://wiki.example.com/order",
-     "url": "https://wiki.example.com/order"
-    }
-   ],
-   "eu:view:CartView": [
-    {
-     "diagram": "context",
-     "node": "sys",
-     "label": "system context: Shop",
-     "url": null
-    },
-    {
-     "diagram": null,
-     "node": null,
-     "label": "ftp-ish",
-     "url": "ftp-ish"
-    }
-   ],
-   "us:view:CartView": [
-    {
-     "diagram": "context",
-     "node": "sys",
-     "label": "system context: Shop",
-     "url": null
-    },
-    {
-     "diagram": null,
-     "node": null,
-     "label": "ftp-ish",
-     "url": "ftp-ish"
-    }
-   ],
-   "ap:view:CartView": [
-    {
-     "diagram": "context",
-     "node": "sys",
-     "label": "system context: Shop",
-     "url": null
-    },
-    {
-     "diagram": null,
-     "node": null,
-     "label": "ftp-ish",
-     "url": "ftp-ish"
-    }
-   ]
-  },
   "contextmap": {
    "ctx:Sales": [
     {
@@ -3799,318 +3258,100 @@
   "eventmodel": {
    "cmd:addItem": [
     [
-     18,
-     20
+     17,
+     19
     ]
    ],
    "cmd:placeOrder": [
     [
-     27,
-     31
+     26,
+     30
     ]
    ],
    "cmd:capture": [
     [
-     35,
-     37
+     34,
+     36
     ]
    ],
    "view:CartView": [
     [
-     40,
-     40
+     39,
+     39
     ]
    ],
    "view:OrdersToShip": [
     [
-     41,
-     41
+     40,
+     40
     ]
    ],
    "view:Activity": [
     [
-     42,
-     42
+     41,
+     41
     ]
    ],
    "pol:fulfilment-worker": [
     [
-     44,
-     44
+     43,
+     43
     ],
     [
-     45,
-     45
+     44,
+     44
     ]
    ],
    "pol:packer": [
     [
-     46,
-     46
+     45,
+     45
     ]
    ],
    "pol:gift-worker": [
     [
-     47,
-     48
+     46,
+     47
     ]
    ],
    "policy:Notify": [
     [
-     49,
-     50
+     48,
+     49
     ]
    ],
    "pol:sweeper": [
     [
-     51,
-     53
+     50,
+     52
     ]
    ],
    "pol:reporter": [
     [
-     54,
-     55
+     53,
+     54
     ]
    ],
    "pol:lister": [
     [
-     56,
-     56
+     55,
+     55
     ]
    ],
    "bnd:Cart": [
     [
-     8,
-     8
+     7,
+     7
     ]
    ],
    "bnd:Order": [
     [
-     9,
-     9
+     8,
+     8
     ]
    ]
   },
   "context": {},
-  "deployment": {
-   "eu:view:CartView": [
-    [
-     40,
-     40
-    ]
-   ],
-   "us:view:CartView": [
-    [
-     40,
-     40
-    ]
-   ],
-   "ap:view:CartView": [
-    [
-     40,
-     40
-    ]
-   ],
-   "eu:view:OrdersToShip": [
-    [
-     41,
-     41
-    ]
-   ],
-   "us:view:OrdersToShip": [
-    [
-     41,
-     41
-    ]
-   ],
-   "ap:view:OrdersToShip": [
-    [
-     41,
-     41
-    ]
-   ],
-   "eu:view:Activity": [
-    [
-     42,
-     42
-    ]
-   ],
-   "us:view:Activity": [
-    [
-     42,
-     42
-    ]
-   ],
-   "ap:view:Activity": [
-    [
-     42,
-     42
-    ]
-   ],
-   "eu:worker:fulfilment-worker": [
-    [
-     44,
-     44
-    ],
-    [
-     45,
-     45
-    ]
-   ],
-   "us:worker:fulfilment-worker": [
-    [
-     44,
-     44
-    ],
-    [
-     45,
-     45
-    ]
-   ],
-   "ap:worker:fulfilment-worker": [
-    [
-     44,
-     44
-    ],
-    [
-     45,
-     45
-    ]
-   ],
-   "eu:worker:packer": [
-    [
-     46,
-     46
-    ]
-   ],
-   "us:worker:packer": [
-    [
-     46,
-     46
-    ]
-   ],
-   "ap:worker:packer": [
-    [
-     46,
-     46
-    ]
-   ],
-   "eu:worker:gift-worker": [
-    [
-     47,
-     48
-    ]
-   ],
-   "us:worker:gift-worker": [
-    [
-     47,
-     48
-    ]
-   ],
-   "ap:worker:gift-worker": [
-    [
-     47,
-     48
-    ]
-   ],
-   "eu:worker:notifier": [
-    [
-     49,
-     50
-    ]
-   ],
-   "us:worker:notifier": [
-    [
-     49,
-     50
-    ]
-   ],
-   "ap:worker:notifier": [
-    [
-     49,
-     50
-    ]
-   ],
-   "eu:worker:sweeper": [
-    [
-     51,
-     53
-    ]
-   ],
-   "us:worker:sweeper": [
-    [
-     51,
-     53
-    ]
-   ],
-   "ap:worker:sweeper": [
-    [
-     51,
-     53
-    ]
-   ],
-   "eu:worker:reporter": [
-    [
-     54,
-     55
-    ]
-   ],
-   "us:worker:reporter": [
-    [
-     54,
-     55
-    ]
-   ],
-   "ap:worker:reporter": [
-    [
-     54,
-     55
-    ]
-   ],
-   "eu:worker:lister": [
-    [
-     56,
-     56
-    ]
-   ],
-   "us:worker:lister": [
-    [
-     56,
-     56
-    ]
-   ],
-   "ap:worker:lister": [
-    [
-     56,
-     56
-    ]
-   ],
-   "eu:shard:Cart": [
-    [
-     8,
-     8
-    ]
-   ],
-   "eu:shard:Order": [
-    [
-     9,
-     9
-    ]
-   ],
-   "us:shard:Order": [
-    [
-     9,
-     9
-    ]
-   ],
-   "ap:shard:Order": [
-    [
-     9,
-     9
-    ]
-   ]
-  },
   "contextmap": {}
  }
 }

@@ -142,7 +142,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to the deployment, which this model cannot draw yet.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -234,7 +234,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to the deployment, which this model cannot draw yet.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -345,7 +345,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to the deployment, which this model cannot draw yet.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -456,7 +456,7 @@
     "rule": "link-target",
     "category": "links",
     "profile": "core",
-    "message": "command go has an @link to the deployment, which this model cannot draw yet.",
+    "message": "command go has an @link to \"deployment\", which is not a diagram. Choose one of: eventmodel, context, contextmap, flow.",
     "line": 1,
     "endLine": 2,
     "subject": {
@@ -620,9 +620,6 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "error": "NO_REGIONS"
-  },
   "contextmap": {
    "error": "NO_CONTEXTS"
   }
@@ -650,7 +647,6 @@
    ]
   },
   "context": {},
-  "deployment": {},
   "contextmap": {}
  }
 }

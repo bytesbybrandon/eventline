@@ -8,12 +8,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { parse, ParseError, check, render } = require('../lib');
-const { deployment } = require('../lib/diagram/system');
 
 const ROOT = path.join(__dirname, '..');
-const SHORT = (inline = ' @update(inline)', asyncMode = ' @update(async)') => `system Shortener {
-  region: eu, us
-}
+const SHORT = (inline = ' @update(inline)', asyncMode = ' @update(async)') => `system Shortener {}
 actor user
 boundary ShortUrl(key)
 
@@ -160,17 +157,8 @@ test('US3: lagging-guard is quiet for an inline read model whatever the freshnes
 
 /* --- User Story 4: diagrams and listing --- */
 
-test('US4: deployment labels each region box with the mode', () => {
-  const d = deployment(parse(SHORTENER));
-  assert.equal(node(d, 'eu:view:ShortUrls').sub, 'inline');
-  assert.equal(node(d, 'us:view:ClickStats').sub, 'async projector');
-  const plain = deployment(parse(PLAIN));
-  assert.deepEqual(into(d, 'eu:view:ShortUrls'), into(plain, 'eu:view:ShortUrls'));
-});
-
-test('US4: no @update draws every diagram and the board as before; the board ignores the mode', () => {
+test('US4: the board ignores the mode', () => {
   assert.equal(render(parse(SHORTENER), 'eventmodel'), render(parse(PLAIN), 'eventmodel'));
-  assert.equal(node(deployment(parse(PLAIN)), 'eu:view:ShortUrls').sub, 'read model');
 });
 
 test('US4: views shows the mode at the end of the annotations column', () => {

@@ -155,7 +155,6 @@ An `@accept` for a namespace that is not loaded is counted in `unchecked-namespa
 | [`cross-context-read`](#cross-context-read) | eventline | core | eventmodeling | info | references |
 | [`worker-undeclared`](#worker-undeclared) | eventline | core | eventmodeling | info | references |
 | [`view-many-sources`](#view-many-sources) | eventline | core | eventmodeling | info | hints |
-| [`deprecated-construct`](#deprecated-construct) | eventline | core | eventmodeling | info | hints |
 | [`rejection-uncovered`](#rejection-uncovered) | eventline | core | slicerm | warn | scenarios |
 | [`route-duplicate`](#route-duplicate) | eventline | core | slicerm | warn | routes |
 
@@ -1307,7 +1306,7 @@ Category: boundary.
 A scope that accepts writes while its regions cannot reach each other lets each region decide alone.
 A reject decided from history the command reads, such as a name already taken, can then pass in both regions.
 
-How to fix it: State @split(refuse), keep the scope in one region with @cost(regions=1), or accept the finding with a reason: @accept(rule="split-guard", reason="...").
+How to fix it: State @split(refuse), or accept the finding with a reason: @accept(rule="split-guard", reason="...").
 
 ### guard-outside-append
 
@@ -1923,17 +1922,6 @@ Category: hints.
 Combining streams is fine, but each event ties the read model to the command that records it, so fewer is easier to change.
 
 How to fix it: Check that every source is needed.
-
-### deprecated-construct
-
-**A construct is moving to an extension.**
-Severity: info.
-Category: hints.
-
-A few constructs describe how a system is run or shown rather than what it does, and each will move to an extension.
-The rule reports a construct only once its replacement is published; until 2.0 the construct keeps working as before.
-
-How to fix it: Write the fact with the extension the message names, as its migration notes show.
 
 ## Stricter rules
 

@@ -11,7 +11,7 @@
   }
   // caret is the index of the "|" marker in the brief's table
   var SNIPPETS = [
-    snip('system', 'system  {\n  slo: 99.9% uptime\n}', 7),
+    snip('system', 'system  {\n  external: name (role)\n}', 7),
     snip('actor', 'actor  { auth: session }', 6),
     snip('service', 'service  { team: name }', 8),
     snip('boundary', 'boundary (id)', 9),

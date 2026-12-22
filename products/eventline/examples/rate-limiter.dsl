@@ -1,8 +1,6 @@
 // 0. Actors & System Context
 system RateLimiterAPI {
   external: stripe (payment-gateway), sentry (monitoring)
-  slo: 99.99% uptime, p99 < 2ms
-  region: us-primary, eu-secondary
   data-classification: pii
 }
 
@@ -13,8 +11,6 @@ actor Visitor { auth: none }
 // 1. Concurrency Boundary
 boundary UserRateLimit(userId, currentMinute)
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
-  @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
-  @ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
 
 // 2. Authentication Decider
 user -> authenticate(email, password, ip)
@@ -66,8 +62,6 @@ readmodel UserQuota(userId) = [user-auth-succeeded(userId), request-logged*(user
   remainingRequests,
   resetsIn
 }
-  @cost(memory="~6MB/region", readRpsPeak=50000)
-  @ops(owner="edge-runtime", dashboard="quota-window-overview")
 
 // 6. Abuse Defense Policy (Decoupled from hot path)
 rate-limit-reached { userId }

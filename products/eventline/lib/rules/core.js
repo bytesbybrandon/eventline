@@ -687,23 +687,21 @@ function awaitFinding(view, name, lines) {
 }
 
 /**
- * split-guard: a command whose scope accepts writes during a split and runs in two or more regions, refusing on history it reads,
+ * split-guard: a command whose scope accepts writes during a split, refusing on history it reads,
  * so each region can pass the check on its own. Once per command, at its first such reject guard.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(b + c·(d + β·n)) where b = boundaries, c = commands, d = declarations of one boundary name, β = branches, n = names the command reads; O(1) with fewer than two regions (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Complexity: O(c·(d + β·n)) where c = commands, d = declarations of one boundary name, β = branches, n = names the command reads (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 derived by reading the code; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - CRAP Score: 4.0 derived; threshold <= 10
  * - Caching: one map of boundary declarations per call
  */
 function splitIssues(model) {
-  const all = model.system ? model.system.regions.length : 0;
-  if (all < 2) return [];
   return model.commands.flatMap((cmd) => {
-    const scope = (cmd.boundary ? (cmd.boundary.target ? cmd.boundary.target.els : []) : [cmd]).find((x) => x.split === 'accept' && Model.regionCount(x, all) > 1);
-    return scope ? splitFinding(cmd, scope === cmd ? 'the command' : `boundary ${cmd.boundary.name}`, Model.regionCount(scope, all)) : [];
+    const scope = (cmd.boundary ? (cmd.boundary.target ? cmd.boundary.target.els : []) : [cmd]).find((x) => x.split === 'accept');
+    return scope ? splitFinding(cmd, scope === cmd ? 'the command' : `boundary ${cmd.boundary.name}`) : [];
   });
 }
 
@@ -718,11 +716,11 @@ function splitIssues(model) {
  * - CRAP Score: 5.0 measured; threshold <= 10
  * - Caching: none
  */
-function splitFinding(cmd, scope, count) {
+function splitFinding(cmd, scope) {
   const read = [...cmd.on, ...cmd.from].flatMap((x) => [x.alias, x.name].filter(Boolean));
   for (const b of cmd.branches) {
     const fact = b.reject && b.guard && read.find((w) => names(b.guard, w));
-    if (fact) return [finding('warn', 'split-guard', `Command "${cmd.actor} -> ${cmd.name}" rejects ${b.reject} on "${b.guard}" from "${fact}", but ${scope} accepts writes during a split across ${count} regions, so each region can pass the check on its own. State @split(refuse), keep the scope in one region with @cost(regions=1), or accept the finding with a reason.`, cmd.line)];
+    if (fact) return [finding('warn', 'split-guard', `Command "${cmd.actor} -> ${cmd.name}" rejects ${b.reject} on "${b.guard}" from "${fact}", but ${scope} accepts writes during a split, so each region can pass the check on its own. State @split(refuse), or accept the finding with a reason.`, cmd.line)];
   }
   return [];
 }

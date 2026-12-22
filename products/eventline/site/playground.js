@@ -327,7 +327,7 @@
        redraws the board from whatever is in the editor. */
     const START = [
       'system Shop {',
-      '  slo: 99.9% uptime',
+      '  data-classification: pii',
       '}',
       'actor Customer { auth: session }',
       'boundary Cart(cartId)',
@@ -385,7 +385,7 @@
     const readShowUnused = () => { try { return localStorage.getItem(SHOW_UNUSED_KEY) === '1'; } catch { return false; } };
     const writeShowUnused = (on) => { try { localStorage.setItem(SHOW_UNUSED_KEY, on ? '1' : '0'); } catch { /* ignore */ } };
     let pgShowUnused = readShowUnused();
-    const KIND_FILE = { eventmodel: 'event-model', context: 'context', deployment: 'deployment', contextmap: 'context-map', flow: 'flow' };
+    const KIND_FILE = { eventmodel: 'event-model', context: 'context', contextmap: 'context-map', flow: 'flow' };
     /* A link inside the page: #d=<diagram>&n=<box>. Addresses outside the page stay as they are. */
     const hrefFor = (t) => t.url || ('#d=' + t.diagram + (t.node ? '&n=' + encodeURIComponent(t.node) : ''));
     const renderOpts = () => {
@@ -468,8 +468,8 @@
         lastSvg = '';
         return;
       }
-      const can = { deployment: !!(model.system && model.system.regions.length), contextmap: model.contexts.length > 0, flow: model.flows.length > 0 };
-      const why = { deployment: 'Add region: a, b to the system block to draw this', contextmap: 'Wrap statements in context Name { ... } to draw this', flow: 'Write flow Name { first, second } to draw this' };
+      const can = { contextmap: model.contexts.length > 0, flow: model.flows.length > 0 };
+      const why = { contextmap: 'Wrap statements in context Name { ... } to draw this', flow: 'Write flow Name { first, second } to draw this' };
       kindTabs.forEach((b) => { const off = b.dataset.kind in can && !can[b.dataset.kind]; b.disabled = off; b.title = off ? why[b.dataset.kind] : ''; });
       if (pgKind in can && !can[pgKind]) setKind('eventmodel');
       let svgText;

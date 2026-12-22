@@ -1,7 +1,5 @@
 // Every diagram kind can be drawn from this model, and check() builds the context diagram for its @link (#196).
-system Shop {
-  region: eu, us
-}
+system Shop {}
 actor Customer { auth: session }
 
 context Cart {

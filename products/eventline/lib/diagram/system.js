@@ -1,9 +1,6 @@
 'use strict';
 
-const Model = require('../model');
 
-/* A box name (#51): bare, or Context.Name when two scopes define one name. */
-const bx = (model, kind, x) => Model.box(model, kind, x);
 const { serviceTeam, serviceKind } = require('../summary');
 const { SERVICE_KINDS } = require('../keywords');
 
@@ -13,7 +10,6 @@ const { SERVICE_KINDS } = require('../keywords');
  * which service hosts which command) the diagram says so instead of guessing.
  *
  *   context     the system, who uses it, what it depends on
- *   deployment  regions, each running the stack, with shards per boundary
  */
 
 const short = (list, n = 3) => {
@@ -31,26 +27,23 @@ const short = (list, n = 3) => {
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-const eventsOf = (cmd) => Model.recordings(cmd).flatMap((b) => b.emits.map((e) => e.event));
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-/* How a read model keeps up, as its box says it: only what @update states. */
-const modeOf = (view) => (view.update === 'inline' ? 'inline' : view.update === 'async' ? 'async projector' : '');
 
 /**
  * The subtitle line from the system block.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(l + g + d) where l = SLOs, g = regions, d = data classifications (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Complexity: O(d) where d = data classifications (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - CRAP Score: 3.0 derived; threshold <= 10
  * - Caching: none
  */
 function subtitle(model) {
   const s = model.system;
   if (!s) return '';
-  return [s.slo.length ? `slo ${s.slo.join(', ')}` : '', s.regions.length ? `regions ${s.regions.join(', ')}` : '', s.dataClassification.length ? `data ${s.dataClassification.join(', ')}` : ''].filter(Boolean).join('   ·   ');
+  return s.dataClassification.length ? `data ${s.dataClassification.join(', ')}` : '';
 }
 
 /**
@@ -135,210 +128,6 @@ function context(model) {
   return { title: `${sysName} · system context`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
 }
 
-/**
- * Workers, with what triggers them and what they read, issue and emit.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(p·r·(f + m)) where p = policies, r = rules per policy, f = from reads, m = emits per rule; linear in policy size (derived by reading the code)
- * - Cyclomatic Complexity (CC): 8 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 8.0 measured; threshold <= 10
- * - Caching: none
- */
-function workersOf(model) {
-  const w = new Map();
-  for (const p of model.policies) {
-    for (const r of p.rules) {
-      if (!r.worker) continue;
-      if (!w.has(r.worker)) w.set(r.worker, { triggers: [], schedules: [], reads: [], commands: [], emits: [] });
-      const x = w.get(r.worker);
-      if (p.trigger.event) x.triggers.push(p.trigger.event);
-      else if (p.trigger.schedule) x.schedules.push(p.trigger.schedule);
-      x.reads.push(...p.from.map(Model.refBox).filter(Boolean));
-      if (r.command) x.commands.push(Model.refBox(r.command) || r.command.name);
-      x.emits.push(...r.emits.map((e) => e.event));
-    }
-  }
-  return w;
-}
-
-/**
- * Which boundaries feed each event, and which commands each boundary holds: built once per deployment diagram.
- * feedersOf maps an event to the indices, in model.boundaries order, of every boundary whose commands emit it.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(b + c·β·m·k) where b = boundaries, c = commands, β = branches, m = emits per branch, k = boundaries sharing a name (1 in practice) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 8 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 8.0 measured; threshold <= 10
- * - Caching: none
- */
-function boundaryIndex(model) {
-  const byName = new Map(); // by box name: one declaration per scope (#51)
-  model.boundaries.forEach((b, i) => byName.set(bx(model, 'boundary', b), i));
-  const commandsOf = new Map();
-  const feedersOf = new Map();
-  for (const c of model.commands) {
-    const b = c.boundary && Model.refBox(c.boundary);
-    if (!b) continue;
-    commandsOf.set(b, [...(commandsOf.get(b) || []), bx(model, 'command', c)]);
-    for (const e of eventsOf(c)) {
-      if (!feedersOf.has(e)) feedersOf.set(e, new Set());
-      if (byName.has(b)) feedersOf.get(e).add(byName.get(b));
-    }
-  }
-  return { commandsOf, feedersOf };
-}
-
-/**
- * The live boundaries that feed any of these events, in model.boundaries order (so edges keep today's order).
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(s·k + k log k) where s = events, k = boundaries feeding them (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
- * - Caching: none
- */
-function feeders(ctx, events) {
-  if (!ctx.scoped) return [];
-  const found = new Set(events.flatMap((e) => [...(ctx.index.feedersOf.get(e) || [])]));
-  return [...found].sort((a, b) => a - b).filter((i) => ctx.isLive(i)).map((i) => ctx.model.boundaries[i]);
-}
-
-/**
- * "100 shards · in 2 regions · refuses writes when cut off": what a shard box says about its boundary, the stated @split last.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(1) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
- * - Caching: none
- */
-const shardSub = (b, count) => {
-  const cost = b.annotations.cost || {};
-  const split = b.split ? `${b.split === 'refuse' ? 'refuses' : 'accepts'} writes when cut off` : '';
-  return [cost.shardFanout ? `${cost.shardFanout} shards` : '', count > 1 ? `in ${count} regions` : 'this region only', split].filter(Boolean).join(' · ');
-};
-
-/**
- * One region's shard boxes, one per live boundary, each fed by the Command API.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(b) per region, plus the command names of each boundary (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 1.0 measured; threshold <= 10
- * - Caching: none
- */
-function regionShards(ctx, r) {
-  ctx.model.boundaries.forEach((b, i) => {
-    if (!ctx.isLive(i)) return;
-    const name = bx(ctx.model, 'boundary', b);
-    ctx.add({ id: `shard:${name}`, label: `${name} shards`, sub: shardSub(b, Model.regionCount(b, ctx.regions)), kind: 'store' });
-    ctx.edges.push({ from: `${r}:api`, to: `${r}:shard:${name}`, label: ctx.scoped ? short(ctx.index.commandsOf.get(name) || [], 2) : '' });
-  });
-}
-
-/* Edges into one box: from each shard that feeds it, or from the Command API when none does. */
-const feedEdges = (ctx, r, id, from) => {
-  if (from.length) for (const b of from) ctx.edges.push({ from: `${r}:shard:${bx(ctx.model, 'boundary', b)}`, to: `${r}:${id}`, label: '' });
-  else ctx.edges.push({ from: `${r}:api`, to: `${r}:${id}`, label: '' });
-};
-
-/**
- * One region's read model and worker boxes and the edges that feed them.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(v·s·k + w·t·k) per region where v = read models, s = sources, w = worker boxes (a service's spellings merged), t = triggers, k = feeding boundaries (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
- * - Caching: none
- */
-function regionReaders(ctx, r) {
-  for (const v of ctx.model.views) {
-    const name = bx(ctx.model, 'view', v);
-    ctx.add({ id: `view:${name}`, label: name, sub: modeOf(v) || 'read model', kind: 'cache' });
-    feedEdges(ctx, r, `view:${name}`, feeders(ctx, v.sources.map((s) => s.name)));
-  }
-  for (const w of ctx.workers) {
-    ctx.add({ id: `worker:${w.name}`, label: w.label, sub: w.sub, kind: w.kind });
-    feedEdges(ctx, r, `worker:${w.name}`, feeders(ctx, w.triggers));
-  }
-}
-
-/**
- * The worker boxes every region draws: a worker that is a declared service, in any spelling, is one box drawn as
- * that service under its first spelling, with the last spelling's first schedule on its line.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(w·s + t) where w = workers, s = declared services, t = triggers (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
- * - Caching: none; deployment() builds it once for all regions
- */
-function regionWorkers(model, workers) {
-  const out = new Map();
-  for (const [name, w] of workers) {
-    const svc = model.services.find((s) => s.name.toLowerCase() === name.toLowerCase());
-    const key = svc ? `service:${svc.name.toLowerCase()}` : `worker:${name}`;
-    if (!out.has(key)) out.set(key, svc ? { name, label: svc.name, kind: 'actor', triggers: [] } : { name, label: name, sub: 'async worker', kind: 'worker', triggers: [] });
-    const box = out.get(key);
-    box.triggers.push(...w.triggers);
-    // the line is overwritten at each spelling, so the last spelling's first schedule shows
-    if (svc) box.sub = serviceSub(svc, w.schedules[0]);
-  }
-  return [...out.values()];
-}
-
-/**
- * Builds the deployment diagram: one stack per region, shards per boundary.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(c·β·m + g·(b + v·s·k + w·t·k)) where g = regions, b = boundaries, c = commands, β = branches, m = emits, v = read models, s = sources per read model, w = workers, t = triggers per worker, k = boundaries feeding one event; linear in the boxes drawn (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
- * - Caching: boundaryIndex and regionWorkers (O(w·s) for w workers and s services) are built once per call
- */
-function deployment(model) {
-  const regions = model.system ? model.system.regions : [];
-  if (!regions.length) {
-    const err = new Error('No regions declared. Add "region: a, b" to the system block to get a deployment diagram.');
-    err.code = 'NO_REGIONS';
-    throw err;
-  }
-  const nodes = [];
-  const groups = [];
-  const counts = model.boundaries.map((b) => Model.regionCount(b, regions.length));
-  const ctx = { model, regions: regions.length, edges: [], index: boundaryIndex(model), scoped: model.commands.some((c) => c.boundary), workers: regionWorkers(model, workersOf(model)) };
-  regions.forEach((region, ri) => {
-    const r = slug(region);
-    const members = [];
-    ctx.add = (n) => { nodes.push({ ...n, id: `${r}:${n.id}` }); members.push(`${r}:${n.id}`); };
-    ctx.isLive = (i) => ri < counts[i];
-    ctx.add({ id: 'api', label: 'Command API', sub: 'stateless', kind: 'process' });
-    regionShards(ctx, r);
-    regionReaders(ctx, r);
-    groups.push({ id: `region:${r}`, label: region, members });
-  });
-  const note = ctx.scoped
-    ? 'Inferred: each region runs the full stack unless a boundary says @cost(regions=n).'
-    : 'Inferred: each region runs the full stack. State "in Boundary(key)" on commands to see which shards feed which read models.';
-  return { title: `${model.system.name} · deployment`, subtitle: `${subtitle(model)}   ·   ${note}`, direction: 'LR', stack: true, nodes, edges: ctx.edges, groups };
-}
-
 /* Contexts as boxes, and the events that cross between them. A dashed arrow is an event the sender does not list in publishes. */
 /**
  * Builds the context map: contexts and the events that cross them.
@@ -386,6 +175,6 @@ function contextMap(model) {
 }
 
 // flow.js requires this module for short and subtitle, so it is required when first drawn
-const BUILDERS = { context, deployment, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
+const BUILDERS = { context, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
 
-module.exports = { BUILDERS, context, deployment, contextMap, short, subtitle };
+module.exports = { BUILDERS, context, contextMap, short, subtitle };

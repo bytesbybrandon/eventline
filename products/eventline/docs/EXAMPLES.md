@@ -19,8 +19,6 @@ npx -y eventline-axi diagrams examples/rate-limiter.dsl -o diagrams
 // 0. Actors & System Context
 system RateLimiterAPI {
   external: stripe (payment-gateway), sentry (monitoring)
-  slo: 99.99% uptime, p99 < 2ms
-  region: us-primary, eu-secondary
   data-classification: pii
 }
 
@@ -31,9 +29,6 @@ actor Visitor { auth: none }
 // 1. Concurrency Boundary
 boundary UserRateLimit(userId, currentMinute)
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
-  @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
-  @ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
-
 // 2. Authentication Decider
 user -> authenticate(email, password, ip)
   on [user-created(email)]
@@ -84,9 +79,6 @@ readmodel UserQuota(userId) = [user-auth-succeeded(userId), request-logged*(user
   remainingRequests,
   resetsIn
 }
-  @cost(memory="~6MB/region", readRpsPeak=50000)
-  @ops(owner="edge-runtime", dashboard="quota-window-overview")
-
 // 6. Abuse Defense Policy (Decoupled from hot path)
 rate-limit-reached { userId }
   --[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
@@ -111,16 +103,12 @@ This scenario proves the extensions generalize outside traffic control.
 ```text
 system PaymentProcessor {
   external: stripe (payment)
-  region: us-east, eu-west
   data-classification: pci
 }
 
-// 1. Boundary with explicit time/cost/ops
+// 1. Boundary with explicit time
 boundary InvoicePayment(invoiceId)
   @time(window="fixed:24h", source="clock.wall", clockSkewBudget="<500ms")
-  @cost(regions=2, writeRpsPeak=5000)
-  @ops(owner="billing-platform", slo="99.95%", alert="payment-webhook-delay")
-
 // 2. Translation slice: external webhook -> command.
 // It decides from events, not read models, because a read model can lag and let a repeat through.
 stripe-webhook -> ingestCharge(invoiceId, stripeEventId, amount) in InvoicePayment(invoiceId)
@@ -154,9 +142,6 @@ readmodel PaymentStatusView(invoiceId) = [
   refundedAmount,
   updatedAt
 }
-  @cost(memory="~150MB/region", readRpsPeak=12000)
-  @ops(owner="billing-read-model", dashboard="invoice-payment-state")
-
 // 5. Policy with explicit model scoring
 payment-captured { invoiceId, amount }
   --[scoreBy("payment-fraud-v3", invoiceId) > 0.92]--> fraud-worker -> [

@@ -427,36 +427,6 @@ boundary UserRateLimit(userId, currentMinute)
 
 ---
 
-### Cost Annotation
-
-`@cost(...)` captures expected scale and resource assumptions near the modeled component.
-
-Use it on boundaries, read models, and heavy policies to make trade-offs reviewable during design.
-
-**Example:**
-```text
-// fragment: annotations
-@cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
-@cost(memory="~6MB/region", readRpsPeak=50000)
-```
-
----
-
-### Operations Annotation
-
-`@ops(...)` captures runtime ownership and operating expectations.
-
-Common fields: `owner`, `slo`, `alerts`, `dashboard`, `runbook`, `traces`.
-
-**Example:**
-```text
-// fragment: annotations
-@ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
-@ops(runbook="runbooks/rate-limit-failover.md", traces=["makeRequest"])
-```
-
----
-
 ### Boundary-Consistent Read
 
 A **Boundary-Consistent Read** is a read of all Facts within a command's Boundary that is guaranteed to reflect the same version of event history.
@@ -675,20 +645,17 @@ Without explicit actors, commands like `user -> makeRequest()` hide authenticati
 
 ### System Context
 
-A **System Context** is a top-level declaration of the system's external dependencies, global SLAs, regions, data classification, and constraints.
+A **System Context** is a top-level declaration of the system's external dependencies, data classification, and constraints.
 
 **Example:**
 ```text
 system RateLimiterAPI {
   external: stripe (payment-gateway), sentry (monitoring)
-  slo: 99.99% uptime, p99 < 2ms
-  region: us-primary, eu-secondary
   data-classification: pii
 }
 ```
 
-System context grounds the numbers in the model (`@cost`, `@ops`, `@slo`) in real constraints.
-It also makes external dependencies and failure modes visible.
+System context makes external dependencies and failure modes visible.
 
 ---
 

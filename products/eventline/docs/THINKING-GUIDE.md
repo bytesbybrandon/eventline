@@ -39,7 +39,6 @@ The goal is to notice which ones you *can't* answer, because those are the gaps 
 - Are the SLAs realistic given the external dependencies?
 - What data classification applies (PII, PCI, PHI, etc.)?
 - Which regions are users in?
-  Are the regions in the model?
 - If this system goes down, what else goes down?
 - Are there regulatory constraints (GDPR, HIPAA, SOC2) that affect the design?
 
@@ -69,7 +68,7 @@ The goal is to notice which ones you *can't* answer, because those are the gaps 
   Could one key become a hotspot?
 - What's the write RPS per shard?
   Is that sustainable?
-- What happens when the boundary exceeds its `@cost` limits?
+- What happens when the boundary exceeds its expected load?
 - Is the replication strategy synchronous or async?
   What's the lag?
 - What happens if a shard goes down?
@@ -158,7 +157,7 @@ The goal is to notice which ones you *can't* answer, because those are the gaps 
   `clock.wall()` (processing time) or `clock.event()` (event time)?
 - Are time windows aligned across boundaries?
 - What's the clock skew budget?
-  Is it realistic for the deployment region?
+  Is it realistic where the system runs?
 - Are temporal operators (`*` for "zero or more") used correctly?
   Only on events, not read models.
 - What happens at window boundaries?
@@ -168,13 +167,11 @@ The goal is to notice which ones you *can't* answer, because those are the gaps 
 
 ## Cost and Operations
 
-- Are `@cost` annotations realistic?
-  How were the numbers derived?
-- Are `@ops` annotations complete?
-  Owner, SLO, alert, dashboard, runbook?
+- Are the load numbers realistic?
+  How were they derived?
 - Who is on call for this boundary/read model/policy?
 - What's the alert threshold?
-  Is it tuned to the SLO?
+  Is it tuned to what users were promised?
 - Is there a runbook for the most likely failure mode?
 - Are costs tracked per-boundary, or just at the system level?
 

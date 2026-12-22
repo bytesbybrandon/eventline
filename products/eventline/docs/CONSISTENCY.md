@@ -225,17 +225,13 @@ $ npx -y eventline-axi validate username-regions.dsl
 validate: 1 issue(s)
 
 issues[1]{severity,rule,message,line}:
-  warn,split-guard,"Command ""user -> claimUsername"" rejects TAKEN on ""count(username-claimed) > 0"" from ""username-claimed"", but boundary Username accepts writes during a split across 2 regions, so each region can pass the check on its own. State @split(refuse), keep the scope in one region with @cost(regions=1), or accept the finding with a reason.",9
+  warn,split-guard,"Command ""user -> claimUsername"" rejects TAKEN on ""count(username-claimed) > 0"" from ""username-claimed"", but boundary Username accepts writes during a split, so each region can pass the check on its own. State @split(refuse), or accept the finding with a reason.",5
 ```
 
 Each region counts only the claims it has seen, so two people can claim the same name, one in each region, until the regions reconnect.
 A name claimed once needs the boundary to refuse writes it cannot agree on:
 
 ```eventline
-system Accounts {
-  region: eu, us
-}
-
 actor user
 event username-claimed { username, userId }
 boundary Username(username) @split(refuse)
@@ -246,7 +242,5 @@ user -> claimUsername(username, userId) in Username(username) @conflict(retry=1)
   --[default]--> [username-claimed { username, userId }]
 ```
 
-The deployment diagram captions each `Username` shard box "in 2 regions · refuses writes when cut off".
-Keeping the boundary in one region with `@cost(regions=1)` also clears [`split-guard`](./RULES.md#split-guard).
 A limit that may overshoot, such as the daily swipe limit, can accept writes during a split and say so with `@accept(rule="split-guard", reason="...")`.
 A command with no boundary, such as `swipeRight`, states `@split` on itself.
