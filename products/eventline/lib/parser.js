@@ -23,9 +23,10 @@ const Model = require('./model');
 const { blockComments, maskComments } = require('./comments');
 
 class ParseError extends Error {
-  constructor(msg, line) {
+  constructor(msg, line, first) {
     super(`${msg} (line ${line})`);
     this.line = line;
+    if (first) this.first = first; // a repeat's first line, mapped to its file in a folder model (#51, #214)
   }
 }
 
@@ -590,7 +591,7 @@ function parseWorker(sc, model) {
   const annotations = parseAnnotations(sc);
   const id = idFrom(annotations, line);
   const twice = sc.workers.get(name);
-  if (twice) throw new ParseError(`worker ${name} is declared twice (first on line ${twice.line}); a worker is declared once across the model`, line);
+  if (twice) throw new ParseError(`worker ${name} is declared twice (first on line ${twice.line}); a worker is declared once across the model`, line, twice.line);
   const w = { name, attributes, ...(Object.keys(annotations).length ? { annotations } : {}), notes: notesFrom(annotations), line, ...id };
   nsOn(w, annotations);
   sc.workers.set(name, w);
@@ -1071,7 +1072,7 @@ function parseFlow(sc, model, ctx, line) {
   }
   if (!steps.length) throw new ParseError(`flow ${name} names no steps; write flow ${name} { first, second }`, line);
   const twice = sc.flows.get(name);
-  if (twice) throw new ParseError(`flow ${name} is declared twice (first on line ${twice.line}); a flow name is unique across the model`, line);
+  if (twice) throw new ParseError(`flow ${name} is declared twice (first on line ${twice.line}); a flow name is unique across the model`, line, twice.line);
   const flow = { name, description, steps, line, endLine: sc.lineAt() };
   sc.flows.set(name, flow);
   model.flows.push(flow);
@@ -1227,7 +1228,7 @@ function parseEventDeclaration(sc, model, ctx, line, decl) {
   const fields = sc.peek('{') ? parseFields(sc.balanced()) : null;
   const annotations = parseAnnotations(sc);
   const twice = sc.declared.get(name);
-  if (twice) throw new ParseError(`event ${name} is declared twice (first on line ${twice.line}); an event is declared once across the model`, line);
+  if (twice) throw new ParseError(`event ${name} is declared twice (first on line ${twice.line}); an event is declared once across the model`, line, twice.line);
   const d = { name, fields, line, context: ctx || null };
   if ('tags' in annotations) {
     if (!fields) throw new ParseError(`Tags need the event's field list; write event ${name} { fields } @tags(...)`, line);
@@ -1383,9 +1384,7 @@ const scopeOf = (x) => (x.context ? ['in ' + x.context, 'in its context'] : ['at
 /* The parse error for the second of two elements one scope defines, carrying the first one's line (#51). */
 function twice(x, first, what, rest) {
   const [where, tail] = scopeOf(x);
-  const err = new ParseError(`${what} ${x.name} is ${rest === 'name' ? 'named' : 'defined'} twice ${where} (first on line ${first.line}); ${rest === 'name' ? `a policy name is unique ${tail}` : `${what === 'boundary' ? 'a boundary' : 'a read model'} is defined once ${tail}`}`, x.line);
-  err.first = first.line;
-  return err;
+  return new ParseError(`${what} ${x.name} is ${rest === 'name' ? 'named' : 'defined'} twice ${where} (first on line ${first.line}); ${rest === 'name' ? `a policy name is unique ${tail}` : `${what === 'boundary' ? 'a boundary' : 'a read model'} is defined once ${tail}`}`, x.line, first.line);
 }
 
 /**
@@ -1411,12 +1410,12 @@ function repeats(model) {
       else seen.set(key(x), x);
     }
   }
-  const taken = new Map([...model.commands.map((x) => [key(x), `a command on line ${x.line}`]), ...model.views.map((x) => [key(x), `a read model on line ${x.line}`])].reverse());
+  const taken = new Map([...model.commands.map((x) => [key(x), ['a command', x.line]]), ...model.views.map((x) => [key(x), ['a read model', x.line]])].reverse());
   for (const p of model.policies) {
     if (!p.name) continue;
     const e = model.events.get(p.name);
-    const clash = taken.get(key(p)) || (e && (e.declared ? `an event declared on line ${e.declared.line}` : `an event on line ${eventLine(model, p.name)}`));
-    if (clash) errs.push(new ParseError(`Policy "${p.name}" has the same name as ${clash}; give the policy another name`, p.line));
+    const clash = taken.get(key(p)) || (e && (e.declared ? ['an event declared', e.declared.line] : ['an event', eventLine(model, p.name)]));
+    if (clash) errs.push(new ParseError(`Policy "${p.name}" has the same name as ${clash[0]} on line ${clash[1]}; give the policy another name`, p.line, clash[1]));
   }
   if (errs.length) throw errs.reduce((a, b) => (b.line < a.line ? b : a));
 }
