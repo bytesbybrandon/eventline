@@ -206,14 +206,6 @@ test('context: an outside actor that issues commands points into the system, a d
   assert.equal(edge('actor:user', 'sys').label, 'go');
 });
 
-test('containers: the model never says which container calls an outside service, so no arrow is invented', () => {
-  const g = BUILDERS.containers(load('twitter-pure.dsl'));
-  const ext = g.nodes.filter((n) => n.kind === 'external').map((n) => n.id);
-  assert.ok(ext.length === 3);
-  assert.equal(g.edges.some((e) => ext.includes(e.to) || ext.includes(e.from)), false);
-  assert.ok(g.groups[0].members.includes('store'));
-});
-
 test('validate: boundary and fact mistakes are reported', () => {
   const m = parse('boundary B(k)\nview V(k) = [a-b(k)] => { k }\nuser -> go() in Nope(k) on [V(k)] from [Ghost(k)] --[x]--> [c-d]\n');
   const rules = check(m).map((i) => `${i.severity}:${i.rule}`);
@@ -244,10 +236,6 @@ test('board svg: row labels, implied read models drawn dashed, and source lines 
   assert.match(imp, /data-lines="\d+-\d+"/); assert.match(imp, /stroke-dasharray/);
   assert.match(svg, /implied read model/); assert.match(svg, /read model/);
   assert.ok(!/fact or view the command reads/.test(svg));
-});
-test('board links: a processor still links to its worker in the containers diagram', () => {
-  const svg = render(load('twitter-pure.dsl'), 'eventmodel', 'svg', 'dark', { links: true });
-  assert.match(svg.slice(svg.indexOf('data-id="pol:notification-worker"'), svg.indexOf('data-id="pol:notification-worker"') + 1500), /containers/);
 });
 test('board svg: a long checks note wraps and keeps (assumed) with its fact', () => {
   const svg = render(load('twitter-pure.dsl'), 'eventmodel', 'svg', 'dark');
@@ -458,25 +446,10 @@ test('service team: context shows the team under a service, or service without o
   assert.deepEqual(subs(BUILDERS.context(parse(TEAM_MODEL(' { team: payments }'))), 'service:'), [['service:billing', 'team payments'], ['service:mailer', 'service']]);
 });
 
-test('service team: a service that issues commands and runs a scheduled policy is one box in containers and dataflow', () => {
-  const m = parse(TEAM_MODEL(' { team: payments }'));
-  const c = BUILDERS.containers(m);
-  assert.deepEqual(subs(c, 'service:'), [['service:billing', 'team payments, runs every 1 days'], ['service:mailer', 'service']]);
-  assert.ok(c.groups[0].members.includes('service:billing'), 'the service box is inside the system');
-  assert.equal(c.groups[0].members.filter((id) => id === 'service:billing').length, 1);
-  assert.deepEqual(subs(c, 'worker:'), [['worker:sweeper', 'runs every 1 hours']]);
-  assert.equal(c.edges.filter((e) => e.from === 'service:billing' && e.to === 'api').length, 1, 'one charge arrow, not one per role');
-  const d = BUILDERS.dataflow(m);
-  assert.deepEqual(subs(d, 'service:'), [['service:billing', 'team payments, runs every 1 days'], ['service:mailer', 'service']]);
-  assert.deepEqual(subs(d, 'worker:'), [['worker:sweeper', 'process, every 1 hours']]);
-});
-
 test('service team: a bare or empty team counts as no team', () => {
   for (const attrs of ['', ' { team }', ' { team: }']) {
     const m = parse(TEAM_MODEL(attrs));
     assert.equal(subs(BUILDERS.context(m), 'service:billing')[0][1], 'service', attrs);
-    assert.equal(subs(BUILDERS.containers(m), 'service:billing')[0][1], 'service, runs every 1 days', attrs);
-    assert.equal(subs(BUILDERS.dataflow(m), 'service:billing')[0][1], 'service, runs every 1 days', attrs);
   }
 });
 
@@ -502,16 +475,6 @@ policy Nightly = every 1 days -> billing -> charge(id)
 
 test('service kind: context shows an allowed kind first, and hides a kind that is not allowed', () => {
   assert.deepEqual(subs(BUILDERS.context(parse(KIND_MODEL)), 'service:'), [['service:billing', 'api, team payments'], ['service:mailer', 'worker'], ['service:ledger', 'team finance'], ['service:old', 'service']]);
-});
-
-test('service kind: containers and dataflow show the kind in the one box of a scheduled service', () => {
-  const m = parse(KIND_MODEL);
-  for (const g of [BUILDERS.containers(m), BUILDERS.dataflow(m)]) {
-    assert.deepEqual(subs(g, 'service:'), [['service:billing', 'api, team payments, runs every 1 days'], ['service:mailer', 'worker'], ['service:ledger', 'team finance'], ['service:old', 'service']]);
-  }
-  const n = parse('system S {}\nservice Nightly { kind: scheduler }\npolicy Run = every 1 days -> nightly -> sweep(id)\n');
-  assert.deepEqual(subs(BUILDERS.containers(n), 'service:'), [['service:nightly', 'scheduler, runs every 1 days']]);
-  assert.deepEqual(subs(BUILDERS.dataflow(n), 'service:'), [['service:nightly', 'scheduler, runs every 1 days']]);
 });
 
 test('service kind: a bare, empty or wrong-case kind counts as no kind in the diagrams', () => {
@@ -635,13 +598,6 @@ test('decides exports: dotted in the graph, DOT and Mermaid; reads stay dashed w
   for (const i of idx) assert.match(edgeLines[i], /-\.->/);
   assert.ok(edgeLines.some((l, i) => /-\.->/.test(l) && !idx.includes(i)), 'reads stay -.-> and are not in linkStyle');
   assert.doesNotMatch(render(parse('A -> go(id)\n--[default]--> [done]'), 'eventmodel', 'mermaid'), /linkStyle/);
-});
-
-test('decides: the data flow labels the log to command edge with the events read; containers unchanged', () => {
-  const df = BUILDERS.dataflow(parse(CART));
-  assert.equal(df.edges.find((e) => e.from === 'log' && e.to === 'cmd:addItem').label, 'cart-opened, item-added +1');
-  assert.equal(df.edges.find((e) => e.from === 'log' && e.to === 'cmd:closeCart').label, 'item-added');
-  assert.ok(!BUILDERS.containers(parse(CART)).edges.some((e) => /decides/.test(e.label || '')));
 });
 
 /* The playground's traceBoard over a rendered board, with just enough DOM to point at boxes and read the readout. */
@@ -904,7 +860,8 @@ test('repeats: a source-side repeat gets its own new column, shared by the repea
 });
 
 test('repeats svg: the mark, the attributes, the original link, and the legend entry only when present', () => {
-  const svg = render(parse(READ_BEFORE_WRITTEN), 'eventmodel', 'svg', 'dark', { links: true });
+  // the view gets an @link so the original and its repeat have a link to compare
+  const svg = render(parse(READ_BEFORE_WRITTEN.replace('=> { x }', '=> { x } @link(url="https://example.com/v")')), 'eventmodel', 'svg', 'dark', { links: true });
   const g = svg.match(/<g class="nd" data-of="view:V" data-id="(rep:\d+:view:V)" data-kind="view" data-label="V\(x\)">(.*?)<\/g><\/g>|<g class="nd" data-of="view:V" data-id="(rep:\d+:view:V)" data-kind="view" data-label="V\(x\)">(.*?)<\/g>/);
   assert.ok(g, 'a repeat group with data-of, data-id, data-kind and data-label');
   const body = g[2] || g[4];

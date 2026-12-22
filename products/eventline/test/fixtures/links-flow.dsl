@@ -1,9 +1,9 @@
-// Every diagram kind can be drawn from this model, and check() builds the containers diagram for its @link (#196).
+// Every diagram kind can be drawn from this model, and check() builds the context diagram for its @link (#196).
 system Shop {}
 actor Customer { auth: session }
 
 context Cart {
-  boundary Basket(cartId) @partition(shardKey="cartId")
+  boundary Basket(cartId)
 
   Customer -> addItem(cartId, sku) in Basket(cartId)
     --[default]--> [item-added { cartId, sku }]
@@ -14,7 +14,7 @@ context Cart {
 
   readmodel CartSummary(cartId) = [item-added*(cartId)] => {
     items: count(item-added*(cartId))
-  } @link(to="containers", node="view:CartSummary", label="Where the summary is stored")
+  } @link(to="context", node="sys", label="The whole system")
 }
 
 context Shipping {

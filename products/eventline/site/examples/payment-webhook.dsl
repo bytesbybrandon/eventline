@@ -5,7 +5,6 @@ system PaymentProcessor {
 
 // 1. Boundary with explicit time
 boundary InvoicePayment(invoiceId)
-  @partition(shardKey="invoiceId")
   @time(window="fixed:24h", source="clock.wall", clockSkewBudget="<500ms")
 
 // 2. Translation slice: external webhook -> command.
@@ -40,7 +39,7 @@ readmodel PaymentStatusView(invoiceId) = [
   capturedAmount,
   refundedAmount,
   updatedAt
-} @bergcache(key="payment:{invoiceId}", ttl=24h)
+}
 
 // 5. Policy with explicit model scoring
 payment-captured { invoiceId, amount }

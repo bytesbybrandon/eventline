@@ -58,13 +58,10 @@ test('#67: differently written expressions are not inferred equal', () => {
   assert.equal(node(b, 'cmd:b').sub, 'state change · in Order(sorted(a, b))');
 });
 
-test('#67: an undeclared boundary, a shard key and a planned card', () => {
+test('#67: an undeclared boundary and a planned card', () => {
   const ghost = board('user -> a(x) in Ghost(x) --[default]--> [x-done { x }]\nuser -> b(y) in Ghost(y) --[default]--> [y-done { y }]\n');
   assert.equal(ghost.groups[0].label, 'Ghost');
   assert.equal(node(ghost, 'cmd:b').sub, 'state change · in Ghost(y)');
-  const shard = board(`boundary Order(id) @partition(shardKey="id")\n${two('id', 'otherId')}`);
-  assert.equal(shard.groups[0].label, 'Order');
-  assert.equal(shard.groups[0].sub, 'shard by id');
   const planned = board('user -> a(id) in Order(id) @planned --[default]--> [order-created { id }]\nuser -> b(id) in Order(otherId) --[default]--> [order-updated { id }]\n');
   assert.equal(node(planned, 'cmd:a').sub, 'planned · in Order(id)');
 });

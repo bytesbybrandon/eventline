@@ -173,7 +173,7 @@ test('US3: contexts written twice are one element; a read model is defined once 
 test('US3: a model with a shared id draws exactly as it does without ids', () => {
   const { render } = require('../lib/diagram');
   const plain = F1.replace(/ @id\([a-z-]+\)/g, '');
-  for (const kind of ['eventmodel', 'containers']) for (const format of ['svg', 'mermaid']) assert.equal(render(parse(F1), kind, format), render(parse(plain), kind, format));
+  for (const kind of ['eventmodel', 'context']) for (const format of ['svg', 'mermaid']) assert.equal(render(parse(F1), kind, format), render(parse(plain), kind, format));
 });
 
 test('US4: id-coverage counts elements without an id under the guideline profiles only', () => {

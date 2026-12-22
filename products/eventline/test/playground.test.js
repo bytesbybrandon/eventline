@@ -193,7 +193,7 @@ test('a file that loads but sets nothing counts as a failure, and the board show
   const h = fakePage();
   h.api.mount(h.root, {});
   await settle();
-  h.tab('containers').click();
+  h.tab('context').click();
   h.load(false);
   await settle();
   assert.equal(h.text(h.board()), FAILED);
@@ -216,13 +216,14 @@ test('another tab shows that it is loading, then draws what lib/ draws (#196)', 
   const h = fakePage();
   const pg = h.api.mount(h.root, {});
   await settle();
-  h.tab('containers').click();
+  h.tab('context').click();
   assert.equal(h.text(h.board()), LOADING);
   assert.equal(h.scripts.length, 1);
   h.load();
   await settle();
-  assert.equal(svgOf(h), lib.render(lib.parse(pg.getText()), 'containers', 'svg', 'dark', { showUnused: false, profile: 'core' }));
-  h.tab('dataflow').click();
+  assert.equal(svgOf(h), lib.render(lib.parse(pg.getText()), 'context', 'svg', 'dark', { showUnused: false, profile: 'core' }));
+  h.tab('eventmodel').click();
+  h.tab('context').click();
   assert.match(svgOf(h), /^<svg/);
   assert.equal(h.scripts.length, 0, 'later tabs draw at once');
 });
@@ -231,9 +232,11 @@ test('edits and tab changes during a slow load give one redraw, of what is open 
   const h = fakePage();
   const pg = h.api.mount(h.root, {});
   await settle();
-  h.tab('containers').click();
+  pg.setText(LINKED); // it has contexts and flows, so two tabs need the diagram file
+  h.flush();
+  h.tab('contextmap').click();
   for (let i = 0; i < 3; i++) edit(h, `${pg.getText()}\n// edit ${i}\n`);
-  h.tab('dataflow').click();
+  h.tab('flow').click();
   assert.equal(h.scripts.length, 1);
   let draws = 0;
   const render = h.window.eventline.render;
@@ -241,7 +244,7 @@ test('edits and tab changes during a slow load give one redraw, of what is open 
   h.load();
   await settle();
   assert.equal(draws, 1);
-  assert.match(svgOf(h), /data flow/i);
+  assert.match(svgOf(h), /PlaceOrder/);
 });
 
 test('links on make the whole board wait for the diagram file (#196)', async () => {
@@ -259,7 +262,7 @@ test('a failed load shows the error in place of the diagram; an edit does not re
   const h = fakePage();
   const pg = h.api.mount(h.root, {});
   await settle();
-  h.tab('containers').click();
+  h.tab('context').click();
   h.fail();
   await settle();
   assert.equal(h.text(h.board()), FAILED);
@@ -299,7 +302,7 @@ test('the SVG download waits for the diagram file, then downloads (#196)', async
   const h = fakePage();
   h.api.mount(h.root, {});
   await settle();
-  h.tab('containers').click();
+  h.tab('context').click();
   h.fail();
   await settle();
   const saved = [];
@@ -309,13 +312,13 @@ test('the SVG download waits for the diagram file, then downloads (#196)', async
   h.load();
   await settle();
   assert.equal(saved.length, 1);
-  assert.equal(saved[0].download, 'containers.svg');
+  assert.equal(saved[0].download, 'context.svg');
 });
 
 test('drawStatic waits for the diagram file and draws, and resolves false when it cannot load (#196)', async () => {
   const h = fakePage();
   const host = h.part('#host');
-  const drawn = h.api.drawStatic(host, LINKED, 'containers', 'dark', '../');
+  const drawn = h.api.drawStatic(host, LINKED, 'context', 'dark', '../');
   await settle();
   assert.equal(h.scripts[0].src, '../diagrams.js');
   h.load();

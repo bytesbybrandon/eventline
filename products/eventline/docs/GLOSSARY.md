@@ -70,7 +70,7 @@ It is not a screen: a screen is where a person sees a read model (see [Screen](#
 Read models are:
 - **Derived, not authoritative:** Computed from events; if a projection falls behind, its outputs can be stale.
 - **Optimized for queries:** May use caching, denormalization, or other performance tricks.
-- **Materialized or computed:** Can be eagerly cached (Bergcache) or computed on-demand.
+- **Materialized or computed:** Can be kept up to date as events arrive or computed on demand.
 
 Read models are read in commands via `from [...]` clauses.
 Freshness policy must be declared or inferred (default: eventual consistency).
@@ -85,11 +85,11 @@ readmodel UserQuotaWindow(userId, minute) = [
   count,
   remaining: limit - count,
   windowStart, windowEnd
-} @bergcache(ttl=60s)
+}
 
 readmodel UserTierCache(userId) = [
   tier-assigned(userId, tier)
-] => { tier, limit } @bergcache(ttl=24h)
+] => { tier, limit }
 ```
 
 ---
@@ -164,12 +164,9 @@ Read models in `from` may be stale (subject to freshness policy).
 **Example:**
 ```text
 boundary UserRateLimit(userId, currentMinute)
-  @partition(shardKey="userId", fanout=100000)
-  @leader("primary-region", failover="secondary-region")
-  @replication(mode="async", lag_sla="<5s")
+  @split(refuse)
 ```
 
-`@replication(...)` and `@leader(...)` are free annotations that nothing checks.
 To state what a write does when regions lose contact, use [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice).
 
 **Stating the boundary on a command:** a command names the boundary it decides in with `in BoundaryName(key)` after its parameters.
@@ -303,7 +300,7 @@ A slice has one command and defines one read model, but it may read any number o
 
 ### Link
 
-`@link(to="containers", node="view:Orders")` or `@link(url="...")` on a command, read model, policy or boundary says where its box leads in the diagrams.
+`@link(to="context", node="sys")` or `@link(url="...")` on a command, read model, policy or boundary says where its box leads in the diagrams.
 Without it, `diagrams --links` derives links between the diagrams of one model.
 
 ### Deduplication key

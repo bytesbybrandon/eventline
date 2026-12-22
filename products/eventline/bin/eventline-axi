@@ -140,7 +140,7 @@ program
 program
   .command('diagram <kind> <file>')
   .option(EXTENSION, EXTENSION_HELP, collect, [])
-  .description('Draw a diagram: eventmodel | context | containers | dataflow | contextmap | flow')
+  .description('Draw a diagram: eventmodel | context | contextmap | flow')
   .option('-f, --format <fmt>', 'svg | mermaid | dot', 'svg')
   .option('-t, --theme <theme>', 'light | dark', 'light')
   .option('-o, --out <path>', 'Write to a file instead of stdout')

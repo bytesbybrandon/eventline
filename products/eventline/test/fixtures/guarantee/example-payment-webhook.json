@@ -25,9 +25,6 @@
      "invoiceId"
     ],
     "annotations": {
-     "partition": {
-      "shardKey": "invoiceId"
-     },
      "time": {
       "window": "fixed:24h",
       "source": "clock.wall",
@@ -76,18 +73,13 @@
       "name": "updatedAt"
      }
     ],
-    "annotations": {
-     "bergcache": {
-      "key": "payment:{invoiceId}",
-      "ttl": "24h"
-     }
-    },
+    "annotations": {},
     "notes": [],
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 35,
-    "endLine": 43
+    "line": 34,
+    "endLine": 42
    }
   ],
   "commands": [
@@ -163,7 +155,7 @@
        }
       ],
       "reject": null,
-      "line": 19
+      "line": 18
      },
      {
       "guard": "count(forInvoice) > 0",
@@ -187,7 +179,7 @@
        }
       ],
       "reject": null,
-      "line": 22
+      "line": 21
      },
      {
       "guard": null,
@@ -214,15 +206,15 @@
        }
       ],
       "reject": null,
-      "line": 25
+      "line": 24
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "triggers": [],
     "source": null
    }
@@ -273,11 +265,11 @@
         "payload": "invoiceId, score, model: \"payment-fraud-v3\", detectedAt: clock.wall()"
        }
       ],
-      "line": 47
+      "line": 46
      }
     ],
-    "line": 46,
-    "endLine": 54
+    "line": 45,
+    "endLine": 53
    }
   ],
   "events": [
@@ -466,13 +458,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 13,
-     "endLine": 32
+     "line": 12,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -485,13 +477,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 13,
-     "endLine": 32
+     "line": 12,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -504,13 +496,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 46,
-    "endLine": 54,
+    "line": 45,
+    "endLine": 53,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 46,
-     "endLine": 54
+     "line": 45,
+     "endLine": 53
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -539,13 +531,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 13,
-     "endLine": 32
+     "line": 12,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -558,13 +550,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 13,
-     "endLine": 32
+     "line": 12,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -577,13 +569,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 46,
-    "endLine": 54,
+    "line": 45,
+    "endLine": 53,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 46,
-     "endLine": 54
+     "line": 45,
+     "endLine": 53
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -612,13 +604,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 13,
-     "endLine": 32
+     "line": 12,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -631,13 +623,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 13,
-    "endLine": 32,
+    "line": 12,
+    "endLine": 31,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 13,
-     "endLine": 32
+     "line": 12,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -650,13 +642,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 46,
-    "endLine": 54,
+    "line": 45,
+    "endLine": 53,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 46,
-     "endLine": 54
+     "line": 45,
+     "endLine": 53
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -683,8 +675,8 @@
      "kind": "external",
      "ranges": [
       [
-       13,
-       13
+       12,
+       12
       ]
      ]
     },
@@ -700,8 +692,8 @@
      "planned": false,
      "ranges": [
       [
-       13,
-       32
+       12,
+       31
       ]
      ],
      "notes": [
@@ -757,8 +749,8 @@
      "planned": false,
      "ranges": [
       [
-       35,
-       43
+       34,
+       42
       ]
      ],
      "fullNotes": [],
@@ -780,8 +772,8 @@
      "notes": [],
      "ranges": [
       [
-       46,
-       54
+       45,
+       53
       ]
      ]
     },
@@ -884,8 +876,7 @@
       "evt:webhook-duplicate-ignored",
       "evt:payment-already-captured",
       "evt:payment-captured"
-     ],
-     "sub": "shard by invoiceId"
+     ]
     }
    ],
    "cols": 3
@@ -917,378 +908,32 @@
    ],
    "groups": []
   },
-  "containers": {
-   "title": "PaymentProcessor · containers",
-   "subtitle": "data pci",
-   "direction": "LR",
-   "nodes": [
-    {
-     "id": "api",
-     "label": "Command API",
-     "sub": "1 command",
-     "kind": "process"
-    },
-    {
-     "id": "store",
-     "label": "Event store",
-     "sub": "partitioned by invoiceId",
-     "kind": "store"
-    },
-    {
-     "id": "view:PaymentStatusView",
-     "label": "PaymentStatusView",
-     "sub": "read model, cache ttl 24h",
-     "kind": "cache"
-    },
-    {
-     "id": "worker:fraud-worker",
-     "label": "fraud-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "ext:stripe",
-     "label": "stripe",
-     "sub": "payment",
-     "kind": "external"
-    }
-   ],
-   "edges": [
-    {
-     "from": "api",
-     "to": "store",
-     "label": "append 3 event types"
-    },
-    {
-     "from": "store",
-     "to": "view:PaymentStatusView",
-     "label": "payment-captured, payment-refunded"
-    },
-    {
-     "from": "store",
-     "to": "worker:fraud-worker",
-     "label": "payment-captured"
-    },
-    {
-     "from": "worker:fraud-worker",
-     "to": "store",
-     "label": "payment-fraud-detected",
-     "weak": true
-    },
-    {
-     "from": "ext:stripe",
-     "to": "api",
-     "label": "ingestCharge"
-    }
-   ],
-   "groups": [
-    {
-     "id": "sys",
-     "label": "PaymentProcessor",
-     "members": [
-      "api",
-      "store",
-      "view:PaymentStatusView",
-      "worker:fraud-worker"
-     ]
-    }
-   ]
-  },
-  "dataflow": {
-   "title": "PaymentProcessor · data flow",
-   "subtitle": "data pci   ·   dashed = a command reads existing facts or a read model",
-   "direction": "LR",
-   "nodes": [
-    {
-     "id": "ext:stripe",
-     "label": "stripe",
-     "sub": "payment",
-     "kind": "external"
-    },
-    {
-     "id": "log",
-     "label": "Event log",
-     "sub": "data store, append only",
-     "kind": "store"
-    },
-    {
-     "id": "cmd:ingestCharge",
-     "label": "ingestCharge()",
-     "sub": "command",
-     "kind": "process"
-    },
-    {
-     "id": "view:PaymentStatusView",
-     "label": "PaymentStatusView",
-     "sub": "data store, read model",
-     "kind": "view"
-    },
-    {
-     "id": "worker:fraud-worker",
-     "label": "fraud-worker",
-     "sub": "process, async",
-     "kind": "worker"
-    }
-   ],
-   "edges": [
-    {
-     "from": "ext:stripe",
-     "to": "cmd:ingestCharge",
-     "label": "invoiceId, stripeEventId, amount"
-    },
-    {
-     "from": "cmd:ingestCharge",
-     "to": "log",
-     "label": "webhook-duplicate-ignored, payment-already-captured +1"
-    },
-    {
-     "from": "log",
-     "to": "cmd:ingestCharge",
-     "label": "invoice-issued, payment-captured",
-     "style": "dashed",
-     "weak": true
-    },
-    {
-     "from": "log",
-     "to": "view:PaymentStatusView",
-     "label": "payment-captured, payment-refunded"
-    },
-    {
-     "from": "log",
-     "to": "worker:fraud-worker",
-     "label": "payment-captured"
-    },
-    {
-     "from": "worker:fraud-worker",
-     "to": "log",
-     "label": "payment-fraud-detected",
-     "weak": true
-    }
-   ],
-   "groups": []
-  },
   "contextmap": {
    "error": "NO_CONTEXTS"
   }
  },
  "links": {
-  "eventmodel": {
-   "cmd:ingestCharge": [
-    {
-     "diagram": "dataflow",
-     "node": "cmd:ingestCharge",
-     "label": "data flow: ingestCharge()",
-     "url": null
-    }
-   ],
-   "evt:webhook-duplicate-ignored": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:payment-already-captured": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "evt:payment-captured": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "view:PaymentStatusView": [
-    {
-     "diagram": "containers",
-     "node": "view:PaymentStatusView",
-     "label": "containers: PaymentStatusView",
-     "url": null
-    },
-    {
-     "diagram": "dataflow",
-     "node": "view:PaymentStatusView",
-     "label": "data flow: PaymentStatusView",
-     "url": null
-    }
-   ],
-   "pol:fraud-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:fraud-worker",
-     "label": "containers: fraud-worker",
-     "url": null
-    }
-   ],
-   "evt:payment-fraud-detected": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ]
-  },
-  "context": {
-   "sys": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: PaymentProcessor",
-     "url": null
-    }
-   ],
-   "ext:stripe": [
-    {
-     "diagram": "containers",
-     "node": "ext:stripe",
-     "label": "containers: stripe",
-     "url": null
-    }
-   ]
-  },
-  "containers": {
-   "api": [
-    {
-     "diagram": "eventmodel",
-     "node": null,
-     "label": "event model",
-     "url": null
-    }
-   ],
-   "store": [
-    {
-     "diagram": "dataflow",
-     "node": "log",
-     "label": "data flow: Event log",
-     "url": null
-    }
-   ],
-   "view:PaymentStatusView": [
-    {
-     "diagram": "dataflow",
-     "node": "view:PaymentStatusView",
-     "label": "data flow: PaymentStatusView",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "view:PaymentStatusView",
-     "label": "event model: PaymentStatusView(invoiceId)",
-     "url": null
-    }
-   ],
-   "worker:fraud-worker": [
-    {
-     "diagram": "dataflow",
-     "node": "worker:fraud-worker",
-     "label": "data flow: fraud-worker",
-     "url": null
-    },
-    {
-     "diagram": "eventmodel",
-     "node": "pol:fraud-worker",
-     "label": "event model: fraud-worker",
-     "url": null
-    }
-   ],
-   "ext:stripe": [
-    {
-     "diagram": "context",
-     "node": "ext:stripe",
-     "label": "system context: stripe",
-     "url": null
-    }
-   ],
-   "sys": [
-    {
-     "diagram": "context",
-     "node": "sys",
-     "label": "system context: PaymentProcessor",
-     "url": null
-    }
-   ]
-  },
-  "dataflow": {
-   "ext:stripe": [
-    {
-     "diagram": "context",
-     "node": "ext:stripe",
-     "label": "system context: stripe",
-     "url": null
-    }
-   ],
-   "log": [
-    {
-     "diagram": "containers",
-     "node": "store",
-     "label": "containers: Event store",
-     "url": null
-    }
-   ],
-   "cmd:ingestCharge": [
-    {
-     "diagram": "eventmodel",
-     "node": "cmd:ingestCharge",
-     "label": "event model: ingestCharge(invoiceId, stripeEventId, amount)",
-     "url": null
-    }
-   ],
-   "view:PaymentStatusView": [
-    {
-     "diagram": "eventmodel",
-     "node": "view:PaymentStatusView",
-     "label": "event model: PaymentStatusView(invoiceId)",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "view:PaymentStatusView",
-     "label": "containers: PaymentStatusView",
-     "url": null
-    }
-   ],
-   "worker:fraud-worker": [
-    {
-     "diagram": "eventmodel",
-     "node": "pol:fraud-worker",
-     "label": "event model: fraud-worker",
-     "url": null
-    },
-    {
-     "diagram": "containers",
-     "node": "worker:fraud-worker",
-     "label": "containers: fraud-worker",
-     "url": null
-    }
-   ]
-  }
+  "eventmodel": {},
+  "context": {}
  },
  "ranges": {
   "eventmodel": {
    "cmd:ingestCharge": [
     [
-     13,
-     32
+     12,
+     31
     ]
    ],
    "view:PaymentStatusView": [
     [
-     35,
-     43
+     34,
+     42
     ]
    ],
    "pol:fraud-worker": [
     [
-     46,
-     54
+     45,
+     53
     ]
    ],
    "bnd:InvoicePayment": [
@@ -1299,40 +944,6 @@
    ]
   },
   "context": {},
-  "containers": {
-   "view:PaymentStatusView": [
-    [
-     35,
-     43
-    ]
-   ],
-   "worker:fraud-worker": [
-    [
-     46,
-     54
-    ]
-   ]
-  },
-  "dataflow": {
-   "cmd:ingestCharge": [
-    [
-     13,
-     32
-    ]
-   ],
-   "view:PaymentStatusView": [
-    [
-     35,
-     43
-    ]
-   ],
-   "worker:fraud-worker": [
-    [
-     46,
-     54
-    ]
-   ]
-  },
   "contextmap": {}
  }
 }

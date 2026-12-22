@@ -58,15 +58,6 @@ test('US1: a model whose names are unique draws exactly as before, with bare ids
   assert.deepEqual(reads(b), ['view:Orders>cmd:place']);
 });
 
-test('US1: the system diagrams label a repeated read model with its context', () => {
-  const text = `system S {}\n${SHORT()}`;
-  for (const kind of ['containers', 'dataflow']) {
-    const svg = render(parse(text), kind, 'svg', 'dark');
-    assert.match(svg, /Management\.ShortUrls/, kind);
-    assert.match(svg, /Navigation\.ShortUrls/, kind);
-  }
-});
-
 test('US2: Context.Name reaches another context, and cross-context-read notes it under eventmodeling only', () => {
   const text = SHORT('Management.ShortUrls');
   assert.deepEqual(reads(board(text)), ['view:Management.ShortUrls>cmd:navigateTo']);

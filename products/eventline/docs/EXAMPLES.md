@@ -28,7 +28,6 @@ actor Visitor { auth: none }
 
 // 1. Concurrency Boundary
 boundary UserRateLimit(userId, currentMinute)
-  @partition(shardKey="userId")
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
 // 2. Authentication Decider
 user -> authenticate(email, password, ip)
@@ -48,7 +47,7 @@ readmodel TierLimit(tierId) = [
 ] => {
   tierId,
   limit
-} @cache(key="tier:{tierId}:limit", ttl=24h)
+}
 
 // 4. Rate Limiter Decider
 user -> makeRequest(resourceId) in UserRateLimit(userId, currentMinute)
@@ -79,7 +78,7 @@ readmodel UserQuota(userId) = [user-auth-succeeded(userId), request-logged*(user
   tierId,
   remainingRequests,
   resetsIn
-} @cache(key="quota:{userId}", ttl=60s)
+}
 // 6. Abuse Defense Policy (Decoupled from hot path)
 rate-limit-reached { userId }
   --[violationsLastHour > 50]--> waf-bot -> applyTemporaryBan(userId, duration=15m)
@@ -109,7 +108,6 @@ system PaymentProcessor {
 
 // 1. Boundary with explicit time
 boundary InvoicePayment(invoiceId)
-  @partition(shardKey="invoiceId")
   @time(window="fixed:24h", source="clock.wall", clockSkewBudget="<500ms")
 // 2. Translation slice: external webhook -> command.
 // It decides from events, not read models, because a read model can lag and let a repeat through.
@@ -143,7 +141,7 @@ readmodel PaymentStatusView(invoiceId) = [
   capturedAmount,
   refundedAmount,
   updatedAt
-} @bergcache(key="payment:{invoiceId}", ttl=24h)
+}
 // 5. Policy with explicit model scoring
 payment-captured { invoiceId, amount }
   --[scoreBy("payment-fraud-v3", invoiceId) > 0.92]--> fraud-worker -> [
