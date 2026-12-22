@@ -43,7 +43,7 @@ The interleaved run and `bench.js` show a gain, but the interleaved run also hal
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Parsing is as fast as before names were scoped (Priority: P1)
+### User Story 1 - Parsing allocates less and is no slower than main (Priority: P1)
 
 A modeler edits a large model in the playground, or an agent runs `eventline-axi parse` in a loop.
 Every keystroke and every call parses the model, so the parse cost #51 added is paid on every edit.
@@ -51,11 +51,11 @@ After this change, parsing allocates less and is no slower than on main.
 
 **Why this priority**: parse sits under every command and every playground update, and it is the P0 cell #207 left over budget.
 
-**Independent Test**: Run the parse-only microbench (FR-006) on the baseline, main and the branch, and `node scripts/bench.js` on all three.
+**Independent Test**: Run the parse-only microbench (FR-005) on the baseline, main and the branch, and `node scripts/bench.js` on all three.
 
 **Acceptance Scenarios**:
 
-1. **Given** the 50x bench model, **When** the parse-only microbench alternates the baseline and the branch, **Then** the branch meets SC-001.
+1. **Given** the 50x bench model, **When** the separate-process microbench alternates main and the branch, **Then** the branch meets SC-001: no slower than main.
 2. **Given** the same model, **When** one parse runs, **Then** the branch allocates less than main does.
 3. **Given** `node scripts/bench.js` run on the baseline, main and the branch, **When** the tables are compared, **Then** no cell of the branch is slower than main beyond run-to-run noise, and the edit loop at 10x stays under 50 ms.
 
@@ -78,6 +78,7 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 ### Edge Cases
 
 - A name defined in one scope, in two scopes, and in one scope twice (the repeat error).
+- A name defined twice in one scope and once in another: the repeat error names the first scope's two lines, and the third definition does not hide it.
 - A command known only as the one a policy rule runs, in one or several scopes.
 - A reference written `Context.Name`, to a known and to an unknown context.
 - A flow step naming a command, read model or named policy, unique or ambiguous.
@@ -94,33 +95,52 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 
 ### Functional Requirements
 
-- **FR-001**: The build MUST ship the allocation cuts of the prototype and keep the #207 parse exception, with its figures updated to this measurement (Clarification Q1). Parse MUST be no slower than main on the separate-process microbench; reaching 5% of the baseline is not required.
+- **FR-001**: The build MUST ship the allocation cuts of the prototype and keep the #207 parse exception, with its figures updated to this measurement (Clarification Q1). Parse MUST be no slower than main as SC-001 measures it; reaching 5% of the baseline is not required. The measurable gain is the allocation of SC-002.
 - **FR-002**: One parse of the 50x model MUST allocate clearly less than on main (SC-002).
 - **FR-003**: Output MUST NOT change: `parse -f json`, every finding, every parse error with its line and `first` line (single file and folder), and every board id and label stay as on main.
-- **FR-004**: The resolution a reference carries MUST keep its meaning for every in-repo reader: `target` is unchanged.
-  `matches` lists elements only when the reference is ambiguous, as the data model of spec 056 states, and is an empty shared array for a resolved or unknown reference (on main a resolved reference carries `[target]`).
-  `lost` is present only on a reference that names a missing context (on main it is `null` elsewhere).
-  Both are visible through the kernel's read-only view, so the PR names them as changed internal contracts.
+- **FR-004**: The resolution a reference carries MUST keep its meaning for every in-repo reader.
+  - `target` is unchanged.
+  - `matches` lists elements only when the reference is ambiguous, as the data model of spec 056 states, and is an empty shared array for a resolved or unknown reference (on main a resolved reference carries `[target]`).
+  - `lost` is present only on a reference that names a missing context (on main it is `null` elsewhere).
+
+  The readers, and what changes in each:
+  - `lib/flows.js` `pairs`: reads `a.target` and `b.target` where it reads `a.matches[0]` and `b.matches[0]`.
+  - `lib/rules/flows.js` `flowIssues`: reads `p.b.target` where it reads `p.b.matches[0]`; its `s.matches.length` test on an unresolved step is unchanged.
+  - `lib/rules/core.js` `factIssues` (line 149), `placementIssues` (line 227) and `policyIssues` (line 311): `!x.matches.length && !x.lost` is unchanged, since a missing `lost` is falsy like `null`.
+  - `lib/rules/core.js` `awaitIssues` (line 666): `r.matches.length > 1` becomes `r.matches.length`, as `matches` is now non-empty only when ambiguous.
+  - `lib/model.js` `Model.refBox`: unchanged, as it reads `target` first.
+
+  Three model-level values change too, all non-enumerable:
+  - `model.scopes` (the index): a name's value is its one entry, or an array of entries when several scopes define it, instead of a `Map` from scope to entry.
+  - `model.repeated` (new): the index entries that one scope defines twice, recorded while the index is built.
+  - `model.nameIssues`: unchanged.
+
+  `matches`, `lost`, `model.scopes` and `model.repeated` are visible through the kernel's read-only view, so the PR names them as changed internal contracts.
 - **FR-005**: The work MUST ship with the evidence the issue asks for, in the PR:
   - a parse-only microbench of the 50x and 10x models that alternates the baseline, main and the branch in separate processes, with the median ratio and its quartiles;
   - `node scripts/bench.js` before and after, on the baseline lib, main and the branch, alternating;
   - the bytes one parse allocates on each.
-- **FR-006**: The P0 budget blocks of the changed functions (`find`, `resolve`, `repeats`) MUST stay current.
-- **FR-007**: The record of the #207 exception MUST keep the exception open and give the new figures, and say that the eager resolver cannot reach 5% alone.
+- **FR-006**: Every changed or new P0 function MUST carry a current `# Performance & Risk Budget` block: `find`, `resolve` and the index builder `indexOf` with its new helpers `add` and `pick` in `lib/scopes.js`, and `repeats` in `lib/parser.js`, whose block today says "one Map per kind".
+- **FR-007**: `products/eventline/PERFORMANCE-STANDARDS.md` MUST record the #207 parse exception, which no repository file records today: the `parse` row (measured 2026-12-14) gets the new figures, the date of the measurement, and a note that the exception is open because the eager resolver cannot reach 5% of the pre-#51 parse alone.
+- **FR-008**: The doc comments of `resolve` and `find` in `lib/scopes.js` MUST describe the new index value and the new meaning of `matches` and `lost`.
+- **FR-009**: The `LEAK` pattern in `products/eventline/test/context-names.test.js` MUST also match `repeated`, so a test fails if it ever reaches the JSON.
 
 ### Key Entities
 
 - **Index entry** (`lib/scopes.js`): `{ kind, name, context, els, box }`, one per scope that defines a name; unchanged in shape.
+- **Index** (`model.scopes`, non-enumerable): kind -> name -> the one entry of the scope that defines the name, or an array of entries when several scopes define it.
+  Its readers are `boxOf` in `lib/scopes.js`, `stepNames` in `lib/flows.js` (names only), `deps` in `lib/commands/deps.js` through `find`, and `repeats` in `lib/parser.js` through `pick`.
+- **Repeats** (`model.repeated`, non-enumerable, new): the entries one scope defines twice, in the order the index met them; read only by `repeats`.
 - **Reference resolution** (non-enumerable, on the reference): `target`, `matches`, `lost` as FR-004 states.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: On the 50x bench model, the separate-process parse-only microbench puts the branch's median per-round ratio to main at or under +2%, the round-to-round noise of that bench (at least 20 rounds, quartiles reported), and the interleaved microbench and `scripts/bench.js` put it below main.
+- **SC-001**: On the 50x bench model, a paired separate-process run of branch against main (at least 20 rounds, each running both, one lib per process) gives a branch-to-main ratio whose quartile range includes 1: the branch is no slower than main. The median and quartiles are reported. The interleaved microbench and `scripts/bench.js` are reported beside it, without a pass mark.
 - **SC-002**: One parse of the 50x model allocates at least 500 kB less than on main (main allocates about 900 kB more than the baseline).
-- **SC-003**: Every model in the repository keeps byte-identical `parse -f json` output, and no guarantee golden is regenerated.
-- **SC-004**: All existing tests pass unchanged, and `site/eventline.js` stays at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500 (the prototype adds 243 bytes to `site/eventline.js`: 62,330).
+- **SC-003**: `parse -f json` of every `.dsl` model and fixture in the repository, run on the branch and on main, is byte-identical (a scripted comparison whose file count and result the PR states), and no guarantee golden is regenerated.
+- **SC-004**: All tests pass, with the one change FR-009 makes. `site/eventline.js` aims to grow by 0 bytes gzip against main (the prototype adds 243, to 62,330): any growth left at the build gate is reported in exact bytes for the owner's approval, and it stays at or under 62,500. `site/diagrams.js` stays at or under 8,500.
 
 ## Assumptions
 
