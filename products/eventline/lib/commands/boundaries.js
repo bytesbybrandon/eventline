@@ -12,7 +12,7 @@ module.exports = {
    * - Cyclomatic Complexity (CC): 2 measured; target <= 12
    * - Branch Coverage: 100% measured; target >= 80%
    * - CRAP Score: 2.0 measured; threshold <= 15
-   * - Largest nested function: CC 5 measured (branch cov 100%, CRAP 5.0), `const rows = model.boundaries.map((b) => (`
+   * - Largest nested function: CC 3 measured (branch cov 100%, CRAP 3.0), `const rows = model.boundaries.map((b) => (`
    * - Caching: none
    */
   run(model, opts) {
@@ -22,10 +22,9 @@ module.exports = {
     const rows = model.boundaries.map((b) => ({
       name: Model.listed(model, opts, 'boundary', b),
       params: b.params.join(','),
-      shardKey: (b.annotations.partition && b.annotations.partition.shardKey) || '',
       ...(shows ? { split: b.split || '' } : {}),
       annotations: Object.keys(b.annotations).join(',')
     }));
-    console.log(fmt.formatOutput('boundaries', rows, ['name', 'params', 'shardKey', ...(shows ? ['split'] : []), 'annotations']));
+    console.log(fmt.formatOutput('boundaries', rows, ['name', 'params', ...(shows ? ['split'] : []), 'annotations']));
   }
 };

@@ -109,8 +109,9 @@ test('US2: every Mermaid label kind escapes <, >, & once, keeps # and " escapes,
   assert.ok(toDot(graph).includes(`n0 [label="a<b>c&d#e\\"f\\na<b>c&d#e\\"f\\na<b>c&d#e\\"f" `));
 });
 
-test('US2: a system diagram (containers) escapes its node, sub-label, arrow and group labels', () => {
-  const g = BUILDERS.containers(parse(read('examples/payment-webhook.dsl')));
+test('US2: a system diagram (context) escapes its node, sub-label, arrow and group labels', () => {
+  const g = BUILDERS.context(parse(read('examples/payment-webhook.dsl')));
+  g.groups = [{ id: 'sys', label: 'system', members: ['sys'] }]; // the context diagram draws no group of its own
   const mark = (s) => `${s} <&>`;
   g.nodes = g.nodes.map((n) => ({ ...n, label: mark(n.label), sub: n.sub && mark(n.sub) }));
   g.edges = g.edges.map((e) => ({ ...e, label: e.label && mark(e.label) }));

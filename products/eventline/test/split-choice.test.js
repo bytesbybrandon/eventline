@@ -128,10 +128,10 @@ test('split-guard: a boundary is declared once per scope (#51), so the accepting
   assert.equal(guard(USERNAME()).length, 1);
 });
 
-test('the boundaries listing without @split is byte for byte unchanged', () => {
+test('the boundaries listing without @split has no split column', () => {
   const src = `actor user
 event username-claimed { username, userId }
-boundary Username(username) @partition(shardKey="username")
+boundary Username(username) @time(window="fixed:1m")
 boundary Ledger(accountId)
 
 user -> claimUsername(username, userId) in Username(username)
@@ -139,17 +139,17 @@ user -> claimUsername(username, userId) in Username(username)
   --[count(username-claimed) > 0]--> reject TAKEN
   --[default]--> [username-claimed { username, userId }]
 `;
-  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,annotations}:\n  Username,username,username,partition\n  Ledger,accountId,,\n\n');
+  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,annotations}:\n  Username,username,time\n  Ledger,accountId,\n\n');
   assert.deepEqual(JSON.parse(cli(src, 'boundaries', '-f', 'json')), [
-    { name: 'Username', params: 'username', shardKey: 'username', annotations: 'partition' },
-    { name: 'Ledger', params: 'accountId', shardKey: '', annotations: '' },
+    { name: 'Username', params: 'username', annotations: 'time' },
+    { name: 'Ledger', params: 'accountId', annotations: '' },
   ]);
   assert.equal(cli(src, 'commands'), 'commands[1]{actor,kind,name,params,reads,emits}:\n  user,actor,claimUsername,"username,userId",,username-claimed\n\n');
 });
 
-test('the boundaries listing adds split after shardKey when a boundary states it', () => {
+test('the boundaries listing adds split after params when a boundary states it', () => {
   const src = USERNAME({ split: '@split(refuse)' }).replace('boundary Username', 'boundary Ledger(accountId)\nboundary Username');
-  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,split,annotations}:\n  Ledger,accountId,,,\n  Username,username,,refuse,\n\n');
+  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,split,annotations}:\n  Ledger,accountId,,\n  Username,username,refuse,\n\n');
 });
 
 test('the commands listing adds split last when a command states it', () => {

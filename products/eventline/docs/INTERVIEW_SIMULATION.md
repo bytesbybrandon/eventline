@@ -183,8 +183,6 @@ user -> makeRequest(resourceId)
 >
 > ```text
 > boundary UserRateLimit(userId, currentMinute) 
->   @partition(shardKey="userId", fanout=100000)
->   @leader("primary-region")
 > ```
 >
 > Each shard handles one user for one minute window.
@@ -312,7 +310,7 @@ user -> makeRequest(resourceId)
 >   remaining,
 >   windowStart,
 >   windowEnd
-> } @bergcache(key="quota:{userId}:{minute}", ttl=60s)
+> }
 >   @time(window="fixed:1m", source="clock.wall")
 > ```
 >
@@ -365,11 +363,7 @@ user -> makeRequest(resourceId)
 >   remaining: tier.limit - count,
 >   windowStart: currentMinute,
 >   windowEnd: currentMinute + 60s
-> } @bergcache(
->   key="quota:{userId}:{currentMinute}",
->   ttl=60s,
->   ram_estimate="6MB per region"
-> )
+> }
 >   @time(window="fixed:1m", source="clock.wall")
 > ```
 
@@ -485,9 +479,6 @@ actor Visitor { auth: none }
 
 // 1. BOUNDARIES & PARTITIONING (Step 2: Scale Math)
 boundary UserRateLimit(userId, currentMinute)
-  @partition(shardKey="userId", fanout=100000)
-  @leader("primary-region", failover="secondary-region")
-  @replication(mode="async", lag_sla="<5s")
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
 // 2. COMMANDS & EVENTS (Step 1: Functional Reqs)
 
@@ -539,12 +530,7 @@ readmodel UserQuotaWindow(userId, currentMinute) = [
   windowStart: currentMinute,
   windowEnd: currentMinute + 60s,
   staleAt: "5m"
-} @bergcache(
-  key="quota:{userId}:{currentMinute}",
-  ttl=60s,
-  ram_estimate="6MB per region",
-  read_latency_p99="<1ms"
-)
+}
   @time(window="fixed:1m", source="clock.wall")
 readmodel UserTierCache(userId) = [
   tier-assigned(userId, tier)
@@ -552,11 +538,7 @@ readmodel UserTierCache(userId) = [
   tier,
   limit,
   updatedAt
-} @bergcache(
-  key="tier:{userId}",
-  ttl=24h,
-  ram_estimate="<1MB"
-)
+}
 // 4. POLICIES & RESILIENCE (Step 4: SLA → Automation)
 
 // Failover: detect shard unavailability
@@ -600,7 +582,6 @@ request-logged { userId }
   -> analytics-worker -> incrementDailyMetrics(userId, minute: currentMinute)
 ```
 
-`@replication(...)` and `@leader(...)` are free annotations that nothing checks.
 To state what a write does when regions lose contact, use [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice).
 
 ---
@@ -701,7 +682,6 @@ Examples:
 - **Step 2 (Boundaries):** Partitioning strategy was obvious once scale math came up.
   The DSL forced the question "what's your shard key?"
 - **Step 3 (Caching):** Separating reads (read models) from writes (commands) made storage strategy explicit.
-  The `@bergcache` annotation tied latency SLA to storage choice.
 - **Step 4 (Policies):** Failover and abuse detection were naturally policy-shaped (event-driven reactions).
 - **on vs from separation:** Mixing events and read models was the single biggest source of confusion.
   Splitting them eliminated all ambiguity in command preconditions.

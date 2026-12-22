@@ -6,7 +6,7 @@
   const P = window.EventlinePractice;
   const NOTES_MS = 500;
   const FIVE_MINUTES = 300;
-  const KINDS = [['eventmodel', 'Event model'], ['context', 'Context'], ['containers', 'Containers'], ['dataflow', 'Data flow'], ['contextmap', 'Context map'], ['flow', 'Flows']];
+  const KINDS = [['eventmodel', 'Event model'], ['context', 'Context'], ['contextmap', 'Context map'], ['flow', 'Flows']];
   const SEV = { error: 0, warn: 1, info: 2 };
   const SEV_LABEL = { error: 'Error', warn: 'Warning', info: 'Hint' };
 

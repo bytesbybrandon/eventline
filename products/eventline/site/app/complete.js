@@ -14,7 +14,7 @@
     snip('system', 'system  {\n  external: name (role)\n}', 7),
     snip('actor', 'actor  { auth: session }', 6),
     snip('service', 'service  { team: name }', 8),
-    snip('boundary', 'boundary (id) @partition(shardKey="id")', 9),
+    snip('boundary', 'boundary (id)', 9),
     snip('readmodel', 'readmodel (id) = [event-name*(id)] => {\n  total: count(event-name*(id))\n}', 10),
     snip('view', 'view (id) = [event-name*(id)] => {\n  total: count(event-name*(id))\n}', 5),
     snip('context', 'context  {\n}', 8),

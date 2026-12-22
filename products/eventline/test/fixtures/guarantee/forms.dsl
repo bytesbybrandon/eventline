@@ -4,7 +4,7 @@ system Shop {
 
 actor User { auth: session }
 
-boundary Cart(cartId) @partition(shardKey="cartId") @link(label="nowhere")
+boundary Cart(cartId) @link(label="nowhere")
 boundary Order(orderId) @link(url="https://wiki.example.com/order")
 
 event item-added { cartId, sku }
@@ -36,7 +36,7 @@ context Shipping {
     --[default]--> [payment-captured { orderId, amount }]
 }
 
-view CartView(cartId) = [item-added*(cartId)] => { items: count(item-added*(cartId)) } @link(to="containers", node="api") @link(url="ftp-ish")
+view CartView(cartId) = [item-added*(cartId)] => { items: count(item-added*(cartId)) } @link(to="context", node="sys") @link(url="ftp-ish")
 readmodel OrdersToShip(orderId) = [order-placed(orderId), payment-captured(orderId)] => { orderId }
 view Activity(cartId) = [item-added(cartId), order-placed(cartId)] => { n }
 
@@ -50,6 +50,6 @@ policy Notify = order-placed { orderId } @link(to="nonsense")
 every 5 minutes
 from [CartView(cartId)]
   -> sweeper -> [cart-abandoned { cartId }]
-cron "0 * * * *" @link(to="dataflow", node="cmd:nope")
+cron "0 * * * *" @link(to="eventmodel", node="cmd:nope")
   -> reporter -> report()
 readmodel { cartId } from [CartView] -> lister -> list(cartId)

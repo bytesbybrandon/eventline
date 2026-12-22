@@ -96,7 +96,7 @@ See [the glossary entry on boundaries](./GLOSSARY.md#boundary-dynamic-consistenc
 | Event storming | A shared view of the domain | The events and commands you find become the first lines of a model |
 | Event Modeling | A blueprint you can build from | Commands, events, read models and policies, drawn as a board by `eventline-axi diagram eventmodel` |
 | DCB | A decision scoped by what it reads | `in Boundary(key)` on a command, bracketed on the board, or tag queries in `on [...]`, shown on its decides-from arrows; the append condition from `@append(...)` and `@conflict(...)`, noted on the command; all checked by `validate` |
-| System design | A design you can explain and defend | The same model, plus context, containers and data flow diagrams derived from it |
+| System design | A design you can explain and defend | The same model, plus a context diagram derived from it |
 
 eventline is a notation and a command line tool.
 It does not run your system and it does not replace the workshop.

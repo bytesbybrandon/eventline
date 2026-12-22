@@ -8,7 +8,6 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { parse, ParseError, check, render } = require('../lib');
-const { containers, dataflow } = require('../lib/diagram/system');
 
 const ROOT = path.join(__dirname, '..');
 const SHORT = (inline = ' @update(inline)', asyncMode = ' @update(async)') => `system Shortener {}
@@ -158,39 +157,8 @@ test('US3: lagging-guard is quiet for an inline read model whatever the freshnes
 
 /* --- User Story 4: diagrams and listing --- */
 
-test('US4: containers labels the mode and feeds an inline read model from the Command API', () => {
-  const d = containers(parse(SHORTENER));
-  assert.equal(node(d, 'view:ShortUrls').sub, 'read model, inline');
-  assert.equal(node(d, 'view:ClickStats').sub, 'read model, async projector');
-  assert.deepEqual(into(d, 'view:ShortUrls').map((e) => [e.from, e.label]), [['api', 'inline: short-url-created']]);
-  assert.deepEqual(into(d, 'view:ClickStats').map((e) => e.from), ['store']);
-});
-
-test('US4: containers keeps the store arrow when no command records a folded event, and the cache text', () => {
-  const text = 'actor user\nreadmodel R(id) = [x-done*(id)] => { id } @update(inline) @cache(key="r", ttl=60s)\n';
-  const d = containers(parse(text));
-  assert.equal(node(d, 'view:R').sub, 'read model, inline, cache ttl 60s');
-  assert.deepEqual(into(d, 'view:R').map((e) => e.from), ['store']);
-});
-
-test('US4: data flow feeds an inline read model from its recorders and keeps the log for the rest', () => {
-  const d = dataflow(parse(SHORTENER));
-  assert.equal(node(d, 'view:ShortUrls').sub, 'data store, read model, inline');
-  assert.equal(node(d, 'view:ClickStats').sub, 'data store, read model, async projector');
-  assert.deepEqual(into(d, 'view:ShortUrls').map((e) => [e.from, e.label]), [['cmd:shorten', 'short-url-created']]);
-  assert.deepEqual(into(d, 'view:ClickStats').map((e) => e.from), ['log']);
-  const mixed = 'actor user\nuser -> pay(id)\n  --[default]--> [invoice-paid { id }]\ninvoice-paid { id } -> clerk -> [receipt-issued { id }]\nreadmodel Receipts(id) = [invoice-paid*(id), receipt-issued*(id), refund-noted*(id)] => { id } @update(inline)\n';
-  assert.deepEqual(into(dataflow(parse(mixed)), 'view:Receipts').map((e) => [e.from, e.label]), [['cmd:pay', 'invoice-paid'], ['worker:clerk', 'receipt-issued'], ['log', 'refund-noted']]);
-  const svc = `service Clerk { kind: worker }\n${mixed}`;
-  assert.deepEqual(into(dataflow(parse(svc)), 'view:Receipts').map((e) => e.from), ['cmd:pay', 'service:clerk', 'log']);
-});
-
-test('US4: no @update draws every diagram and the board as before; the board ignores the mode', () => {
+test('US4: the board ignores the mode', () => {
   assert.equal(render(parse(SHORTENER), 'eventmodel'), render(parse(PLAIN), 'eventmodel'));
-  const before = containers(parse(PLAIN));
-  assert.equal(node(before, 'view:ShortUrls').sub, 'read model');
-  assert.deepEqual(into(before, 'view:ShortUrls').map((e) => e.from), ['store']);
-  assert.equal(node(dataflow(parse(PLAIN)), 'view:ShortUrls').sub, 'data store, read model');
 });
 
 test('US4: views shows the mode at the end of the annotations column', () => {
