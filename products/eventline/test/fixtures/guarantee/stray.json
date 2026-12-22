@@ -3,10 +3,6 @@
   "system": {
    "name": "Stray",
    "externals": [],
-   "slo": [],
-   "regions": [
-    "a"
-   ],
    "dataClassification": [],
    "constraints": [],
    "attrs": {},
@@ -50,8 +46,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 6,
-    "endLine": 6
+    "line": 4,
+    "endLine": 4
    }
   ],
   "commands": [
@@ -90,15 +86,15 @@
        }
       ],
       "reject": null,
-      "line": 5
+      "line": 3
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "triggers": [],
     "source": null
    }
@@ -138,13 +134,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -157,13 +153,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -176,13 +172,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> go\" is in boundary \"Ghost\", which is not declared",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-boundary",
@@ -211,13 +207,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -230,13 +226,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -249,13 +245,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> go\" is in boundary \"Ghost\", which is not declared",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-boundary",
@@ -282,13 +278,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -303,13 +299,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -322,13 +318,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -341,13 +337,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> go\" is in boundary \"Ghost\", which is not declared",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-boundary",
@@ -374,13 +370,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -395,13 +391,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -414,13 +410,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -433,13 +429,13 @@
     "category": "boundary",
     "profile": "core",
     "message": "Command \"user -> go\" is in boundary \"Ghost\", which is not declared",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-boundary",
@@ -466,13 +462,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -499,8 +495,8 @@
      "kind": "actor",
      "ranges": [
       [
-       4,
-       4
+       2,
+       2
       ]
      ]
     },
@@ -516,8 +512,8 @@
      "planned": false,
      "ranges": [
       [
-       4,
-       5
+       2,
+       3
       ]
      ],
      "notes": [],
@@ -547,8 +543,8 @@
      "planned": false,
      "ranges": [
       [
-       6,
-       6
+       4,
+       4
       ]
      ],
      "fullNotes": [],
@@ -609,7 +605,7 @@
   },
   "context": {
    "title": "Stray · system context",
-   "subtitle": "regions a",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -636,7 +632,7 @@
   },
   "containers": {
    "title": "Stray · containers",
-   "subtitle": "regions a",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -684,7 +680,7 @@
    "groups": [
     {
      "id": "sys",
-     "label": "Stray (a)",
+     "label": "Stray",
      "members": [
       "api",
       "store",
@@ -695,7 +691,7 @@
   },
   "dataflow": {
    "title": "Stray · data flow",
-   "subtitle": "regions a   ·   dashed = a command reads existing facts or a read model",
+   "subtitle": "   ·   dashed = a command reads existing facts or a read model",
    "direction": "LR",
    "nodes": [
     {
@@ -741,43 +737,6 @@
     }
    ],
    "groups": []
-  },
-  "deployment": {
-   "title": "Stray · deployment",
-   "subtitle": "regions a   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
-   "direction": "LR",
-   "stack": true,
-   "nodes": [
-    {
-     "id": "a:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "a:view:V",
-     "label": "V",
-     "sub": "cache ttl ?",
-     "kind": "cache"
-    }
-   ],
-   "edges": [
-    {
-     "from": "a:api",
-     "to": "a:view:V",
-     "label": ""
-    }
-   ],
-   "groups": [
-    {
-     "id": "region:a",
-     "label": "a",
-     "members": [
-      "a:api",
-      "a:view:V"
-     ]
-    }
-   ]
   },
   "contextmap": {
    "error": "NO_CONTEXTS"
@@ -829,7 +788,7 @@
     {
      "diagram": "containers",
      "node": "sys",
-     "label": "containers: Stray (a)",
+     "label": "containers: Stray",
      "url": null
     }
    ],
@@ -929,46 +888,20 @@
      "url": null
     }
    ]
-  },
-  "deployment": {
-   "a:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "a:view:V": [
-    {
-     "diagram": "containers",
-     "node": "view:V",
-     "label": "containers: V",
-     "url": null
-    }
-   ],
-   "region:a": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: Stray (a)",
-     "url": null
-    }
-   ]
   }
  },
  "ranges": {
   "eventmodel": {
    "cmd:go": [
     [
-     4,
-     5
+     2,
+     3
     ]
    ],
    "view:V": [
     [
-     6,
-     6
+     4,
+     4
     ]
    ]
   },
@@ -976,30 +909,22 @@
   "containers": {
    "view:V": [
     [
-     6,
-     6
+     4,
+     4
     ]
    ]
   },
   "dataflow": {
    "cmd:go": [
     [
-     4,
-     5
+     2,
+     3
     ]
    ],
    "view:V": [
     [
-     6,
-     6
-    ]
-   ]
-  },
-  "deployment": {
-   "a:view:V": [
-    [
-     6,
-     6
+     4,
+     4
     ]
    ]
   },

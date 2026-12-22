@@ -214,21 +214,6 @@ test('containers: the model never says which container calls an outside service,
   assert.ok(g.groups[0].members.includes('store'));
 });
 
-test('deployment: needs regions, and says so instead of guessing', () => {
-  assert.throws(() => BUILDERS.deployment(parse('user -> a() on [x-y] --[default]--> [a-b]\n')), (e) => e.code === 'NO_REGIONS');
-  const g = BUILDERS.deployment(load('twitter-pure.dsl'));
-  assert.equal(g.groups.length, 3);
-  assert.ok(g.groups.every((r) => r.members.some((id) => id.endsWith(':api'))));
-});
-
-test('deployment: a boundary that states @cost(regions=n) only appears in the first n regions', () => {
-  const m = parse('system S { region: a, b, c }\nboundary Local(k) @cost(regions=1)\nboundary Wide(k)\nuser -> x() in Local(k) on [a-b] --[default]--> [c-d]\n');
-  const g = BUILDERS.deployment(m);
-  const ids = new Set(g.nodes.map((n) => n.id));
-  assert.ok(ids.has('a:shard:Local') && !ids.has('b:shard:Local') && !ids.has('c:shard:Local'));
-  assert.ok(ids.has('c:shard:Wide'));
-});
-
 test('validate: boundary and fact mistakes are reported', () => {
   const m = parse('boundary B(k)\nview V(k) = [a-b(k)] => { k }\nuser -> go() in Nope(k) on [V(k)] from [Ghost(k)] --[x]--> [c-d]\n');
   const rules = check(m).map((i) => `${i.severity}:${i.rule}`);
@@ -459,7 +444,7 @@ test('board: a read model fed by an event a policy starts from sits after that e
   assert.deepEqual(byId(unrecorded, 'view:Profiles').notes, ['from user-created'], 'a source with no box keeps the note');
 });
 
-const TEAM_MODEL = (billing) => `system S { region: a }
+const TEAM_MODEL = (billing) => `system S {}
 service Billing${billing}
 service Mailer
 billing -> charge(id) --[default]--> [charged { id }]
@@ -503,7 +488,7 @@ test('service team: the board and context map do not change with a team', () => 
   assert.deepEqual(BUILDERS.contextmap(inContext(' { team: payments }')), BUILDERS.contextmap(inContext('')));
 });
 
-const KIND_MODEL = `system S { region: a }
+const KIND_MODEL = `system S {}
 service Billing { kind: api, team: payments }
 service Mailer { kind: worker }
 service Ledger { team: finance }
@@ -524,7 +509,7 @@ test('service kind: containers and dataflow show the kind in the one box of a sc
   for (const g of [BUILDERS.containers(m), BUILDERS.dataflow(m)]) {
     assert.deepEqual(subs(g, 'service:'), [['service:billing', 'api, team payments, runs every 1 days'], ['service:mailer', 'worker'], ['service:ledger', 'team finance'], ['service:old', 'service']]);
   }
-  const n = parse('system S { region: a }\nservice Nightly { kind: scheduler }\npolicy Run = every 1 days -> nightly -> sweep(id)\n');
+  const n = parse('system S {}\nservice Nightly { kind: scheduler }\npolicy Run = every 1 days -> nightly -> sweep(id)\n');
   assert.deepEqual(subs(BUILDERS.containers(n), 'service:'), [['service:nightly', 'scheduler, runs every 1 days']]);
   assert.deepEqual(subs(BUILDERS.dataflow(n), 'service:'), [['service:nightly', 'scheduler, runs every 1 days']]);
 });
@@ -806,59 +791,6 @@ test('mermaid and dot follow the rule set', () => {
   const g = boardToGraph(buildBoard(m));
   const e = g.edges.find((x) => x.from === 'evt:tweet-liked' && x.to === 'pol:notification-worker');
   assert.equal(e.style, 'solid');
-});
-
-const DEPLOY_MODEL = (extra = '') => `system S { region: eu-west, us-east }
-service Billing { kind: api, team: payments }
-service Nightly { kind: scheduler }
-service Gateway { kind: gateway }
-gateway -> go(id) --[default]--> [went { id }]
-went { id }
-  -> billing -> charge(id)
-policy Tick = every 1 days -> nightly -> tick(id)
-policy Sweep = went { id } -> sweeper -> sweep(id)
-${extra}`;
-const boxes = (g, r) => g.nodes.filter((n) => n.id.startsWith(`${r}:worker:`)).map((n) => [n.id, n.label, n.sub, n.kind]);
-
-test('deployment: a policy worker that is a declared service is drawn as that service in each region', () => {
-  const g = BUILDERS.deployment(parse(DEPLOY_MODEL()));
-  for (const r of ['eu-west', 'us-east']) {
-    assert.deepEqual(boxes(g, r), [
-      [`${r}:worker:billing`, 'Billing', 'api, team payments', 'actor'],
-      [`${r}:worker:nightly`, 'Nightly', 'scheduler, runs every 1 days', 'actor'],
-      [`${r}:worker:sweeper`, 'sweeper', 'async worker', 'worker'],
-    ]);
-    assert.equal(g.edges.filter((e) => e.to === `${r}:worker:billing`).length, 1, 'fed as today');
-  }
-  assert.ok(!g.nodes.some((n) => /gateway/i.test(n.id)), 'a service that runs no policy stays out');
-});
-
-test('deployment: the team shows on the service box', () => {
-  const sub = (attrs) => BUILDERS.deployment(parse(TEAM_MODEL(attrs))).nodes.find((n) => n.id === 'a:worker:billing').sub;
-  assert.equal(sub(''), 'service, runs every 1 days');
-  assert.equal(sub(' { team: payments }'), 'team payments, runs every 1 days');
-});
-
-test('deployment: spellings that differ only in case make one service box per region, with the containers line', () => {
-  const m = parse(DEPLOY_MODEL('policy Late = every 2 hours -> BILLING -> charge(id)\npolicy Again = went { id } -> Billing -> charge(id)\n'));
-  const g = BUILDERS.deployment(m);
-  const containersLine = BUILDERS.containers(m).nodes.find((n) => n.id === 'service:billing').sub;
-  for (const r of ['eu-west', 'us-east']) {
-    const billing = g.nodes.filter((n) => n.id.startsWith(`${r}:`) && n.label === 'Billing');
-    assert.deepEqual(billing.map((n) => [n.id, n.sub]), [[`${r}:worker:billing`, containersLine]]);
-    assert.equal(g.edges.filter((e) => e.to === `${r}:worker:billing`).length, 1, 'one arrow per feeder');
-  }
-});
-
-test('deployment: Mermaid and DOT carry the service label and line', () => {
-  const m = parse(DEPLOY_MODEL());
-  const mmd = render(m, 'deployment', 'mermaid');
-  const dot = render(m, 'deployment', 'dot');
-  for (const text of ['Billing', 'api, team payments', 'Nightly', 'scheduler, runs every 1 days']) {
-    assert.ok(mmd.includes(text), `mermaid has ${text}`);
-    assert.ok(dot.includes(text), `dot has ${text}`);
-  }
-  assert.match(dot, /label="Billing\\napi, team payments" shape=ellipse/, 'drawn as the service, as in containers');
 });
 
 /* #106: a box used left of its place, or produced right of it, is drawn again there as a repeat; no arrow runs back in time. */

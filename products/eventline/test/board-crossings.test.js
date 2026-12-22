@@ -28,11 +28,11 @@ const MODELS = {
   'issue-62-callers': 'alice -> save(id) @trigger(type=ui, name="Form") --[default]--> [a { id }]\nalice -> save(other) --[default]--> [b { other }]\ncarol -> save(n: number) --[default]--> [c { n }]\nbob -> save(id) --[default]--> [d { id }]\nd { id } -> worker -> save(id)\n',
   ...Object.fromEntries(fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [`example-${f.slice(0, -4)}`, fs.readFileSync(path.join(root, 'examples', f), 'utf8')])),
   forms: fs.readFileSync(path.join(__dirname, 'fixtures', 'guarantee', 'forms.dsl'), 'utf8'),
-  unscoped: 'system Plain {\n  region: a, b\n}\nuser -> go(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id }\nx-done { id } -> w -> other(id)\n',
+  unscoped: 'system Plain {}\nuser -> go(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id }\nx-done { id } -> w -> other(id)\n',
   undrawable: 'user -> go(id) @link(to="deployment") @link(to="contextmap")\n  -[default]-> [x-done { id }]\n',
   'issue-63': 'user -> choose(id) --[small]--> [choice-made { id }] --[large]--> [choice-made { id }] --[default]--> [choice-made { id }]\n',
   'issue-63-two-commands': 'user -> choose(id) --[small]--> [choice-made { id }]\nadmin -> override(id) --[urgent]--> [choice-made { id }] --[later]--> [choice-made { id }] --[default]--> [choice-made { id }]\n',
-  stray: 'system Stray {\n  region: a\n}\nuser -> go(id) in Ghost(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id } @cache(key="v")\n',
+  stray: 'system Stray {}\nuser -> go(id) in Ghost(id)\n  -[default]-> [x-done { id }]\nview V(id) = [x-done(id)] => { id } @cache(key="v")\n',
 };
 
 /* Whether segment p-q enters rectangle r shrunk by `pad` (Liang-Barsky clip). */

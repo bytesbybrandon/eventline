@@ -44,17 +44,16 @@ function statements(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(S log S) per finding where S = statements (filters and sorts all statements); O(f·S log S) per check, f = findings; budget O(log S) per finding (derived by reading the code)
- * - Cyclomatic Complexity (CC): 8 derived by reading the code (a carried subject, #161); target <= 8
+ * - Cyclomatic Complexity (CC): 7 derived by reading the code; target <= 8
  * - Branch Coverage: 92.9% measured on 1.22; target >= 90%
- * - CRAP Score: 8.0 derived; threshold <= 10
+ * - CRAP Score: 7.0 derived; threshold <= 10
  * - Caching: none
  */
 function enrich(found, list, profiles) {
   const meta = BY_ID.get(found.rule);
   if (!meta) throw new Error(`Rule "${found.rule}" is not in the catalogue (lib/rules/catalogue.js)`);
   const line = Number.isInteger(found.line) ? found.line : null;
-  // a finding may carry its subject: deprecated-construct on the system block, which no statement holds (#161)
-  const subject = found.subject || subjectAt(line, list);
+  const subject = subjectAt(line, list);
   return {
     severity: profiles.severity('eventline', found.rule),
     rule: found.rule,

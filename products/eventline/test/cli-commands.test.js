@@ -13,7 +13,6 @@ const run = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding:
 
 const MODEL = `system Shop {
   external: stripe (payments), mailer
-  slo: p99 < 200ms
   data-classification: pii
   constraint: carts expire after 30 days
 }
@@ -141,7 +140,7 @@ test('parse prints the system, counts and a table per kind of statement', () => 
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, new RegExp(`^file: ${file.replace(/[\\.]/g, '\\$&')}\n`));
   for (const t of ['counts[7]:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,team,component,attributes}:\n  Billing,payments,,critical: true\n  Mailer,,,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
-  assert.match(r.stdout, /system:\n  name: Shop\n  external: stripe \(payments\), mailer\n  slo: p99 < 200ms\n  data-classification: pii\n  constraint: carts expire after 30 days\n/);
+  assert.match(r.stdout, /system:\n  name: Shop\n  external: stripe \(payments\), mailer\n  data-classification: pii\n  constraint: carts expire after 30 days\n/);
   assert.match(r.stdout, /Guest,checkout,cartId/);
   const bare = path.join(dir, 'bare.dsl');
   fs.writeFileSync(bare, 'event thing-happened { id }\n');
@@ -208,10 +207,10 @@ test('diagrams writes every kind in every format, and skips a kind the model has
   const out = path.join(dir, 'diagrams');
   const r = run('diagrams', file, '-o', out);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /skipped deployment/);
+  assert.match(r.stderr, /skipped contextmap/);
   const written = fs.readdirSync(out).sort();
   assert.ok(written.includes('eventmodel.svg') && written.includes('eventmodel.mmd') && written.includes('eventmodel.dot'), written.join(' '));
-  assert.ok(!written.some((f) => f.startsWith('deployment.')));
+  assert.ok(!written.some((f) => f.startsWith('contextmap.')));
   assert.match(r.stdout, new RegExp(`wrote ${written.length} files to `));
 });
 

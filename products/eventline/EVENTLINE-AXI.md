@@ -53,7 +53,7 @@ npx eventline-axi triggers <file>
 # The scenarios written under commands and read models
 npx eventline-axi scenarios <file>
 
-# Derive diagrams (eventmodel | context | containers | dataflow | deployment | contextmap | flow)
+# Derive diagrams (eventmodel | context | containers | dataflow | contextmap | flow)
 npx eventline-axi diagram eventmodel <file> -o board.svg
 npx eventline-axi diagram containers <file> -f mermaid
 
@@ -177,7 +177,6 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | `context` | The system, who uses it, and what it depends on | `actor`, `system { external }`, commands per actor |
 | `containers` | Command API, event store, read models, workers, outside systems | commands, `@partition`, read models and `@cache`, policy workers |
 | `dataflow` | Commands and workers as processes, the event log and read models as stores | the same, drawn as flows |
-| `deployment` | Each region with its shards, read models and workers; a worker that is a declared service is drawn as that service | `system { region }`, boundaries, `@cost(regions=n)`, policy workers, `service` |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 | `flow` | Each flow as a row: its steps in order with their contexts, and an arrow labelled with the events or policies that connect two steps; no arrow where nothing does | `flow` blocks |
 
@@ -203,7 +202,6 @@ The diagrams only draw what the model says.
 Facts nobody emits show as a note under the command.
 A command a policy calls but nobody declared is drawn dashed and marked "not modeled".
 The model does not say which container calls an outside service, so no arrow is drawn into one.
-The deployment view needs `region:` in the system block and assumes each region runs the whole stack unless a boundary says `@cost(regions=n)`.
 The flow diagram needs a `flow` block; `diagrams` skips it, as it skips the context map, when the model has none.
 With `--links`, each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
 `parse` lists flows last, as `flows{name,steps,description}` with the steps joined by ` → `, and `parse -f json` gives each step its `kind` and `context`.

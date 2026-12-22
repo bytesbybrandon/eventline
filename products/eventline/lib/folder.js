@@ -143,13 +143,12 @@ function folder(target) {
   return { model: joined(text, locate), text, files: list, locate };
 }
 
-/* Parses the joined folder; a repeat across two files (#51) names the file and line of both, as a part's error does.
-   shortcut: other joined-only errors (a worker, event or flow declared in two files, a policy clashing with a command) keep joined line numbers, until they carry their first line too. */
+/* Parses the joined folder; a repeat across two files (#51, #214) names the file and line of both, as a part's error does. */
 function joined(text, locate) {
   try { return parse(text); } catch (err) {
     if (!err.first) throw err;
     const [at, first] = [locate(err.line), locate(err.first)];
-    const msg = err.message.replace(` (first on line ${err.first})`, ` (first in ${first.file} on line ${first.line})`).replace(/ \(line \d+\)$/, ` (line ${at.line})`);
+    const msg = err.message.replace(new RegExp(` on line ${err.first}(?!\\d)`), ` in ${first.file} on line ${first.line}`).replace(/ \(line \d+\)$/, ` (line ${at.line})`);
     const e = new Error(`${at.file}: ${msg}`);
     e.file = at.file; e.line = at.line;
     throw e;

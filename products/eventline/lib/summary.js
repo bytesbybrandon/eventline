@@ -32,10 +32,10 @@ function summarize(model) {
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
- * - Complexity: O(x + l + g + k) where x = externals, l = SLOs, g = regions, k = constraints (derived by reading the code)
- * - Cyclomatic Complexity (CC): 7 measured; target <= 12
+ * - Complexity: O(x + d + k) where x = externals, d = data classifications, k = constraints (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 5 derived by reading the code; target <= 12
  * - Branch Coverage: 75% measured; target >= 80%
- * - CRAP Score: 7.8 measured; threshold <= 15
+ * - CRAP Score: 5.4 derived; threshold <= 15
  * - Caching: none
  */
 function systemLines(model) {
@@ -43,8 +43,6 @@ function systemLines(model) {
   if (!s) return [];
   const lines = ['system:', `  name: ${s.name}`];
   if (s.externals.length) lines.push(`  external: ${s.externals.map((e) => (e.role ? `${e.name} (${e.role})` : e.name)).join(', ')}`);
-  if (s.slo.length) lines.push(`  slo: ${s.slo.join(', ')}`);
-  if (s.regions.length) lines.push(`  region: ${s.regions.join(', ')}`);
   if (s.dataClassification.length) lines.push(`  data-classification: ${s.dataClassification.join(', ')}`);
   for (const c of s.constraints) lines.push(`  constraint: ${c}`);
   return lines;

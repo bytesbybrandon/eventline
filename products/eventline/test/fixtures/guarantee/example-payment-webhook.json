@@ -8,11 +8,6 @@
      "role": "payment"
     }
    ],
-   "slo": [],
-   "regions": [
-    "us-east",
-    "eu-west"
-   ],
    "dataClassification": [
     "pci"
    ],
@@ -37,18 +32,9 @@
       "window": "fixed:24h",
       "source": "clock.wall",
       "clockSkewBudget": "<500ms"
-     },
-     "cost": {
-      "regions": "2",
-      "writeRpsPeak": "5000"
-     },
-     "ops": {
-      "owner": "billing-platform",
-      "slo": "99.95%",
-      "alert": "payment-webhook-delay"
      }
     },
-    "line": 8
+    "line": 7
    }
   ],
   "views": [
@@ -94,22 +80,14 @@
      "bergcache": {
       "key": "payment:{invoiceId}",
       "ttl": "24h"
-     },
-     "cost": {
-      "memory": "~150MB/region",
-      "readRpsPeak": "12000"
-     },
-     "ops": {
-      "owner": "billing-read-model",
-      "dashboard": "invoice-payment-state"
      }
     },
     "notes": [],
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 38,
-    "endLine": 48
+    "line": 35,
+    "endLine": 43
    }
   ],
   "commands": [
@@ -185,7 +163,7 @@
        }
       ],
       "reject": null,
-      "line": 22
+      "line": 19
      },
      {
       "guard": "count(forInvoice) > 0",
@@ -209,7 +187,7 @@
        }
       ],
       "reject": null,
-      "line": 25
+      "line": 22
      },
      {
       "guard": null,
@@ -236,15 +214,15 @@
        }
       ],
       "reject": null,
-      "line": 28
+      "line": 25
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "triggers": [],
     "source": null
    }
@@ -295,11 +273,11 @@
         "payload": "invoiceId, score, model: \"payment-fraud-v3\", detectedAt: clock.wall()"
        }
       ],
-      "line": 52
+      "line": 47
      }
     ],
-    "line": 51,
-    "endLine": 59
+    "line": 46,
+    "endLine": 54
    }
   ],
   "events": [
@@ -488,13 +466,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 16,
-     "endLine": 35
+     "line": 13,
+     "endLine": 32
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -507,13 +485,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 16,
-     "endLine": 35
+     "line": 13,
+     "endLine": 32
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -526,13 +504,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 51,
-    "endLine": 59,
+    "line": 46,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 51,
-     "endLine": 59
+     "line": 46,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -561,13 +539,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 16,
-     "endLine": 35
+     "line": 13,
+     "endLine": 32
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -580,13 +558,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 16,
-     "endLine": 35
+     "line": 13,
+     "endLine": 32
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -599,13 +577,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 51,
-    "endLine": 59,
+    "line": 46,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 51,
-     "endLine": 59
+     "line": 46,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -634,13 +612,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"ingestCharge\"",
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 16,
-     "endLine": 35
+     "line": 13,
+     "endLine": 32
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -653,13 +631,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Command \"ingestCharge\" comes from outside system \"stripe-webhook\", which can deliver the same fact twice. Say which field tells a repeat from a new one: @dedupe(eventId)",
-    "line": 16,
-    "endLine": 35,
+    "line": 13,
+    "endLine": 32,
     "subject": {
      "kind": "command",
      "name": "ingestCharge",
-     "line": 16,
-     "endLine": 35
+     "line": 13,
+     "endLine": 32
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#translation-no-dedupe",
@@ -672,13 +650,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"payment-captured\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingFraudWorker(...) fed by payment-captured, and start from it: \"payment-captured from [PendingFraudWorker] -> ...\" or \"from [PendingFraudWorker] -> ...\"",
-    "line": 51,
-    "endLine": 59,
+    "line": 46,
+    "endLine": 54,
     "subject": {
      "kind": "policy",
      "name": "payment-captured",
-     "line": 51,
-     "endLine": 59
+     "line": 46,
+     "endLine": 54
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -705,8 +683,8 @@
      "kind": "external",
      "ranges": [
       [
-       16,
-       16
+       13,
+       13
       ]
      ]
     },
@@ -722,8 +700,8 @@
      "planned": false,
      "ranges": [
       [
-       16,
-       35
+       13,
+       32
       ]
      ],
      "notes": [
@@ -779,8 +757,8 @@
      "planned": false,
      "ranges": [
       [
-       38,
-       48
+       35,
+       43
       ]
      ],
      "fullNotes": [],
@@ -802,8 +780,8 @@
      "notes": [],
      "ranges": [
       [
-       51,
-       59
+       46,
+       54
       ]
      ]
     },
@@ -914,7 +892,7 @@
   },
   "context": {
    "title": "PaymentProcessor · system context",
-   "subtitle": "regions us-east, eu-west   ·   data pci",
+   "subtitle": "data pci",
    "direction": "LR",
    "nodes": [
     {
@@ -941,7 +919,7 @@
   },
   "containers": {
    "title": "PaymentProcessor · containers",
-   "subtitle": "regions us-east, eu-west   ·   data pci",
+   "subtitle": "data pci",
    "direction": "LR",
    "nodes": [
     {
@@ -1006,7 +984,7 @@
    "groups": [
     {
      "id": "sys",
-     "label": "PaymentProcessor (us-east, eu-west)",
+     "label": "PaymentProcessor",
      "members": [
       "api",
       "store",
@@ -1018,7 +996,7 @@
   },
   "dataflow": {
    "title": "PaymentProcessor · data flow",
-   "subtitle": "regions us-east, eu-west   ·   data pci   ·   dashed = a command reads existing facts or a read model",
+   "subtitle": "data pci   ·   dashed = a command reads existing facts or a read model",
    "direction": "LR",
    "nodes": [
     {
@@ -1089,116 +1067,6 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "title": "PaymentProcessor · deployment",
-   "subtitle": "regions us-east, eu-west   ·   data pci   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
-   "direction": "LR",
-   "stack": true,
-   "nodes": [
-    {
-     "id": "us-east:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "us-east:shard:InvoicePayment",
-     "label": "InvoicePayment shards",
-     "sub": "by invoiceId · in 2 regions",
-     "kind": "store"
-    },
-    {
-     "id": "us-east:view:PaymentStatusView",
-     "label": "PaymentStatusView",
-     "sub": "cache ttl 24h",
-     "kind": "cache"
-    },
-    {
-     "id": "us-east:worker:fraud-worker",
-     "label": "fraud-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu-west:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "eu-west:shard:InvoicePayment",
-     "label": "InvoicePayment shards",
-     "sub": "by invoiceId · in 2 regions",
-     "kind": "store"
-    },
-    {
-     "id": "eu-west:view:PaymentStatusView",
-     "label": "PaymentStatusView",
-     "sub": "cache ttl 24h",
-     "kind": "cache"
-    },
-    {
-     "id": "eu-west:worker:fraud-worker",
-     "label": "fraud-worker",
-     "sub": "async worker",
-     "kind": "worker"
-    }
-   ],
-   "edges": [
-    {
-     "from": "us-east:api",
-     "to": "us-east:shard:InvoicePayment",
-     "label": "ingestCharge"
-    },
-    {
-     "from": "us-east:shard:InvoicePayment",
-     "to": "us-east:view:PaymentStatusView",
-     "label": ""
-    },
-    {
-     "from": "us-east:shard:InvoicePayment",
-     "to": "us-east:worker:fraud-worker",
-     "label": ""
-    },
-    {
-     "from": "eu-west:api",
-     "to": "eu-west:shard:InvoicePayment",
-     "label": "ingestCharge"
-    },
-    {
-     "from": "eu-west:shard:InvoicePayment",
-     "to": "eu-west:view:PaymentStatusView",
-     "label": ""
-    },
-    {
-     "from": "eu-west:shard:InvoicePayment",
-     "to": "eu-west:worker:fraud-worker",
-     "label": ""
-    }
-   ],
-   "groups": [
-    {
-     "id": "region:us-east",
-     "label": "us-east",
-     "members": [
-      "us-east:api",
-      "us-east:shard:InvoicePayment",
-      "us-east:view:PaymentStatusView",
-      "us-east:worker:fraud-worker"
-     ]
-    },
-    {
-     "id": "region:eu-west",
-     "label": "eu-west",
-     "members": [
-      "eu-west:api",
-      "eu-west:shard:InvoicePayment",
-      "eu-west:view:PaymentStatusView",
-      "eu-west:worker:fraud-worker"
-     ]
-    }
-   ]
-  },
   "contextmap": {
    "error": "NO_CONTEXTS"
   }
@@ -1266,14 +1134,6 @@
      "label": "containers: Event store",
      "url": null
     }
-   ],
-   "bnd:InvoicePayment": [
-    {
-     "diagram": "deployment",
-     "node": "us-east:shard:InvoicePayment",
-     "label": "deployment: InvoicePayment shards",
-     "url": null
-    }
    ]
   },
   "context": {
@@ -1281,7 +1141,7 @@
     {
      "diagram": "containers",
      "node": "sys",
-     "label": "containers: PaymentProcessor (us-east, eu-west)",
+     "label": "containers: PaymentProcessor",
      "url": null
     }
    ],
@@ -1409,114 +1269,32 @@
      "url": null
     }
    ]
-  },
-  "deployment": {
-   "us-east:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "us-east:shard:InvoicePayment": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:InvoicePayment",
-     "label": "event model: InvoicePayment(invoiceId)",
-     "url": null
-    }
-   ],
-   "us-east:view:PaymentStatusView": [
-    {
-     "diagram": "containers",
-     "node": "view:PaymentStatusView",
-     "label": "containers: PaymentStatusView",
-     "url": null
-    }
-   ],
-   "us-east:worker:fraud-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:fraud-worker",
-     "label": "containers: fraud-worker",
-     "url": null
-    }
-   ],
-   "eu-west:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "eu-west:shard:InvoicePayment": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:InvoicePayment",
-     "label": "event model: InvoicePayment(invoiceId)",
-     "url": null
-    }
-   ],
-   "eu-west:view:PaymentStatusView": [
-    {
-     "diagram": "containers",
-     "node": "view:PaymentStatusView",
-     "label": "containers: PaymentStatusView",
-     "url": null
-    }
-   ],
-   "eu-west:worker:fraud-worker": [
-    {
-     "diagram": "containers",
-     "node": "worker:fraud-worker",
-     "label": "containers: fraud-worker",
-     "url": null
-    }
-   ],
-   "region:us-east": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: PaymentProcessor (us-east, eu-west)",
-     "url": null
-    }
-   ],
-   "region:eu-west": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: PaymentProcessor (us-east, eu-west)",
-     "url": null
-    }
-   ]
   }
  },
  "ranges": {
   "eventmodel": {
    "cmd:ingestCharge": [
     [
-     16,
-     35
+     13,
+     32
     ]
    ],
    "view:PaymentStatusView": [
     [
-     38,
-     48
+     35,
+     43
     ]
    ],
    "pol:fraud-worker": [
     [
-     51,
-     59
+     46,
+     54
     ]
    ],
    "bnd:InvoicePayment": [
     [
-     8,
-     8
+     7,
+     7
     ]
    ]
   },
@@ -1524,72 +1302,34 @@
   "containers": {
    "view:PaymentStatusView": [
     [
-     38,
-     48
+     35,
+     43
     ]
    ],
    "worker:fraud-worker": [
     [
-     51,
-     59
+     46,
+     54
     ]
    ]
   },
   "dataflow": {
    "cmd:ingestCharge": [
     [
-     16,
-     35
+     13,
+     32
     ]
    ],
    "view:PaymentStatusView": [
     [
-     38,
-     48
+     35,
+     43
     ]
    ],
    "worker:fraud-worker": [
     [
-     51,
-     59
-    ]
-   ]
-  },
-  "deployment": {
-   "us-east:view:PaymentStatusView": [
-    [
-     38,
-     48
-    ]
-   ],
-   "eu-west:view:PaymentStatusView": [
-    [
-     38,
-     48
-    ]
-   ],
-   "us-east:worker:fraud-worker": [
-    [
-     51,
-     59
-    ]
-   ],
-   "eu-west:worker:fraud-worker": [
-    [
-     51,
-     59
-    ]
-   ],
-   "us-east:shard:InvoicePayment": [
-    [
-     8,
-     8
-    ]
-   ],
-   "eu-west:shard:InvoicePayment": [
-    [
-     8,
-     8
+     46,
+     54
     ]
    ]
   },

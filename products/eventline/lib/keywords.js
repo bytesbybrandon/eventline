@@ -10,7 +10,7 @@ const CMD = (w) => `${w} -> go()\n  --[default]--> [x-done { id }]`;
 const VIEW = (w, name) => `${w} ${name}(id) = [x-done*(id)] => {\n  n: count(x-done*(id))\n}`;
 
 const KEYWORDS = Object.freeze([
-  { word: 'system', after: NAME, sample: 'system Shop {\n  slo: 99.9% uptime\n}', declares: 'system' },
+  { word: 'system', after: NAME, sample: 'system Shop {\n  external: stripe (payments)\n}', declares: 'system' },
   { word: 'context', after: NAME, sample: 'context Billing {\n}', declares: 'contexts' },
   { word: 'actor', after: NAME, sample: 'actor User { auth: session }', declares: 'actors' },
   { word: 'service', after: NAME, sample: 'service Mailer', declares: 'services' },
@@ -37,6 +37,6 @@ const declarationPattern = (list = KEYWORDS) => `^(\\s*)(${list.map((k) => `${k.
 
 /* The annotations eventline knows: every one the library reads, every one the language reference documents, and the free ones the docs name.
    unknown-annotation warns on any other un-namespaced name; test/annotations-known.test.js keeps the list in step with lib/. */
-const ANNOTATIONS = Object.freeze(['accept', 'append', 'awaits', 'bergcache', 'cache', 'confidence', 'conflict', 'correlate', 'cost', 'dedupe', 'description', 'eventual', 'fresh', 'hotspot', 'id', 'leader', 'link', 'note', 'ops', 'optional', 'partition', 'planned', 'position', 'projection', 'query', 'replication', 'returns', 'slice', 'slo', 'source', 'split', 'state', 'story', 'strong', 'tags', 'time', 'trigger', 'update']);
+const ANNOTATIONS = Object.freeze(['accept', 'append', 'awaits', 'bergcache', 'cache', 'confidence', 'conflict', 'correlate', 'dedupe', 'description', 'eventual', 'fresh', 'hotspot', 'id', 'leader', 'link', 'note', 'optional', 'partition', 'planned', 'position', 'projection', 'query', 'replication', 'returns', 'slice', 'source', 'split', 'state', 'story', 'strong', 'tags', 'time', 'trigger', 'update']);
 
 module.exports = { KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern };

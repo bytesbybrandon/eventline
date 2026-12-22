@@ -9,10 +9,9 @@
  */
 const { RULES, PROFILE_DEFS } = require('./catalogue');
 const { hotspotOpen, eventmodelingIssues, slicermIssues } = require('./profile');
-const { deprecatedConstructs } = require('./deprecations');
 
 const CHECKS = {
-  'hotspot-open': (view) => [...hotspotOpen(view.model), ...eventmodelingIssues(view.model), ...deprecatedConstructs(view.model)],
+  'hotspot-open': (view) => [...hotspotOpen(view.model), ...eventmodelingIssues(view.model)],
   'rejection-uncovered': (view) => slicermIssues(view.model),
 };
 

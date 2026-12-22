@@ -1,11 +1,10 @@
 system Shop {
   external: stripe (payment)
-  region: eu, us, ap
 }
 
 actor User { auth: session }
 
-boundary Cart(cartId) @partition(shardKey="cartId") @cost(regions=1) @link(label="nowhere")
+boundary Cart(cartId) @partition(shardKey="cartId") @link(label="nowhere")
 boundary Order(orderId) @link(url="https://wiki.example.com/order")
 
 event item-added { cartId, sku }

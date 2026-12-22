@@ -15,7 +15,7 @@ A short map of the code, for people changing it.
 | Model | `lib/model.js` | Holds the statements and, after `finalize()`, an event index: who emits each event, who reads it, which facts nobody emits. |
 | Commands | `lib/commands/*.js` | One file per CLI command. They read the model and print. |
 | Board | `lib/diagram/board.js` | Builds the Event Modeling board: lanes, columns, slices, boundary brackets. |
-| System diagrams | `lib/diagram/system.js` | Builds context, containers, data flow, deployment and the context map as one generic graph. |
+| System diagrams | `lib/diagram/system.js` | Builds context, containers, data flow and the context map as one generic graph. |
 | Layout | `lib/diagram/layout.js` | Layering shared by the diagrams. Edges that close a loop are set aside, so loops never break placement. |
 | Board geometry | `lib/diagram/geometry.js` | Works out where the board's boxes, notes, brackets, arrows and labels go, in pixels. |
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
@@ -39,7 +39,6 @@ A diagram draws only what the model states.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
 - The model does not say which container calls an outside service, so no arrow is drawn into one.
-- The deployment view stops with a message when the system has no `region:`, instead of guessing.
 
 If a diagram needs something the model cannot say, change the language, not the diagram.
 That is how `in Boundary(key)` came to exist.
@@ -115,7 +114,7 @@ The Write one section on the landing page runs `site/eventline.js`, which is `li
 The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 62.5 kB gzip.
 Every diagram but the board is in a second file, `site/diagrams.js`, which the page loads the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram (#196).
 In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib/diagram/export.js` are stubs that throw an Error with code `NOT_LOADED` until that file has loaded, and the page then loads it and draws again.
-`site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over 8,500 bytes gzip or draws anything differently from `lib/`.
+`site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over 7,000 bytes gzip or draws anything differently from `lib/`.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
