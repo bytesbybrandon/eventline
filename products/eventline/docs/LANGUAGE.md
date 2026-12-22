@@ -350,7 +350,6 @@ An event recorded only in another context arrives later, and one nothing in the 
 A command that reads an async read model with `@strong` gets a `strong-async-read` warning.
 A guard that decides from an inline read model never gets `lagging-guard`, because the read model is current.
 Inline means inline in the region of the write; another region sees the read model after replication.
-The containers and data flow diagrams label a read model `inline` or `async projector`, and draw an inline read model fed by what records its events.
 The `views` listing ends the read model's annotations with `update inline` or `update async`.
 
 ---
@@ -830,7 +829,7 @@ A declaration changes four things:
 
 Worker names in policies match a declaration exactly; only `worker-kind-conflict` compares names without regard to case.
 A policy that runs a declared service, such as `mailer` under `service Mailer`, counts as running a declared worker.
-Write `service Mailer { kind: worker }` when the worker is a component of its own that the containers diagram should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
+Write `service Mailer { kind: worker }` when the worker is a component of its own that the context diagram should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
 
 Only `worker` followed by a name on the same line is a declaration.
 These keep their old meaning, a policy on an event named `worker`:
@@ -962,7 +961,6 @@ A slice may read any number of read models that other slices define.
 
 eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@confidence`, `@conflict`, `@correlate`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@link`, `@note`, `@optional`, `@planned`, `@position`, `@projection`, `@query`, `@returns`, `@slice`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
 The library exports the list as `ANNOTATIONS`.
-Some of them, such as `@replication` and `@leader`, are free annotations that nothing checks.
 Any other name on an element is kept and draws an [`unknown-annotation`](./RULES.md#unknown-annotation) warning with the nearest known name, so a typo such as `@slcie` does not pass silently.
 The warning does not fail `validate`.
 
@@ -1193,7 +1191,7 @@ user -> pay(id) in Account(id)
 ### Linking diagrams
 
 `eventline-axi diagram --links` turns a box into a link to the same thing in another diagram.
-The links are derived: a shard on the deployment diagram opens the boundary it holds on the board and back, a flow step opens its box on the board and back, and an actor on the board opens the system context.
+The links are derived: a flow step opens its box on the board and back, a context on the context map opens its first command or read model on the board, and an actor or outside system on the board opens the system context.
 `@link` on a command, read model, policy or boundary replaces the derived links of that element, in every diagram where it appears:
 
 ```eventline
@@ -1202,8 +1200,8 @@ readmodel Orders(orderId) = [order-placed*(orderId)] => { status: text }
   @link(url="https://wiki.example.com/runbooks/orders")
 ```
 
-- `to` is a diagram: `eventmodel`, `context`, `containers`, `dataflow`, `contextmap` or `flow`.
-  `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `sys`, `eu:shard:Order` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
+- `to` is a diagram: `eventmodel`, `context`, `contextmap` or `flow`.
+  `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `sys` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
 - `url` is an address instead, and `label` is the tooltip.
 - A box with several links shows one arrow badge for each, and the box itself opens the first.
 - `validate` warns about a link to a diagram or box that does not exist, or to a diagram the model cannot draw yet.

@@ -386,10 +386,10 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 
 1. **The DSL forces you to name actors before infrastructure.** Without `actor User` and `actor Visitor`, you might forget to model public vs. authenticated access patterns.
 
-2. **Boundaries dictate data stores.** `@partition(shardKey="tweetId")` on a feed read far more than it is written immediately suggests Cassandra over PostgreSQL.
+2. **Boundaries dictate data stores.** `boundary TweetFeed(tweetId)` on a feed read far more than it is written immediately suggests Cassandra over PostgreSQL.
 
-3. **Read models are caches.** Every `@bergcache` annotation is a Redis (or similar) cache.
-   The TTL tells you the cache strategy.
+3. **Read models are caches.** Every hot read model is a candidate for a Redis (or similar) cache.
+   How often it is read tells you the cache strategy.
 
 4. **Policies are async.** Every `event -> worker -> command()` is a Kafka consumer group or similar async processor.
    This keeps the write path fast.

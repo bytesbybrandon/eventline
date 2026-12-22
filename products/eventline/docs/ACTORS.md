@@ -86,11 +86,10 @@ order-placed { orderId }
   -> mailer -> sendReceipt(orderId)
 ```
 
-Declaring a service has five effects:
+Declaring a service has four effects:
 
 - A command it issues is attributed to the service, so the checks do not report it as an unknown actor.
-- It appears as a service in the context, containers and dataflow diagrams, with its kind and team under its name, such as `api, team payments`, or `service` when it has neither; a kind that is not allowed is not drawn.
-- A policy worker with the same name, matched without regard to case, is drawn as that service in the containers and dataflow diagrams instead of as an anonymous worker, in one box that adds its schedule, such as `api, team payments, runs every 1 days`.
+- It appears as a service in the context diagram, with its kind and team under its name, such as `api, team payments`, or `service` when it has neither; a kind that is not allowed is not drawn.
 - Its `kind` is checked, and a value other than `api`, `worker`, `scheduler` or `gateway` gets a `service-kind` warning.
 - It is listed by `eventline-axi actors` with the kind `service`, its team, its `kind` in the `component` column as written, and its other attributes, and counted and listed by `eventline-axi parse`.
 
@@ -98,7 +97,7 @@ A name that issues commands but is declared nowhere, such as `mailer` without `s
 Declare it.
 
 A worker a policy names can also be declared on its own, with `worker mailer { concurrency: 4 }`.
-Write `service Mailer { kind: worker }` when the worker is a component of its own, which the containers and dataflow diagrams draw as a service.
+Write `service Mailer { kind: worker }` when the worker is a component of its own, which the context diagram draws as a service.
 Write `worker mailer` when it is a processor name you want to say things about, such as notes or operational facts, without making it a component of its own.
 One name is not both: `worker mailer` with `service Mailer` or `actor mailer` is reported as `worker-kind-conflict`.
 See [Workers](./LANGUAGE.md#workers).
