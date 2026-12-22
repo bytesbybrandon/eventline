@@ -3,11 +3,6 @@
   "system": {
    "name": "Plain",
    "externals": [],
-   "slo": [],
-   "regions": [
-    "a",
-    "b"
-   ],
    "dataClassification": [],
    "constraints": [],
    "attrs": {},
@@ -47,8 +42,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 6,
-    "endLine": 6
+    "line": 4,
+    "endLine": 4
    }
   ],
   "commands": [
@@ -84,15 +79,15 @@
        }
       ],
       "reject": null,
-      "line": 5
+      "line": 3
      }
     ],
     "always": null,
     "annotations": {},
     "notes": [],
     "scenarios": [],
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "triggers": [],
     "source": null
    }
@@ -122,11 +117,11 @@
        "args": "id"
       },
       "emits": [],
-      "line": 7
+      "line": 5
      }
     ],
-    "line": 7,
-    "endLine": 7
+    "line": 5,
+    "endLine": 5
    }
   ],
   "events": [
@@ -167,13 +162,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -186,13 +181,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -205,13 +200,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -240,13 +235,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -259,13 +254,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -278,13 +273,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -311,13 +306,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -330,13 +325,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -351,13 +346,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -370,13 +365,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -389,13 +384,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -422,13 +417,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -441,13 +436,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -462,13 +457,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"user -> go\" lists no facts it needs (fine for a command that creates something)",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -481,13 +476,13 @@
     "category": "references",
     "profile": "core",
     "message": "\"user\" in \"go\" is neither a declared actor nor a system external",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unknown-actor",
@@ -500,13 +495,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"x-done\" has an unguarded rule",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -533,13 +528,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "2 of 2 commands and read models have no scenario, starting with \"go\"",
-    "line": 4,
-    "endLine": 5,
+    "line": 2,
+    "endLine": 3,
     "subject": {
      "kind": "command",
      "name": "go",
-     "line": 4,
-     "endLine": 5
+     "line": 2,
+     "endLine": 3
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -552,13 +547,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"x-done\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingW(...) fed by x-done, and start from it: \"x-done from [PendingW] -> ...\" or \"from [PendingW] -> ...\"",
-    "line": 7,
-    "endLine": 7,
+    "line": 5,
+    "endLine": 5,
     "subject": {
      "kind": "policy",
      "name": "x-done",
-     "line": 7,
-     "endLine": 7
+     "line": 5,
+     "endLine": 5
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -585,8 +580,8 @@
      "kind": "actor",
      "ranges": [
       [
-       4,
-       4
+       2,
+       2
       ]
      ]
     },
@@ -602,8 +597,8 @@
      "planned": false,
      "ranges": [
       [
-       4,
-       5
+       2,
+       3
       ]
      ],
      "notes": [],
@@ -633,8 +628,8 @@
      "planned": false,
      "ranges": [
       [
-       6,
-       6
+       4,
+       4
       ]
      ],
      "fullNotes": [],
@@ -654,8 +649,8 @@
      "notes": [],
      "ranges": [
       [
-       7,
-       7
+       5,
+       5
       ]
      ]
     },
@@ -735,7 +730,7 @@
   },
   "context": {
    "title": "Plain · system context",
-   "subtitle": "regions a, b",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -762,7 +757,7 @@
   },
   "containers": {
    "title": "Plain · containers",
-   "subtitle": "regions a, b",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -827,7 +822,7 @@
    "groups": [
     {
      "id": "sys",
-     "label": "Plain (a, b)",
+     "label": "Plain",
      "members": [
       "api",
       "store",
@@ -839,7 +834,7 @@
   },
   "dataflow": {
    "title": "Plain · data flow",
-   "subtitle": "regions a, b   ·   dashed = a command reads existing facts or a read model",
+   "subtitle": "   ·   dashed = a command reads existing facts or a read model",
    "direction": "LR",
    "nodes": [
     {
@@ -910,92 +905,6 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "title": "Plain · deployment",
-   "subtitle": "regions a, b   ·   Inferred: each region runs the full stack. State \"in Boundary(key)\" on commands to see which shards feed which read models.",
-   "direction": "LR",
-   "stack": true,
-   "nodes": [
-    {
-     "id": "a:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "a:view:V",
-     "label": "V",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "a:worker:w",
-     "label": "w",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "b:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "b:view:V",
-     "label": "V",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "b:worker:w",
-     "label": "w",
-     "sub": "async worker",
-     "kind": "worker"
-    }
-   ],
-   "edges": [
-    {
-     "from": "a:api",
-     "to": "a:view:V",
-     "label": ""
-    },
-    {
-     "from": "a:api",
-     "to": "a:worker:w",
-     "label": ""
-    },
-    {
-     "from": "b:api",
-     "to": "b:view:V",
-     "label": ""
-    },
-    {
-     "from": "b:api",
-     "to": "b:worker:w",
-     "label": ""
-    }
-   ],
-   "groups": [
-    {
-     "id": "region:a",
-     "label": "a",
-     "members": [
-      "a:api",
-      "a:view:V",
-      "a:worker:w"
-     ]
-    },
-    {
-     "id": "region:b",
-     "label": "b",
-     "members": [
-      "b:api",
-      "b:view:V",
-      "b:worker:w"
-     ]
-    }
-   ]
-  },
   "contextmap": {
    "error": "NO_CONTEXTS"
   }
@@ -1062,7 +971,7 @@
     {
      "diagram": "containers",
      "node": "sys",
-     "label": "containers: Plain (a, b)",
+     "label": "containers: Plain",
      "url": null
     }
    ],
@@ -1198,92 +1107,26 @@
      "url": null
     }
    ]
-  },
-  "deployment": {
-   "a:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "a:view:V": [
-    {
-     "diagram": "containers",
-     "node": "view:V",
-     "label": "containers: V",
-     "url": null
-    }
-   ],
-   "a:worker:w": [
-    {
-     "diagram": "containers",
-     "node": "worker:w",
-     "label": "containers: w",
-     "url": null
-    }
-   ],
-   "b:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "b:view:V": [
-    {
-     "diagram": "containers",
-     "node": "view:V",
-     "label": "containers: V",
-     "url": null
-    }
-   ],
-   "b:worker:w": [
-    {
-     "diagram": "containers",
-     "node": "worker:w",
-     "label": "containers: w",
-     "url": null
-    }
-   ],
-   "region:a": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: Plain (a, b)",
-     "url": null
-    }
-   ],
-   "region:b": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: Plain (a, b)",
-     "url": null
-    }
-   ]
   }
  },
  "ranges": {
   "eventmodel": {
    "cmd:go": [
     [
-     4,
-     5
+     2,
+     3
     ]
    ],
    "view:V": [
     [
-     6,
-     6
+     4,
+     4
     ]
    ],
    "pol:w": [
     [
-     7,
-     7
+     5,
+     5
     ]
    ]
   },
@@ -1291,60 +1134,34 @@
   "containers": {
    "view:V": [
     [
-     6,
-     6
+     4,
+     4
     ]
    ],
    "worker:w": [
     [
-     7,
-     7
+     5,
+     5
     ]
    ]
   },
   "dataflow": {
    "cmd:go": [
     [
-     4,
-     5
+     2,
+     3
     ]
    ],
    "view:V": [
     [
-     6,
-     6
+     4,
+     4
     ]
    ],
    "worker:w": [
     [
-     7,
-     7
-    ]
-   ]
-  },
-  "deployment": {
-   "a:view:V": [
-    [
-     6,
-     6
-    ]
-   ],
-   "b:view:V": [
-    [
-     6,
-     6
-    ]
-   ],
-   "a:worker:w": [
-    [
-     7,
-     7
-    ]
-   ],
-   "b:worker:w": [
-    [
-     7,
-     7
+     5,
+     5
     ]
    ]
   },

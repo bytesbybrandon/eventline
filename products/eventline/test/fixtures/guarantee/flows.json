@@ -2168,9 +2168,6 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "error": "NO_REGIONS"
-  },
   "contextmap": {
    "title": "System · context map",
    "subtitle": "   ·   dashed = an event the sender does not publish",
@@ -2892,7 +2889,6 @@
     ]
    ]
   },
-  "deployment": {},
   "contextmap": {},
   "flow": {
    "flow:Buy:1": [

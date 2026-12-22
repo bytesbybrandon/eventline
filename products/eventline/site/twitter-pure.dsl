@@ -1,7 +1,5 @@
 system TwitterAPI {
   external: stripe (payments), sentry (monitoring), cloudfront (cdn)
-  slo: 99.95% uptime, p99 < 100ms
-  region: us-primary, eu-secondary, ap-southeast
   data-classification: public, pii
 }
 

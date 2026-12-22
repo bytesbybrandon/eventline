@@ -58,7 +58,7 @@ module.exports = {
           fs.writeFileSync(file, render(model, kind, format, opts.theme, view(opts)));
           written.push(file);
         } catch (err) {
-          if (err.code === 'NO_REGIONS' || err.code === 'NO_CONTEXTS' || err.code === 'NO_FLOWS') { console.error(`skipped ${kind}: ${err.message}`); break; }
+          if (err.code === 'NO_CONTEXTS' || err.code === 'NO_FLOWS') { console.error(`skipped ${kind}: ${err.message}`); break; }
           throw err;
         }
       }

@@ -36,7 +36,7 @@ test('snippets report where the caret goes', () => {
   const s = SNIPPETS.find((i) => i.label === 'actor');
   assert.equal(s.insert.slice(0, s.caretOffset), 'actor ');
   const sys = SNIPPETS.find((i) => i.label === 'system');
-  assert.equal(sys.insert, 'system  {\n  slo: 99.9% uptime\n}');
+  assert.equal(sys.insert, 'system  {\n  external: name (role)\n}');
 });
 test('namesFrom lists each model name once', () => {
   assert.deepEqual(namesFrom(null), []);

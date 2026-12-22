@@ -85,7 +85,7 @@ test('the browser bundle stays within the 62.5 kB gzip budget in PERFORMANCE-STA
 });
 
 /* site/diagrams.js (#196): every diagram but the board, loaded by the page when first needed. */
-const KINDS = ['eventmodel', 'context', 'containers', 'dataflow', 'deployment', 'contextmap', 'flow'];
+const KINDS = ['eventmodel', 'context', 'containers', 'dataflow', 'contextmap', 'flow'];
 const DIAGRAM_TEXTS = () => [...fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl')).map((f) => [f, read(`examples/${f}`)]), ['fixtures/links-flow.dsl', read('test/fixtures/links-flow.dsl')]];
 const outcome = (f) => { try { return f(); } catch (err) { return `throws ${err.code || err.message}`; } };
 function browser(withDiagrams) {
@@ -126,7 +126,7 @@ test('with site/diagrams.js loaded, every diagram, link and check is what lib/ g
   assert.equal(outcome(() => b.render(b.parse(read('examples/rate-limiter.dsl')), 'flow')), 'throws NO_FLOWS');
 });
 
-test('site/diagrams.js holds its own modules and takes the shared ones from site/eventline.js, within its 8,500-byte gzip budget (#196)', () => {
+test('site/diagrams.js holds its own modules and takes the shared ones from site/eventline.js, within its 7,000-byte gzip budget (#196, lowered in #198)', () => {
   const { bundles, SHARED } = require('../scripts/build-site');
   const b = bundles();
   const rel = (f) => path.relative(root, f).split(path.sep).join('/');
@@ -140,7 +140,7 @@ test('site/diagrams.js holds its own modules and takes the shared ones from site
   const bundle = read('site/diagrams.js');
   assert.ok(bundle.startsWith('/* eventline diagrams, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */\n'), 'the build banner is the first line');
   const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/diagrams.js'))).length;
-  assert.ok(gzip <= 8500, `site/diagrams.js is ${gzip} bytes gzip, over its 8,500-byte budget in PERFORMANCE-STANDARDS.md`);
+  assert.ok(gzip <= 7000, `site/diagrams.js is ${gzip} bytes gzip, over its 7,000-byte budget in PERFORMANCE-STANDARDS.md`);
 });
 
 /* The probes of specs/053-dsl-formatter SC-006 and its Edge Cases: raw text the formatter keeps byte for byte. */

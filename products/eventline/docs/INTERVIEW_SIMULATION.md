@@ -25,8 +25,6 @@ Here's the context:
 ```text
 system RateLimiterAPI {
   external: stripe (payment-gateway), sentry (monitoring)
-  slo: 99.99% uptime, p99 < 2ms
-  region: us-primary, eu-secondary
   data-classification: pii
 }
 
@@ -316,7 +314,6 @@ user -> makeRequest(resourceId)
 >   windowEnd
 > } @bergcache(key="quota:{userId}:{minute}", ttl=60s)
 >   @time(window="fixed:1m", source="clock.wall")
->   @cost(memory="~6MB/region", cpu="O(1) per hit")
 > ```
 >
 > "Each (user, minute) pair gets its own cache entry.
@@ -374,7 +371,6 @@ user -> makeRequest(resourceId)
 >   ram_estimate="6MB per region"
 > )
 >   @time(window="fixed:1m", source="clock.wall")
->   @cost(memory="~6MB/region", cpu="O(1) per hit")
 > ```
 
 ---
@@ -480,8 +476,6 @@ user -> makeRequest(resourceId)
 // 0. ACTORS & SYSTEM CONTEXT
 system RateLimiterAPI {
   external: stripe (payment-gateway), sentry (monitoring)
-  slo: 99.99% uptime, p99 < 2ms
-  region: us-primary, eu-secondary
   data-classification: pii
 }
 
@@ -495,14 +489,6 @@ boundary UserRateLimit(userId, currentMinute)
   @leader("primary-region", failover="secondary-region")
   @replication(mode="async", lag_sla="<5s")
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
-  @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
-  @ops(owner="traffic-platform", slo="99.99%", alert="rate-limit-shard-unavailable")
-  @ops(
-    runbook="runbooks/rate-limit-failover.md",
-    alerts=["rate-limit-shard-unavailable", "quota-anomaly-spike"],
-    traces=["makeRequest", "quota-anomaly-detected"]
-  )
-
 // 2. COMMANDS & EVENTS (Step 1: Functional Reqs)
 
 // Authentication (prerequisite)
@@ -560,9 +546,6 @@ readmodel UserQuotaWindow(userId, currentMinute) = [
   read_latency_p99="<1ms"
 )
   @time(window="fixed:1m", source="clock.wall")
-  @cost(memory="~6MB/region", readRpsPeak=50000)
-  @ops(owner="edge-runtime", dashboard="quota-window-overview")
-
 readmodel UserTierCache(userId) = [
   tier-assigned(userId, tier)
 ] => {
@@ -574,9 +557,6 @@ readmodel UserTierCache(userId) = [
   ttl=24h,
   ram_estimate="<1MB"
 )
-  @cost(memory="<1MB/region")
-  @ops(owner="billing-platform")
-
 // 4. POLICIES & RESILIENCE (Step 4: SLA → Automation)
 
 // Failover: detect shard unavailability
@@ -710,7 +690,6 @@ Examples:
 - Resolved: anomaly scoring references explicit model scoring (`scoreBy("quota-anomaly-v2", ...)`).
 - Resolved: derived fields moved out of primary request event payload.
 - Resolved: formal time primitives (`clock.wall`, `window.floor`, `window.end`).
-- Resolved: cost and operations metadata (`@cost`, `@ops`) on hot paths.
 - Resolved: actor declarations make auth and permission models explicit.
 - Resolved: system context blocks ground SLAs and external dependencies.
 
@@ -738,8 +717,7 @@ Examples:
 
 1. **Consistency quantification:** We still do not force explicit worst-case math for async replication (for example over-quota leak bounds during failover windows).
 2. **Policy calibration process:** Confidence thresholds and model cutoffs are represented, but environment-specific calibration workflow is not formalized in DSL yet.
-3. **Operational maturity depth:** `@ops(...)` captures ownership and runbooks, but rollout strategy and change-management policies remain conventions rather than first-class grammar.
-4. **Actor-to-boundary mapping:** Actors are declared, but the DSL doesn't enforce which actors can touch which boundaries.
+3. **Actor-to-boundary mapping:** Actors are declared, but the DSL doesn't enforce which actors can touch which boundaries.
    This is a convention, not a grammar rule.
 
 ---
