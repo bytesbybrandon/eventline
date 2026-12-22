@@ -72,4 +72,5 @@ It is not exported and not on `Model`, so the bundle grows only by the helper.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
-| `unusedIds` stays over its CC 8 and CRAP 10 targets (CC 12 and CRAP 12.1 on main, 11 and 11.1 measured on the branch) | the live-event logic goes in `liveEvents`, so `unusedIds` gains only one `.some` check | splitting `unusedIds` further is a refactor the issue does not ask for |
+| `unusedIds` stays over its CC 8 and CRAP 10 targets (CC 10 on main measured without coverage, 11 and CRAP 11.1 on the branch; its old block said 12) | the live-event logic goes in `liveEvents` and `addRecorded`, so `unusedIds` gains only one `.some` check | splitting `unusedIds` further is a refactor the issue does not ask for |
+| `placeViews` stays over its CC target (11 measured on main and on the branch; its old block said 6 derived) | the US4 placement goes in `triggerBefore`, so `placeViews` gains no branch | splitting `placeViews` is outside the issue |

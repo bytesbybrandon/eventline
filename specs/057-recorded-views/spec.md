@@ -68,6 +68,21 @@ The playground checkbox reads "Show loose ends".
 1. **Given** the playground page and the app page, **When** they load, **Then** the checkbox label reads "Show loose ends" and the box is off unless the browser remembered it on.
 2. **Given** the box is ticked, **When** the board redraws, **Then** loose ends are drawn, as the old box drew unused elements.
 
+### User Story 4 - A read model sits after the event a policy starts on (Priority: P2)
+
+A read model fed only by an event nothing records but a policy starts on, such as `Payments` from `payment-received`, now appears on the default board, so it must read as fed by that event.
+
+**Why this priority**: added by the owner after the demo: on main the event box sat to the read model's right and the read model carried a `from payment-received` note with no arrow, so it looked unconnected.
+
+**Independent Test**: Build the board for `payment-received { id } -> billing -> confirm(id)` with `readmodel Payments(id) = [payment-received]`.
+
+**Acceptance Scenarios**:
+
+1. **Given** that model, **When** the board is built, with loose ends shown or hidden, **Then** `evt:payment-received` sits in a column left of `view:Payments`, a `projects` arrow runs from it to `view:Payments`, and `view:Payments` has no `from ...` note.
+2. **Given** a read model read by a command, fed only by an event a policy starts on (the `assumedTriggerProjectsLeft` probe in `test/diagram.test.js`), **When** the board is built, **Then** the event's box sits just before the read model, which still sits just before its reader (#205), and neither is repeated.
+3. **Given** a read model fed only by a declared or assumed event that has no box, **When** the board is built, **Then** it keeps its `from ...` note, as on main.
+4. **Given** every example, the guarantee models and the probes, **When** their boards are built under every rule set with loose ends shown and hidden, **Then** no arrow runs back in time and the crossing checks pass.
+
 ### Edge Cases
 
 - A read model's sources are always event facts: the grammar (`read_model` in `docs/LANGUAGE.md`) has no form that builds a read model from another read model, and a source that happens to share a read model's name is an event name, recorded or not like any other event.
@@ -116,6 +131,9 @@ The playground checkbox reads "Show loose ends".
   - the header comment of `test/board-crossings.test.js` ("with unused read models shown and hidden");
   - the title of the `test/workers.test.js` test "hiding unused elements hides an unused declared worker".
   Docs keep one sentence per line and no em dashes.
+- **FR-008b**: In `placeViews`, a read model that no boxed event feeds and that a policy's trigger event feeds MUST get that event's box placed just before it (a column inserted at its place, the event in the event row there), with a `projects` arrow, before the policies are placed; the policy then finds the box.
+  `viewNotes` MUST leave out of the `from ...` note a source that has a box.
+  `EVENTLINE-AXI.md`, which describes board order, MUST say so, through the docs-steward plan.
 - **FR-009**: `unusedIds` is P0: `node scripts/bench.js` before and after, three runs each.
   The bench draws boards with every element shown, so it never calls `unusedIds`; a micro-benchmark MUST also time the call `buildBoard(model, { showUnused: false })` on the bench's 1x, 10x and 50x models, before and after.
   Each timed run MUST use a freshly parsed model whose full board was built first with `buildBoard(model)`, so the timed call misses the per-model cache and measures `pruneBoard` with `unusedIds`.
@@ -137,6 +155,8 @@ The playground checkbox reads "Show loose ends".
 - **SC-001**: The six example read models listed above are drawn on the default playground board, and `UserProfile` is not.
 - **SC-002**: Every board built with `showUnused: true`, every CLI output and every `validate` result is unchanged on every model in the repository.
 - **SC-003**: `site/eventline.js` stays at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500, and the P0 tables show no cell more than 5% slower.
+  Approved exception (owner decision during implementation): the step that hides loose ends, timed as `buildBoard(model, { showUnused: false })` on a model whose full board is cached, is about 25 to 45% slower, measured alternating main and branch, three runs each: 0.011 to 0.014 ms at 1x, 0.055 to 0.080 ms at 10x, and 0.30 to 0.37 against 0.50 to 0.55 ms at 50x.
+  It is the new `liveEvents` pass, about 0.15% of the 50x edit loop (127 to 140 ms); `bench.js`, which never hides loose ends, shows every cell level with main.
 - **SC-004**: `npm test` passes from the root.
 
 ## Assumptions

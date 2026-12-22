@@ -2,7 +2,7 @@
 
 /* Issue #102: on the board an arrow touches only its two ends, and no label sits on a line, a box, a note, a bracket or
  * another label. Checked on the geometry renderBoard draws from (boardGeometry), for the issue's model, every example and
- * every guarantee model, under every rule set, with unused read models shown and hidden. */
+ * every guarantee model, under every rule set, with loose ends shown and hidden. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

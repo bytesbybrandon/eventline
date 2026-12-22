@@ -22,9 +22,14 @@
 - [ ] T006 [US3] Test in `test/playground.test.js`: both `site/index.html` and `site/app/index.html` label `#pg-show-unused` "Show loose ends"
 - [ ] T007 [US3] Change the label in `site/index.html` and `site/app/index.html`
 
+## Phase 4b: User Story 4 - A read model sits after the event a policy starts on (P2)
+
+- [ ] T012 [US4] Tests in `test/diagram.test.js`: `Payments` sits right of `evt:payment-received` with a `projects` arrow and no `from` note, shown and hidden; a source with no box keeps its note; update the declared-event note test and the `assumedTriggerProjectsLeft` probe, whose trigger event is now an original box before `V`, not a repeat
+- [ ] T013 [US4] Place the trigger event before an unfed read model in `placeViews`, take a column for it in `triggerEvent`, and leave boxed sources out of `viewNotes` in `lib/diagram/board.js`
+
 ## Phase 5: Polish
 
-- [ ] T008 Update `docs/LANGUAGE.md`, `docs/ARCHITECTURE.md` and `PERFORMANCE-STANDARDS.md` to name loose ends, through the docs-steward skill in maintain mode, and keep `.documentation/project.json`'s root `"."`
+- [ ] T008 Update `docs/LANGUAGE.md`, `docs/ARCHITECTURE.md` (define loose ends and live events) and `PERFORMANCE-STANDARDS.md` to name loose ends, and `EVENTLINE-AXI.md` for the US4 placement, through the docs-steward skill in maintain mode, and keep `.documentation/project.json`'s root `"."`
 - [ ] T009 Run `node scripts/build-site.js`, measure both bundles, and stop if `site/eventline.js` passes 62,500 bytes gzip
 - [ ] T010 Run `node scripts/bench.js` and the prune micro-bench after (three runs each), `npm test`, and the quickstart
 - [ ] T011 Demo: a `.dsl` model with a recorded state view nobody reads, a read model fed only by an event nothing records or reacts to, and an unused worker, `plan.json`, and a board screenshot of the branch's playground with the toggle off
@@ -33,4 +38,4 @@
 
 - T001 first; tests before their implementation (T002 and T004 before T003, T006 before T007); T009 after T003 and T007; polish last.
 
-Totals: 11 tasks; US1 2, US2 2, US3 2, setup and polish 5.
+Totals: 13 tasks; US1 2, US2 2, US3 2, US4 2, setup and polish 5.

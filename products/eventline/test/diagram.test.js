@@ -315,10 +315,13 @@ test('board: a used declared event is styled declared; an unused one is absent',
   assert.ok(b.edges.some((e) => originalId(e.from) === 'evt:cart-opened' && e.to === 'cmd:add' && e.kind === 'decides'));
   assert.ok(!b.nodes.find((n) => n.id === 'cmd:add').notes.some((x) => x.startsWith('checks')));
 });
-test('board: a declared event shows its declaring context, and a read model notes a declared source', () => {
+test('board: a declared event shows its declaring context, and a read model notes a declared source that has no box', () => {
   const b = buildBoard(parse('context Shop {\n  event cart-opened { cartId }\n}\ncart-opened { cartId } -> w -> go(cartId)\nreadmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }'));
   assert.equal(b.nodes.find((n) => n.id === 'evt:cart-opened').sub, 'declared · Shop');
-  assert.deepEqual(b.nodes.find((n) => n.id === 'view:Carts').notes, ['from cart-opened (declared)']);
+  assert.deepEqual(b.nodes.find((n) => n.id === 'view:Carts').notes, [], 'the policy gives cart-opened a box, so Carts reads it with an arrow (#212)');
+  assert.ok(b.edges.some((e) => e.from === 'evt:cart-opened' && e.to === 'view:Carts' && e.kind === 'projects'));
+  const unboxed = buildBoard(parse('event cart-opened { cartId }\nreadmodel Carts(cartId) = [cart-opened*(cartId)] => { cartId }'));
+  assert.deepEqual(unboxed.nodes.find((n) => n.id === 'view:Carts').notes, ['from cart-opened (declared)']);
 });
 test('board: an undeclared event nothing records is still assumed', () => {
   const b = buildBoard(parse('user -> add(cartId)\non [cart-opened(cartId)]\n  --[default]--> [item-added { cartId }]'));
@@ -348,14 +351,14 @@ test('board: built once per model, so check and render share it, and a new parse
   assert.deepEqual(buildBoard(parse(text)), buildBoard(model));
 });
 
-test('board: hides an unused read model by default and shows it with showUnused', () => {
+test('board: hides a loose end with showUnused false and shows it with showUnused', () => {
   const model = parse(`
 User -> placeOrder(item)
   --[default]--> [order-placed { item }]
 readmodel Orders(item) = [order-placed]
   => { item: order-placed.item }
-readmodel NeverRead(item) = [order-placed]
-  => { item: order-placed.item }
+readmodel NeverRead(item) = [item-imported]
+  => { item: item-imported.item }
 User -> see(item)
   from [Orders(item)]
   --[default]--> [seen { item }]
@@ -390,17 +393,70 @@ User -> placeOrder(item)
   assert.ok(byId(b, 'evt:order-placed'));
 });
 
-test('board: event consumed only by unused read model stays visible', () => {
+test('board: event consumed only by a hidden loose end stays visible', () => {
   const model = parse(`
 User -> placeOrder(item)
   --[default]--> [order-placed { item }]
-readmodel NeverRead(item) = [order-placed]
-  => { item: order-placed.item }
+User -> see(item)
+  on [order-placed(item), item-imported(item)]
+  --[default]--> [seen { item }]
+readmodel NeverRead(item) = [item-imported]
+  => { item: item-imported.item }
 `);
   const b = buildBoard(model, { showUnused: false });
   assert.equal(byId(b, 'view:NeverRead'), undefined);
   assert.ok(byId(b, 'evt:order-placed'));
   assert.ok(byId(b, 'cmd:placeOrder'));
+});
+
+// #212: a read model nothing reads is drawn when a live event feeds it; a loose end is fed only by events nothing records or reacts to.
+const pruned = (text) => buildBoard(parse(text), { showUnused: false });
+const LIVE = 'User -> place(id)\n  -[default]-> [order-placed { id }]\n';
+
+test('loose ends: a read model nothing reads is drawn when a command records one of its events', () => {
+  assert.ok(byId(pruned(`${LIVE}readmodel Orders(id) = [order-placed] => { id }`), 'view:Orders'));
+  assert.ok(byId(pruned(`${LIVE}readmodel Mixed(id) = [item-imported, order-placed] => { id }`), 'view:Mixed'));
+  assert.ok(byId(pruned(`${LIVE}readmodel All(id) = [order-placed*(id)] => { id }`), 'view:All'));
+  const always = 'user -> close(id)\n  -[open]-> [closed { id }]\n  -[default]-> reject CLOSED\n  --[always]--> [audited { id }]\nreadmodel Audit(id) = [audited] => { id }';
+  assert.ok(byId(pruned(always), 'view:Audit'), 'an always edge beside a branch that records counts');
+});
+
+test('loose ends: a read model nothing reads is drawn when a policy records or starts from its event (Q2)', () => {
+  const policy = 'order-placed { id } -> mailer -> send(id)\nmailer -> send(id) -[default]-> [mail-sent { id }]\n';
+  assert.ok(byId(pruned(`${LIVE}${policy}readmodel Mails(id) = [mail-sent] => { id }`), 'view:Mails'));
+  const outside = 'payment-received { id } -> billing -> charge(id)\nbilling -> charge(id) -[default]-> [charged { id }]\n';
+  assert.ok(byId(pruned(`${outside}readmodel Payments(id) = [payment-received] => { id }`), 'view:Payments'));
+  const ruleOnly = 'order-placed { id } -> notifier -> [note-made { id }]\n';
+  assert.ok(byId(pruned(`${LIVE}${ruleOnly}readmodel Notes(id) = [note-made] => { id }`), 'view:Notes'));
+});
+
+test('loose ends: a read model fed only by events nothing records or reacts to is hidden, and drawn with showUnused', () => {
+  const unrecorded = `${LIVE}readmodel Profiles(id) = [user-created] => { id }`;
+  assert.equal(byId(pruned(unrecorded), 'view:Profiles'), undefined);
+  assert.ok(byId(buildBoard(parse(unrecorded), { showUnused: true }), 'view:Profiles'));
+  const deadAlways = 'user -> close(id)\n  -[default]-> reject CLOSED\n  --[always]--> [closed { id }]\nreadmodel Closed(id) = [closed] => { id }';
+  assert.equal(byId(pruned(deadAlways), 'view:Closed'), undefined, 'an always edge that can never run records nothing (Q1)');
+  const checked = 'user -> go(id)\n  on [token-issued(id)]\n  -[default]-> [gone { id }]\nreadmodel Tokens(id) = [token-issued] => { id }';
+  assert.equal(byId(pruned(checked), 'view:Tokens'), undefined, 'an on [...] check neither records nor reacts');
+});
+
+test('loose ends: the example state views nobody reads are drawn, and UserProfile stays hidden', () => {
+  const drawn = { 'billing.dsl': ['InvoiceStatus'], 'payment-webhook.dsl': ['PaymentStatusView'], 'rate-limiter.dsl': ['UserQuota'], 'swipe-right.dsl': ['Matches'], 'twitter-pure.dsl': ['UserTimeline', 'TweetDetails'] };
+  for (const [file, views] of Object.entries(drawn)) for (const v of views) assert.ok(byId(buildBoard(load(file), { showUnused: false }), `view:${v}`), `${file} ${v}`);
+  assert.equal(byId(buildBoard(load('twitter-pure.dsl'), { showUnused: false }), 'view:UserProfile'), undefined);
+});
+
+test('board: a read model fed by an event a policy starts from sits after that event, with an arrow and no from note (#212)', () => {
+  const text = 'payment-received { id } -> billing -> confirm(id)\nbilling -> confirm(id) -[default]-> [confirmed { id }]\nreadmodel Payments(id) = [payment-received] => { id }\n';
+  for (const showUnused of [false, true]) {
+    const b = buildBoard(parse(text), { showUnused });
+    const v = byId(b, 'view:Payments');
+    assert.ok(v.col > byId(b, 'evt:payment-received').col, `showUnused ${showUnused}`);
+    assert.ok(b.edges.some((e) => e.from === 'evt:payment-received' && e.to === 'view:Payments' && e.kind === 'projects'));
+    assert.ok(!v.notes.some((n) => n.startsWith('from ')), v.notes.join());
+  }
+  const unrecorded = buildBoard(parse('readmodel Profiles(id) = [user-created] => { id }'), { showUnused: true });
+  assert.deepEqual(byId(unrecorded, 'view:Profiles').notes, ['from user-created'], 'a source with no box keeps the note');
 });
 
 const TEAM_MODEL = (billing) => `system S { region: a }
@@ -867,12 +923,12 @@ test('repeats: each probe repeats its shared end, one for one', () => {
     assert.ok(rbw.edges.some((e) => e.from === v.id && e.to === 'cmd:look' && e.kind === 'reads' && e.label === 'fresh 24h'));
 
     const pr = buildBoard(parse(PROBES.assumedTriggerProjectsLeft), { profile });
-    assert.deepEqual(repeatOf(pr, 'view:V'), [], 'no box feeds V when read models are placed, so it sits before a (#205)');
+    assert.deepEqual(repeatOf(pr, 'view:V'), [], 'no recorded event feeds V, so it sits before a (#205)');
     assert.ok(pr.edges.some((e) => e.from === 'view:V' && e.to === 'cmd:a' && e.kind === 'reads'));
-    const [ping] = repeatOf(pr, 'evt:ping');
-    assert.equal(ping.assumed, true);
-    assert.equal(ping.sub, 'repeat · assumed');
-    assert.ok(pr.edges.some((e) => e.from === ping.id && e.to === 'view:V' && e.kind === 'projects'));
+    assert.deepEqual(repeatOf(pr, 'evt:ping'), [], 'the policy trigger ping gets its box just before V, so it is not repeated (#212)');
+    assert.equal(byId(pr, 'evt:ping').assumed, true);
+    assert.equal(byId(pr, 'evt:ping').col, byId(pr, 'view:V').col - 1);
+    assert.ok(pr.edges.some((e) => e.from === 'evt:ping' && e.to === 'view:V' && e.kind === 'projects'));
     assert.ok(pr.edges.some((e) => e.from === 'pol:w' && e.to === 'cmd:a'), 'the processor sits right of V, so a is not repeated');
 
     const sw = buildBoard(parse(PROBES.sharedWorker), { profile });
