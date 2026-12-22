@@ -18,6 +18,6 @@
 
 ## Phase 4: Polish
 
-- [ ] T005 Docs: `scripts/build-site.js` header, `PERFORMANCE-STANDARDS.md` budget prose and table, `docs/ARCHITECTURE.md` (FR-010)
-- [ ] T006 docs-steward maintain run with the plan approved by the team lead; `.documentation/project.json` `root` back to `"."` (FR-011)
-- [ ] T007 `npm test` from the root; both sizes measured against `main` rebuilt at PR time; demo plan in `scratchpad/demo-213/plan.json`; PR with sizes, tests and release note
+- [X] T005 Docs: `scripts/build-site.js` header, `PERFORMANCE-STANDARDS.md` budget prose and table, `docs/ARCHITECTURE.md` (FR-010)
+- [X] T006 docs-steward maintain run with the plan approved by the team lead; `.documentation/project.json` `root` back to `"."` (FR-011)
+- [X] T007 `npm test` from the root; both sizes measured against `main` rebuilt at PR time; demo plan in `scratchpad/demo-213/plan.json`; PR with sizes, tests and release note
