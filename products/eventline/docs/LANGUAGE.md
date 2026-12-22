@@ -823,7 +823,7 @@ A declaration changes four things:
 
 - `parse -f json` lists it in `workers`, with `name`, `attributes`, `notes`, `line`, and `annotations`, `context` and `id` when written; a model that declares no worker has no `workers` key.
 - `eventline-axi actors` prints a `workers` table after the actors.
-- The event model board draws it even when no policy runs it: as a processor box labelled `worker`, after the last column, with its notes as a tooltip, hidden with other unused elements when those are hidden.
+- The event model board draws it even when no policy runs it: as a processor box labelled `worker`, after the last column, with its notes as a tooltip, hidden with the other [loose ends](./ARCHITECTURE.md#the-board) when those are hidden.
   A worker that a policy runs keeps the box it has without a declaration.
 - Three checks read it: `worker-kind-conflict` when the name is also an actor or service, `worker-unused` when no policy runs it, and, with `--profile eventmodeling`, `worker-undeclared` for a policy that runs a worker the model does not declare, when it declares at least one; see the [rules reference](./RULES.md).
 

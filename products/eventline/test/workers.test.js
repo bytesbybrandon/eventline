@@ -191,7 +191,7 @@ test('a declared worker that a policy runs keeps its box', () => {
   assert.deepEqual(strip(node(declared, 'pol:run-by-rule')), strip(node(bare, 'pol:run-by-rule')));
 });
 
-test('hiding unused elements hides an unused declared worker', () => {
+test('hiding loose ends hides a declared worker no policy runs', () => {
   const b = buildBoard(parse(BOARD), { showUnused: false });
   assert.ok(!node(b, 'pol:idle'));
   assert.ok(node(b, 'pol:run-by-rule'));
