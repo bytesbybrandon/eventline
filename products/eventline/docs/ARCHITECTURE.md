@@ -108,6 +108,7 @@ node scripts/build-site.js
 
 The Write one section on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
 The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 62.5 kB gzip.
+The bundle's rule catalogue leaves out each rule's `why`, `fix` and `example`, which only `docs/RULES.md` and the CLI show, so `window.eventline.RULES` holds every other field (#213); each finding's "why" in the playground links to the rule's section of the docs site.
 Every diagram but the board is in a second file, `site/diagrams.js`, which the page loads the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram (#196).
 In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib/diagram/export.js` are stubs that throw an Error with code `NOT_LOADED` until that file has loaded, and the page then loads it and draws again.
 `site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over 7,000 bytes gzip or draws anything differently from `lib/`.
