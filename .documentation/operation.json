@@ -1,107 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "453bae80ccbb59d6b4bcef91c1c6fd6fa06b2078f292582a2809775ab6be11a0",
-  "source_fingerprint": "3c7e7ecbcecc5654082454f9a08814ac9fd2ce1c593e7d6a74a3649df3d4f0e9",
+  "plan_hash": "eaa88180b3e6990c217de5450b86b566b30bde5b477849a8e5b6e3369fe0e94c",
+  "source_fingerprint": "a47fcfa889b2319cb82d61513dac0e625ccba2e07a2b62cc306a30fc8ba733b7",
   "checkpoint_hash": "f50a1f3909c73bf534ca4d60660c697cc95ea3896cd27b917970b3c7a28ca7e9",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "docs-site/scripts/sync-docs.mjs",
+      "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": "2bdee186d64914d2f126a924c9210a4de2d7ff074a71d51c23a79856beadb4df"
+      "output_hash": "3013e0a73c1f0588ef00909ad5ae0ade17c7ed01635d6a0282c9f3b4009d1dd6"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/EVENTLINE-AXI.md",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
       "status": "completed",
-      "output_hash": "34c45209d5684fd1a34a88c64583c85b92839c4811c7d44f5f04145e404c89bd"
+      "output_hash": "259dc9fb81cb5eef34b08915bb4098725d1513676720c07f42247532b76dec8c"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
+      "path": "products/eventline/EVENTLINE-AXI.md",
       "status": "completed",
-      "output_hash": "9b7a6e1f9e074dac714d9438e039dafec370ae012aec31d999ca3a50bce32244"
+      "output_hash": "7b89a451246f1ab400cb2cb1e17f88c510fa03b5e36723e138e6718eb04bc10a"
     },
     {
       "id": "OP-004",
       "type": "edit",
-      "path": "products/eventline/docs/ACTORS.md",
+      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "4651676543dc34a60a8aa30624f6d0091d44b220c34b24a741799dff0322233a"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "79d3627f80d0b1b399053c6f349c4e191c51d8e09ea7dd781a37b1bc321a8ae7"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/eventline/docs/CONSISTENCY.md",
-      "status": "completed",
-      "output_hash": "525e8e0921217bb239afb6673941f4d75c224a953f4c536d1b7e4914b02a92f9"
-    },
-    {
-      "id": "OP-007",
-      "type": "edit",
-      "path": "products/eventline/docs/EVENT-MODELING.md",
-      "status": "completed",
-      "output_hash": "14382912a5ca3ae0a264c6c31ab96ac1e4b2033c09f52bc5a1d32b50e7e33d76"
-    },
-    {
-      "id": "OP-008",
-      "type": "edit",
-      "path": "products/eventline/docs/EXAMPLES.md",
-      "status": "completed",
-      "output_hash": "b235cee312c571213252d9305b442802e312a878fb0ee37e01f97c5b865c270e"
-    },
-    {
-      "id": "OP-009",
-      "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
-      "status": "completed",
-      "output_hash": "0d95f7d309def77183cea1a4b1d4130142c12f053e9537e3ceac33ccc7b82628"
-    },
-    {
-      "id": "OP-010",
-      "type": "edit",
-      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
-      "status": "completed",
-      "output_hash": "c380088c229764930971c23b474a642c5af9dd2c2d53e3d5934c73334db1cd8c"
-    },
-    {
-      "id": "OP-011",
-      "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "2c813e361abdc06bb580bbe5f2d25089a76a76dde747e2f855a223f3603fe89f"
-    },
-    {
-      "id": "OP-012",
-      "type": "edit",
-      "path": "products/eventline/docs/SYSTEM-CONTEXT.md",
-      "status": "completed",
-      "output_hash": "bb50d6981c16d7572ea97e4f6fbc082c01be72bdfb673170aa7f16b7bcb608f7"
-    },
-    {
-      "id": "OP-013",
-      "type": "edit",
-      "path": "products/eventline/docs/THINKING-GUIDE.md",
-      "status": "completed",
-      "output_hash": "797572a9b21cecd65d965357d8783a13a5940b44686c356c19b440249edd7d62"
-    },
-    {
-      "id": "OP-014",
-      "type": "edit",
-      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
-      "status": "completed",
-      "output_hash": "dc16a9ad27cb1d6a1874756fc6b8e0aa53e8da548c7d747e7b7cbabb2789d850"
+      "output_hash": "725c89c6ed68f8d4a51f61477eac55d4744ebb5288f9a54fae65a01ba59b6dd7"
     }
   ]
 }
