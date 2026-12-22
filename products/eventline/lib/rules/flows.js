@@ -45,7 +45,7 @@ function flowIssues(model) {
     }
     for (const p of pairs(ix, f)) {
       if (!p.via || p.via.length) continue;
-      const msg = triggered(ix, p.b.matches[0]) ? `nothing connects ${p.a.name} to ${p.b.name}` : `nothing triggers ${p.b.name}`;
+      const msg = triggered(ix, p.b.target) ? `nothing connects ${p.a.name} to ${p.b.name}` : `nothing triggers ${p.b.name}`;
       out.push(finding('warn', 'flow-gap', `flow ${f.name}: ${msg}`, p.b.line));
     }
   }

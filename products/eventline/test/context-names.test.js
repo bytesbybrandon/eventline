@@ -128,7 +128,7 @@ test('FR-004: JSON keeps names as written, with no resolver fields, on every rep
   const m = parse(SHORT('Management.ShortUrls'));
   const json = JSON.stringify(m);
   assert.match(json, /"name":"Management\.ShortUrls"/);
-  const LEAK = /"(matches|lost|scopes|nameIssues|awaitTargets)"|"target":[{n]/;
+  const LEAK = /"(matches|lost|scopes|repeated|nameIssues|awaitTargets)"|"target":[{n]/;
   assert.doesNotMatch(json, LEAK);
   for (const dir of ['examples', 'test/fixtures']) {
     for (const f of fs.readdirSync(path.join(root, dir)).filter((x) => x.endsWith('.dsl'))) {
@@ -224,4 +224,23 @@ test('no require cycle: lib/index.js loads in a fresh process and draws the boar
   vm.runInContext(fs.readFileSync(path.join(root, 'site', 'eventline.js'), 'utf8'), sandbox);
   const b = sandbox.window.eventline;
   assert.equal(b.render(b.parse(SHORT()), 'eventmodel', 'svg', 'dark'), render(parse(SHORT()), 'eventmodel', 'svg', 'dark'));
+});
+
+/* #208: the index allocates less, and repeats come from it. specs/059-resolver-parse-time. */
+test('#208: the index holds the entry of each scope that defines a name, and a resolved reference has no matches and no lost', () => {
+  const m = parse(SHORT());
+  assert.deepEqual(m.scopes.get('view').get('ShortUrls').map((e) => e.box), ['Management.ShortUrls', 'Navigation.ShortUrls']);
+  assert.deepEqual(m.scopes.get('command').get('createUrl').map((e) => e.box), ['createUrl']);
+  const fact = m.commands.find((c) => c.from.length).from[0];
+  assert.ok(fact.target);
+  assert.deepEqual(fact.matches, []);
+  assert.equal(fact.lost, undefined);
+  assert.ok(!Object.keys(m).includes('repeated'));
+});
+
+test('#208: a name defined twice in one scope and once in another is the repeat error of the first scope', () => {
+  const text = 'context Shop {\n  readmodel Orders(id) = [a*(id)] => { id }\n  readmodel Orders(id) = [a*(id)] => { id }\n}\ncontext Admin {\n  readmodel Orders(id) = [a*(id)] => { id }\n}\n';
+  assert.throws(() => parse(text), (err) => err.line === 3 && err.first === 2 && /read model Orders is defined twice in Shop \(first on line 2\)/.test(err.message));
+  const later = 'context Admin {\n  readmodel Orders(id) = [a*(id)] => { id }\n}\ncontext Shop {\n  readmodel Orders(id) = [a*(id)] => { id }\n  readmodel Orders(id) = [a*(id)] => { id }\n}\n';
+  assert.throws(() => parse(later), (err) => err.line === 6 && err.first === 5 && /in Shop/.test(err.message));
 });
