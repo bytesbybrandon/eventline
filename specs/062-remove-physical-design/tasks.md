@@ -34,7 +34,7 @@
 - [X] T012 Update the current docs and `site/index.html` (twitter-pure copy, line count, FAQ); run docs-steward in maintain mode after the team lead approves its plan; regenerate `docs/RULES.md`; sync the docs site
 - [X] T013 Run `node products/eventline/scripts/build-site.js`; lower the `site/diagrams.js` budget in `test/site.test.js`, `PERFORMANCE-STANDARDS.md`, `docs/ARCHITECTURE.md` and Principle IV of `specs/constitution.md` (MINOR)
 - [X] T014 Run `npm test`, the bench three times, and the quickstart
-- [ ] T015 PR to main with the release note, changed goldens and reasons, bundle sizes before and after, bench tables; watch CI
+- [X] T015 PR to main with the release note, changed goldens and reasons, bundle sizes before and after, bench tables; watch CI
 
 ## Dependencies
 
