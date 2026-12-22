@@ -47,7 +47,7 @@ The interleaved run and `bench.js` show a gain, but the interleaved run also hal
 
 A modeler edits a large model in the playground, or an agent runs `eventline-axi parse` in a loop.
 Every keystroke and every call parses the model, so the parse cost #51 added is paid on every edit.
-After this change, parsing costs what FR-001 allows.
+After this change, parsing allocates less and is no slower than on main.
 
 **Why this priority**: parse sits under every command and every playground update, and it is the P0 cell #207 left over budget.
 
@@ -84,11 +84,17 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 - `@awaits` names, resolved and ambiguous.
 - A model read through the kernel's read-only view and through the board's spread copy of a policy.
 
+## Clarifications
+
+### Session 2026-12-21
+
+- Q: Parse alone does not get back within 5% of the baseline with the resolver changes. Which route may the build take: a lazy index, tuning unrelated parser hot spots, shipping the allocation cuts and keeping the exception, or no code change? → A: Ship the allocation cuts and keep the #207 exception with updated figures.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Parse MUST cost no more than the pre-#51 baseline plus 5% on the 50x bench model, measured as SC-001 states. [NEEDS CLARIFICATION: the resolver's eager work alone does not reach this on the separate-process measurement (see Measured so far). Which route may the build take? Options: (A) build the name index and resolve references on first read instead of during parse, moving the cost into check and the board; (B) also tune parser hot spots unrelated to the resolver (`balanced`, `squash`, `splitTop`) to offset it; (C) ship the allocation cuts alone and keep the #207 exception with the new figures; (D) close #208 without a code change. Recommendation: C, then B as a separate issue.]
+- **FR-001**: The build MUST ship the allocation cuts of the prototype and keep the #207 parse exception, with its figures updated to this measurement (Clarification Q1). Parse MUST be no slower than main on the separate-process microbench; reaching 5% of the baseline is not required.
 - **FR-002**: One parse of the 50x model MUST allocate clearly less than on main (SC-002).
 - **FR-003**: Output MUST NOT change: `parse -f json`, every finding, every parse error with its line and `first` line (single file and folder), and every board id and label stay as on main.
 - **FR-004**: The resolution a reference carries MUST keep its meaning for every in-repo reader: `target` is unchanged.
@@ -100,7 +106,7 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
   - `node scripts/bench.js` before and after, on the baseline lib, main and the branch, alternating;
   - the bytes one parse allocates on each.
 - **FR-006**: The P0 budget blocks of the changed functions (`find`, `resolve`, `repeats`) MUST stay current.
-- **FR-007**: If FR-001 is met, `PERFORMANCE-STANDARDS.md` and the record of the #207 exception MUST say the exception is closed; otherwise the exception's figures are updated.
+- **FR-007**: The record of the #207 exception MUST keep the exception open and give the new figures, and say that the eager resolver cannot reach 5% alone.
 
 ### Key Entities
 
@@ -111,7 +117,7 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 
 ### Measurable Outcomes
 
-- **SC-001**: On the 50x bench model, the separate-process parse-only microbench puts the branch at most 5% above the pre-#51 baseline (median of the per-round ratios, at least 20 rounds), or, under option C of FR-001, no slower than main.
+- **SC-001**: On the 50x bench model, the separate-process parse-only microbench puts the branch's median per-round ratio to main at or under +2%, the round-to-round noise of that bench (at least 20 rounds, quartiles reported), and the interleaved microbench and `scripts/bench.js` put it below main.
 - **SC-002**: One parse of the 50x model allocates at least 500 kB less than on main (main allocates about 900 kB more than the baseline).
 - **SC-003**: Every model in the repository keeps byte-identical `parse -f json` output, and no guarantee golden is regenerated.
 - **SC-004**: All existing tests pass unchanged, and `site/eventline.js` stays at or under 62,500 bytes gzip and `site/diagrams.js` at or under 8,500 (the prototype adds 243 bytes to `site/eventline.js`: 62,330).
@@ -121,4 +127,4 @@ A modeler or agent who parses, checks or draws any model gets exactly what main 
 - The pre-#51 baseline is `2907b10`: the issue's "1.25.0" means the parse cost before #51, and `2907b10` is the last main before #51, with the flows of #34 that 1.25.0 lacks.
 - Reusing the index across parses of the same text is out of scope: the playground parses changed text, so a cache keyed by text never hits in the edit loop.
 - The parse-only microbench is a scratch tool for the PR evidence, not a new script in the repository.
-- Parser hot spots unrelated to the resolver (`balanced`, `squash`, `splitTop`) stay out of scope unless FR-001 is answered with B.
+- Parser hot spots unrelated to the resolver (`balanced`, `squash`, `splitTop`) and a lazy index stay out of scope (Clarification Q1).
