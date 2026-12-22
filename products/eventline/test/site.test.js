@@ -11,6 +11,9 @@ const { render } = require('../lib/diagram');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const dsl = read('examples/twitter-pure.dsl');
+/* The rule fields site/eventline.js leaves out (#213). */
+const TEXT = ['why', 'fix', 'example'];
+const withoutText = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => !TEXT.includes(k)));
 const html = read('site/index.html');
 
 test('the site ships the same example file it tells visitors to download', () => {
@@ -43,11 +46,33 @@ test('the browser bundle the playground loads draws the same board as the librar
   for (const name of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) {
     const text = read(`examples/${name}.dsl`);
     assert.equal(JSON.stringify(b.parse(text)), JSON.stringify(lib.parse(text)), `${name}: run node scripts/build-site.js`);
-    for (const profile of ['core', 'eventmodeling', 'slicerm']) assert.equal(JSON.stringify(b.check(b.parse(text), { profile })), JSON.stringify(lib.check(lib.parse(text), { profile })), `${name} (${profile}): run node scripts/build-site.js`);
     assert.equal(b.render(b.parse(text), 'eventmodel', 'svg', 'dark'), render(parse(text), 'eventmodel', 'svg', 'dark'), `${name}: run node scripts/build-site.js`);
     assert.equal(read(`site/examples/${name}.dsl`), text, `site/examples/${name}.dsl is stale: run node scripts/build-site.js`);
   }
-  assert.equal(JSON.stringify(b.RULES), JSON.stringify(lib.RULES), 'RULES: run node scripts/build-site.js');
+  // check() reads no rule text, so it equals lib's for every example in every profile though the bundle has none (#213).
+  for (const name of fs.readdirSync(path.join(root, 'examples')).filter((f) => f.endsWith('.dsl'))) {
+    const text = read(`examples/${name}`);
+    for (const profile of ['core', 'workshop', 'eventmodeling', 'slicerm']) assert.equal(JSON.stringify(b.check(b.parse(text), { profile })), JSON.stringify(lib.check(lib.parse(text), { profile })), `${name} (${profile}): run node scripts/build-site.js`);
+  }
+  // RULES in the browser is lib's without the rule text, rule order and key order kept (#213).
+  assert.equal(JSON.stringify(b.RULES), JSON.stringify(lib.RULES.map(withoutText)), 'RULES: run node scripts/build-site.js');
+  for (const r of b.RULES) for (const k of TEXT) assert.ok(!(k in r), `${r.id} carries ${k} in site/eventline.js: run node scripts/build-site.js`);
+});
+
+test('the browser bundle holds none of the rules\' why, fix or example text, which only docs/RULES.md and the CLI show (#213)', () => {
+  const bundle = read('site/eventline.js');
+  const { RULES } = require('../lib');
+  // The longest string or example line with no quote, backslash or angle bracket (terser writes --> as --\x3e), so the bundle would hold it verbatim.
+  const plain = (xs) => xs.filter((x) => !/['"`\\<>]/.test(x)).sort((a, b) => b.length - a.length)[0];
+  const samples = {
+    why: plain(RULES.map((r) => r.why)),
+    fix: plain(RULES.map((r) => r.fix)),
+    example: plain(RULES.filter((r) => r.example).flatMap((r) => `${r.example.bad}\n${r.example.good}`.split('\n'))),
+  };
+  for (const [field, sample] of Object.entries(samples)) {
+    assert.ok(sample && sample.length > 40, `a ${field} sample is long enough to be distinctive`);
+    assert.ok(!bundle.includes(sample), `site/eventline.js still holds ${field} text "${sample.slice(0, 50)}": run node scripts/build-site.js`);
+  }
 });
 
 test('the browser bundle rejects readmodel from [...] with the library\'s hint (#180)', () => {
@@ -66,7 +91,7 @@ test('the browser bundle carries no comments from lib/ and keeps every literal',
   assert.ok(bundle.startsWith('/* eventline, bundled from lib/ by scripts/build-site.js. Do not edit. */\n'), 'the build banner is the first line');
   assert.match(read('lib/diagram/system.js'), /System diagrams inferred from a model/);
   for (const comment of ['System diagrams inferred from a model', '# Performance & Risk Budget']) assert.ok(!bundle.includes(comment), `${comment}: run node scripts/build-site.js`);
-  for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'Write https://... or a path.'"]) assert.ok(bundle.includes(literal), literal);
+  for (const literal of ["'https://bytesbybrandon.github.io/eventline/docs/rules/#'", 'xmlns="http://www.w3.org/2000/svg"', "'dotted arrow = decides from (on [...])'"]) assert.ok(bundle.includes(literal), literal);
 });
 
 test('the browser bundle holds the kernel id form and profile resolution (#160), and none of its registry, carrier or overlay code', () => {
@@ -136,6 +161,7 @@ test('site/diagrams.js holds its own modules and takes the shared ones from site
   assert.deepEqual([...b.diagrams.external].sort(), shared);
   for (const f of shared) assert.ok(b.main.bundled.includes(f), `${f} is bundled once, in site/eventline.js`);
   for (const f of ['lib/diagram/system.js', 'lib/diagram/graph.js', 'lib/diagram/export.js']) assert.ok(b.main.external.includes(f), `${f} is a stub in site/eventline.js`);
+  assert.ok(b.main.external.includes('lib/rules/catalogue.js'), 'site/eventline.js takes the catalogue without its rule text (#213)');
   for (const f of split) assert.ok(!b.main.bundled.includes(f), `${f} is not in site/eventline.js`);
   const bundle = read('site/diagrams.js');
   assert.ok(bundle.startsWith('/* eventline diagrams, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */\n'), 'the build banner is the first line');
