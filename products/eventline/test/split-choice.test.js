@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { parse, check, render } = require('../lib');
+const { parse, check } = require('../lib');
 
 const bin = path.join(__dirname, '..', 'bin', 'eventline-axi');
 const cli = (src, ...args) => {
@@ -19,8 +19,7 @@ const cli = (src, ...args) => {
 const guard = (src) => check(parse(src)).filter((f) => f.rule === 'split-guard');
 const FORM = 'Write the split choice once as @split(refuse) or @split(accept)';
 
-const SYSTEM = (regions = 'eu, us') => (regions === null ? '' : `system Accounts {\n  region: ${regions}\n}\n`);
-const USERNAME = ({ split = '@split(accept)', regions, boundary = '', command = '' } = {}) => `${SYSTEM(regions)}actor user
+const USERNAME = ({ split = '@split(accept)', boundary = '', command = '' } = {}) => `actor user
 event username-claimed { username, userId }
 boundary Username(username) ${split}${boundary}
 
@@ -29,7 +28,7 @@ user -> claimUsername(username, userId) in Username(username)${command}
   --[count(username-claimed) > 0]--> reject TAKEN
   --[default]--> [username-claimed { username, userId }]
 `;
-const SWIPE = (ann = '@split(accept)') => `${SYSTEM()}actor user
+const SWIPE = (ann = '@split(accept)') => `actor user
 event swiped-right { swiperId, targetId } @tags(swiper: swiperId)
 
 user -> swipeRight(swiperId, targetId) @append(#swiper) ${ann}
@@ -72,21 +71,17 @@ test('@split on a read model stays a free annotation', () => {
   assert.ok('split' in v.annotations && !('split' in v));
 });
 
-test('split-guard: one finding with accept in two regions, none with refuse', () => {
+test('split-guard: one finding with accept, none with refuse, and no regions needed (#198)', () => {
   const found = guard(USERNAME());
   assert.equal(found.length, 1);
   assert.equal(found[0].severity, 'warn');
-  assert.match(found[0].message, /Command "user -> claimUsername" rejects TAKEN on "count\(username-claimed\) > 0" from "username-claimed", but boundary Username accepts writes during a split across 2 regions/);
-  assert.match(found[0].message, /State @split\(refuse\), keep the scope in one region with @cost\(regions=1\), or accept the finding with a reason\./);
+  assert.match(found[0].message, /Command "user -> claimUsername" rejects TAKEN on "count\(username-claimed\) > 0" from "username-claimed", but boundary Username accepts writes during a split, so each region can pass the check on its own\. State @split\(refuse\), or accept the finding with a reason\.$/);
+  assert.doesNotMatch(found[0].message, /@cost|regions\b/);
   assert.deepEqual(guard(USERNAME({ split: '@split(refuse)' })), []);
 });
 
-test('split-guard: quiet with @cost(regions=1), one region, no system, or no statement', () => {
-  assert.deepEqual(guard(USERNAME({ boundary: ' @cost(regions=1)' })), []);
-  assert.deepEqual(guard(USERNAME({ regions: 'eu' })), []);
-  assert.deepEqual(guard(USERNAME({ regions: null })), []);
+test('split-guard: quiet with no @split statement', () => {
   assert.deepEqual(guard(USERNAME({ split: '' })), []);
-  assert.equal(guard(USERNAME({ boundary: ' @cost(regions=2)', regions: 'eu, us, ap' })).length, 1);
 });
 
 test('split-guard: @accept marks the finding with its reason', () => {
@@ -96,16 +91,15 @@ test('split-guard: @accept marks the finding with its reason', () => {
   assert.deepEqual(found[0].accepted, { reason: 'names are reconciled after a split' });
 });
 
-test('split-guard: a boundary-less command states its own choice and region count', () => {
+test('split-guard: a boundary-less command states its own choice', () => {
   const found = guard(SWIPE());
   assert.equal(found.length, 1);
-  assert.match(found[0].message, /rejects DAILY_LIMIT on "count\(today\) >= 100" from "today", but the command accepts writes during a split across 2 regions/);
-  assert.deepEqual(guard(SWIPE('@split(accept) @cost(regions=1)')), []);
+  assert.match(found[0].message, /rejects DAILY_LIMIT on "count\(today\) >= 100" from "today", but the command accepts writes during a split, so/);
   assert.deepEqual(guard(SWIPE('@split(refuse)')), []);
 });
 
 test('split-guard: a from [...] read model counts as read history; a parameter guard does not', () => {
-  const view = `${SYSTEM()}actor user
+  const view = `actor user
 event username-claimed { username, userId }
 readmodel Usernames(username) = [username-claimed*(username)] => { taken } @update(inline)
 boundary Username(username) @split(accept)
@@ -135,9 +129,9 @@ test('split-guard: a boundary is declared once per scope (#51), so the accepting
 });
 
 test('the boundaries listing without @split is byte for byte unchanged', () => {
-  const src = `${SYSTEM()}actor user
+  const src = `actor user
 event username-claimed { username, userId }
-boundary Username(username) @partition(shardKey="username") @cost(regions=2)
+boundary Username(username) @partition(shardKey="username")
 boundary Ledger(accountId)
 
 user -> claimUsername(username, userId) in Username(username)
@@ -145,27 +139,19 @@ user -> claimUsername(username, userId) in Username(username)
   --[count(username-claimed) > 0]--> reject TAKEN
   --[default]--> [username-claimed { username, userId }]
 `;
-  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,annotations}:\n  Username,username,username,"partition,cost"\n  Ledger,accountId,,\n\n');
+  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,annotations}:\n  Username,username,username,partition\n  Ledger,accountId,,\n\n');
   assert.deepEqual(JSON.parse(cli(src, 'boundaries', '-f', 'json')), [
-    { name: 'Username', params: 'username', shardKey: 'username', annotations: 'partition,cost' },
+    { name: 'Username', params: 'username', shardKey: 'username', annotations: 'partition' },
     { name: 'Ledger', params: 'accountId', shardKey: '', annotations: '' },
   ]);
   assert.equal(cli(src, 'commands'), 'commands[1]{actor,kind,name,params,reads,emits}:\n  user,actor,claimUsername,"username,userId",,username-claimed\n\n');
 });
 
 test('the boundaries listing adds split after shardKey when a boundary states it', () => {
-  const src = USERNAME({ split: '@split(refuse) @cost(regions=2)' }).replace('boundary Username', 'boundary Ledger(accountId)\nboundary Username');
-  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,split,annotations}:\n  Ledger,accountId,,,\n  Username,username,,refuse,cost\n\n');
+  const src = USERNAME({ split: '@split(refuse)' }).replace('boundary Username', 'boundary Ledger(accountId)\nboundary Username');
+  assert.equal(cli(src, 'boundaries'), 'boundaries[2]{name,params,shardKey,split,annotations}:\n  Ledger,accountId,,,\n  Username,username,,refuse,\n\n');
 });
 
 test('the commands listing adds split last when a command states it', () => {
   assert.equal(cli(SWIPE('@split(refuse)'), 'commands'), 'commands[1]{actor,kind,name,params,reads,emits,split}:\n  user,actor,swipeRight,"swiperId,targetId",,swiped-right,refuse\n\n');
-});
-
-test('the deployment caption ends with the stated choice, after any shard count', () => {
-  const sub = (src) => render(parse(src), 'deployment').match(/>([^<]*cut off)</)[1];
-  assert.equal(sub(USERNAME({ split: '@split(refuse) @partition(shardKey="username")' })), 'by username · in 2 regions · refuses writes when cut off');
-  assert.equal(sub(USERNAME({ boundary: ' @cost(shardFanout=100)' })), '100 shards · in 2 regions · accepts writes when cut off');
-  assert.equal(sub(USERNAME({ split: '@split(refuse)', regions: 'eu' })), 'this region only · refuses writes when cut off');
-  assert.ok(!render(parse(USERNAME({ split: '' })), 'deployment').includes('cut off'));
 });

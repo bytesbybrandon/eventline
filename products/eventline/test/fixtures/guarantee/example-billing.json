@@ -8,11 +8,6 @@
      "role": "payments"
     }
    ],
-   "slo": [],
-   "regions": [
-    "eu-west",
-    "us-east"
-   ],
    "dataClassification": [],
    "constraints": [],
    "attrs": {
@@ -30,7 +25,7 @@
      "invoice-refunded"
     ],
     "attrs": {},
-    "line": 13
+    "line": 12
    },
    {
     "name": "Notifications",
@@ -40,7 +35,7 @@
     "attrs": {
      "infrastructure": "Email provider"
     },
-    "line": 39
+    "line": 38
    }
   ],
   "actors": [
@@ -49,14 +44,14 @@
     "attributes": {
      "auth": "session"
     },
-    "line": 10
+    "line": 9
    },
    {
     "name": "Admin",
     "attributes": {
      "auth": "oauth"
     },
-    "line": 11
+    "line": 10
    }
   ],
   "services": [],
@@ -71,7 +66,7 @@
       "shardKey": "invoiceId"
      }
     },
-    "line": 18,
+    "line": 17,
     "context": "Billing"
    }
   ],
@@ -111,8 +106,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 30,
-    "endLine": 30,
+    "line": 29,
+    "endLine": 29,
     "context": "Billing"
    },
    {
@@ -149,8 +144,8 @@
     "triggers": [],
     "query": null,
     "scenarios": [],
-    "line": 32,
-    "endLine": 32,
+    "line": 31,
+    "endLine": 31,
     "context": "Billing"
    }
   ],
@@ -186,7 +181,7 @@
       "default": false,
       "emits": [],
       "reject": "AMOUNT_INVALID",
-      "line": 22
+      "line": 21
      },
      {
       "guard": null,
@@ -209,7 +204,7 @@
        }
       ],
       "reject": null,
-      "line": 23
+      "line": 22
      }
     ],
     "always": null,
@@ -223,8 +218,8 @@
     },
     "notes": [],
     "scenarios": [],
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "triggers": [
      {
       "type": "ui",
@@ -273,7 +268,7 @@
       "default": false,
       "emits": [],
       "reject": "ALREADY_REFUNDED",
-      "line": 27
+      "line": 26
      },
      {
       "guard": null,
@@ -293,7 +288,7 @@
        }
       ],
       "reject": null,
-      "line": 28
+      "line": 27
      }
     ],
     "always": null,
@@ -307,8 +302,8 @@
     },
     "notes": [],
     "scenarios": [],
-    "line": 25,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 27,
     "triggers": [],
     "source": null,
     "context": "Billing"
@@ -342,11 +337,11 @@
        "args": "accountId"
       },
       "emits": [],
-      "line": 36
+      "line": 35
      }
     ],
-    "line": 34,
-    "endLine": 36,
+    "line": 33,
+    "endLine": 35,
     "context": "Billing"
    },
    {
@@ -376,11 +371,11 @@
        "args": "invoiceId"
       },
       "emits": [],
-      "line": 45
+      "line": 44
      }
     ],
-    "line": 44,
-    "endLine": 45,
+    "line": 43,
+    "endLine": 44,
     "context": "Notifications"
    }
   ],
@@ -468,13 +463,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -487,13 +482,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 25,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "refundInvoice",
-     "line": 25,
-     "endLine": 28
+     "line": 24,
+     "endLine": 27
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -506,13 +501,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
+    "line": 44,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -527,13 +522,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -546,13 +541,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 25,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "refundInvoice",
-     "line": 25,
-     "endLine": 28
+     "line": 24,
+     "endLine": 27
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -565,13 +560,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
+    "line": 44,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -584,13 +579,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 30,
-    "endLine": 30,
+    "line": 29,
+    "endLine": 29,
     "subject": {
      "kind": "view",
      "name": "InvoiceStatus",
-     "line": 30,
-     "endLine": 30
+     "line": 29,
+     "endLine": 29
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -603,13 +598,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 32,
-    "endLine": 32,
+    "line": 31,
+    "endLine": 31,
     "subject": {
      "kind": "view",
      "name": "OverdueInvoices",
-     "line": 32,
-     "endLine": 32
+     "line": 31,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -622,13 +617,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -641,13 +636,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 44,
-    "endLine": 45,
+    "line": 43,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -662,13 +657,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -681,13 +676,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 25,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "refundInvoice",
-     "line": 25,
-     "endLine": 28
+     "line": 24,
+     "endLine": 27
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -700,13 +695,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
+    "line": 44,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -719,13 +714,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 30,
-    "endLine": 30,
+    "line": 29,
+    "endLine": 29,
     "subject": {
      "kind": "view",
      "name": "InvoiceStatus",
-     "line": 30,
-     "endLine": 30
+     "line": 29,
+     "endLine": 29
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -738,13 +733,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 32,
-    "endLine": 32,
+    "line": 31,
+    "endLine": 31,
     "subject": {
      "kind": "view",
      "name": "OverdueInvoices",
-     "line": 32,
-     "endLine": 32
+     "line": 31,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -757,13 +752,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -776,13 +771,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 44,
-    "endLine": 45,
+    "line": 43,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -797,13 +792,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-inputs",
@@ -816,13 +811,13 @@
     "category": "triggers",
     "profile": "core",
     "message": "Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",
-    "line": 25,
-    "endLine": 28,
+    "line": 24,
+    "endLine": 27,
     "subject": {
      "kind": "command",
      "name": "refundInvoice",
-     "line": 25,
-     "endLine": 28
+     "line": 24,
+     "endLine": 27
     },
     "slice": "Refund an invoice",
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#command-trigger",
@@ -835,13 +830,13 @@
     "category": "structure",
     "profile": "core",
     "message": "Policy on \"invoice-opened\" has an unguarded rule",
-    "line": 45,
-    "endLine": 45,
+    "line": 44,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#policy-guard",
@@ -854,13 +849,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"InvoiceStatus\" shows \"state\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 30,
-    "endLine": 30,
+    "line": 29,
+    "endLine": 29,
     "subject": {
      "kind": "view",
      "name": "InvoiceStatus",
-     "line": 30,
-     "endLine": 30
+     "line": 29,
+     "endLine": 29
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -873,13 +868,13 @@
     "category": "fields",
     "profile": "eventmodeling",
     "message": "Read model \"OverdueInvoices\" shows \"daysLate\", which no event it projects from carries. Add it to an event, or compute it (name: expression)",
-    "line": 32,
-    "endLine": 32,
+    "line": 31,
+    "endLine": 31,
     "subject": {
      "kind": "view",
      "name": "OverdueInvoices",
-     "line": 32,
-     "endLine": 32
+     "line": 31,
+     "endLine": 31
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#unsourced-view-field",
@@ -892,13 +887,13 @@
     "category": "scenarios",
     "profile": "eventmodeling",
     "message": "4 of 4 commands and read models have no scenario, starting with \"openInvoice\"",
-    "line": 20,
-    "endLine": 23,
+    "line": 19,
+    "endLine": 22,
     "subject": {
      "kind": "command",
      "name": "openInvoice",
-     "line": 20,
-     "endLine": 23
+     "line": 19,
+     "endLine": 22
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
@@ -911,13 +906,13 @@
     "category": "slices",
     "profile": "eventmodeling",
     "message": "Automation on \"invoice-opened\" starts straight from the event. To keep pending work visible and resumable, write a to-do read model such as PendingMailer(...) fed by invoice-opened, and start from it: \"invoice-opened from [PendingMailer] -> ...\" or \"from [PendingMailer] -> ...\"",
-    "line": 44,
-    "endLine": 45,
+    "line": 43,
+    "endLine": 44,
     "subject": {
      "kind": "policy",
      "name": "invoice-opened",
-     "line": 44,
-     "endLine": 45
+     "line": 43,
+     "endLine": 44
     },
     "slice": null,
     "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#automation-reads-event",
@@ -944,8 +939,8 @@
      "kind": "actor",
      "ranges": [
       [
-       20,
-       20
+       19,
+       19
       ]
      ]
     },
@@ -961,8 +956,8 @@
      "planned": false,
      "ranges": [
       [
-       20,
-       23
+       19,
+       22
       ]
      ],
      "notes": [],
@@ -981,8 +976,8 @@
      "kind": "actor",
      "ranges": [
       [
-       25,
-       25
+       24,
+       24
       ]
      ]
     },
@@ -998,8 +993,8 @@
      "planned": true,
      "ranges": [
       [
-       25,
-       28
+       24,
+       27
       ]
      ],
      "notes": [],
@@ -1043,8 +1038,8 @@
      "planned": false,
      "ranges": [
       [
-       30,
-       30
+       29,
+       29
       ]
      ],
      "fullNotes": [],
@@ -1062,8 +1057,8 @@
      "planned": false,
      "ranges": [
       [
-       32,
-       32
+       31,
+       31
       ]
      ],
      "fullNotes": [],
@@ -1091,8 +1086,8 @@
      "notes": [],
      "ranges": [
       [
-       34,
-       36
+       33,
+       35
       ]
      ]
     },
@@ -1120,8 +1115,8 @@
      "notes": [],
      "ranges": [
       [
-       44,
-       45
+       43,
+       44
       ]
      ]
     },
@@ -1289,7 +1284,7 @@
   },
   "context": {
    "title": "BillingPlatform · system context",
-   "subtitle": "regions eu-west, us-east",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -1338,7 +1333,7 @@
   },
   "containers": {
    "title": "BillingPlatform · containers",
-   "subtitle": "regions eu-west, us-east",
+   "subtitle": "",
    "direction": "LR",
    "nodes": [
     {
@@ -1458,7 +1453,7 @@
    "groups": [
     {
      "id": "sys",
-     "label": "BillingPlatform (eu-west, us-east)",
+     "label": "BillingPlatform",
      "members": [
       "api",
       "store",
@@ -1472,7 +1467,7 @@
   },
   "dataflow": {
    "title": "BillingPlatform · data flow",
-   "subtitle": "regions eu-west, us-east   ·   dashed = a command reads existing facts or a read model",
+   "subtitle": "   ·   dashed = a command reads existing facts or a read model",
    "direction": "LR",
    "nodes": [
     {
@@ -1609,167 +1604,9 @@
    ],
    "groups": []
   },
-  "deployment": {
-   "title": "BillingPlatform · deployment",
-   "subtitle": "regions eu-west, us-east   ·   Inferred: each region runs the full stack unless a boundary says @cost(regions=n).",
-   "direction": "LR",
-   "stack": true,
-   "nodes": [
-    {
-     "id": "eu-west:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "eu-west:shard:Invoice",
-     "label": "Invoice shards",
-     "sub": "by invoiceId · in 2 regions",
-     "kind": "store"
-    },
-    {
-     "id": "eu-west:view:InvoiceStatus",
-     "label": "InvoiceStatus",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu-west:view:OverdueInvoices",
-     "label": "OverdueInvoices",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "eu-west:worker:reminder-sender",
-     "label": "reminder-sender",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "eu-west:worker:mailer",
-     "label": "mailer",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us-east:api",
-     "label": "Command API",
-     "sub": "stateless",
-     "kind": "process"
-    },
-    {
-     "id": "us-east:shard:Invoice",
-     "label": "Invoice shards",
-     "sub": "by invoiceId · in 2 regions",
-     "kind": "store"
-    },
-    {
-     "id": "us-east:view:InvoiceStatus",
-     "label": "InvoiceStatus",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us-east:view:OverdueInvoices",
-     "label": "OverdueInvoices",
-     "sub": "read model",
-     "kind": "cache"
-    },
-    {
-     "id": "us-east:worker:reminder-sender",
-     "label": "reminder-sender",
-     "sub": "async worker",
-     "kind": "worker"
-    },
-    {
-     "id": "us-east:worker:mailer",
-     "label": "mailer",
-     "sub": "async worker",
-     "kind": "worker"
-    }
-   ],
-   "edges": [
-    {
-     "from": "eu-west:api",
-     "to": "eu-west:shard:Invoice",
-     "label": "openInvoice, refundInvoice"
-    },
-    {
-     "from": "eu-west:shard:Invoice",
-     "to": "eu-west:view:InvoiceStatus",
-     "label": ""
-    },
-    {
-     "from": "eu-west:shard:Invoice",
-     "to": "eu-west:view:OverdueInvoices",
-     "label": ""
-    },
-    {
-     "from": "eu-west:api",
-     "to": "eu-west:worker:reminder-sender",
-     "label": ""
-    },
-    {
-     "from": "eu-west:shard:Invoice",
-     "to": "eu-west:worker:mailer",
-     "label": ""
-    },
-    {
-     "from": "us-east:api",
-     "to": "us-east:shard:Invoice",
-     "label": "openInvoice, refundInvoice"
-    },
-    {
-     "from": "us-east:shard:Invoice",
-     "to": "us-east:view:InvoiceStatus",
-     "label": ""
-    },
-    {
-     "from": "us-east:shard:Invoice",
-     "to": "us-east:view:OverdueInvoices",
-     "label": ""
-    },
-    {
-     "from": "us-east:api",
-     "to": "us-east:worker:reminder-sender",
-     "label": ""
-    },
-    {
-     "from": "us-east:shard:Invoice",
-     "to": "us-east:worker:mailer",
-     "label": ""
-    }
-   ],
-   "groups": [
-    {
-     "id": "region:eu-west",
-     "label": "eu-west",
-     "members": [
-      "eu-west:api",
-      "eu-west:shard:Invoice",
-      "eu-west:view:InvoiceStatus",
-      "eu-west:view:OverdueInvoices",
-      "eu-west:worker:reminder-sender",
-      "eu-west:worker:mailer"
-     ]
-    },
-    {
-     "id": "region:us-east",
-     "label": "us-east",
-     "members": [
-      "us-east:api",
-      "us-east:shard:Invoice",
-      "us-east:view:InvoiceStatus",
-      "us-east:view:OverdueInvoices",
-      "us-east:worker:reminder-sender",
-      "us-east:worker:mailer"
-     ]
-    }
-   ]
-  },
   "contextmap": {
    "title": "BillingPlatform · context map",
-   "subtitle": "regions eu-west, us-east   ·   dashed = an event the sender does not publish",
+   "subtitle": "   ·   dashed = an event the sender does not publish",
    "direction": "LR",
    "nodes": [
     {
@@ -1905,14 +1742,6 @@
      "label": "data flow: sendInvoiceEmail()",
      "url": null
     }
-   ],
-   "bnd:Invoice": [
-    {
-     "diagram": "deployment",
-     "node": "eu-west:shard:Invoice",
-     "label": "deployment: Invoice shards",
-     "url": null
-    }
    ]
   },
   "context": {
@@ -1920,7 +1749,7 @@
     {
      "diagram": "containers",
      "node": "sys",
-     "label": "containers: BillingPlatform (eu-west, us-east)",
+     "label": "containers: BillingPlatform",
      "url": null
     }
    ],
@@ -2169,120 +1998,6 @@
     }
    ]
   },
-  "deployment": {
-   "eu-west:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "eu-west:shard:Invoice": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:Invoice",
-     "label": "event model: Invoice(invoiceId)",
-     "url": null
-    }
-   ],
-   "eu-west:view:InvoiceStatus": [
-    {
-     "diagram": "containers",
-     "node": "view:InvoiceStatus",
-     "label": "containers: InvoiceStatus",
-     "url": null
-    }
-   ],
-   "eu-west:view:OverdueInvoices": [
-    {
-     "diagram": "containers",
-     "node": "view:OverdueInvoices",
-     "label": "containers: OverdueInvoices",
-     "url": null
-    }
-   ],
-   "eu-west:worker:reminder-sender": [
-    {
-     "diagram": "containers",
-     "node": "worker:reminder-sender",
-     "label": "containers: reminder-sender",
-     "url": null
-    }
-   ],
-   "eu-west:worker:mailer": [
-    {
-     "diagram": "containers",
-     "node": "worker:mailer",
-     "label": "containers: mailer",
-     "url": null
-    }
-   ],
-   "us-east:api": [
-    {
-     "diagram": "containers",
-     "node": "api",
-     "label": "containers: Command API",
-     "url": null
-    }
-   ],
-   "us-east:shard:Invoice": [
-    {
-     "diagram": "eventmodel",
-     "node": "bnd:Invoice",
-     "label": "event model: Invoice(invoiceId)",
-     "url": null
-    }
-   ],
-   "us-east:view:InvoiceStatus": [
-    {
-     "diagram": "containers",
-     "node": "view:InvoiceStatus",
-     "label": "containers: InvoiceStatus",
-     "url": null
-    }
-   ],
-   "us-east:view:OverdueInvoices": [
-    {
-     "diagram": "containers",
-     "node": "view:OverdueInvoices",
-     "label": "containers: OverdueInvoices",
-     "url": null
-    }
-   ],
-   "us-east:worker:reminder-sender": [
-    {
-     "diagram": "containers",
-     "node": "worker:reminder-sender",
-     "label": "containers: reminder-sender",
-     "url": null
-    }
-   ],
-   "us-east:worker:mailer": [
-    {
-     "diagram": "containers",
-     "node": "worker:mailer",
-     "label": "containers: mailer",
-     "url": null
-    }
-   ],
-   "region:eu-west": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: BillingPlatform (eu-west, us-east)",
-     "url": null
-    }
-   ],
-   "region:us-east": [
-    {
-     "diagram": "containers",
-     "node": "sys",
-     "label": "containers: BillingPlatform (eu-west, us-east)",
-     "url": null
-    }
-   ]
-  },
   "contextmap": {
    "ctx:Billing": [
     {
@@ -2298,44 +2013,44 @@
   "eventmodel": {
    "cmd:openInvoice": [
     [
-     20,
-     23
+     19,
+     22
     ]
    ],
    "cmd:refundInvoice": [
     [
-     25,
-     28
+     24,
+     27
     ]
    ],
    "view:InvoiceStatus": [
     [
-     30,
-     30
+     29,
+     29
     ]
    ],
    "view:OverdueInvoices": [
     [
-     32,
-     32
+     31,
+     31
     ]
    ],
    "pol:reminder-sender": [
     [
-     34,
-     36
+     33,
+     35
     ]
    ],
    "pol:mailer": [
     [
-     44,
-     45
+     43,
+     44
     ]
    ],
    "bnd:Invoice": [
     [
-     18,
-     18
+     17,
+     17
     ]
    ]
   },
@@ -2343,126 +2058,64 @@
   "containers": {
    "view:InvoiceStatus": [
     [
-     30,
-     30
+     29,
+     29
     ]
    ],
    "view:OverdueInvoices": [
     [
-     32,
-     32
+     31,
+     31
     ]
    ],
    "worker:reminder-sender": [
     [
-     34,
-     36
+     33,
+     35
     ]
    ],
    "worker:mailer": [
     [
-     44,
-     45
+     43,
+     44
     ]
    ]
   },
   "dataflow": {
    "cmd:openInvoice": [
     [
-     20,
-     23
+     19,
+     22
     ]
    ],
    "cmd:refundInvoice": [
     [
-     25,
-     28
+     24,
+     27
     ]
    ],
    "view:InvoiceStatus": [
     [
-     30,
-     30
+     29,
+     29
     ]
    ],
    "view:OverdueInvoices": [
     [
-     32,
-     32
+     31,
+     31
     ]
    ],
    "worker:reminder-sender": [
     [
-     34,
-     36
+     33,
+     35
     ]
    ],
    "worker:mailer": [
     [
-     44,
-     45
-    ]
-   ]
-  },
-  "deployment": {
-   "eu-west:view:InvoiceStatus": [
-    [
-     30,
-     30
-    ]
-   ],
-   "us-east:view:InvoiceStatus": [
-    [
-     30,
-     30
-    ]
-   ],
-   "eu-west:view:OverdueInvoices": [
-    [
-     32,
-     32
-    ]
-   ],
-   "us-east:view:OverdueInvoices": [
-    [
-     32,
-     32
-    ]
-   ],
-   "eu-west:worker:reminder-sender": [
-    [
-     34,
-     36
-    ]
-   ],
-   "us-east:worker:reminder-sender": [
-    [
-     34,
-     36
-    ]
-   ],
-   "eu-west:worker:mailer": [
-    [
-     44,
-     45
-    ]
-   ],
-   "us-east:worker:mailer": [
-    [
-     44,
-     45
-    ]
-   ],
-   "eu-west:shard:Invoice": [
-    [
-     18,
-     18
-    ]
-   ],
-   "us-east:shard:Invoice": [
-    [
-     18,
-     18
+     43,
+     44
     ]
    ]
   },

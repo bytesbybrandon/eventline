@@ -127,7 +127,7 @@ Every rule has every field it has today, with the same values.
 
 ### Measurable Outcomes
 
-- **SC-001**: `site/eventline.js` is at or under 62,500 bytes gzip and at least 8,000 bytes smaller than `site/eventline.js` built from `main` at merge time, since other lanes may land first; both sizes go in the PR (on `main` at 00ee8a9, 62,087, and the prototype measured 53,244; at a45f128, after #214, 62,107 and 53,266).
+- **SC-001**: `site/eventline.js` is at or under 62,500 bytes gzip and at least 8,000 bytes smaller than `site/eventline.js` built from `main` at merge time, since other lanes may land first; both sizes go in the PR (on `main` at 00ee8a9, 62,087, and the prototype measured 53,244; at a45f128, after #214, 62,107 and 53,266; at 450e9a1, after #216, 61,181 and 52,473).
 - **SC-002**: The freshness tests compare every kept field of all 93 rules between the bundle and `lib/`, and `check()` output for the seven examples in the four profiles, with zero differences; the bundle source holds none of the sampled rule text.
 - **SC-003**: The `lib/` source, `RULES` from `lib/index.js`, `eventline-axi rules` output and `docs/RULES.md` are identical to `main`'s.
 - **SC-004**: `npm test` passes from the root with no golden regenerated.

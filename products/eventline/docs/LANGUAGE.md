@@ -323,9 +323,6 @@ A read model can say how it keeps up with its events.
 With no `@update` the mode is not stated, and nothing below applies.
 
 ```eventline
-system Shortener {
-  region: eu, us
-}
 actor user
 boundary ShortUrl(key)
 
@@ -354,7 +351,7 @@ An event recorded only in another context arrives later, and one nothing in the 
 A command that reads an async read model with `@strong` gets a `strong-async-read` warning.
 A guard that decides from an inline read model never gets `lagging-guard`, because the read model is current.
 Inline means inline in the region of the write; another region sees the read model after replication.
-The containers, data flow and deployment diagrams label a read model `inline` or `async projector`, and draw an inline read model fed by what records its events.
+The containers and data flow diagrams label a read model `inline` or `async projector`, and draw an inline read model fed by what records its events.
 The `views` listing ends the read model's annotations with `update inline` or `update async`.
 
 ---
@@ -435,14 +432,12 @@ A command name written in several blocks with different bindings lists each of t
 boundary BoundaryName(userId, window) @partition(shardKey="userId")
 ```
 
-Boundary metadata can formalize time model, cost, and operations:
+Boundary metadata can formalize the partition and time model:
 
 ```text
 boundary BoundaryName(userId, window)
   @partition(shardKey="userId")
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
-  @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
-  @ops(owner="team-name", slo="99.99%", alert="boundary-unavailable")
 ```
 
 **Example:**
@@ -464,10 +459,9 @@ user -> swipeRight(swiperId, targetId) @append(#pair) @split(accept)
 ```
 
 A model without `@split` states no choice, and nothing about it changes.
-The value appears as `split` in `parse -f json`, in a `split` column of the `boundaries` and `commands` listings, and at the end of the boundary's shard caption on the deployment diagram, such as "in 2 regions · refuses writes when cut off".
+The value appears as `split` in `parse -f json`, and in a `split` column of the `boundaries` and `commands` listings.
 
-[`split-guard`](./RULES.md#split-guard) warns when a scope that accepts during a split runs in two or more regions and one of its commands rejects on history it reads, such as `reject TAKEN` from `count(username-claimed) > 0`, because each region can pass that check on its own.
-The regions are `@cost(regions=n)` on the boundary, or on a command with no boundary, else every region of the system block.
+[`split-guard`](./RULES.md#split-guard) warns when a scope accepts writes during a split and one of its commands rejects on history it reads, such as `reject TAKEN` from `count(username-claimed) > 0`, because each region can pass that check on its own.
 
 These are parse errors:
 
@@ -516,11 +510,8 @@ A service's `kind` is one of the [service kinds](./ACTORS.md#syntax): `api`, `wo
 **Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
 See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
 
-**System Context** is the top-level block that names external dependencies, global SLAs, regions, and data classification.
+**System Context** is the top-level block that names external dependencies, data classification and constraints.
 See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
-The system block's `slo`, `region` and `data-classification` describe how the system is run rather than what it does.
-Each will move to an extension once its replacement is published, and keeps working at least until 2.0.
-The `deprecated-construct` rule says so under the eventmodeling profiles once that replacement exists; see [RULES.md](./RULES.md#deprecated-construct).
 
 These declarations make the "who can do what" and "what happens if X fails" questions impossible to ignore.
 
@@ -618,9 +609,6 @@ time_fields = "window=\"" text "\""
               ",source=\"" ("clock.wall"|"clock.event"|"clock.ingest") "\""
               [ ",clockSkewBudget=\"" duration "\"" ]
 
-cost_annotation = "@cost(" key_values ")"
-ops_annotation  = "@ops(" key_values ")"
-
 namespaced_annotation = "@" namespace "." Name [ "(" raw_text ")" ]   // namespace: [a-z][a-z0-9-]*, not "eventline"
 
 // Comments
@@ -636,7 +624,6 @@ Normative rules:
 4. `@confidence(...)` MUST be attached to an event where it is recorded, in a command branch, a policy rule or an always edge; it MUST NOT be written on a command, a boundary, a read model, a policy or an event declaration.
 5. `@time(...)` SHOULD be declared on a boundary when a windowed guard exists.
 6. If a fallback path uses stale reads, emitted events SHOULD include `@confidence(...)`.
-7. `@cost(...)` and `@ops(...)` MAY appear on boundaries, read models, and policies.
 
 ---
 
@@ -846,7 +833,7 @@ A declaration changes four things:
 
 Worker names in policies match a declaration exactly; only `worker-kind-conflict` compares names without regard to case.
 A policy that runs a declared service, such as `mailer` under `service Mailer`, counts as running a declared worker.
-Write `service Mailer { kind: worker }` when the worker is a component of its own that the containers and deployment diagrams should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
+Write `service Mailer { kind: worker }` when the worker is a component of its own that the containers diagram should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
 
 Only `worker` followed by a name on the same line is a declaration.
 These keep their old meaning, a policy on an event named `worker`:
@@ -951,9 +938,6 @@ Two commands can use the same screen with different parts and routes, because a 
 A job that starts on a schedule is not a trigger.
 Write it as a timer policy.
 
-`@trigger(type=ui, ...)` and `@trigger(route=...)` describe how a system is shown and served rather than what it does.
-Each will move to an extension once its replacement is published, and keeps working at least until 2.0.
-
 `eventline-axi triggers <file>` lists every trigger, its part and route, who uses it and what it reaches.
 The board writes the trigger on the arrow from the actor to the command, and under a read model that is read through one.
 `validate` warns about an unknown `type`, a missing `name`, a route that is not `METHOD /path`, and a route on a `cli` or `agent` trigger.
@@ -979,9 +963,9 @@ A slice has one command, which can record several events, and one read model it 
 A slice may read any number of read models that other slices define.
 `validate --profile eventmodeling` hints when one `@slice` name holds several read models, and warns when it holds several commands; the [rules reference](./RULES.md) explains each.
 
-eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@bergcache`, `@cache`, `@confidence`, `@conflict`, `@correlate`, `@cost`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@leader`, `@link`, `@note`, `@ops`, `@optional`, `@partition`, `@planned`, `@position`, `@projection`, `@query`, `@replication`, `@returns`, `@slice`, `@slo`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
+eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@bergcache`, `@cache`, `@confidence`, `@conflict`, `@correlate`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@leader`, `@link`, `@note`, `@optional`, `@partition`, `@planned`, `@position`, `@projection`, `@query`, `@replication`, `@returns`, `@slice`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
 The library exports the list as `ANNOTATIONS`.
-Some of them, such as `@cost`, `@ops`, `@replication` and `@leader`, are free annotations that nothing checks.
+Some of them, such as `@replication` and `@leader`, are free annotations that nothing checks.
 Any other name on an element is kept and draws an [`unknown-annotation`](./RULES.md#unknown-annotation) warning with the nearest known name, so a typo such as `@slcie` does not pass silently.
 The warning does not fail `validate`.
 
@@ -1221,7 +1205,7 @@ readmodel Orders(orderId) = [order-placed*(orderId)] => { status: text }
   @link(url="https://wiki.example.com/runbooks/orders")
 ```
 
-- `to` is a diagram: `eventmodel`, `context`, `containers`, `dataflow`, `deployment`, `contextmap` or `flow`.
+- `to` is a diagram: `eventmodel`, `context`, `containers`, `dataflow`, `contextmap` or `flow`.
   `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `worker:mailer`, `api` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
 - `url` is an address instead, and `label` is the tooltip.
 - A box with several links shows one arrow badge for each, and the box itself opens the first.

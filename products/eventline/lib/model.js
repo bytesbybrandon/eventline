@@ -299,22 +299,6 @@ Model.isUsed = (model, name) => {
 };
 
 /**
- * How many regions a boundary, or a command with no boundary, runs in: @cost(regions=n), at most all of them.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(1) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
- * - Caching: none
- */
-Model.regionCount = (x, all) => {
-  const n = parseInt(x.annotations.cost && x.annotations.cost.regions, 10);
-  return Number.isFinite(n) && n > 0 ? Math.min(n, all) : all;
-};
-
-/**
  * A command's parameter list as one comparable string: names, order, types and optional marks (#62).
  *
  * # Performance & Risk Budget

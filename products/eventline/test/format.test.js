@@ -211,11 +211,11 @@ test('errors go to stderr, exit 1 and write nothing: a part that does not parse,
   }
   assert.equal(read(broken, 'a.dsl'), 'actor  User { auth: session }\n');
   // each part parses alone; joined, the second system is an error on line 2 of b.dsl
-  const joined = tmp({ 'a.dsl': 'system A {\n  region: x\n}\n', 'b.dsl': '// two\n  system B {\n  region: y\n}\n' });
+  const joined = tmp({ 'a.dsl': 'system A {\n  constraint: x\n}\n', 'b.dsl': '// two\n  system B {\n  constraint: y\n}\n' });
   const r = run(joined, '.', '--write');
   assert.deepEqual([r.status, r.stdout], [1, '']);
   assert.match(r.stderr, /^error: parse failed: b\.dsl: Only one system block is allowed.*\(line 2\)\n$/);
-  assert.equal(read(joined, 'b.dsl'), '// two\n  system B {\n  region: y\n}\n');
+  assert.equal(read(joined, 'b.dsl'), '// two\n  system B {\n  constraint: y\n}\n');
   const missing = run(joined, 'nope.dsl');
   assert.deepEqual([missing.status, missing.stdout], [1, '']);
   assert.match(missing.stderr, /file not found/);
