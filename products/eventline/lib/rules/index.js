@@ -10,7 +10,7 @@ const { flowIssues } = require('./flows');
 const { annotationIssues } = require('./annotations');
 const { scheduleIssues, scenarioStepIssues, hotspotIssues, acceptIssues, sliceOf } = require('./profile');
 
-const DOCS = 'https://bytesbybrandon.github.io/eventline/docs/rules/#';
+const DOCS = 'https://bytesbybrandon.github.io/productline/eventline/docs/rules/#';
 
 /* The statements of a model, with where each begins and ends, so a finding can say what it is about. */
 /**

@@ -1,16 +1,44 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "277a205fb47a9da0d2a3147f775d7f44e2b683b2a9502a8ccf3ba373a354357d",
-  "source_fingerprint": "a5fca17ab9880aacd45592c035026648a18ed8bc4c47b5e0d1d64aef5a7236db",
-  "checkpoint_hash": "0cffff63f01487aacc371739d3bbd098a739644a555d3fe031a1c31b99c2c21f",
+  "plan_hash": "ee46efb37f83caa830a5bf859d4e24512fef214667821a39698bc4dea000fc98",
+  "source_fingerprint": "a1ccf966572fa1500e8abfe6f3f2b043375ca58c7580b38c473b2dc169f1c5c9",
+  "checkpoint_hash": "df72e9d19654ef6828e2787daa67f8838e1ca43adf3400dbdd53739f2e595926",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
+      "path": "CONTRIBUTING.md",
       "status": "completed",
-      "output_hash": "346744500de2074ed453b481c0ea0477a91695e9d076da689705f4f27dccfb40"
+      "output_hash": "d94f39da7ebc72f94b67953aac832665af44b66faeac0d5e732506517b05d29a"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "README.md",
+      "status": "completed",
+      "output_hash": "5b048151f932c8f1ce853d2b23461d30f690242c7609a53cf512d3e49b2c69b9"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "packages/kernel/README.md",
+      "status": "completed",
+      "output_hash": "160567a766e8354f3e4fb4b913a980a17fe52eafdc1871efe766f7ef44b41cb4"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/eventline/README.md",
+      "status": "completed",
+      "output_hash": "27ca7e322d2bb7322abe1f08975aa356ce9a18c83f4295e6caffcdd9f78db308"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "533f8a321a646c4a4935a1622904764cecd2e4b24492e89abaeb49134178e3f3"
     }
   ]
 }

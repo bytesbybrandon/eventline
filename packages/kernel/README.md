@@ -1,6 +1,6 @@
 # @productline/kernel
 
-The contract that lets a tool add its own facts and rules to an [eventline](https://bytesbybrandon.github.io/eventline/) event model.
+The contract that lets a tool add its own facts and rules to an [eventline](https://bytesbybrandon.github.io/productline/eventline/) event model.
 It has no dependencies and is pure: no file system, network or process access, so it runs in Node and in the browser.
 
 ## An extension

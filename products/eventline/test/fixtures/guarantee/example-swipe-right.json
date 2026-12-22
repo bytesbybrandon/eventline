@@ -364,7 +364,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#guard-outside-append",
     "namespace": "eventline",
     "tier": "core",
     "accepted": {
@@ -388,7 +388,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#guard-outside-append",
     "namespace": "eventline",
     "tier": "core",
     "accepted": {
@@ -410,7 +410,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -431,7 +431,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#guard-outside-append",
     "namespace": "eventline",
     "tier": "core",
     "accepted": {
@@ -453,7 +453,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }
@@ -474,7 +474,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#guard-outside-append",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#guard-outside-append",
     "namespace": "eventline",
     "tier": "core",
     "accepted": {
@@ -496,7 +496,7 @@
      "endLine": 11
     },
     "slice": null,
-    "docs": "https://bytesbybrandon.github.io/eventline/docs/rules/#slice-no-scenario",
+    "docs": "https://bytesbybrandon.github.io/productline/eventline/docs/rules/#slice-no-scenario",
     "namespace": "eventline",
     "tier": "core"
    }

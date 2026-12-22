@@ -4,7 +4,7 @@ Every system is a series of events.
 eventline is a small notation for describing one: commands, events, read models and policies, built on [Event Modeling](https://eventmodeling.org) and Dynamic Consistency Boundaries.
 `eventline-axi` reads a model, checks it and draws it.
 
-Live site and demos: https://bytesbybrandon.github.io/eventline/
+Live site and demos: https://bytesbybrandon.github.io/productline/eventline/
 
 ## A decision in six lines
 
@@ -41,7 +41,7 @@ node bin/eventline-axi examples/twitter-pure.dsl
 Without a clone, download the example from the site:
 
 ```bash
-curl -O https://bytesbybrandon.github.io/eventline/twitter-pure.dsl
+curl -O https://bytesbybrandon.github.io/productline/eventline/twitter-pure.dsl
 npx -y eventline-axi twitter-pure.dsl
 ```
 
@@ -60,11 +60,11 @@ npx -y eventline-axi twitter-pure.dsl
 Diagram types, formats and what each one is derived from are in [EVENTLINE-AXI.md](./EVENTLINE-AXI.md).
 Every validation rule, with why it exists and how to fix it, is in [docs/RULES.md](./docs/RULES.md).
 
-You can also write a model in the browser: the [eventline app](https://bytesbybrandon.github.io/eventline/app/) runs the same parser, checks and diagrams, saves your models in the browser, has a practice mode, and shares a model as a link.
+You can also write a model in the browser: the [eventline app](https://bytesbybrandon.github.io/productline/eventline/app/) runs the same parser, checks and diagrams, saves your models in the browser, has a practice mode, and shares a model as a link.
 
 ## Learn the notation
 
-- [The documentation site](https://bytesbybrandon.github.io/eventline/docs/) has all of this with search.
+- [The documentation site](https://bytesbybrandon.github.io/productline/eventline/docs/) has all of this with search.
 - [docs/README.md](./docs/README.md) is the map: which document to read first for your goal.
 - [docs/LANGUAGE.md](./docs/LANGUAGE.md) is the full reference.
 - [docs/EXAMPLES.md](./docs/EXAMPLES.md) has two worked models, a rate limiter and a payment webhook.

@@ -1,7 +1,7 @@
 name: Publish to npm
 
 # Publishes with npm trusted publishing (OIDC). No NPM_TOKEN secret.
-# The trusted publisher on npmjs.com must match: bytesbybrandon/eventline, publish.yml, no environment.
+# The trusted publisher on npmjs.com must match: bytesbybrandon/productline, publish.yml, no environment.
 # Release: bump "version" in the package's package.json, merge, then push a tag <npm name>@<version>,
 # for example eventline-axi@1.22.0. A version with a hyphen (1.22.0-rc.0) publishes under the next dist-tag.
 
