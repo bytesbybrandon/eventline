@@ -1,16 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "52b97b834c381c867e6284f5ac54f32536599bfff6998b5fd526b1900ac4ef16",
-  "source_fingerprint": "d072ce252a7f6833fd6c3c23ab402ad2876a450a2c4a78f7524ed0ef075e075a",
-  "checkpoint_hash": "98a73a794dad1015a35c90e9ed5e143908693026c176af5da1fb3924545c495c",
+  "plan_hash": "eaa88180b3e6990c217de5450b86b566b30bde5b477849a8e5b6e3369fe0e94c",
+  "source_fingerprint": "a47fcfa889b2319cb82d61513dac0e625ccba2e07a2b62cc306a30fc8ba733b7",
+  "checkpoint_hash": "f50a1f3909c73bf534ca4d60660c697cc95ea3896cd27b917970b3c7a28ca7e9",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/GLOSSARY.md",
+      "path": "products/eventline/docs/LANGUAGE.md",
       "status": "completed",
-      "output_hash": "6809d6d7991ee62a367cca42e7ad38e3ef8bf888d12ffb831b97faab7fdfc2b8"
+      "output_hash": "3013e0a73c1f0588ef00909ad5ae0ade17c7ed01635d6a0282c9f3b4009d1dd6"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "259dc9fb81cb5eef34b08915bb4098725d1513676720c07f42247532b76dec8c"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/eventline/EVENTLINE-AXI.md",
+      "status": "completed",
+      "output_hash": "7b89a451246f1ab400cb2cb1e17f88c510fa03b5e36723e138e6718eb04bc10a"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
+      "status": "completed",
+      "output_hash": "725c89c6ed68f8d4a51f61477eac55d4744ebb5288f9a54fae65a01ba59b6dd7"
     }
   ]
 }
