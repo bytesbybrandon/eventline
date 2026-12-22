@@ -1,16 +1,86 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "52b97b834c381c867e6284f5ac54f32536599bfff6998b5fd526b1900ac4ef16",
-  "source_fingerprint": "d072ce252a7f6833fd6c3c23ab402ad2876a450a2c4a78f7524ed0ef075e075a",
-  "checkpoint_hash": "98a73a794dad1015a35c90e9ed5e143908693026c176af5da1fb3924545c495c",
+  "plan_hash": "65aedb758dc5cc11e0eaeced9c57fcdffa66c72de3acb84c8b9097094cab64bc",
+  "source_fingerprint": "f1cc6321046581a2e528098f49f77945167b38aa3cf056e67124643b3f9583d4",
+  "checkpoint_hash": "f50a1f3909c73bf534ca4d60660c697cc95ea3896cd27b917970b3c7a28ca7e9",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
+      "path": "products/eventline/docs/ACTORS.md",
+      "status": "completed",
+      "output_hash": "3cfbb48f0462ac2234f0da81623f95c4c45bab71a123205ca64addc8127f6be5"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "1993834f12f02482e7b3abd829b9ef172eb39e588a2c4e1badba75cb8ddf9830"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/eventline/docs/CONSISTENCY.md",
+      "status": "completed",
+      "output_hash": "3a3fb6ba0f6c2e6f91fd2f6b8919ac945321d335215befacc226cbf845065b20"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/eventline/docs/EVENT-MODELING.md",
+      "status": "completed",
+      "output_hash": "4789e14089807dce6bcf21eb26d4909a06e2a18b6c4c57d5aabb9c96b77f6704"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/eventline/docs/EXAMPLES.md",
+      "status": "completed",
+      "output_hash": "4d2993144fa9c26dfcb687a9e699d4732f580c6f4bd58883371a6bc9bce8dc6d"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
       "path": "products/eventline/docs/GLOSSARY.md",
       "status": "completed",
-      "output_hash": "6809d6d7991ee62a367cca42e7ad38e3ef8bf888d12ffb831b97faab7fdfc2b8"
+      "output_hash": "95685883f55bf20ef1318e56dfacdf84d560ed3785676c7a1b00cb4f17a15251"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
+      "status": "completed",
+      "output_hash": "eb31580425bd84185058dfdc9259e4223c49350bc9447b8e64fbdcf3df0d59ce"
+    },
+    {
+      "id": "OP-008",
+      "type": "edit",
+      "path": "products/eventline/docs/LANGUAGE.md",
+      "status": "completed",
+      "output_hash": "1a0d9b5b386a0c2aee13c44183ee56302a7de912809f00e1662042306e3a8f2e"
+    },
+    {
+      "id": "OP-009",
+      "type": "edit",
+      "path": "products/eventline/docs/SYSTEM-CONTEXT.md",
+      "status": "completed",
+      "output_hash": "53e65d56278ad92831f7fe460cbeec658e3e841846e5c5d33584f286b9131253"
+    },
+    {
+      "id": "OP-010",
+      "type": "edit",
+      "path": "products/eventline/docs/TWITTER-TRANSLATION.md",
+      "status": "completed",
+      "output_hash": "35833b18ceea8c5f8991ef486381a3dc665bb402f1d5327947e37d3ae901ba80"
+    },
+    {
+      "id": "OP-011",
+      "type": "edit",
+      "path": "products/eventline/EVENTLINE-AXI.md",
+      "status": "completed",
+      "output_hash": "cc022d1d3dc19a21b458fb317b5dfb63c1503bca50b4130363727699fb514d7d"
     }
   ]
 }

@@ -297,12 +297,11 @@ A long list stops after the last whole guard that fits and marks the cut with ` 
 ### Primitive 2: Read models (Views / Projections)
 
 A deterministic read model projected from domain events.
-Annotated with storage engine, partition key, and cache TTL.
 `view` is the short form of `readmodel` and means the same.
 
 ```text
 // fragment: placeholders
-readmodel ReadModelName(Key) = [Source Events(Key)] => { State Shape } @StorageAnnotation
+readmodel ReadModelName(Key) = [Source Events(Key)] => { State Shape }
 ```
 
 **Example:**
@@ -312,7 +311,7 @@ readmodel UserQuota(userId) = [user-authenticated(userId), request-logged*(userI
   tier,
   remainingRequests,
   resetsIn
-} @cache(key="quota:{userId}", ttl=60s)
+}
 ```
 
 #### Update modes
@@ -354,7 +353,7 @@ An event recorded only in another context arrives later, and one nothing in the 
 A command that reads an async read model with `@strong` gets a `strong-async-read` warning.
 A guard that decides from an inline read model never gets `lagging-guard`, because the read model is current.
 Inline means inline in the region of the write; another region sees the read model after replication.
-The containers, data flow and deployment diagrams label a read model `inline` or `async projector`, and draw an inline read model fed by what records its events.
+The deployment diagram labels a read model `inline` or `async projector`.
 The `views` listing ends the read model's annotations with `update inline` or `update async`.
 
 ---
@@ -432,14 +431,13 @@ Keys are compared as written, with spaces collapsed, so `sorted(a,b)` and `sorte
 A command name written in several blocks with different bindings lists each of them, joined by ` | `, and the list is cut at a whole binding with ` | …` past 60 characters.
 
 ```text
-boundary BoundaryName(userId, window) @partition(shardKey="userId")
+boundary BoundaryName(userId, window)
 ```
 
 Boundary metadata can formalize time model, cost, and operations:
 
 ```text
 boundary BoundaryName(userId, window)
-  @partition(shardKey="userId")
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
   @cost(regions=3, shardFanout=100000, writeRpsPeak=50000)
   @ops(owner="team-name", slo="99.99%", alert="boundary-unavailable")
@@ -448,7 +446,7 @@ boundary BoundaryName(userId, window)
 **Example:**
 
 ```text
-boundary UserRateLimit(userId, currentMinute) @partition(shardKey="userId")
+boundary UserRateLimit(userId, currentMinute)
 ```
 
 #### Split choice
@@ -476,7 +474,6 @@ These are parse errors:
 - `@split` on a command that writes in a boundary: `Command "claimUsername" writes in boundary Username; state @split on boundary Username instead`
 
 On a read model, an event or a policy, `@split` stays a free annotation that nothing reads.
-`@replication(...)` is a free annotation too, which nothing checks, so state the partition choice with `@split`.
 
 ---
 
@@ -487,7 +484,7 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 | Event Modeling Pattern       | Color Code                                        | DSL Representation                                | Architectural Role                                |
 | :--------------------------- | :------------------------------------------------ | :------------------------------------------------ | :------------------------------------------------ |
 | **State Change Slice** | Blue$\rightarrow$ Orange                        | `Actor -> Command() on [Events*] from [ReadModels] -> [Events]` | Authoritative write path & invariant enforcement  |
-| **State View Slice**   | Orange$\rightarrow$ Green                       | `readmodel ReadModelName = [Events*] => { State } @cache` | Query optimization, caching, and read projections |
+| **State View Slice**   | Orange$\rightarrow$ Green                       | `readmodel ReadModelName = [Events*] => { State }` | Query optimization, caching, and read projections |
 | **Automation Slice**   | Orange$\rightarrow$ Purple $\rightarrow$ Blue | `event --[Guard]--> worker -> Command()`        | Background sagas, event-driven workflows          |
 | **Translation Slice**  | External$\leftrightarrow$ Domain                | `webhook -> adapter -> Command() -> [Event]`    | Inbound webhook ingest & outbound API push        |
 
@@ -846,7 +843,7 @@ A declaration changes four things:
 
 Worker names in policies match a declaration exactly; only `worker-kind-conflict` compares names without regard to case.
 A policy that runs a declared service, such as `mailer` under `service Mailer`, counts as running a declared worker.
-Write `service Mailer { kind: worker }` when the worker is a component of its own that the containers and deployment diagrams should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
+Write `service Mailer { kind: worker }` when the worker is a component of its own that the deployment diagram should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
 
 Only `worker` followed by a name on the same line is a declaration.
 These keep their old meaning, a policy on an event named `worker`:
@@ -979,9 +976,9 @@ A slice has one command, which can record several events, and one read model it 
 A slice may read any number of read models that other slices define.
 `validate --profile eventmodeling` hints when one `@slice` name holds several read models, and warns when it holds several commands; the [rules reference](./RULES.md) explains each.
 
-eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@bergcache`, `@cache`, `@confidence`, `@conflict`, `@correlate`, `@cost`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@leader`, `@link`, `@note`, `@ops`, `@optional`, `@partition`, `@planned`, `@position`, `@projection`, `@query`, `@replication`, `@returns`, `@slice`, `@slo`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
+eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@confidence`, `@conflict`, `@correlate`, `@cost`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@link`, `@note`, `@ops`, `@optional`, `@planned`, `@position`, `@projection`, `@query`, `@returns`, `@slice`, `@slo`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
 The library exports the list as `ANNOTATIONS`.
-Some of them, such as `@cost`, `@ops`, `@replication` and `@leader`, are free annotations that nothing checks.
+Some of them, such as `@cost` and `@ops`, are free annotations that nothing checks.
 Any other name on an element is kept and draws an [`unknown-annotation`](./RULES.md#unknown-annotation) warning with the nearest known name, so a typo such as `@slcie` does not pass silently.
 The warning does not fail `validate`.
 
@@ -1212,17 +1209,17 @@ user -> pay(id) in Account(id)
 ### Linking diagrams
 
 `eventline-axi diagram --links` turns a box into a link to the same thing in another diagram.
-The links are derived: the system context opens the containers, a container opens its data flow and its place on the board, a shard opens the boundary it holds, and each of those opens the way back up.
+The links are derived: a shard on the deployment diagram opens the boundary it holds on the board and back, a flow step opens its box on the board and back, and an actor on the board opens the system context.
 `@link` on a command, read model, policy or boundary replaces the derived links of that element, in every diagram where it appears:
 
 ```eventline
 readmodel Orders(orderId) = [order-placed*(orderId)] => { status: text }
-  @link(to="containers", node="view:Orders", label="Where Orders is stored")
+  @link(to="context", node="sys", label="The whole system")
   @link(url="https://wiki.example.com/runbooks/orders")
 ```
 
-- `to` is a diagram: `eventmodel`, `context`, `containers`, `dataflow`, `deployment`, `contextmap` or `flow`.
-  `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `worker:mailer`, `api` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
+- `to` is a diagram: `eventmodel`, `context`, `deployment`, `contextmap` or `flow`.
+  `node` is a box id on it, such as `view:Orders`, `cmd:postTweet`, `sys`, `eu:shard:Order` or `flow:PlaceOrder:2`; leave it out to open the whole diagram.
 - `url` is an address instead, and `label` is the tooltip.
 - A box with several links shows one arrow badge for each, and the box itself opens the first.
 - `validate` warns about a link to a diagram or box that does not exist, or to a diagram the model cannot draw yet.

@@ -117,11 +117,9 @@ user -> followUser(targetUserId)
 
 ```text
 boundary TweetFeed(tweetId)
-  @partition(shardKey="tweetId")
   @cost(readRpsPeak=100000, writeRpsPeak=1000)
 
 boundary UserTimeline(userId)
-  @partition(shardKey="userId")
   @cost(readRpsPeak=500000, writeRpsPeak=50000)
 ```
 
@@ -132,7 +130,7 @@ boundary UserTimeline(userId)
 │          Tweet Service                    │
 │  ┌─────────────────────────────────────┐  │
 │  │  Tweet Feed Boundary                │  │
-│  │  @partition(shardKey="tweetId")     │  │
+│  │  key: tweetId                       │  │
 │  │                                     │  │
 │  │  ┌─────────┐ ┌─────────┐ ┌───────┐ │  │
 │  │  │ Shard 1 │ │ Shard 2 │ │ Shard │ │  │
@@ -150,7 +148,7 @@ boundary UserTimeline(userId)
 
 ### Translation Notes
 
-- `@partition(shardKey="tweetId")` → Partition key in Cassandra/DynamoDB
+- `TweetFeed(tweetId)` → `tweetId` as the partition key in Cassandra/DynamoDB
 - `@cost(readRpsPeak=100000)` → High read throughput → Wide-row store optimized for reads
 - `TweetFeed` is write-seldom, read-often → Optimize for read path
 - `UserTimeline` is read-heavy (500k RPS) → Materialized view + cache
@@ -174,7 +172,7 @@ readmodel UserTimeline(userId) = [
   tweetId, userId, content, media, createdAt,
   likes: count(tweet-liked*(tweetId)),
   retweets: count(tweet-retweeted*(tweetId))
-} @bergcache(key="timeline:{userId}", ttl=5m)
+}
   @cost(memory="~50MB/region", readRpsPeak=500000)
 ```
 
@@ -185,8 +183,8 @@ readmodel UserTimeline(userId) = [
 │          Timeline Service                │
 │  ┌─────────────────────────────────────┐ │
 │  │  UserTimeline View                  │ │
-│ │  @bergcache(key="timeline:{userId}")│ │
-│ │  ttl=5m                             │ │
+│ │  cache key: timeline:{userId}       │ │
+│ │  ttl: 5m                            │ │
 │ │                                     │ │
 │ │  ┌─────────┐    ┌─────────────┐    │ │
 │ │  │ Redis   │    │  Cassandra  │    │ │
@@ -206,7 +204,7 @@ readmodel UserTimeline(userId) = [
 
 ### Translation Notes
 
-- `@bergcache` with `ttl=5m` → Redis cluster with 5-minute TTL
+- A hot read model → Redis cluster; the 5-minute TTL is a design choice the model does not state
 - `readRpsPeak=500000` → Distributed cache required (single Redis can't handle 500k RPS alone)
 - `memory="~50MB/region"` → 3 regions × 50MB = 150MB total cache footprint
 - Projection worker → Async process that rebuilds timeline from events when cache misses
@@ -299,14 +297,14 @@ user -> deleteTweet(tweetId)
   --[default]--> [tweet-deleted { tweetId }]
 
 // Boundaries
-boundary TweetFeed(tweetId) @partition(shardKey="tweetId")
-boundary UserTimeline(userId) @partition(shardKey="userId")
-boundary UserFollows(userId) @partition(shardKey="userId")
+boundary TweetFeed(tweetId)
+boundary UserTimeline(userId)
+boundary UserFollows(userId)
 
 // Read models
-readmodel UserTimeline(userId) = [user-followed*(userId, targetUserId), tweet-created*(targetUserId), tweet-retweeted*(targetUserId)] => { tweetId, userId, content, createdAt } @bergcache(key="timeline:{userId}", ttl=5m)
-readmodel TweetDetails(tweetId) = [tweet-created(tweetId), tweet-liked*(tweetId)] => { tweetId, content, likes: count(tweet-liked*(tweetId)) } @bergcache(key="tweet:{tweetId}", ttl=1h)
-readmodel UserProfile(userId) = [user-followed*(userId)] => { userId, following: count(user-followed*(userId)) } @bergcache(key="profile:{userId}", ttl=24h)
+readmodel UserTimeline(userId) = [user-followed*(userId, targetUserId), tweet-created*(targetUserId), tweet-retweeted*(targetUserId)] => { tweetId, userId, content, createdAt }
+readmodel TweetDetails(tweetId) = [tweet-created(tweetId), tweet-liked*(tweetId)] => { tweetId, content, likes: count(tweet-liked*(tweetId)) }
+readmodel UserProfile(userId) = [user-followed*(userId)] => { userId, following: count(user-followed*(userId)) }
 
 // Policies
 tweet-created -> trending-analyzer -> calculateTrending()
@@ -390,7 +388,7 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 | `system ... slo: p99 < 100ms` | CDN + Load Balancer | CloudFront, ALB |
 | `user -> postTweet()` | API Endpoint / Service | REST/GraphQL, Tweet Service |
 | `boundary TweetFeed(tweetId)` | Database Partition | Cassandra, DynamoDB |
-| `readmodel UserTimeline(userId) @bergcache` | Distributed Cache | Redis Cluster |
+| `readmodel UserTimeline(userId)` | Distributed Cache | Redis Cluster |
 | `policy tweet-created -> trending-analyzer` | Async Worker + Message Queue | Kafka consumer, worker service |
 | `on [user-authenticated(userId)]` | Auth Middleware | OAuth, JWT validation |
 
@@ -400,10 +398,10 @@ tweet-liked -> notification-worker -> sendLikeNotification()
 
 1. **The DSL forces you to name actors before infrastructure.** Without `actor User` and `actor Visitor`, you might forget to model public vs. authenticated access patterns.
 
-2. **Boundaries dictate data stores.** `@partition(shardKey="tweetId")` + `@cost(readRpsPeak=100000)` immediately suggests Cassandra over PostgreSQL.
+2. **Boundaries dictate data stores.** `boundary TweetFeed(tweetId)` + `@cost(readRpsPeak=100000)` immediately suggests Cassandra over PostgreSQL.
 
-3. **Read models are caches.** Every `@bergcache` annotation is a Redis (or similar) cache.
-   The TTL and memory estimates tell you the cache strategy.
+3. **Read models are caches.** Every hot read model is a candidate for a Redis (or similar) cache.
+   The read rates and memory estimates tell you the cache strategy.
 
 4. **Policies are async.** Every `event -> worker -> command()` is a Kafka consumer group or similar async processor.
    This keeps the write path fast.

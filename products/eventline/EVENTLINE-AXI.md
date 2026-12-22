@@ -53,9 +53,9 @@ npx eventline-axi triggers <file>
 # The scenarios written under commands and read models
 npx eventline-axi scenarios <file>
 
-# Derive diagrams (eventmodel | context | containers | dataflow | deployment | contextmap | flow)
+# Derive diagrams (eventmodel | context | deployment | contextmap | flow)
 npx eventline-axi diagram eventmodel <file> -o board.svg
-npx eventline-axi diagram containers <file> -f mermaid
+npx eventline-axi diagram context <file> -f mermaid
 
 # Every diagram, as svg + mermaid + dot, into a folder
 npx eventline-axi diagrams <file> -o diagrams
@@ -89,7 +89,7 @@ It is blank for read models and for commands with no response, and absent when n
 
 ## What a write does during a split
 
-When some boundary states [`@split(refuse)` or `@split(accept)`](docs/LANGUAGE.md#split-choice), `boundaries` adds a `split` column after `shardKey`.
+When some boundary states [`@split(refuse)` or `@split(accept)`](docs/LANGUAGE.md#split-choice), `boundaries` adds a `split` column after `params`.
 When some command with no boundary states it, `commands` adds a last `split` column, after `returns` when that column is shown.
 Each is blank on rows that state nothing, and absent when nothing states `@split`, so other models list as before.
 
@@ -175,8 +175,6 @@ npx eventline-axi diagrams examples/twitter-pure.dsl -o diagrams
 | :--- | :--- | :--- |
 | `eventmodel` | The Event Modeling board: an actor row (with processors), a command and read model row, and an event row, with consistency boundaries bracketed | commands, events, read models, policies, `in Boundary(key)` |
 | `context` | The system, who uses it, and what it depends on | `actor`, `system { external }`, commands per actor |
-| `containers` | Command API, event store, read models, workers, outside systems | commands, `@partition`, read models and `@cache`, policy workers |
-| `dataflow` | Commands and workers as processes, the event log and read models as stores | the same, drawn as flows |
 | `deployment` | Each region with its shards, read models and workers; a worker that is a declared service is drawn as that service | `system { region }`, boundaries, `@cost(regions=n)`, policy workers, `service` |
 | `contextmap` | Contexts as boxes and the events that cross between them; dashed means the sender does not publish the event | `context` blocks, `publishes` |
 | `flow` | Each flow as a row: its steps in order with their contexts, and an arrow labelled with the events or policies that connect two steps; no arrow where nothing does | `flow` blocks |
@@ -201,7 +199,6 @@ A profile list that includes `eventline:eventmodeling`, directly or through anot
 The diagrams only draw what the model says.
 Facts nobody emits show as a note under the command.
 A command a policy calls but nobody declared is drawn dashed and marked "not modeled".
-The model does not say which container calls an outside service, so no arrow is drawn into one.
 The deployment view needs `region:` in the system block and assumes each region runs the whole stack unless a boundary says `@cost(regions=n)`.
 The flow diagram needs a `flow` block; `diagrams` skips it, as it skips the context map, when the model has none.
 With `--links`, each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
@@ -216,7 +213,7 @@ const model = parse(text);              // throws ParseError with .line on bad i
 const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds the guidelines
 check(model, { profiles: ['eventmodeling', 'arch:design'], extensions: [arch] }); // later profiles win; profile and profiles together throw
 const svg = render(model, 'contextmap'); // kinds: KINDS; formats: svg (default), mermaid, dot
-const linked = render(model, 'containers', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses
+const linked = render(model, 'context', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses
 const map = linkMap(model); // { diagram: { boxId: [{ diagram, node, label, url }] } }
 const lit = flowPaths(model); // { flowName: [board box ids] }: each flow's steps and what connects them, as the playground highlights them
 ```

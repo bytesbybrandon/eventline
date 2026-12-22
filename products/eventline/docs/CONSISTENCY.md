@@ -214,7 +214,6 @@ eventline states both choices in the model, per write scope and per read, not as
 | Partition: availability or consistency | regions cannot reach each other | each write scope's [`@split(refuse)` or `@split(accept)`](./LANGUAGE.md#split-choice) |
 
 eventline derives no PA/EL or PC/EC label: a boundary can mix `@strong` and `@eventual` reads, and a label would be a guess the model does not state.
-`@replication(...)`, which some pages show, is a free annotation that nothing checks; state the partition choice with `@split`.
 
 ### The username across two regions
 

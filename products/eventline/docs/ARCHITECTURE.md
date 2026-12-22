@@ -15,7 +15,7 @@ A short map of the code, for people changing it.
 | Model | `lib/model.js` | Holds the statements and, after `finalize()`, an event index: who emits each event, who reads it, which facts nobody emits. |
 | Commands | `lib/commands/*.js` | One file per CLI command. They read the model and print. |
 | Board | `lib/diagram/board.js` | Builds the Event Modeling board: lanes, columns, slices, boundary brackets. |
-| System diagrams | `lib/diagram/system.js` | Builds context, containers, data flow, deployment and the context map as one generic graph. |
+| System diagrams | `lib/diagram/system.js` | Builds context, deployment and the context map as one generic graph. |
 | Layout | `lib/diagram/layout.js` | Layering shared by the diagrams. Edges that close a loop are set aside, so loops never break placement. |
 | Board geometry | `lib/diagram/geometry.js` | Works out where the board's boxes, notes, brackets, arrows and labels go, in pixels. |
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
@@ -38,7 +38,6 @@ A diagram draws only what the model states.
   Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
-- The model does not say which container calls an outside service, so no arrow is drawn into one.
 - The deployment view stops with a message when the system has no `region:`, instead of guessing.
 
 If a diagram needs something the model cannot say, change the language, not the diagram.
@@ -64,7 +63,6 @@ The board graph is internal and is not public API; the library API and the outpu
 - A policy's worker is a processor in the actor row, with the id `pol:<worker>`, so links to the other diagrams keep working.
 - A named policy (`policy NotifyLiker = ...`) is one processor with the id `policy:<Name>`, labelled with its name and listing its workers.
   Every rule hangs off that box, and each result edge carries its rule's guard.
-  In the containers and data flow diagrams it links to each of its workers' boxes (`worker:<w>`), as `pol:<w>` does.
 - A policy rule with no worker gets an unnamed processor labelled `automation`, with the id `auto:<policy line>:<rule index>`: one per rule, with the policy's source lines and no links.
 - `buildBoard(model, { profile, profiles, extensions })` and `render(..., { profile, profiles, extensions })` take the rule set as `check` does, `core` by default, and throw on an unknown profile.
   The board draws the to-do read model when the resolved list includes `eventline:eventmodeling`, and its cache keys on the resolved list and `showUnused`.
@@ -116,7 +114,7 @@ The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.
 A model can be shared as `/eventline/#play=<base64url of the text>`; the docs link to the app with the same hash, `/eventline/app/#play=...`.
-The link can also name a diagram and a box, `&d=containers&n=view%3AOrders`, and turn on links between diagrams, `&links=1`.
+The link can also name a diagram and a box, `&d=context&n=actor%3Auser`, and turn on links between diagrams, `&links=1`.
 The editor's diagram tabs and Links button read and write those parts, and the back button walks the links you followed.
 
 ## The app
