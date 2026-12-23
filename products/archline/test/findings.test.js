@@ -1,6 +1,6 @@
 // Spec 002 (issue #12): one test per review finding. Each was committed failing before its fix.
-// Spec 009 Appendix E: F1, F8, Q1, Q2, Q3, Q10 and N1 were about Requirements and went with them; each carried finding
-// Dyad's engine does not satisfy yet is todo, named after the Appendix B item that fixes it in phase 3.
+// Spec 009 Appendix E: F1, F8, Q1, Q2, Q3, Q10 and N1 were about Requirements and went with them; the carried findings
+// Dyad's engine did not satisfy are fixed by B6, and the spec 009 items that change them are named in their tests.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
@@ -18,7 +18,8 @@ const STYLES = [];
 for (const mode of ['eda', 'request-response']) for (const persistence of ['event-sourced', 'state']) for (const topology of ['monolith', 'microservices']) STYLES.push({ mode, persistence, topology });
 
 // Draft facts (T002)
-test('draft: facts instead of pre-wired edges', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+// Spec 002 T002, not a finding Appendix E carries: Dyad's draft keeps its pre-wired edges, which the projection reads.
+test('draft: facts instead of pre-wired edges', { todo: 'not carried by spec 009 Appendix E; an owner question' }, () => {
   const d = importEventlineDsl(dsl('rate-limiter.dsl'), { parse, name: 'r' }).value.draft;
   assert.deepEqual(d.edges.filter((e) => ['invoke', 'call', 'trigger', 'project', 'query'].includes(e.rel)), []);
   assert(Array.isArray(d.policies) && d.policies.length > 0);
@@ -155,7 +156,7 @@ test('F2, FR-009: each event lives only in its recorder owner store; unrecorded 
   }
 });
 
-test('Q7: each trigger reaches its consumer once', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q7: each trigger reaches its consumer once', () => {
   const v = micro('rate-limiter');
   const keys = v.edges.filter((e) => ['worker', 'automation'].includes(roleOf(v, e.to))).map((e) => `${e.to}:${e.label}`);
   assert.equal(new Set(keys).size, keys.length);
