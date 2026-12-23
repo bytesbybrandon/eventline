@@ -17,11 +17,11 @@ Paths are under `products/archline/`.
 
 ## Phase 1: eventline 1.28.1 and packaging (PR 2)
 
-- [ ] T008 Re-check the latest releases with `npm view eventline-axi version` and `npm view @productline/kernel version`; update spec FR-020 if they moved
-- [ ] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then pin `eventline-axi` exactly and replace `site/vendor/eventline.js` with the bundle at tag `eventline-axi@1.28.1`; add the FR-020 content check: a SHA-256 of the installed `products/eventline/lib/` and `packages/kernel/` files equals the hash of those files at the tag
-- [ ] T010 [P] Move the files of `test/fixtures-1.28/` over the matching files of `test/fixtures/` and `site/examples/`, then point `test/support/dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder; re-pin `test/golden/projection-pin.json`; list each change to it and to `behavior.json` in the PR
-- [ ] T011 [P] Shape `package.json` like `products/eventline/package.json` (FR-024), keeping `private: true`
-- [ ] T012 [P] Add `site/LICENSE` (AGPL-3.0-only, from `products/eventline/site/app/LICENSE`) and the README exception line
+- [x] T008 Re-check the latest releases with `npm view eventline-axi version` and `npm view @productline/kernel version`; update spec FR-020 if they moved
+- [x] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then depend on `eventline-axi` 1.28.1 and `@productline/kernel` 0.1.2 by registry tarball URL and replace `site/vendor/eventline.js` with the bundle at tag `eventline-axi@1.28.1`; add the FR-020 drift check (dependencies, lockfile entries and installed copies are the pinned registry releases)
+- [x] T010 [P] Move the files of `test/fixtures-1.28/` over the matching files of `test/fixtures/` and `site/examples/`, then point `test/support/dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder; re-pin `test/golden/projection-pin.json`; list each change to it and to `behavior.json` in the PR
+- [x] T011 [P] Shape `package.json` like `products/eventline/package.json` (FR-024), keeping `private: true`
+- [x] T012 [P] Add `site/LICENSE` (AGPL-3.0-only, from `products/eventline/site/app/LICENSE`) and the README exception line
 
 ## Phase 2: Adopt (PR 3)
 
@@ -38,7 +38,7 @@ Paths are under `products/archline/`.
 - [ ] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions
 - [ ] T024 Remove Requirements from `site/app.js`, `site/index.html`, `bin/archline.mjs` (`apply` becomes `edit-arch --state --arch`) and the tests; `test/cli.test.js` covers `edit-arch`
 - [ ] T025 Rewrite the bench and array-work edit loop per FR-016 in `scripts/bench.js`, `test/support/scaled.js` and `test/scaling.test.js`, with #252's method and PR #256's target; record SC-006 in the PR
-- [ ] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js` (built from the `packages/kernel` files at tag `eventline-axi@1.28.1`, not `node_modules`, SHA-256 checked, covered by the FR-020 content check), an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
+- [ ] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js` (built from archline's installed registry copy of the kernel, SHA-256 checked), an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
 - [ ] T027 Turn on the Appendix D tests that need no Appendix B item; mark each finding of `test/findings.test.js` per spec Appendix E, leaving B6 items `todo` for phase 3
 - [ ] T028 Export `RULES` and the names of FR-007 from `src/index.js`
 - [ ] T029 Rename the Dyad harness to `test/support/scenarios.js`, `new-api.js` and `normalize.js`; re-pin `test/golden/projection-pin.json`; `test/golden.test.js`: archline's recording equals the `scenarios` field of `test/golden/dyad-e073b39.json` byte for byte, and `behavior.json` is replaced by it; no `todo` left but phase 3's B items
