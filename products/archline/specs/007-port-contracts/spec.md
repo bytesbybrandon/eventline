@@ -34,6 +34,7 @@ Each adapter receives its backend by injection, as the eventline parser is injec
 
 A storage failure is `{ ok: false, error: { kind, code: 'storage-unavailable', message, details: { operation, key } } }`, where `operation` is `load` or `save` and `message` carries the backend's own message.
 Its `kind` is the typed `ServiceError` that spec 006 (typed errors, #235) defines; this spec defines the code and the details, and spec 006 supplies the error type.
+A storage failure MUST NOT be built with `fail()` from `src/domain/result.js`, because that marks it a `BusinessError`.
 No operation of any port throws for these situations.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -96,12 +97,13 @@ A user of the site keeps their saved model across visits, and a user of the CLI 
 - **FR-001**: Each port in the Ports table MUST have one shared contract suite in `products/archline/test/contracts/` with a safety layer (User Story 1, scenarios 1 to 7, by port) and a capability layer (scenario 8).
 - **FR-002**: Every default adapter and every test double in the Ports table MUST run through its port's suite, the web store against a Storage-shaped fake and the file store against real `node:fs` in a temporary folder.
 - **FR-003**: The document store MUST behave as the Load and save results table says, and no port operation MUST throw for the situations it lists.
-- **FR-004**: A storage failure MUST use the code `storage-unavailable` and the details `{ operation, key }`, and its `kind` MUST be the typed `ServiceError` that spec 006 defines.
-- **FR-005**: The test doubles MUST be named for what they simulate and MUST state their limits in a one-line comment (in memory only, lost when the process ends, no caller scope).
+- **FR-004**: A storage failure MUST use the code `storage-unavailable` and the details `{ operation, key }`, and its `kind` MUST be the typed `ServiceError` that spec 006 defines; implementation starts after spec 006 merges (Assumptions).
+- **FR-005**: The test doubles MUST be named for what they simulate and MUST state their limits in a one-line comment (in memory only, lost when the process ends, no caller scope); the in-memory store MUST take an option that makes its reads or writes fail, so it runs User Story 1, scenario 7.
 - **FR-006**: The site MUST load and save its saved model through the web store, with the behavior of User Story 2, scenarios 1 to 4.
 - **FR-007**: The CLI MUST read documents through the file store, with the behavior of User Story 2, scenarios 5 to 7.
 - **FR-008**: A test MUST check the wiring of User Story 2, scenario 8.
-- **FR-009**: Each behavior change (every contract scenario, User Story 2 scenarios 3, 6 and 7) MUST have its test committed failing before the change that makes it pass.
+- **FR-009**: Each behavior change MUST have its test committed failing before the change that makes it pass: the document store contract (User Story 1, scenarios 3 to 7, failing because no store exists), the web store over a fake whose `localStorage` read throws (the committed test for User Story 2, scenario 3), and User Story 2, scenarios 6 and 7.
+- **FR-009a**: The clock and id suites describe adapters that already conform, so they pass when first committed; they are characterization tests, and SC-002 shows that they can fail.
 - **FR-010**: `test/golden/behavior.json` MUST be unchanged, `test/dependencies.test.js` and the repository's `test/product-boundaries.test.js` MUST pass without edits, and `src/index.js` MUST keep every current export.
 - **FR-011**: Every new exported function MUST carry a budget block in eventline's form (PERFORMANCE-STANDARDS.md, Annotations); P0 functions (`decide`, `evolve`, `project`, `metrics`) MUST NOT change, so no P0 budget block or bench table is needed.
 - **FR-012**: An ADR MUST record the document store port and the contract rule, and `docs/guardrails/ARCHITECTURE.md` (Boundaries and the Default ports and caller scope waivers) and `docs/architecture/README.md` MUST name the new port and adapters.
@@ -117,7 +119,10 @@ A user of the site keeps their saved model across visits, and a user of the CLI 
 
 ## Assumptions
 
-- Spec 006 (typed errors, #235) defines `ServiceError`; this feature uses it and does not define its own error type.
-- Caller scope stays waived for the document store (`docs/guardrails/ARCHITECTURE.md`, Waivers): one local user, with the waiver widened from browser storage to browser storage and local files.
+- Spec 006 (typed errors, #235) defines `ServiceError`; this feature uses it, does not define its own error type, and is implemented after spec 006 merges (pending owner confirmation).
+- Caller scope stays waived for the document store (`docs/guardrails/ARCHITECTURE.md`, Waivers): one local user.
+  The waiver says browser storage only, so widening it to local files is pending owner approval.
 - archline is unreleased, so the CLI's new error output is not a breaking change for anyone.
 - The site has no unit tests; its behavior is covered by the web store's contract run, the wiring check and one manual browser check.
+- The file store's `save` has no production caller today, because the CLI prints documents to stdout; it is kept so the file store passes the same contract (pending owner confirmation).
+- The CLI's `.dsl` read stays on `fs` (Edge Cases), pending owner confirmation.

@@ -8,12 +8,12 @@ Write the three contract suites and the CLI tests first and commit them failing,
 
 1. `test/contracts/clock.js`, `test/contracts/ids.js`, `test/contracts/document-store.js`: each exports one function, `clockContract(name, make)` and so on, that declares the safety and capability tests for one target.
    They declare tests only inside that function, because `node --test` also runs every file under `test/` as a test file.
-2. `test/support/doubles.js`: `fixedClock(at)`, `counterIds(prefix)` and `inMemoryDocumentStore()`, each with a one-line comment naming its limits (FR-005).
+2. `test/support/doubles.js`: `fixedClock(at)`, `counterIds(prefix)` and `inMemoryDocumentStore()`, each with a one-line comment naming its limits (FR-005); `inMemoryDocumentStore({ failOn })` makes reads or writes throw for the failure scenario.
    The in-memory store keeps encoded text in a `Map` and goes through the same codec path as the real stores.
 3. `test/ports.test.js`: runs the suites over `systemClock` and `fixedClock`, `uuidv7Ids` and `counterIds`, and the web store over a Storage-shaped fake (one that can throw on `getItem`, on `setItem`, or on the property read itself), the file store over `node:fs` in an `os.tmpdir()` folder (a directory at the path for the failing case), and the in-memory store.
    It also holds the wiring check of User Story 2, scenario 8.
 4. `test/cli.test.js`: adds the missing-file (`document-missing`) and directory (`storage-unavailable`) tests.
-5. Commit steps 1 to 4 failing (FR-009).
+5. Commit steps 1 to 4: the document store, web-denied and CLI tests fail; the clock and id suites pass as characterization tests (FR-009, FR-009a).
 6. `src/adapters/document-store.js`: one internal `documentStore({ read, write })` that encodes on save, decodes on load, maps `null` from `read` to `ok(null)`, and turns any backend exception into the storage failure.
    It exports `webDocumentStore(getStorage)` (`read` is `getStorage().getItem(key)`, `write` is `getStorage().setItem(key, text)`) and `fileDocumentStore({ readFileSync, writeFileSync })` (ENOENT reads as `null`, other errors rethrow into the storage failure).
    Both carry P1 budget blocks (FR-011).
@@ -22,7 +22,7 @@ Write the three contract suites and the CLI tests first and commit them failing,
    Share links, export and import are unchanged.
 9. `bin/archline.mjs`: `const store = fileDocumentStore(fs)`; `readDoc(file)` unwraps `store.load(file)` and maps `ok(null)` to `document-missing`.
    The `.dsl` read stays on `fs`.
-10. After spec 006 merges, the storage failure takes its `ServiceError` kind, and the contract asserts that kind (FR-004).
+10. The storage failure uses spec 006's `ServiceError` constructor, never `fail()`; implementation starts after spec 006 merges (FR-004).
 11. Docs: the new ADR, the guardrail's Boundaries and Waivers, and the architecture README's adapter line (FR-012).
 12. Manual check: open `site/index.html` with `localStorage` stubbed to throw, then with it allowed; note both in the pull request (SC-003).
 
