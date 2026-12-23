@@ -29,7 +29,7 @@ test('draft: facts instead of pre-wired edges', { todo: 'phase 3: B6, Dyad does 
 });
 
 // User Story 1
-test('F3: a name that issues commands and works for a policy is one worker, calling owners directly', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F3: a name that issues commands and works for a policy is one worker, calling owners directly', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('contexts', { topology }));
     const charger = node(v, 'charger');
@@ -49,7 +49,7 @@ test('F4, F5: no name repeats in an edge label or trace list', () => {
   }
 });
 
-test('F5: a policy with no worker is one automation, not a worker named after its event', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F5: a policy with no worker is one automation, not a worker named after its event', () => {
   const v = view(imported('service-worker'));
   const auto = node(v, 'orphan-event policy');
   assert.equal(auto.role, 'automation');
@@ -58,7 +58,7 @@ test('F5: a policy with no worker is one automation, not a worker named after it
   assert(!v.nodes.some((n) => n.role === 'worker' && n.label === 'orphan-event'));
 });
 
-test('F6: a policy that records events writes them to its owner store, with no arrow to the entry tier', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F6: a policy that records events writes them to its owner store, with no arrow to the entry tier', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('twitter-pure', { topology }));
     const w = node(v, 'trending-analyzer');
@@ -242,7 +242,7 @@ test('Q13: the baseline writes its store and the entry is API Server in both mod
 });
 
 // Second review of the new recordings
-test('N2: a policy owner falls back to the service that records the same events before the core service', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('N2: a policy owner falls back to the service that records the same events before the core service', () => {
   const v = micro('rate-limiter');
   const auto = node(v, 'unavailable-shard-request-received policy');
   const target = from(v, auto.id).find((e) => e.label === 'append').to;
