@@ -1,0 +1,106 @@
+// Where data lives: the kind, shard key and replicas of each store, the stores read models are placed on, and their
+// caches. The document's .arch text decides; what it leaves out comes from the eventline model's @arch annotations.
+import { addNode, addEdge, dropEdges, apis, stores, scoped, isMicro } from './graph.js';
+import { tenantShard } from './tenancy.js';
+
+export const STORE_KINDS = ['relational', 'document', 'key-value', 'wide-column', 'search', 'in-memory', 'object'];
+export const MAX_REPLICAS = 10;
+// 'cache' is the generic read cache, what @arch.cache without an engine asks for.
+export const CACHE_ENGINES = ['redis', 'memcache', 'bergcache', 'cache'];
+export const DURATION = /^\d+(ms|s|m|h|d)$/;
+// How an outbox relay finds new rows: by querying the outbox table, or by reading the database's transaction log (CDC).
+export const RELAYS = ['polling', 'cdc'];
+const RELAY_SHAPES = {
+  polling: { edge: 'poll outbox', detail: 'relay · polls outbox' },
+  cdc: { edge: 'tail log', detail: 'relay · CDC on log' },
+};
+
+const CACHE_LABELS = { redis: 'Redis', memcache: 'Memcache', bergcache: 'Bergcache', cache: 'Read Cache' };
+const CORE = 'b:svc-core';
+
+// Drafts imported before read models were listed still have their nodes, without annotations.
+export const readModelsOf = (draft) => draft?.readModels
+  ?? (draft?.nodes || []).filter((n) => n.role === 'read-model').map((n) => ({ key: n.key, label: n.label, params: [], cache: null }));
+
+// The cache a read model uses: the text's choice, else the model's annotation. 'none' in the text turns it off.
+export function cacheOf(readModel, caches) {
+  const cache = caches[readModel.key] ?? readModel.cache;
+  return cache && cache.engine !== 'none' ? cache : null;
+}
+
+// How `primaries` names the store that services write to: '' for a monolith's single store.
+export const primaryKey = (g, store) => (!isMicro(g) ? '' : store.scope === CORE ? 'el:microservice:core' : store.scope);
+
+const detail = (kind, shard) => [kind, shard && `by ${shard}`].filter(Boolean).join(' · ');
+const unique = (xs) => [...new Set(xs)];
+
+// A chosen relay names how it reads the store. Without a choice the edge stays neutral (`outbox events`).
+function shapeRelay(g, store) {
+  const relay = g.nodes.find((n) => n.id === scoped(g, store, 'b:outbox-relay', '').id);
+  if (!relay) return; // only event-driven designs over a state store have one
+  const shape = RELAY_SHAPES[store.relay];
+  relay.detail = shape.detail;
+  const edge = g.edges.find((e) => e.from === store.id && e.to === relay.id);
+  edge.label = shape.edge;
+  edge.id = `${edge.from}>${edge.to}:${edge.label}`;
+}
+
+function applyPrimaries(g, { draft, groupings, primaries, tenancy }) {
+  const services = draft?.services || [];
+  for (const store of stores(g)) {
+    store.primary = primaryKey(g, store);
+    const set = primaries[store.primary] || {};
+    const members = (store.owners || []).flatMap((id) => (id.startsWith('og:') ? groupings.find((gr) => `og:${gr.id}` === id)?.services ?? [] : [id]));
+    const owners = services.filter((s) => members.includes(s.key));
+    const annotated = unique(isMicro(g) ? owners.flatMap((s) => s.shards || []) : draft?.shards || []).join(', ') || null;
+    const hint = annotated ?? tenantShard(tenancy);
+    store.storeKind = set.kind ?? null;
+    store.shardHint = hint;
+    store.shardHintFrom = annotated ? 'model' : 'tenancy';
+    store.shard = set.shard === 'none' ? null : set.shard ?? hint;
+    store.shardFields = unique((isMicro(g) ? owners : services).flatMap((s) => s.params || []));
+    store.replicas = set.replicas ?? 0;
+    store.relay = set.relay ?? null;
+    if (store.relay) shapeRelay(g, store);
+    if (store.storeKind || store.shard) store.detail = detail(store.storeKind ?? (g.persistence === 'event-sourced' ? 'event store' : 'database'), store.shard);
+    if (store.replicas) {
+      const r = scoped(g, store, 'p:replicas', 'Store Replicas');
+      addNode(g, { id: r.id, role: 'db-replica', kind: 'database', label: `${r.label} ×${store.replicas}`, count: store.replicas });
+      addEdge(g, store.id, r.id, 'replicate');
+    }
+  }
+}
+
+function applyReadStores(g, { stores: placed, tenancy }) {
+  for (const s of placed) {
+    const shard = s.shard === 'none' ? null : s.shard ?? tenantShard(tenancy);
+    const members = g.nodes.filter((n) => n.role === 'read-model' && s.readModels.includes(n.id));
+    if (!members.length) continue; // none of them is in the model; the line stays in case they return
+    const id = `ds:${s.id}`;
+    addNode(g, { id, role: 'read-store', kind: 'database', label: s.label, storeKind: s.kind, shard, replicas: s.replicas, detail: detail(s.kind ?? 'database', shard), sourceRefs: members.map((m) => m.label) });
+    for (const m of members) addEdge(g, m.id, id, 'stored in');
+    if (!s.replicas) continue;
+    addNode(g, { id: `${id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${s.label} Replicas ×${s.replicas}`, count: s.replicas });
+    addEdge(g, id, `${id}/replicas`, 'replicate');
+  }
+}
+
+// One node per cache engine. Queries for a cached read model are answered from it instead of from the read model.
+function applyCaches(g, { draft, caches }) {
+  const api = apis(g)[0].id;
+  for (const rm of readModelsOf(draft)) {
+    const cache = cacheOf(rm, caches);
+    if (!cache) continue;
+    const id = `dc:${cache.engine}`;
+    addNode(g, { id, role: 'read-cache', kind: 'cache', label: CACHE_LABELS[cache.engine], sourceRefs: [rm.label] });
+    dropEdges(g, (e) => e.from === api && e.to === rm.key && e.label === 'query');
+    addEdge(g, rm.key, id, cache.ttl ? `fill, ttl ${cache.ttl}` : 'fill');
+    addEdge(g, api, id, 'query');
+  }
+}
+
+export function applyData(g, doc) {
+  applyPrimaries(g, doc);
+  applyReadStores(g, doc);
+  applyCaches(g, doc);
+}

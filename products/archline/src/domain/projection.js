@@ -1,71 +1,46 @@
-// Read side: the architecture view is a pure fold of the document. Mode, draft and requirements in, graph out.
+// Read side: the architecture view is a pure fold of the document. Style, draft and .arch choices in, graph out.
 import { baseline, applyDraft, backends, one, byRole } from './graph.js';
-import { REQUIREMENTS } from './requirements.js';
+import { applyData } from './data.js';
+import { applyCompute, computeList, expandFunctions } from './compute.js';
+import { applyOps, cachesFor } from './ops.js';
+import { applyAvailability } from './availability.js';
+import { applyTenancy } from './tenancy.js';
+import { applyCdn } from './cdn.js';
+import { applyFailure, applyDeadLetter } from './failure.js';
+import { applyWorkflows, traceWorkflows } from './flow.js';
+import { DEFAULT_LOAD, formatLoad, sumLoad } from './load.js';
 
-/**
- * What diff needs from the graph before a rule, instead of a deep copy: rules relabel nodes and add edges and groups
- * in place, so labels are copied and the arrays are shallow copies.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + E + G)
- * - Cyclomatic Complexity (CC): 1 counted; target <= 8
- * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 1.0 counted from these; threshold <= 10
- * - Caching: none
- */
-const snapshot = (g) => ({ nodes: g.nodes.map(({ id, label }) => ({ id, label })), edges: [...g.edges], groups: [...g.groups] });
-
-function diff(before, after) {
-  const ids = (xs) => new Set(xs.map((x) => x.id));
-  const bN = ids(before.nodes), aN = ids(after.nodes), bE = ids(before.edges), aE = ids(after.edges), bG = ids(before.groups);
-  return {
-    nodesAdded: after.nodes.filter((n) => !bN.has(n.id)).map((n) => n.label),
-    nodesRemoved: before.nodes.filter((n) => !aN.has(n.id)).map((n) => n.label),
-    edgesAdded: after.edges.filter((e) => !bE.has(e.id)).length,
-    edgesRemoved: before.edges.filter((e) => !aE.has(e.id)).length,
-    groupsAdded: after.groups.filter((g) => !bG.has(g.id)).map((g) => g.label),
-  };
-}
-
-/**
- * Projects a document to its architecture view: the baseline, the draft, then each requirement's rule.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(D + R·(N + E)), D = draft size, R = requirements
- * - Cyclomatic Complexity (CC): 4 counted; target <= 8
- * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 4.0 counted from these; threshold <= 10
- * - Caching: none
- */
 export function project(doc) {
   const g = baseline(doc.mode, doc.persistence, doc.topology);
   if (doc.draft) applyDraft(g, doc.draft, { groupings: doc.groupings, scaling: doc.scaling });
-  const timeline = [];
-  for (const r of doc.requirements) {
-    const before = snapshot(g);
-    REQUIREMENTS[r.name].apply(g, r.params);
-    timeline.push({ event: r, summary: REQUIREMENTS[r.name].summary(r.params), changes: diff(before, g) });
-  }
-  return { ...g, timeline, sources: doc.draft ? [doc.draft.source] : [] };
+  const flows = applyWorkflows(g, doc);
+  applyData(g, { ...doc, caches: cachesFor(doc) });
+  applyCompute(g, doc.compute);
+  applyOps(g, doc);
+  applyAvailability(g, doc);
+  // These wrap whatever the design has become, so they come after everything that sizes it.
+  applyTenancy(g, doc);
+  applyCdn(g, doc);
+  const compute = computeList(g);
+  expandFunctions(g, doc.draft?.commandEvents);
+  applyFailure(g);
+  applyDeadLetter(g, doc.deadLetter);
+  return { ...g, compute, timeline: doc.history, workflows: traceWorkflows(g, flows), sources: doc.draft ? [doc.draft.source] : [] };
 }
 
 export function metrics(doc, view = project(doc)) {
-  let targetRps = 20, p95BudgetMs = null, availability = 99.9, burst = null;
-  for (const { name, params: p } of doc.requirements) {
-    if (name === 'architecture-users-grown') targetRps = Math.max(targetRps, p.to_rps);
-    if (name === 'architecture-latency-increased') p95BudgetMs = p.p95_ms;
-    if (name === 'architecture-availabilitytarget-set') availability = Math.max(availability, p.nines);
-    if (name === 'architecture-trafficburst-detected') burst = `${p.multiplier}x/${p.duration_min}m`;
-  }
+  const requests = view.operations.filter((o) => o.kind !== 'S');
+  const peak = view.sized ? Math.max(...view.operations.map((o) => o.scale.burst)) : 1;
   return {
-    targetRps, p95BudgetMs, availability, burst,
+    burst: peak > 1 ? `up to ${peak}x` : null,
+    availability: doc.target ?? 99.9,
+    responseTime: doc.operations.fallback?.slo?.text ?? null,
+    traffic: view.sized ? formatLoad(sumLoad(requests)) : DEFAULT_LOAD,
     zones: view.groups.filter((g) => g.kind === 'zone').length,
-    // Monolith: API replicas. Microservices: distinct services behind the gateway.
-    services: backends(view).length,
-    replicas: byRole(view, 'db-replica').length + byRole(view, 'read-replica').length,
-    hasCache: Boolean(one(view, 'cache')),
+    // Monolith: API replicas. Otherwise: distinct services behind the gateway, whatever they run on.
+    services: view.topology === 'monolith' ? Math.max(backends(view).length, view.compute[0]?.instances ?? 1) : view.compute.filter((c) => c.type === 'service').length,
+    replicas: ['db-replica', 'read-store-replica'].flatMap((r) => byRole(view, r)).reduce((n, r) => n + (r.count ?? 1), 0),
+    hasCache: ['read-cache', 'cdn'].some((r) => one(view, r)),
     hasQueue: Boolean(one(view, 'queue')),
     components: view.nodes.length,
   };

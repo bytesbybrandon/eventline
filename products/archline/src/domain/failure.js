@@ -1,0 +1,68 @@
+// What happens when an operation fails, takes too long or is asked for too often, from the options of its C or Q line,
+// and where messages go that no worker can handle.
+import { addNode, addEdge, apis, isMicro } from './graph.js';
+
+// What can happen instead of an answer. The first one an operation has is the one that counts.
+export const FALLBACKS = ['degrades', 'fail-open', 'fail-closed'];
+export const FAILURE_OPTIONS = ['timeout', ...FALLBACKS, 'limit'];
+export const MAX_ATTEMPTS = 100;
+
+const argsOf = (op, name) => op.options.find((o) => o.name === name)?.args ?? null;
+const unquote = (text) => text && text.replace(/^"(.*)"$/, '$1').replace(/\\(.)/g, '$1');
+
+export const failureOf = (op) => ({
+  onFailure: FALLBACKS.find((name) => op.options.some((o) => o.name === name)) ?? null,
+  degradesTo: unquote(argsOf(op, 'degrades')),
+  timeout: argsOf(op, 'timeout'),
+  limit: argsOf(op, 'limit'),
+});
+
+function describe(op, { onFailure, degradesTo, timeout }) {
+  const does = { 'fail-open': 'fails open', 'fail-closed': 'fails closed', degrades: `degrades to ${degradesTo}` }[onFailure] ?? 'times out';
+  return `${op.name} ${does}${timeout ? ` after ${timeout}` : ''}`;
+}
+
+// The calls an operation makes from the entry tier: to the service or function of a command (a monolith writes itself),
+// and to whatever answers a query.
+function callsOf(g, op) {
+  const entry = new Set(apis(g).map((a) => a.id));
+  const node = new Map(g.nodes.map((n) => [n.id, n]));
+  const serves = (e) => {
+    const to = node.get(e.to);
+    if (op.kind === 'Q') return to.id === op.key || (to.role === 'read-cache' && to.sourceRefs.includes(op.name));
+    if (isMicro(g)) return to.role === 'function' ? to.label === op.name : to.role === 'microservice' && to.commands.includes(op.name);
+    return to.role === 'queue' || (to.role === 'store' && e.label !== 'query');
+  };
+  return g.edges.filter((e) => entry.has(e.from) && serves(e));
+}
+
+// Runs once functions are drawn, so each call that is guarded gets its own mark. Edge ids stay as they were.
+export function applyFailure(g) {
+  const guarded = new Map();
+  for (const op of g.operations.filter((o) => o.kind !== 'S')) {
+    const failure = failureOf(op);
+    if (failure.limit) {
+      addNode(g, { id: 'r:rate-limits', role: 'rate-limits', kind: 'cache', label: 'Rate Limits', detail: 'shared counters', sourceRefs: [op.name] });
+      for (const a of apis(g)) addEdge(g, a.id, 'r:rate-limits', 'count requests');
+    }
+    if (!failure.onFailure && !failure.timeout) continue;
+    for (const e of callsOf(g, op)) guarded.set(e, [...(guarded.get(e) || []), { op, failure }]);
+  }
+  for (const [edge, guards] of guarded) {
+    const timeouts = [...new Set(guards.map((x) => x.failure.timeout).filter(Boolean))];
+    const mark = guards.some((x) => x.failure.onFailure) ? 'breaker' : 'timeout';
+    edge.label = `${edge.label} · ${mark}${timeouts.length === 1 ? ` ${timeouts[0]}` : ''}`;
+    edge.guards = guards.map((x) => describe(x.op, x.failure));
+  }
+}
+
+// Everything that takes messages from a queue, a bus or an event store hands on what keeps failing. Read models don't:
+// one that skipped an event would be wrong from then on.
+export function applyDeadLetter(g, deadLetter) {
+  if (!deadLetter) return;
+  const pulling = new Set(g.edges.filter((e) => e.pull).map((e) => e.to));
+  const consumers = g.nodes.filter((n) => pulling.has(n.id) && n.role !== 'fanout' && ['worker', 'function', 'service'].includes(n.kind));
+  if (!consumers.length) return;
+  addNode(g, { id: 'r:dead-letters', role: 'dead-letter', kind: 'queue', label: 'Dead Letter Queue', detail: `after ${deadLetter.after} tries` });
+  for (const c of consumers) addEdge(g, c.id, 'r:dead-letters', `after ${deadLetter.after} tries`);
+}
