@@ -16,9 +16,13 @@ test('Given no imported model When the model is updated Then model-missing and n
   same(update(api.baseline(), draftOf(dsl('contexts.dsl'), 'contexts')), refused('model-missing', 'there is no imported model to update; import one first'));
 });
 
-// Dyad records an identical update; B11 makes it a no-op in phase 3.
-test('Given an imported model When the identical model is sent Then one model-updated event, as in Dyad', () => {
-  const d = draftOf(dsl('contexts.dsl'), 'contexts');
+// B11 (spec 009): the same source name and text change nothing, where Dyad records an event.
+test('Given an imported model When the identical model is sent Then no events', () => {
+  same(update(ctx, draftOf(dsl('contexts.dsl'), 'contexts')), none);
+});
+
+test('Given an imported model When the same text comes under another name Then one model-updated event', () => {
+  const d = draftOf(dsl('contexts.dsl'), 'orders');
   same(update(ctx, d), accepted({ name: MODEL_UPDATED, source: d.source, draft: d.draft }));
 });
 

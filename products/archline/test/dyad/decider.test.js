@@ -10,7 +10,6 @@ const api = () => dyadApi(engine, parse);
 const micro = (a, name = 'twitter-pure') => a.importInto(a.style(a.baseline(), 'eda', 'event-sourced', 'microservices'), fixture(name), name);
 const monolith = (a, name = 'twitter-pure') => a.importInto(a.baseline(), fixture(name), name);
 
-const PHASE3_B11 = todo('phase 2; B11 makes it a no-op in phase 3');
 let n = 0;
 const decide = (state, command) => engine.decide(state, { ...command, id: `d${++n}`, at: 't' });
 const events = (state, command) => {
@@ -40,7 +39,7 @@ test('each command records its event', { todo: PHASE2 }, () => {
   const scaled = a.scale(ctx, serviceKey('Orders'), 3);
   const rows = [
     [a.baseline(), { type: 'ImportDraft', ...draft }, 'architecture-draft-imported'],
-    [ctx, { type: 'UpdateModel', ...draft }, 'architecture-model-updated'],
+    [ctx, { type: 'UpdateModel', ...a.draftOf(fixture('contexts-shrunk'), 'contexts') }, 'architecture-model-updated'],
     [ctx, { type: 'ChangeStyle', mode: 'request-response' }, 'architecture-style-changed'],
     [ctx, { type: 'ChangePersistence', persistence: 'state' }, 'architecture-persistence-changed'],
     [ctx, { type: 'ChangeTopology', topology: 'serverless' }, 'architecture-topology-changed'],
@@ -86,11 +85,6 @@ test('commands that would change nothing record nothing', { todo: PHASE2 }, () =
 test('scaling to the count already fixed records nothing', { todo: PHASE2 }, () => {
   const { a, ctx } = documents();
   assert.deepEqual(events(a.scale(ctx, serviceKey('Orders'), 3), { type: 'ScaleService', service: serviceKey('Orders'), instances: 3 }), []);
-});
-
-test('an identical model update still records an event', { todo: PHASE3_B11 }, () => {
-  const { ctx, draft } = documents();
-  assert.deepEqual(events(ctx, { type: 'UpdateModel', ...draft }), ['architecture-model-updated']);
 });
 
 // Every failure code of spec Appendix A, with a command that gets it.
