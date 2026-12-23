@@ -19,6 +19,9 @@ export const refFor = (ids, kinds, name) => {
   return found ? `#${found.id}` : quote(name);
 };
 const read = (text, ids) => parseArch(text, { ids });
+// The overlay of `ready`: the caller's parse of `text` when nothing had to be turned on, else a new parse, so a change
+// parses its text once in the common case (#251). The decider keeps the parse of the current text as `archOverlay`.
+const overlayOf = (text, ready, ids, overlay) => (overlay && ready === text ? overlay : read(ready, ids).overlay);
 
 const styleLine = (s) => `style ${s.mode} ${s.persistence} ${s.topology}`;
 const groupingLine = ({ label, share, refs }) => `${share === 'store' ? 'group' : 'unit'} ${quote(label)} { services: ${refs.join(', ')} }`;
@@ -38,16 +41,15 @@ const append = (text, line) => {
 const groupingsOf = (overlay) => [...overlay.style.groups, ...overlay.deploy.units];
 const scalesFor = (overlay, key) => overlay.deploy.scales.filter((s) => targetKey(overlay.deploy.units, s.target) === key);
 
-export function setStyle(text, style) {
-  const { overlay } = parseArch(text);
+export function setStyle(text, style, overlay = parseArch(text).overlay) {
   const current = overlay.style.style;
   if (current) return edit(text, [replace(current, [styleLine(style)])]);
   const after = overlay.core.uses ?? overlay.core.arch;
   return edit(text, [{ at: after ? after.endLine : 0, remove: 0, lines: [styleLine(style)] }]);
 }
 
-export const addGrouping = (text, { names, ...grouping }, ids) => append(
-  enable(text, 'style', ...(grouping.share === 'deployment' ? ['deploy'] : [])),
+export const addGrouping = (text, { names, ...grouping }, ids, overlay) => append(
+  enable(text, ['style', ...(grouping.share === 'deployment' ? ['deploy'] : [])], overlay),
   groupingLine({ ...grouping, refs: names.map((n) => refFor(ids, SERVICE, n)) }),
 );
 
@@ -63,22 +65,22 @@ function upsert(text, existing, line) {
 }
 
 // Text written before a module existed doesn't list it in `uses`, which would make its statements errors.
-function enable(text, ...modules) {
-  const { core } = parseArch(text).overlay;
+function enable(text, modules, overlay = parseArch(text).overlay) {
+  const { core } = overlay;
   const missing = modules.filter((m) => !core.active.has(m));
   return missing.length ? edit(text, [replace(core.uses, [`uses ${[...core.active, ...missing].join(', ')}`])]) : text;
 }
 
 // The availability target in percent, and the number of zones; null removes the line.
-export function setTarget(text, percent) {
-  const ready = enable(text, 'style', 'deploy');
-  const { target } = parseArch(ready).overlay.deploy;
+export function setTarget(text, percent, overlay) {
+  const ready = enable(text, ['style', 'deploy'], overlay);
+  const { target } = overlayOf(text, ready, undefined, overlay).deploy;
   return upsert(ready, target ? [target] : [], percent && `target ${percent}%`);
 }
 
-export function setZones(text, count) {
-  const ready = enable(text, 'style', 'deploy');
-  const { zones } = parseArch(ready).overlay.deploy;
+export function setZones(text, count, overlay) {
+  const ready = enable(text, ['style', 'deploy'], overlay);
+  const { zones } = overlayOf(text, ready, undefined, overlay).deploy;
   return upsert(ready, zones ? [zones] : [], count && `zones ${count}`);
 }
 
@@ -88,92 +90,94 @@ const settings = ({ kind, shard, replicas, relay }) => [
 ];
 
 // What a service, unit or worker runs on; null goes back to what the topology implies. A limit stays while it applies.
-export function setRun(text, key, name, on, ids) {
-  const ready = enable(text, 'style', 'deploy');
-  const existing = runsFor(read(ready, ids).overlay, key);
+export function setRun(text, key, name, on, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy'], overlay);
+  const existing = runsFor(overlayOf(text, ready, ids, overlay), key);
   const max = on === 'functions' ? existing[0]?.max : null;
   return upsert(ready, existing, on && `run ${refFor(ids, ['service', 'worker'], name)} on ${on}${max ? ` { max: ${max} }` : ''}`);
 }
 
-export function setStore(text, { id, label, names, ...rest }, ids) {
-  const ready = enable(text, 'style', 'deploy', 'data');
+export function setStore(text, { id, label, names, ...rest }, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data'], overlay);
   const line = `store ${quote(label)} { ${[`readmodels: ${names.map((n) => refFor(ids, READ_MODEL, n)).join(', ')}`, ...settings(rest)].join('; ')} }`;
-  return upsert(ready, parseArch(ready).overlay.data.stores.filter((s) => s.id === id), line);
+  return upsert(ready, overlayOf(text, ready, ids, overlay).data.stores.filter((s) => s.id === id), line);
 }
 
-export const removeStore = (text, id) => upsert(text, parseArch(text).overlay.data.stores.filter((s) => s.id === id), null);
+export const removeStore = (text, id, overlay = parseArch(text).overlay) => upsert(text, overlay.data.stores.filter((s) => s.id === id), null);
 
 // name is null for the one store of a monolith. With nothing set, the line goes away.
-export function setPrimary(text, key, name, values, ids) {
-  const ready = enable(text, 'style', 'deploy', 'data');
+export function setPrimary(text, key, name, values, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data'], overlay);
   const parts = settings(values);
-  return upsert(ready, primariesFor(read(ready, ids).overlay, key), parts.length ? `primary ${name === null ? '' : `${refFor(ids, SERVICE, name)} `}{ ${parts.join('; ')} }` : null);
+  return upsert(ready, primariesFor(overlayOf(text, ready, ids, overlay), key), parts.length ? `primary ${name === null ? '' : `${refFor(ids, SERVICE, name)} `}{ ${parts.join('; ')} }` : null);
 }
 
 // cache is { engine, ttl }, or null to follow the model's annotation.
-export function setCache(text, key, name, cache, ids) {
-  const ready = enable(text, 'style', 'deploy', 'data');
+export function setCache(text, key, name, cache, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data'], overlay);
   const line = cache && ['cache', refFor(ids, READ_MODEL, name), ...(cache.engine === 'cache' ? [] : [cache.engine]), ...(cache.ttl ? ['ttl', cache.ttl] : [])].join(' ');
-  return upsert(ready, read(ready, ids).overlay.data.caches.filter((c) => readModelKey(c.target) === key), line);
+  return upsert(ready, overlayOf(text, ready, ids, overlay).data.caches.filter((c) => readModelKey(c.target) === key), line);
 }
 
 // cdn is { ttl, hit }, or null for none.
-export function setCdn(text, key, name, cdn, ids) {
-  const ready = enable(text, 'style', 'deploy', 'data');
+export function setCdn(text, key, name, cdn, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data'], overlay);
   const line = cdn && ['cdn', refFor(ids, READ_MODEL, name), ...(cdn.ttl ? ['ttl', cdn.ttl] : []), ...(cdn.hit ? ['hit', `${Math.round(cdn.hit * 100)}%`] : [])].join(' ');
-  return upsert(ready, read(ready, ids).overlay.data.cdns.filter((c) => readModelKey(c.target) === key), line);
+  return upsert(ready, overlayOf(text, ready, ids, overlay).data.cdns.filter((c) => readModelKey(c.target) === key), line);
 }
 
 // tenancy is { model, field, dedicated }, or null for one tenant.
-export function setTenancy(text, tenancy) {
-  const ready = enable(text, 'style', 'deploy', 'data');
-  const { tenancy: current } = parseArch(ready).overlay.data;
+export function setTenancy(text, tenancy, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data'], overlay);
+  const { tenancy: current } = overlayOf(text, ready, undefined, overlay).data;
   const names = tenancy?.dedicated ?? [];
   return upsert(ready, current ? [current] : [], tenancy && `tenancy ${tenancy.model} by ${tenancy.field}${names.length ? ` { dedicated: ${names.map(quote).join(', ')} }` : ''}`);
 }
 
-const enableFlow = (text) => enable(text, 'style', 'deploy', 'data', 'ops', 'flow');
+const enableFlow = (text, overlay) => enable(text, ['style', 'deploy', 'data', 'ops', 'flow'], overlay);
 const named = (list, key, name) => list.filter((x) => x[key].toLowerCase() === name.toLowerCase());
 
 // Choreographed is what a workflow is without a line.
-export function setWorkflow(text, name, style, ids) {
-  const ready = enableFlow(text);
-  return upsert(ready, named(read(ready, ids).overlay.flow.workflows, 'name', name), style === 'choreographed' ? null : `workflow ${refFor(ids, COMMAND, name)} ${style}`);
+export function setWorkflow(text, name, style, ids, overlay) {
+  const ready = enableFlow(text, overlay);
+  return upsert(ready, named(overlayOf(text, ready, ids, overlay).flow.workflows, 'name', name), style === 'choreographed' ? null : `workflow ${refFor(ids, COMMAND, name)} ${style}`);
 }
 
 // by is the command that takes it back, 'none' when it is meant to stand, or null while undecided.
-export function setUndo(text, command, by, ids) {
-  const ready = enableFlow(text);
-  return upsert(ready, named(read(ready, ids).overlay.flow.undos, 'command', command), by && `undo ${refFor(ids, COMMAND, command)} ${by === 'none' ? by : `with ${refFor(ids, COMMAND, by)}`}`);
+export function setUndo(text, command, by, ids, overlay) {
+  const ready = enableFlow(text, overlay);
+  return upsert(ready, named(overlayOf(text, ready, ids, overlay).flow.undos, 'command', command), by && `undo ${refFor(ids, COMMAND, command)} ${by === 'none' ? by : `with ${refFor(ids, COMMAND, by)}`}`);
 }
 
-export function setDeadLetter(text, after) {
-  const ready = enableFlow(text);
-  const { deadLetter } = parseArch(ready).overlay.flow;
+export function setDeadLetter(text, after, overlay) {
+  const ready = enableFlow(text, overlay);
+  const { deadLetter } = overlayOf(text, ready, undefined, overlay).flow;
   return upsert(ready, deadLetter ? [deadLetter] : [], after && `dead-letter after ${after}`);
 }
 
 // The load and response time of operations without one, as text; null clears a part, and the line goes with the last.
-function setDefault(text, change) {
-  const ready = enable(text, 'style', 'deploy', 'data', 'ops');
-  const { fallback } = parseArch(ready).overlay.ops;
+function setDefault(text, change, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data', 'ops'], overlay);
+  const { fallback } = overlayOf(text, ready, undefined, overlay).ops;
   const { scale, slo } = { scale: fallback?.scale?.text, slo: fallback?.slo?.text, ...change };
   return upsert(ready, fallback ? [fallback] : [], scale || slo ? `default (${scale ?? ''})${slo ? ` -> ${slo}` : ''}` : null);
 }
-export const setDefaultLoad = (text, scale) => setDefault(text, { scale });
-export const setResponseTime = (text, slo) => setDefault(text, { slo });
+export const setDefaultLoad = (text, scale, overlay) => setDefault(text, { scale }, overlay);
+export const setResponseTime = (text, slo, overlay) => setDefault(text, { slo }, overlay);
 
 // An operation's load and consistency; null clears either. Its response time and options stay, and the line goes once
 // nothing is left on it. The first load also writes the default the other operations use, so it can be seen and edited.
-export function setOperation(text, { kind, name, scale, consistency }, ids) {
-  let ready = enable(text, 'style', 'deploy', 'data', 'ops');
-  const { lines, fallback } = read(ready, ids).overlay.ops;
+export function setOperation(text, { kind, name, scale, consistency }, ids, overlay) {
+  const enabled = enable(text, ['style', 'deploy', 'data', 'ops'], overlay);
+  const found = overlayOf(text, enabled, ids, overlay);
+  let ready = enabled;
+  const { lines, fallback } = found.ops;
   const same = (l) => l.kind === kind && l.name.toLowerCase() === name.toLowerCase();
   const current = lines.find(same);
   if (!current && !scale && !consistency) return text;
   if (!lines.length && !fallback?.scale) ready = fallback ? setDefaultLoad(ready, DEFAULT_LOAD) : append(ready, `\ndefault (${DEFAULT_LOAD})`);
   const line = operationLine({ kind, ref: operationRef(ids, kind, name), scale, slo: current?.slo, consistency, optionsText: current?.optionsText });
-  return upsert(ready, read(ready, ids).overlay.ops.lines.filter(same), line);
+  return upsert(ready, (ready === enabled ? found : read(ready, ids).overlay).ops.lines.filter(same), line);
 }
 
 // Null when nothing is left to say about the operation.
@@ -184,9 +188,9 @@ const operationLine = ({ kind, ref, scale, slo, consistency, optionsText }) => (
 
 // Replaces an operation's failure options, { name, args } each, and keeps the rest of its line. It adds no default load:
 // handling failure says nothing about size.
-export function setFailure(text, { kind, name, options }, ids) {
-  const ready = enable(text, 'style', 'deploy', 'data', 'ops');
-  const existing = named(read(ready, ids).overlay.ops.lines.filter((l) => l.kind === kind), 'name', name);
+export function setFailure(text, { kind, name, options }, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy', 'data', 'ops'], overlay);
+  const existing = named(overlayOf(text, ready, ids, overlay).ops.lines.filter((l) => l.kind === kind), 'name', name);
   const current = existing[0];
   const kept = (current?.options ?? []).filter((o) => !FAILURE_OPTIONS.includes(o.name));
   const optionsText = [...kept, ...options].map((o) => (o.args ? `${o.name}(${o.args})` : o.name)).join(' ');
@@ -194,8 +198,7 @@ export function setFailure(text, { kind, name, options }, ids) {
 }
 
 // A unit's scale and run lines go with it, and so does the primary line of the store a grouping had.
-export function removeGrouping(text, id) {
-  const { overlay } = parseArch(text);
+export function removeGrouping(text, id, overlay = parseArch(text).overlay) {
   const g = groupingsOf(overlay).find((x) => x.id === id);
   if (!g) return text;
   const key = `og:${id}`;
@@ -203,21 +206,19 @@ export function removeGrouping(text, id) {
   return edit(text, gone.map((st) => replace(st, [])));
 }
 
-export function setScale(text, key, name, instances, ids) {
-  const ready = enable(text, 'style', 'deploy');
-  const existing = scalesFor(read(ready, ids).overlay, key);
+export function setScale(text, key, name, instances, ids, overlay) {
+  const ready = enable(text, ['style', 'deploy'], overlay);
+  const existing = scalesFor(overlayOf(text, ready, ids, overlay), key);
   return upsert(ready, existing, `scale ${refFor(ids, SERVICE, name)} fixed ${instances}`);
 }
 
-export function removeScale(text, key, ids) {
-  const { overlay } = read(text, ids);
+export function removeScale(text, key, ids, overlay = read(text, ids).overlay) {
   return edit(text, scalesFor(overlay, key).map((st) => replace(st, [])));
 }
 
 // A new model starts with none of the choices made about the last one, its target and zones included; the style and any
 // comments stay.
-export function clearDeployment(text) {
-  const { overlay } = parseArch(text);
+export function clearDeployment(text, overlay = parseArch(text).overlay) {
   const { scales, runs, target, zones } = overlay.deploy;
   const { stores, primaries, caches, cdns, tenancy } = overlay.data;
   const { lines, fallback } = overlay.ops;

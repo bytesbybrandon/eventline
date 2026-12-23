@@ -1,0 +1,20 @@
+// ScaleService: a service, or a unit of services deployed together, gets a fixed instance count.
+import { ok, fail } from '../result.js';
+import { MAX_INSTANCES } from '../graph.js';
+import { servicesOf } from './services.js';
+
+export const SERVICE_SCALED = 'architecture-service-scaled';
+
+// A fixed instance count is a deployment choice like a grouping. It is keyed by the service as drawn: a draft service
+// key, or `og:<grouping id>` for services deployed together.
+export function decideScaleService(state, command, meta) {
+  const known = new Set([
+    ...servicesOf(state).map((s) => s.key),
+    ...state.groupings.filter((gr) => gr.share === 'deployment').map((gr) => `og:${gr.id}`),
+  ]);
+  if (!known.has(command.service)) return fail('service-unknown', `the imported model has no service ${command.service}`, { service: command.service });
+  const n = command.instances;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_INSTANCES) return fail('instances-invalid', `instances must be a whole number from 1 to ${MAX_INSTANCES}`, { instances: n });
+  if (state.scaling[command.service] === n) return ok([]);
+  return ok([{ ...meta, name: SERVICE_SCALED, service: command.service, instances: n }]);
+}
