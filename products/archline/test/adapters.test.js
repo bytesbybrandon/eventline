@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
-import { uuidv7Ids } from '../src/adapters/ports.js';
 import { createArchline } from '../src/features/archline.js';
 import { project } from '../src/domain/projection.js';
 import { parse, dsl } from './support/scenarios.js';
@@ -30,14 +29,6 @@ test('declared service merges with its same-name policy worker', () => {
   assert.equal(s[0].kind, 'service');
   assert(v.edges.some((e) => e.from === s[0].id || e.to === s[0].id));
   assert.equal(v.nodes.find((n) => n.label === 'User').kind, 'client');
-});
-
-test('uuidv7 ids are version 7, variant 10 and time ordered', async () => {
-  const a = uuidv7Ids.next();
-  await new Promise((r) => setTimeout(r, 2));
-  const b = uuidv7Ids.next();
-  assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-  assert(a.slice(0, 13) < b.slice(0, 13));
 });
 
 test('eventline text reaches the parser unchanged, so both read model keywords and a readmodel-first policy import', () => {

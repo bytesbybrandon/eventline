@@ -79,13 +79,23 @@ function decideEdit(state, command, meta) {
   return ok([{ ...meta, name: ARCH_EDITED, text: command.text }]);
 }
 
+/**
+ * Decides the events one command records, or the business rejection it gets.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) for a requirement, which is looked up as an own key of REQUIREMENTS; O(S + G) for grouping and scaling, with S, G = services and groupings
+ * - Cyclomatic Complexity (CC): 30 counted by hand (ESLint 9 complexity rules: 11 cases, 9 ifs, 6 ternaries, 4 optional chains, 1 &&, 1 ||, plus 1; unchanged by #241); over the target of 8, at the ceiling of 30
+ * - Branch Coverage: 100% (34 of 34 V8 branches) from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 30.0 from those two; over the threshold of 10, at the ceiling of 30
+ * - Caching: none
+ */
 export function decide(state, command) {
   const meta = { id: command.id, at: command.at };
   switch (command.type) {
     case 'RecordRequirement': {
-      const req = REQUIREMENTS[command.name];
-      if (!req) return fail('requirement-unknown', `unknown requirement event: ${command.name}`, { name: command.name });
-      const params = req.params(command.params || {});
+      if (!Object.hasOwn(REQUIREMENTS, command.name)) return fail('requirement-unknown', `unknown requirement event: ${command.name}`, { name: command.name });
+      const params = REQUIREMENTS[command.name].params(command.params || {});
       return params.ok ? ok([{ ...meta, name: command.name, params: params.value }]) : params;
     }
     case 'ImportDraft':

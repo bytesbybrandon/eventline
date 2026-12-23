@@ -17,6 +17,15 @@ test('Given a new document When an unknown requirement is recorded Then requirem
   assert.equal(r.error.kind, 'BusinessError');
 });
 
+test('Given a new document When a name inherited from Object.prototype is recorded Then requirement-unknown and no events', () => {
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+    const r = decide(initialState(), cmd(name, {}));
+    assert.equal(r.ok, false, name);
+    assert.equal(r.error.kind, 'BusinessError', name);
+    assert.equal(r.error.code, 'requirement-unknown', name);
+  }
+});
+
 test('every requirement rejects bad params with requirement-params-invalid and accepts its example', () => {
   for (const name of requirementNames()) {
     assert.equal(decide(initialState(), cmd(name, {})).error.code, 'requirement-params-invalid', name);
