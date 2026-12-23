@@ -8,8 +8,9 @@ Write the three contract suites first, commit the document store suite and the w
 
 1. `test/contracts/clock.js`, `test/contracts/ids.js`, `test/contracts/document-store.js`: each exports one function, `clockContract(name, make)` and so on, that declares the safety and capability tests for one target.
    They declare tests only inside that function, because `node --test` also runs every file under `test/` as a test file.
-2. `test/support/doubles.js`: `fixedClock(at)`, `counterIds(prefix)` and `inMemoryDocumentStore({ failOn })`, each with a one-line comment naming its limits (FR-005).
-   The in-memory store is the shared store over a `Map` backend, so it goes through the same codec path as the real stores; `failOn` makes reads or writes throw.
+2. `test/support/doubles.js`: `fixedClock(at)` and `counterIds(prefix)`; `test/support/memory-store.js`: `inMemoryDocumentStore({ readError, writeError })`; each with a one-line comment naming its limits (FR-005).
+   The in-memory store is the shared store over a `Map` backend, so it goes through the same codec path as the real stores; `readError` and `writeError` make that side throw.
+   It sits in its own file so the clock and id doubles load before the store exists.
 3. `test/ports.test.js`: runs the clock and id suites over `systemClock` and `fixedClock`, `uuidv7Ids` and `counterIds`, and holds the wiring check of User Story 2, scenario 8.
 4. `test/document-store.test.js`: runs the document store suite over the web store with a Storage-shaped fake (one that can throw on `getItem`, on `setItem`, with a `QuotaExceededError`, or on the property read itself), the file store over `node:fs` in an `os.tmpdir()` folder (a directory at the path for the failing case), and the in-memory store.
    It is a separate file so the missing adapter fails only this file, not the clock and id characterization tests.
@@ -50,7 +51,7 @@ Write the three contract suites first, commit the document store suite and the w
 src/adapters/document-store.js (new), src/index.js
 site/app.js, site/index.html, bin/archline.mjs
 test/contracts/clock.js, test/contracts/ids.js, test/contracts/document-store.js (new)
-test/support/doubles.js, test/ports.test.js, test/document-store.test.js (new)
+test/support/doubles.js, test/support/memory-store.js, test/ports.test.js, test/document-store.test.js (new); test/adapters.test.js (the UUIDv7 test moves into the id contract)
 docs/adr/00XX-document-store-and-port-contracts.md (new), docs/adr/README.md, docs/guardrails/ARCHITECTURE.md, docs/architecture/README.md
 ```
 

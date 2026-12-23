@@ -7,14 +7,14 @@ Each test task for a behavior change is committed failing before the task that m
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `test/support/doubles.js` with `fixedClock`, `counterIds` and `inMemoryDocumentStore`, each with its limits comment
+- [x] T001 Create `test/support/doubles.js` with `fixedClock` and `counterIds`, and `test/support/memory-store.js` with `inMemoryDocumentStore`, each with its limits comment
 
 ## Phase 2: User Story 1 - Every adapter passes its port's contract (P1)
 
-- [ ] T002 [US1] Write `test/contracts/clock.js` and `test/contracts/ids.js` (spec US1 AC1, AC2, AC8) and run them in `test/ports.test.js` over `systemClock`, `fixedClock`, `uuidv7Ids` and `counterIds`; they pass as characterization tests (FR-009a)
-- [ ] T003 [US1] Write `test/contracts/document-store.js` (spec US1 AC3 to AC7) and run it in `test/document-store.test.js` over the web store with a Storage-shaped fake (including one whose `localStorage` read throws, for US2 AC3, and one whose write throws `QuotaExceededError`), the file store in a temporary folder and `inMemoryDocumentStore` with its failure option
-- [ ] T004 [US2] Add the wiring check (spec US2 AC8) to `test/ports.test.js`
-- [ ] T005 Commit T001 to T004 with the document store suite and the wiring check failing
+- [x] T002 [US1] Write `test/contracts/clock.js` and `test/contracts/ids.js` (spec US1 AC1, AC2, AC8) and run them in `test/ports.test.js` over `systemClock`, `fixedClock`, `uuidv7Ids` and `counterIds`; they pass as characterization tests (FR-009a)
+- [x] T003 [US1] Write `test/contracts/document-store.js` (spec US1 AC3 to AC7) and run it in `test/document-store.test.js` over the web store with a Storage-shaped fake (including one whose `localStorage` read throws, for US2 AC3, and one whose write throws `QuotaExceededError`), the file store in a temporary folder and `inMemoryDocumentStore` with its failure option
+- [x] T004 [US2] Add the wiring check (spec US2 AC8) to `test/ports.test.js`
+- [x] T005 Commit T001 to T004 with the document store suite and the wiring check failing
 - [ ] T006 [US1] Add `src/adapters/document-store.js` (`documentStore`, `webDocumentStore`, `fileDocumentStore`, with budget blocks; storage failures built with spec 006's `serviceError`, never `fail()`) and export them from `src/index.js`
 - [ ] T007 [US1] Show each suite failing once against a broken double (SC-002) and keep the output for the pull request
 
