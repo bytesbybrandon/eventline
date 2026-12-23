@@ -6,7 +6,7 @@
 
 Bring Dyad's app at `e073b39` into `products/archline/app/` in six pull requests, each green on its own.
 The first sets up the package and the engine seam, the next two bring the workspace and then the site, the fourth adds the pixel checks, the fifth retires `site/`, and the sixth publishes.
-Every phase starts after #226's engine work is merged on `main`, and reads the engine only through the package `archline`.
+Every phase starts after #226's engine phases (spec 009 phases 0 to 5) are merged on `main`, and reads the engine only through the package `archline`.
 
 ## Technical Context
 
@@ -35,7 +35,7 @@ The amendment of III, VI and Additional Constraints lands in phase 5, when `site
 2. `BrowserRouter` with a copy of `index.html` per known route, not `HashRouter` (it would collide with the `#m=` share fragment) and not a `404.html` redirect (a project site has one shared `404.html`, and `scripts/a11y.js` would never see the routes).
 3. Fonts are self-hosted, which also makes the pixel checks deterministic.
 4. The app keeps its own TypeScript declarations for `archline` until the engine ships some.
-5. Dyad's `retranslate` (opening share links that hold only the model text) stays in `app/src/lib/archline.ts`, because it needs the injected parser, unless spec 009 moves it into the engine.
+5. Dyad's `retranslate` is not carried over: spec 009 (FR-021) opens text-only share links in the engine's decoder, with the parser the app injects.
 6. Dyad's test that a version 4 link from before `/app` still opens is dropped (no back-compat).
 7. Pixel tolerance is 0 differing pixels at Playwright's default per-pixel threshold; any mask or tolerance is listed with its reason.
 8. Unknown paths below the archline address get GitHub Pages' default 404; a shared `404.html` is out of scope.
@@ -44,7 +44,7 @@ The amendment of III, VI and Additional Constraints lands in phase 5, when `site
 
 ### Phase 1: Package and engine seam
 
-Blocked by: #226 merged.
+Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 
 - `products/archline/app/`: `package.json` (private, `archline-app`, `AGPL-3.0-only`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `e2e`, no `test`), `LICENSE` (AGPL-3.0-only, the text eventline's `site/app/LICENSE` has), `index.html` (no Google Fonts links), `vite.config.ts`, `tsconfig*.json`, `tailwind.config.ts`, `postcss.config.js`, `components.json`, `eslint.config.js` (Dyad's rules, with the engine rule naming `archline`), `playwright.config.ts`.
 - Root `package.json` workspaces gain `products/archline/app`; `products/archline/package.json` gains `exports` and `files` if #226 did not add them, and its `test` script becomes `node --test test/`.
@@ -89,7 +89,7 @@ Blocked by: phase 3.
 
 Blocked by: phase 4.
 
-- Remove `products/archline/site/` and `test/vendor.test.js`; drop the site wiring check from `test/ports.test.js` and the `site` layer from `test/dependencies.test.js`; drop `site` from `measure` paths and tiers.
+- Remove `products/archline/site/` (with spec 009's `site/vendor/kernel.js` and `site/LICENSE`), `test/vendor.test.js`, and `scripts/build-site.js` with its rebuild test if only `site/` uses them; drop the site wiring check from `test/ports.test.js` and the `site` layer from `test/dependencies.test.js`; drop `site` from `measure` paths and tiers.
 - Amend constitution III, VI and Additional Constraints (minor version); update the FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README's run instructions.
 - Run `docs-steward maintain`.
 

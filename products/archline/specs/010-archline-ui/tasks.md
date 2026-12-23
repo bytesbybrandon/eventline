@@ -2,7 +2,7 @@
 
 **Input**: `specs/010-archline-ui/` (spec, plan)
 
-Every phase starts after #226's engine work is merged on `main`, on its own branch, and ends with one pull request closing nothing but referencing #232 (phase 6 closes it).
+Every phase starts after #226's engine phases (spec 009 phases 0 to 5) are merged on `main`, on its own branch, and ends with one pull request closing nothing but referencing #232 (phase 6 closes it).
 Each test task for new behavior is committed failing before the task that makes it pass.
 
 ## Phase 1: Package and engine seam (PR 1)
@@ -15,7 +15,7 @@ Each test task for new behavior is committed failing before the task that makes 
 - [ ] T006 Add the route-copy Vite plugin and a smoke spec that opens every route directly under the base path and logs requests to other origins (SC-004, SC-006)
 - [ ] T007 Self-host the three font families with their OFL texts and drop the Google Fonts links
 - [ ] T008 Carry `error-screen.spec.ts`; add the `archline app` CI job and `products/archline/app` to the disclosure packages
-- [ ] T009 Write the ADR and the README License section; run root `npm test`, archline's tests and the app job; open PR 1
+- [ ] T009 Write the ADR and point the README License exception at `app/`; run root `npm test`, archline's tests and the app job; open PR 1
 
 ## Phase 2: The workspace (PR 2)
 
@@ -39,7 +39,7 @@ Each test task for new behavior is committed failing before the task that makes 
 
 ## Phase 5: Retire `site/` (PR 5)
 
-- [ ] T021 Remove `site/` and `test/vendor.test.js`; drop the site rules from `test/ports.test.js` and `test/dependencies.test.js` and `site` from `measure`
+- [ ] T021 Remove `site/` (with its vendored kernel and LICENSE), `test/vendor.test.js` and the site-only `scripts/build-site.js`; drop the site rules from `test/ports.test.js` and `test/dependencies.test.js` and `site` from `measure`
 - [ ] T022 Amend constitution III, VI and Additional Constraints (minor version); update the FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README
 - [ ] T023 Run `docs-steward maintain`; confirm goldens unchanged; open PR 5
 

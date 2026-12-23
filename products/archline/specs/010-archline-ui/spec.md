@@ -27,21 +27,22 @@ It calls archline's engine only through `products/archline/src/index.js`, and ne
 
 ## Dependency on spec 009 (issue #226)
 
-When this spec was written, spec 009 did not exist yet in `C:/Users/brand/Desktop/Ideas/pl-226` (branch `feat/dyad-engine-226` had no commits past `main`).
-This spec therefore states the engine contract the UI needs, taken from Dyad's `ENGINE-CHANGES.md` (section "What this app needs") and the re-export list in Dyad's `src/lib/archline.ts`.
+Spec 009 was absent when this spec was started and appeared as a draft on 2026-12-23 at `C:/Users/brand/Desktop/Ideas/pl-226/products/archline/specs/009-dyad-engine/` (still under its own review).
+This spec states the engine contract the UI needs, taken from Dyad's `ENGINE-CHANGES.md` (section "What this app needs") and the re-export list in Dyad's `src/lib/archline.ts`, and aligned with spec 009's FR-007 (exports), FR-020 (pins), FR-021 and User Story 5 (format 7, text-only share links) and FR-024 (package fields).
 Spec 009 owns the engine; if its merged result misses any item below, the gap goes back to #226 (or a follow-up engine issue), not into the app.
-Every phase of this spec starts only after #226's engine work is merged on `main`.
+Every phase of this spec starts only after #226's engine phases (spec 009 phases 0 to 5) are merged on `main`.
 
 ### Engine contract the UI depends on
 
 The app imports these names from the package `archline`, whose entry is `src/index.js`:
 
 - Commands and views: `createArchline` (with every method the reused views call, as declared in Dyad's `src/types/archline-engine.d.ts`), `movePosition`, `clearPositions`, `project`, `metrics`.
-- Ports and storage: `systemClock`, `uuidv7Ids`, `webDocumentStore`, `encodeDocument`, `decodeDocument`, `encodeShare`, `decodeShare`, `DOC_VERSION`.
+- Ports and storage: `systemClock`, `uuidv7Ids`, `webDocumentStore`, `encodeDocument`, `decodeDocument`, `encodeShare`, `decodeShare`, `DOC_VERSION`, with the eventline parser injected wherever a decoder translates the saved source text again (spec 009 User Story 5).
 - eventline import: `importEventlineDsl`, with the parser injected by the app.
 - The `.arch` text: `parseArch`, `archReferences`, `DEFAULT_ARCH`, and `RULES` exported from the entry point (Dyad imports it from `arch/rules.js` today).
 - Vocabulary and limits: `MODES`, `PERSISTENCES`, `TOPOLOGIES`, `MAX_INSTANCES`, `STORE_KINDS`, `CACHE_ENGINES`, `MAX_REPLICAS`, `RELAYS`, `readModelsOf`, `CONSISTENCIES`, `DEFAULT_LOAD`, `INSTANCE_RPS`, `GATEWAY_CAPACITY`, `READ_NODE_RPS`, `CDN_HIT`, `MAX_ZONES`, `TENANCIES`, `FALLBACKS`, `failureOf`, `WORKFLOW_STYLES`.
-- Package shape: `products/archline/package.json` has `"exports": { ".": "./src/index.js" }` and a `files` list that leaves out `app/`, so the MIT package never ships the AGPL app.
+- Package shape: `products/archline/package.json` has `"exports": { ".": "./src/index.js" }` and a `files` list (spec 009 FR-024) that leaves out `app/`, so the MIT package never ships the AGPL app.
+- Share links that hold only the model text open through the engine's decoder (spec 009 FR-021), so Dyad's app-side `retranslate` is not carried over.
 - Results are `{ ok: true, value }` or `{ ok: false, error }` with `error.kind`, `code`, `message` and `details` (constitution IV).
 
 The document version is read from `DOC_VERSION` everywhere in the app and its tests; no version number is written by hand.
@@ -112,7 +113,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 ### Edge Cases
 
 - A saved or shared document of another version, or a damaged one: the engine's decoder refuses it, the baseline (at startup) or the current design (while running) stays, and the reason is shown.
-- A share link that holds only the model text: it opens by translating the text again with the injected parser, as Dyad's `retranslate` does, unless spec 009 moves that step into the engine.
+- A share link that holds only the model text: it opens through the engine's decoder with the injected parser (spec 009 FR-021); the app has no `retranslate` of its own.
 - No network: the app loads its fonts from its own files, so it looks the same offline.
 - Reduced motion: moving dots and the landing opening stop, as in Dyad.
 - An unknown path below the archline address: GitHub Pages answers with its own 404 page, because a project site has only one `404.html`, at the repository root, shared with eventline; an unknown route reached inside the app shows Dyad's not-found page.
@@ -123,11 +124,11 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 ### Functional Requirements
 
 - **FR-001 Location and package**: The app lives in `products/archline/app/` as its own npm workspace package (private, named `archline-app`), added to the root `package.json` `workspaces`, so the MIT engine package stays separate.
-- **FR-002 License**: `products/archline/app/LICENSE` is the AGPL-3.0-only text, the app's `package.json` says `"license": "AGPL-3.0-only"`, and `products/archline/README.md` gets a License section: MIT, with the exception that the app in `app/` is AGPL-3.0-only, worded like eventline's README.
+- **FR-002 License**: `products/archline/app/LICENSE` is the AGPL-3.0-only text, the app's `package.json` says `"license": "AGPL-3.0-only"`, and the License section of `products/archline/README.md` (which spec 009 FR-024 writes for `site/`) names the app in `app/` as the AGPL-3.0-only exception, worded like eventline's README.
 - **FR-003 Engine boundary**: App code reaches the engine only through the package name `archline` (no subpath, no relative path out of `app/`), and only from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`; views reach the engine and storage through hooks, as Dyad's `eslint.config.js` enforces.
 - **FR-004 No Dyad engine**: Nothing from Dyad's `src/engine/`, `src/types/archline-engine.d.ts` as an engine copy, or `ENGINE-CHANGES.md` is copied into the app; engine behavior the app lacks is a defect for the engine.
 - **FR-005 Types**: The app keeps TypeScript declarations for the `archline` module, adapted from Dyad's `src/types/archline-engine.d.ts` to archline's engine, until the engine ships its own; `app/src/lib/archline.ts` re-exports every name the app uses, so the build fails when the engine drops one.
-- **FR-006 eventline parser**: The app imports `parse` from `eventline-axi` at the exact version `products/archline/package.json` pins, and injects it into `importEventlineDsl`; a test fails when the two pins differ; no vendored bundle is kept.
+- **FR-006 eventline parser**: The app imports `parse` from `eventline-axi` at the exact version `products/archline/package.json` pins, and injects it into `importEventlineDsl` and the decoders; a test fails when the two pins differ; the app bundles the same installed copy the engine's tests run, so no vendored bundle is needed for the app.
 - **FR-007 Storage**: The saved document is loaded and saved only through `webDocumentStore(() => localStorage)`; Dyad's `src/lib/persistence.ts` is rewired to it, and the wiring check in `test/ports.test.js` points at the app's persistence file instead of `site/app.js`.
   The view preference `archline.animate` and the kept copy of a refused document (`archline.document.rejected`) stay plain `localStorage` entries, because they are not documents.
 - **FR-008 Screens**: The app has Dyad's routes: `/` (landing), `/app` (workspace), `/docs/:slug` for the five pages in Dyad's `src/docs/pages.ts` (`/docs` goes to the first), and a not-found page, with Dyad's components, copy and behavior, except where this spec says otherwise.
@@ -144,7 +145,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **FR-018 Pixel checks**: References are captured by running the Dyad build at `e073b39` under Playwright at 1440 by 900 and 390 by 844, with reduced motion, a fixed clock, and Google Fonts requests answered with the app's own font files, in the same pinned Playwright container image the compare runs in; they are committed with the visual spec.
 - **FR-019 Publishing**: `scripts/build-pages.js` copies `products/archline/app/dist` to the archline folder below `site`, `pages.yml` and `ci.yml` build the app before assembling, `pages/index.html` links to archline, and `test/build-pages.test.js` covers the new layout and link.
 - **FR-020 Disclosure**: The disclosure check keeps scanning the assembled Pages tree (which now holds the built app) and lists `products/archline/app` among its packages; it stays required.
-- **FR-021 Retiring `site/`**: `products/archline/site/` (with `site/vendor/eventline.js`) and `test/vendor.test.js` are removed; `test/dependencies.test.js`, the `measure` paths and tiers in `products/archline/package.json`, the README, `AGENTS.md` (the rule that archline is not in `build-pages.js`), constitution III, VI and Additional Constraints, and the FRONTEND, TEST-STRATEGY and RELEASE guardrails stop naming `site/` and describe the app.
+- **FR-021 Retiring `site/`**: `products/archline/site/` (with `site/vendor/eventline.js`, `site/vendor/kernel.js` and `site/LICENSE` from spec 009), `test/vendor.test.js`, and `scripts/build-site.js` with its rebuild test if only `site/` uses them, are removed; `test/dependencies.test.js`, the `measure` paths and tiers in `products/archline/package.json`, the README, `AGENTS.md` (the rule that archline is not in `build-pages.js`), constitution III, VI and Additional Constraints, and the FRONTEND, TEST-STRATEGY and RELEASE guardrails stop naming `site/` and describe the app.
 - **FR-022 Decision record**: One new ADR (the next free number after #226's) records the app's location, stack, license, engine boundary, routing and fonts; the constitution amendment is a minor version bump.
 - **FR-023 Go-live**: The publishing pull request runs the `open-source-readiness` skill and a disclosure review, and merges only after the owner's go-live approval, as `docs/guardrails/RELEASE.md` requires.
 
@@ -169,6 +170,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 
 - #226 merges before phase 1 starts, and its engine passes the contract above; where it does not, the phase waits for an engine fix.
 - npm resolves `archline` to the workspace package `products/archline`, and Vite bundles the CommonJS packages `eventline-axi` and `@productline/kernel` for the browser, as Dyad's build does today.
+- When archline's exact `eventline-axi` pin equals the version of the workspace package `products/eventline` (1.28.1 on 2026-12-23), npm may link the workspace instead of the registry release; the app then bundles the same copy the engine's tests use, and which copy that must be is spec 009's pin decision (FR-020), not this spec's.
 - Docker can run the pinned Playwright image on the machine that captures the references; otherwise the capture runs in a CI job (see the owner questions in plan.md).
 
 ## Out of scope
