@@ -50,6 +50,9 @@ function index(g) {
   return ix;
 }
 
+// The set of each merged sourceRefs array, valid while its size matches the array's length.
+const REFS = new WeakMap();
+
 // The node with this id, or undefined.
 export const node = (g, id) => index(g).byId.get(id);
 
@@ -57,7 +60,10 @@ export function addNode(g, node) {
   const ix = index(g);
   const ex = ix.byId.get(node.id);
   if (!ex) { const n = { sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }; g.nodes.push(n); ix.byId.set(n.id, n); return; }
-  ex.sourceRefs = [...new Set([...ex.sourceRefs, ...(node.sourceRefs || [])])];
+  // Merge without copying: a store collects every event of a monolith, so a copy per merge would be quadratic.
+  let seen = REFS.get(ex.sourceRefs);
+  if (!seen || seen.size !== ex.sourceRefs.length) { seen = new Set(ex.sourceRefs); ex.sourceRefs = [...seen]; REFS.set(ex.sourceRefs, seen); }
+  for (const r of node.sourceRefs || []) if (!seen.has(r)) { seen.add(r); ex.sourceRefs.push(r); }
   if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
 }
 
