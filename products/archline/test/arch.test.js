@@ -15,31 +15,36 @@ test('the default text parses clean to the default style', () => {
   assert.deepEqual([r.fields.mode, r.fields.persistence, r.fields.topology], ['eda', 'event-sourced', 'monolith']);
 });
 
-test('header and uses: syntax and unknown-module', () => {
-  assert.deepEqual(rules('uses style\narch 1\n'), ['arch.syntax@2:error']);
-  assert.deepEqual(rules('arch 2\n'), ['arch.syntax@1:error']);
-  assert.deepEqual(rules('arch 1\nuses style, ops\n'), ['arch.unknown-module@2:error']);
-  assert.deepEqual(rules('arch 1\nuses style, magic\n'), ['arch.unknown-module@2:error']);
-  assert.deepEqual(rules('arch 1\nuses deploy\n'), ['arch.unknown-module@2:error']);
+// Dyad's .arch reports every fault in the text itself as the parse rule, each with its own message (spec 009).
+const PARSE_ERRORS = [
+  ["uses style\narch 1\n", "arch 1 goes on the first line"],
+  ["arch 2\n", "This archline text version isn't supported; write arch 1"],
+  ["arch 1\nuses style, ops\n", "The ops module needs deploy; add it to uses"],
+  ["arch 1\nuses style, magic\n", "There is no magic module. archline has: style, deploy, data, ops, flow"],
+  ["arch 1\nuses deploy\n", "The deploy module needs style; add it to uses"],
+  ["arch 1\nuses style, deploy\ncluster X { readmodels: A }\n", "\"cluster\" is not an archline statement. Statements: arch, uses, style, group, unit, target, zones, scale, run, store, primary, cache, cdn, tenancy, C, Q, S, default, workflow, undo, dead-letter"],
+  ["arch 1\nuses style\nscale A fixed 2\n", "scale belongs to the deploy module; add deploy to uses"],
+  ["arch 1\nuses style, deploy\nstyle eda\nstyle state\n", "style is already set on line 3; write one style line"],
+  ["arch 1\nuses style, deploy\nstyle mesh\n", "\"mesh\" is not a style value. Use: eda, request-response, event-sourced, state, monolith, microservices, serverless"],
+  ["arch 1\nuses style, deploy\nstyle eda request-response\n", "style sets the mode twice: eda and request-response"],
+  ["arch 1\nuses style, deploy\nscale A auto 2\n", "\"auto\" scaling isn't available yet; write scale A fixed <count>"],
+  ["arch 1\nuses style, deploy\nscale A fixed 1001\n", "scale A fixed takes a whole number from 1 to 1000"],
+  ["arch 1\nuses style, deploy\ngroup G { services: A }\n", "group G needs at least two services"],
+  ["arch 1\nuses style, deploy\ngroup G { services: A, B; kind: x }\n", "group takes services only; \"kind\" is not a key"],
+  ["arch 1\nuses style, deploy\ngroup G { services: Orders, Payments }\nunit U { services: Payments, Shipping }\n", "Payments is already in G (line 3); a service belongs to one group or unit"],
+  ["arch 1\nuses style, deploy\ngroup G { services: Orders, Payments }\ngroup g { services: Shipping, Other }\n", "The name g is already used on line 3"],
+  ["arch 1\nuses style, deploy\nscale Orders fixed 2\nscale orders fixed 3\n", "orders is already scaled on line 3"],
+];
+test('header, uses and statements: each fault is one parse error on its line, with its message', () => {
+  for (const [text, message] of PARSE_ERRORS) {
+    const d = parseArch(text).diagnostics;
+    const line = text.split('\n').length - 1;
+    assert.deepEqual(d.map((x) => [`${x.rule}@${x.source.line}:${x.severity}`, x.message]), [[`parse@${line}:error`, message]], text);
+  }
 });
 
-test('statements: unknown-statement, inactive module, duplicate style, bad values', () => {
-  assert.deepEqual(rules(`${head}cluster X { readmodels: A }\n`), ['arch.unknown-statement@3:error']);
-  assert.deepEqual(rules('arch 1\nuses style\nscale A fixed 2\n'), ['arch.unknown-statement@3:error']);
-  assert.deepEqual(rules(`${head}style eda\nstyle state\n`), ['arch.duplicate-statement@4:error']);
-  assert.deepEqual(rules(`${head}style mesh\n`), ['arch.invalid-value@3:error']);
-  assert.deepEqual(rules(`${head}style eda request-response\n`), ['arch.invalid-value@3:error']);
-  assert.deepEqual(rules(`${head}scale A auto 2\n`), ['arch.invalid-value@3:error']);
-  assert.deepEqual(rules(`${head}scale A fixed 21\n`), ['arch.invalid-value@3:error']);
-  assert.deepEqual(rules(`${head}group G { services: A }\n`), ['arch.invalid-value@3:error']);
-  assert.deepEqual(rules(`${head}group G { services: A, B; kind: x }\n`), ['arch.invalid-value@3:error']);
-});
-
-test('module rules: grouping conflicts, duplicate scale, unknown references', () => {
-  assert.deepEqual(rules(`${head}group G { services: Orders, Payments }\nunit U { services: Payments, Shipping }\n`), ['arch.grouping-conflict@4:error']);
-  assert.deepEqual(rules(`${head}group G { services: Orders, Payments }\ngroup g { services: Shipping, Other }\n`), ['arch.grouping-conflict@4:error']);
-  assert.deepEqual(rules(`${head}scale Orders fixed 2\nscale orders fixed 3\n`), ['arch.duplicate-statement@4:error']);
-  assert.deepEqual(rules(`${head}group G { services: Orders, Nowhere }\nscale Ghost fixed 2\n`, { services }), ['arch.unknown-reference@3:warn', 'arch.unknown-reference@4:warn']);
+test('module rules: unknown references against the imported model are warnings, and none without one', () => {
+  assert.deepEqual(rules(`${head}group G { services: Orders, Nowhere }\nscale Ghost fixed 2\n`, { services }), ['unknown-reference@3:warn', 'unknown-reference@4:warn']);
   assert.deepEqual(rules(`${head}group G { services: Orders, Nowhere }\n`), []);
 });
 
@@ -56,7 +61,8 @@ test('UI edits round-trip through parseArch and keep comments', () => {
   assert.match(t, /\/\/ keep me/);
   assert.deepEqual([r.fields.mode, r.fields.persistence, r.fields.topology], ['request-response', 'state', 'microservices']);
   assert.deepEqual(r.fields.groupings.map((g) => [g.id, g.share]), [['commerce', 'store'], ['ship-it', 'deployment']]);
-  assert.deepEqual(r.fields.scaling, { 'og:ship-it': 4, 'el:microservice:orders': 2, 'el:microservice:shipping': 4, 'el:microservice:returns': 4 });
+  // Dyad scales a unit as one service; B3 applies the count to each member in phase 3.
+  assert.deepEqual(r.fields.scaling, { 'og:ship-it': 4, 'el:microservice:orders': 2 });
 
   t = removeScale(t, 'el:microservice:orders');
   t = removeGrouping(t, 'ship-it');

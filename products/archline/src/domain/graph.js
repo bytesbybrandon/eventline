@@ -349,6 +349,44 @@ function splitServices(g, draft, groupings, scaling) {
   };
 }
 
+// One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
+// applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
+function drawMicroEdge(g, e, m) {
+  const { api, bus, split, services, storeId, recorders, standsFor, at, direct } = m;
+  if (standsFor.has(e.from)) {
+    // Its own commands need no call. For another service's, it calls that service.
+    const self = standsFor.get(e.from);
+    if (e.rel === 'invoke') return;
+    for (const cmd of e.label.split(', ')) {
+      const owner = split.owner(cmd) ?? api;
+      if (owner !== self) addEdge(g, self, owner, cmd);
+    }
+  } else if (e.rel === 'trigger' && e.label === 'schedule') {
+    addEdge(g, api, at(e.to), e.label, e.calls);
+  } else if (e.rel === 'trigger') {
+    // eda: subscribers hear from the bus or from the event stores that record the event. Otherwise the recording service calls.
+    if (g.mode === 'eda') for (const from of bus ? [bus] : recorders(e.label).map(storeId)) addEdge(g, from, at(e.to), e.label, e.calls, PULL);
+    else for (const from of recorders(e.label)) if (from !== at(e.to)) addEdge(g, from, at(e.to), e.label, e.calls);
+  } else if (e.rel === 'project') {
+    if (bus) addEdge(g, bus, at(e.to), 'project', undefined, PULL);
+    else {
+      const from = e.events ? [...new Set(e.events.flatMap(recorders))] : services;
+      for (const s of from) addEdge(g, storeId(s), at(e.to), RELATIONS[g.persistence].project, undefined, PULL);
+    }
+  } else if (e.rel === 'query') {
+    addEdge(g, api, at(queried(e)), 'query');
+  } else if (e.rel === 'append') {
+    // Each service writes only its own store; the gateway never touches a store.
+    for (const s of services) addEdge(g, s, storeId(s), RELATIONS[g.persistence].append);
+  } else if (e.rel === 'call') {
+    addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
+  } else if (e.rel === 'invoke' && direct.has(e.from)) {
+    return;
+  } else {
+    addEdge(g, at(e.from), at(e.to), RELATIONS[g.persistence][e.rel] ?? e.label);
+  }
+}
+
 function applyMicroDraft(g, draft, groupings, scaling) {
   const api = apis(g)[0].id;
   const bus = one(g, 'bus')?.id;
@@ -372,40 +410,8 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const at = (k) => (k === '@api' ? api : standsFor.get(k) ?? k);
   // A worker whose command has a known owner calls that service directly, so it needs no generic invoke via the gateway.
   const direct = new Set(draft.edges.filter((e) => e.rel === 'call' && split.owner(e.label)).map((e) => e.from));
-  for (const e of draft.edges) {
-    if (standsFor.has(e.from)) {
-      // Its own commands need no call. For another service's, it calls that service.
-      const self = standsFor.get(e.from);
-      if (e.rel === 'invoke') continue;
-      for (const cmd of e.label.split(', ')) {
-        const owner = split.owner(cmd) ?? api;
-        if (owner !== self) addEdge(g, self, owner, cmd);
-      }
-    } else if (e.rel === 'trigger' && e.label === 'schedule') {
-      addEdge(g, api, at(e.to), e.label, e.calls);
-    } else if (e.rel === 'trigger') {
-      // eda: subscribers hear from the bus or from the event stores that record the event. Otherwise the recording service calls.
-      if (g.mode === 'eda') for (const from of bus ? [bus] : recorders(e.label).map(storeId)) addEdge(g, from, at(e.to), e.label, e.calls, PULL);
-      else for (const from of recorders(e.label)) if (from !== at(e.to)) addEdge(g, from, at(e.to), e.label, e.calls);
-    } else if (e.rel === 'project') {
-      if (bus) addEdge(g, bus, at(e.to), 'project', undefined, PULL);
-      else {
-        const from = e.events ? [...new Set(e.events.flatMap(recorders))] : services;
-        for (const s of from) addEdge(g, storeId(s), at(e.to), RELATIONS[g.persistence].project, undefined, PULL);
-      }
-    } else if (e.rel === 'query') {
-      addEdge(g, api, at(queried(e)), 'query');
-    } else if (e.rel === 'append') {
-      // Each service writes only its own store; the gateway never touches a store.
-      for (const s of services) addEdge(g, s, storeId(s), RELATIONS[g.persistence].append);
-    } else if (e.rel === 'call') {
-      addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
-    } else if (e.rel === 'invoke' && direct.has(e.from)) {
-      continue;
-    } else {
-      addEdge(g, at(e.from), at(e.to), RELATIONS[g.persistence][e.rel] ?? e.label);
-    }
-  }
+  const m = { api, bus, split, services, storeId, recorders, standsFor, at, direct };
+  for (const e of draft.edges) drawMicroEdge(g, e, m);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));
   if (standsFor.size && !g.edges.some((e) => e.to === api && callers.has(e.from))) {

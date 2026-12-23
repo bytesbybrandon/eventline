@@ -41,50 +41,65 @@ function readScale(text, kind, ctx) {
   return scale;
 }
 
+// The response time after ->, as { slo, rest }, or null once ctx.fail has said what is wrong.
+function readSlo(rest, kind, ctx) {
+  if (!rest.startsWith('->')) return { slo: null, rest };
+  const s = SLO.exec(rest);
+  if (!s) return ctx.fail('After -> goes a response time, such as <100ms p99 or <1.5s read p95. Write <?ms while it is undecided') ?? null;
+  const words = s[3].trim().split(' ').filter(Boolean);
+  const measures = words.filter((w) => !w.startsWith('p'));
+  const percentiles = words.filter((w) => w.startsWith('p'));
+  if (measures.length > 1 || percentiles.length > 1) return ctx.fail('A response time takes one measure and one percentile, such as <100ms commit p99') ?? null;
+  if (measures[0] && !MEASURES[kind].includes(measures[0])) return ctx.fail(`A ${KINDS[kind]} is measured at ${MEASURES[kind].join(' or ')}, not ${measures[0]}`) ?? null;
+  const text = s[0].slice(2).trim();
+  return { slo: { text, ms: s[1].startsWith('?') ? null : Number(s[1]) * (s[2] === 's' ? 1000 : 1), measure: measures[0] ?? MEASURES[kind][0] }, rest: rest.slice(s[0].length) };
+}
+
+// The consistency after |, as { consistency, rest }, or null once ctx.fail has said what is wrong.
+function readConsistency(rest, ctx) {
+  if (!rest.startsWith('|')) return { consistency: null, rest };
+  const consistency = CONSISTENCIES.find((c) => new RegExp(`^\\|\\s*${c}(?![\\w/])`).test(rest)) ?? null;
+  if (!consistency) return ctx.fail(`After | goes one of ${CONSISTENCIES.join(', ')}`) ?? null;
+  return { consistency, rest: rest.slice(rest.indexOf(consistency) + consistency.length).trim() };
+}
+
+// One option at the start of rest, as { option, rest }, or null once ctx.fail has said what is wrong.
+function readOption(rest, kind, options, ctx) {
+  const o = OPTION.exec(rest);
+  const known = o && Object.hasOwn(OPTIONS, o[1]) ? OPTIONS[o[1]] : null;
+  const allowed = Object.keys(OPTIONS).filter((k) => OPTIONS[k].kinds.includes(kind)).join(', ');
+  if (!known || !known.kinds.includes(kind)) return ctx.fail(`"${o?.[1] ?? rest}" is not an option of a ${KINDS[kind]}. Options: ${allowed}`) ?? null;
+  if (Boolean(known.args) !== Boolean(o[2]?.trim())) return ctx.fail(known.args ? `${o[1]} needs a value in parentheses` : `${o[1]} takes no value`) ?? null;
+  if (known.reads && !known.reads(o[2])) return ctx.fail(`"${o[2].trim()}" is not a ${o[1]}. ${known.hint}`) ?? null;
+  if (options.some((x) => x.name === o[1])) return ctx.fail(`${o[1]} is written twice`) ?? null;
+  return { option: { name: o[1], args: o[2]?.trim() ?? null }, rest: rest.slice(o[0].length) };
+}
+
+// The options of a line, in order, or null once ctx.fail has said what is wrong.
+function readOptions(text, kind, ctx) {
+  const options = [];
+  for (let rest = text; rest;) {
+    const read = readOption(rest, kind, options, ctx);
+    if (!read) return null;
+    options.push(read.option);
+    rest = read.rest;
+  }
+  return options;
+}
+
+// A C, Q or S line: a name and its load, then a response time, a consistency and options, each read in turn.
 const operation = (kind) => (st, ctx) => {
   const m = LINE.exec(written(st.args));
   if (!m || st.block) return ctx.fail(`A ${kind} line names a ${KINDS[kind]} and its load, such as ${EXAMPLES[kind]}`);
   const [, name, load] = m;
   const scale = readScale(load, kind, ctx);
   if (scale === undefined) return undefined;
-  let rest = m[3];
-
-  let slo = null;
-  let sloText = '';
-  if (rest.startsWith('->')) {
-    const s = SLO.exec(rest);
-    if (!s) return ctx.fail('After -> goes a response time, such as <100ms p99 or <1.5s read p95. Write <?ms while it is undecided');
-    const words = s[3].trim().split(' ').filter(Boolean);
-    const measures = words.filter((w) => !w.startsWith('p'));
-    const percentiles = words.filter((w) => w.startsWith('p'));
-    if (measures.length > 1 || percentiles.length > 1) return ctx.fail('A response time takes one measure and one percentile, such as <100ms commit p99');
-    if (measures[0] && !MEASURES[kind].includes(measures[0])) return ctx.fail(`A ${KINDS[kind]} is measured at ${MEASURES[kind].join(' or ')}, not ${measures[0]}`);
-    sloText = s[0].slice(2).trim();
-    slo = { text: sloText, ms: s[1].startsWith('?') ? null : Number(s[1]) * (s[2] === 's' ? 1000 : 1), measure: measures[0] ?? MEASURES[kind][0] };
-    rest = rest.slice(s[0].length);
-  }
-
-  let consistency = null;
-  if (rest.startsWith('|')) {
-    consistency = CONSISTENCIES.find((c) => new RegExp(`^\\|\\s*${c}(?![\\w/])`).test(rest)) ?? null;
-    if (!consistency) return ctx.fail(`After | goes one of ${CONSISTENCIES.join(', ')}`);
-    rest = rest.slice(rest.indexOf(consistency) + consistency.length).trim();
-  }
-
-  const optionsText = rest.trim();
-  const options = [];
-  for (rest = optionsText; rest;) {
-    const o = OPTION.exec(rest);
-    const known = o && Object.hasOwn(OPTIONS, o[1]) ? OPTIONS[o[1]] : null;
-    const allowed = Object.keys(OPTIONS).filter((k) => OPTIONS[k].kinds.includes(kind)).join(', ');
-    if (!known || !known.kinds.includes(kind)) return ctx.fail(`"${o?.[1] ?? rest}" is not an option of a ${KINDS[kind]}. Options: ${allowed}`);
-    if (Boolean(known.args) !== Boolean(o[2]?.trim())) return ctx.fail(known.args ? `${o[1]} needs a value in parentheses` : `${o[1]} takes no value`);
-    if (known.reads && !known.reads(o[2])) return ctx.fail(`"${o[2].trim()}" is not a ${o[1]}. ${known.hint}`);
-    if (options.some((x) => x.name === o[1])) return ctx.fail(`${o[1]} is written twice`);
-    options.push({ name: o[1], args: o[2]?.trim() ?? null });
-    rest = rest.slice(o[0].length);
-  }
-  return ctx.own.lines.push({ kind, name, scale, slo, consistency, options, optionsText, line: st.line, endLine: st.endLine });
+  const timed = readSlo(m[3], kind, ctx);
+  const consistent = timed && readConsistency(timed.rest, ctx);
+  const optionsText = consistent?.rest.trim();
+  const options = consistent && readOptions(optionsText, kind, ctx);
+  if (!options) return undefined;
+  return ctx.own.lines.push({ kind, name, scale, slo: timed.slo, consistency: consistent.consistency, options, optionsText, line: st.line, endLine: st.endLine });
 };
 
 const asOperation = (line, fallback) => ({ ...line, scale: line.scale ?? fallback?.scale ?? parseScale(DEFAULT_LOAD) });

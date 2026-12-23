@@ -57,14 +57,6 @@
       "bin/": "P1",
       "scripts/": "P2",
       "site/": "P2"
-    },
-    "allow": {
-      "src/kernel/index.js defineModule": "untested branches, #249",
-      "src/adapters/eventline.js (anonymous, line 55)": "the policy callback of translateEventlineModel, #249",
-      "src/domain/projection.js metrics": "no test calls it, #249",
-      "src/adapters/eventline.js translateEventlineModel": "CC 51, #249",
-      "src/domain/arch/lexer.js tokenize": "CC 27, #249",
-      "src/domain/arch/lexer.js shape": "untested branches, #249"
     }
   }
 }
