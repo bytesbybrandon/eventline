@@ -354,17 +354,23 @@ function splitServices(g, draft, groupings, scaling) {
   };
 }
 
+// Each command a caller sends, to the service that owns it; its own commands need no call.
+function callOwners(g, from, label, { split, api }) {
+  for (const cmd of label.split(', ')) {
+    const owner = split.owner(cmd) ?? api;
+    if (owner !== from) addEdge(g, from, owner, cmd);
+  }
+}
+
 // One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
 // applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
 function drawMicroEdge(g, e, m) {
   const { api, bus, split, services, storeId, recorders, standsFor, at } = m;
   if (standsFor.has(e.from)) {
-    // Its own commands need no call. For another service's, it calls that service.
-    const self = standsFor.get(e.from);
-    for (const cmd of e.label.split(', ')) {
-      const owner = split.owner(cmd) ?? api;
-      if (owner !== self) addEdge(g, self, owner, cmd);
-    }
+    callOwners(g, standsFor.get(e.from), e.label, m);
+  } else if (e.rel === 'command' && nodeOf(g, e.from)?.role === 'worker') {
+    // A worker that issues commands calls their owners directly, never as a client of the gateway (spec 002 F3).
+    callOwners(g, e.from, e.label, m);
   } else if (e.rel === 'trigger' && e.label === 'schedule') {
     addEdge(g, api, at(e.to), e.label, e.calls);
   } else if (e.rel === 'trigger') {
@@ -381,13 +387,23 @@ function drawMicroEdge(g, e, m) {
   } else if (e.rel === 'query') {
     addEdge(g, api, at(queried(e)), 'query');
   } else if (e.rel === 'append') {
-    // Each service writes only its own store; the gateway never touches a store.
-    for (const s of services) addEdge(g, s, storeId(s), RELATIONS[g.persistence].append);
+    // Each service writes only its own store; the gateway never touches a store. A policy's runner writes the events it
+    // records to its owner's store.
+    for (const s of e.from === '@api' ? services : policyOwners(e, m)) addEdge(g, at(e.from) === api ? s : at(e.from), storeId(s), RELATIONS[g.persistence].append);
   } else if (e.rel === 'call') {
     addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
   } else {
     addEdge(g, at(e.from), at(e.to), RELATIONS[g.persistence][e.rel] ?? e.label);
   }
+}
+
+// The owner of a policy that records events (spec 002 Conventions, N2): the services that record the same events, else
+// the one that records its trigger, else the Core Service.
+function policyOwners(e, { split, services }) {
+  const by = [...new Set(e.events.flatMap(split.recordedBy))];
+  if (by.length) return by;
+  const trigger = e.trigger ? split.recordedBy(e.trigger) : [];
+  return trigger.length ? trigger : services.filter((s) => s === 'b:svc-core');
 }
 
 function applyMicroDraft(g, draft, groupings, scaling) {

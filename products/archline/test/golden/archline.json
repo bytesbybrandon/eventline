@@ -1374,6 +1374,16 @@
             "to": "el:worker:trending-analyzer"
           },
           {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
+          },
+          {
             "calls": [
               "sendLikeNotification"
             ],
@@ -1644,7 +1654,8 @@
         "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> cache:Bergcache",
         "service:API Server -[query]-> event-store:Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:API Server"
+        "worker:notification-worker -[sendLikeNotification]-> service:API Server",
+        "worker:trending-analyzer -[append]-> event-store:Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -1787,6 +1798,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -2073,7 +2094,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -2224,6 +2246,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -2514,7 +2546,8 @@
         "service:UserFollows Service -[write]-> database:UserFollows Database",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[write]-> database:UserTimeline Database"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -2669,6 +2702,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -2952,7 +2995,8 @@
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[tweet-created]-> worker:trending-analyzer",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[write]-> database:UserTimeline Database"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -3048,6 +3092,16 @@
             "label": "payment-captured",
             "rel": "trigger",
             "to": "el:worker:fraud-worker"
+          },
+          {
+            "events": [
+              "payment-fraud-detected"
+            ],
+            "from": "el:worker:fraud-worker",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "payment-captured"
           },
           {
             "from": "@api",
@@ -3191,7 +3245,8 @@
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> cache:Bergcache",
-        "service:API Server -[query]-> event-store:Event Store"
+        "service:API Server -[query]-> event-store:Event Store",
+        "worker:fraud-worker -[append]-> event-store:Event Store"
       ],
       "groups": [
         "boundary:InvoicePayment"
@@ -3274,6 +3329,16 @@
             "label": "payment-captured",
             "rel": "trigger",
             "to": "el:worker:fraud-worker"
+          },
+          {
+            "events": [
+              "payment-fraud-detected"
+            ],
+            "from": "el:worker:fraud-worker",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "payment-captured"
           },
           {
             "from": "@api",
@@ -3419,7 +3484,8 @@
         "read-model:PaymentStatusView -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "service:InvoicePayment Service -[append]-> event-store:InvoicePayment Event Store",
-        "service:InvoicePayment Service -[query]-> event-store:InvoicePayment Event Store"
+        "service:InvoicePayment Service -[query]-> event-store:InvoicePayment Event Store",
+        "worker:fraud-worker -[append]-> event-store:InvoicePayment Event Store"
       ],
       "groups": [
         "boundary:InvoicePayment"
@@ -3504,6 +3570,16 @@
             "label": "payment-captured",
             "rel": "trigger",
             "to": "el:worker:fraud-worker"
+          },
+          {
+            "events": [
+              "payment-fraud-detected"
+            ],
+            "from": "el:worker:fraud-worker",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "payment-captured"
           },
           {
             "from": "@api",
@@ -3650,7 +3726,8 @@
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "relay:InvoicePayment Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:InvoicePayment Service -[query]-> database:InvoicePayment Database",
-        "service:InvoicePayment Service -[write]-> database:InvoicePayment Database"
+        "service:InvoicePayment Service -[write]-> database:InvoicePayment Database",
+        "worker:fraud-worker -[write]-> database:InvoicePayment Database"
       ],
       "groups": [
         "boundary:InvoicePayment"
@@ -3736,6 +3813,16 @@
             "label": "payment-captured",
             "rel": "trigger",
             "to": "el:worker:fraud-worker"
+          },
+          {
+            "events": [
+              "payment-fraud-detected"
+            ],
+            "from": "el:worker:fraud-worker",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "payment-captured"
           },
           {
             "from": "@api",
@@ -3880,7 +3967,8 @@
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "service:InvoicePayment Service -[payment-captured]-> worker:fraud-worker",
         "service:InvoicePayment Service -[query]-> database:InvoicePayment Database",
-        "service:InvoicePayment Service -[write]-> database:InvoicePayment Database"
+        "service:InvoicePayment Service -[write]-> database:InvoicePayment Database",
+        "worker:fraud-worker -[write]-> database:InvoicePayment Database"
       ],
       "groups": [
         "boundary:InvoicePayment"
@@ -3989,7 +4077,17 @@
             "from": "@store",
             "label": "unavailable-shard-request-received",
             "rel": "trigger",
-            "to": "el:worker:unavailable-shard-request-received"
+            "to": "el:automation:unavailable-shard-request-received policy"
+          },
+          {
+            "events": [
+              "request-logged"
+            ],
+            "from": "el:automation:unavailable-shard-request-received policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "unavailable-shard-request-received"
           },
           {
             "from": "@api",
@@ -4063,13 +4161,13 @@
             "role": "worker"
           },
           {
-            "key": "el:worker:unavailable-shard-request-received",
-            "kind": "worker",
-            "label": "unavailable-shard-request-received",
+            "key": "el:automation:unavailable-shard-request-received policy",
+            "kind": "automation",
+            "label": "unavailable-shard-request-received policy",
             "refs": [
               "unavailable-shard-request-received"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [
@@ -4160,11 +4258,12 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:unavailable-shard-request-received policy -[append]-> event-store:Event Store",
         "client:User -[authenticate, makeRequest]-> service:API Server",
         "event-store:Event Store -[project]~> read-model:TierLimit",
         "event-store:Event Store -[project]~> read-model:UserQuota",
         "event-store:Event Store -[rate-limit-reached]~> worker:waf-bot",
-        "event-store:Event Store -[unavailable-shard-request-received]~> worker:unavailable-shard-request-received",
+        "event-store:Event Store -[unavailable-shard-request-received]~> automation:unavailable-shard-request-received policy",
         "read-model:TierLimit -[fill, ttl 24h]-> cache:Read Cache",
         "read-model:UserQuota -[fill, ttl 60s]-> cache:Read Cache",
         "service:API Server -[append]-> event-store:Event Store",
@@ -4178,6 +4277,7 @@
       "mode": "eda",
       "nodes": [
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"automation\",\"label\":\"unavailable-shard-request-received policy\",\"role\":\"automation\"}",
         "{\"kind\":\"cache\",\"label\":\"Read Cache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
@@ -4185,7 +4285,6 @@
         "{\"kind\":\"read-model\",\"label\":\"TierLimit\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserQuota\",\"role\":\"read-model\"}",
         "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}",
-        "{\"kind\":\"worker\",\"label\":\"unavailable-shard-request-received\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"waf-bot\",\"role\":\"worker\"}"
       ],
       "persistence": "event-sourced",
@@ -4281,7 +4380,17 @@
             "from": "@store",
             "label": "unavailable-shard-request-received",
             "rel": "trigger",
-            "to": "el:worker:unavailable-shard-request-received"
+            "to": "el:automation:unavailable-shard-request-received policy"
+          },
+          {
+            "events": [
+              "request-logged"
+            ],
+            "from": "el:automation:unavailable-shard-request-received policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "unavailable-shard-request-received"
           },
           {
             "from": "@api",
@@ -4355,13 +4464,13 @@
             "role": "worker"
           },
           {
-            "key": "el:worker:unavailable-shard-request-received",
-            "kind": "worker",
-            "label": "unavailable-shard-request-received",
+            "key": "el:automation:unavailable-shard-request-received policy",
+            "kind": "automation",
+            "label": "unavailable-shard-request-received policy",
             "refs": [
               "unavailable-shard-request-received"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [
@@ -4452,11 +4561,12 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:unavailable-shard-request-received policy -[append]-> event-store:UserRateLimit Event Store",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TierLimit",
         "event-bus:Event Bus -[project]~> read-model:UserQuota",
         "event-bus:Event Bus -[rate-limit-reached]~> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
-        "event-bus:Event Bus -[unavailable-shard-request-received]~> worker:unavailable-shard-request-received",
+        "event-bus:Event Bus -[unavailable-shard-request-received]~> automation:unavailable-shard-request-received policy",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserRateLimit Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
@@ -4478,6 +4588,7 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserRateLimit Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserRateLimit Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"automation\",\"label\":\"unavailable-shard-request-received policy\",\"role\":\"automation\"}",
         "{\"kind\":\"cache\",\"label\":\"Read Cache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
@@ -4487,7 +4598,6 @@
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TierLimit\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserQuota\",\"role\":\"read-model\"}",
-        "{\"kind\":\"worker\",\"label\":\"unavailable-shard-request-received\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"waf-bot\",\"role\":\"worker\"}"
       ],
       "persistence": "event-sourced",
@@ -4583,7 +4693,17 @@
             "from": "@store",
             "label": "unavailable-shard-request-received",
             "rel": "trigger",
-            "to": "el:worker:unavailable-shard-request-received"
+            "to": "el:automation:unavailable-shard-request-received policy"
+          },
+          {
+            "events": [
+              "request-logged"
+            ],
+            "from": "el:automation:unavailable-shard-request-received policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "unavailable-shard-request-received"
           },
           {
             "from": "@api",
@@ -4657,13 +4777,13 @@
             "role": "worker"
           },
           {
-            "key": "el:worker:unavailable-shard-request-received",
-            "kind": "worker",
-            "label": "unavailable-shard-request-received",
+            "key": "el:automation:unavailable-shard-request-received policy",
+            "kind": "automation",
+            "label": "unavailable-shard-request-received policy",
             "refs": [
               "unavailable-shard-request-received"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [
@@ -4754,13 +4874,14 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:unavailable-shard-request-received policy -[write]-> database:UserRateLimit Database",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "database:UserRateLimit Database -[outbox events]~> relay:UserRateLimit Outbox Relay",
         "event-bus:Event Bus -[project]~> read-model:TierLimit",
         "event-bus:Event Bus -[project]~> read-model:UserQuota",
         "event-bus:Event Bus -[rate-limit-reached]~> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
-        "event-bus:Event Bus -[unavailable-shard-request-received]~> worker:unavailable-shard-request-received",
+        "event-bus:Event Bus -[unavailable-shard-request-received]~> automation:unavailable-shard-request-received policy",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
         "gateway:API Gateway -[query]-> cache:Read Cache",
         "gateway:API Gateway -[route]-> service:Core Service",
@@ -4782,6 +4903,7 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserRateLimit Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"database · by userId\",\"kind\":\"database\",\"label\":\"UserRateLimit Database\",\"role\":\"store\"}",
+        "{\"kind\":\"automation\",\"label\":\"unavailable-shard-request-received policy\",\"role\":\"automation\"}",
         "{\"kind\":\"cache\",\"label\":\"Read Cache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
@@ -4793,7 +4915,6 @@
         "{\"kind\":\"read-model\",\"label\":\"UserQuota\",\"role\":\"read-model\"}",
         "{\"kind\":\"relay\",\"label\":\"Core Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserRateLimit Outbox Relay\",\"role\":\"outbox-relay\"}",
-        "{\"kind\":\"worker\",\"label\":\"unavailable-shard-request-received\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"waf-bot\",\"role\":\"worker\"}"
       ],
       "persistence": "state",
@@ -4889,7 +5010,17 @@
             "from": "@store",
             "label": "unavailable-shard-request-received",
             "rel": "trigger",
-            "to": "el:worker:unavailable-shard-request-received"
+            "to": "el:automation:unavailable-shard-request-received policy"
+          },
+          {
+            "events": [
+              "request-logged"
+            ],
+            "from": "el:automation:unavailable-shard-request-received policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "unavailable-shard-request-received"
           },
           {
             "from": "@api",
@@ -4963,13 +5094,13 @@
             "role": "worker"
           },
           {
-            "key": "el:worker:unavailable-shard-request-received",
-            "kind": "worker",
-            "label": "unavailable-shard-request-received",
+            "key": "el:automation:unavailable-shard-request-received policy",
+            "kind": "automation",
+            "label": "unavailable-shard-request-received policy",
             "refs": [
               "unavailable-shard-request-received"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [
@@ -5060,6 +5191,7 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:unavailable-shard-request-received policy -[write]-> database:UserRateLimit Database",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
         "database:Core Database -[project]~> read-model:UserQuota",
         "database:UserRateLimit Database -[project]~> read-model:UserQuota",
@@ -5069,11 +5201,11 @@
         "read-model:TierLimit -[fill, ttl 24h]-> cache:Read Cache",
         "read-model:UserQuota -[fill, ttl 60s]-> cache:Read Cache",
         "service:Core Service -[query]-> database:Core Database",
-        "service:Core Service -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
+        "service:Core Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:Core Service -[write]-> database:Core Database",
         "service:UserRateLimit Service -[query]-> database:UserRateLimit Database",
         "service:UserRateLimit Service -[rate-limit-reached]-> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
-        "service:UserRateLimit Service -[unavailable-shard-request-received]-> worker:unavailable-shard-request-received",
+        "service:UserRateLimit Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:UserRateLimit Service -[write]-> database:UserRateLimit Database",
         "worker:waf-bot -[applyTemporaryBan]-> service:Core Service"
       ],
@@ -5085,6 +5217,7 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserRateLimit Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"database · by userId\",\"kind\":\"database\",\"label\":\"UserRateLimit Database\",\"role\":\"store\"}",
+        "{\"kind\":\"automation\",\"label\":\"unavailable-shard-request-received policy\",\"role\":\"automation\"}",
         "{\"kind\":\"cache\",\"label\":\"Read Cache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
@@ -5093,7 +5226,6 @@
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TierLimit\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserQuota\",\"role\":\"read-model\"}",
-        "{\"kind\":\"worker\",\"label\":\"unavailable-shard-request-received\",\"role\":\"worker\"}",
         "{\"kind\":\"worker\",\"label\":\"waf-bot\",\"role\":\"worker\"}"
       ],
       "persistence": "state",
@@ -5145,13 +5277,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -5236,33 +5368,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -5281,6 +5386,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -5364,7 +5478,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 8,
+      "components": 6,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -5377,8 +5491,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> service:API Server",
-        "client:charger -[capturePayment]-> service:API Server",
-        "client:packer -[shipParcel]-> service:API Server",
         "event-store:Event Store -[order-placed]~> worker:charger",
         "event-store:Event Store -[payment-captured]~> worker:packer",
         "event-store:Event Store -[project]~> read-model:OrderStatus",
@@ -5396,8 +5508,6 @@
       "mode": "eda",
       "nodes": [
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
         "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}",
@@ -5453,13 +5563,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -5544,33 +5654,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -5589,6 +5672,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -5672,7 +5764,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 14,
+      "components": 12,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -5685,8 +5777,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -5717,8 +5807,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -5777,13 +5865,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -5868,33 +5956,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -5913,6 +5974,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -5996,7 +6066,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 17,
+      "components": 15,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -6009,8 +6079,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "database:Orders Database -[outbox events]~> relay:Orders Outbox Relay",
         "database:Payments Database -[outbox events]~> relay:Payments Outbox Relay",
         "database:Shipping Database -[outbox events]~> relay:Shipping Outbox Relay",
@@ -6044,8 +6112,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"database\",\"label\":\"Orders Database\",\"role\":\"store\"}",
         "{\"kind\":\"database\",\"label\":\"Payments Database\",\"role\":\"store\"}",
         "{\"kind\":\"database\",\"label\":\"Shipping Database\",\"role\":\"store\"}",
@@ -6107,13 +6173,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -6198,33 +6264,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -6243,6 +6282,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -6326,7 +6374,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 13,
+      "components": 11,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -6339,8 +6387,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "database:Orders Database -[project]~> read-model:OrderStatus",
         "database:Payments Database -[project]~> read-model:OrderStatus",
         "database:Shipping Database -[project]~> read-model:OrderStatus",
@@ -6370,8 +6416,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"database\",\"label\":\"Orders Database\",\"role\":\"store\"}",
         "{\"kind\":\"database\",\"label\":\"Payments Database\",\"role\":\"store\"}",
         "{\"kind\":\"database\",\"label\":\"Shipping Database\",\"role\":\"store\"}",
@@ -6428,7 +6472,17 @@
             "from": "@store",
             "label": "orphan-event",
             "rel": "trigger",
-            "to": "el:worker:orphan-event"
+            "to": "el:automation:orphan-event policy"
+          },
+          {
+            "events": [
+              "orphan-handled"
+            ],
+            "from": "el:automation:orphan-event policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "orphan-event"
           },
           {
             "from": "@api",
@@ -6460,13 +6514,13 @@
             "role": "actor"
           },
           {
-            "key": "el:worker:orphan-event",
-            "kind": "worker",
-            "label": "orphan-event",
+            "key": "el:automation:orphan-event policy",
+            "kind": "automation",
+            "label": "orphan-event policy",
             "refs": [
               "orphan-event"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [],
@@ -6502,8 +6556,9 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:orphan-event policy -[append]-> event-store:Event Store",
         "client:User -[CreateUser]-> service:API Server",
-        "event-store:Event Store -[orphan-event]~> worker:orphan-event",
+        "event-store:Event Store -[orphan-event]~> automation:orphan-event policy",
         "event-store:Event Store -[user-created]~> service:UserCreator",
         "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> event-store:Event Store",
@@ -6512,11 +6567,11 @@
       "groups": [],
       "mode": "eda",
       "nodes": [
+        "{\"kind\":\"automation\",\"label\":\"orphan-event policy\",\"role\":\"automation\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}",
-        "{\"kind\":\"worker\",\"label\":\"orphan-event\",\"role\":\"worker\"}"
+        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}"
       ],
       "persistence": "event-sourced",
       "topology": "monolith"
@@ -6566,7 +6621,17 @@
             "from": "@store",
             "label": "orphan-event",
             "rel": "trigger",
-            "to": "el:worker:orphan-event"
+            "to": "el:automation:orphan-event policy"
+          },
+          {
+            "events": [
+              "orphan-handled"
+            ],
+            "from": "el:automation:orphan-event policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "orphan-event"
           },
           {
             "from": "@api",
@@ -6598,13 +6663,13 @@
             "role": "actor"
           },
           {
-            "key": "el:worker:orphan-event",
-            "kind": "worker",
-            "label": "orphan-event",
+            "key": "el:automation:orphan-event policy",
+            "kind": "automation",
+            "label": "orphan-event policy",
             "refs": [
               "orphan-event"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [],
@@ -6640,8 +6705,9 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:orphan-event policy -[append]-> event-store:Core Event Store",
         "client:User -[CreateUser]-> gateway:API Gateway",
-        "event-bus:Event Bus -[orphan-event]~> worker:orphan-event",
+        "event-bus:Event Bus -[orphan-event]~> automation:orphan-event policy",
         "event-bus:Event Bus -[user-created]~> service:UserCreator {\"calls\":[\"SendWelcome\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[route]-> service:Core Service",
@@ -6653,12 +6719,12 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"kind\":\"automation\",\"label\":\"orphan-event policy\",\"role\":\"automation\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}",
-        "{\"kind\":\"worker\",\"label\":\"orphan-event\",\"role\":\"worker\"}"
+        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}"
       ],
       "persistence": "event-sourced",
       "topology": "microservices"
@@ -6708,7 +6774,17 @@
             "from": "@store",
             "label": "orphan-event",
             "rel": "trigger",
-            "to": "el:worker:orphan-event"
+            "to": "el:automation:orphan-event policy"
+          },
+          {
+            "events": [
+              "orphan-handled"
+            ],
+            "from": "el:automation:orphan-event policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "orphan-event"
           },
           {
             "from": "@api",
@@ -6740,13 +6816,13 @@
             "role": "actor"
           },
           {
-            "key": "el:worker:orphan-event",
-            "kind": "worker",
-            "label": "orphan-event",
+            "key": "el:automation:orphan-event policy",
+            "kind": "automation",
+            "label": "orphan-event policy",
             "refs": [
               "orphan-event"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [],
@@ -6782,9 +6858,10 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:orphan-event policy -[write]-> database:Core Database",
         "client:User -[CreateUser]-> gateway:API Gateway",
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
-        "event-bus:Event Bus -[orphan-event]~> worker:orphan-event",
+        "event-bus:Event Bus -[orphan-event]~> automation:orphan-event policy",
         "event-bus:Event Bus -[user-created]~> service:UserCreator {\"calls\":[\"SendWelcome\"]}",
         "gateway:API Gateway -[route]-> service:Core Service",
         "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
@@ -6796,13 +6873,13 @@
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"kind\":\"automation\",\"label\":\"orphan-event policy\",\"role\":\"automation\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"database\",\"label\":\"Core Database\",\"role\":\"store\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"relay\",\"label\":\"Core Outbox Relay\",\"role\":\"outbox-relay\"}",
-        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}",
-        "{\"kind\":\"worker\",\"label\":\"orphan-event\",\"role\":\"worker\"}"
+        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}"
       ],
       "persistence": "state",
       "topology": "microservices"
@@ -6852,7 +6929,17 @@
             "from": "@store",
             "label": "orphan-event",
             "rel": "trigger",
-            "to": "el:worker:orphan-event"
+            "to": "el:automation:orphan-event policy"
+          },
+          {
+            "events": [
+              "orphan-handled"
+            ],
+            "from": "el:automation:orphan-event policy",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "orphan-event"
           },
           {
             "from": "@api",
@@ -6884,13 +6971,13 @@
             "role": "actor"
           },
           {
-            "key": "el:worker:orphan-event",
-            "kind": "worker",
-            "label": "orphan-event",
+            "key": "el:automation:orphan-event policy",
+            "kind": "automation",
+            "label": "orphan-event policy",
             "refs": [
               "orphan-event"
             ],
-            "role": "worker"
+            "role": "automation"
           }
         ],
         "readModels": [],
@@ -6926,9 +7013,10 @@
     "timeline": [],
     "view": {
       "edges": [
+        "automation:orphan-event policy -[write]-> database:Core Database",
         "client:User -[CreateUser]-> gateway:API Gateway",
         "gateway:API Gateway -[route]-> service:Core Service",
-        "service:Core Service -[orphan-event]-> worker:orphan-event",
+        "service:Core Service -[orphan-event]-> automation:orphan-event policy",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[user-created]-> service:UserCreator {\"calls\":[\"SendWelcome\"]}",
         "service:Core Service -[write]-> database:Core Database",
@@ -6938,11 +7026,11 @@
       "mode": "request-response",
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
+        "{\"kind\":\"automation\",\"label\":\"orphan-event policy\",\"role\":\"automation\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"database\",\"label\":\"Core Database\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}",
-        "{\"kind\":\"worker\",\"label\":\"orphan-event\",\"role\":\"worker\"}"
+        "{\"kind\":\"service\",\"label\":\"UserCreator\",\"role\":\"service\"}"
       ],
       "persistence": "state",
       "topology": "microservices"
@@ -7848,6 +7936,16 @@
             "to": "el:worker:trending-analyzer"
           },
           {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
+          },
+          {
             "calls": [
               "sendLikeNotification"
             ],
@@ -8124,6 +8222,7 @@
         "function:notification-worker -[sendLikeNotification]-> function:Core Function",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
         "function:retweet -[query, append]-> event-store:TweetFeed Event Store",
+        "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[deleteTweet]-> function:deleteTweet",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet]-> function:likeTweet",
@@ -8286,6 +8385,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -8591,6 +8700,7 @@
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
         "function:notification-worker -[sendLikeNotification]-> function:Core Function",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
+        "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
@@ -8751,6 +8861,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -9011,9 +9131,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 5,
+          "edgesAdded": 6,
           "edgesChanged": 0,
-          "edgesRemoved": 6,
+          "edgesRemoved": 7,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -9065,7 +9185,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:Social Event Store",
         "service:UserTimeline Service -[query]-> event-store:Social Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:Social Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -9215,6 +9336,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -9524,7 +9655,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -9676,6 +9808,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -10058,7 +10200,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -10212,6 +10355,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -10560,7 +10713,8 @@
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -10711,6 +10865,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -11066,7 +11230,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -11218,6 +11383,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -11583,7 +11758,8 @@
         "service:UserTimeline Service ×3–29 -[enqueue]-> queue:UserTimeline Queue {\"calls\":[\"postTweet\"]}",
         "service:UserTimeline Service ×3–29 -[query]-> event-store:UserTimeline Event Store",
         "worker:UserTimeline Worker -[append]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -11737,6 +11913,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -12085,7 +12271,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -12236,6 +12423,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -12596,7 +12793,8 @@
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:UserTimeline Fan-out ×10 -[push]-> gateway:API Gateway ×11",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -12749,6 +12947,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -13129,7 +13337,8 @@
         "service:UserFollows Service ×3 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -13281,6 +13490,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -13687,7 +13906,8 @@
         "service:UserFollows Service ×3 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -14119,6 +14339,16 @@
             "to": "el:worker:trending-analyzer"
           },
           {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
+          },
+          {
             "calls": [
               "sendLikeNotification"
             ],
@@ -14470,7 +14700,8 @@
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -14624,6 +14855,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -15015,7 +15256,8 @@
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -15178,6 +15420,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -15576,7 +15828,8 @@
         "service:UserFollows Service ×3 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×3"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×3",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -15740,6 +15993,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -16125,7 +16388,8 @@
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -16280,6 +16544,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -16599,7 +16873,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -16752,6 +17027,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -17074,7 +17359,8 @@
         "service:UserFollows Service -[write]-> database:UserFollows Database",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[write]-> database:UserTimeline Database"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -17229,6 +17515,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -17551,7 +17847,8 @@
         "service:UserFollows Service -[write]-> database:UserFollows Database",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[write]-> database:UserTimeline Database"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -17706,6 +18003,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -18019,7 +18326,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -18171,6 +18479,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -18484,7 +18802,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -18636,6 +18955,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -18943,7 +19272,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -19094,6 +19424,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -19407,7 +19747,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -19559,6 +19900,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -19866,7 +20217,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -20017,6 +20369,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -20330,7 +20692,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -20482,6 +20845,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -20795,7 +21168,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -20946,6 +21320,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -21283,7 +21667,8 @@
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[find store]-> database:Tenant Catalog",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -21435,6 +21820,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -21695,7 +22090,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 16,
+          "edgesAdded": 17,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [],
@@ -21785,7 +22180,9 @@
         "service:UserTimeline Service -[find store]-> database:Tenant Catalog",
         "service:UserTimeline Service -[query]-> event-store:Dedicated UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:Dedicated UserTimeline Event Store",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -21868,13 +22265,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -21959,33 +22356,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -22004,6 +22374,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -22087,7 +22466,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 14,
+      "components": 12,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -22100,8 +22479,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -22132,8 +22509,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -22192,13 +22567,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -22283,22 +22658,24 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
+            "key": "el:worker:charger",
+            "kind": "worker",
             "label": "charger",
             "refs": [
-              "charger"
+              "charger",
+              "order-placed"
             ],
-            "role": "actor"
+            "role": "worker"
           },
           {
-            "key": "el:actor:packer",
-            "kind": "client",
+            "key": "el:worker:packer",
+            "kind": "worker",
             "label": "packer",
             "refs": [
-              "packer"
+              "packer",
+              "payment-captured"
             ],
-            "role": "actor"
+            "role": "worker"
           },
           {
             "key": "el:read-model:orderstatus",
@@ -22308,6 +22685,307 @@
               "OrderStatus"
             ],
             "role": "read-model"
+          }
+        ],
+        "readModels": [
+          {
+            "cache": null,
+            "key": "el:read-model:orderstatus",
+            "label": "OrderStatus",
+            "params": [
+              "orderId"
+            ],
+            "update": null
+          }
+        ],
+        "services": [
+          {
+            "boundaries": [
+              "Order"
+            ],
+            "commands": [
+              "placeOrder"
+            ],
+            "events": [
+              "order-placed"
+            ],
+            "key": "el:microservice:orders",
+            "label": "Orders",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Payment"
+            ],
+            "commands": [
+              "capturePayment"
+            ],
+            "events": [
+              "payment-captured"
+            ],
+            "key": "el:microservice:payments",
+            "label": "Payments",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Parcel"
+            ],
+            "commands": [
+              "shipParcel"
+            ],
+            "events": [
+              "parcel-shipped"
+            ],
+            "key": "el:microservice:shipping",
+            "label": "Shipping",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          }
+        ],
+        "shards": [],
+        "source": {
+          "kind": "eventline",
+          "name": "contexts"
+        },
+        "storeRefs": [
+          "order-placed",
+          "payment-captured",
+          "parcel-shipped"
+        ],
+        "unboundCommands": []
+      },
+      "positions": {}
+    },
+    "metrics": {
+      "availability": 99.9,
+      "burst": null,
+      "components": 11,
+      "hasCache": false,
+      "hasQueue": false,
+      "replicas": 0,
+      "responseTime": null,
+      "services": 3,
+      "traffic": "20 rps",
+      "zones": 0
+    },
+    "timeline": [
+      {
+        "changes": {
+          "edgesAdded": 4,
+          "edgesChanged": 0,
+          "edgesRemoved": 4,
+          "groupsAdded": [],
+          "groupsRemoved": [],
+          "nodesAdded": [
+            {
+              "id": "f:placeorder",
+              "label": "placeOrder Orchestrator"
+            }
+          ],
+          "nodesChanged": [],
+          "nodesRemoved": [
+            "charger",
+            "packer"
+          ]
+        },
+        "lines": {
+          "added": [
+            "workflow placeOrder orchestrated"
+          ],
+          "removed": []
+        },
+        "name": "architecture-workflow-set",
+        "summary": null
+      }
+    ],
+    "view": {
+      "edges": [
+        "client:Customer -[placeOrder]-> gateway:API Gateway",
+        "event-bus:Event Bus -[order-placed]~> worker:placeOrder Orchestrator",
+        "event-bus:Event Bus -[payment-captured]~> worker:placeOrder Orchestrator",
+        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
+        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
+        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
+        "service:Orders Service -[append]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Payments Service -[append]-> event-store:Payments Event Store",
+        "service:Payments Service -[query]-> event-store:Payments Event Store",
+        "service:Shipping Service -[append]-> event-store:Shipping Event Store",
+        "service:Shipping Service -[query]-> event-store:Shipping Event Store",
+        "worker:placeOrder Orchestrator -[capturePayment]-> service:Payments Service",
+        "worker:placeOrder Orchestrator -[shipParcel]-> service:Shipping Service"
+      ],
+      "groups": [
+        "boundary:Order",
+        "boundary:Parcel",
+        "boundary:Payment"
+      ],
+      "mode": "eda",
+      "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
+        "{\"detail\":\"orchestrator\",\"kind\":\"worker\",\"label\":\"placeOrder Orchestrator\",\"role\":\"orchestrator\"}",
+        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
+        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
+        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}"
+      ],
+      "persistence": "event-sourced",
+      "topology": "microservices"
+    }
+  },
+  "flow.undo": {
+    "document": {
+      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\nundo placeOrder with capturePayment\n",
+      "draft": {
+        "apiRefs": [
+          "Order",
+          "Payment",
+          "Parcel",
+          "placeOrder",
+          "capturePayment",
+          "shipParcel"
+        ],
+        "commandEvents": {
+          "capturePayment": [
+            "payment-captured"
+          ],
+          "placeOrder": [
+            "order-placed"
+          ],
+          "shipParcel": [
+            "parcel-shipped"
+          ]
+        },
+        "commands": [
+          {
+            "dedupe": false,
+            "name": "placeOrder"
+          },
+          {
+            "dedupe": false,
+            "name": "capturePayment"
+          },
+          {
+            "dedupe": false,
+            "name": "shipParcel"
+          }
+        ],
+        "edges": [
+          {
+            "from": "el:actor:customer",
+            "label": "placeOrder",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:packer",
+            "label": "shipParcel",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "events": [
+              "order-placed",
+              "payment-captured",
+              "parcel-shipped"
+            ],
+            "from": "@store",
+            "label": "project",
+            "rel": "project",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "from": "@api",
+            "label": "query",
+            "rel": "query",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "calls": [
+              "capturePayment"
+            ],
+            "from": "@store",
+            "label": "order-placed",
+            "rel": "trigger",
+            "to": "el:worker:charger"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "calls": [
+              "shipParcel"
+            ],
+            "from": "@store",
+            "label": "payment-captured",
+            "rel": "trigger",
+            "to": "el:worker:packer"
+          },
+          {
+            "from": "el:worker:packer",
+            "label": "shipParcel",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "from": "@api",
+            "label": "append",
+            "rel": "append",
+            "to": "@store"
+          }
+        ],
+        "groups": [
+          {
+            "key": "el:boundary:order",
+            "label": "Order"
+          },
+          {
+            "key": "el:boundary:payment",
+            "label": "Payment"
+          },
+          {
+            "key": "el:boundary:parcel",
+            "label": "Parcel"
+          }
+        ],
+        "ids": [],
+        "nodes": [
+          {
+            "key": "el:actor:customer",
+            "kind": "client",
+            "label": "Customer",
+            "refs": [
+              "Customer"
+            ],
+            "role": "actor"
           },
           {
             "key": "el:worker:charger",
@@ -22328,6 +23006,661 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
+          }
+        ],
+        "readModels": [
+          {
+            "cache": null,
+            "key": "el:read-model:orderstatus",
+            "label": "OrderStatus",
+            "params": [
+              "orderId"
+            ],
+            "update": null
+          }
+        ],
+        "services": [
+          {
+            "boundaries": [
+              "Order"
+            ],
+            "commands": [
+              "placeOrder"
+            ],
+            "events": [
+              "order-placed"
+            ],
+            "key": "el:microservice:orders",
+            "label": "Orders",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Payment"
+            ],
+            "commands": [
+              "capturePayment"
+            ],
+            "events": [
+              "payment-captured"
+            ],
+            "key": "el:microservice:payments",
+            "label": "Payments",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Parcel"
+            ],
+            "commands": [
+              "shipParcel"
+            ],
+            "events": [
+              "parcel-shipped"
+            ],
+            "key": "el:microservice:shipping",
+            "label": "Shipping",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          }
+        ],
+        "shards": [],
+        "source": {
+          "kind": "eventline",
+          "name": "contexts"
+        },
+        "storeRefs": [
+          "order-placed",
+          "payment-captured",
+          "parcel-shipped"
+        ],
+        "unboundCommands": []
+      },
+      "positions": {}
+    },
+    "metrics": {
+      "availability": 99.9,
+      "burst": null,
+      "components": 12,
+      "hasCache": false,
+      "hasQueue": false,
+      "replicas": 0,
+      "responseTime": null,
+      "services": 3,
+      "traffic": "20 rps",
+      "zones": 0
+    },
+    "timeline": [
+      {
+        "changes": {
+          "edgesAdded": 0,
+          "edgesChanged": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": [],
+          "groupsRemoved": [],
+          "nodesAdded": [],
+          "nodesChanged": [],
+          "nodesRemoved": []
+        },
+        "lines": {
+          "added": [
+            "undo placeOrder with capturePayment"
+          ],
+          "removed": []
+        },
+        "name": "architecture-undo-set",
+        "summary": null
+      }
+    ],
+    "view": {
+      "edges": [
+        "client:Customer -[placeOrder]-> gateway:API Gateway",
+        "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
+        "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
+        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
+        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
+        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
+        "service:Orders Service -[append]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Payments Service -[append]-> event-store:Payments Event Store",
+        "service:Payments Service -[query]-> event-store:Payments Event Store",
+        "service:Shipping Service -[append]-> event-store:Shipping Event Store",
+        "service:Shipping Service -[query]-> event-store:Shipping Event Store",
+        "worker:charger -[capturePayment]-> service:Payments Service",
+        "worker:packer -[shipParcel]-> service:Shipping Service"
+      ],
+      "groups": [
+        "boundary:Order",
+        "boundary:Parcel",
+        "boundary:Payment"
+      ],
+      "mode": "eda",
+      "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
+        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
+        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
+        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
+        "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}",
+        "{\"kind\":\"worker\",\"label\":\"packer\",\"role\":\"worker\"}"
+      ],
+      "persistence": "event-sourced",
+      "topology": "microservices"
+    }
+  },
+  "flow.undo.none": {
+    "document": {
+      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\nundo shipParcel none\n",
+      "draft": {
+        "apiRefs": [
+          "Order",
+          "Payment",
+          "Parcel",
+          "placeOrder",
+          "capturePayment",
+          "shipParcel"
+        ],
+        "commandEvents": {
+          "capturePayment": [
+            "payment-captured"
+          ],
+          "placeOrder": [
+            "order-placed"
+          ],
+          "shipParcel": [
+            "parcel-shipped"
+          ]
+        },
+        "commands": [
+          {
+            "dedupe": false,
+            "name": "placeOrder"
+          },
+          {
+            "dedupe": false,
+            "name": "capturePayment"
+          },
+          {
+            "dedupe": false,
+            "name": "shipParcel"
+          }
+        ],
+        "edges": [
+          {
+            "from": "el:actor:customer",
+            "label": "placeOrder",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:packer",
+            "label": "shipParcel",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "events": [
+              "order-placed",
+              "payment-captured",
+              "parcel-shipped"
+            ],
+            "from": "@store",
+            "label": "project",
+            "rel": "project",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "from": "@api",
+            "label": "query",
+            "rel": "query",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "calls": [
+              "capturePayment"
+            ],
+            "from": "@store",
+            "label": "order-placed",
+            "rel": "trigger",
+            "to": "el:worker:charger"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "calls": [
+              "shipParcel"
+            ],
+            "from": "@store",
+            "label": "payment-captured",
+            "rel": "trigger",
+            "to": "el:worker:packer"
+          },
+          {
+            "from": "el:worker:packer",
+            "label": "shipParcel",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "from": "@api",
+            "label": "append",
+            "rel": "append",
+            "to": "@store"
+          }
+        ],
+        "groups": [
+          {
+            "key": "el:boundary:order",
+            "label": "Order"
+          },
+          {
+            "key": "el:boundary:payment",
+            "label": "Payment"
+          },
+          {
+            "key": "el:boundary:parcel",
+            "label": "Parcel"
+          }
+        ],
+        "ids": [],
+        "nodes": [
+          {
+            "key": "el:actor:customer",
+            "kind": "client",
+            "label": "Customer",
+            "refs": [
+              "Customer"
+            ],
+            "role": "actor"
+          },
+          {
+            "key": "el:worker:charger",
+            "kind": "worker",
+            "label": "charger",
+            "refs": [
+              "charger",
+              "order-placed"
+            ],
+            "role": "worker"
+          },
+          {
+            "key": "el:worker:packer",
+            "kind": "worker",
+            "label": "packer",
+            "refs": [
+              "packer",
+              "payment-captured"
+            ],
+            "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
+          }
+        ],
+        "readModels": [
+          {
+            "cache": null,
+            "key": "el:read-model:orderstatus",
+            "label": "OrderStatus",
+            "params": [
+              "orderId"
+            ],
+            "update": null
+          }
+        ],
+        "services": [
+          {
+            "boundaries": [
+              "Order"
+            ],
+            "commands": [
+              "placeOrder"
+            ],
+            "events": [
+              "order-placed"
+            ],
+            "key": "el:microservice:orders",
+            "label": "Orders",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Payment"
+            ],
+            "commands": [
+              "capturePayment"
+            ],
+            "events": [
+              "payment-captured"
+            ],
+            "key": "el:microservice:payments",
+            "label": "Payments",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Parcel"
+            ],
+            "commands": [
+              "shipParcel"
+            ],
+            "events": [
+              "parcel-shipped"
+            ],
+            "key": "el:microservice:shipping",
+            "label": "Shipping",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          }
+        ],
+        "shards": [],
+        "source": {
+          "kind": "eventline",
+          "name": "contexts"
+        },
+        "storeRefs": [
+          "order-placed",
+          "payment-captured",
+          "parcel-shipped"
+        ],
+        "unboundCommands": []
+      },
+      "positions": {}
+    },
+    "metrics": {
+      "availability": 99.9,
+      "burst": null,
+      "components": 12,
+      "hasCache": false,
+      "hasQueue": false,
+      "replicas": 0,
+      "responseTime": null,
+      "services": 3,
+      "traffic": "20 rps",
+      "zones": 0
+    },
+    "timeline": [
+      {
+        "changes": {
+          "edgesAdded": 0,
+          "edgesChanged": 0,
+          "edgesRemoved": 0,
+          "groupsAdded": [],
+          "groupsRemoved": [],
+          "nodesAdded": [],
+          "nodesChanged": [],
+          "nodesRemoved": []
+        },
+        "lines": {
+          "added": [
+            "undo shipParcel none"
+          ],
+          "removed": []
+        },
+        "name": "architecture-undo-set",
+        "summary": null
+      }
+    ],
+    "view": {
+      "edges": [
+        "client:Customer -[placeOrder]-> gateway:API Gateway",
+        "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
+        "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
+        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
+        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
+        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
+        "service:Orders Service -[append]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Payments Service -[append]-> event-store:Payments Event Store",
+        "service:Payments Service -[query]-> event-store:Payments Event Store",
+        "service:Shipping Service -[append]-> event-store:Shipping Event Store",
+        "service:Shipping Service -[query]-> event-store:Shipping Event Store",
+        "worker:charger -[capturePayment]-> service:Payments Service",
+        "worker:packer -[shipParcel]-> service:Shipping Service"
+      ],
+      "groups": [
+        "boundary:Order",
+        "boundary:Parcel",
+        "boundary:Payment"
+      ],
+      "mode": "eda",
+      "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
+        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
+        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
+        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
+        "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}",
+        "{\"kind\":\"worker\",\"label\":\"packer\",\"role\":\"worker\"}"
+      ],
+      "persistence": "event-sourced",
+      "topology": "microservices"
+    }
+  },
+  "flow.dead-letter": {
+    "document": {
+      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\ndead-letter after 3\n",
+      "draft": {
+        "apiRefs": [
+          "Order",
+          "Payment",
+          "Parcel",
+          "placeOrder",
+          "capturePayment",
+          "shipParcel"
+        ],
+        "commandEvents": {
+          "capturePayment": [
+            "payment-captured"
+          ],
+          "placeOrder": [
+            "order-placed"
+          ],
+          "shipParcel": [
+            "parcel-shipped"
+          ]
+        },
+        "commands": [
+          {
+            "dedupe": false,
+            "name": "placeOrder"
+          },
+          {
+            "dedupe": false,
+            "name": "capturePayment"
+          },
+          {
+            "dedupe": false,
+            "name": "shipParcel"
+          }
+        ],
+        "edges": [
+          {
+            "from": "el:actor:customer",
+            "label": "placeOrder",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:packer",
+            "label": "shipParcel",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "events": [
+              "order-placed",
+              "payment-captured",
+              "parcel-shipped"
+            ],
+            "from": "@store",
+            "label": "project",
+            "rel": "project",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "from": "@api",
+            "label": "query",
+            "rel": "query",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "calls": [
+              "capturePayment"
+            ],
+            "from": "@store",
+            "label": "order-placed",
+            "rel": "trigger",
+            "to": "el:worker:charger"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "calls": [
+              "shipParcel"
+            ],
+            "from": "@store",
+            "label": "payment-captured",
+            "rel": "trigger",
+            "to": "el:worker:packer"
+          },
+          {
+            "from": "el:worker:packer",
+            "label": "shipParcel",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "from": "@api",
+            "label": "append",
+            "rel": "append",
+            "to": "@store"
+          }
+        ],
+        "groups": [
+          {
+            "key": "el:boundary:order",
+            "label": "Order"
+          },
+          {
+            "key": "el:boundary:payment",
+            "label": "Payment"
+          },
+          {
+            "key": "el:boundary:parcel",
+            "label": "Parcel"
+          }
+        ],
+        "ids": [],
+        "nodes": [
+          {
+            "key": "el:actor:customer",
+            "kind": "client",
+            "label": "Customer",
+            "refs": [
+              "Customer"
+            ],
+            "role": "actor"
+          },
+          {
+            "key": "el:worker:charger",
+            "kind": "worker",
+            "label": "charger",
+            "refs": [
+              "charger",
+              "order-placed"
+            ],
+            "role": "worker"
+          },
+          {
+            "key": "el:worker:packer",
+            "kind": "worker",
+            "label": "packer",
+            "refs": [
+              "packer",
+              "payment-captured"
+            ],
+            "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -22423,1048 +23756,6 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
-          "edgesChanged": 0,
-          "edgesRemoved": 4,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [
-            {
-              "id": "f:placeorder",
-              "label": "placeOrder Orchestrator"
-            }
-          ],
-          "nodesChanged": [],
-          "nodesRemoved": [
-            "charger",
-            "packer"
-          ]
-        },
-        "lines": {
-          "added": [
-            "workflow placeOrder orchestrated"
-          ],
-          "removed": []
-        },
-        "name": "architecture-workflow-set",
-        "summary": null
-      }
-    ],
-    "view": {
-      "edges": [
-        "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
-        "event-bus:Event Bus -[order-placed]~> worker:placeOrder Orchestrator",
-        "event-bus:Event Bus -[payment-captured]~> worker:placeOrder Orchestrator",
-        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
-        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
-        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
-        "service:Orders Service -[append]-> event-store:Orders Event Store",
-        "service:Orders Service -[query]-> event-store:Orders Event Store",
-        "service:Payments Service -[append]-> event-store:Payments Event Store",
-        "service:Payments Service -[query]-> event-store:Payments Event Store",
-        "service:Shipping Service -[append]-> event-store:Shipping Event Store",
-        "service:Shipping Service -[query]-> event-store:Shipping Event Store",
-        "worker:placeOrder Orchestrator -[capturePayment]-> service:Payments Service",
-        "worker:placeOrder Orchestrator -[shipParcel]-> service:Shipping Service"
-      ],
-      "groups": [
-        "boundary:Order",
-        "boundary:Parcel",
-        "boundary:Payment"
-      ],
-      "mode": "eda",
-      "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
-        "{\"detail\":\"orchestrator\",\"kind\":\"worker\",\"label\":\"placeOrder Orchestrator\",\"role\":\"orchestrator\"}",
-        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
-        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
-        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}"
-      ],
-      "persistence": "event-sourced",
-      "topology": "microservices"
-    }
-  },
-  "flow.undo": {
-    "document": {
-      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\nundo placeOrder with capturePayment\n",
-      "draft": {
-        "apiRefs": [
-          "Order",
-          "Payment",
-          "Parcel",
-          "placeOrder",
-          "capturePayment",
-          "shipParcel"
-        ],
-        "commandEvents": {
-          "capturePayment": [
-            "payment-captured"
-          ],
-          "placeOrder": [
-            "order-placed"
-          ],
-          "shipParcel": [
-            "parcel-shipped"
-          ]
-        },
-        "commands": [
-          {
-            "dedupe": false,
-            "name": "placeOrder"
-          },
-          {
-            "dedupe": false,
-            "name": "capturePayment"
-          },
-          {
-            "dedupe": false,
-            "name": "shipParcel"
-          }
-        ],
-        "edges": [
-          {
-            "from": "el:actor:customer",
-            "label": "placeOrder",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:charger",
-            "label": "capturePayment",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:packer",
-            "label": "shipParcel",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "events": [
-              "order-placed",
-              "payment-captured",
-              "parcel-shipped"
-            ],
-            "from": "@store",
-            "label": "project",
-            "rel": "project",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "from": "@api",
-            "label": "query",
-            "rel": "query",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "calls": [
-              "capturePayment"
-            ],
-            "from": "@store",
-            "label": "order-placed",
-            "rel": "trigger",
-            "to": "el:worker:charger"
-          },
-          {
-            "from": "el:worker:charger",
-            "label": "capturePayment",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "calls": [
-              "shipParcel"
-            ],
-            "from": "@store",
-            "label": "payment-captured",
-            "rel": "trigger",
-            "to": "el:worker:packer"
-          },
-          {
-            "from": "el:worker:packer",
-            "label": "shipParcel",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "from": "@api",
-            "label": "append",
-            "rel": "append",
-            "to": "@store"
-          }
-        ],
-        "groups": [
-          {
-            "key": "el:boundary:order",
-            "label": "Order"
-          },
-          {
-            "key": "el:boundary:payment",
-            "label": "Payment"
-          },
-          {
-            "key": "el:boundary:parcel",
-            "label": "Parcel"
-          }
-        ],
-        "ids": [],
-        "nodes": [
-          {
-            "key": "el:actor:customer",
-            "kind": "client",
-            "label": "Customer",
-            "refs": [
-              "Customer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
-            "key": "el:worker:charger",
-            "kind": "worker",
-            "label": "charger",
-            "refs": [
-              "charger",
-              "order-placed"
-            ],
-            "role": "worker"
-          },
-          {
-            "key": "el:worker:packer",
-            "kind": "worker",
-            "label": "packer",
-            "refs": [
-              "packer",
-              "payment-captured"
-            ],
-            "role": "worker"
-          }
-        ],
-        "readModels": [
-          {
-            "cache": null,
-            "key": "el:read-model:orderstatus",
-            "label": "OrderStatus",
-            "params": [
-              "orderId"
-            ],
-            "update": null
-          }
-        ],
-        "services": [
-          {
-            "boundaries": [
-              "Order"
-            ],
-            "commands": [
-              "placeOrder"
-            ],
-            "events": [
-              "order-placed"
-            ],
-            "key": "el:microservice:orders",
-            "label": "Orders",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Payment"
-            ],
-            "commands": [
-              "capturePayment"
-            ],
-            "events": [
-              "payment-captured"
-            ],
-            "key": "el:microservice:payments",
-            "label": "Payments",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Parcel"
-            ],
-            "commands": [
-              "shipParcel"
-            ],
-            "events": [
-              "parcel-shipped"
-            ],
-            "key": "el:microservice:shipping",
-            "label": "Shipping",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          }
-        ],
-        "shards": [],
-        "source": {
-          "kind": "eventline",
-          "name": "contexts"
-        },
-        "storeRefs": [
-          "order-placed",
-          "payment-captured",
-          "parcel-shipped"
-        ],
-        "unboundCommands": []
-      },
-      "positions": {}
-    },
-    "metrics": {
-      "availability": 99.9,
-      "burst": null,
-      "components": 14,
-      "hasCache": false,
-      "hasQueue": false,
-      "replicas": 0,
-      "responseTime": null,
-      "services": 3,
-      "traffic": "20 rps",
-      "zones": 0
-    },
-    "timeline": [
-      {
-        "changes": {
-          "edgesAdded": 0,
-          "edgesChanged": 0,
-          "edgesRemoved": 0,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [],
-          "nodesChanged": [],
-          "nodesRemoved": []
-        },
-        "lines": {
-          "added": [
-            "undo placeOrder with capturePayment"
-          ],
-          "removed": []
-        },
-        "name": "architecture-undo-set",
-        "summary": null
-      }
-    ],
-    "view": {
-      "edges": [
-        "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
-        "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
-        "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
-        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
-        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
-        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
-        "service:Orders Service -[append]-> event-store:Orders Event Store",
-        "service:Orders Service -[query]-> event-store:Orders Event Store",
-        "service:Payments Service -[append]-> event-store:Payments Event Store",
-        "service:Payments Service -[query]-> event-store:Payments Event Store",
-        "service:Shipping Service -[append]-> event-store:Shipping Event Store",
-        "service:Shipping Service -[query]-> event-store:Shipping Event Store",
-        "worker:charger -[capturePayment]-> service:Payments Service",
-        "worker:packer -[shipParcel]-> service:Shipping Service"
-      ],
-      "groups": [
-        "boundary:Order",
-        "boundary:Parcel",
-        "boundary:Payment"
-      ],
-      "mode": "eda",
-      "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
-        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
-        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
-        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
-        "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}",
-        "{\"kind\":\"worker\",\"label\":\"packer\",\"role\":\"worker\"}"
-      ],
-      "persistence": "event-sourced",
-      "topology": "microservices"
-    }
-  },
-  "flow.undo.none": {
-    "document": {
-      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\nundo shipParcel none\n",
-      "draft": {
-        "apiRefs": [
-          "Order",
-          "Payment",
-          "Parcel",
-          "placeOrder",
-          "capturePayment",
-          "shipParcel"
-        ],
-        "commandEvents": {
-          "capturePayment": [
-            "payment-captured"
-          ],
-          "placeOrder": [
-            "order-placed"
-          ],
-          "shipParcel": [
-            "parcel-shipped"
-          ]
-        },
-        "commands": [
-          {
-            "dedupe": false,
-            "name": "placeOrder"
-          },
-          {
-            "dedupe": false,
-            "name": "capturePayment"
-          },
-          {
-            "dedupe": false,
-            "name": "shipParcel"
-          }
-        ],
-        "edges": [
-          {
-            "from": "el:actor:customer",
-            "label": "placeOrder",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:charger",
-            "label": "capturePayment",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:packer",
-            "label": "shipParcel",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "events": [
-              "order-placed",
-              "payment-captured",
-              "parcel-shipped"
-            ],
-            "from": "@store",
-            "label": "project",
-            "rel": "project",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "from": "@api",
-            "label": "query",
-            "rel": "query",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "calls": [
-              "capturePayment"
-            ],
-            "from": "@store",
-            "label": "order-placed",
-            "rel": "trigger",
-            "to": "el:worker:charger"
-          },
-          {
-            "from": "el:worker:charger",
-            "label": "capturePayment",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "calls": [
-              "shipParcel"
-            ],
-            "from": "@store",
-            "label": "payment-captured",
-            "rel": "trigger",
-            "to": "el:worker:packer"
-          },
-          {
-            "from": "el:worker:packer",
-            "label": "shipParcel",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "from": "@api",
-            "label": "append",
-            "rel": "append",
-            "to": "@store"
-          }
-        ],
-        "groups": [
-          {
-            "key": "el:boundary:order",
-            "label": "Order"
-          },
-          {
-            "key": "el:boundary:payment",
-            "label": "Payment"
-          },
-          {
-            "key": "el:boundary:parcel",
-            "label": "Parcel"
-          }
-        ],
-        "ids": [],
-        "nodes": [
-          {
-            "key": "el:actor:customer",
-            "kind": "client",
-            "label": "Customer",
-            "refs": [
-              "Customer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
-            "key": "el:worker:charger",
-            "kind": "worker",
-            "label": "charger",
-            "refs": [
-              "charger",
-              "order-placed"
-            ],
-            "role": "worker"
-          },
-          {
-            "key": "el:worker:packer",
-            "kind": "worker",
-            "label": "packer",
-            "refs": [
-              "packer",
-              "payment-captured"
-            ],
-            "role": "worker"
-          }
-        ],
-        "readModels": [
-          {
-            "cache": null,
-            "key": "el:read-model:orderstatus",
-            "label": "OrderStatus",
-            "params": [
-              "orderId"
-            ],
-            "update": null
-          }
-        ],
-        "services": [
-          {
-            "boundaries": [
-              "Order"
-            ],
-            "commands": [
-              "placeOrder"
-            ],
-            "events": [
-              "order-placed"
-            ],
-            "key": "el:microservice:orders",
-            "label": "Orders",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Payment"
-            ],
-            "commands": [
-              "capturePayment"
-            ],
-            "events": [
-              "payment-captured"
-            ],
-            "key": "el:microservice:payments",
-            "label": "Payments",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Parcel"
-            ],
-            "commands": [
-              "shipParcel"
-            ],
-            "events": [
-              "parcel-shipped"
-            ],
-            "key": "el:microservice:shipping",
-            "label": "Shipping",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          }
-        ],
-        "shards": [],
-        "source": {
-          "kind": "eventline",
-          "name": "contexts"
-        },
-        "storeRefs": [
-          "order-placed",
-          "payment-captured",
-          "parcel-shipped"
-        ],
-        "unboundCommands": []
-      },
-      "positions": {}
-    },
-    "metrics": {
-      "availability": 99.9,
-      "burst": null,
-      "components": 14,
-      "hasCache": false,
-      "hasQueue": false,
-      "replicas": 0,
-      "responseTime": null,
-      "services": 3,
-      "traffic": "20 rps",
-      "zones": 0
-    },
-    "timeline": [
-      {
-        "changes": {
-          "edgesAdded": 0,
-          "edgesChanged": 0,
-          "edgesRemoved": 0,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [],
-          "nodesChanged": [],
-          "nodesRemoved": []
-        },
-        "lines": {
-          "added": [
-            "undo shipParcel none"
-          ],
-          "removed": []
-        },
-        "name": "architecture-undo-set",
-        "summary": null
-      }
-    ],
-    "view": {
-      "edges": [
-        "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
-        "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
-        "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
-        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
-        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
-        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
-        "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
-        "service:Orders Service -[append]-> event-store:Orders Event Store",
-        "service:Orders Service -[query]-> event-store:Orders Event Store",
-        "service:Payments Service -[append]-> event-store:Payments Event Store",
-        "service:Payments Service -[query]-> event-store:Payments Event Store",
-        "service:Shipping Service -[append]-> event-store:Shipping Event Store",
-        "service:Shipping Service -[query]-> event-store:Shipping Event Store",
-        "worker:charger -[capturePayment]-> service:Payments Service",
-        "worker:packer -[shipParcel]-> service:Shipping Service"
-      ],
-      "groups": [
-        "boundary:Order",
-        "boundary:Parcel",
-        "boundary:Payment"
-      ],
-      "mode": "eda",
-      "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
-        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
-        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
-        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
-        "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}",
-        "{\"kind\":\"worker\",\"label\":\"packer\",\"role\":\"worker\"}"
-      ],
-      "persistence": "event-sourced",
-      "topology": "microservices"
-    }
-  },
-  "flow.dead-letter": {
-    "document": {
-      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\ndead-letter after 3\n",
-      "draft": {
-        "apiRefs": [
-          "Order",
-          "Payment",
-          "Parcel",
-          "placeOrder",
-          "capturePayment",
-          "shipParcel"
-        ],
-        "commandEvents": {
-          "capturePayment": [
-            "payment-captured"
-          ],
-          "placeOrder": [
-            "order-placed"
-          ],
-          "shipParcel": [
-            "parcel-shipped"
-          ]
-        },
-        "commands": [
-          {
-            "dedupe": false,
-            "name": "placeOrder"
-          },
-          {
-            "dedupe": false,
-            "name": "capturePayment"
-          },
-          {
-            "dedupe": false,
-            "name": "shipParcel"
-          }
-        ],
-        "edges": [
-          {
-            "from": "el:actor:customer",
-            "label": "placeOrder",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:charger",
-            "label": "capturePayment",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:packer",
-            "label": "shipParcel",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "events": [
-              "order-placed",
-              "payment-captured",
-              "parcel-shipped"
-            ],
-            "from": "@store",
-            "label": "project",
-            "rel": "project",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "from": "@api",
-            "label": "query",
-            "rel": "query",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "calls": [
-              "capturePayment"
-            ],
-            "from": "@store",
-            "label": "order-placed",
-            "rel": "trigger",
-            "to": "el:worker:charger"
-          },
-          {
-            "from": "el:worker:charger",
-            "label": "capturePayment",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "calls": [
-              "shipParcel"
-            ],
-            "from": "@store",
-            "label": "payment-captured",
-            "rel": "trigger",
-            "to": "el:worker:packer"
-          },
-          {
-            "from": "el:worker:packer",
-            "label": "shipParcel",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "from": "@api",
-            "label": "append",
-            "rel": "append",
-            "to": "@store"
-          }
-        ],
-        "groups": [
-          {
-            "key": "el:boundary:order",
-            "label": "Order"
-          },
-          {
-            "key": "el:boundary:payment",
-            "label": "Payment"
-          },
-          {
-            "key": "el:boundary:parcel",
-            "label": "Parcel"
-          }
-        ],
-        "ids": [],
-        "nodes": [
-          {
-            "key": "el:actor:customer",
-            "kind": "client",
-            "label": "Customer",
-            "refs": [
-              "Customer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
-            "key": "el:worker:charger",
-            "kind": "worker",
-            "label": "charger",
-            "refs": [
-              "charger",
-              "order-placed"
-            ],
-            "role": "worker"
-          },
-          {
-            "key": "el:worker:packer",
-            "kind": "worker",
-            "label": "packer",
-            "refs": [
-              "packer",
-              "payment-captured"
-            ],
-            "role": "worker"
-          }
-        ],
-        "readModels": [
-          {
-            "cache": null,
-            "key": "el:read-model:orderstatus",
-            "label": "OrderStatus",
-            "params": [
-              "orderId"
-            ],
-            "update": null
-          }
-        ],
-        "services": [
-          {
-            "boundaries": [
-              "Order"
-            ],
-            "commands": [
-              "placeOrder"
-            ],
-            "events": [
-              "order-placed"
-            ],
-            "key": "el:microservice:orders",
-            "label": "Orders",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Payment"
-            ],
-            "commands": [
-              "capturePayment"
-            ],
-            "events": [
-              "payment-captured"
-            ],
-            "key": "el:microservice:payments",
-            "label": "Payments",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Parcel"
-            ],
-            "commands": [
-              "shipParcel"
-            ],
-            "events": [
-              "parcel-shipped"
-            ],
-            "key": "el:microservice:shipping",
-            "label": "Shipping",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          }
-        ],
-        "shards": [],
-        "source": {
-          "kind": "eventline",
-          "name": "contexts"
-        },
-        "storeRefs": [
-          "order-placed",
-          "payment-captured",
-          "parcel-shipped"
-        ],
-        "unboundCommands": []
-      },
-      "positions": {}
-    },
-    "metrics": {
-      "availability": 99.9,
-      "burst": null,
-      "components": 15,
-      "hasCache": false,
-      "hasQueue": false,
-      "replicas": 0,
-      "responseTime": null,
-      "services": 3,
-      "traffic": "20 rps",
-      "zones": 0
-    },
-    "timeline": [
-      {
-        "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
           "edgesRemoved": 0,
@@ -23492,8 +23783,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -23527,8 +23816,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"after 3 tries\",\"kind\":\"queue\",\"label\":\"Dead Letter Queue\",\"role\":\"dead-letter\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -23587,13 +23874,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -23678,33 +23965,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -23723,6 +23983,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -23806,7 +24075,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 15,
+      "components": 13,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -23865,8 +24134,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -23899,8 +24166,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"detail\":\"shared counters\",\"kind\":\"cache\",\"label\":\"Rate Limits\",\"role\":\"rate-limits\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -24032,6 +24297,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -24352,7 +24627,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -24504,6 +24780,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -24889,7 +25175,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -25043,6 +25330,16 @@
             "label": "tweet-created",
             "rel": "trigger",
             "to": "el:worker:trending-analyzer"
+          },
+          {
+            "events": [
+              "trend-detected"
+            ],
+            "from": "el:worker:trending-analyzer",
+            "label": "append",
+            "rel": "append",
+            "to": "@store",
+            "trigger": "tweet-created"
           },
           {
             "calls": [
@@ -25453,7 +25750,8 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
-        "worker:notification-worker -[sendLikeNotification]-> service:Core Service"
+        "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
+        "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
       "groups": [
         "boundary:TweetFeed",
@@ -25534,13 +25832,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -25625,33 +25923,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -25670,6 +25941,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -25753,7 +26033,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 14,
+      "components": 12,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -25766,8 +26046,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -25798,8 +26076,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -25849,7 +26125,7 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
@@ -25914,13 +26190,14 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
+            "key": "el:worker:charger",
+            "kind": "worker",
             "label": "charger",
             "refs": [
-              "charger"
+              "charger",
+              "order-placed"
             ],
-            "role": "actor"
+            "role": "worker"
           },
           {
             "key": "el:read-model:orderstatus",
@@ -25930,16 +26207,6 @@
               "OrderStatus"
             ],
             "role": "read-model"
-          },
-          {
-            "key": "el:worker:charger",
-            "kind": "worker",
-            "label": "charger",
-            "refs": [
-              "charger",
-              "order-placed"
-            ],
-            "role": "worker"
           }
         ],
         "readModels": [
@@ -26010,7 +26277,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 10,
+      "components": 9,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -26050,7 +26317,7 @@
         "changes": {
           "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 7,
+          "edgesRemoved": 6,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -26060,7 +26327,6 @@
           "nodesRemoved": [
             "Shipping Service",
             "Shipping Event Store",
-            "packer",
             "packer"
           ]
         },
@@ -26075,7 +26341,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
@@ -26098,7 +26363,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":4,\"instances\":4,\"kind\":\"service\",\"label\":\"Orders Service ×4\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -26146,7 +26410,7 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
@@ -26211,13 +26475,14 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
+            "key": "el:worker:charger",
+            "kind": "worker",
             "label": "charger",
             "refs": [
-              "charger"
+              "charger",
+              "order-placed"
             ],
-            "role": "actor"
+            "role": "worker"
           },
           {
             "key": "el:read-model:orderstatus",
@@ -26227,6 +26492,267 @@
               "OrderStatus"
             ],
             "role": "read-model"
+          }
+        ],
+        "readModels": [
+          {
+            "cache": null,
+            "key": "el:read-model:orderstatus",
+            "label": "OrderStatus",
+            "params": [
+              "orderId"
+            ],
+            "update": null
+          }
+        ],
+        "services": [
+          {
+            "boundaries": [
+              "Order"
+            ],
+            "commands": [
+              "placeOrder"
+            ],
+            "events": [
+              "order-placed"
+            ],
+            "key": "el:microservice:orders",
+            "label": "Orders",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          },
+          {
+            "boundaries": [
+              "Payment"
+            ],
+            "commands": [
+              "capturePayment"
+            ],
+            "events": [
+              "payment-captured"
+            ],
+            "key": "el:microservice:payments",
+            "label": "Payments",
+            "params": [
+              "orderId"
+            ],
+            "shards": []
+          }
+        ],
+        "shards": [],
+        "source": {
+          "kind": "eventline",
+          "name": "contexts"
+        },
+        "storeRefs": [
+          "order-placed",
+          "payment-captured"
+        ],
+        "unboundCommands": []
+      },
+      "positions": {}
+    },
+    "metrics": {
+      "availability": 99.9,
+      "burst": null,
+      "components": 8,
+      "hasCache": false,
+      "hasQueue": false,
+      "replicas": 0,
+      "responseTime": null,
+      "services": 2,
+      "traffic": "20 rps",
+      "zones": 0
+    },
+    "timeline": [
+      {
+        "changes": {
+          "edgesAdded": 7,
+          "edgesChanged": 0,
+          "edgesRemoved": 9,
+          "groupsAdded": [],
+          "groupsRemoved": [],
+          "nodesAdded": [
+            {
+              "id": "og:everything/store",
+              "label": "Everything Event Store"
+            }
+          ],
+          "nodesChanged": [],
+          "nodesRemoved": [
+            "Orders Event Store",
+            "Payments Event Store",
+            "Shipping Event Store"
+          ]
+        },
+        "lines": {
+          "added": [
+            "group Everything { services: Orders, Payments, Shipping }"
+          ],
+          "removed": []
+        },
+        "name": "architecture-services-grouped",
+        "summary": null
+      },
+      {
+        "changes": {
+          "edgesAdded": 0,
+          "edgesChanged": 0,
+          "edgesRemoved": 5,
+          "groupsAdded": [],
+          "groupsRemoved": [
+            "Parcel"
+          ],
+          "nodesAdded": [],
+          "nodesChanged": [],
+          "nodesRemoved": [
+            "Shipping Service",
+            "packer"
+          ]
+        },
+        "lines": {
+          "added": [],
+          "removed": []
+        },
+        "name": "architecture-model-updated",
+        "summary": "Model text: 2 lines added, 9 lines removed."
+      }
+    ],
+    "view": {
+      "edges": [
+        "client:Customer -[placeOrder]-> gateway:API Gateway",
+        "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
+        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Everything Event Store -[publish]-> event-bus:Event Bus",
+        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
+        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
+        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "service:Orders Service -[append]-> event-store:Everything Event Store",
+        "service:Orders Service -[query]-> event-store:Everything Event Store",
+        "service:Payments Service -[append]-> event-store:Everything Event Store",
+        "service:Payments Service -[query]-> event-store:Everything Event Store",
+        "worker:charger -[capturePayment]-> service:Payments Service"
+      ],
+      "groups": [
+        "boundary:Order",
+        "boundary:Payment"
+      ],
+      "mode": "eda",
+      "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
+        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
+        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Everything Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
+        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
+        "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}"
+      ],
+      "persistence": "event-sourced",
+      "topology": "microservices"
+    }
+  },
+  "update.one-left": {
+    "document": {
+      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\ngroup Back { services: Payments, Shipping }\n",
+      "draft": {
+        "apiRefs": [
+          "Order",
+          "Payment",
+          "placeOrder",
+          "capturePayment"
+        ],
+        "commandEvents": {
+          "capturePayment": [
+            "payment-captured"
+          ],
+          "placeOrder": [
+            "order-placed"
+          ]
+        },
+        "commands": [
+          {
+            "dedupe": false,
+            "name": "placeOrder"
+          },
+          {
+            "dedupe": false,
+            "name": "capturePayment"
+          }
+        ],
+        "edges": [
+          {
+            "from": "el:actor:customer",
+            "label": "placeOrder",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "command",
+            "to": "@api"
+          },
+          {
+            "events": [
+              "order-placed",
+              "payment-captured"
+            ],
+            "from": "@store",
+            "label": "project",
+            "rel": "project",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "from": "@api",
+            "label": "query",
+            "rel": "query",
+            "to": "el:read-model:orderstatus"
+          },
+          {
+            "calls": [
+              "capturePayment"
+            ],
+            "from": "@store",
+            "label": "order-placed",
+            "rel": "trigger",
+            "to": "el:worker:charger"
+          },
+          {
+            "from": "el:worker:charger",
+            "label": "capturePayment",
+            "rel": "call",
+            "to": "@api"
+          },
+          {
+            "from": "@api",
+            "label": "append",
+            "rel": "append",
+            "to": "@store"
+          }
+        ],
+        "groups": [
+          {
+            "key": "el:boundary:order",
+            "label": "Order"
+          },
+          {
+            "key": "el:boundary:payment",
+            "label": "Payment"
+          }
+        ],
+        "ids": [],
+        "nodes": [
+          {
+            "key": "el:actor:customer",
+            "kind": "client",
+            "label": "Customer",
+            "refs": [
+              "Customer"
+            ],
+            "role": "actor"
           },
           {
             "key": "el:worker:charger",
@@ -26237,6 +26763,15 @@
               "order-placed"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -26314,298 +26849,6 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 7,
-          "edgesChanged": 0,
-          "edgesRemoved": 9,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [
-            {
-              "id": "og:everything/store",
-              "label": "Everything Event Store"
-            }
-          ],
-          "nodesChanged": [],
-          "nodesRemoved": [
-            "Orders Event Store",
-            "Payments Event Store",
-            "Shipping Event Store"
-          ]
-        },
-        "lines": {
-          "added": [
-            "group Everything { services: Orders, Payments, Shipping }"
-          ],
-          "removed": []
-        },
-        "name": "architecture-services-grouped",
-        "summary": null
-      },
-      {
-        "changes": {
-          "edgesAdded": 0,
-          "edgesChanged": 0,
-          "edgesRemoved": 6,
-          "groupsAdded": [],
-          "groupsRemoved": [
-            "Parcel"
-          ],
-          "nodesAdded": [],
-          "nodesChanged": [],
-          "nodesRemoved": [
-            "Shipping Service",
-            "packer",
-            "packer"
-          ]
-        },
-        "lines": {
-          "added": [],
-          "removed": []
-        },
-        "name": "architecture-model-updated",
-        "summary": "Model text: 2 lines added, 9 lines removed."
-      }
-    ],
-    "view": {
-      "edges": [
-        "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
-        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
-        "event-store:Everything Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[capturePayment]-> service:Payments Service",
-        "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
-        "service:Orders Service -[append]-> event-store:Everything Event Store",
-        "service:Orders Service -[query]-> event-store:Everything Event Store",
-        "service:Payments Service -[append]-> event-store:Everything Event Store",
-        "service:Payments Service -[query]-> event-store:Everything Event Store",
-        "worker:charger -[capturePayment]-> service:Payments Service"
-      ],
-      "groups": [
-        "boundary:Order",
-        "boundary:Payment"
-      ],
-      "mode": "eda",
-      "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
-        "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Everything Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
-        "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
-        "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}"
-      ],
-      "persistence": "event-sourced",
-      "topology": "microservices"
-    }
-  },
-  "update.one-left": {
-    "document": {
-      "arch": "arch 1\nuses style, deploy, data, ops, flow\n\nstyle eda event-sourced microservices\ngroup Back { services: Payments, Shipping }\n",
-      "draft": {
-        "apiRefs": [
-          "Order",
-          "Payment",
-          "placeOrder",
-          "capturePayment"
-        ],
-        "commandEvents": {
-          "capturePayment": [
-            "payment-captured"
-          ],
-          "placeOrder": [
-            "order-placed"
-          ]
-        },
-        "commands": [
-          {
-            "dedupe": false,
-            "name": "placeOrder"
-          },
-          {
-            "dedupe": false,
-            "name": "capturePayment"
-          }
-        ],
-        "edges": [
-          {
-            "from": "el:actor:customer",
-            "label": "placeOrder",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:charger",
-            "label": "capturePayment",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "events": [
-              "order-placed",
-              "payment-captured"
-            ],
-            "from": "@store",
-            "label": "project",
-            "rel": "project",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "from": "@api",
-            "label": "query",
-            "rel": "query",
-            "to": "el:read-model:orderstatus"
-          },
-          {
-            "calls": [
-              "capturePayment"
-            ],
-            "from": "@store",
-            "label": "order-placed",
-            "rel": "trigger",
-            "to": "el:worker:charger"
-          },
-          {
-            "from": "el:worker:charger",
-            "label": "capturePayment",
-            "rel": "call",
-            "to": "@api"
-          },
-          {
-            "from": "@api",
-            "label": "append",
-            "rel": "append",
-            "to": "@store"
-          }
-        ],
-        "groups": [
-          {
-            "key": "el:boundary:order",
-            "label": "Order"
-          },
-          {
-            "key": "el:boundary:payment",
-            "label": "Payment"
-          }
-        ],
-        "ids": [],
-        "nodes": [
-          {
-            "key": "el:actor:customer",
-            "kind": "client",
-            "label": "Customer",
-            "refs": [
-              "Customer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
-            "key": "el:worker:charger",
-            "kind": "worker",
-            "label": "charger",
-            "refs": [
-              "charger",
-              "order-placed"
-            ],
-            "role": "worker"
-          }
-        ],
-        "readModels": [
-          {
-            "cache": null,
-            "key": "el:read-model:orderstatus",
-            "label": "OrderStatus",
-            "params": [
-              "orderId"
-            ],
-            "update": null
-          }
-        ],
-        "services": [
-          {
-            "boundaries": [
-              "Order"
-            ],
-            "commands": [
-              "placeOrder"
-            ],
-            "events": [
-              "order-placed"
-            ],
-            "key": "el:microservice:orders",
-            "label": "Orders",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          },
-          {
-            "boundaries": [
-              "Payment"
-            ],
-            "commands": [
-              "capturePayment"
-            ],
-            "events": [
-              "payment-captured"
-            ],
-            "key": "el:microservice:payments",
-            "label": "Payments",
-            "params": [
-              "orderId"
-            ],
-            "shards": []
-          }
-        ],
-        "shards": [],
-        "source": {
-          "kind": "eventline",
-          "name": "contexts"
-        },
-        "storeRefs": [
-          "order-placed",
-          "payment-captured"
-        ],
-        "unboundCommands": []
-      },
-      "positions": {}
-    },
-    "metrics": {
-      "availability": 99.9,
-      "burst": null,
-      "components": 10,
-      "hasCache": false,
-      "hasQueue": false,
-      "replicas": 0,
-      "responseTime": null,
-      "services": 2,
-      "traffic": "20 rps",
-      "zones": 0
-    },
-    "timeline": [
-      {
-        "changes": {
           "edgesAdded": 5,
           "edgesChanged": 0,
           "edgesRemoved": 6,
@@ -26636,7 +26879,7 @@
         "changes": {
           "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 9,
+          "edgesRemoved": 8,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -26651,7 +26894,6 @@
           "nodesRemoved": [
             "Back Event Store",
             "Shipping Service",
-            "packer",
             "packer"
           ]
         },
@@ -26666,7 +26908,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
@@ -26689,7 +26930,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Orders Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -26746,13 +26986,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -26837,33 +27077,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -26882,6 +27095,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -26965,7 +27187,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 13,
+      "components": 11,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -27007,7 +27229,7 @@
         "changes": {
           "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 9,
+          "edgesRemoved": 8,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -27022,7 +27244,6 @@
           "nodesRemoved": [
             "Back Event Store",
             "Shipping Service",
-            "packer",
             "packer"
           ]
         },
@@ -27035,7 +27256,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 9,
+          "edgesAdded": 8,
           "edgesChanged": 0,
           "edgesRemoved": 3,
           "groupsAdded": [
@@ -27050,10 +27271,6 @@
             {
               "id": "el:microservice:shipping",
               "label": "Shipping Service"
-            },
-            {
-              "id": "el:actor:packer",
-              "label": "packer"
             },
             {
               "id": "el:worker:packer",
@@ -27076,8 +27293,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -27107,8 +27322,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Payments Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Back Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
@@ -27166,13 +27379,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -27257,33 +27470,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -27302,6 +27488,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -27385,7 +27580,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 14,
+      "components": 12,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -27434,8 +27629,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -27467,8 +27660,6 @@
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Orders Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Payments Service ×2\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -27605,13 +27796,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -27696,33 +27887,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -27741,6 +27905,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -27824,7 +27997,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 14,
+      "components": 12,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -27886,8 +28059,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
-        "client:charger -[capturePayment]-> gateway:API Gateway",
-        "client:packer -[shipParcel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
@@ -27918,8 +28089,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"Orders Service ×3\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
@@ -27978,7 +28147,7 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:biller",
+            "from": "el:worker:biller",
             "label": "raiseInvoice",
             "rel": "command",
             "to": "@api"
@@ -28059,13 +28228,14 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:biller",
-            "kind": "client",
+            "key": "el:worker:biller",
+            "kind": "worker",
             "label": "biller",
             "refs": [
-              "biller"
+              "biller",
+              "order-placed"
             ],
-            "role": "actor"
+            "role": "worker"
           },
           {
             "key": "el:read-model:order",
@@ -28075,16 +28245,6 @@
               "Order"
             ],
             "role": "read-model"
-          },
-          {
-            "key": "el:worker:biller",
-            "kind": "worker",
-            "label": "biller",
-            "refs": [
-              "biller",
-              "order-placed"
-            ],
-            "role": "worker"
           }
         ],
         "readModels": [
@@ -28165,7 +28325,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 10,
+      "components": 9,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -28178,7 +28338,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder, cancel]-> gateway:API Gateway",
-        "client:biller -[raiseInvoice]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:biller {\"calls\":[\"raiseInvoice\"]}",
         "event-bus:Event Bus -[project]~> read-model:Order",
         "event-store:Billing Event Store -[publish]-> event-bus:Event Bus",
@@ -28201,7 +28360,6 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Billing Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Sales Service\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"biller\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Billing Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Sales Event Store\",\"role\":\"store\"}",
@@ -28258,7 +28416,7 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:biller",
+            "from": "el:worker:biller",
             "label": "raiseInvoice",
             "rel": "command",
             "to": "@api"
@@ -28339,13 +28497,14 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:biller",
-            "kind": "client",
+            "key": "el:worker:biller",
+            "kind": "worker",
             "label": "biller",
             "refs": [
-              "biller"
+              "biller",
+              "order-placed"
             ],
-            "role": "actor"
+            "role": "worker"
           },
           {
             "key": "el:read-model:order",
@@ -28355,16 +28514,6 @@
               "Order"
             ],
             "role": "read-model"
-          },
-          {
-            "key": "el:worker:biller",
-            "kind": "worker",
-            "label": "biller",
-            "refs": [
-              "biller",
-              "order-placed"
-            ],
-            "role": "worker"
           }
         ],
         "readModels": [
@@ -28445,7 +28594,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 6,
+      "components": 5,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -28458,7 +28607,6 @@
     "view": {
       "edges": [
         "client:Customer -[placeOrder, cancel]-> service:API Server",
-        "client:biller -[raiseInvoice]-> service:API Server",
         "event-store:Event Store -[order-placed]~> worker:biller",
         "event-store:Event Store -[project]~> read-model:Order",
         "service:API Server -[append]-> event-store:Event Store",
@@ -28473,7 +28621,6 @@
       "mode": "eda",
       "nodes": [
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"biller\",\"role\":\"actor\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"read-model\",\"label\":\"Order\",\"role\":\"read-model\"}",
         "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}",
@@ -28528,13 +28675,13 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:charger",
+            "from": "el:worker:charger",
             "label": "capturePayment",
             "rel": "command",
             "to": "@api"
           },
           {
-            "from": "el:actor:packer",
+            "from": "el:worker:packer",
             "label": "shipParcel",
             "rel": "command",
             "to": "@api"
@@ -28619,33 +28766,6 @@
             "role": "actor"
           },
           {
-            "key": "el:actor:charger",
-            "kind": "client",
-            "label": "charger",
-            "refs": [
-              "charger"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:actor:packer",
-            "kind": "client",
-            "label": "packer",
-            "refs": [
-              "packer"
-            ],
-            "role": "actor"
-          },
-          {
-            "key": "el:read-model:orderstatus",
-            "kind": "read-model",
-            "label": "OrderStatus",
-            "refs": [
-              "OrderStatus"
-            ],
-            "role": "read-model"
-          },
-          {
             "key": "el:worker:charger",
             "kind": "worker",
             "label": "charger",
@@ -28664,6 +28784,15 @@
               "payment-captured"
             ],
             "role": "worker"
+          },
+          {
+            "key": "el:read-model:orderstatus",
+            "kind": "read-model",
+            "label": "OrderStatus",
+            "refs": [
+              "OrderStatus"
+            ],
+            "role": "read-model"
           }
         ],
         "readModels": [
@@ -28747,7 +28876,7 @@
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 20,
+      "components": 18,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 4,
@@ -28761,7 +28890,7 @@
         "changes": {
           "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 7,
+          "edgesRemoved": 6,
           "groupsAdded": [],
           "groupsRemoved": [
             "Parcel"
@@ -28771,7 +28900,6 @@
           "nodesRemoved": [
             "Shipping Service",
             "Shipping Event Store",
-            "packer",
             "packer"
           ]
         },
@@ -28784,7 +28912,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 6,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [
@@ -28799,10 +28927,6 @@
             {
               "id": "el:microservice:shipping/store",
               "label": "Shipping Event Store"
-            },
-            {
-              "id": "el:actor:packer",
-              "label": "packer"
             },
             {
               "id": "el:worker:packer",
@@ -29224,9 +29348,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -29571,8 +29695,6 @@
       "edges": [
         "cdn:CDN -[misses, commands]-> lb:Load Balancer",
         "client:Customer -[placeOrder]-> cdn:CDN",
-        "client:charger -[capturePayment]-> cdn:CDN",
-        "client:packer -[shipParcel]-> cdn:CDN",
         "database:Orders Database -[project]~> read-model:OrderStatus",
         "database:Orders Database -[replicate]-> database:Orders DB Replica",
         "database:Payments Database -[project]~> read-model:OrderStatus",
@@ -29618,8 +29740,6 @@
         "{\"detail\":\"target 99.99%\",\"kind\":\"ops\",\"label\":\"Health Checks / Failover\",\"role\":\"health\"}",
         "{\"kind\":\"cache\",\"label\":\"Redis\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
-        "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"database\",\"label\":\"OrderStatus Replica\",\"role\":\"read-store-replica\"}",
         "{\"kind\":\"database\",\"label\":\"Orders DB Replica\",\"role\":\"db-replica\"}",
         "{\"kind\":\"database\",\"label\":\"Payments Store Replicas ×1\",\"role\":\"db-replica\"}",

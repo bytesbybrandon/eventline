@@ -76,6 +76,9 @@ function draftBuilder(model) {
   const draft = { nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [] };
   const services = new Set((model.services || []).map((s) => String(s.name).toLowerCase()));
   const isService = (name) => services.has(String(name).toLowerCase());
+  // A name that works for a policy is that worker wherever it appears, also as a command's issuer (spec 002 F3).
+  const workers = new Set((model.policies || []).flatMap((p) => (p.rules || []).map((r) => r.worker)).filter(Boolean).map((w) => String(w).toLowerCase()));
+  const isWorker = (name) => workers.has(String(name).toLowerCase());
   const node = (role, kind, name, refs = [name]) => {
     const k = key(role, name);
     const ex = draft.nodes.find((n) => n.key === k);
@@ -83,17 +86,18 @@ function draftBuilder(model) {
     else draft.nodes.push({ key: k, role, kind, label: String(name), refs: [...new Set(refs)] });
     return k;
   };
-  const participant = (name) => (isService(name) ? node('service', 'service', name) : node('actor', 'client', name));
+  const actor = (name) => (isWorker(name) ? node('worker', 'worker', name) : node('actor', 'client', name));
+  const participant = (name) => (isService(name) ? node('service', 'service', name) : actor(name));
   const edge = (from, to, rel, label = rel) => draft.edges.push({ from, to, rel, label });
-  return { draft, isService, node, participant, edge, usesStore: false };
+  return { draft, isService, node, actor, participant, edge, usesStore: false };
 }
 
 // Declared services, actors, boundaries and one edge per participant into the API, labelled with the commands it sends.
 function addParticipants(b, model) {
-  const { draft, node, participant, edge } = b;
+  const { draft, node, actor, participant, edge } = b;
   for (const s of model.services || []) node('service', 'service', s.name);
   const sends = new Map();
-  for (const a of model.actors || []) sends.set(node('actor', 'client', a.name), []);
+  for (const a of model.actors || []) sends.set(actor(a.name), []);
   for (const bd of model.boundaries || []) {
     if (!draft.groups.some((g) => g.label === bd.name)) draft.groups.push({ key: key('boundary', bd.name), label: bd.name });
     draft.apiRefs.push(bd.name);
@@ -124,21 +128,31 @@ function addReadsAndPolicies(b, model) {
   if (b.usesStore) edge('@api', '@store', 'append');
 }
 
-// The worker of each policy, triggered from the store, and the commands it calls.
+// Who runs a policy: each of its workers, or one automation when it has none (spec 002 F5), labelled with the
+// policy's name, else `<trigger event> policy` or `schedule policy`.
+function runnersOf(b, p, trigger) {
+  const { node, isService } = b;
+  const rules = p.rules || [];
+  const workers = [...new Set(rules.map((r) => r.worker).filter(Boolean))];
+  const name = p.name || trigger || 'policy';
+  if (!workers.length) return [{ k: node('automation', 'automation', p.name || `${trigger || 'schedule'} policy`, [trigger || 'schedule', ...(p.name ? [p.name] : [])]), rules }];
+  return workers.map((w) => ({ k: isService(w) ? node('service', 'service', w, [w, name]) : node('worker', 'worker', w, [w, name]), rules: rules.filter((r) => r.worker === w) }));
+}
+
+// The runner of each policy, triggered from the store, the commands it calls and the events it records, which it
+// writes to its owner's store (spec 002 F6).
 function addPolicies(b, model) {
-  const { draft, node, edge, isService } = b;
+  const { draft, edge } = b;
   for (const p of model.policies || []) {
-    const name = p.name || p.trigger?.event || 'policy';
     const trigger = p.trigger?.event;
-    const workers = [...new Set((p.rules || []).map((r) => r.worker).filter(Boolean))];
-    for (const w of workers.length ? workers : [name]) {
-      const k = isService(w) ? node('service', 'service', w, [w, name]) : node('worker', 'worker', w, [w, name]);
-      if (trigger) { b.usesStore = true; draft.storeRefs.push(trigger); }
+    if (trigger) { b.usesStore = true; draft.storeRefs.push(trigger); }
+    for (const { k, rules } of runnersOf(b, p, trigger)) {
       // The commands it sends, so a service that is also the worker can be triggered at the right function.
-      const calls = (p.rules || []).filter((r) => r.worker === w && r.command?.name).map((r) => r.command.name);
+      const calls = rules.filter((r) => r.command?.name).map((r) => r.command.name);
       draft.edges.push({ from: '@store', to: k, rel: 'trigger', label: trigger || 'schedule', ...(calls.length ? { calls } : {}) });
-      const cmd = (p.rules || []).find((r) => r.worker === w && r.command?.name)?.command?.name;
-      if (cmd) edge(k, '@api', 'call', cmd);
+      if (calls.length) edge(k, '@api', 'call', calls[0]);
+      const emits = [...new Set(rules.flatMap((r) => (r.emits || []).map((em) => em.event)))];
+      if (emits.length) { b.usesStore = true; draft.edges.push({ from: k, to: '@store', rel: 'append', label: 'append', events: emits, ...(trigger ? { trigger } : {}) }); }
     }
   }
 }
