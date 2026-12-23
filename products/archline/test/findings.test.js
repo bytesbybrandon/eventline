@@ -161,7 +161,7 @@ test('Q7: each trigger reaches its consumer once', { todo: 'phase 3: B6, Dyad do
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test('Q5, FR-010: a read model belongs to one service and is queried through it', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q5, FR-010: a read model belongs to one service and is queried through it', () => {
   const v = micro('contexts');
   const status = node(v, 'OrderStatus');
   const orders = node(v, 'Orders Service');
@@ -268,7 +268,7 @@ test('N4: projections are labelled project in both persistences', () => {
   }
 });
 
-test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', { todo: 'phase 3: B6 (Q5, a read model belongs to one service); B1 gives this design a bus, so it projects from the bus as Dyad does' }, () => {
+test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', () => {
   const doc = api.group(imported('contexts', { topology: 'microservices' }), 'Everything', ['Orders', 'Payments', 'Shipping'], 'store');
   const v = view(doc);
   const sources = to(v, node(v, 'OrderStatus').id).filter((e) => e.label === 'project').map((e) => roleOf(v, e.from));
