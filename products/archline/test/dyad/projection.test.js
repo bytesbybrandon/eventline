@@ -212,14 +212,15 @@ test('switching style after an import keeps the model in place of the baseline',
   }
 });
 
-test('style axes are separate: request-response keeps the event store, state adds a relay to a bus', { todo: PHASE3_B1 }, () => {
+// B6 (spec 002 Q13): the entry is API Server in both modes.
+test('style axes are separate: request-response keeps the event store, state adds a relay to a bus', { skip: archlineOnly('B6') }, () => {
   const a = api();
   const base = a.baseline();
   assert.equal(labels(base).length, 3);
   const t = a.setTarget(base, '99.99');
   assert.ok(has(t, /API Server 2/));
   const rr = a.setMode(t, 'request-response');
-  assert.ok(has(rr, /Service API 1/) && has(rr, /Event Store/));
+  assert.ok(has(rr, /API Server 1/) && has(rr, /Event Store/));
   const state = a.setPersistence(rr, 'state');
   assert.ok(has(state, /^Database/) && !has(state, /Event Bus/));
   const eda = a.setMode(state, 'eda');

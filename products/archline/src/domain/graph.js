@@ -12,7 +12,8 @@ export const persistenceForMode = (mode) => (mode === 'eda' ? 'event-sourced' : 
 
 const LABELS = {
   eda: { api: 'API Server', queue: 'Queue', worker: 'Worker' },
-  'request-response': { api: 'Service API', queue: 'Job Queue', worker: 'Background Job' },
+  // The entry is API Server in both modes (spec 002 Q13): a mode changes how components talk, not what they are.
+  'request-response': { api: 'API Server', queue: 'Job Queue', worker: 'Background Job' },
 };
 
 const STORES = {
@@ -281,6 +282,8 @@ export function baseline(mode, persistence = persistenceForMode(mode), topology 
   if (micro) {
     addMicroservice(g, { id: 'b:svc-core', name: 'Core', routes: [] });
   } else {
+    // The baseline writes its store as well as reading it (spec 002 Q13).
+    addEdge(g, 'b:api-1', 'b:store', RELATIONS[persistence].append);
     addEdge(g, 'b:api-1', 'b:store', 'query');
     addOutboxRelay(g, one(g, 'store'));
   }

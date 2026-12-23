@@ -21,6 +21,7 @@
     "view": {
       "edges": [
         "client:Client -[request]-> service:API Server",
+        "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> event-store:Event Store"
       ],
       "groups": [],
@@ -56,6 +57,7 @@
     "view": {
       "edges": [
         "client:Client -[request]-> service:API Server",
+        "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> event-store:Event Store"
       ],
       "groups": [],
@@ -96,13 +98,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -119,15 +115,16 @@
     ],
     "view": {
       "edges": [
-        "client:Client -[request]-> service:Service API",
-        "service:Service API -[query]-> event-store:Event Store"
+        "client:Client -[request]-> service:API Server",
+        "service:API Server -[append]-> event-store:Event Store",
+        "service:API Server -[query]-> event-store:Event Store"
       ],
       "groups": [],
       "mode": "request-response",
       "nodes": [
         "{\"kind\":\"client\",\"label\":\"Client\",\"role\":\"client\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"service\",\"label\":\"Service API\",\"role\":\"api\"}"
+        "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}"
       ],
       "persistence": "event-sourced",
       "topology": "monolith"
@@ -155,6 +152,7 @@
     "view": {
       "edges": [
         "client:Client -[request]-> service:API Server",
+        "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> event-store:Event Store"
       ],
       "groups": [],
@@ -191,7 +189,7 @@
         "changes": {
           "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -274,7 +272,7 @@
         "changes": {
           "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -355,9 +353,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 2,
+          "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -396,7 +394,8 @@
         "client:Client -[request]-> service:API Server",
         "database:Database -[outbox events]~> relay:Outbox Relay",
         "relay:Outbox Relay -[publish]-> event-bus:Event Bus",
-        "service:API Server -[query]-> database:Database"
+        "service:API Server -[query]-> database:Database",
+        "service:API Server -[write]-> database:Database"
       ],
       "groups": [],
       "mode": "eda",
@@ -432,9 +431,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 2,
+          "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -471,7 +470,7 @@
         "changes": {
           "edgesAdded": 4,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 4,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -555,9 +554,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 2,
+          "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -594,7 +593,7 @@
         "changes": {
           "edgesAdded": 4,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 4,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -684,13 +683,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -707,15 +700,16 @@
     ],
     "view": {
       "edges": [
-        "client:Client -[request]-> service:Service API",
-        "service:Service API -[query]-> event-store:Event Store"
+        "client:Client -[request]-> service:API Server",
+        "service:API Server -[append]-> event-store:Event Store",
+        "service:API Server -[query]-> event-store:Event Store"
       ],
       "groups": [],
       "mode": "request-response",
       "nodes": [
         "{\"kind\":\"client\",\"label\":\"Client\",\"role\":\"client\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"service\",\"label\":\"Service API\",\"role\":\"api\"}"
+        "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}"
       ],
       "persistence": "event-sourced",
       "topology": "monolith"
@@ -748,13 +742,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -772,7 +760,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -787,7 +775,7 @@
           ],
           "nodesChanged": [
             {
-              "from": "Service API",
+              "from": "API Server",
               "id": "b:api-1",
               "to": "API Gateway"
             }
@@ -853,13 +841,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -877,7 +859,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -892,7 +874,7 @@
           ],
           "nodesChanged": [
             {
-              "from": "Service API",
+              "from": "API Server",
               "id": "b:api-1",
               "to": "API Gateway"
             }
@@ -958,13 +940,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -980,9 +956,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 0,
+          "edgesAdded": 1,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
@@ -1009,15 +985,16 @@
     ],
     "view": {
       "edges": [
-        "client:Client -[request]-> service:Service API",
-        "service:Service API -[query]-> database:Database"
+        "client:Client -[request]-> service:API Server",
+        "service:API Server -[query]-> database:Database",
+        "service:API Server -[write]-> database:Database"
       ],
       "groups": [],
       "mode": "request-response",
       "nodes": [
         "{\"kind\":\"client\",\"label\":\"Client\",\"role\":\"client\"}",
         "{\"kind\":\"database\",\"label\":\"Database\",\"role\":\"store\"}",
-        "{\"kind\":\"service\",\"label\":\"Service API\",\"role\":\"api\"}"
+        "{\"kind\":\"service\",\"label\":\"API Server\",\"role\":\"api\"}"
       ],
       "persistence": "state",
       "topology": "monolith"
@@ -1050,13 +1027,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -1072,9 +1043,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 0,
+          "edgesAdded": 1,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
@@ -1102,7 +1073,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -1117,7 +1088,7 @@
           ],
           "nodesChanged": [
             {
-              "from": "Service API",
+              "from": "API Server",
               "id": "b:api-1",
               "to": "API Gateway"
             }
@@ -1183,13 +1154,7 @@
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
-          "nodesChanged": [
-            {
-              "from": "API Server",
-              "id": "b:api-1",
-              "to": "Service API"
-            }
-          ],
+          "nodesChanged": [],
           "nodesRemoved": []
         },
         "lines": {
@@ -1205,9 +1170,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 0,
+          "edgesAdded": 1,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
@@ -1235,7 +1200,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -1250,7 +1215,7 @@
           ],
           "nodesChanged": [
             {
-              "from": "Service API",
+              "from": "API Server",
               "id": "b:api-1",
               "to": "API Gateway"
             }
@@ -13777,7 +13742,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 5,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [],
@@ -13820,7 +13785,9 @@
         "client:Client -[request]-> lb:Load Balancer",
         "lb:Load Balancer -[route]-> service:API Server 1",
         "lb:Load Balancer -[route]-> service:API Server 2",
+        "service:API Server 1 -[append]-> event-store:Event Store",
         "service:API Server 1 -[query]-> event-store:Event Store",
+        "service:API Server 2 -[append]-> event-store:Event Store",
         "service:API Server 2 -[query]-> event-store:Event Store"
       ],
       "groups": [],
@@ -13858,7 +13825,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 5,
+          "edgesAdded": 6,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -13909,7 +13876,9 @@
         "event-store:Event Store -[replicate]-> database:DB Replica",
         "lb:Load Balancer -[route]-> service:API Server 1",
         "lb:Load Balancer -[route]-> service:API Server 2",
+        "service:API Server 1 -[append]-> event-store:Event Store",
         "service:API Server 1 -[query]-> event-store:Event Store",
+        "service:API Server 2 -[append]-> event-store:Event Store",
         "service:API Server 2 -[query]-> event-store:Event Store"
       ],
       "groups": [
@@ -13951,7 +13920,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 9,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -14004,8 +13973,11 @@
         "lb:Load Balancer -[route]-> service:API Server 1",
         "lb:Load Balancer -[route]-> service:API Server 2",
         "lb:Load Balancer -[route]-> service:API Server 3",
+        "service:API Server 1 -[append]-> event-store:Event Store",
         "service:API Server 1 -[query]-> event-store:Event Store",
+        "service:API Server 2 -[append]-> event-store:Event Store",
         "service:API Server 2 -[query]-> event-store:Event Store",
+        "service:API Server 3 -[append]-> event-store:Event Store",
         "service:API Server 3 -[query]-> event-store:Event Store"
       ],
       "groups": [
@@ -27531,9 +27503,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 2,
+          "edgesAdded": 3,
           "edgesChanged": 0,
-          "edgesRemoved": 0,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -27572,7 +27544,8 @@
         "client:Client -[request]-> service:API Server",
         "database:Database -[outbox events]~> relay:Outbox Relay",
         "relay:Outbox Relay -[publish]-> event-bus:Event Bus",
-        "service:API Server -[query]-> database:Database"
+        "service:API Server -[query]-> database:Database",
+        "service:API Server -[write]-> database:Database"
       ],
       "groups": [],
       "mode": "eda",
