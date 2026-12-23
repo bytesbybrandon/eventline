@@ -278,7 +278,7 @@ A person can use the static site and the CLI on the re-adopted engine.
 - Phase 4 changes `draft` to `source` without leaving version 7, since no release falls between phases 2 and 4.
 - Exact version pins resolve to workspace links in this monorepo, so archline depends on the registry tarballs and Node tests run on the published releases (FR-020).
 - The `.arch` keyword `dead-letter` and Dyad's failure codes keep their spelling; only event names are renamed.
-- Until the owner answers plan.md open question 1, request-response split topologies keep Dyad's drawing: the recording service calls the worker, a read model projects from the store that records its events, and spec 002's no-cross-store check applies only where a bus exists.
+- Request-response split topologies keep Dyad's drawing: the recording service calls the worker, a read model projects from the store that records its events, and spec 002's no-cross-store check applies only where a bus exists (plan.md open question 1, decided by the coordinator on 2026-12-23 and reversible; the owner is told).
 
 ### Open questions for the owner
 

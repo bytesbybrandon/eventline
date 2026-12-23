@@ -1,6 +1,6 @@
 # ADR-0010: A local extension kernel until the shared one is published
 
-Status: accepted, temporary (2026-12-17)
+Status: superseded by ADR-0015 (2026-12-23)
 
 ## Context
 

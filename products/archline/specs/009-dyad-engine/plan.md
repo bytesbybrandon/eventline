@@ -161,9 +161,9 @@ Each step turns its tests back on, and the pull request's last commit has no `to
 | #244, PR #253 | merged | phase 2 step 5 splits Dyad's `applyDraft` and the projection steps with the same small-step functions where Dyad's code matches, guarded by the reference recording |
 | #245, PR #250 | merged | phase 2 must pass its gate (FR-017) |
 | #249 | open | if merged first, its splits are kept where the file survives the copy; either way the gate holds for every file phase 2 brings |
-| #251, PR #257 | open | phase 2 keeps one `.arch` parse per change in `evolve` and `withArch`, using its approach if merged |
+| #251, PR #257 | merged | phase 2 keeps one `.arch` parse per change in `evolve` and `withArch`, using its approach if merged |
 | #252, PR #254 | merged | phase 2 reports SC-006 with its median-and-spread method |
-| PR #256 (near-linear target 1.1 times model growth, refs #225) | open, owner-approved target | merges first; SC-006 uses its target and its `draftSize` and `nearLinear` checks |
+| PR #256 (near-linear target 1.1 times model growth, refs #225) | merged | merges first; SC-006 uses its target and its `draftSize` and `nearLinear` checks |
 | specs 002 to 007, PRs #238, #239, #242, #243, #246, #248 | merged | re-applied in phase 2 steps 2 to 4 and phase 3 (B6) |
 
 Phases 0 and 1 touch only the harness, fixtures, dependencies and packaging, so they can merge while that work is open; phase 2 waits.
@@ -175,12 +175,11 @@ If one item is still open when phase 2 is ready, the owner is asked whether to w
    Dyad: the recording service calls the worker, and a read model projects from the store that records its events, which is another service's store.
    Spec 002 SC-003 forbids a consumer reading another service's store.
    Recommendation: keep Dyad's drawing, since it is canonical and "services call each other directly" fits it, and limit spec 002's no-cross-store check to topologies with a bus.
-   The spec assumes this until the owner answers.
-   The answer is needed before phase 3.
+   Decided (coordinator, 2026-12-23, reversible, owner told): as recommended; phase 3 builds on it.
 2. **Is the timeline a fact?**
    Dyad saves `history` in the document, with `changes` computed from the projections before and after each change, so it cannot be derived later.
    Recommendation: yes, and amend principle II to list it (FR-022).
-   The answer is needed before phase 2.
+   Decided (coordinator, 2026-12-23, reversible, owner told): yes; constitution 2.0.0 lists it in principle II (phase 2).
 
 ## Risks
 
