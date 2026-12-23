@@ -1,0 +1,5 @@
+# Fixtures and recordings compare text byte for byte, so keep LF on every platform.
+*.dsl text eol=lf
+*.json text eol=lf
+# The vendored eventline bundle is pinned by hash, so keep its bytes as released.
+site/vendor/*.js -text

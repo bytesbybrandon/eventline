@@ -1,0 +1,13 @@
+{
+  "name": "archline",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic architecture diagram state machine connected to eventline models.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "eventline-axi": "1.22.0"
+  }
+}
