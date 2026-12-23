@@ -100,22 +100,39 @@ test('Q6: from reads are drawn caller to callee through the owner', { todo: 'pha
 const micro = (fixture, opts = {}) => view(imported(fixture, { ...opts, topology: 'microservices' }));
 const roleOf = (v, id) => v.nodes.find((n) => n.id === id)?.role;
 
-test('Q12, FR-008: microservices have one bus in every style; stores publish to it; workers hear only the bus', { todo: 'phase 3: rewritten to FR-009 (a bus in event-driven split topologies only, none in request-response), then B1 and B2' }, () => {
+// Spec 009 FR-009 and FR-010 replace spec 002's bus in every style with the middle ground (owner, #227).
+const SPLIT = ['microservices', 'serverless'];
+test('Q12, FR-009 (B1): one bus in event-driven split topologies, none in request-response, a monolith\'s only over state', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
-      const base = view(style(mode, persistence, 'microservices'));
-      assert.equal(base.nodes.filter((n) => n.role === 'bus').length, 1, `baseline ${mode} ${persistence}`);
-      const v = micro('contexts', { mode, persistence });
-      const bus = v.nodes.find((n) => n.role === 'bus');
-      assert(bus, `${mode} ${persistence}`);
-      for (const s of v.nodes.filter((n) => n.role === 'store')) {
-        const publishes = persistence === 'state'
-          ? from(v, s.id).some((e) => roleOf(v, e.to) === 'outbox-relay')
-          : from(v, s.id).some((e) => e.to === bus.id && e.label === 'publish');
-        assert(publishes, `${s.label} ${mode} ${persistence}`);
+      for (const topology of ['monolith', ...SPLIT]) {
+        const expected = mode === 'eda' && (topology !== 'monolith' || persistence === 'state') ? 1 : 0;
+        const s = `${mode} ${persistence} ${topology}`;
+        assert.equal(view(style(mode, persistence, topology)).nodes.filter((n) => n.role === 'bus').length, expected, `baseline ${s}`);
+        assert.equal(view(imported('contexts', { mode, persistence, topology })).nodes.filter((n) => n.role === 'bus').length, expected, s);
       }
-      for (const w of v.nodes.filter((n) => ['worker', 'automation'].includes(n.role))) {
-        assert(!to(v, w.id).some((e) => roleOf(v, e.from) === 'store'), `${w.label} ${mode} ${persistence}`);
+    }
+  }
+});
+
+test('FR-010 (B2): state stores publish through their relay, event stores directly; no relay without a bus; workers hear only the bus', () => {
+  for (const mode of ['eda', 'request-response']) {
+    for (const persistence of ['event-sourced', 'state']) {
+      for (const topology of SPLIT) {
+        const s = `${mode} ${persistence} ${topology}`;
+        const v = view(imported('contexts', { mode, persistence, topology }));
+        const bus = v.nodes.find((n) => n.role === 'bus');
+        const relays = v.nodes.filter((n) => n.role === 'outbox-relay');
+        if (!bus) { assert.deepEqual(relays, [], s); continue; }
+        for (const st of v.nodes.filter((n) => n.role === 'store')) {
+          const out = from(v, st.id);
+          if (persistence === 'state') assert(out.some((e) => roleOf(v, e.to) === 'outbox-relay'), `${st.label} ${s}`);
+          else assert(out.some((e) => e.to === bus.id && e.label === 'publish'), `${st.label} ${s}`);
+        }
+        if (persistence === 'event-sourced') assert.deepEqual(relays, [], s);
+        for (const w of v.nodes.filter((n) => ['worker', 'automation'].includes(n.role))) {
+          assert(!to(v, w.id).some((e) => roleOf(v, e.from) === 'store'), `${w.label} ${s}`);
+        }
       }
     }
   }
