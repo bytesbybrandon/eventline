@@ -1,4 +1,4 @@
-// The scenarios of spec 009 Appendix C, run through the Dyad harness on test/fixtures-1.28/. Names follow
+// The scenarios of spec 009 Appendix C, run through the Dyad harness on test/fixtures/. Names follow
 // test/support/scenarios.js where a scenario still applies; the Requirements (req.*) are gone.
 import { serviceKey, readModelKey } from './dyad-api.js';
 

@@ -16,7 +16,7 @@ import { record } from '../test/support/dyad-normalize.js';
 
 const PINS = { 'eventline-axi': '1.28.1', '@productline/kernel': '0.1.2' };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FIXTURES = path.join(ROOT, 'test', 'fixtures-1.28');
+const FIXTURES = path.join(ROOT, 'test', 'fixtures');
 const TESTS = path.join(ROOT, 'test', 'dyad');
 
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
