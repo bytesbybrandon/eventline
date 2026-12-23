@@ -255,14 +255,15 @@ const serviceLabel = (name) => (/service$/i.test(name) ? name : `${name} Service
 
 // A microservice behind the gateway. Its store is its own unless a grouping shares one: `store` names it.
 // `instances` is a fixed count set in the document; without one the service follows its load (see ops.js).
-function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }) {
+// `api` is the entry's id, which a caller adding many services looks up once (spec 009: one scan per service was quadratic).
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id }) {
   const kind = STORES[g.persistence];
   addNode(g, { id, role: 'microservice', kind: 'service', label: serviceLabel(name), baseLabel: serviceLabel(name), short: name, commands: routes, sourceRefs, fixed: instances !== undefined });
   setInstances(nodeOf(g, id), instances ?? 1);
   addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [] });
   const node = nodeOf(g, store.id);
   node.owners.push(id);
-  addEdge(g, apis(g)[0].id, id, routes.length ? routes.join(', ') : 'route');
+  addEdge(g, api, id, routes.length ? routes.join(', ') : 'route');
   addEdge(g, id, store.id, 'query');
   addOutboxRelay(g, node);
 }
@@ -335,10 +336,11 @@ function splitServices(g, draft, groupings, scaling) {
   const active = activeGroupings(services, groupings);
   const units = deployableUnits(services, active);
   const sharing = new Map(active.filter((gr) => gr.share === 'store').flatMap((gr) => gr.services.map((k) => [k, gr])));
+  const api = apis(g)[0].id;
   for (const u of units) {
     const gr = sharing.get(u.key);
     const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
-    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key] });
+    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key], api });
   }
   const byCommand = new Map(units.flatMap((u) => u.commands.map((c) => [c, u.key])));
   const byEvent = new Map();
