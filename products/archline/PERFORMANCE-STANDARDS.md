@@ -136,7 +136,7 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 | Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets; near-linear from 10x to 50x since spec 005 (see appendix) |
 | Import (parse, translate, project) | P1 | 2026-12-22 | meets |
 | Open document or share link | P1 | 2026-12-22 | meets; under 10 ms at 50x since spec 005 |
-| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 touched; over target, CC before and after spec 005: `applyDraft` 40 to 43 (CRAP 45.3), `ownership` 18 to 18, `placeServices` 11 to 14, `scaleApi` 13 to 13, slow-read rule 15 to 9 plus 17 in its per-store body; under 90% branches: `addNode` 71%, `publish` 75%, traffic-burst rule 83%, `placeServices` 86%, `applyDraft` 89% |
+| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 and #244 touched; `applyDraft` and the slow-read rule split into steps of CC 8 or less (#244); over target, CC before and after spec 005: `ownership` 18 to 18, `placeServices` 11 to 14, `scaleApi` 13 to 13; under 90% branches: `addNode` 71%, `publish` 75%, traffic-burst rule 83%, `placeServices` 86% |
 | CC, coverage and CRAP measured | all | not yet | adopt eventline's `measure.js` after the move |
 
 ## Appendix: benchmark, 2026-12-22
