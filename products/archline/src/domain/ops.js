@@ -1,6 +1,6 @@
 // Sizes the design from its operations. Commands size the service that handles them, queries size the read model that
 // answers them, and the entry tier carries everything. Consistency decides where queues, caches and replicas may go.
-import { addNode, addEdge, apis, apiLabel, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL } from './graph.js';
+import { addNode, addEdge, apis, apiLabel, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf } from './graph.js';
 import { readModelsOf } from './data.js';
 import { ensureLoadBalancer, managedEntry } from './entry.js';
 import { cdnFor } from './cdn.js';
@@ -9,9 +9,12 @@ import { INSTANCE_RPS, INSTANCE_CONNECTIONS, GATEWAY_CAPACITY, READ_NODE_RPS, op
 /** The document's caches once consistency has had its say: none for strict reads, one where a Q line asks for it. */
 export function cachesFor(doc) {
   const caches = { ...doc.caches };
+  // Read models by key, built once rather than once per query (spec 005); the first of a repeated key wins, as find would.
+  const readModels = new Map();
+  for (const r of readModelsOf(doc.draft)) if (!readModels.has(r.key)) readModels.set(r.key, r);
   for (const op of operationsOf(doc.draft, doc.operations)) {
     if (op.kind !== 'Q') continue;
-    const annotated = readModelsOf(doc.draft).find((r) => r.key === op.key).cache;
+    const annotated = readModels.get(op.key).cache;
     if (isStrict(op)) caches[op.key] = { engine: 'none', ttl: null };
     else if (hasOption(op, 'cache') && !caches[op.key] && !annotated) caches[op.key] = { engine: 'cache', ttl: null };
   }
@@ -28,13 +31,15 @@ function size(node, operations, rpsEach, connectionsEach, carried = operations) 
 }
 
 function sizeReads(g, queries) {
+  // Read models stored elsewhere or behind a cache, found in one pass; the loop adds only replicas and their edges.
+  const elsewhereIds = new Set(g.edges.filter((e) => e.label === 'stored in' || e.label.startsWith('fill')).map((e) => e.from));
   for (const op of queries) {
-    const node = g.nodes.find((n) => n.id === op.key);
+    const node = nodeOf(g, op.key);
     if (!node) continue;
     node.detail = `read model · ${formatLoad(sumLoad([op]))}`;
     // Replicas can lag, so only a read that allows it gets them. A cache takes the reads instead, and a read model
     // placed on a store uses the replicas that store was given.
-    const elsewhere = g.edges.some((e) => e.from === node.id && (e.label === 'stored in' || e.label.startsWith('fill')));
+    const elsewhere = elsewhereIds.has(node.id);
     const { ceiling } = nodesFor(sumLoad([op]), READ_NODE_RPS, READ_NODE_RPS);
     if (elsewhere || !mayLag(op) || ceiling < 2) continue;
     addNode(g, { id: `${node.id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${node.label} Replicas ×${ceiling - 1}`, count: ceiling - 1 });
@@ -67,7 +72,11 @@ export function applyOps(g, doc) {
   const arriving = g.operations.map((o) => (o.kind === 'Q' ? afterCdn(o, cdn[o.key]) : o));
   const of = (kind) => arriving.filter((o) => o.kind === kind);
   const commands = of('C');
-  const handledBy = (node) => (isMicro(g) ? commands.filter((o) => node.commands.includes(o.name)) : commands);
+  // A service's commands in the order of `commands`, found by name rather than by a scan per service (spec 005).
+  const position = new Map(commands.map((o, i) => [o, i]));
+  const byName = new Map();
+  for (const o of commands) byName.set(o.name, [...(byName.get(o.name) ?? []), o]);
+  const handledBy = (node) => (isMicro(g) ? [...new Set(node.commands)].flatMap((c) => byName.get(c) ?? []).sort((a, b) => position.get(a) - position.get(b)) : commands);
 
   const entry = apis(g)[0];
   entry.baseLabel = apiLabel(g);

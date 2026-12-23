@@ -58,7 +58,8 @@ export function ratio(ten, fifty, rounds = 15, runs = 15) {
 }
 
 /**
- * Size of an imported eventline draft: its commands, policies, read models and events, the model count spec 005 used.
+ * Size of an imported eventline draft: its commands, policy workers and automations, read models and events, the model
+ * count spec 005 used, read from Dyad's draft (spec 009).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (the whole bench < 60 s)
@@ -69,7 +70,7 @@ export function ratio(ten, fifty, rounds = 15, runs = 15) {
  * - Caching: none
  */
 export function draftSize(d) {
-  return d.commandRecords.length + d.unboundCommands.length + d.policies.length + d.readModels.length + d.events.length;
+  return d.commands.length + d.nodes.filter((n) => n.role === 'worker' || n.role === 'automation').length + d.readModels.length + d.storeRefs.length;
 }
 
 /**
@@ -92,7 +93,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const req = createRequire(AR + '/package.json');
   const { parse } = req('eventline-axi');
   const m = await import(new URL('../src/index.js', import.meta.url));
-  const { scaled, benchDocument } = await import(new URL('../test/support/scaled.js', import.meta.url));
+  const { scaled, benchDocument, editLoop } = await import(new URL('../test/support/scaled.js', import.meta.url));
   const app = m.createArchline({ clock: { now: () => 't' }, ids: { next: () => 'i' } });
   const ms = (f, runs) => +time(f, runs).toFixed(2);
   const rows = [];
@@ -108,7 +109,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const doc = benchDocument(app, draft, topology);
       const v = m.project(doc);
       const enc = m.encodeDocument(doc);
-      const f = { project: () => m.project(doc), edit: () => m.project(app.recordRequirement(doc, { name: 'architecture-users-grown', params: { from_rps: 20, to_rps: 900 } }).value) };
+      const f = { project: () => m.project(doc), edit: () => editLoop(app, m.project, doc) };
       paths.set(n + ' ' + topology, f);
       rows.push({ n, kB: +(text.length / 1024).toFixed(1), topology, nodes: v.nodes.length, edges: v.edges.length,
         parse_ms: ms(() => parse(text)), import_ms: ms(() => m.importEventlineDsl(text, { parse, name: 'x' })),

@@ -14,9 +14,11 @@ const unique = (xs) => [...new Set(xs)];
 export function reactionsOf(draft) {
   const recorded = Object.entries(draft?.commandEvents || {});
   const labels = new Map((draft?.nodes || []).map((n) => [n.key, n.label]));
-  return (draft?.edges || []).filter((e) => e.rel === 'trigger' && e.label !== 'schedule').flatMap((e) => recorded
-    .filter(([, events]) => events.includes(e.label))
-    .flatMap(([from]) => (e.calls || []).map((to) => ({ event: e.label, by: labels.get(e.to) ?? e.to, worker: e.to, from, to }))));
+  // The commands that record each event, in the order of commandEvents, so each trigger finds them by name (spec 005).
+  const recorders = new Map();
+  for (const [from, events] of recorded) for (const ev of new Set(events)) recorders.set(ev, [...(recorders.get(ev) ?? []), from]);
+  return (draft?.edges || []).filter((e) => e.rel === 'trigger' && e.label !== 'schedule').flatMap((e) => (recorders.get(e.label) ?? [])
+    .flatMap((from) => (e.calls || []).map((to) => ({ event: e.label, by: labels.get(e.to) ?? e.to, worker: e.to, from, to }))));
 }
 
 /**

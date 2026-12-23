@@ -9,12 +9,14 @@ export const HISTORY_LIMIT = 100;
 const linesOf = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
 // The lines only one of the texts has, counting repeats. Moving a line is no change.
+// Counts the other text's lines once, so a long model text is compared in linear time (spec 005).
 function without(lines, others) {
-  const left = [...others];
+  const left = new Map();
+  for (const l of others) left.set(l, (left.get(l) ?? 0) + 1);
   return lines.filter((l) => {
-    const i = left.indexOf(l);
-    if (i >= 0) left.splice(i, 1);
-    return i < 0;
+    const n = left.get(l);
+    if (n) left.set(l, n - 1);
+    return !n;
   });
 }
 const lineChanges = (before, after) => ({ added: without(linesOf(after), linesOf(before)), removed: without(linesOf(before), linesOf(after)) });

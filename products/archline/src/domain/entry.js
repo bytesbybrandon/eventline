@@ -1,9 +1,8 @@
 // How many instances take the traffic and what spreads it over them, and the copies that keep the design running when a
 // zone is lost. The entry tier (role 'api') is the API in a monolith and the API gateway in split topologies.
-import { addNode, addEdge, apis, one, dropEdges, apiLabel, byRole, storeOwners, scoped, setInstances, addGroup } from './graph.js';
+import { addNode, addEdge, apis, one, dropEdges, apiLabel, byRole, storeOwners, scoped, setInstances, addGroup, nodeOf } from './graph.js';
 
-const isApi = (g, id) => apis(g).some((a) => a.id === id);
-const isOutside = (g, id) => g.nodes.find((n) => n.id === id)?.kind === 'client';
+const isOutside = (g, id) => nodeOf(g, id)?.kind === 'client';
 
 // A serverless gateway, or an API that runs as a function, is scaled by the platform: no replicas, no load balancer.
 export const managedEntry = (g) => g.topology === 'serverless' || apis(g)[0].compute === 'functions';
@@ -12,8 +11,10 @@ export const managedEntry = (g) => g.topology === 'serverless' || apis(g)[0].com
 export function ensureLoadBalancer(g) {
   if (managedEntry(g)) return;
   addNode(g, { id: 'r:lb', role: 'lb', kind: 'lb', label: 'Load Balancer' });
-  const entering = g.edges.filter((e) => isOutside(g, e.from) && isApi(g, e.to));
-  dropEdges(g, (e) => entering.includes(e));
+  const entry = new Set(apis(g).map((a) => a.id));
+  const entering = g.edges.filter((e) => isOutside(g, e.from) && entry.has(e.to));
+  const moved = new Set(entering);
+  dropEdges(g, (e) => moved.has(e));
   for (const e of entering) addEdge(g, e.from, 'r:lb', e.label);
 }
 
@@ -44,9 +45,9 @@ export function scaleApi(g, count) {
 
 // A second copy of a read model, or of the store it is placed on. It has the id that sizing and `replicas:` use, so a
 // read model that already has copies gets no more.
-function copyReadModel(g, rm) {
-  const placed = g.edges.find((e) => e.from === rm.id && e.label === 'stored in')?.to;
-  const holder = placed ? g.nodes.find((n) => n.id === placed) : rm;
+function copyReadModel(g, rm, placedIn) {
+  const placed = placedIn.get(rm.id);
+  const holder = placed ? nodeOf(g, placed) : rm;
   const id = `${holder.id}/replicas`;
   addNode(g, { id, role: 'read-store-replica', kind: 'database', label: `${holder.label} Replica` });
   addEdge(g, holder.id, id, 'replicate');
@@ -61,5 +62,8 @@ export function addZones(g, zones) {
     addNode(g, { id: replica.id, role: 'db-replica', kind: 'database', label: replica.label });
     addEdge(g, store.id, replica.id, 'replicate');
   }
-  for (const rm of byRole(g, 'read-model')) copyReadModel(g, rm);
+  // Where each read model is stored, found in one pass (spec 005); the copies add only replicate edges.
+  const placedIn = new Map();
+  for (const e of g.edges) if (e.label === 'stored in' && !placedIn.has(e.from)) placedIn.set(e.from, e.to);
+  for (const rm of byRole(g, 'read-model')) copyReadModel(g, rm, placedIn);
 }

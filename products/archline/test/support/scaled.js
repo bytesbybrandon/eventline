@@ -11,18 +11,20 @@ export function scaled(n) {
   return out;
 }
 
-export const BENCH_REQUIREMENTS = [
-  ['architecture-users-grown', { from_rps: 20, to_rps: 800 }],
-  ['architecture-latency-increased', { p95_ms: 900, read_heavy: true }],
-  ['architecture-faulttolerance-required', { zones: 3 }],
-  ['architecture-availabilitytarget-set', { nines: 99.999 }],
-  ['architecture-trafficburst-detected', { multiplier: 10, duration_min: 15 }],
-];
-
-// A bench document: the draft imported in a topology, with the five bench requirements recorded.
+// A bench document (spec 009 FR-016): the draft imported in a topology, with a default load, an availability target
+// and zones written as .arch choices, in place of the requirements spec 005 recorded.
 export function benchDocument(app, draft, topology) {
-  let doc = app.changeTopology(app.initialState(), topology).value;
-  doc = app.importDraft(doc, draft).value;
-  for (const [name, params] of BENCH_REQUIREMENTS) doc = app.recordRequirement(doc, { name, params }).value;
-  return doc;
+  const must = (r) => { if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`); return r.value; };
+  let doc = must(app.changeTopology(app.initialState(), topology));
+  doc = must(app.importDraft(doc, draft));
+  doc = must(app.setDefaultLoad(doc, '800 rps'));
+  doc = must(app.setTarget(doc, '99.999%'));
+  return must(app.setZones(doc, 3));
+}
+
+// The edit loop (FR-016): a load on one command through createArchline, so the timeline entry's two projections count,
+// then the view of the result.
+export function editLoop(app, project, doc) {
+  const operation = doc.draft.commands[0].name;
+  return project(app.setOperation(doc, { kind: 'C', operation, scale: '900 rps', consistency: null }).value);
 }
