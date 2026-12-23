@@ -133,10 +133,10 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 
 | Component | Tier | Last audit | Status |
 |---|---|---|---|
-| Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets the 10x budget; superlinear from 10x to 50x (see appendix) |
+| Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets; near-linear from 10x to 50x since spec 005 (see appendix) |
 | Import (parse, translate, project) | P1 | 2026-12-22 | meets |
-| Open document or share link | P1 | 2026-12-22 | meets at 10x; 118 ms at 50x microservices |
-| Budget blocks on domain functions | P0 | 2026-12-22 | missing; added as functions change |
+| Open document or share link | P1 | 2026-12-22 | meets; under 10 ms at 50x since spec 005 |
+| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 touched; over target, CC before and after spec 005: `applyDraft` 40 to 43 (CRAP 45.3), `ownership` 18 to 18, `placeServices` 11 to 14, `scaleApi` 13 to 13, slow-read rule 15 to 9 plus 17 in its per-store body; under 90% branches: `addNode` 71%, `publish` 75%, traffic-burst rule 83%, `placeServices` 86%, `applyDraft` 89% |
 | CC, coverage and CRAP measured | all | not yet | adopt eventline's `measure.js` after the move |
 
 ## Appendix: benchmark, 2026-12-22
@@ -154,3 +154,46 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 
 From 10x to 50x the model grows 5 times but projection grows 9 times (monolith) and 12 times (microservices): quadratic lookups in `addNode`, `addEdge` and the requirement rules.
 Every target is met today, but the growth breaks the near-linear rule; the mitigation is tracked as an issue.
+
+## Appendix: spec 005, before and after, 2026-12-22
+
+`node scripts/bench.js` before and after spec 005 (issue #225), on the owner's Windows machine in one session, median of 15 runs per cell, with the five requirements recorded.
+One run of each is shown; the ratio table lists every run.
+
+Before, commit `9312771`:
+
+| Size | Topology | Nodes | Edges | Parse | Import | Project | Edit loop | Open |
+|---|---|---|---|---|---|---|---|---|
+| 1x, 2.8 kB | monolith | 21 | 32 | 0.39 ms | 0.32 ms | 0.55 ms | 0.69 ms | 0.56 ms |
+| 1x, 2.8 kB | microservices | 38 | 62 | 0.27 ms | 0.32 ms | 1.12 ms | 1.04 ms | 0.91 ms |
+| 10x, 26.4 kB | monolith | 93 | 140 | 1.8 ms | 2.08 ms | 3.72 ms | 4.31 ms | 3.41 ms |
+| 10x, 26.4 kB | microservices | 263 | 476 | 1.48 ms | 1.69 ms | 8.26 ms | 10.67 ms | 8.76 ms |
+| 50x, 135.8 kB | monolith | 413 | 620 | 8.41 ms | 10.52 ms | 33.64 ms | 35.81 ms | 32.68 ms |
+| 50x, 135.8 kB | microservices | 1263 | 2316 | 9.18 ms | 9.41 ms | 111.18 ms | 139.62 ms | 108.01 ms |
+
+After, commit `5f26be9`:
+
+| Size | Topology | Nodes | Edges | Parse | Import | Project | Edit loop | Open |
+|---|---|---|---|---|---|---|---|---|
+| 1x, 2.8 kB | monolith | 21 | 32 | 0.53 ms | 0.47 ms | 0.25 ms | 0.23 ms | 0.29 ms |
+| 1x, 2.8 kB | microservices | 38 | 62 | 0.31 ms | 0.4 ms | 0.37 ms | 0.36 ms | 0.41 ms |
+| 10x, 26.4 kB | monolith | 93 | 140 | 2.12 ms | 2.96 ms | 0.78 ms | 1 ms | 0.98 ms |
+| 10x, 26.4 kB | microservices | 263 | 476 | 2.03 ms | 2.51 ms | 1.97 ms | 2.3 ms | 2.36 ms |
+| 50x, 135.8 kB | monolith | 413 | 620 | 9.77 ms | 12.53 ms | 2.83 ms | 3.56 ms | 3.84 ms |
+| 50x, 135.8 kB | microservices | 1263 | 2316 | 9.96 ms | 14.09 ms | 10.01 ms | 11.08 ms | 11.02 ms |
+
+The 50x over 10x ratio of project and of the edit loop, for each run:
+
+| Runs | Monolith | Microservices |
+|---|---|---|
+| Before, `9312771` | 9.04 and 8.31; 7.47 and 9.57; 8.46 and 11.74 | 13.46 and 13.09; 11.15 and 11.48; 12.02 and 11.66 |
+| After, `a43937b` | 3.69 and 4.40; 3.67 and 3.99; 3.79 and 4.51 | 4.22 and 4.13; 4.70 and 3.55; 4.95 and 4.70 |
+| After, `5f26be9` | 3.55 and 4.67; 3.63 and 3.56; 4.58 and 4.41; 3.16 and 4.39; 3.50 and 4.20; 3.64 and 4.37 | 5.32 and 5.16; 5.08 and 4.82; 4.31 and 3.84; 5.04 and 4.64; 4.69 and 4.92; 5.42 and 5.73 |
+
+The draft grows 5.0 times and the microservices view 4.8 times, so linear code sits just under 5 there.
+Every monolith ratio is under 5.
+In microservices, all three runs at `a43937b` are under 5, but three of six runs at `5f26be9` miss by up to 0.73; the code between the two differs only in one extracted helper and two removed default parameters.
+A CPU profile of 50x microservices shows no index rebuilds and no remaining scan in a loop; each `Map` lookup costs about twice as much at 50x as at 10x, which reads as memory effects at the larger size.
+The miss is reported as noise under owner decision Q5, and the target stays.
+The array work of one `project` (the count in `test/scaling.test.js`) now grows under 6 times in both topologies, against 21.0 and 23.2 before.
+Budget-block numbers: CC is counted per function with nested callbacks as their own functions, and branch coverage is over the function's lines from `node --test --experimental-test-coverage --test-reporter=lcov`.
