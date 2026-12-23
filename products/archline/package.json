@@ -3,7 +3,17 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Deterministic architecture diagram state machine connected to eventline models.",
+  "description": "Turns an eventline event model and its non-functional requirements into an architecture you can trace.",
+  "license": "MIT",
+  "author": "Brandon D. Phillips",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytesbybrandon/productline.git",
+    "directory": "products/archline"
+  },
+  "bugs": {
+    "url": "https://github.com/bytesbybrandon/productline/issues"
+  },
   "scripts": {
     "test": "node --test"
   },
