@@ -38,7 +38,7 @@ export const DOC_VERSION = 6;
  * - CRAP Score: 2.0 from those two; threshold <= 10
  * - Caching: none
  */
-export const withArch = (state, text, parsed = parseArch(text)) => ({ ...state, arch: text, ...parsed.fields });
+export const withArch = (state, text, parsed = parseArch(text)) => ({ ...state, arch: text, archOverlay: parsed.overlay, ...parsed.fields });
 
 export function initialState() {
   return withArch({ version: DOC_VERSION, draft: null, requirements: [], positions: {} }, DEFAULT_ARCH);
@@ -85,16 +85,16 @@ export function decide(state, command) {
 
 export function evolve(state, event) {
   switch (event.name) {
-    case DRAFT_IMPORTED: return { ...withArch(state, clearDeployment(state.arch)), draft: { source: event.source, ...event.draft }, requirements: [], positions: {} };
+    case DRAFT_IMPORTED: return { ...withArch(state, clearDeployment(state.arch, state.archOverlay)), draft: { source: event.source, ...event.draft }, requirements: [], positions: {} };
     // Groupings and instance counts naming services the new model no longer has stay in the text; nothing uses them.
     case MODEL_UPDATED: return { ...state, draft: { source: event.source, ...event.draft } };
-    case STYLE_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), mode: event.mode }));
-    case PERSISTENCE_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), persistence: event.persistence }));
-    case TOPOLOGY_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), topology: event.topology }));
+    case STYLE_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), mode: event.mode }, state.archOverlay));
+    case PERSISTENCE_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), persistence: event.persistence }, state.archOverlay));
+    case TOPOLOGY_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), topology: event.topology }, state.archOverlay));
     case SERVICES_GROUPED: return withArch(state, addGrouping(state.arch, { label: event.label, share: event.share, names: event.services.map((k) => serviceName(state, k)) }));
-    case SERVICES_UNGROUPED: return withArch(state, removeGrouping(state.arch, event.groupId));
-    case SERVICE_SCALED: return withArch(state, setScale(state.arch, event.service, targetName(state, event.service), event.instances));
-    case SERVICE_SCALE_RESET: return withArch(state, removeScale(state.arch, event.service));
+    case SERVICES_UNGROUPED: return withArch(state, removeGrouping(state.arch, event.groupId, state.archOverlay));
+    case SERVICE_SCALED: return withArch(state, setScale(state.arch, event.service, targetName(state, event.service), event.instances, state.archOverlay));
+    case SERVICE_SCALE_RESET: return withArch(state, removeScale(state.arch, event.service, state.archOverlay));
     case ARCH_EDITED: return withArch(state, event.text);
     default: return { ...state, requirements: [...state.requirements, { id: event.id, name: event.name, params: event.params, at: event.at }] };
   }

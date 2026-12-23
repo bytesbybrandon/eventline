@@ -25,8 +25,7 @@ const append = (text, line) => {
 const groupingsOf = (overlay) => [...overlay.style.groups, ...overlay.deploy.units];
 const scalesFor = (overlay, key) => overlay.deploy.scales.filter((s) => targetKey(overlay.deploy.units, s.target) === key);
 
-export function setStyle(text, style) {
-  const { overlay } = parseArch(text);
+export function setStyle(text, style, overlay = parseArch(text).overlay) {
   const current = overlay.style.style;
   if (current) return edit(text, [replace(current, [styleLine(style)])]);
   const after = overlay.core.uses ?? overlay.core.arch;
@@ -36,28 +35,24 @@ export function setStyle(text, style) {
 export const addGrouping = (text, grouping) => append(text, groupingLine(grouping));
 
 // A unit's scale line goes with it.
-export function removeGrouping(text, id) {
-  const { overlay } = parseArch(text);
+export function removeGrouping(text, id, overlay = parseArch(text).overlay) {
   const g = groupingsOf(overlay).find((x) => x.id === id);
   if (!g) return text;
   const gone = [g, ...(g.share === 'deployment' ? scalesFor(overlay, `og:${id}`) : [])];
   return edit(text, gone.map((st) => replace(st, [])));
 }
 
-export function setScale(text, key, name, instances) {
-  const { overlay } = parseArch(text);
+export function setScale(text, key, name, instances, overlay = parseArch(text).overlay) {
   const [current, ...extra] = scalesFor(overlay, key);
   if (!current) return append(text, scaleLine(name, instances));
   return edit(text, [replace(current, [scaleLine(current.target, instances)]), ...extra.map((st) => replace(st, []))]);
 }
 
-export function removeScale(text, key) {
-  const { overlay } = parseArch(text);
+export function removeScale(text, key, overlay = parseArch(text).overlay) {
   return edit(text, scalesFor(overlay, key).map((st) => replace(st, [])));
 }
 
 // A new model starts with no groupings or fixed counts; the style and any comments stay.
-export function clearDeployment(text) {
-  const { overlay } = parseArch(text);
+export function clearDeployment(text, overlay = parseArch(text).overlay) {
   return edit(text, [...groupingsOf(overlay), ...overlay.deploy.scales].map((st) => replace(st, [])));
 }
