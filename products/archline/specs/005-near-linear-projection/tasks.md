@@ -3,7 +3,7 @@
 ## Phase 1: Setup
 
 - [ ] T001 `npm install` at the worktree root; `node scripts/bench.js` three times on commit `1906230`, tables kept for the PR
-- [ ] T002 Move `scaled(n)` to `test/support/scaled.js`; `scripts/bench.js` imports it, and prints the 50x over 10x ratios only if Q6 is accepted
+- [ ] T002 Move `scaled(n)` to `test/support/scaled.js`; `scripts/bench.js` imports it, and prints the 50x over 10x ratios (Q6)
 
 ## Phase 2: Tests first
 
@@ -25,7 +25,7 @@ Each task: pin, goldens and the full suite green before the next.
 - [ ] T010 [US1] Traffic-burst rule: edges grouped by `to` once, `node(g, id)`, dropped writes as a `Set`
 - [ ] T011 [US1] `storeOwners` and `storeOf`: a `Map` from backend id to store
 - [ ] T012 [US1] `applyDraft`, `placeServices`, `addMicroservice`, `publish`, `addOutboxRelay`: hoist `apis(g)[0]` and the bus, read models by name in a `Map`, `node(g, id)`
-- [ ] T013 [US1] `project`: snapshot instead of `structuredClone` (only if Q1 is accepted); T004 passes
+- [ ] T013 [US1] `project`: snapshot instead of `structuredClone` (Q1); T004 passes
 
 ## Phase 5: User Story 2 - Nothing archline draws changes (P1)
 
@@ -33,7 +33,7 @@ Each task: pin, goldens and the full suite green before the next.
 
 ## Phase 6: Polish
 
-- [ ] T015 Budget blocks on every touched P0 function (FR-007), numbers per Q3
+- [ ] T015 Budget blocks on every touched P0 function (FR-007): CC counted by hand, branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov` (Q3)
 - [ ] T016 `node scripts/bench.js` three times; SC-001 and SC-005 checked per run; both tables in the `PERFORMANCE-STANDARDS.md` appendix, audit row updated
 - [ ] T017 One Patterns line in `docs/guardrails/ARCHITECTURE.md`: graph changes go through `graph.js`
 - [ ] T018 `npm test` in `products/archline` and the root tests (`test/product-boundaries.test.js`); PR closing #225 with both bench tables

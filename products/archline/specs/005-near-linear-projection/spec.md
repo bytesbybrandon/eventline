@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Draft
+**Status**: Approved (owner decisions 2026-12-22 in plan.md)
 
 **Input**: User description: "Issue #225 (https://github.com/bytesbybrandon/productline/issues/225): Keep projection near-linear: index nodes and edges."
 From 10x to 50x twitter-pure the model grows about 5 times, but projection grows about 10 times in a monolith and 14 times in microservices, and the 50x microservices edit loop takes 148 ms.
@@ -110,4 +110,5 @@ A maintainer adding a requirement rule cannot leave the index stale, because eve
 - The bench's edit loop is `recordRequirement` plus `project`; `metrics` is left out, as today, because it is one linear pass over the view.
 - `decide`, `evolve` and the eventline import are not hot at 50x (`decide` and `evolve` together round to 0 ms; import is 13.6 ms) and are out of scope.
 - Timings stay out of `npm test`, as the standards say; the array-work count is the test-time measure.
-- No ADR is needed: the change adds no structure, boundary, format or dependency; the graph-mutation rule is recorded in `docs/guardrails/ARCHITECTURE.md` (see Q4 in plan.md).
+- No ADR is needed: the change adds no structure, boundary, format or dependency; the graph-mutation rule is a guardrail line in `docs/guardrails/ARCHITECTURE.md` (owner decision Q4 in plan.md).
+- A 50x over 10x timing miss caused by noise is reported in the pull request, and the target is not loosened (owner decision Q5).

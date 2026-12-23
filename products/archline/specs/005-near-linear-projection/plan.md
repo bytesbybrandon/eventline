@@ -58,8 +58,8 @@ Smaller scans the array-work test also counts: `one(g, 'bus')` per service in `p
    - Traffic burst: edges grouped by `to` once; writers through `node(g, id)`; dropped writes as a `Set`.
    - `storeOwners` and `storeOf`: a `Map` from backend id to store, built once per call site.
    - `applyDraft`, `placeServices`, `addMicroservice`, `publish` and `addOutboxRelay`: `apis(g)[0]` and the bus hoisted; read models by name in a `Map`; `node(g, id)` for the core service, new services and stores.
-   - `project`, only if Q1 is accepted: a snapshot of node ids and labels, edge ids and group ids, taken before each rule, replaces `structuredClone`, and `diff` compares it to the live graph.
-7. **Budget blocks** on every touched P0 function (FR-007), with numbers as Q3 decides.
+   - `project`: a snapshot of node ids and labels, edge ids and group ids, taken before each rule, replaces `structuredClone`, and `diff` compares it to the live graph.
+7. **Budget blocks** on every touched P0 function (FR-007), CC counted by hand and branch coverage from lcov (Q3).
 8. **Measure**: run the bench three times, put both tables in the `PERFORMANCE-STANDARDS.md` appendix and update the audit row (FR-008).
    Add one line to `docs/guardrails/ARCHITECTURE.md` Patterns: graph changes go through `graph.js`.
 
@@ -89,24 +89,20 @@ test/support/scaled.js (new), test/projection-pin.test.js (new), test/golden/pro
 PERFORMANCE-STANDARDS.md (appendix, audit), docs/guardrails/ARCHITECTURE.md (one Patterns line)
 ```
 
-## Open Questions for the Owner
+## Owner Decisions (2026-12-22)
 
-- **Q1**: Replace the per-requirement `structuredClone` with an id-and-label snapshot?
-  It is 14.7% of the 50x time and on the standards' forbidden list, but it is linear, so the ratio target may be met without it.
-  Recommendation: yes; the pin catches any aliasing it would expose.
-- **Q2**: Keep the serialized-view pin after this change, or delete it once merged?
-  Recommendation: keep it.
-  `UPDATE_GOLDEN` regenerates it with `behavior.json`, and it is the only check on node and edge order.
-- **Q3**: Where do the budget blocks' CC and branch coverage come from?
-  eventline's `measure.js` cannot measure archline: its parser config is CommonJS, its root is eventline's folder, and it runs eventline's tests.
-  Recommendation: count CC by hand and take branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`, labelled "counted" and "lcov"; porting `measure.js` is its own issue.
-- **Q4**: Record the graph-mutation rule as a guardrail line only, or also as an ADR?
-  Recommendation: the guardrail line only, because it adds no structure, boundary, format or dependency.
-- **Q5**: Is "50x under 5 times 10x" kept as the timing target?
-  The draft grows 5.0 times from 10x to 50x in both topologies, and `applyDraft` walks it, so even linear code sits close to 5 times, with little room for noise in either topology.
-  Recommendation: keep the target, with three runs and the array-work count as the deterministic check; if a run misses through noise, report it rather than loosen the target.
-- **Q6**: Add a 50x over 10x ratio line to the bench output?
-  Recommendation: yes, a few lines in a P2 script, so the PR shows the ratio without hand arithmetic.
+- **Q1**: Accepted.
+  A snapshot of node ids and labels, edge ids and group ids, taken before each rule, replaces the per-requirement `structuredClone`; the pin catches any aliasing it would expose.
+- **Q2**: Accepted.
+  The serialized-view pin stays after this change, and `UPDATE_GOLDEN` regenerates it with `behavior.json`.
+- **Q3**: Accepted.
+  Budget blocks count CC by hand, labelled "counted", and take branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`, labelled "lcov"; porting `measure.js` is its own issue.
+- **Q4**: Accepted.
+  "Only `graph.js` changes the graph" is a guardrail line in `docs/guardrails/ARCHITECTURE.md`, not an ADR.
+- **Q5**: Accepted.
+  The strict "50x under 5 times 10x" target stays; a miss caused by noise is reported in the pull request, never loosened.
+- **Q6**: Accepted.
+  `scripts/bench.js` prints the 50x over 10x ratio of project and edit loop per topology.
 
 ## Complexity Tracking
 
