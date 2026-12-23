@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideEditArch, ARCH_EDITED } from '../../src/domain/commands/edit-arch.js';
-import { parseArch } from '../../src/domain/arch/index.js';
+import { parseArch, archReferences } from '../../src/domain/arch/index.js';
 import { meta, refused, accepted, none, same, contexts } from '../support/decisions.js';
 
 const ctx = contexts();
 const editArch = (state, text) => decideEditArch(state, { type: 'EditArch', text, ...meta }, meta);
-const diagnostics = (text) => parseArch(text, { services: ctx.draft.services }).diagnostics;
+// Every finding of the text against the imported model's names, warnings included, as Dyad reports them.
+const diagnostics = (text) => parseArch(text, archReferences(ctx.draft)).diagnostics;
 
 test('the event is named architecture-text-edited', () => {
   assert.equal(ARCH_EDITED, 'architecture-text-edited');

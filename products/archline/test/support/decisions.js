@@ -1,7 +1,6 @@
 // Whole-result checks for the command scenarios (spec 008, US1): values and key order both count.
 import assert from 'node:assert/strict';
-import { api } from './new-api.js';
-import { dsl } from './scenarios.js';
+import { api, dsl } from './archline.js';
 
 export const meta = { id: 'e1', at: 't' };
 export const refused = (code, message, details = {}) => ({ ok: false, error: { kind: 'BusinessError', code, message, details } });
