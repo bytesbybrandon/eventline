@@ -1,0 +1,39 @@
+# Tasks: Keep projection near-linear
+
+## Phase 1: Setup
+
+- [ ] T001 `npm install` at the worktree root; `node scripts/bench.js` three times on commit `1906230`, tables kept for the PR
+- [ ] T002 Move `scaled(n)` to `test/support/scaled.js`; `scripts/bench.js` imports it, and prints the 50x over 10x ratios only if Q6 is accepted
+
+## Phase 2: Tests first
+
+- [ ] T003 [US2] `test/projection-pin.test.js` and `test/golden/projection-pin.json`: hashes of `JSON.stringify(project(doc))`, without timeline `id` and `at`, for the 98 scenarios and the 10x and 50x bench documents in both topologies; commit passing on today's code
+- [ ] T004 [US1] `test/scaling.test.js`: array-work ratio per topology, at most 6 (FR-005); commit failing (today 21.0 and 23.2)
+- [ ] T005 [US3] `test/scaling.test.js`: no write to `g.nodes` or `g.edges` in `src/domain/` outside `graph.js` (FR-003); commit failing at `requirements.js:28`
+
+## Phase 3: User Story 3 - The graph cannot drift from its index (P2)
+
+- [ ] T006 [US3] `scaleApi` drops replicas with `dropNode` in `src/domain/requirements.js`; T005 passes
+- [ ] T007 [US3] Index in `src/domain/graph.js` (`WeakMap`, rebuilt when an array changes identity); `addNode`, `addEdge`, `dropEdges`, `dropNode` keep it; export `node(g, id)`
+
+## Phase 4: User Story 1 - Large models stay interactive (P1)
+
+Each task: pin, goldens and the full suite green before the next.
+
+- [ ] T008 [US1] `ensureLoadBalancer`: `node(g, id)` and a hoisted `Set` of API ids
+- [ ] T009 [US1] Slow-reads rule: edges grouped once, `node(g, id)`, one `dropEdges` with a `Set`
+- [ ] T010 [US1] Traffic-burst rule: edges grouped by `to` once, `node(g, id)`, dropped writes as a `Set`
+- [ ] T011 [US1] `storeOwners` and `storeOf`: a `Map` from backend id to store
+- [ ] T012 [US1] `applyDraft`, `placeServices`, `addMicroservice`, `publish`, `addOutboxRelay`: hoist `apis(g)[0]` and the bus, read models by name in a `Map`, `node(g, id)`
+- [ ] T013 [US1] `project`: snapshot instead of `structuredClone` (only if Q1 is accepted); T004 passes
+
+## Phase 5: User Story 2 - Nothing archline draws changes (P1)
+
+- [ ] T014 [US2] Confirm `test/golden/behavior.json` is byte for byte unchanged (`git diff --exit-code`) and the pin matches; no new field in the view
+
+## Phase 6: Polish
+
+- [ ] T015 Budget blocks on every touched P0 function (FR-007), numbers per Q3
+- [ ] T016 `node scripts/bench.js` three times; SC-001 and SC-005 checked per run; both tables in the `PERFORMANCE-STANDARDS.md` appendix, audit row updated
+- [ ] T017 One Patterns line in `docs/guardrails/ARCHITECTURE.md`: graph changes go through `graph.js`
+- [ ] T018 `npm test` in `products/archline` and the root tests (`test/product-boundaries.test.js`); PR closing #225 with both bench tables
