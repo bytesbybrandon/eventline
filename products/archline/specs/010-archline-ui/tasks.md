@@ -1,0 +1,52 @@
+# Tasks: The archline UI, built from the Dyad design
+
+**Input**: `specs/010-archline-ui/` (spec, plan)
+
+Every phase starts after #226's engine work is merged on `main`, on its own branch, and ends with one pull request closing nothing but referencing #232 (phase 6 closes it).
+Each test task for new behavior is committed failing before the task that makes it pass.
+
+## Phase 1: Package and engine seam (PR 1)
+
+- [ ] T001 Check the merged engine against the spec's engine contract; file an engine issue for each missing item and stop if any blocks the app
+- [ ] T002 Add the failing checks: the `app/src` boundary rule in `test/dependencies.test.js`, the app wiring check in `test/ports.test.js`, the `eventline-axi` pin equality test, and the `archline` key in `test/pages-root.test.js`
+- [ ] T003 Create `products/archline/app/` (package.json, LICENSE, configs, eslint rules naming `archline`), add it to the root workspaces, set archline's `test` script to `node --test test/`, and add `exports` and `files` to `products/archline/package.json` if #226 did not
+- [ ] T004 Add `"archline"` to `pages.json` and derive Vite's `base`, the router's `basename` and Playwright's `baseURL` from it
+- [ ] T005 Bring `lib/archline.ts`, `lib/engine.ts`, the `archline` declarations, `persistence.ts` (through `webDocumentStore`), `report-error.ts`, `ErrorBoundary.tsx`, `SkipLink.tsx`, `NotFound.tsx`, `main.tsx`, `App.tsx` and `routes.ts` from Dyad
+- [ ] T006 Add the route-copy Vite plugin and a smoke spec that opens every route directly under the base path and logs requests to other origins (SC-004, SC-006)
+- [ ] T007 Self-host the three font families with their OFL texts and drop the Google Fonts links
+- [ ] T008 Carry `error-screen.spec.ts`; add the `archline app` CI job and `products/archline/app` to the disclosure packages
+- [ ] T009 Write the ADR and the README License section; run root `npm test`, archline's tests and the app job; open PR 1
+
+## Phase 2: The workspace (PR 2)
+
+- [ ] T010 Copy the 25 workspace specs and the workspace tests of `accessibility.spec.ts` from Dyad with only the base path changed; commit them failing
+- [ ] T011 Bring `pages/Index.tsx`, `components/archline/*`, the workspace hooks and libraries, and the three examples
+- [ ] T012 Make every workspace spec pass; list each assertion changed by a #226 decision, with the decision, in the PR
+- [ ] T013 Report compressed JavaScript for `/app` (SC-007); open PR 2
+
+## Phase 3: The landing page and the docs (PR 3)
+
+- [ ] T014 Copy `site.spec.ts` (without the version 4 link test) and the site tests of `accessibility.spec.ts`; commit them failing
+- [ ] T015 Bring the landing page, the docs pages and their components, with eventline links on the productline address
+- [ ] T016 Move `DESIGN.md`, `PRODUCT.md`, `design-binding.json` and `docs/design-gaps.md` into `app/`, updated to archline's paths and gaps
+- [ ] T017 Report compressed JavaScript per route and compare the landing page with 200 kB (SC-007); open PR 3
+
+## Phase 4: Pixel checks against Dyad (PR 4)
+
+- [ ] T018 Write `app/e2e/visual/capture-dyad.mjs` and capture every scene of the plan at both viewports from Dyad at `e073b39` in the pinned Playwright image
+- [ ] T019 Write `app/e2e/visual.spec.ts` with 0 differing pixels outside listed masks, run it in the same image in CI
+- [ ] T020 Fix every visual defect it finds in the app; mask and list each difference caused by a #226 decision; open PR 4
+
+## Phase 5: Retire `site/` (PR 5)
+
+- [ ] T021 Remove `site/` and `test/vendor.test.js`; drop the site rules from `test/ports.test.js` and `test/dependencies.test.js` and `site` from `measure`
+- [ ] T022 Amend constitution III, VI and Additional Constraints (minor version); update the FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README
+- [ ] T023 Run `docs-steward maintain`; confirm goldens unchanged; open PR 5
+
+## Phase 6: Publish (PR 6)
+
+- [ ] T024 Extend `test/build-pages.test.js` for the archline layout and the products page's two entries; commit it failing
+- [ ] T025 Extend `scripts/build-pages.js`, build the app in `pages.yml` and `ci.yml`, and list archline on `pages/index.html`
+- [ ] T026 Update `AGENTS.md` and `docs/guardrails/RELEASE.md`
+- [ ] T027 Run `scripts/a11y.js` on the assembled tree, `open-source-readiness` and the disclosure review; attach the results to PR 6
+- [ ] T028 Wait for the owner's go-live approval, merge, and check every route at https://bytesbybrandon.github.io/productline/archline/ after the Pages deploy
