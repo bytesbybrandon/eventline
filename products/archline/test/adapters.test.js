@@ -56,6 +56,12 @@ test('spec 006 US3: a real eventline ParseError carries a numeric line and stays
   assert.equal(importEventlineDsl('this is not eventline (', { parse, name: 'bad' }).error.kind, 'BusinessError');
 });
 
+test('eventline import without a name takes the model\'s system name, else eventline-model', () => {
+  const named = importEventlineDsl(dsl('twitter-pure.dsl'), { parse });
+  assert.equal(named.value.source.name, parse(dsl('twitter-pure.dsl')).system.name);
+  assert.equal(importEventlineDsl('x', { parse: () => ({}) }).value.source.name, 'eventline-model');
+});
+
 test('spec 006 US3: a parser throw without a numeric line is an UnexpectedError, not the model\'s fault', () => {
   const r = importEventlineDsl('x', { parse: () => { throw new TypeError('parser bug'); }, name: 'x' });
   assert.equal(r.ok, false);

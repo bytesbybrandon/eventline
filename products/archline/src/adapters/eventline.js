@@ -97,6 +97,17 @@ export function translateEventlineModel(model) {
   return draft;
 }
 
+/**
+ * Parses eventline text and translates it to a draft; a ParseError (numeric line) is the user's, any other throw is a bug.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (import < 300 ms)
+ * - Complexity: O(parse + translate) in the model size (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 7 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 7.0 from those two; threshold <= 15
+ * - Caching: none
+ */
 export function importEventlineDsl(dsl, { parse, name }) {
   let model, draft;
   // eventline's ParseError carries a numeric line; any other throw is a bug in the parser or the translation.

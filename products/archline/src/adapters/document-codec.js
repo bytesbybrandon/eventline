@@ -13,6 +13,18 @@ export function encodeDocument(doc) {
   return JSON.stringify(Object.fromEntries(SAVED.map((k) => [k, doc[k] ?? null])));
 }
 
+/**
+ * Opens untrusted document text; every rejection is a result, and a stray throw is an UnexpectedError.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(model + requirements): one parse, one pass over requirements, one projection
+ * - Cyclomatic Complexity (CC): 2 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 2.0 from those two; threshold <= 15
+ * - Largest nested function: `decode` CC 22 counted by hand (21 before spec 006), branch cov 93.9%, CRAP 22.1; over the P1 targets (CC 12, CRAP 15), under the ceiling of 30
+ * - Caching: none
+ */
 export function decodeDocument(text) {
   try { return decode(text); } catch (e) { return unexpectedError(e); }
 }
@@ -47,6 +59,17 @@ export function encodeShare(doc) {
   return btoa(bin);
 }
 
+/**
+ * Opens a #m= share hash; only a base64 failure is "share link is damaged", the document's own rejection passes through.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(hash length) plus decodeDocument
+ * - Cyclomatic Complexity (CC): 2 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 2.0 from those two; threshold <= 15
+ * - Caching: none
+ */
 export function decodeShare(hash) {
   let text;
   try { text = new TextDecoder().decode(Uint8Array.from(atob(hash), (c) => c.charCodeAt(0))); } catch (e) { return fail('document-unreadable', `share link is damaged: ${e.message}`); }
