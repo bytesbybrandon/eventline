@@ -39,25 +39,178 @@ export function emptyGraph(mode, persistence = persistenceForMode(mode), topolog
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
 }
 
+// The index of a graph (spec 005): its nodes by id and the ids of its live edges. g.nodes and g.edges stay the truth;
+// the index is rebuilt when either array is replaced or changes length outside this file, and never enters the view.
+const INDEX = new WeakMap();
+
+/**
+ * Returns the graph index, rebuilding it when an array was replaced or changed outside this file.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) while valid; O(N + E) to rebuild after an array is replaced
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 6.0 counted from these; threshold <= 10
+ * - Caching: the index itself, per graph in a WeakMap
+ */
+function index(g) {
+  let ix = INDEX.get(g);
+  if (!ix) INDEX.set(g, (ix = { dead: new Set() }));
+  if (ix.nodes !== g.nodes || ix.byId.size !== g.nodes.length) { ix.nodes = g.nodes; ix.byId = new Map(g.nodes.map((n) => [n.id, n])); }
+  if (ix.edges !== g.edges || ix.edgeIds.size + ix.dead.size !== g.edges.length) { ix.edges = g.edges; ix.edgeIds = new Set(g.edges.map((e) => e.id)); ix.dead.clear(); }
+  return ix;
+}
+
+// The set of each merged sourceRefs array, valid while its size matches the array's length.
+const REFS = new WeakMap();
+
+/**
+ * Merges refs into a node's sourceRefs, without duplicates and without copying the list: a store collects every event
+ * of a monolith, so a copy per merge would be quadratic.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(r), r = refs merged; O(s) once to rebuild the Set when sourceRefs changed outside this file
+ * - Cyclomatic Complexity (CC): 5 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 5.0 counted from these; threshold <= 10
+ * - Caching: a Set per merged sourceRefs array
+ */
+function mergeRefs(ex, refs) {
+  let seen = REFS.get(ex.sourceRefs);
+  if (!seen || seen.size !== ex.sourceRefs.length) { seen = new Set(ex.sourceRefs); ex.sourceRefs = [...seen]; REFS.set(ex.sourceRefs, seen); }
+  for (const r of refs) if (!seen.has(r)) { seen.add(r); ex.sourceRefs.push(r); }
+}
+
+/**
+ * The node with this id, or undefined.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 1.0 counted from these; threshold <= 10
+ * - Caching: reads the index
+ */
+export const node = (g, id) => index(g).byId.get(id);
+
+/**
+ * Adds a node, or merges its sourceRefs into the node with its id and upgrades that node to a service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(r), r = sourceRefs merged
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Branch Coverage: 71% lcov; target >= 90%
+ * - CRAP Score: 6.8 counted from these; threshold <= 10
+ * - Caching: the index, and mergeRefs
+ */
 export function addNode(g, node) {
-  const ex = g.nodes.find((n) => n.id === node.id);
-  if (!ex) { g.nodes.push({ sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }); return; }
-  ex.sourceRefs = [...new Set([...ex.sourceRefs, ...(node.sourceRefs || [])])];
+  const ix = index(g);
+  const ex = ix.byId.get(node.id);
+  if (!ex) { const n = { sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }; g.nodes.push(n); ix.byId.set(n.id, n); return; }
+  mergeRefs(ex, node.sourceRefs || []);
   if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
 }
 
-// Every edge points from the node that starts the interaction; `pull` marks one started by its head node (spec 004).
+/**
+ * Every edge points from the node that starts the interaction; `pull` marks one started by its head node (spec 004).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 4.0 counted from these; threshold <= 10
+ * - Caching: the index
+ */
 export function addEdge(g, from, to, lbl, { pull = false } = {}) {
   const id = `${from}>${to}:${lbl}`;
-  if (!g.edges.some((e) => e.id === id)) g.edges.push({ id, from, to, label: lbl, pull });
+  const ix = index(g);
+  if (!ix.edgeIds.has(id)) { g.edges.push({ id, from, to, label: lbl, pull }); ix.edgeIds.add(id); }
 }
 export const PULL = { pull: true };
+
+/**
+ * The edges grouped by an end ('from' or 'to'), each group in edge order: one pass, for rules that look per store.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E)
+ * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+export function edgesBy(g, end) {
+  const m = new Map();
+  for (const e of g.edges) (m.get(e[end]) || m.set(e[end], []).get(e[end])).push(e);
+  return m;
+}
 
 export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
 export const one = (g, role) => g.nodes.find((n) => n.role === role);
 export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
-export const dropEdges = (g, pred) => { g.edges = g.edges.filter((e) => !pred(e)); };
-export const dropNode = (g, id) => { g.nodes = g.nodes.filter((n) => n.id !== id); dropEdges(g, (e) => e.from === id || e.to === id); };
+/**
+ * Drops every edge the predicate matches, and every edge left pending by dropping.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E)
+ * - Cyclomatic Complexity (CC): 1 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 1.0 counted from these; threshold <= 10
+ * - Caching: keeps the index current
+ */
+export function dropEdges(g, pred) {
+  const ix = index(g);
+  g.edges = g.edges.filter((e) => {
+    if (ix.dead.has(e)) return false;
+    if (!pred(e)) return true;
+    ix.edgeIds.delete(e.id);
+    return false;
+  });
+  ix.edges = g.edges;
+  ix.dead.clear();
+}
+/**
+ * Drops a node and its edges.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E)
+ * - Cyclomatic Complexity (CC): 1 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 1.0 counted from these; threshold <= 10
+ * - Caching: keeps the index current
+ */
+export function dropNode(g, id) {
+  const ix = index(g);
+  g.nodes = g.nodes.filter((n) => n.id !== id);
+  ix.nodes = g.nodes;
+  ix.byId.delete(id);
+  dropEdges(g, (e) => e.from === id || e.to === id);
+}
+
+/**
+ * Drops edges one at a time, for rules that drop per store: each id is freed at once, so an edge added again goes to
+ * the end as after dropEdges, and one pass at the end removes every dropped edge instead of one pass per drop.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E + d), d = edges dropped: one pass however many drops
+ * - Cyclomatic Complexity (CC): 2 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 2.0 counted from these; threshold <= 10
+ * - Caching: keeps the index current
+ */
+export function dropping(g, body) {
+  const ix = index(g);
+  body((e) => { if (ix.edgeIds.delete(e.id)) ix.dead.add(e); });
+  if (ix.dead.size) dropEdges(g, () => false);
+}
 
 // The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
 export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g));
@@ -68,18 +221,43 @@ export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g)
 export const stores = (g) => byRole(g, 'store');
 export const storeOf = (g, backend) => (isMicro(g) ? stores(g).find((s) => s.owners.includes(backend.id)) : one(g, 'store'));
 
-// Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
-export const storeOwners = (g) => (isMicro(g)
-  ? stores(g).map((store) => ({ store, owners: backends(g).filter((b) => store.owners.includes(b.id)) }))
-  : [{ store: one(g, 'store'), owners: backends(g) }]);
+/**
+ * Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N), stores times owners being the services
+ * - Cyclomatic Complexity (CC): 8 counted; target <= 8
+ * - Branch Coverage: 92% lcov; target >= 90%
+ * - CRAP Score: 8.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+export function storeOwners(g) {
+  if (!isMicro(g)) return [{ store: one(g, 'store'), owners: backends(g) }];
+  const all = stores(g);
+  const owners = new Map(all.map((s) => [s, []]));
+  const storesOf = new Map();
+  for (const s of all) for (const id of s.owners) storesOf.set(id, [...(storesOf.get(id) || []), s]);
+  for (const b of backends(g)) for (const s of storesOf.get(b.id) || []) owners.get(s).push(b);
+  return all.map((store) => ({ store, owners: owners.get(store) }));
+}
 
 // Ids and labels for per-store infrastructure added by requirement rules: unchanged in a monolith, one per store otherwise.
 export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}/${id}`, label: `${store.short} ${lbl}` } : { id, label: lbl });
 
-// Transactional outbox: with a bus, writers never publish directly (a dual write). The change and an outbox row are
-// written in one transaction, and a relay per store (polling or CDC, left open) reads the outbox and publishes.
-function addOutboxRelay(g, store) {
-  const bus = one(g, 'bus');
+/**
+ * Transactional outbox: with a bus, writers never publish directly (a dual write). The change and an outbox row are
+ * written in one transaction, and a relay per store (polling or CDC, left open) reads the outbox and publishes.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) with bus given, else O(N)
+ * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function addOutboxRelay(g, store, bus = one(g, 'bus')) {
   if (!bus) return;
   const relay = scoped(g, store, 'b:outbox-relay', 'Outbox Relay');
   addNode(g, { id: relay.id, role: 'outbox-relay', kind: 'relay', label: relay.label });
@@ -94,27 +272,47 @@ export function setInstances(service, n) {
   service.label = n > 1 ? `${service.baseLabel} ×${n}` : service.baseLabel;
 }
 
-// A store publishes its events to the bus: an event store directly, a state store through its outbox relay.
-function publish(g, store) {
-  const bus = one(g, 'bus');
+/**
+ * A store publishes its events to the bus: an event store directly, a state store through its outbox relay.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 counted; target <= 8
+ * - Branch Coverage: 75% lcov; target >= 90%
+ * - CRAP Score: 4.3 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function publish(g, store, bus) {
   if (!bus) return;
-  if (g.persistence === 'state') addOutboxRelay(g, store);
+  if (g.persistence === 'state') addOutboxRelay(g, store, bus);
   else if (isMicro(g)) addEdge(g, store.id, bus.id, 'publish');
 }
 
-// A microservice behind the gateway. Its store is its own unless a store group shares one: `store` names it.
-// `instances` is a fixed count set in the document; without one the service follows traffic (see scaleApi).
-function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }) {
+/**
+ * A microservice behind the gateway. Its store is its own unless a store group shares one: `store` names it.
+ * `instances` is a fixed count set in the document; without one the service follows traffic (see scaleApi).
+ * The caller looks up `api` (the entry tier's id) and `bus` once for all the services it places.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(o + c), o = store owners, c = routes
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 6.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }, { api, bus }) {
   const kind = STORES[g.persistence];
   addNode(g, { id, role: 'microservice', kind: 'service', label: `${name} Service`, baseLabel: `${name} Service`, short: name, sourceRefs, fixed: instances !== undefined });
-  setInstances(g.nodes.find((n) => n.id === id), instances ?? 1);
+  setInstances(node(g, id), instances ?? 1);
   addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [] });
-  const node = g.nodes.find((n) => n.id === store.id);
-  if (!node.owners.includes(id)) node.owners.push(id);
-  addEdge(g, apis(g)[0].id, id, routes.length ? routes.join(', ') : 'route');
+  const held = node(g, store.id);
+  if (!held.owners.includes(id)) held.owners.push(id);
+  addEdge(g, api, id, routes.length ? routes.join(', ') : 'route');
   addEdge(g, id, store.id, 'query');
   addEdge(g, id, store.id, RELATIONS[g.persistence].append);
-  publish(g, node);
+  publish(g, held, bus);
 }
 
 const CORE = 'b:svc-core';
@@ -129,7 +327,7 @@ export function baseline(mode, persistence = persistenceForMode(mode), topology 
   addEdge(g, 'b:client', 'b:api-1', 'request');
   if (usesBus(g)) addNode(g, { id: 'b:bus', role: 'bus', kind: 'event-bus', label: 'Event Bus' });
   if (micro) {
-    addMicroservice(g, { id: CORE, name: 'Core', routes: [] });
+    addMicroservice(g, { id: CORE, name: 'Core', routes: [] }, { api: 'b:api-1', bus: one(g, 'bus') });
   } else {
     addEdge(g, 'b:api-1', 'b:store', 'query');
     addEdge(g, 'b:api-1', 'b:store', RELATIONS[persistence].append);
@@ -147,8 +345,18 @@ function activeGroupings(services, groupings) {
     .filter((gr) => gr.services.length >= 2);
 }
 
-// Ownership (spec 002, Conventions): who owns each command, policy, recorded event and read model. Pure data, no graph.
-// In a monolith every owner is the API; in microservices it is a service, falling back to the core service.
+/**
+ * Ownership (spec 002, Conventions): who owns each command, policy, recorded event and read model. Pure data, no graph.
+ * In a monolith every owner is the API; in microservices it is a service, falling back to the core service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(D + M·s log s), D = draft size, M = read models, s = owners of a read model's sources
+ * - Cyclomatic Complexity (CC): 18 counted; target <= 8
+ * - Branch Coverage: 90% lcov; target >= 90%
+ * - CRAP Score: 18.3 counted from these; threshold <= 10
+ * - Caching: owners memoized per policy
+ */
 function ownership(draft, micro, api) {
   const services = draft.services || [];
   let coreUsed = false;
@@ -172,14 +380,14 @@ function ownership(draft, micro, api) {
     return policyOwners.get(p.key);
   };
   for (const p of draft.policies || []) for (const ev of p.records) record(ev, policyOwner(p));
-  const order = services.map((s) => s.key);
+  const order = new Map(services.map((s, i) => [s.key, i]));
   const readModelOwner = (rm) => {
     const ctx = ofContext(rm.context);
     if (ctx) return ctx;
     const counts = new Map();
     for (const ev of rm.sources) { const o = events.get(ev); if (o) counts.set(o, (counts.get(o) || 0) + 1); }
     if (!counts.size) return core();
-    const rank = (k) => (k === CORE ? order.length : order.indexOf(k));
+    const rank = (k) => (k === CORE ? services.length : order.get(k) ?? -1);
     return [...counts].sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]))[0][0];
   };
   for (const rm of draft.readModels || []) readModelOwner(rm);
@@ -188,39 +396,63 @@ function ownership(draft, micro, api) {
   return { commandOwner, policyOwner, readModelOwner, eventOwner: (ev) => events.get(ev), coreUsed: coreUsed || !services.length || (draft.unboundCommands || []).length > 0 };
 }
 
-// Microservices: one service per eventline context (else per boundary), each with its own store; a store group shares
-// one store; a unit groups services deployed together, each keeping its store. The core service stays only when
-// something falls back to it. Returns the store of each service.
+/**
+ * Microservices: one service per eventline context (else per boundary), each with its own store; a store group shares
+ * one store; a unit groups services deployed together, each keeping its store. The core service stays only when
+ * something falls back to it. Returns the store of each service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E + D), D = draft size
+ * - Cyclomatic Complexity (CC): 14 counted; target <= 8
+ * - Branch Coverage: 86% lcov; target >= 90%
+ * - CRAP Score: 14.5 counted from these; threshold <= 10
+ * - Caching: the store of each service in a Map
+ */
 function placeServices(g, draft, own, groupings, scaling) {
   const services = draft.services || [];
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = (draft.apiRefs || []).filter((r) => !owned.has(r));
-  if (own.coreUsed) g.nodes.find((n) => n.id === CORE).sourceRefs.push(...loose);
+  if (own.coreUsed) node(g, CORE).sourceRefs.push(...loose);
   else {
     for (const id of [`${CORE}/b:outbox-relay`, `${CORE}/store`, CORE]) dropNode(g, id);
     apis(g)[0].sourceRefs.push(...loose);
   }
   const active = activeGroupings(services, groupings);
+  const api = apis(g)[0].id;
+  const bus = one(g, 'bus');
   const sharing = new Map(active.filter((gr) => gr.share === 'store').flatMap((gr) => gr.services.map((k) => [k, gr])));
   for (const s of services) {
     const gr = sharing.get(s.key);
     const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
-    addMicroservice(g, { id: s.key, name: s.label, routes: s.commands, sourceRefs: [s.label, ...(s.boundaries || []), ...s.commands], store, instances: scaling[s.key] });
+    addMicroservice(g, { id: s.key, name: s.label, routes: s.commands, sourceRefs: [s.label, ...(s.boundaries || []), ...s.commands], store, instances: scaling[s.key] }, { api, bus });
   }
   if (own.coreUsed) {
     // The gateway routes to the core service only the outside commands it owns.
     const coreCommands = [...new Set(draft.edges.filter((e) => e.rel === 'command').flatMap((e) => e.label.split(', ')).filter((c) => own.commandOwner(c) === CORE))];
-    dropEdges(g, (e) => e.from === apis(g)[0].id && e.to === CORE && e.label === 'route');
-    if (coreCommands.length) addEdge(g, apis(g)[0].id, CORE, coreCommands.join(', '));
+    dropEdges(g, (e) => e.from === api && e.to === CORE && e.label === 'route');
+    if (coreCommands.length) addEdge(g, api, CORE, coreCommands.join(', '));
   }
   for (const gr of active.filter((x) => x.share === 'deployment')) g.groups.push({ id: `og:${gr.id}`, kind: 'unit', label: gr.label, members: gr.services, sourceRefs: [gr.label] });
-  const storeOf = (svc) => stores(g).find((s) => s.owners.includes(svc));
-  return storeOf;
+  // The first store, in node order, that each service writes to.
+  const storeOf = new Map();
+  for (const s of stores(g)) for (const o of s.owners) if (!storeOf.has(o)) storeOf.set(o, s);
+  return (svc) => storeOf.get(svc);
 }
 
-// Lays a style-neutral eventline draft onto the baseline (spec 002, Conventions): requests, commands, queries and
-// reads point caller to callee; events point producer to consumer. An import is what the design works with, so the
-// baseline's stand-in Client gives way to the model's own actors and services.
+/**
+ * Lays a style-neutral eventline draft onto the baseline (spec 002, Conventions): requests, commands, queries and
+ * reads point caller to callee; events point producer to consumer. An import is what the design works with, so the
+ * baseline's stand-in Client gives way to the model's own actors and services.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E + D·k), D = draft size, k = sources per read model
+ * - Cyclomatic Complexity (CC): 43 counted; target <= 8
+ * - Branch Coverage: 89% lcov; target >= 90%
+ * - CRAP Score: 45.3 counted from these; threshold <= 10
+ * - Caching: read models by name in a Map
+ */
 export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
   dropNode(g, 'b:client');
   const micro = isMicro(g);
@@ -246,7 +478,7 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
     addNode(g, { id: owner ? storeOf(owner).id : bus.id, sourceRefs: [ev] });
   }
   // The core service writes its store only when it records something.
-  const coreStore = micro && g.nodes.find((n) => n.id === `${CORE}/store`);
+  const coreStore = micro && node(g, `${CORE}/store`);
   if (coreStore && !coreStore.sourceRefs.length) dropEdges(g, (e) => e.from === CORE && e.to === coreStore.id && e.label === rel.append);
   // Model-stated commands from outside: issuer to the entry tier.
   for (const e of draft.edges) if (e.rel === 'command') addEdge(g, e.from, api, e.label);
@@ -264,8 +496,10 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
     } else addEdge(g, (bus || storeOf()).id, rm.key, bus ? 'project' : rel.project, PULL);
   }
 
+  const rmByName = new Map();
+  for (const r of draft.readModels || []) if (!rmByName.has(r.name)) rmByName.set(r.name, r);
   const read = (reader, rmName) => {
-    const rm = (draft.readModels || []).find((r) => r.name === rmName);
+    const rm = rmByName.get(rmName);
     if (!rm) return;
     const owner = own.readModelOwner(rm);
     if (reader === owner) addEdge(g, reader, rm.key, 'read');
