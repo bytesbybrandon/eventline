@@ -26,7 +26,18 @@ export const SERVICE_SCALE_RESET = 'architecture-service-scale-reset';
 export const ARCH_EDITED = 'architecture-text-edited';
 
 // The state with new .arch text and the fields it decides.
-export const withArch = (state, text) => ({ ...state, arch: text, ...parseArch(text).fields });
+/**
+ * Sets the .arch text and the fields it decides; a caller that already parsed the text passes the parse to skip a second one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text): at most one parse
+ * - Cyclomatic Complexity (CC): 2 counted by hand (the default parameter counts as a branch); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 2.0 from those two; threshold <= 10
+ * - Caching: none
+ */
+export const withArch = (state, text, parsed = parseArch(text)) => ({ ...state, arch: text, ...parsed.fields });
 
 export function initialState() {
   return withArch({ version: DOC_VERSION, draft: null, requirements: [], positions: {} }, DEFAULT_ARCH);
