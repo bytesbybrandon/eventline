@@ -20,7 +20,7 @@ import { GROUP_LABEL_MAX, slug } from './arch/groupings.js';
 
 export { GROUP_LABEL_MAX };
 
-export const DOC_VERSION = 4;
+export const DOC_VERSION = 7;
 export const DRAFT_IMPORTED = 'architecture-draft-imported';
 export const STYLE_CHANGED = 'architecture-style-changed';
 export const PERSISTENCE_CHANGED = 'architecture-persistence-changed';
@@ -48,8 +48,9 @@ export const ZONES_SET = 'architecture-zones-set';
 export const RESPONSE_TIME_SET = 'architecture-response-time-set';
 export const ARCH_EDITED = 'architecture-text-edited';
 
-// The state with new .arch text and the fields it decides. The draft's ids let lines name elements as #id.
-export const withArch = (state, text) => ({ ...state, arch: text, ...parseArch(text, { ids: state.draft?.ids }).fields });
+// The state with new .arch text and the fields it decides. The draft's ids let lines name elements as #id; a caller that
+// already parsed the text passes the parse to skip a second one.
+export const withArch = (state, text, parsed = parseArch(text, { ids: state.draft?.ids })) => ({ ...state, arch: text, ...parsed.fields });
 
 export function initialState() {
   return withArch({ version: DOC_VERSION, draft: null, positions: {}, history: [] }, DEFAULT_ARCH);

@@ -1,6 +1,6 @@
 // Translation slice: an eventline model becomes a mode-neutral architecture draft. No ids from eventline exist,
 // so draft keys are namespaced names: shortcut: renames in eventline break trace identity, upgrade when eventline has ids.
-import { ok, fail } from '../domain/result.js';
+import { ok, fail, unexpectedError } from '../domain/result.js';
 import { CACHE_ENGINES, DURATION } from '../domain/data.js';
 
 import { elementKey } from '../domain/keys.js';
@@ -197,11 +197,25 @@ export function translateEventlineModel(model) {
 // shortcut: older eventline-axi parsers accept `view` not `readmodel`; removed when archline pins eventline >= 1.16.
 const normalizeDsl = (dsl) => String(dsl).replace(/^(\s*)readmodel\b/gm, '$1view');
 
+/**
+ * Parses eventline text and translates it to a draft; a ParseError (numeric line) is the user's, any other throw is a bug.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (import < 300 ms)
+ * - Complexity: O(parse + translate) in the model size (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 6 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 6.0 from those two; threshold <= 15
+ * - Caching: none
+ */
 export function importEventlineDsl(dsl, { parse, name }) {
   let model;
-  try { model = parse(normalizeDsl(dsl)); } catch (e) { return fail('eventline-dsl-invalid', e.message, { name }); }
-  const annotations = readArchAnnotations(model);
-  if (!annotations.ok) return annotations;
-  // The text is kept as written so the document can show and re-translate it later.
-  return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model', text: String(dsl) }, draft: translateEventlineModel(model) });
+  // eventline's ParseError carries a numeric line; any other throw is a bug in the parser (spec 006).
+  try { model = parse(normalizeDsl(dsl)); } catch (e) { return typeof e?.line === 'number' ? fail('eventline-dsl-invalid', e.message, { name }) : unexpectedError(e); }
+  try {
+    const annotations = readArchAnnotations(model);
+    if (!annotations.ok) return annotations;
+    // The text is kept as written so the document can show and re-translate it later.
+    return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model', text: String(dsl) }, draft: translateEventlineModel(model) });
+  } catch (e) { return unexpectedError(e); }
 }

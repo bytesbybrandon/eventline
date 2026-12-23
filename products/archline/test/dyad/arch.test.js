@@ -51,10 +51,10 @@ test('a text without the deploy module still takes a count or a unit (#228)', { 
   const styleOnly = a.editArch(micro(a), 'arch 1\nuses style\n\nstyle eda event-sourced microservices\n');
   const scaled = a.scale(styleOnly, serviceKey('TweetFeed'), 2);
   assert.ok(labels(scaled).some((l) => /^TweetFeed Service ×2/.test(l)));
-  assert.ok(engine.decodeDocument(JSON.stringify(scaled)).ok);
+  assert.ok(engine.decodeDocument(engine.encodeDocument(scaled)).ok);
   const unit = a.group(styleOnly, 'Social', ['TweetFeed', 'UserTimeline'], 'deployment');
   assert.ok(labels(unit).some((l) => /^Social Service/.test(l)));
-  assert.ok(engine.decodeDocument(JSON.stringify(unit)).ok);
+  assert.ok(engine.decodeDocument(engine.encodeDocument(unit)).ok);
 });
 
 test('fixed counts, replicas and timeouts are held against the target, zones and response time', { todo: PHASE2 }, () => {
