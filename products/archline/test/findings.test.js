@@ -59,6 +59,14 @@ test('F5: a policy with no worker is one automation, not a worker named after it
   assert(!v.nodes.some((n) => n.role === 'worker' && n.label === 'orphan-event'));
 });
 
+test('F5: a scheduled policy with no worker is one automation labelled with its schedule, which it traces to', () => {
+  const text = 'actor User\nUser -> go(id)\n  -[default]-> [went { id }]\n\nevery 1 hours\n  -> [tick { id }]\n';
+  const v = view(api.importInto(style(), text, 'scheduled'));
+  const auto = node(v, 'every 1 hours policy');
+  assert.equal(auto.role, 'automation');
+  assert(auto.sourceRefs.includes('every 1 hours'));
+});
+
 test('F6: a policy that records events writes them to its owner store, with no arrow to the entry tier', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('twitter-pure', { topology }));
