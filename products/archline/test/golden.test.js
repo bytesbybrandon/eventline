@@ -154,11 +154,14 @@ test('split designs with a bus own their data in every recording', () => {
       for (const e of v.edges.filter((x) => x.to === n.id && storeIds.has(x.from))) {
         const store = v.nodes.find((s) => s.id === e.from);
         if (n.role !== 'read-model') assert.fail(`${name}: ${n.label} consumes from ${store.label}`);
-        // The owner queries the read model, or the cache the read model fills (spec 004).
-        const direct = v.edges.find((x) => x.to === n.id && x.label === 'query' && v.nodes.find((s) => s.id === x.from)?.role === 'microservice');
+        // The owner queries the read model, or the cache the read model fills (spec 004); in serverless, through one
+        // of the functions its service became.
+        const service = (id) => (v.nodes.find((s) => s.id === id)?.role === 'function' ? id.split('/fn/')[0] : id);
+        const direct = v.edges.find((x) => x.to === n.id && x.label.startsWith('query') && ['microservice', 'function'].includes(v.nodes.find((s) => s.id === x.from)?.role));
         const fill = v.edges.find((x) => x.from === n.id && x.label.startsWith('fill'));
-        const ownerId = direct ? direct.from : fill && v.edges.find((x) => x.to === fill.to && x.label === 'query')?.from;
-        assert(store.owners.includes(ownerId), `${name}: ${n.label} projects from ${store.label}`);
+        // One cache engine serves every read model that uses it, so one of the services querying it is the owner.
+        const askers = direct ? [direct.from] : fill ? v.edges.filter((x) => x.to === fill.to && x.label.startsWith('query')).map((x) => x.from) : [];
+        assert(askers.some((id) => store.owners.includes(service(id))), `${name}: ${n.label} projects from ${store.label}`);
       }
     }
   }

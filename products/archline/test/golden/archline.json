@@ -1503,6 +1503,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -1515,6 +1516,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -1527,6 +1529,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -1929,6 +1932,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -1941,6 +1945,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -1953,6 +1958,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -2069,7 +2075,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -2077,22 +2082,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -2377,6 +2387,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -2389,6 +2400,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -2401,6 +2413,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -2521,7 +2534,8 @@
         "database:TweetFeed Database -[outbox events]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]~> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -2529,7 +2543,8 @@
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -2538,12 +2553,14 @@
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[write]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
         "service:UserFollows Service -[write]-> database:UserFollows Database",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
@@ -2833,6 +2850,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -2845,6 +2863,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -2857,6 +2876,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -2980,11 +3000,13 @@
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[write]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
@@ -2992,6 +3014,7 @@
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
         "service:UserFollows Service -[write]-> database:UserFollows Database",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[tweet-created]-> worker:trending-analyzer",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
@@ -3162,6 +3185,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:webhookdedupview",
             "label": "WebhookDedupView",
             "params": [
@@ -3174,6 +3198,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:paymentstatusview",
             "label": "PaymentStatusView",
             "params": [
@@ -3399,6 +3424,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:webhookdedupview",
             "label": "WebhookDedupView",
             "params": [
@@ -3411,6 +3437,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:paymentstatusview",
             "label": "PaymentStatusView",
             "params": [
@@ -3477,13 +3504,15 @@
         "client:stripe-webhook -[ingestCharge]-> gateway:API Gateway",
         "event-bus:Event Bus -[payment-captured]~> worker:fraud-worker",
         "event-bus:Event Bus -[project]~> read-model:PaymentStatusView",
-        "event-bus:Event Bus -[project]~> read-model:WebhookDedupView",
+        "event-store:InvoicePayment Event Store -[project]~> read-model:PaymentStatusView",
+        "event-store:InvoicePayment Event Store -[project]~> read-model:WebhookDedupView",
         "event-store:InvoicePayment Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[ingestCharge]-> service:InvoicePayment Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:InvoicePayment Service",
         "read-model:PaymentStatusView -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "service:InvoicePayment Service -[append]-> event-store:InvoicePayment Event Store",
+        "service:InvoicePayment Service -[query]-> cache:Bergcache",
         "service:InvoicePayment Service -[query]-> event-store:InvoicePayment Event Store",
         "worker:fraud-worker -[append]-> event-store:InvoicePayment Event Store"
       ],
@@ -3640,6 +3669,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:webhookdedupview",
             "label": "WebhookDedupView",
             "params": [
@@ -3652,6 +3682,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:paymentstatusview",
             "label": "PaymentStatusView",
             "params": [
@@ -3717,14 +3748,16 @@
       "edges": [
         "client:stripe-webhook -[ingestCharge]-> gateway:API Gateway",
         "database:InvoicePayment Database -[outbox events]~> relay:InvoicePayment Outbox Relay",
+        "database:InvoicePayment Database -[project]~> read-model:PaymentStatusView",
+        "database:InvoicePayment Database -[project]~> read-model:WebhookDedupView",
         "event-bus:Event Bus -[payment-captured]~> worker:fraud-worker",
         "event-bus:Event Bus -[project]~> read-model:PaymentStatusView",
-        "event-bus:Event Bus -[project]~> read-model:WebhookDedupView",
         "gateway:API Gateway -[ingestCharge]-> service:InvoicePayment Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:InvoicePayment Service",
         "read-model:PaymentStatusView -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "relay:InvoicePayment Outbox Relay -[publish]-> event-bus:Event Bus",
+        "service:InvoicePayment Service -[query]-> cache:Bergcache",
         "service:InvoicePayment Service -[query]-> database:InvoicePayment Database",
         "service:InvoicePayment Service -[write]-> database:InvoicePayment Database",
         "worker:fraud-worker -[write]-> database:InvoicePayment Database"
@@ -3883,6 +3916,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:webhookdedupview",
             "label": "WebhookDedupView",
             "params": [
@@ -3895,6 +3929,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:paymentstatusview",
             "label": "PaymentStatusView",
             "params": [
@@ -3962,10 +3997,11 @@
         "database:InvoicePayment Database -[project]~> read-model:PaymentStatusView",
         "database:InvoicePayment Database -[project]~> read-model:WebhookDedupView",
         "gateway:API Gateway -[ingestCharge]-> service:InvoicePayment Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:InvoicePayment Service",
         "read-model:PaymentStatusView -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:WebhookDedupView -[fill, ttl 24h]-> cache:Bergcache",
         "service:InvoicePayment Service -[payment-captured]-> worker:fraud-worker",
+        "service:InvoicePayment Service -[query]-> cache:Bergcache",
         "service:InvoicePayment Service -[query]-> database:InvoicePayment Database",
         "service:InvoicePayment Service -[write]-> database:InvoicePayment Database",
         "worker:fraud-worker -[write]-> database:InvoicePayment Database"
@@ -4176,6 +4212,7 @@
               "engine": "cache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:tierlimit",
             "label": "TierLimit",
             "params": [
@@ -4188,6 +4225,7 @@
               "engine": "cache",
               "ttl": "60s"
             },
+            "context": null,
             "key": "el:read-model:userquota",
             "label": "UserQuota",
             "params": [
@@ -4479,6 +4517,7 @@
               "engine": "cache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:tierlimit",
             "label": "TierLimit",
             "params": [
@@ -4491,6 +4530,7 @@
               "engine": "cache",
               "ttl": "60s"
             },
+            "context": null,
             "key": "el:read-model:userquota",
             "label": "UserQuota",
             "params": [
@@ -4567,14 +4607,16 @@
         "event-bus:Event Bus -[project]~> read-model:UserQuota",
         "event-bus:Event Bus -[rate-limit-reached]~> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
         "event-bus:Event Bus -[unavailable-shard-request-received]~> automation:unavailable-shard-request-received policy",
+        "event-store:Core Event Store -[project]~> read-model:UserQuota",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserRateLimit Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
-        "gateway:API Gateway -[query]-> cache:Read Cache",
+        "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TierLimit -[fill, ttl 24h]-> cache:Read Cache",
         "read-model:UserQuota -[fill, ttl 60s]-> cache:Read Cache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:UserRateLimit Service -[append]-> event-store:UserRateLimit Event Store",
         "service:UserRateLimit Service -[query]-> event-store:UserRateLimit Event Store",
@@ -4792,6 +4834,7 @@
               "engine": "cache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:tierlimit",
             "label": "TierLimit",
             "params": [
@@ -4804,6 +4847,7 @@
               "engine": "cache",
               "ttl": "60s"
             },
+            "context": null,
             "key": "el:read-model:userquota",
             "label": "UserQuota",
             "params": [
@@ -4877,18 +4921,20 @@
         "automation:unavailable-shard-request-received policy -[write]-> database:UserRateLimit Database",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
+        "database:Core Database -[project]~> read-model:UserQuota",
         "database:UserRateLimit Database -[outbox events]~> relay:UserRateLimit Outbox Relay",
         "event-bus:Event Bus -[project]~> read-model:TierLimit",
         "event-bus:Event Bus -[project]~> read-model:UserQuota",
         "event-bus:Event Bus -[rate-limit-reached]~> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
         "event-bus:Event Bus -[unavailable-shard-request-received]~> automation:unavailable-shard-request-received policy",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
-        "gateway:API Gateway -[query]-> cache:Read Cache",
+        "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TierLimit -[fill, ttl 24h]-> cache:Read Cache",
         "read-model:UserQuota -[fill, ttl 60s]-> cache:Read Cache",
         "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserRateLimit Outbox Relay -[publish]-> event-bus:Event Bus",
+        "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[write]-> database:Core Database",
         "service:UserRateLimit Service -[query]-> database:UserRateLimit Database",
@@ -5109,6 +5155,7 @@
               "engine": "cache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:tierlimit",
             "label": "TierLimit",
             "params": [
@@ -5121,6 +5168,7 @@
               "engine": "cache",
               "ttl": "60s"
             },
+            "context": null,
             "key": "el:read-model:userquota",
             "label": "UserQuota",
             "params": [
@@ -5196,10 +5244,11 @@
         "database:Core Database -[project]~> read-model:UserQuota",
         "database:UserRateLimit Database -[project]~> read-model:UserQuota",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
-        "gateway:API Gateway -[query]-> cache:Read Cache",
+        "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TierLimit -[fill, ttl 24h]-> cache:Read Cache",
         "read-model:UserQuota -[fill, ttl 60s]-> cache:Read Cache",
+        "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:Core Service -[write]-> database:Core Database",
@@ -5400,6 +5449,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -5686,6 +5736,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -5780,15 +5831,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -5988,6 +6041,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -6080,6 +6134,7 @@
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
         "database:Orders Database -[outbox events]~> relay:Orders Outbox Relay",
+        "database:Orders Database -[project]~> read-model:OrderStatus",
         "database:Payments Database -[outbox events]~> relay:Payments Outbox Relay",
         "database:Shipping Database -[outbox events]~> relay:Shipping Outbox Relay",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
@@ -6087,12 +6142,13 @@
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "relay:Orders Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:Payments Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:Shipping Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Orders Service -[query]-> database:Orders Database",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Orders Service -[write]-> database:Orders Database",
         "service:Payments Service -[query]-> database:Payments Database",
         "service:Payments Service -[write]-> database:Payments Database",
@@ -6296,6 +6352,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -6392,10 +6449,11 @@
         "database:Shipping Database -[project]~> read-model:OrderStatus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[order-placed]-> worker:charger {\"calls\":[\"capturePayment\"]}",
         "service:Orders Service -[query]-> database:Orders Database",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Orders Service -[write]-> database:Orders Database",
         "service:Payments Service -[payment-captured]-> worker:packer {\"calls\":[\"shipParcel\"]}",
         "service:Payments Service -[query]-> database:Payments Database",
@@ -7157,6 +7215,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:listitems",
             "label": "ListItems",
             "params": [
@@ -7166,6 +7225,7 @@
           },
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:itemcount",
             "label": "ItemCount",
             "params": [
@@ -7349,6 +7409,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:listitems",
             "label": "ListItems",
             "params": [
@@ -7358,6 +7419,7 @@
           },
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:itemcount",
             "label": "ItemCount",
             "params": [
@@ -7397,15 +7459,16 @@
     "view": {
       "edges": [
         "client:User -[addItem]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:ItemCount",
-        "event-bus:Event Bus -[project]~> read-model:ListItems",
+        "event-store:Core Event Store -[project]~> read-model:ItemCount",
+        "event-store:Core Event Store -[project]~> read-model:ListItems",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[query]-> read-model:ItemCount",
-        "gateway:API Gateway -[query]-> read-model:ListItems",
+        "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "gateway:API Gateway -[schedule]-> worker:counter {\"calls\":[\"recount\"]}",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> read-model:ItemCount",
+        "service:Core Service -[query]-> read-model:ListItems",
         "worker:counter -[recount]-> service:Core Service"
       ],
       "groups": [],
@@ -7545,6 +7608,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:listitems",
             "label": "ListItems",
             "params": [
@@ -7554,6 +7618,7 @@
           },
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:itemcount",
             "label": "ItemCount",
             "params": [
@@ -7594,14 +7659,15 @@
       "edges": [
         "client:User -[addItem]-> gateway:API Gateway",
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
-        "event-bus:Event Bus -[project]~> read-model:ItemCount",
-        "event-bus:Event Bus -[project]~> read-model:ListItems",
-        "gateway:API Gateway -[query]-> read-model:ItemCount",
-        "gateway:API Gateway -[query]-> read-model:ListItems",
+        "database:Core Database -[project]~> read-model:ItemCount",
+        "database:Core Database -[project]~> read-model:ListItems",
+        "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "gateway:API Gateway -[schedule]-> worker:counter {\"calls\":[\"recount\"]}",
         "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> database:Core Database",
+        "service:Core Service -[query]-> read-model:ItemCount",
+        "service:Core Service -[query]-> read-model:ListItems",
         "service:Core Service -[write]-> database:Core Database",
         "worker:counter -[recount]-> service:Core Service"
       ],
@@ -7743,6 +7809,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:listitems",
             "label": "ListItems",
             "params": [
@@ -7752,6 +7819,7 @@
           },
           {
             "cache": null,
+            "context": null,
             "key": "el:read-model:itemcount",
             "label": "ItemCount",
             "params": [
@@ -7793,11 +7861,12 @@
         "client:User -[addItem]-> gateway:API Gateway",
         "database:Core Database -[project]~> read-model:ItemCount",
         "database:Core Database -[project]~> read-model:ListItems",
-        "gateway:API Gateway -[query]-> read-model:ItemCount",
-        "gateway:API Gateway -[query]-> read-model:ListItems",
+        "gateway:API Gateway -[query]-> service:Core Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "gateway:API Gateway -[schedule]-> worker:counter {\"calls\":[\"recount\"]}",
         "service:Core Service -[query]-> database:Core Database",
+        "service:Core Service -[query]-> read-model:ItemCount",
+        "service:Core Service -[query]-> read-model:ListItems",
         "service:Core Service -[write]-> database:Core Database",
         "worker:counter -[recount]-> service:Core Service"
       ],
@@ -8065,6 +8134,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -8077,6 +8147,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -8089,6 +8160,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -8205,7 +8277,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> function:trending-analyzer",
@@ -8213,21 +8284,25 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "function:Core Function -[append]-> event-store:Core Event Store",
+        "function:Core Function -[query]-> cache:Bergcache",
         "function:Core Function -[query]-> event-store:Core Event Store",
         "function:deleteTweet -[query, append]-> event-store:TweetFeed Event Store",
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
         "function:likeTweet -[query, append]-> event-store:TweetFeed Event Store",
         "function:notification-worker -[sendLikeNotification]-> function:Core Function",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
+        "function:postTweet -[query]-> cache:Bergcache",
         "function:retweet -[query, append]-> event-store:TweetFeed Event Store",
         "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[deleteTweet]-> function:deleteTweet",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet]-> function:likeTweet",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> function:Core Function",
         "gateway:API Gateway -[retweet]-> function:retweet",
         "gateway:API Gateway -[route]-> function:Core Function",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
@@ -8516,6 +8591,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -8528,6 +8604,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -8540,6 +8617,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -8686,7 +8764,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> function:trending-analyzer",
@@ -8694,17 +8771,21 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "function:Core Function -[append]-> event-store:Core Event Store",
+        "function:Core Function -[query]-> cache:Bergcache",
         "function:Core Function -[query]-> event-store:Core Event Store",
         "function:followUser -[query, append]-> event-store:UserFollows Event Store",
         "function:notification-worker -[sendLikeNotification]-> function:Core Function",
         "function:postTweet -[query, append]-> event-store:UserTimeline Event Store",
+        "function:postTweet -[query]-> cache:Bergcache",
         "function:trending-analyzer -[append]-> event-store:UserTimeline Event Store",
         "gateway:API Gateway -[followUser]-> function:followUser",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> function:postTweet",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> function:Core Function",
         "gateway:API Gateway -[route]-> function:Core Function",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -8992,6 +9073,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -9004,6 +9086,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -9016,6 +9099,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -9131,9 +9215,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 6,
+          "edgesAdded": 8,
           "edgesChanged": 0,
-          "edgesRemoved": 7,
+          "edgesRemoved": 9,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -9161,29 +9245,33 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Social Event Store -[project]~> read-model:TweetDetails",
+        "event-store:Social Event Store -[project]~> read-model:UserTimeline",
         "event-store:Social Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:Social Event Store",
         "service:TweetFeed Service -[query]-> event-store:Social Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:Social Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:Social Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:Social Event Store"
@@ -9467,6 +9555,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -9479,6 +9568,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -9491,6 +9581,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -9630,7 +9721,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -9638,22 +9728,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -9939,6 +10034,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -9951,6 +10047,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -9963,6 +10060,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -10173,7 +10271,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -10182,23 +10279,28 @@
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline Store Replicas ×2",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×3 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×3 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×3 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -10486,6 +10588,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -10498,6 +10601,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -10510,6 +10614,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -10688,7 +10793,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -10696,22 +10800,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×4",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×4 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×4 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×2 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -10996,6 +11105,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -11008,6 +11118,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -11020,6 +11131,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -11204,7 +11316,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -11212,23 +11323,28 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway ×4 -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway ×4 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway ×4 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway ×4 -[query]-> cache:Bergcache",
+        "gateway:API Gateway ×4 -[query]-> service:Core Service",
+        "gateway:API Gateway ×4 -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway ×4 -[route]-> service:Core Service",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×4",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×3 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -11514,6 +11630,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -11526,6 +11643,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -11538,6 +11656,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -11729,7 +11848,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -11737,11 +11855,14 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway ×1–3 -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway ×1–3 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway ×1–3 -[postTweet]-> service:UserTimeline Service ×3–29",
-        "gateway:API Gateway ×1–3 -[query]-> cache:Bergcache",
+        "gateway:API Gateway ×1–3 -[query]-> service:Core Service",
+        "gateway:API Gateway ×1–3 -[query]-> service:UserTimeline Service ×3–29",
         "gateway:API Gateway ×1–3 -[route]-> service:Core Service",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×1–3",
         "queue:UserTimeline Queue -[dequeue]~> worker:UserTimeline Worker",
@@ -11749,6 +11870,7 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
@@ -11756,6 +11878,7 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3–29 -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service ×3–29 -[enqueue]-> queue:UserTimeline Queue {\"calls\":[\"postTweet\"]}",
+        "service:UserTimeline Service ×3–29 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×3–29 -[query]-> event-store:UserTimeline Event Store",
         "worker:UserTimeline Worker -[append]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
@@ -12044,6 +12167,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -12056,6 +12180,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -12068,6 +12193,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -12246,7 +12372,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -12254,23 +12379,28 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> read-model:TweetDetails",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> read-model:TweetDetails",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
       ],
@@ -12554,6 +12684,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -12566,6 +12697,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -12578,6 +12710,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -12765,7 +12898,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -12773,11 +12905,14 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway ×11 -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway ×11 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway ×11 -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway ×11 -[query]-> cache:Bergcache",
+        "gateway:API Gateway ×11 -[query]-> service:Core Service",
+        "gateway:API Gateway ×11 -[query]-> service:UserTimeline Service",
         "gateway:API Gateway ×11 -[route]-> service:Core Service",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×11",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
@@ -12785,12 +12920,14 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[stream]~> worker:UserTimeline Fan-out ×10",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:UserTimeline Fan-out ×10 -[push]-> gateway:API Gateway ×11",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
@@ -13078,6 +13215,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -13090,6 +13228,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -13102,6 +13241,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -13311,7 +13451,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -13319,23 +13458,28 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway ×2 -[followUser]-> service:UserFollows Service ×3",
         "gateway:API Gateway ×2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway ×2 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway ×2 -[query]-> cache:Bergcache",
+        "gateway:API Gateway ×2 -[query]-> service:Core Service",
+        "gateway:API Gateway ×2 -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway ×2 -[route]-> service:Core Service",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×3 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×3 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×3 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -13621,6 +13765,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -13633,6 +13778,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -13645,6 +13791,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -13880,7 +14027,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -13888,23 +14034,28 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway ×2 -[followUser]-> service:UserFollows Service ×3",
         "gateway:API Gateway ×2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×9",
         "gateway:API Gateway ×2 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway ×2 -[query]-> cache:Bergcache",
+        "gateway:API Gateway ×2 -[query]-> service:Core Service",
+        "gateway:API Gateway ×2 -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway ×2 -[route]-> service:Core Service",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×9 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×9 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×3 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×3 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×3 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -14468,6 +14619,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -14480,6 +14632,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -14492,6 +14645,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -14607,7 +14761,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 8,
+          "edgesAdded": 9,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [],
@@ -14668,7 +14822,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -14676,16 +14829,20 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 1 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 1 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway 1 -[route]-> service:Core Service ×2",
         "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 2 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway 2 -[route]-> service:Core Service ×2",
         "lb:Load Balancer -[route]-> gateway:API Gateway 1",
         "lb:Load Balancer -[route]-> gateway:API Gateway 2",
@@ -14693,12 +14850,14 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service ×2 -[append]-> event-store:Core Event Store",
+        "service:Core Service ×2 -[query]-> cache:Bergcache",
         "service:Core Service ×2 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×2 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -14986,6 +15145,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -14998,6 +15158,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -15010,6 +15171,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -15125,7 +15287,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 15,
+          "edgesAdded": 16,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -15217,7 +15379,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -15228,17 +15389,21 @@
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[replicate]-> database:UserFollows DB Replica",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline DB Replica",
         "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 1 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 1 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway 1 -[route]-> service:Core Service ×2",
         "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 2 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway 2 -[route]-> service:Core Service ×2",
         "lb:Load Balancer -[route]-> gateway:API Gateway 1",
         "lb:Load Balancer -[route]-> gateway:API Gateway 2",
@@ -15249,12 +15414,14 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[replicate]-> database:UserTimeline Replica",
         "service:Core Service ×2 -[append]-> event-store:Core Event Store",
+        "service:Core Service ×2 -[query]-> cache:Bergcache",
         "service:Core Service ×2 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×2 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -15551,6 +15718,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -15563,6 +15731,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -15575,6 +15744,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -15690,7 +15860,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 21,
+          "edgesAdded": 23,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -15783,7 +15953,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -15794,22 +15963,27 @@
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[replicate]-> database:UserFollows DB Replica",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline DB Replica",
         "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×3",
         "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
         "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 1 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 1 -[query]-> service:Core Service ×3",
+        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway 1 -[route]-> service:Core Service ×3",
         "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×3",
         "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
         "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 2 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 2 -[query]-> service:Core Service ×3",
+        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway 2 -[route]-> service:Core Service ×3",
         "gateway:API Gateway 3 -[followUser]-> service:UserFollows Service ×3",
         "gateway:API Gateway 3 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
         "gateway:API Gateway 3 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 3 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 3 -[query]-> service:Core Service ×3",
+        "gateway:API Gateway 3 -[query]-> service:UserTimeline Service ×3",
         "gateway:API Gateway 3 -[route]-> service:Core Service ×3",
         "lb:Load Balancer -[route]-> gateway:API Gateway 1",
         "lb:Load Balancer -[route]-> gateway:API Gateway 2",
@@ -15821,12 +15995,14 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[replicate]-> database:UserTimeline Replica",
         "service:Core Service ×3 -[append]-> event-store:Core Event Store",
+        "service:Core Service ×3 -[query]-> cache:Bergcache",
         "service:Core Service ×3 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×3 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×3 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×3 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×3 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×3 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×3",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -16124,6 +16300,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -16136,6 +16313,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -16148,6 +16326,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -16294,7 +16473,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 8,
+          "edgesAdded": 9,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [],
@@ -16355,7 +16534,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -16364,16 +16542,20 @@
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 1 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 1 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway 1 -[route]-> service:Core Service ×2",
         "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×2",
         "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[query]-> cache:Bergcache",
+        "gateway:API Gateway 2 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×2",
         "gateway:API Gateway 2 -[route]-> service:Core Service ×2",
         "lb:Load Balancer -[route]-> gateway:API Gateway 1",
         "lb:Load Balancer -[route]-> gateway:API Gateway 2",
@@ -16381,12 +16563,14 @@
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service ×2 -[append]-> event-store:Core Event Store",
+        "service:Core Service ×2 -[query]-> cache:Bergcache",
         "service:Core Service ×2 -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service ×2 -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service ×2 -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service ×2 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×2 -[query]-> cache:Bergcache",
         "service:UserTimeline Service ×2 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service ×2",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -16675,6 +16859,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -16687,6 +16872,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -16699,6 +16885,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -16846,7 +17033,6 @@
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
         "database:FeedReads -[replicate]-> database:FeedReads Replicas ×2",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -16854,11 +17040,14 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:TweetDetails -[stored in]-> database:FeedReads",
@@ -16866,12 +17055,14 @@
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[stored in]-> database:FeedReads",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -17158,6 +17349,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -17170,6 +17362,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -17182,6 +17375,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -17334,7 +17528,8 @@
         "database:TweetFeed Database -[poll outbox]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]~> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -17342,7 +17537,8 @@
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -17351,12 +17547,14 @@
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[write]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
         "service:UserFollows Service -[write]-> database:UserFollows Database",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
@@ -17646,6 +17844,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -17658,6 +17857,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -17670,6 +17870,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -17822,7 +18023,8 @@
         "database:TweetFeed Database -[tail log]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]~> read-model:TweetDetails",
+        "database:UserTimeline Database -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -17830,7 +18032,8 @@
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -17839,12 +18042,14 @@
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[write]-> database:Core Database",
         "service:TweetFeed Service -[query]-> database:TweetFeed Database",
         "service:TweetFeed Service -[write]-> database:TweetFeed Database",
         "service:UserFollows Service -[query]-> database:UserFollows Database",
         "service:UserFollows Service -[write]-> database:UserFollows Database",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> database:UserTimeline Database",
         "service:UserTimeline Service -[write]-> database:UserTimeline Database",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
@@ -18134,6 +18339,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -18146,6 +18352,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -18158,6 +18365,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -18275,7 +18483,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -18300,7 +18508,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -18308,23 +18515,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> cache:Redis",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Redis",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Redis",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -18610,6 +18821,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -18622,6 +18834,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -18634,6 +18847,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -18751,7 +18965,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -18776,7 +18990,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -18784,23 +18997,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> cache:Memcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Memcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Memcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -19086,6 +19303,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -19098,6 +19316,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -19110,6 +19329,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -19247,7 +19467,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -19255,22 +19474,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -19555,6 +19779,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -19567,6 +19792,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -19579,6 +19805,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -19696,7 +19923,7 @@
         "changes": {
           "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -19721,7 +19948,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -19729,23 +19955,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> cache:Read Cache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 5m]-> cache:Read Cache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -20031,6 +20261,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -20043,6 +20274,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -20055,6 +20287,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -20172,7 +20405,7 @@
         "changes": {
           "edgesAdded": 1,
           "edgesChanged": 0,
-          "edgesRemoved": 1,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [],
@@ -20192,7 +20425,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -20200,22 +20432,26 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> read-model:UserProfile",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> read-model:UserProfile",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -20500,6 +20736,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -20512,6 +20749,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -20524,6 +20762,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -20667,7 +20906,6 @@
       "edges": [
         "cdn:CDN -[misses, commands]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> cdn:CDN",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -20675,22 +20913,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -20976,6 +21219,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -20988,6 +21232,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -21000,6 +21245,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -21143,7 +21389,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -21151,22 +21396,27 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -21451,6 +21701,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -21463,6 +21714,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -21475,6 +21727,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -21638,7 +21891,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -21646,17 +21898,21 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[find store]-> database:Tenant Catalog",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[find store]-> database:Tenant Catalog",
@@ -21666,6 +21922,7 @@
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[find store]-> database:Tenant Catalog",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -21951,6 +22208,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -21963,6 +22221,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -21975,6 +22234,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -22090,7 +22350,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 17,
+          "edgesAdded": 19,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [],
@@ -22139,7 +22399,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -22148,14 +22407,19 @@
         "event-store:Dedicated Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Dedicated TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Dedicated UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Dedicated UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:Dedicated UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:Dedicated UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -22163,6 +22427,7 @@
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[append]-> event-store:Dedicated Core Event Store",
         "service:Core Service -[find store]-> database:Tenant Catalog",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:Core Service -[query]-> event-store:Dedicated Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:Dedicated TweetFeed Event Store",
@@ -22178,6 +22443,7 @@
         "service:UserTimeline Service -[append]-> event-store:Dedicated UserTimeline Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
         "service:UserTimeline Service -[find store]-> database:Tenant Catalog",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:Dedicated UserTimeline Event Store",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
@@ -22388,6 +22654,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -22482,15 +22749,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -22690,6 +22959,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -22813,15 +23083,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:placeOrder Orchestrator",
         "event-bus:Event Bus -[payment-captured]~> worker:placeOrder Orchestrator",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -23020,6 +23292,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -23135,15 +23408,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -23343,6 +23618,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -23458,15 +23734,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -23666,6 +23944,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -23786,15 +24065,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -23997,6 +24278,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -24088,7 +24370,7 @@
       {
         "changes": {
           "edgesAdded": 1,
-          "edgesChanged": 1,
+          "edgesChanged": 2,
           "edgesRemoved": 0,
           "groupsAdded": [],
           "groupsRemoved": [],
@@ -24137,16 +24419,18 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[count requests]-> cache:Rate Limits",
         "gateway:API Gateway -[placeOrder · breaker 2s]-> service:Orders Service {\"guards\":[\"placeOrder fails closed after 2s\"]}",
-        "gateway:API Gateway -[query · breaker 500ms]-> read-model:OrderStatus {\"guards\":[\"OrderStatus degrades to the last known state after 500ms\"]}",
+        "gateway:API Gateway -[query · breaker]-> service:Orders Service {\"guards\":[\"placeOrder fails closed after 2s\",\"OrderStatus degrades to the last known state after 500ms\"]}",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -24428,6 +24712,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -24440,6 +24725,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -24452,6 +24738,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -24601,7 +24888,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -24609,23 +24895,28 @@
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> cache:Redis",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 1m]-> cache:Redis",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Bergcache",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
+        "service:UserTimeline Service -[query]-> cache:Redis",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -24922,6 +25213,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -24934,6 +25226,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -24946,6 +25239,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:userprofile",
             "label": "UserProfile",
             "params": [
@@ -25063,7 +25357,7 @@
         "changes": {
           "edgesAdded": 5,
           "edgesChanged": 0,
-          "edgesRemoved": 2,
+          "edgesRemoved": 3,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -25148,7 +25442,6 @@
       "edges": [
         "cdn:CDN -[misses, commands]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> cdn:CDN",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -25157,23 +25450,27 @@
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×1",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> cache:Redis",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill]-> cache:Redis",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Redis",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -25472,6 +25769,7 @@
               "engine": "bergcache",
               "ttl": "5m"
             },
+            "context": null,
             "key": "el:read-model:usertimeline",
             "label": "UserTimeline",
             "params": [
@@ -25484,6 +25782,7 @@
               "engine": "bergcache",
               "ttl": "1h"
             },
+            "context": null,
             "key": "el:read-model:tweetdetails",
             "label": "TweetDetails",
             "params": [
@@ -25496,6 +25795,7 @@
               "engine": "bergcache",
               "ttl": "24h"
             },
+            "context": null,
             "key": "el:read-model:accountprofile",
             "label": "AccountProfile",
             "params": [
@@ -25613,7 +25913,7 @@
         "changes": {
           "edgesAdded": 5,
           "edgesChanged": 0,
-          "edgesRemoved": 2,
+          "edgesRemoved": 3,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -25724,7 +26024,6 @@
         "cdn:CDN -[misses, commands]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> cdn:CDN",
         "event-bus:Event Bus -[project]~> read-model:AccountProfile",
-        "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
@@ -25732,23 +26031,27 @@
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×1",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
+        "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
-        "gateway:API Gateway -[query]-> cache:Bergcache",
-        "gateway:API Gateway -[query]-> cache:Redis",
+        "gateway:API Gateway -[query]-> service:Core Service",
+        "gateway:API Gateway -[query]-> service:UserTimeline Service",
         "gateway:API Gateway -[route]-> service:Core Service",
         "read-model:AccountProfile -[fill]-> cache:Redis",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
         "service:Core Service -[append]-> event-store:Core Event Store",
+        "service:Core Service -[query]-> cache:Redis",
         "service:Core Service -[query]-> event-store:Core Event Store",
         "service:TweetFeed Service ×2 -[append]-> event-store:TweetFeed Event Store",
         "service:TweetFeed Service ×2 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
         "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> cache:Bergcache",
         "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[sendLikeNotification]-> service:Core Service",
         "worker:trending-analyzer -[append]-> event-store:UserTimeline Event Store"
@@ -25955,6 +26258,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -26049,15 +26353,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -26212,6 +26518,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -26343,13 +26650,15 @@
         "client:Customer -[placeOrder]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service ×4",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service ×4",
         "service:Orders Service ×4 -[append]-> event-store:Orders Event Store",
         "service:Orders Service ×4 -[query]-> event-store:Orders Event Store",
+        "service:Orders Service ×4 -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "worker:charger -[capturePayment]-> service:Payments Service"
@@ -26497,6 +26806,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -26569,9 +26879,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 8,
           "edgesChanged": 0,
-          "edgesRemoved": 9,
+          "edgesRemoved": 11,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -26624,13 +26934,14 @@
       "edges": [
         "client:Customer -[placeOrder]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
-        "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Everything Event Store -[project]~> read-model:OrderStatus",
         "event-store:Everything Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "service:Orders Service -[append]-> event-store:Everything Event Store",
         "service:Orders Service -[query]-> event-store:Everything Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Everything Event Store",
         "service:Payments Service -[query]-> event-store:Everything Event Store",
         "worker:charger -[capturePayment]-> service:Payments Service"
@@ -26777,6 +27088,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -26910,13 +27222,15 @@
         "client:Customer -[placeOrder]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "worker:charger -[capturePayment]-> service:Payments Service"
@@ -27109,6 +27423,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -27297,13 +27612,15 @@
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
         "event-store:Back Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service -[append]-> event-store:Orders Event Store",
         "service:Orders Service -[query]-> event-store:Orders Event Store",
+        "service:Orders Service -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Back Event Store",
         "service:Payments Service -[query]-> event-store:Back Event Store",
         "service:Shipping Service -[append]-> event-store:Back Event Store",
@@ -27502,6 +27819,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -27632,15 +27950,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service ×2",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service ×2",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service ×2",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service ×2 -[append]-> event-store:Orders Event Store",
         "service:Orders Service ×2 -[query]-> event-store:Orders Event Store",
+        "service:Orders Service ×2 -[query]-> read-model:OrderStatus",
         "service:Payments Service ×2 -[append]-> event-store:Payments Event Store",
         "service:Payments Service ×2 -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -27919,6 +28239,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -28062,15 +28383,17 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[project]~> read-model:OrderStatus",
         "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[capturePayment]-> service:Payments Service",
         "gateway:API Gateway -[placeOrder]-> service:Orders Service ×3",
-        "gateway:API Gateway -[query]-> read-model:OrderStatus",
+        "gateway:API Gateway -[query]-> service:Orders Service ×3",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
         "service:Orders Service ×3 -[append]-> event-store:Orders Event Store",
         "service:Orders Service ×3 -[query]-> event-store:Orders Event Store",
+        "service:Orders Service ×3 -[query]-> read-model:OrderStatus",
         "service:Payments Service -[append]-> event-store:Payments Event Store",
         "service:Payments Service -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
@@ -28250,6 +28573,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Sales",
             "key": "el:read-model:order",
             "label": "Order",
             "params": [
@@ -28259,6 +28583,7 @@
           },
           {
             "cache": null,
+            "context": "Billing",
             "key": "el:read-model:order",
             "label": "Order",
             "params": [
@@ -28340,13 +28665,15 @@
         "client:Customer -[placeOrder, cancel]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:biller {\"calls\":[\"raiseInvoice\"]}",
         "event-bus:Event Bus -[project]~> read-model:Order",
+        "event-store:Billing Event Store -[project]~> read-model:Order",
         "event-store:Billing Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Sales Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[placeOrder, cancel]-> service:Sales Service",
-        "gateway:API Gateway -[query]-> read-model:Order",
+        "gateway:API Gateway -[query]-> service:Billing Service",
         "gateway:API Gateway -[raiseInvoice, cancel]-> service:Billing Service",
         "service:Billing Service -[append]-> event-store:Billing Event Store",
         "service:Billing Service -[query]-> event-store:Billing Event Store",
+        "service:Billing Service -[query]-> read-model:Order",
         "service:Sales Service -[append]-> event-store:Sales Event Store",
         "service:Sales Service -[query]-> event-store:Sales Event Store",
         "worker:biller -[raiseInvoice]-> service:Billing Service"
@@ -28519,6 +28846,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Sales",
             "key": "el:read-model:order",
             "label": "Order",
             "params": [
@@ -28528,6 +28856,7 @@
           },
           {
             "cache": null,
+            "context": "Billing",
             "key": "el:read-model:order",
             "label": "Order",
             "params": [
@@ -28798,6 +29127,7 @@
         "readModels": [
           {
             "cache": null,
+            "context": "Orders",
             "key": "el:read-model:orderstatus",
             "label": "OrderStatus",
             "params": [
@@ -28945,7 +29275,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 5,
+          "edgesAdded": 4,
           "edgesChanged": 0,
           "edgesRemoved": 6,
           "groupsAdded": [],
@@ -29007,9 +29337,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 10,
+          "edgesAdded": 11,
           "edgesChanged": 0,
-          "edgesRemoved": 13,
+          "edgesRemoved": 15,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -29057,9 +29387,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 13,
+          "edgesAdded": 15,
           "edgesChanged": 0,
-          "edgesRemoved": 10,
+          "edgesRemoved": 11,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -29213,9 +29543,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 3,
+          "edgesAdded": 4,
           "edgesChanged": 0,
-          "edgesRemoved": 4,
+          "edgesRemoved": 6,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -29703,9 +30033,9 @@
         "database:Shipping Database -[replicate]-> database:Shipping DB Replica",
         "function:placeOrder -[order-placed]-> worker:placeOrder Orchestrator",
         "function:placeOrder -[query, write]-> database:Orders Database",
+        "function:placeOrder -[query]-> cache:Redis",
         "gateway:API Gateway ×2 -[capturePayment · breaker 1s]-> service:Payments Service ×2 {\"guards\":[\"capturePayment fails open after 1s\"]}",
         "gateway:API Gateway ×2 -[placeOrder]-> function:placeOrder",
-        "gateway:API Gateway ×2 -[query]-> cache:Redis",
         "gateway:API Gateway ×2 -[shipParcel]-> service:Shipping Service ×2",
         "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:OrderStatus -[fill, ttl 30s]-> cache:Redis",

@@ -242,7 +242,7 @@ export function translateEventlineModel(model) {
   draft.services = servicesFrom(model, owned, shardOf);
   draft.ids = idsFrom(model, draft.services);
   draft.shards = [...new Set((model.boundaries || []).map(shardOf).filter(Boolean))];
-  draft.readModels = (model.views || []).map((v) => ({ key: key('read-model', v.name), label: v.name, params: (v.params || []).map(plainName), cache: caches.get(v) ?? null, update: v.update ?? null }));
+  draft.readModels = (model.views || []).map((v) => ({ key: key('read-model', v.name), label: v.name, params: (v.params || []).map(plainName), cache: caches.get(v) ?? null, update: v.update ?? null, context: v.context ?? null }));
   // The operations a load can be written for, with what the model already says about repeats.
   const deduped = new Set((model.commands || []).filter((c) => Object.hasOwn(c.annotations || {}, 'dedupe')).map((c) => c.name));
   draft.commands = [...new Set((model.commands || []).map((c) => c.name))].map((name) => ({ name, dedupe: deduped.has(name) }));
