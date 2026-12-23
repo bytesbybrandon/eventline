@@ -326,7 +326,7 @@ function splitServices(g, draft, groupings, scaling) {
   one(g, 'microservice').commands = draft.unboundCommands || [];
   if (!services.length) {
     one(g, 'microservice').sourceRefs.push(...draft.apiRefs);
-    return { owner: () => core, eventOwners: () => [core], unitOf: () => undefined };
+    return { owner: () => core, eventOwners: () => [core], recordedBy: () => [core], unitOf: () => undefined };
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
@@ -347,9 +347,13 @@ function splitServices(g, draft, groupings, scaling) {
   // The unit a service ended up in, by the service's name.
   const merged = new Map(active.filter((gr) => gr.share === 'deployment').flatMap((gr) => gr.services.map((k) => [k, `og:${gr.id}`])));
   const byName = new Map(services.map((s) => [s.label.toLowerCase(), merged.get(s.key) ?? s.key]));
+  // The events of the commands outside every service, which the Core Service records.
+  const coreEvents = new Set(hasCore ? draft.unboundCommands.flatMap((c) => draft.commandEvents?.[c] || []) : []);
   return {
     owner: (cmd) => byCommand.get(cmd) ?? (hasCore ? core : null),
     eventOwners: (ev) => byEvent.get(ev) ?? [],
+    // The services that record an event, the Core Service included; none when nothing in the model records it.
+    recordedBy: (ev) => byEvent.get(ev) ?? (coreEvents.has(ev) ? [core] : []),
     unitOf: (name) => byName.get(String(name).toLowerCase()),
   };
 }
@@ -375,7 +379,8 @@ function drawMicroEdge(g, e, m) {
   } else if (e.rel === 'project') {
     if (bus) addEdge(g, bus, at(e.to), 'project', undefined, PULL);
     else {
-      const from = e.events ? [...new Set(e.events.flatMap(recorders))] : services;
+      // An event nothing records feeds it from no store (spec 009 B12); the event-unrecorded warning names it.
+      const from = e.events ? [...new Set(e.events.flatMap(split.recordedBy))] : services;
       for (const s of from) addEdge(g, storeId(s), at(e.to), 'project', undefined, PULL);
     }
   } else if (e.rel === 'query') {

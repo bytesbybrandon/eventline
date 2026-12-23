@@ -18,6 +18,16 @@ const RELAY_SHAPES = {
 const CACHE_LABELS = { redis: 'Redis', memcache: 'Memcache', bergcache: 'Bergcache', cache: 'Read Cache' };
 const CORE = 'b:svc-core';
 
+// The events feeding a read model that nothing in a split model records, as { event, readModel } (spec 009 B12): no
+// service's commands or policies record them, nor the commands outside every service, which the Core Service runs.
+// Without a bus nothing carries them, so they feed the read model from no store.
+export function unrecordedFeeds(draft) {
+  if (!draft?.services?.length) return [];
+  const recorded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || [])]);
+  const label = new Map(draft.nodes.map((n) => [n.key, n.label]));
+  return draft.edges.filter((e) => e.rel === 'project').flatMap((e) => (e.events || []).filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })));
+}
+
 // Drafts imported before read models were listed still have their nodes, without annotations.
 export const readModelsOf = (draft) => draft?.readModels
   ?? (draft?.nodes || []).filter((n) => n.role === 'read-model').map((n) => ({ key: n.key, label: n.label, params: [], cache: null }));

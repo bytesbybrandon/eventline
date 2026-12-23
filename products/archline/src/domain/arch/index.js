@@ -1,7 +1,7 @@
 // .arch text in, an overlay per module, diagnostics, and the document fields the overlay decides. The parser and the
 // rules are the arch extension's (extension.js).
 import { MODULES, MODULE_NAMES, runArch, slicesOf, activeModules } from './extension.js';
-import { readModelsOf } from '../data.js';
+import { readModelsOf, unrecordedFeeds } from '../data.js';
 import { commandsOf } from '../load.js';
 import { reactionsOf } from '../flow.js';
 
@@ -18,6 +18,7 @@ export const archReferences = (draft) => ({
   shards: draft?.shards || [],
   reactions: reactionsOf(draft),
   ids: draft?.ids || [],
+  unfed: unrecordedFeeds(draft),
 });
 
 // The parser gives a finding its source; a rule gives it lines only.
@@ -28,8 +29,8 @@ const toDiagnostic = ({ line = null, endLine = null, source, ...f }) => ({ ...f,
  * the text itself is checked. `ids` alone is enough to read #id references as names. The result is usable only when `ok`
  * is true.
  */
-export function parseArch(text, { services = null, readModels = null, workers = null, commands = null, events = null, shards = null, reactions = null, ids = null } = {}) {
-  const { overlay: found, findings } = runArch(text, { services, readModels, workers, commands, events, shards, reactions, ids });
+export function parseArch(text, { services = null, readModels = null, workers = null, commands = null, events = null, shards = null, reactions = null, ids = null, unfed = null } = {}) {
+  const { overlay: found, findings } = runArch(text, { services, readModels, workers, commands, events, shards, reactions, ids, unfed });
   const diagnostics = findings.map(toDiagnostic).sort((a, b) => (a.source.line ?? 0) - (b.source.line ?? 0));
   const overlay = slicesOf(found);
   const active = activeModules(overlay);
