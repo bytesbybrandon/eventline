@@ -139,7 +139,7 @@ test('FR-010 (B2): state stores publish through their relay, event stores direct
   }
 });
 
-test('F2, FR-009: each event lives only in its recorder owner store; unrecorded events only on the bus', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F2, FR-009: each event lives only in its recorder owner store; unrecorded events only on the bus', () => {
   for (const persistence of ['event-sourced', 'state']) {
     const v = micro('rate-limiter', { persistence });
     const listing = (ev) => v.nodes.filter((n) => n.role === 'store' && n.sourceRefs.includes(ev)).map((n) => n.label);
@@ -170,7 +170,7 @@ test('Q5, FR-010: a read model belongs to one service and is queried through it'
   assert(edges(v, (e) => roleOf(v, e.from) === 'api' && e.to === orders.id).length >= 1);
 });
 
-test('Q14: a state database lists the events its service records', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q14: a state database lists the events its service records', () => {
   const v = micro('contexts', { persistence: 'state' });
   assert(node(v, 'Orders Database').sourceRefs.includes('order-placed'));
   assert(node(v, 'Payments Database').sourceRefs.includes('payment-captured'));
