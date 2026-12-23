@@ -42,7 +42,8 @@
       "src/domain/projection.js metrics": "no test calls it, #249",
       "src/adapters/eventline.js translateEventlineModel": "CC 51, #249",
       "src/domain/arch/lexer.js tokenize": "CC 27, #249",
-      "src/domain/arch/lexer.js shape": "untested branches, #249"
+      "src/domain/arch/lexer.js shape": "untested branches, #249",
+      "src/domain/decider.js decide": "CC 30 with one untested branch, #249"
     }
   }
 }

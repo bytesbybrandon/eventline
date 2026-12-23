@@ -321,7 +321,7 @@ function rowsOf(fns, cov, tiers) {
     const tier = tierOf(f.file, tiers);
     const limit = LIMITS[tier];
     const score = crap(f.cc, c);
-    return { file: f.file, line: f.line, name: f.name, tier, cc: f.cc, cov: measured ? Math.round(c * 1000) / 10 : null, crap: Math.round(score * 10) / 10, over: f.cc > limit.cc || score > limit.crap || c < limit.cov };
+    return { file: f.file, line: f.line, name: f.name, tier, cc: f.cc, cov: measured ? Math.round(c * 1000) / 10 : null, crap: Math.round(score * 10) / 10, score, over: f.cc > limit.cc || score > limit.crap || c < limit.cov };
   }).sort((a, b) => b.crap - a.crap || b.cc - a.cc);
 }
 
@@ -347,7 +347,7 @@ function table(rows, shown) {
 function report(rows, args, allow) {
   const shown = args.all ? rows : rows.filter((r) => r.over);
   const tooComplex = args.maxCc === null ? [] : rows.filter((r) => r.cc > args.maxCc);
-  const risky = args.maxCrap === null ? [] : rows.filter((r) => r.crap > args.maxCrap);
+  const risky = args.maxCrap === null ? [] : rows.filter((r) => r.score > args.maxCrap); // exact, so 30.01 is over 30
   const keyOf = (r) => `${r.file} ${r.name}`;
   const allowed = risky.filter((r) => keyOf(r) in allow);
   const stale = args.maxCrap === null ? [] : Object.keys(allow).filter((k) => !risky.some((r) => keyOf(r) === k));
