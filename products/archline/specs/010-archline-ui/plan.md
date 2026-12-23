@@ -46,7 +46,8 @@ III and Additional Constraints are amended in phase 1 to add `app/`; phase 5 ame
 
 Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 
-- `products/archline/app/`: `package.json` (private, `archline-app`, `AGPL-3.0-only`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `e2e`, no `test`), `LICENSE` (AGPL-3.0-only, the text eventline's `site/app/LICENSE` has), `index.html` (no Google Fonts links), `vite.config.ts`, `tsconfig*.json`, `tailwind.config.ts`, `postcss.config.js`, `components.json`, `eslint.config.js` (Dyad's rules, with the engine rule naming `archline`), `playwright.config.ts`.
+- `products/archline/app/`: `package.json` (private, `archline-app`, `AGPL-3.0-only`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `e2e`, no `test`), `LICENSE` (AGPL-3.0-only, the text eventline's `site/app/LICENSE` has), `index.html` (no Google Fonts links), `vite.config.ts`, `tsconfig*.json`, `src/vite-env.d.ts` (Vite's client types for `?raw` and `import.meta.env`, which `tsc` needs though nothing imports it), `tailwind.config.ts`, `postcss.config.js`, `components.json`, `eslint.config.js` (Dyad's rules, with the engine rule naming `archline`), `playwright.config.ts`.
+  The examples phase 1 brings are archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them.
 - Root `package.json` workspaces gain `products/archline/app`; `products/archline/package.json` gains `exports` and `files` if #226 did not add them; its `test` script stays `node --test`.
 - `app/src/lib/archline.ts` and `app/src/lib/engine.ts` from Dyad, importing `archline`; `app/src/types/archline.d.ts` adapted from Dyad's declarations to the merged engine; `RULES` from the entry point.
 - `app/src/lib/share-link.ts` from Dyad, which `persistence.ts` imports: it passes the in-memory document to `encodeShare`, which runs `encodeDocument` itself in archline's codec (`src/adapters/document-codec.js`), so the link and the saved file share spec 009's format 7 shape; it drops `history` when the link would pass the limit, and drops Dyad's choice between the model text and its translation, since format 7 always carries the text.
@@ -73,7 +74,6 @@ Blocked by: phase 1.
 
 - The storage test of `error-screen.spec.ts`.
 - `app/src/pages/Index.tsx`, `app/src/components/archline/*` (except `Logo.tsx`, brought in phase 1), `app/src/hooks/*` (except what phase 1 brought and what phase 3 needs alone), `app/src/lib/{layout,traffic}.ts`; the `/app` route in `App.tsx`.
-  The examples phase 1 brings are archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them.
 - The 25 workspace specs and the workspace tests of `accessibility.spec.ts` (table below).
 - Each assertion changed by a #226 decision is listed in the pull request with that decision.
 - Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and the plain `href` addresses in `AppHeader.tsx` and `ArchReference.tsx` from the base path (FR-009).
@@ -86,7 +86,7 @@ Blocked by: phase 2 (the landing and docs open designs in the workspace).
 - `app/src/pages/{Landing,Docs}.tsx`, `app/src/components/{site,docs}/*` (except `SiteHeader.tsx`, brought in phase 1), `app/src/docs/*`, the landing's `.dsl` systems; the `/`, `/docs` and `/docs/:slug` routes in `App.tsx`.
 - `site.spec.ts`, the site tests of `accessibility.spec.ts` and the failed-chunk test of `error-screen.spec.ts`.
 - `src/components/site/design.ts` keeps `archReferences(importedOf(engine, system).draft)` under the same T001 check; this phase's screens link only through the router's `Link` and `NavLink`, which add the `basename`, so they have no plain `href` to rewrite.
-- `app/src/hooks/use-share-links.ts`, which only this phase's screens use: `useAppLink` keeps `to` as `/app#m=...` and passes `shareHash` the page address `${window.location.origin}${import.meta.env.BASE_URL}app` (FR-009); `useForwardShareLink` and its call in `Landing.tsx` are dropped, because they forward links made before `/app` (decision 6, no back-compat).
+- `app/src/hooks/use-share-links.ts`, which only this phase's screens use: `useAppLink` keeps `to` as `/app#m=...` and passes `shareHash` the page address `${window.location.origin}${import.meta.env.BASE_URL}app` (FR-009); `useForwardShareLink` and its call in `Landing.tsx` are dropped, because they forward links made before `/app` (decision 6, no back-compat); `SHARE_PREFIX` goes with it if nothing else uses it.
 - `app/DESIGN.md`, `app/PRODUCT.md`, `app/design-binding.json`, `app/docs/design-gaps.md` (FR-014), with the FE-22, FE-28 and page-size gaps.
 - Rewrite eventline links on the productline address in the files this phase brings (FR-012).
 
