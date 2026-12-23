@@ -4,6 +4,7 @@
 // Version 6: the .arch text (`arch`) is the source of truth for style, groupings and fixed instance counts. `mode`,
 // `persistence`, `topology`, `groupings` and `scaling` are what that text decides, recomputed whenever it changes
 // (and by the codec on load), so readers can keep using them; they are never saved. UI choices are written into the text as line edits.
+// `archOverlay` is the parse of that text, also never saved, so a line edit finds its lines without a second parse (#251).
 import { fail } from './result.js';
 import { parseArch, DEFAULT_ARCH } from './arch/index.js';
 import { setStyle, addGrouping, removeGrouping, setScale, removeScale, clearDeployment } from './arch/edit.js';
@@ -28,17 +29,17 @@ export const DOC_VERSION = 6;
 
 // The state with new .arch text and the fields it decides.
 /**
- * Sets the .arch text and the fields it decides; a caller that already parsed the text passes the parse to skip a second one.
+ * Sets the .arch text, the fields it decides and its overlay; a caller that already parsed the text passes the parse to skip a second one.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(arch text): at most one parse
+ * - Complexity: O(arch text): at most one parse, whose overlay the edit helpers reuse for the next change (#251)
  * - Cyclomatic Complexity (CC): 2 counted by hand (the default parameter counts as a branch); target <= 8
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
  * - CRAP Score: 2.0 from those two; threshold <= 10
  * - Caching: none
  */
-export const withArch = (state, text, parsed = parseArch(text)) => ({ ...state, arch: text, ...parsed.fields });
+export const withArch = (state, text, parsed = parseArch(text)) => ({ ...state, arch: text, archOverlay: parsed.overlay, ...parsed.fields });
 
 export function initialState() {
   return withArch({ version: DOC_VERSION, draft: null, requirements: [], positions: {} }, DEFAULT_ARCH);
@@ -83,21 +84,56 @@ export function decide(state, command) {
   return decision(state, command, meta);
 }
 
+/**
+ * What each event does to the state, one function per event (#251).
+ *
+ * # Performance & Risk Budget, for each evolution below
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text) with one parse for an event that changes the text; O(R) to record a requirement, R = requirements
+ * - Cyclomatic Complexity (CC): 1 each counted by hand, `restyle` and the function it returns included; target <= 8
+ * - Branch Coverage: 100% each from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 1.0 each from those two; threshold <= 10
+ * - Caching: none
+ */
+const restyle = (axis) => (state, event) => withArch(state, setStyle(state.arch, { ...styleOf(state), [axis]: event[axis] }, state.archOverlay));
+const draftImported = (state, event) => ({ ...withArch(state, clearDeployment(state.arch, state.archOverlay)), draft: { source: event.source, ...event.draft }, requirements: [], positions: {} });
+// Groupings and instance counts naming services the new model no longer has stay in the text; nothing uses them.
+const modelUpdated = (state, event) => ({ ...state, draft: { source: event.source, ...event.draft } });
+const servicesGrouped = (state, event) => withArch(state, addGrouping(state.arch, { label: event.label, share: event.share, names: event.services.map((k) => serviceName(state, k)) }));
+const servicesUngrouped = (state, event) => withArch(state, removeGrouping(state.arch, event.groupId, state.archOverlay));
+const serviceScaled = (state, event) => withArch(state, setScale(state.arch, event.service, targetName(state, event.service), event.instances, state.archOverlay));
+const serviceScaleReset = (state, event) => withArch(state, removeScale(state.arch, event.service, state.archOverlay));
+const archEdited = (state, event) => withArch(state, event.text);
+const requirementRecorded = (state, event) => ({ ...state, requirements: [...state.requirements, { id: event.id, name: event.name, params: event.params, at: event.at }] });
+
+// A Map never coerces its key and has no inherited entries, so any other event name, inherited or coerced ones
+// included, is recorded as a requirement, as with the switch before #251.
+const EVOLUTIONS = new Map([
+  [DRAFT_IMPORTED, draftImported],
+  [MODEL_UPDATED, modelUpdated],
+  [STYLE_CHANGED, restyle('mode')],
+  [PERSISTENCE_CHANGED, restyle('persistence')],
+  [TOPOLOGY_CHANGED, restyle('topology')],
+  [SERVICES_GROUPED, servicesGrouped],
+  [SERVICES_UNGROUPED, servicesUngrouped],
+  [SERVICE_SCALED, serviceScaled],
+  [SERVICE_SCALE_RESET, serviceScaleReset],
+  [ARCH_EDITED, archEdited],
+]);
+
+/**
+ * Folds one event into the state by dispatching to its evolution; any other event is a recorded requirement.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) for the Map lookup, plus the evolution's cost: one .arch parse for an event that changes the text
+ * - Cyclomatic Complexity (CC): 2 counted by hand (`??` counts as a branch; 11 before #251); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 2.0 from those two (11.0 before #251); threshold <= 10
+ * - Caching: none
+ */
 export function evolve(state, event) {
-  switch (event.name) {
-    case DRAFT_IMPORTED: return { ...withArch(state, clearDeployment(state.arch)), draft: { source: event.source, ...event.draft }, requirements: [], positions: {} };
-    // Groupings and instance counts naming services the new model no longer has stay in the text; nothing uses them.
-    case MODEL_UPDATED: return { ...state, draft: { source: event.source, ...event.draft } };
-    case STYLE_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), mode: event.mode }));
-    case PERSISTENCE_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), persistence: event.persistence }));
-    case TOPOLOGY_CHANGED: return withArch(state, setStyle(state.arch, { ...styleOf(state), topology: event.topology }));
-    case SERVICES_GROUPED: return withArch(state, addGrouping(state.arch, { label: event.label, share: event.share, names: event.services.map((k) => serviceName(state, k)) }));
-    case SERVICES_UNGROUPED: return withArch(state, removeGrouping(state.arch, event.groupId));
-    case SERVICE_SCALED: return withArch(state, setScale(state.arch, event.service, targetName(state, event.service), event.instances));
-    case SERVICE_SCALE_RESET: return withArch(state, removeScale(state.arch, event.service));
-    case ARCH_EDITED: return withArch(state, event.text);
-    default: return { ...state, requirements: [...state.requirements, { id: event.id, name: event.name, params: event.params, at: event.at }] };
-  }
+  return (EVOLUTIONS.get(event.name) ?? requirementRecorded)(state, event);
 }
 
 export const replay = (events, state = initialState()) => events.reduce(evolve, state);

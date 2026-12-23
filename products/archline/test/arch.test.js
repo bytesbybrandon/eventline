@@ -70,3 +70,15 @@ test('UI edits round-trip through parseArch and keep comments', () => {
   assert.match(t, /\/\/ keep me/);
   assert.equal(r.fields.mode, 'request-response');
 });
+
+// Issue #251: the edit helpers take the parse evolve keeps, so each branch is pinned here.
+test('Given text with no style line When the style is set Then it goes after uses, else after arch 1, else first', () => {
+  const style = { mode: 'eda', persistence: 'state', topology: 'monolith' };
+  assert.equal(setStyle('arch 1\nuses style, deploy\n', style), 'arch 1\nuses style, deploy\nstyle eda state monolith\n');
+  assert.equal(setStyle('arch 1\n', style), 'arch 1\nstyle eda state monolith\n');
+  assert.equal(setStyle('', style), 'style eda state monolith\n');
+});
+
+test('Given no grouping with the id When it is removed Then the text is unchanged', () => {
+  assert.equal(removeGrouping(DEFAULT_ARCH, 'nope'), DEFAULT_ARCH);
+});

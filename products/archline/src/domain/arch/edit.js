@@ -25,8 +25,18 @@ const append = (text, line) => {
 const groupingsOf = (overlay) => [...overlay.style.groups, ...overlay.deploy.units];
 const scalesFor = (overlay, key) => overlay.deploy.scales.filter((s) => targetKey(overlay.deploy.units, s.target) === key);
 
-export function setStyle(text, style) {
-  const { overlay } = parseArch(text);
+/**
+ * Writes the style line, replacing the current one or adding it after `uses` (else `arch 1`, else first); reuses the caller's overlay of the text.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text): one parse only when the caller passes no overlay, plus one pass over the lines
+ * - Cyclomatic Complexity (CC): 5 counted by hand (the default parameter counts as a branch); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 5.0 from those two (10.8 before #251, when the insert branch had no test); threshold <= 10
+ * - Caching: none
+ */
+export function setStyle(text, style, overlay = parseArch(text).overlay) {
   const current = overlay.style.style;
   if (current) return edit(text, [replace(current, [styleLine(style)])]);
   const after = overlay.core.uses ?? overlay.core.arch;
@@ -36,28 +46,68 @@ export function setStyle(text, style) {
 export const addGrouping = (text, grouping) => append(text, groupingLine(grouping));
 
 // A unit's scale line goes with it.
-export function removeGrouping(text, id) {
-  const { overlay } = parseArch(text);
+/**
+ * Removes a grouping, and a unit's scale lines with it; unknown ids leave the text as it is.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text): one parse only when the caller passes no overlay, plus one pass over the lines and the groupings
+ * - Cyclomatic Complexity (CC): 4 counted by hand (the default parameter counts as a branch); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 4.0 from those two (4.3 before #251, when the unknown id had no test); threshold <= 10
+ * - Caching: none
+ */
+export function removeGrouping(text, id, overlay = parseArch(text).overlay) {
   const g = groupingsOf(overlay).find((x) => x.id === id);
   if (!g) return text;
   const gone = [g, ...(g.share === 'deployment' ? scalesFor(overlay, `og:${id}`) : [])];
   return edit(text, gone.map((st) => replace(st, [])));
 }
 
-export function setScale(text, key, name, instances) {
-  const { overlay } = parseArch(text);
+/**
+ * Sets the fixed instance count of a service or unit, replacing its scale line and dropping duplicates, or appending one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text): one parse only when the caller passes no overlay, plus one pass over the lines and the scale lines
+ * - Cyclomatic Complexity (CC): 3 counted by hand (the default parameter counts as a branch); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 3.0 from those two; threshold <= 10
+ * - Caching: none
+ */
+export function setScale(text, key, name, instances, overlay = parseArch(text).overlay) {
   const [current, ...extra] = scalesFor(overlay, key);
   if (!current) return append(text, scaleLine(name, instances));
   return edit(text, [replace(current, [scaleLine(current.target, instances)]), ...extra.map((st) => replace(st, []))]);
 }
 
-export function removeScale(text, key) {
-  const { overlay } = parseArch(text);
+/**
+ * Removes every scale line of a service or unit.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text): one parse only when the caller passes no overlay, plus one pass over the lines and the scale lines
+ * - Cyclomatic Complexity (CC): 2 counted by hand (the default parameter counts as a branch); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 2.0 from those two; threshold <= 10
+ * - Caching: none
+ */
+export function removeScale(text, key, overlay = parseArch(text).overlay) {
   return edit(text, scalesFor(overlay, key).map((st) => replace(st, [])));
 }
 
 // A new model starts with no groupings or fixed counts; the style and any comments stay.
-export function clearDeployment(text) {
-  const { overlay } = parseArch(text);
+/**
+ * Removes every grouping and scale line, keeping the style and comments.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(arch text): one parse only when the caller passes no overlay, plus one pass over the lines
+ * - Cyclomatic Complexity (CC): 2 counted by hand (the default parameter counts as a branch); target <= 8
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
+ * - CRAP Score: 2.0 from those two; threshold <= 10
+ * - Caching: none
+ */
+export function clearDeployment(text, overlay = parseArch(text).overlay) {
   return edit(text, [...groupingsOf(overlay), ...overlay.deploy.scales].map((st) => replace(st, [])));
 }
