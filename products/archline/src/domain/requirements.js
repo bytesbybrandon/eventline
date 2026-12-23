@@ -97,9 +97,9 @@ export const REQUIREMENTS = {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E): edges grouped once, dropped in one pass
- * - Cyclomatic Complexity (CC): 9 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 9 counted (apply), 17 (its per-store body); target <= 8
  * - Branch Coverage: 93% lcov; target >= 90%
- * - CRAP Score: 9.0 counted from these; threshold <= 10
+ * - CRAP Score: 9.0 (apply), 17.1 (per-store body) counted from these; threshold <= 10
  * - Caching: edges by from and to, queries by store
  */
     apply(g, p) {
@@ -206,9 +206,9 @@ export const REQUIREMENTS = {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E): edges grouped once, dropped in one pass
- * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 3 counted (apply), 8 (its per-store body); target <= 8
  * - Branch Coverage: 83% lcov; target >= 90%
- * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - CRAP Score: 3.0 (apply), 8.3 (per-store body) counted from these; threshold <= 10
  * - Caching: edges by to
  */
     apply(g, p) {

@@ -66,6 +66,24 @@ function index(g) {
 const REFS = new WeakMap();
 
 /**
+ * Merges refs into a node's sourceRefs, without duplicates and without copying the list: a store collects every event
+ * of a monolith, so a copy per merge would be quadratic.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(r), r = refs merged; O(s) once to rebuild the Set when sourceRefs changed outside this file
+ * - Cyclomatic Complexity (CC): 5 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 5.0 counted from these; threshold <= 10
+ * - Caching: a Set per merged sourceRefs array
+ */
+function mergeRefs(ex, refs) {
+  let seen = REFS.get(ex.sourceRefs);
+  if (!seen || seen.size !== ex.sourceRefs.length) { seen = new Set(ex.sourceRefs); ex.sourceRefs = [...seen]; REFS.set(ex.sourceRefs, seen); }
+  for (const r of refs) if (!seen.has(r)) { seen.add(r); ex.sourceRefs.push(r); }
+}
+
+/**
  * The node with this id, or undefined.
  *
  * # Performance & Risk Budget
@@ -84,19 +102,16 @@ export const node = (g, id) => index(g).byId.get(id);
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(r), r = sourceRefs merged
- * - Cyclomatic Complexity (CC): 10 counted; target <= 8
- * - Branch Coverage: 85% lcov; target >= 90%
- * - CRAP Score: 10.3 counted from these; threshold <= 10
- * - Caching: the index, and a Set per merged sourceRefs array
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Branch Coverage: 71% lcov; target >= 90%
+ * - CRAP Score: 6.8 counted from these; threshold <= 10
+ * - Caching: the index, and mergeRefs
  */
 export function addNode(g, node) {
   const ix = index(g);
   const ex = ix.byId.get(node.id);
   if (!ex) { const n = { sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }; g.nodes.push(n); ix.byId.set(n.id, n); return; }
-  // Merge without copying: a store collects every event of a monolith, so a copy per merge would be quadratic.
-  let seen = REFS.get(ex.sourceRefs);
-  if (!seen || seen.size !== ex.sourceRefs.length) { seen = new Set(ex.sourceRefs); ex.sourceRefs = [...seen]; REFS.set(ex.sourceRefs, seen); }
-  for (const r of node.sourceRefs || []) if (!seen.has(r)) { seen.add(r); ex.sourceRefs.push(r); }
+  mergeRefs(ex, node.sourceRefs || []);
   if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
 }
 
@@ -262,13 +277,13 @@ export function setInstances(service, n) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(1) with bus given, else O(N)
- * - Cyclomatic Complexity (CC): 5 counted; target <= 8
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 counted; target <= 8
  * - Branch Coverage: 75% lcov; target >= 90%
- * - CRAP Score: 5.4 counted from these; threshold <= 10
+ * - CRAP Score: 4.3 counted from these; threshold <= 10
  * - Caching: none
  */
-function publish(g, store, bus = one(g, 'bus')) {
+function publish(g, store, bus) {
   if (!bus) return;
   if (g.persistence === 'state') addOutboxRelay(g, store, bus);
   else if (isMicro(g)) addEdge(g, store.id, bus.id, 'publish');
@@ -277,17 +292,17 @@ function publish(g, store, bus = one(g, 'bus')) {
 /**
  * A microservice behind the gateway. Its store is its own unless a store group shares one: `store` names it.
  * `instances` is a fixed count set in the document; without one the service follows traffic (see scaleApi).
- * `api` and `bus` let a caller placing many services look them up once.
+ * The caller looks up `api` (the entry tier's id) and `bus` once for all the services it places.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(o + c), o = store owners, c = routes, with api and bus given; else O(N)
- * - Cyclomatic Complexity (CC): 9 counted; target <= 8
+ * - Complexity: O(o + c), o = store owners, c = routes
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 9.0 counted from these; threshold <= 10
+ * - CRAP Score: 6.0 counted from these; threshold <= 10
  * - Caching: none
  */
-function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }, { api = apis(g)[0].id, bus = one(g, 'bus') } = {}) {
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }, { api, bus }) {
   const kind = STORES[g.persistence];
   addNode(g, { id, role: 'microservice', kind: 'service', label: `${name} Service`, baseLabel: `${name} Service`, short: name, sourceRefs, fixed: instances !== undefined });
   setInstances(node(g, id), instances ?? 1);
@@ -312,7 +327,7 @@ export function baseline(mode, persistence = persistenceForMode(mode), topology 
   addEdge(g, 'b:client', 'b:api-1', 'request');
   if (usesBus(g)) addNode(g, { id: 'b:bus', role: 'bus', kind: 'event-bus', label: 'Event Bus' });
   if (micro) {
-    addMicroservice(g, { id: CORE, name: 'Core', routes: [] });
+    addMicroservice(g, { id: CORE, name: 'Core', routes: [] }, { api: 'b:api-1', bus: one(g, 'bus') });
   } else {
     addEdge(g, 'b:api-1', 'b:store', 'query');
     addEdge(g, 'b:api-1', 'b:store', RELATIONS[persistence].append);
@@ -435,7 +450,7 @@ function placeServices(g, draft, own, groupings, scaling) {
  * - Complexity: O(N + E + D·k), D = draft size, k = sources per read model
  * - Cyclomatic Complexity (CC): 43 counted; target <= 8
  * - Branch Coverage: 89% lcov; target >= 90%
- * - CRAP Score: 45.5 counted from these; threshold <= 10
+ * - CRAP Score: 45.3 counted from these; threshold <= 10
  * - Caching: read models by name in a Map
  */
 export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
