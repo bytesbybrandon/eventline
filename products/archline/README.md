@@ -7,8 +7,10 @@ Deterministic architecture diagram state machine connected to eventline.
 Tell your agent: use `archline`.
 
 ```bash
-node bin/archline.mjs baseline
+node products/archline/bin/archline.mjs baseline
 ```
+
+Run commands from `products/archline/` in the productline repository, or prefix paths as above.
 
 ## Common tasks
 

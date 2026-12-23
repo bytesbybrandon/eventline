@@ -76,4 +76,5 @@ jobs:
         pages
       packages: |
         products/eventline
+        products/archline
         packages/kernel
