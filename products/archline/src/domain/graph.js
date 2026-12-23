@@ -39,8 +39,10 @@ export const isMicro = (g) => g.topology !== 'monolith';
 // The entry tier (role 'api'): the API itself in a monolith, the API gateway in microservices.
 export const apiLabel = (g) => (isMicro(g) ? 'API Gateway' : label(g.mode, 'api'));
 
-// Event-driven over a state store needs a broker: the store keeps rows, the bus carries the events.
-export const usesBus = (g) => g.mode === 'eda' && g.persistence === 'state';
+// The bus middle ground (spec 009 FR-009): an event-driven split design always has one, so services hear each other's
+// events without reading each other's stores; a monolith needs one only over a state store, where the store keeps rows
+// and the bus carries the events. Request-response designs have none, and services call each other directly.
+export const usesBus = (g) => g.mode === 'eda' && (isMicro(g) || g.persistence === 'state');
 
 export function emptyGraph(mode, persistence = persistenceForMode(mode), topology = 'monolith') {
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
