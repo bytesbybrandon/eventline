@@ -3074,6 +3074,27 @@
         ],
         "edges": [
           {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:paymentstatusview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
+          {
             "from": "el:actor:stripe-webhook",
             "label": "ingestCharge",
             "rel": "command",
@@ -3271,6 +3292,8 @@
         "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> cache:Bergcache",
         "service:API Server -[query]-> event-store:Event Store",
+        "service:API Server -[read]-> read-model:PaymentStatusView",
+        "service:API Server -[read]-> read-model:WebhookDedupView",
         "worker:fraud-worker -[append]-> event-store:Event Store"
       ],
       "groups": [
@@ -3312,6 +3335,27 @@
           }
         ],
         "edges": [
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:paymentstatusview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
           {
             "from": "el:actor:stripe-webhook",
             "label": "ingestCharge",
@@ -3514,6 +3558,8 @@
         "service:InvoicePayment Service -[append]-> event-store:InvoicePayment Event Store",
         "service:InvoicePayment Service -[query]-> cache:Bergcache",
         "service:InvoicePayment Service -[query]-> event-store:InvoicePayment Event Store",
+        "service:InvoicePayment Service -[read]-> read-model:PaymentStatusView",
+        "service:InvoicePayment Service -[read]-> read-model:WebhookDedupView",
         "worker:fraud-worker -[append]-> event-store:InvoicePayment Event Store"
       ],
       "groups": [
@@ -3557,6 +3603,27 @@
           }
         ],
         "edges": [
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:paymentstatusview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
           {
             "from": "el:actor:stripe-webhook",
             "label": "ingestCharge",
@@ -3759,6 +3826,8 @@
         "relay:InvoicePayment Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:InvoicePayment Service -[query]-> cache:Bergcache",
         "service:InvoicePayment Service -[query]-> database:InvoicePayment Database",
+        "service:InvoicePayment Service -[read]-> read-model:PaymentStatusView",
+        "service:InvoicePayment Service -[read]-> read-model:WebhookDedupView",
         "service:InvoicePayment Service -[write]-> database:InvoicePayment Database",
         "worker:fraud-worker -[write]-> database:InvoicePayment Database"
       ],
@@ -3804,6 +3873,27 @@
           }
         ],
         "edges": [
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:paymentstatusview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
+          {
+            "command": "ingestCharge",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:webhookdedupview"
+          },
           {
             "from": "el:actor:stripe-webhook",
             "label": "ingestCharge",
@@ -4003,6 +4093,8 @@
         "service:InvoicePayment Service -[payment-captured]-> worker:fraud-worker",
         "service:InvoicePayment Service -[query]-> cache:Bergcache",
         "service:InvoicePayment Service -[query]-> database:InvoicePayment Database",
+        "service:InvoicePayment Service -[read]-> read-model:PaymentStatusView",
+        "service:InvoicePayment Service -[read]-> read-model:WebhookDedupView",
         "service:InvoicePayment Service -[write]-> database:InvoicePayment Database",
         "worker:fraud-worker -[write]-> database:InvoicePayment Database"
       ],
@@ -4055,6 +4147,13 @@
           }
         ],
         "edges": [
+          {
+            "command": "makeRequest",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:tierlimit"
+          },
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
@@ -4307,6 +4406,7 @@
         "service:API Server -[append]-> event-store:Event Store",
         "service:API Server -[query]-> cache:Read Cache",
         "service:API Server -[query]-> event-store:Event Store",
+        "service:API Server -[read]-> read-model:TierLimit",
         "worker:waf-bot -[applyTemporaryBan]-> service:API Server"
       ],
       "groups": [
@@ -4360,6 +4460,13 @@
           }
         ],
         "edges": [
+          {
+            "command": "makeRequest",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:tierlimit"
+          },
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
@@ -4618,8 +4725,10 @@
         "service:Core Service -[append]-> event-store:Core Event Store",
         "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> event-store:Core Event Store",
+        "service:Core Service -[read]-> read-model:TierLimit",
         "service:UserRateLimit Service -[append]-> event-store:UserRateLimit Event Store",
         "service:UserRateLimit Service -[query]-> event-store:UserRateLimit Event Store",
+        "service:UserRateLimit Service -[read]-> service:Core Service",
         "worker:waf-bot -[applyTemporaryBan]-> service:Core Service"
       ],
       "groups": [
@@ -4677,6 +4786,13 @@
           }
         ],
         "edges": [
+          {
+            "command": "makeRequest",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:tierlimit"
+          },
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
@@ -4936,8 +5052,10 @@
         "relay:UserRateLimit Outbox Relay -[publish]-> event-bus:Event Bus",
         "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> database:Core Database",
+        "service:Core Service -[read]-> read-model:TierLimit",
         "service:Core Service -[write]-> database:Core Database",
         "service:UserRateLimit Service -[query]-> database:UserRateLimit Database",
+        "service:UserRateLimit Service -[read]-> service:Core Service",
         "service:UserRateLimit Service -[write]-> database:UserRateLimit Database",
         "worker:waf-bot -[applyTemporaryBan]-> service:Core Service"
       ],
@@ -4998,6 +5116,13 @@
           }
         ],
         "edges": [
+          {
+            "command": "makeRequest",
+            "from": "@api",
+            "label": "read",
+            "rel": "read",
+            "to": "el:read-model:tierlimit"
+          },
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
@@ -5250,10 +5375,12 @@
         "read-model:UserQuota -[fill, ttl 60s]-> cache:Read Cache",
         "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> database:Core Database",
+        "service:Core Service -[read]-> read-model:TierLimit",
         "service:Core Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:Core Service -[write]-> database:Core Database",
         "service:UserRateLimit Service -[query]-> database:UserRateLimit Database",
         "service:UserRateLimit Service -[rate-limit-reached]-> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
+        "service:UserRateLimit Service -[read]-> service:Core Service",
         "service:UserRateLimit Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:UserRateLimit Service -[write]-> database:UserRateLimit Database",
         "worker:waf-bot -[applyTemporaryBan]-> service:Core Service"

@@ -104,6 +104,8 @@ function addParticipants(b, model) {
   }
   for (const c of model.commands || []) {
     draft.apiRefs.push(c.name);
+    // The read models it reads with from [...], read by the command's owner (spec 002 Q6).
+    for (const f of c.from || []) draft.edges.push({ from: '@api', to: key('read-model', f.name), rel: 'read', label: 'read', command: c.name });
     if (!c.actor) continue;
     const k = participant(c.actor);
     sends.set(k, [...(sends.get(k) || []), c.name]);

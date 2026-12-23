@@ -379,6 +379,8 @@ function drawMicroEdge(g, e, m) {
     else for (const from of recorders(e.label)) if (from !== at(e.to)) addEdge(g, from, at(e.to), e.label, e.calls);
   } else if (e.rel === 'project') {
     projectMicro(g, e, m);
+  } else if (e.rel === 'read') {
+    readThroughOwner(g, e, m);
   } else if (e.rel === 'query') {
     // Queries go gateway, owner, read model (spec 002 Q5); a read model with no owner is queried by the gateway.
     const rm = at(queried(e));
@@ -426,6 +428,17 @@ function projectMicro(g, e, { bus, split, services, storeId, readOwner, at }) {
   const mine = events.filter((ev) => split.recordedBy(ev).some((s) => storeId(s) === own));
   if (own && (mine.length || !events.length)) addEdge(g, own, rm, 'project', undefined, PULL);
   if (!own || mine.length < events.length) addEdge(g, bus, rm, 'project', undefined, PULL);
+}
+
+// A command's from [...] read (spec 002 Q6): its owner reads the read model directly when it owns it too, else through
+// the read model's owner.
+function readThroughOwner(g, e, { split, api, at, readOwner }) {
+  const rm = at(e.to);
+  const reader = split.owner(e.command) ?? api;
+  const owner = readOwner.get(rm);
+  if (!owner || owner === reader) return addEdge(g, reader, rm, 'read');
+  addEdge(g, reader, owner, 'read');
+  addEdge(g, owner, rm, 'read');
 }
 
 // The owner of a policy that records events (spec 002 Conventions, N2): the services that record the same events, else
