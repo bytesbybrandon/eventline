@@ -9,8 +9,9 @@ import { meta, refused, accepted, none, same, key, contexts } from '../support/d
 const ctx = contexts();
 const run = (state, fields) => decideSetResponseTime(state, { type: 'SetResponseTime', ...meta, ...fields }, meta);
 
-test('the event is named architecture-response-time-set', () => {
-  assert.equal(RESPONSE_TIME_SET, 'architecture-response-time-set');
+// B7 (spec 009 FR-015): one concept per segment, where Dyad wrote architecture-response-time-set.
+test('the event is named architecture-responsetime-set', () => {
+  assert.equal(RESPONSE_TIME_SET, 'architecture-responsetime-set');
 });
 
 test('Given no response time When it is 200ms Then one response-time-set event with the bound', () => {

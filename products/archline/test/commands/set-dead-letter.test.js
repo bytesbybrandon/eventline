@@ -9,9 +9,9 @@ import { meta, refused, accepted, none, same, key, contexts } from '../support/d
 const ctx = contexts();
 const run = (state, fields) => decideSetDeadLetter(state, { type: 'SetDeadLetter', ...meta, ...fields }, meta);
 
-// Dyad's name; B7 renames it architecture-deadletter-set in phase 3.
-test('the event is named architecture-dead-letter-set', () => {
-  assert.equal(DEAD_LETTER_SET, 'architecture-dead-letter-set');
+// B7 (spec 009 FR-015): one concept per segment, where Dyad wrote architecture-dead-letter-set.
+test('the event is named architecture-deadletter-set', () => {
+  assert.equal(DEAD_LETTER_SET, 'architecture-deadletter-set');
 });
 
 test('Given any document When messages dead-letter after 3 tries, or the line is cleared Then one dead-letter-set event', () => {

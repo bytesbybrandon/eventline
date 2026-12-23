@@ -1,5 +1,7 @@
-// SC-002 (spec 009): archline's recording of spec Appendix C equals the scenarios field of Dyad's at e073b39, byte for byte.
-// The recording is compared as JSON text, so key order counts; re-record the reference with scripts/record-reference.js.
+// SC-002 and SC-003 (spec 009): archline's recording of spec Appendix C is pinned in golden/archline.json, and differs from
+// the scenarios field of Dyad's at e073b39 only in the scenarios DIFFERENCES lists, each with its Appendix B items.
+// The recording is compared as JSON text, so key order counts. Re-record archline's with UPDATE_GOLDEN=1, and the
+// reference with scripts/record-reference.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,15 +11,85 @@ import { scenarios } from './support/scenarios.js';
 import { record } from './support/normalize.js';
 import { view } from './support/archline.js';
 
-const reference = JSON.parse(fs.readFileSync(new URL('./golden/dyad-e073b39.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n')).scenarios;
+const read = (name) => JSON.parse(fs.readFileSync(new URL(`./golden/${name}.json`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
 const recordOnce = () => record(engine, scenarios(dyadApi(engine, parse), fixture));
 const text = (x) => JSON.stringify(x, null, 2);
+if (process.env.UPDATE_GOLDEN) fs.writeFileSync(new URL('./golden/archline.json', import.meta.url), text(recordOnce()) + '\n');
+const reference = read('dyad-e073b39').scenarios;
+const pinned = read('archline');
 
-test('the recording equals Dyad at e073b39 byte for byte', () => {
+// Each scenario whose recording differs from Dyad's, with the Appendix B items that explain it.
+const DIFFERENCES = {
+  'style.eda.event-sourced.microservices': ['B1', 'B2'],
+  'style.eda.event-sourced.serverless': ['B1', 'B2'],
+  'import.twitter-pure.micro': ['B1', 'B2'],
+  'import.twitter-pure.request-response-state.micro': ['B4', 'B12'],
+  'import.payment-webhook.micro': ['B1', 'B2'],
+  'import.payment-webhook.request-response-state.micro': ['B4'],
+  'import.rate-limiter.micro': ['B1', 'B2'],
+  'import.rate-limiter.request-response-state.micro': ['B4', 'B12'],
+  'import.contexts.micro': ['B1', 'B2'],
+  'import.contexts.request-response-state.micro': ['B4'],
+  'import.service-worker.micro': ['B1', 'B2'],
+  'import.keywords.micro': ['B1', 'B2'],
+  'import.keywords.request-response-state.micro': ['B4'],
+  'serverless.twitter-pure': ['B1', 'B2'],
+  'serverless.twitter-pure.run': ['B1', 'B2'],
+  'group.twitter-pure.store': ['B1', 'B2'],
+  'group.twitter-pure.unit': ['B1', 'B2'],
+  'group.twitter-pure.unit.scale-primary': ['B1', 'B2'],
+  'load.default': ['B1', 'B2'],
+  'load.lines': ['B1', 'B2'],
+  'load.burst': ['B1', 'B2', 'B5'],
+  'load.strict-query': ['B1', 'B2'],
+  'load.stream': ['B1', 'B2'],
+  'scale.fixed-under-load': ['B1', 'B2'],
+  'scale.reset': ['B1', 'B2'],
+  'target.99.99.twitter-pure': ['B1', 'B2'],
+  'target.99.999.twitter-pure': ['B1', 'B2'],
+  'zones.3.twitter-pure': ['B1', 'B2'],
+  'target.99.99.twitter-pure.replicas': ['B1', 'B2'],
+  'data.store': ['B1', 'B2'],
+  'data.cache.redis': ['B1', 'B2'],
+  'data.cache.memcache': ['B1', 'B2'],
+  'data.cache.bergcache': ['B1', 'B2'],
+  'data.cache.cache': ['B1', 'B2'],
+  'data.cache.none': ['B1', 'B2'],
+  'data.cdn': ['B1', 'B2'],
+  'data.tenancy.shared': ['B1', 'B2'],
+  'data.tenancy.per-tenant': ['B1', 'B2'],
+  'data.tenancy.hybrid': ['B1', 'B2'],
+  'flow.workflow.choreographed': ['B1', 'B2'],
+  'flow.workflow.orchestrated': ['B1', 'B2'],
+  'flow.undo': ['B1', 'B2'],
+  'flow.undo.none': ['B1', 'B2'],
+  'flow.dead-letter': ['B1', 'B2', 'B7'],
+  'flow.failure': ['B1', 'B2'],
+  'annotations.lines-win': ['B1', 'B2'],
+  'ids.each-kind': ['B1', 'B2'],
+  'ids.renamed': ['B1', 'B2'],
+  'update.same': ['B1', 'B2'],
+  'update.keeps-work': ['B1', 'B2'],
+  'update.orphan': ['B1', 'B2'],
+  'update.one-left': ['B1', 'B2'],
+  'update.back': ['B1', 'B2'],
+  'arch.edit': ['B1', 'B2'],
+  'arch.no-deploy.scale': ['B1', 'B2'],
+  'same-names.micro': ['B1', 'B2'],
+  'commands.all': ['B1', 'B4', 'B7'],
+};
+
+test('the recording equals golden/archline.json byte for byte', () => {
   const actual = recordOnce();
-  assert.deepEqual(Object.keys(actual), Object.keys(reference), 'scenario set');
-  for (const name of Object.keys(reference)) assert.equal(text(actual[name]), text(reference[name]), name);
-  assert.equal(text(actual), text(reference));
+  assert.deepEqual(Object.keys(actual), Object.keys(pinned), 'scenario set');
+  for (const name of Object.keys(pinned)) assert.equal(text(actual[name]), text(pinned[name]), name);
+  assert.equal(text(actual), text(pinned));
+});
+
+test('the recording differs from Dyad at e073b39 only in the scenarios Appendix B explains', () => {
+  assert.deepEqual(Object.keys(pinned), Object.keys(reference), 'scenario set');
+  const differing = Object.keys(reference).filter((name) => text(pinned[name]) !== text(reference[name]));
+  assert.deepEqual(differing, Object.keys(DIFFERENCES));
 });
 
 test('recording twice gives identical recordings', () => {
@@ -28,7 +100,7 @@ const docs = Object.entries(scenarios(dyadApi(engine, parse), fixture)).filter((
 
 // Constitution VI: every component traces to the model or a .arch line, or is infrastructure a style or a .arch line
 // adds (spec 002 Conventions; Dyad's queue workers, read store replicas, tenant catalog and dead-letter queue included).
-const INFRASTRUCTURE = new Set(['client', 'api', 'store', 'bus', 'outbox-relay', 'lb', 'cache', 'read-replica', 'db-replica', 'queue', 'burst-consumer', 'autoscaling', 'health', 'burst-worker', 'read-store-replica', 'tenant-catalog', 'dead-letter']);
+const INFRASTRUCTURE = new Set(['client', 'api', 'store', 'bus', 'outbox-relay', 'lb', 'cache', 'read-replica', 'db-replica', 'queue', 'burst-consumer', 'autoscaling', 'health', 'burst-worker', 'read-store-replica', 'tenant-catalog', 'dead-letter', 'dedicated-store']);
 test('every node traces to what caused it', () => {
   for (const [name, doc] of docs) {
     const services = (doc.draft?.services || []).map((s) => s.key);

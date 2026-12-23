@@ -2,7 +2,7 @@
 // phase named in each, and run as real tests on Dyad's through scripts/record-reference.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { engine, parse, todo, fixture, labels, count, messages } from '../support/dyad-engine.js';
+import { engine, parse, todo, archlineOnly, fixture, labels, count, messages } from '../support/dyad-engine.js';
 import { dyadApi, serviceKey, readModelKey } from '../support/new-api.js';
 
 const PHASE2 = todo('phase 2');
@@ -93,7 +93,8 @@ test('what happens on failure is chosen per operation and marked on the diagram'
   assert.ok(messages(strict).some((m) => m.includes('longer than its response time allows')));
 });
 
-test('microservices split a model into a gateway and services that own their stores', { todo: PHASE3_B1 }, () => {
+// B1 and B2: an event-driven split design has a bus, and its event stores publish to it with no relay.
+test('microservices split a model into a gateway and services that own their stores', { skip: archlineOnly('B1') }, () => {
   const a = api();
   const base = a.setTopology(a.baseline(), 'microservices');
   for (const re of [/^API Gateway/, /^Core Service/, /^Core Event Store/]) assert.ok(has(base, re), String(re));
@@ -108,7 +109,7 @@ test('microservices split a model into a gateway and services that own their sto
   const relays = a.importInto(a.style(a.baseline(), 'eda', 'state', 'microservices'), fixture('twitter-pure'), 'twitter-pure');
   assert.equal(count(relays, /Outbox Relay/), 3);
   for (const name of ['TweetFeed', 'UserTimeline', 'UserFollows']) assert.ok(has(relays, new RegExp(`^${name} Outbox Relay`)), name);
-  assert.ok(!has(relays, /^Core Outbox Relay/) && !has(state, /Event Bus/));
+  assert.ok(!has(relays, /^Core Outbox Relay/) && has(state, /Event Bus/) && !has(state, /Outbox Relay/));
 });
 
 test('each service is sized from the load of its own operations', { todo: PHASE2 }, () => {

@@ -20,10 +20,11 @@ const STORES = {
   state: { kind: 'database', label: 'Database' },
 };
 
-// How a draft relation reads for each persistence. Anything not listed keeps its draft label.
+// How a draft relation reads for each persistence. Anything not listed keeps its draft label; a read model's feed is
+// project in both (spec 009 B4).
 const RELATIONS = {
-  'event-sourced': { append: 'append', project: 'project' },
-  state: { append: 'write', project: 'read' },
+  'event-sourced': { append: 'append' },
+  state: { append: 'write' },
 };
 
 export const label = (mode, role) => LABELS[mode][role];
@@ -38,8 +39,10 @@ export const isMicro = (g) => g.topology !== 'monolith';
 // The entry tier (role 'api'): the API itself in a monolith, the API gateway in microservices.
 export const apiLabel = (g) => (isMicro(g) ? 'API Gateway' : label(g.mode, 'api'));
 
-// Event-driven over a state store needs a broker: the store keeps rows, the bus carries the events.
-export const usesBus = (g) => g.mode === 'eda' && g.persistence === 'state';
+// The bus middle ground (spec 009 FR-009): an event-driven split design always has one, so services hear each other's
+// events without reading each other's stores; a monolith needs one only over a state store, where the store keeps rows
+// and the bus carries the events. Request-response designs have none, and services call each other directly.
+export const usesBus = (g) => g.mode === 'eda' && (isMicro(g) || g.persistence === 'state');
 
 export function emptyGraph(mode, persistence = persistenceForMode(mode), topology = 'monolith') {
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
@@ -212,12 +215,14 @@ function microStoreOwners(g) {
 // Ids and labels for per-store infrastructure, such as replicas and queues: plain in a monolith, one per store otherwise.
 export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}/${id}`, label: `${store.short} ${lbl}` } : { id, label: lbl });
 
-// Transactional outbox: with a bus, writers never publish directly (a dual write). The change and an outbox row are
-// written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label names no
-// mechanism, since the relay may poll the table or tail the transaction log (CDC).
+// Transactional outbox: with a bus, writers to a state store never publish directly (a dual write). The change and an
+// outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label
+// names no mechanism, since the relay may poll the table or tail the transaction log (CDC). An event store's log is
+// already the record of what happened, so it publishes to the bus directly (spec 009 FR-010).
 function addOutboxRelay(g, store) {
   const bus = one(g, 'bus');
   if (!bus) return;
+  if (store.kind === 'event-store') return addEdge(g, store.id, bus.id, 'publish');
   const relay = scoped(g, store, 'b:outbox-relay', 'Outbox Relay');
   addNode(g, { id: relay.id, role: 'outbox-relay', kind: 'relay', label: relay.label });
   addEdge(g, store.id, relay.id, 'outbox events', undefined, PULL);
@@ -242,7 +247,7 @@ export function bufferWrites(g, store, backend, commands) {
   addNode(g, { id: worker.id, role: 'burst-worker', kind: 'worker', label: worker.label });
   addEdge(g, backend.id, queue.id, 'enqueue', commands);
   addEdge(g, queue.id, worker.id, 'dequeue', undefined, PULL);
-  addEdge(g, worker.id, store.id, 'write');
+  addEdge(g, worker.id, store.id, RELATIONS[g.persistence].append);
 }
 
 // SwipeService is already called a service; Swipe becomes "Swipe Service".
@@ -250,14 +255,15 @@ const serviceLabel = (name) => (/service$/i.test(name) ? name : `${name} Service
 
 // A microservice behind the gateway. Its store is its own unless a grouping shares one: `store` names it.
 // `instances` is a fixed count set in the document; without one the service follows its load (see ops.js).
-function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }) {
+// `api` is the entry's id, which a caller adding many services looks up once (spec 009: one scan per service was quadratic).
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id }) {
   const kind = STORES[g.persistence];
   addNode(g, { id, role: 'microservice', kind: 'service', label: serviceLabel(name), baseLabel: serviceLabel(name), short: name, commands: routes, sourceRefs, fixed: instances !== undefined });
   setInstances(nodeOf(g, id), instances ?? 1);
   addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [] });
   const node = nodeOf(g, store.id);
   node.owners.push(id);
-  addEdge(g, apis(g)[0].id, id, routes.length ? routes.join(', ') : 'route');
+  addEdge(g, api, id, routes.length ? routes.join(', ') : 'route');
   addEdge(g, id, store.id, 'query');
   addOutboxRelay(g, node);
 }
@@ -321,7 +327,7 @@ function splitServices(g, draft, groupings, scaling) {
   one(g, 'microservice').commands = draft.unboundCommands || [];
   if (!services.length) {
     one(g, 'microservice').sourceRefs.push(...draft.apiRefs);
-    return { owner: () => core, eventOwners: () => [core], unitOf: () => undefined };
+    return { owner: () => core, eventOwners: () => [core], recordedBy: () => [core], unitOf: () => undefined };
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
@@ -330,10 +336,11 @@ function splitServices(g, draft, groupings, scaling) {
   const active = activeGroupings(services, groupings);
   const units = deployableUnits(services, active);
   const sharing = new Map(active.filter((gr) => gr.share === 'store').flatMap((gr) => gr.services.map((k) => [k, gr])));
+  const api = apis(g)[0].id;
   for (const u of units) {
     const gr = sharing.get(u.key);
     const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
-    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key] });
+    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key], api });
   }
   const byCommand = new Map(units.flatMap((u) => u.commands.map((c) => [c, u.key])));
   const byEvent = new Map();
@@ -342,9 +349,13 @@ function splitServices(g, draft, groupings, scaling) {
   // The unit a service ended up in, by the service's name.
   const merged = new Map(active.filter((gr) => gr.share === 'deployment').flatMap((gr) => gr.services.map((k) => [k, `og:${gr.id}`])));
   const byName = new Map(services.map((s) => [s.label.toLowerCase(), merged.get(s.key) ?? s.key]));
+  // The events of the commands outside every service, which the Core Service records.
+  const coreEvents = new Set(hasCore ? draft.unboundCommands.flatMap((c) => draft.commandEvents?.[c] || []) : []);
   return {
     owner: (cmd) => byCommand.get(cmd) ?? (hasCore ? core : null),
     eventOwners: (ev) => byEvent.get(ev) ?? [],
+    // The services that record an event, the Core Service included; none when nothing in the model records it.
+    recordedBy: (ev) => byEvent.get(ev) ?? (coreEvents.has(ev) ? [core] : []),
     unitOf: (name) => byName.get(String(name).toLowerCase()),
   };
 }
@@ -370,8 +381,9 @@ function drawMicroEdge(g, e, m) {
   } else if (e.rel === 'project') {
     if (bus) addEdge(g, bus, at(e.to), 'project', undefined, PULL);
     else {
-      const from = e.events ? [...new Set(e.events.flatMap(recorders))] : services;
-      for (const s of from) addEdge(g, storeId(s), at(e.to), RELATIONS[g.persistence].project, undefined, PULL);
+      // An event nothing records feeds it from no store (spec 009 B12); the event-unrecorded warning names it.
+      const from = e.events ? [...new Set(e.events.flatMap(split.recordedBy))] : services;
+      for (const s of from) addEdge(g, storeId(s), at(e.to), 'project', undefined, PULL);
     }
   } else if (e.rel === 'query') {
     addEdge(g, api, at(queried(e)), 'query');
@@ -442,7 +454,7 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
       const subscribed = eventSource && e.label !== 'schedule';
       addEdge(g, subscribed ? eventSource : api, at(e.to), e.label, undefined, subscribed);
     } else if (e.rel === 'project') {
-      addEdge(g, bus ?? store, at(e.to), bus ? 'project' : RELATIONS[g.persistence].project, undefined, PULL);
+      addEdge(g, bus ?? store, at(e.to), 'project', undefined, PULL);
     } else if (e.rel === 'query') {
       addEdge(g, api, at(queried(e)), 'query');
     } else {

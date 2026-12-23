@@ -37,6 +37,12 @@ export const RULES = {
     why: 'Only event-driven designs over a state store publish through an outbox, so the choice is not used.',
     fix: 'Remove relay from the primary line, or make the design event-driven and state-stored.',
   },
+  'event-unrecorded': {
+    severity: 'warn', category: 'data',
+    title: 'A read model is fed by an event that nothing records',
+    why: 'Request-response services have no bus, so an event no command or policy records reaches the read model from no store.',
+    fix: 'Record the event in a command or policy of the model, or make the design event-driven.',
+  },
   'tenant-shard': {
     severity: 'warn', category: 'tenancy',
     title: 'Tenants share a store that is sharded by something else',

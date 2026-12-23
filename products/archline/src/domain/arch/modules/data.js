@@ -167,6 +167,14 @@ export default {
       },
     },
     {
+      id: 'event-unrecorded',
+      check: ({ required, unfed }) => {
+        const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {};
+        if (mode === 'eda' || topology === 'monolith') return [];
+        return (unfed || []).map(({ event, readModel }) => ({ message: 'Nothing in the model records ' + event + ', so it feeds ' + readModel + ' from no store: request-response services have no bus to hear it from' }));
+      },
+    },
+    {
       id: 'relay-unused',
       check: ({ own, required }) => {
         const { mode = 'eda', persistence = 'event-sourced' } = required.style.style ?? {};

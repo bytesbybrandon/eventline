@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
+import { parseArch, archReferences } from '../src/index.js';
 import { api, view, serviceKey, dsl, parse } from './support/archline.js';
 
 const style = (mode = 'eda', persistence = 'event-sourced', topology = 'monolith') => api.setTopology(api.setPersistence(api.setMode(api.baseline(), mode), persistence), topology);
@@ -100,22 +101,39 @@ test('Q6: from reads are drawn caller to callee through the owner', { todo: 'pha
 const micro = (fixture, opts = {}) => view(imported(fixture, { ...opts, topology: 'microservices' }));
 const roleOf = (v, id) => v.nodes.find((n) => n.id === id)?.role;
 
-test('Q12, FR-008: microservices have one bus in every style; stores publish to it; workers hear only the bus', { todo: 'phase 3: rewritten to FR-009 (a bus in event-driven split topologies only, none in request-response), then B1 and B2' }, () => {
+// Spec 009 FR-009 and FR-010 replace spec 002's bus in every style with the middle ground (owner, #227).
+const SPLIT = ['microservices', 'serverless'];
+test('Q12, FR-009 (B1): one bus in event-driven split topologies, none in request-response, a monolith\'s only over state', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
-      const base = view(style(mode, persistence, 'microservices'));
-      assert.equal(base.nodes.filter((n) => n.role === 'bus').length, 1, `baseline ${mode} ${persistence}`);
-      const v = micro('contexts', { mode, persistence });
-      const bus = v.nodes.find((n) => n.role === 'bus');
-      assert(bus, `${mode} ${persistence}`);
-      for (const s of v.nodes.filter((n) => n.role === 'store')) {
-        const publishes = persistence === 'state'
-          ? from(v, s.id).some((e) => roleOf(v, e.to) === 'outbox-relay')
-          : from(v, s.id).some((e) => e.to === bus.id && e.label === 'publish');
-        assert(publishes, `${s.label} ${mode} ${persistence}`);
+      for (const topology of ['monolith', ...SPLIT]) {
+        const expected = mode === 'eda' && (topology !== 'monolith' || persistence === 'state') ? 1 : 0;
+        const s = `${mode} ${persistence} ${topology}`;
+        assert.equal(view(style(mode, persistence, topology)).nodes.filter((n) => n.role === 'bus').length, expected, `baseline ${s}`);
+        assert.equal(view(imported('contexts', { mode, persistence, topology })).nodes.filter((n) => n.role === 'bus').length, expected, s);
       }
-      for (const w of v.nodes.filter((n) => ['worker', 'automation'].includes(n.role))) {
-        assert(!to(v, w.id).some((e) => roleOf(v, e.from) === 'store'), `${w.label} ${mode} ${persistence}`);
+    }
+  }
+});
+
+test('FR-010 (B2): state stores publish through their relay, event stores directly; no relay without a bus; workers hear only the bus', () => {
+  for (const mode of ['eda', 'request-response']) {
+    for (const persistence of ['event-sourced', 'state']) {
+      for (const topology of SPLIT) {
+        const s = `${mode} ${persistence} ${topology}`;
+        const v = view(imported('contexts', { mode, persistence, topology }));
+        const bus = v.nodes.find((n) => n.role === 'bus');
+        const relays = v.nodes.filter((n) => n.role === 'outbox-relay');
+        if (!bus) { assert.deepEqual(relays, [], s); continue; }
+        for (const st of v.nodes.filter((n) => n.role === 'store')) {
+          const out = from(v, st.id);
+          if (persistence === 'state') assert(out.some((e) => roleOf(v, e.to) === 'outbox-relay'), `${st.label} ${s}`);
+          else assert(out.some((e) => e.to === bus.id && e.label === 'publish'), `${st.label} ${s}`);
+        }
+        if (persistence === 'event-sourced') assert.deepEqual(relays, [], s);
+        for (const w of v.nodes.filter((n) => ['worker', 'automation'].includes(n.role))) {
+          assert(!to(v, w.id).some((e) => roleOf(v, e.from) === 'store'), `${w.label} ${s}`);
+        }
       }
     }
   }
@@ -218,9 +236,34 @@ test('N4: projections are labelled project in both persistences', () => {
   }
 });
 
-test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', () => {
+test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', { todo: 'phase 3: B6 (Q5, a read model belongs to one service); B1 gives this design a bus, so it projects from the bus as Dyad does' }, () => {
   const doc = api.group(imported('contexts', { topology: 'microservices' }), 'Everything', ['Orders', 'Payments', 'Shipping'], 'store');
   const v = view(doc);
   const sources = to(v, node(v, 'OrderStatus').id).filter((e) => e.label === 'project').map((e) => roleOf(v, e.from));
   assert.deepEqual(sources, ['store']);
+});
+
+// Spec 009 Appendix B, B12 (coordinator, 2026-12-23, reversible): without a bus, a read model's event that nothing in
+// the model records feeds it from no store, where Dyad fed it from every service's store, and a warning names both.
+const unfed = (doc) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === 'event-unrecorded');
+const projectedFrom = (v, label) => to(v, node(v, label).id).filter((e) => e.label === 'project').map((e) => v.nodes.find((n) => n.id === e.from).label).sort();
+test('B12: an event nothing records feeds no read model in a request-response split design, and is warned about', () => {
+  for (const persistence of ['event-sourced', 'state']) {
+    for (const topology of SPLIT) {
+      const s = `${persistence} ${topology}`;
+      const store = persistence === 'state' ? 'Database' : 'Event Store';
+      const tw = imported('twitter-pure', { mode: 'request-response', persistence, topology });
+      const v = view(tw);
+      assert.deepEqual(projectedFrom(v, 'UserProfile'), [], s);
+      assert.deepEqual(projectedFrom(v, 'UserTimeline'), ['TweetFeed', 'UserFollows', 'UserTimeline'].map((n) => `${n} ${store}`), s);
+      const warnings = unfed(tw);
+      assert.deepEqual(warnings.map((d) => d.severity), ['warn', 'warn'], s);
+      for (const ev of ['user-created', 'user-updated']) assert(warnings.some((d) => d.message.includes(ev) && d.message.includes('UserProfile')), `${ev} ${s}`);
+      // An event of the Core Service's commands feeds from the Core Service's store.
+      const r = view(imported('rate-limiter', { mode: 'request-response', persistence, topology }));
+      assert.deepEqual(projectedFrom(r, 'TierLimit'), [], s);
+      assert.deepEqual(projectedFrom(r, 'UserQuota'), [`Core ${store}`, `UserRateLimit ${store}`], s);
+    }
+  }
+  for (const [mode, topology] of [['eda', 'microservices'], ['request-response', 'monolith']]) assert.deepEqual(unfed(imported('twitter-pure', { mode, topology })), [], `${mode} ${topology}`);
 });
