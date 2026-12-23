@@ -89,3 +89,10 @@ test('measure: --max-crap fails above the ceiling unless the function is allowed
   assert.equal(r.code, 1);
   assert.equal(report(rows, parseArgs(['products/archline', '--max-crap', '45']), allow).code, 0);
 });
+
+test('measure: --max-crap compares the exact score, not the rounded one', () => {
+  const decide = { file: 'src/domain/decider.js', line: 93, name: 'decide', cc: 30 };
+  const rows = rowsOf([decide], new Map([[decide, 41 / 42]]), archline.tiers);
+  assert.equal(rows[0].crap, 30); // shown rounded
+  assert.deepEqual(report(rows, parseArgs(['products/archline', '--max-crap', '30']), {}).errors, ['src/domain/decider.js:93 decide has CRAP 30, over 30']);
+});
