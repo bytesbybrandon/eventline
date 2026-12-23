@@ -81,3 +81,43 @@ test('spec 006 FR-004: a requirement named after an Object.prototype member is d
     assert.equal(r.error.message, `invalid requirement in document: ${name}`, name);
   }
 });
+
+test('issue 240: every rejection of the decoder keeps its code and message', () => {
+  const base = JSON.parse(encodeDocument(initialState()));
+  const doc = (over) => JSON.stringify({ ...base, ...over });
+  const cases = [
+    ['{nope', 'document-unreadable', /^not JSON: /],
+    ['null', 'document-unreadable', 'expected a JSON object'],
+    ['3', 'document-unreadable', 'expected a JSON object'],
+    ['[]', 'document-unreadable', 'expected a JSON object'],
+    [doc({ version: 5 }), 'document-version-unsupported', 'archline document version 5 is not supported; expected 6'],
+    [doc({ version: undefined }), 'document-version-unsupported', 'archline document version none is not supported; expected 6'],
+    [doc({ mode: 'eda' }), 'document-invalid', 'document has an unknown field: mode'],
+    [doc({ arch: 1 }), 'document-invalid', 'document is missing its architecture text, requirements or positions'],
+    [doc({ requirements: {} }), 'document-invalid', 'document is missing its architecture text, requirements or positions'],
+    [doc({ positions: null }), 'document-invalid', 'document is missing its architecture text, requirements or positions'],
+    [doc({ positions: 'x' }), 'document-invalid', 'document is missing its architecture text, requirements or positions'],
+    [doc({ arch: 'arch 2' }), 'document-invalid', "the architecture text has an error on line 1: This archline text version isn't supported; write arch 1"],
+    [doc({ draft: { source: { text: 5 } } }), 'document-invalid', 'the model source text must be a string'],
+    [doc({ requirements: [7] }), 'document-invalid', 'invalid requirement in document: expected an object, found 7'],
+    [doc({ requirements: [{ name: 'architecture-nothing' }] }), 'document-invalid', 'invalid requirement in document: architecture-nothing'],
+    [doc({ requirements: [{ name: 'architecture-users-grown' }] }), 'document-invalid', 'invalid requirement in document: architecture-users-grown'],
+    [doc({ draft: { source: {}, nodes: 'x' } }), 'document-invalid', /^document draft cannot be drawn: /],
+  ];
+  for (const [text, code, message] of cases) {
+    const r = decodeDocument(text);
+    assert.equal(r.error?.kind, 'BusinessError', text);
+    assert.equal(r.error.code, code, text);
+    if (typeof message === 'string') assert.equal(r.error.message, message, text);
+    else assert.match(r.error.message, message, text);
+  }
+});
+
+test('issue 240: a document without a draft field opens with no draft, and a valid requirement passes', () => {
+  const { draft, ...rest } = JSON.parse(encodeDocument(initialState()));
+  assert.equal(draft, null);
+  const r = decodeDocument(JSON.stringify({ ...rest, requirements: [{ name: 'architecture-users-grown', params: { from_rps: 20, to_rps: 800 } }] }));
+  assert.equal(r.ok, true);
+  assert.equal(r.value.draft, null);
+  assert.equal(r.value.requirements.length, 1);
+});
