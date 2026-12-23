@@ -47,16 +47,19 @@ The amendment of III, VI and Additional Constraints lands in phase 5, when `site
 Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 
 - `products/archline/app/`: `package.json` (private, `archline-app`, `AGPL-3.0-only`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `e2e`, no `test`), `LICENSE` (AGPL-3.0-only, the text eventline's `site/app/LICENSE` has), `index.html` (no Google Fonts links), `vite.config.ts`, `tsconfig*.json`, `tailwind.config.ts`, `postcss.config.js`, `components.json`, `eslint.config.js` (Dyad's rules, with the engine rule naming `archline`), `playwright.config.ts`.
-- Root `package.json` workspaces gain `products/archline/app`; `products/archline/package.json` gains `exports` and `files` if #226 did not add them, and its `test` script becomes `node --test test/`.
+- Root `package.json` workspaces gain `products/archline/app`; `products/archline/package.json` gains `exports` and `files` if #226 did not add them; its `test` script stays `node --test`.
 - `app/src/lib/archline.ts` and `app/src/lib/engine.ts` from Dyad, importing `archline`; `app/src/types/archline.d.ts` adapted from Dyad's declarations to the merged engine; `RULES` from the entry point.
 - `app/src/lib/persistence.ts` from Dyad, saving and loading through `webDocumentStore(() => localStorage)` (FR-007).
-- `app/src/routes.ts`: the route list; `App.tsx` with `BrowserRouter` and `basename` from `import.meta.env.BASE_URL`; a Vite plugin in `vite.config.ts` that writes `app/index.html` and `docs/<slug>/index.html` from the same list.
+- `app/src/routes.ts`: the route list, data only; `App.tsx` with `BrowserRouter` and `basename` from `import.meta.env.BASE_URL`; a Vite plugin in `vite.config.ts` that writes a copy of `index.html` for each listed route.
+  In phase 1 the list holds no screen yet, so every path renders the not-found page; phases 2 and 3 add `/app`, `/`, `/docs` and `/docs/<slug>` with their screens.
+- `app/e2e/serve.mjs`: the static server Playwright starts, with no fallback to `index.html` (FR-010).
 - `pages.json` gains `"archline": "/productline/archline/"`; `vite.config.ts` and `playwright.config.ts` read it; `test/pages-root.test.js` checks the new key.
 - `app/public/fonts/`: IBM Plex Sans, IBM Plex Mono and Archivo `woff2` files with their OFL texts, and `@font-face` rules in `app/src/styles/theme.css`.
 - `main.tsx`, `ErrorBoundary.tsx`, `report-error.ts`, `SkipLink.tsx`, `NotFound.tsx`, `theme.css`, `globals.css` and the shadcn/ui components these import.
-- Checks: `test/dependencies.test.js` gains the `app/src` rule (FR-003, SC-005); `test/ports.test.js` gains the app wiring check beside the site one; a test that the app's `eventline-axi` pin equals archline's (FR-006).
+- Constitution III and Additional Constraints amended for `app/` (minor version), and `docs/guardrails/FRONTEND.md` rewritten to the Dyad design (FR-022).
+- Checks: `test/dependencies.test.js` gains the `app/src` rule for `.ts` and `.tsx` with the `@/` alias (FR-003, SC-005); `test/ports.test.js` gains the app wiring check beside the site one; a test that the app's `eventline-axi` pin equals archline's (FR-006).
 - CI: a job `archline app` in `ci.yml` (`npm ci`, install Chromium, `lint`, `typecheck`, `build`, `e2e`); `products/archline/app` added to the disclosure `packages`.
-- End-to-end: `error-screen.spec.ts` and a smoke spec (each route renders under the base path; SC-006 request log).
+- End-to-end: `error-screen.spec.ts` and a smoke spec (an unknown path under the base path renders the not-found page; SC-006 request log); from phase 2 on, the smoke spec opens every listed route directly and expects 200.
 - Docs: the new ADR (FR-022); `products/archline/README.md` License section (FR-002).
 
 ### Phase 2: The workspace
@@ -66,6 +69,7 @@ Blocked by: phase 1.
 - `app/src/pages/Index.tsx`, `app/src/components/archline/*`, `app/src/hooks/*` (except what phase 3 needs alone), `app/src/lib/{layout,share-link,traffic,utils}.ts`, `app/src/examples/*.dsl` (archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them).
 - The 25 workspace specs and the workspace tests of `accessibility.spec.ts` (table below).
 - Each assertion changed by a #226 decision is listed in the pull request with that decision.
+- Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and share links from the base path (FR-009).
 
 ### Phase 3: The landing page and the docs
 
@@ -74,13 +78,13 @@ Blocked by: phase 2 (the landing and docs open designs in the workspace).
 - `app/src/pages/{Landing,Docs}.tsx`, `app/src/components/{site,docs}/*`, `app/src/docs/*`, the landing's `.dsl` systems.
 - `site.spec.ts` and the site tests of `accessibility.spec.ts`.
 - `app/DESIGN.md`, `app/PRODUCT.md`, `app/design-binding.json`, `app/docs/design-gaps.md` (FR-014), with the FE-22, FE-28 and page-size gaps.
-- Rewrite eventline links to the productline address (FR-012).
+- Rewrite eventline links on the productline address in the files this phase brings (FR-012).
 
 ### Phase 4: Pixel checks against Dyad
 
 Blocked by: phase 3.
 
-- `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering Google Fonts requests with `app/public/fonts` and emulating reduced motion and a fixed clock.
+- `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, installs it with pnpm and its frozen lockfile inside the image, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering Google Fonts requests with `app/public/fonts` and emulating reduced motion and a fixed clock.
 - `app/e2e/visual/references/*.png`, committed, and `app/e2e/visual.spec.ts`, which captures the same scenes in the same image and compares with 0 differing pixels outside listed masks.
 - The CI job runs the visual spec in that container image.
 - Visual defects found are fixed in the app; differences caused by #226 decisions are masked and listed.
@@ -90,7 +94,7 @@ Blocked by: phase 3.
 Blocked by: phase 4.
 
 - Remove `products/archline/site/` (with spec 009's `site/vendor/kernel.js` and `site/LICENSE`), `test/vendor.test.js`, and `scripts/build-site.js` with its rebuild test if only `site/` uses them; drop the site wiring check from `test/ports.test.js` and the `site` layer from `test/dependencies.test.js`; drop `site` from `measure` paths and tiers.
-- Amend constitution III, VI and Additional Constraints (minor version); update the FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README's run instructions.
+- Amend constitution III, VI and Additional Constraints to drop `site/` (minor version); update the ARCHITECTURE, FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README's run instructions; drop the site wiring check from `test/ports.test.js`.
 - Run `docs-steward maintain`.
 
 ### Phase 6: Publish
@@ -101,7 +105,8 @@ Blocked by: phase 5 and the owner's go-live approval.
 - `pages.yml` and `ci.yml` build the app before `node scripts/build-pages.js`.
 - `pages/index.html` lists archline with a one-line description.
 - `AGENTS.md` replaces the "not in `build-pages.js`" rule; `docs/guardrails/RELEASE.md` records the go-live.
-- Run `open-source-readiness` and the disclosure review; attach both, and the `scripts/a11y.js` output, to the pull request.
+- Request every entry of the route list from the assembled tree, served as `scripts/a11y.js` serves it, and expect 200 (FR-019).
+- Run `open-source-readiness` and the disclosure review; attach both, the route check and the `scripts/a11y.js` output to the pull request.
 
 ## End-to-end parity table (FR-016)
 
@@ -123,7 +128,7 @@ Blocked by: phase 5 and the owner's go-live approval.
 | `operation-load.spec.ts` | carried | 2 | |
 | `outbox-relay.spec.ts` | carried | 2 | may change with the event bus decision (#226) |
 | `read-latency.spec.ts` | carried | 2 | |
-| `save-and-share.spec.ts` | changed | 2 | storage through `webDocumentStore`; version from `DOC_VERSION` |
+| `save-and-share.spec.ts` | changed | 2 | storage through `webDocumentStore`; version from `DOC_VERSION`; share links from the base path; the tests that an older version is turned down and that a design saved with requirements still opens become "format 7 refuses both" (spec 009 Appendix D) |
 | `serverless.spec.ts` | carried | 2 | |
 | `service-groupings.spec.ts` | carried | 2 | may change with "a unit's services keep their own stores" (#226) |
 | `service-scaling.spec.ts` | carried | 2 | |
@@ -162,7 +167,9 @@ Scenes that draw twitter-pure in Microservices are the ones #226's decisions can
 
 1. **Go-live (phase 6)**: `docs/guardrails/RELEASE.md` requires owner go-live approval before any public release.
    Recommendation: phases 1 to 5 merge on green as usual, and phase 6 merges only after you say "go live" on its pull request, with the readiness, disclosure and accessibility reports attached.
-2. **Where to capture the Dyad references (phase 4), only if Docker cannot run the Playwright image on this machine**: the fallback is a manual CI job that checks out the private `bytesbybrandon/archline-dyad` with a read-only token you add as a secret.
+2. **Issue #234 (run the Dyad workbench on archline's engine)**: #232 and spec 009 place it right after the engine port, but the owner froze Dyad at `e073b39` as the design target, and this spec captures its references from Dyad with its own engine.
+   Recommendation: close #234 as superseded by the freeze and this spec; a Dyad moved onto archline's engine would no longer be the frozen target.
+3. **Where to capture the Dyad references (phase 4), only if Docker cannot run the Playwright image on this machine**: the fallback is a manual CI job that checks out the private `bytesbybrandon/archline-dyad` with a read-only token you add as a secret.
    Recommendation: try Docker locally first; ask only if it fails.
 
 ## Estimate (agent wall-clock to PR-ready; CI about 8 to 12 minutes per run with Playwright)
@@ -176,4 +183,4 @@ Scenes that draw twitter-pure in Microservices are the ones #226's decisions can
 | 5 | 1 h | 2 h | churn in tests and docs that name `site/` |
 | 6 | 1.5 h | 3 h | findings from the readiness, disclosure or accessibility checks on the public tree |
 
-Total about 11.5 h p50 and 24 h p90, plus the wait for #226 and one owner touch-point (go-live), two if the capture needs the token.
+Total about 11.5 h p50 and 24 h p90, plus the wait for #226 and two owner touch-points (the #234 answer and go-live), three if the capture needs the token.
