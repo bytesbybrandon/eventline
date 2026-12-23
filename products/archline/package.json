@@ -19,7 +19,7 @@
     "measure": "node ../../scripts/measure.js . --max-crap 30"
   },
   "dependencies": {
-    "eventline-axi": "1.22.0"
+    "eventline-axi": "1.28.1"
   },
   "measure": {
     "paths": [
