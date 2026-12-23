@@ -176,7 +176,7 @@ test('Q14: a state database lists the events its service records', { todo: 'phas
   assert(node(v, 'Payments Database').sourceRefs.includes('payment-captured'));
 });
 
-test('Q4, FR-011: a unit keeps each member and store, groups them, and member scale wins', { todo: 'phase 3: B3' }, () => {
+test('Q4, FR-011 (B3): a unit keeps each member and store, groups them, and member scale wins', () => {
   let doc = api.importInto(style('eda', 'event-sourced', 'microservices'), dsl('contexts.dsl'), 'contexts');
   doc = api.scale(api.group(doc, 'Fulfilment', ['Payments', 'Shipping'], 'deployment'), 'og:fulfilment', 3);
   let v = view(doc);
@@ -189,6 +189,21 @@ test('Q4, FR-011: a unit keeps each member and store, groups them, and member sc
   v = view(api.scale(doc, serviceKey('Payments'), 5));
   assert.equal(node(v, 'Payments Service').instances, 5);
   assert.equal(node(v, 'Shipping Service').instances, 3);
+});
+
+test('FR-011 (B3): run and primary lines naming a unit apply to each member, a member\'s own line winning; ungrouping removes them', () => {
+  const unit = api.group(imported('contexts', { topology: 'microservices' }), 'Fulfilment', ['Payments', 'Shipping'], 'deployment');
+  const doc = api.lines(unit, 'run Fulfilment on functions', 'run Shipping on containers', 'primary Fulfilment { kind: document }', 'primary Payments { kind: relational }');
+  const v = view(doc);
+  const on = Object.fromEntries(v.compute.map((c) => [c.name, c.on]));
+  assert.deepEqual([on.Orders, on.Payments, on.Shipping], ['containers', 'functions', 'containers']);
+  assert.match(node(v, 'Payments Event Store').detail, /^relational/);
+  assert.match(node(v, 'Shipping Event Store').detail, /^document/);
+  assert.doesNotMatch(node(v, 'Orders Event Store').detail ?? '', /document|relational/);
+  const back = api.ungroup(api.scale(doc, 'og:fulfilment', 3), 'fulfilment');
+  assert.doesNotMatch(back.arch, /Fulfilment/);
+  assert.match(back.arch, /run Shipping on containers/);
+  assert.match(back.arch, /primary Payments \{ kind: relational \}/);
 });
 
 test('core service exists only when something falls back to it', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {

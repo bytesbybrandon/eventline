@@ -175,7 +175,8 @@ test('serverless runs one function per command, with containers as an exception'
   assert.match(zoned.arch, /run TweetFeed on containers/);
 });
 
-test('services can share a store or be deployed together', { todo: PHASE3_B3 }, () => {
+// B3: a unit keeps each member's box and store, inside a unit group.
+test('services can share a store or be deployed together', { skip: archlineOnly('B3') }, () => {
   const a = api();
   const doc = micro(a);
   const shared = a.group(doc, 'Social', ['TweetFeed', 'UserTimeline'], 'store');
@@ -184,8 +185,9 @@ test('services can share a store or be deployed together', { todo: PHASE3_B3 }, 
   const ungrouped = a.ungroup(shared, 'social');
   assert.ok(has(ungrouped, /^TweetFeed Event Store/));
   const unit = a.group(ungrouped, 'Social', ['TweetFeed', 'UserTimeline'], 'deployment');
-  for (const re of [/^Social Service/, /^Social Event Store/, /^UserFollows Service/]) assert.ok(has(unit, re), String(re));
-  assert.ok(!has(unit, /^TweetFeed Service/));
+  for (const re of [/^TweetFeed Service/, /^TweetFeed Event Store/, /^UserTimeline Service/, /^UserTimeline Event Store/, /^UserFollows Service/]) assert.ok(has(unit, re), String(re));
+  assert.ok(!has(unit, /^Social Service|^Social Event Store/));
+  assert.deepEqual(engine.project(unit).groups.filter((g) => g.kind === 'unit').map((g) => g.label), ['Social']);
 });
 
 test('a fixed instance count is kept when the load grows, and reset follows the load', { todo: PHASE2 }, () => {
