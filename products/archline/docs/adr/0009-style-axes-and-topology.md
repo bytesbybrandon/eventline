@@ -1,6 +1,6 @@
 # ADR-0009: Three style axes and a microservices topology
 
-Status: accepted (2026-12-17), amended 2026-12-17 (spec 002) and 2026-12-21 (spec 004)
+Status: accepted (2026-12-17), amended 2026-12-17 (spec 002), 2026-12-21 (spec 004) and 2026-12-23 (spec 009)
 
 ## Context
 
@@ -11,7 +11,9 @@ That tied two independent choices together and could not show event-driven syste
 
 - Three independent axes: how components talk (`eda` or `request-response`), what the store keeps (`event-sourced` or `state`), and how the backend is split (`monolith` or `microservices`).
 - A monolith gets an event bus only when event-driven over a state store, with an outbox relay so writers never publish directly.
-- Microservices always have one event bus, in both modes and both persistences: events between services travel only on it, event stores publish to it directly and state stores through their outbox relay. Request-response changes only how services call each other.
+- The bus follows a middle ground (spec 009 FR-009, owner, #227): event-driven split topologies (microservices and serverless) always have one bus, in both persistences, and events between services travel only on it; request-response split topologies have none, and services call each other directly.
+- Where a bus exists, event stores publish to it directly and state stores through their outbox relay; with no bus there is no relay (spec 009 FR-010).
+- Without a bus, a read model is fed from the stores of the services that record its events; an event nothing in the model records feeds it from no store, and the `event-unrecorded` warning names it (spec 009 B12, a reversible coordinator decision).
 - Microservices put an API gateway in front of one service per eventline context, else per boundary, each with its own store; commands outside any context or boundary stay in a core service.
 - A `group` line puts services on one store. A `unit` line groups services deployed together; each keeps its own box and store. `scale <service or unit> fixed <n>` fixes an instance count from 1 to 20; a unit's count applies to each member without its own line.
 - Each command, policy, recorded event and read model has one owner service (its context's, then the fallbacks in spec 002); the core service exists only when something falls back to it.
