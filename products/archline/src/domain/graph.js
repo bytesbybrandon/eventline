@@ -215,12 +215,14 @@ function microStoreOwners(g) {
 // Ids and labels for per-store infrastructure, such as replicas and queues: plain in a monolith, one per store otherwise.
 export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}/${id}`, label: `${store.short} ${lbl}` } : { id, label: lbl });
 
-// Transactional outbox: with a bus, writers never publish directly (a dual write). The change and an outbox row are
-// written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label names no
-// mechanism, since the relay may poll the table or tail the transaction log (CDC).
+// Transactional outbox: with a bus, writers to a state store never publish directly (a dual write). The change and an
+// outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label
+// names no mechanism, since the relay may poll the table or tail the transaction log (CDC). An event store's log is
+// already the record of what happened, so it publishes to the bus directly (spec 009 FR-010).
 function addOutboxRelay(g, store) {
   const bus = one(g, 'bus');
   if (!bus) return;
+  if (store.kind === 'event-store') return addEdge(g, store.id, bus.id, 'publish');
   const relay = scoped(g, store, 'b:outbox-relay', 'Outbox Relay');
   addNode(g, { id: relay.id, role: 'outbox-relay', kind: 'relay', label: relay.label });
   addEdge(g, store.id, relay.id, 'outbox events', undefined, PULL);

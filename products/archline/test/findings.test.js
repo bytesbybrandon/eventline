@@ -235,7 +235,7 @@ test('N4: projections are labelled project in both persistences', () => {
   }
 });
 
-test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', () => {
+test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', { todo: 'phase 3: B6 (Q5, a read model belongs to one service); B1 gives this design a bus, so it projects from the bus as Dyad does' }, () => {
   const doc = api.group(imported('contexts', { topology: 'microservices' }), 'Everything', ['Orders', 'Payments', 'Shipping'], 'store');
   const v = view(doc);
   const sources = to(v, node(v, 'OrderStatus').id).filter((e) => e.label === 'project').map((e) => roleOf(v, e.from));

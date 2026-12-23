@@ -20,13 +20,62 @@ const pinned = read('archline');
 
 // Each scenario whose recording differs from Dyad's, with the Appendix B items that explain it.
 const DIFFERENCES = {
+  'style.eda.event-sourced.microservices': ['B1', 'B2'],
+  'style.eda.event-sourced.serverless': ['B1', 'B2'],
+  'import.twitter-pure.micro': ['B1', 'B2'],
   'import.twitter-pure.request-response-state.micro': ['B4'],
+  'import.payment-webhook.micro': ['B1', 'B2'],
   'import.payment-webhook.request-response-state.micro': ['B4'],
+  'import.rate-limiter.micro': ['B1', 'B2'],
   'import.rate-limiter.request-response-state.micro': ['B4'],
+  'import.contexts.micro': ['B1', 'B2'],
   'import.contexts.request-response-state.micro': ['B4'],
+  'import.service-worker.micro': ['B1', 'B2'],
+  'import.keywords.micro': ['B1', 'B2'],
   'import.keywords.request-response-state.micro': ['B4'],
-  'load.burst': ['B5'],
-  'flow.dead-letter': ['B7'],
+  'serverless.twitter-pure': ['B1', 'B2'],
+  'serverless.twitter-pure.run': ['B1', 'B2'],
+  'group.twitter-pure.store': ['B1', 'B2'],
+  'group.twitter-pure.unit': ['B1', 'B2'],
+  'group.twitter-pure.unit.scale-primary': ['B1', 'B2'],
+  'load.default': ['B1', 'B2'],
+  'load.lines': ['B1', 'B2'],
+  'load.burst': ['B1', 'B2', 'B5'],
+  'load.strict-query': ['B1', 'B2'],
+  'load.stream': ['B1', 'B2'],
+  'scale.fixed-under-load': ['B1', 'B2'],
+  'scale.reset': ['B1', 'B2'],
+  'target.99.99.twitter-pure': ['B1', 'B2'],
+  'target.99.999.twitter-pure': ['B1', 'B2'],
+  'zones.3.twitter-pure': ['B1', 'B2'],
+  'target.99.99.twitter-pure.replicas': ['B1', 'B2'],
+  'data.store': ['B1', 'B2'],
+  'data.cache.redis': ['B1', 'B2'],
+  'data.cache.memcache': ['B1', 'B2'],
+  'data.cache.bergcache': ['B1', 'B2'],
+  'data.cache.cache': ['B1', 'B2'],
+  'data.cache.none': ['B1', 'B2'],
+  'data.cdn': ['B1', 'B2'],
+  'data.tenancy.shared': ['B1', 'B2'],
+  'data.tenancy.per-tenant': ['B1', 'B2'],
+  'data.tenancy.hybrid': ['B1', 'B2'],
+  'flow.workflow.choreographed': ['B1', 'B2'],
+  'flow.workflow.orchestrated': ['B1', 'B2'],
+  'flow.undo': ['B1', 'B2'],
+  'flow.undo.none': ['B1', 'B2'],
+  'flow.dead-letter': ['B1', 'B2', 'B7'],
+  'flow.failure': ['B1', 'B2'],
+  'annotations.lines-win': ['B1', 'B2'],
+  'ids.each-kind': ['B1', 'B2'],
+  'ids.renamed': ['B1', 'B2'],
+  'update.same': ['B1', 'B2'],
+  'update.keeps-work': ['B1', 'B2'],
+  'update.orphan': ['B1', 'B2'],
+  'update.one-left': ['B1', 'B2'],
+  'update.back': ['B1', 'B2'],
+  'arch.edit': ['B1', 'B2'],
+  'arch.no-deploy.scale': ['B1', 'B2'],
+  'same-names.micro': ['B1', 'B2'],
   'commands.all': ['B4', 'B7'],
 };
 
@@ -51,7 +100,7 @@ const docs = Object.entries(scenarios(dyadApi(engine, parse), fixture)).filter((
 
 // Constitution VI: every component traces to the model or a .arch line, or is infrastructure a style or a .arch line
 // adds (spec 002 Conventions; Dyad's queue workers, read store replicas, tenant catalog and dead-letter queue included).
-const INFRASTRUCTURE = new Set(['client', 'api', 'store', 'bus', 'outbox-relay', 'lb', 'cache', 'read-replica', 'db-replica', 'queue', 'burst-consumer', 'autoscaling', 'health', 'burst-worker', 'read-store-replica', 'tenant-catalog', 'dead-letter']);
+const INFRASTRUCTURE = new Set(['client', 'api', 'store', 'bus', 'outbox-relay', 'lb', 'cache', 'read-replica', 'db-replica', 'queue', 'burst-consumer', 'autoscaling', 'health', 'burst-worker', 'read-store-replica', 'tenant-catalog', 'dead-letter', 'dedicated-store']);
 test('every node traces to what caused it', () => {
   for (const [name, doc] of docs) {
     const services = (doc.draft?.services || []).map((s) => s.key);

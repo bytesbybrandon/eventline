@@ -12,6 +12,8 @@ export const { parse } = createRequire(entry)('eventline-axi');
 // The phase 0 tests were todo on archline's engine until phase 2 adopted Dyad's; a test still waiting names its phase in
 // a label that does not start with 'phase 2'.
 export const todo = (phase) => (named || phase.startsWith('phase 2') ? false : phase);
+// A test changed to an Appendix B item: skipped on a foreign engine, so the recording script still runs the rest on Dyad's.
+export const archlineOnly = (item) => (named ? `${item} changes this from Dyad's behavior` : false);
 // Read-side helpers for the phase 0 tests, called only inside test bodies.
 export const labels = (doc) => engine.project(doc).nodes.map((n) => n.label);
 export const count = (doc, re) => labels(doc).filter((l) => re.test(l)).length;

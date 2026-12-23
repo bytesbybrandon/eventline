@@ -2,7 +2,7 @@
 // phase named in each, and run as real tests on Dyad's through scripts/record-reference.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { engine, parse, todo, fixture, labels, count, messages } from '../support/dyad-engine.js';
+import { engine, parse, todo, archlineOnly, fixture, labels, count, messages } from '../support/dyad-engine.js';
 import { dyadApi, serviceKey, readModelKey } from '../support/new-api.js';
 
 const PHASE2 = todo('phase 2');
@@ -59,7 +59,8 @@ test('updating the model keeps the text and the choices made about it', { todo: 
   assert.deepEqual(updated.history.map((e) => e.name), ['architecture-zones-set', 'architecture-model-updated']);
 });
 
-test('declared services own the commands they are written with', { todo: PHASE2 }, () => {
+// B1: the event-driven split design has an event bus, the tenth label beside Dyad's nine and the client.
+test('declared services own the commands they are written with', { skip: archlineOnly('B1') }, () => {
   const a = api();
   const doc = a.importInto(a.setTopology(a.baseline(), 'microservices'), TINDER, 'Tinder');
   for (const name of ['SwipeService', 'ProfileService', 'MatchService']) {
@@ -67,7 +68,7 @@ test('declared services own the commands they are written with', { todo: PHASE2 
     assert.equal(count(doc, new RegExp(`^${name} Event Store`)), 1, name);
   }
   assert.equal(count(doc, /^Core /), 0);
-  assert.equal(labels(doc).length, 10);
+  assert.equal(labels(doc).length, 11);
   const match = nodeOf(doc, /^MatchService$/);
   const feeds = into(doc, match.id).map((e) => e.label);
   assert.ok(feeds.includes('profile-interests-updated'), feeds.join());
