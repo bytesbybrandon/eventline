@@ -133,10 +133,10 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 
 | Component | Tier | Last audit | Status |
 |---|---|---|---|
-| Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets the 10x budget; superlinear from 10x to 50x (see appendix) |
+| Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets; near-linear from 10x to 50x since spec 005 (see appendix) |
 | Import (parse, translate, project) | P1 | 2026-12-22 | meets |
-| Open document or share link | P1 | 2026-12-22 | meets at 10x; 118 ms at 50x microservices |
-| Budget blocks on domain functions | P0 | 2026-12-22 | missing; added as functions change |
+| Open document or share link | P1 | 2026-12-22 | meets; under 10 ms at 50x since spec 005 |
+| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 touched; over target: `applyDraft` (CC 43, CRAP 45.5), `ownership` (CC 18), `placeServices` (CC 14), `scaleApi` (CC 13), `addNode` (CC 10, 85% branches), `addMicroservice` (CC 9), slow-reads rule (CC 9), `publish` and traffic-burst rule (75% and 83% branches); the rest are elsewhere |
 | CC, coverage and CRAP measured | all | not yet | adopt eventline's `measure.js` after the move |
 
 ## Appendix: benchmark, 2026-12-22
@@ -154,3 +154,41 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 
 From 10x to 50x the model grows 5 times but projection grows 9 times (monolith) and 12 times (microservices): quadratic lookups in `addNode`, `addEdge` and the requirement rules.
 Every target is met today, but the growth breaks the near-linear rule; the mitigation is tracked as an issue.
+
+## Appendix: spec 005, before and after, 2026-12-22
+
+`node scripts/bench.js` three times before and three times after spec 005 (issue #225), on the owner's Windows machine in one session, median of 15 runs per cell, with the five requirements recorded.
+One run of each is shown.
+
+Before, commit `9312771`:
+
+| Size | Topology | Nodes | Edges | Parse | Import | Project | Edit loop | Open |
+|---|---|---|---|---|---|---|---|---|
+| 1x, 2.8 kB | monolith | 21 | 32 | 0.39 ms | 0.32 ms | 0.55 ms | 0.69 ms | 0.56 ms |
+| 1x, 2.8 kB | microservices | 38 | 62 | 0.27 ms | 0.32 ms | 1.12 ms | 1.04 ms | 0.91 ms |
+| 10x, 26.4 kB | monolith | 93 | 140 | 1.8 ms | 2.08 ms | 3.72 ms | 4.31 ms | 3.41 ms |
+| 10x, 26.4 kB | microservices | 263 | 476 | 1.48 ms | 1.69 ms | 8.26 ms | 10.67 ms | 8.76 ms |
+| 50x, 135.8 kB | monolith | 413 | 620 | 8.41 ms | 10.52 ms | 33.64 ms | 35.81 ms | 32.68 ms |
+| 50x, 135.8 kB | microservices | 1263 | 2316 | 9.18 ms | 9.41 ms | 111.18 ms | 139.62 ms | 108.01 ms |
+
+After, commit `a43937b`:
+
+| Size | Topology | Nodes | Edges | Parse | Import | Project | Edit loop | Open |
+|---|---|---|---|---|---|---|---|---|
+| 1x, 2.8 kB | monolith | 21 | 32 | 0.38 ms | 0.41 ms | 0.27 ms | 0.25 ms | 0.31 ms |
+| 1x, 2.8 kB | microservices | 38 | 62 | 0.25 ms | 0.34 ms | 0.32 ms | 0.35 ms | 0.31 ms |
+| 10x, 26.4 kB | monolith | 93 | 140 | 2.09 ms | 2.48 ms | 0.69 ms | 0.71 ms | 0.74 ms |
+| 10x, 26.4 kB | microservices | 263 | 476 | 1.64 ms | 2.23 ms | 1.78 ms | 2.32 ms | 1.58 ms |
+| 50x, 135.8 kB | monolith | 413 | 620 | 9.19 ms | 10.93 ms | 2.53 ms | 2.83 ms | 3.28 ms |
+| 50x, 135.8 kB | microservices | 1263 | 2316 | 9.13 ms | 11.09 ms | 8.36 ms | 8.24 ms | 7.77 ms |
+
+The 50x over 10x ratio of project and of the edit loop, for each of the three runs:
+
+| Runs | Monolith | Microservices |
+|---|---|---|
+| Before | 9.04 and 8.31; 7.47 and 9.57; 8.46 and 11.74 | 13.46 and 13.09; 11.15 and 11.48; 12.02 and 11.66 |
+| After | 3.69 and 4.40; 3.67 and 3.99; 3.79 and 4.51 | 4.22 and 4.13; 4.70 and 3.55; 4.95 and 4.70 |
+
+Every after ratio is under 5, against 5.0 for the draft.
+The array work of one `project` (the count in `test/scaling.test.js`) now grows under 6 times in both topologies, against 21.0 and 23.2 before.
+Budget-block numbers: CC is counted per function with nested callbacks as their own functions, and branch coverage is over the function's lines from `node --test --experimental-test-coverage --test-reporter=lcov`.

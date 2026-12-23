@@ -11,6 +11,7 @@
 ## Patterns
 
 - The document is decider state: the `.arch` text, the imported draft, recorded requirements and positions. Style, groupings and counts are derived from the text and never saved; the architecture graph is never stored; `project(doc)` derives it (ADR-0008).
+- Only `src/domain/graph.js` changes `g.nodes` and `g.edges` (`addNode`, `addEdge`, `dropEdges`, `dropNode`, `dropping`), so its index of nodes and edges cannot drift; `test/scaling.test.js` enforces it (spec 005).
 - Rules find nodes by `role`, never by parsing ids. Ids are deterministic keys, so the same facts give the same ids and saved positions survive replay.
 - Business rejections are `{ ok: false, error: { kind: 'BusinessError', code, message, details } }`, never exceptions.
 - Requirement events are named `entity[-qualifier]-verb`, one concept per segment (`architecture-faulttolerance-required`).
