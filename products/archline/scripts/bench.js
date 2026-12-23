@@ -120,7 +120,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // The near-linear check (PERFORMANCE-STANDARDS.md): the 50x/10x ratio is at most 1.1 times the model's own growth.
   const growth = sizes.get(50) / sizes.get(10);
   const fmt = (s) => `${s.median.toFixed(2)}x (IQR ${s.q1.toFixed(2)} to ${s.q3.toFixed(2)}) ${nearLinear(s.median, growth)}`;
-  if (growth) console.log(`model growth 50x/10x: ${growth.toFixed(2)}x (draft commands, policies, read models and events, ${sizes.get(10)} to ${sizes.get(50)}); target <= ${(1.1 * growth).toFixed(2)}x`);
+  if (growth) console.log(`model growth 50x/10x: ${growth.toFixed(2)}x (draft commands, policy workers and automations, read models and events, ${sizes.get(10)} to ${sizes.get(50)}); target <= ${(1.1 * growth).toFixed(2)}x`);
   for (const t of ['monolith', 'microservices']) {
     const [a, z] = [paths.get('10 ' + t), paths.get('50 ' + t)];
     if (a && z) console.log(`50x/10x ${t}, median of 15 rounds: project ${fmt(ratio(a.project, z.project))}, edit loop ${fmt(ratio(a.edit, z.edit))}`);

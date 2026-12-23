@@ -100,7 +100,7 @@ test('Q6: from reads are drawn caller to callee through the owner', { todo: 'pha
 const micro = (fixture, opts = {}) => view(imported(fixture, { ...opts, topology: 'microservices' }));
 const roleOf = (v, id) => v.nodes.find((n) => n.id === id)?.role;
 
-test('Q12, FR-008: microservices have one bus in every style; stores publish to it; workers hear only the bus', { todo: 'phase 3: B1 and B2' }, () => {
+test('Q12, FR-008: microservices have one bus in every style; stores publish to it; workers hear only the bus', { todo: 'phase 3: rewritten to FR-009 (a bus in event-driven split topologies only, none in request-response), then B1 and B2' }, () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
       const base = view(style(mode, persistence, 'microservices'));

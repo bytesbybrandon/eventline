@@ -35,7 +35,7 @@ Paths are under `products/archline/`.
 - [x] T020 Extend the graph-mutation check in `test/scaling.test.js` to `g.groups` (fails on Dyad's `addZones`; the node and edge check already fails on `expandFunctions` in `domain/compute.js`), then re-apply spec 005's index to `src/domain/graph.js` with `addGroup` and a helper that `expandFunctions` uses
 - [x] T021 Leave `test/projection-pin.test.js` `todo` until T029, which re-pins it once on the bench documents of T025 and the harness of T029
 - [x] T022 Slice the 26 commands into `src/domain/commands/` with `test/commands/` files per spec 008; `decide` becomes a `Map` dispatcher
-- [x] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions
+- [ ] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions (the gate passes with an empty allow list in PR #260; budget blocks for every P0 function Dyad's code brings follow in the next pull request of phase 2)
 - [x] T024 Remove Requirements from `site/app.js`, `site/index.html`, `bin/archline.mjs` (`apply` becomes `edit-arch --state --arch`) and the tests; `test/cli.test.js` covers `edit-arch`
 - [x] T025 Rewrite the bench and array-work edit loop per FR-016 in `scripts/bench.js`, `test/support/scaled.js` and `test/scaling.test.js`, with #252's method and PR #256's target; record SC-006 in the PR
 - [x] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js` (built from archline's installed registry copy of the kernel, SHA-256 checked), an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
