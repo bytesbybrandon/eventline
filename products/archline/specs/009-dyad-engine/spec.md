@@ -339,6 +339,7 @@ Each item has a test that fails on the adopted engine, and is the only reason a 
 | B9 | 4 | Node ids from `keys.js` (`#id` or context-qualified), so ids and the position keys change | ENGINE-CHANGES |
 | B10 | 4 | Codec output only, no recording change (recordings hold no `version` and read the source from the state): saved documents hold `source` instead of `draft` | owner, #229 |
 | B11 | 3 | An `UpdateModel` whose source name and text equal the current ones records nothing | spec 001 (T008) |
+| B12 | 3 | Without a bus, a read model's event that nothing in the model records feeds it from no store (Dyad feeds it from every service's store, which grows with the square of the model and draws data flow that does not exist), and the `event-unrecorded` warning names the event and the read model | coordinator, 2026-12-23, reversible; the owner is told |
 
 ## Appendix C: Scenarios
 

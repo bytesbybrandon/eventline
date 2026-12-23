@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
+import { parseArch, archReferences } from '../src/index.js';
 import { api, view, serviceKey, dsl, parse } from './support/archline.js';
 
 const style = (mode = 'eda', persistence = 'event-sourced', topology = 'monolith') => api.setTopology(api.setPersistence(api.setMode(api.baseline(), mode), persistence), topology);
@@ -240,4 +241,29 @@ test('N6: a read model on a shared store projects all events in that store from 
   const v = view(doc);
   const sources = to(v, node(v, 'OrderStatus').id).filter((e) => e.label === 'project').map((e) => roleOf(v, e.from));
   assert.deepEqual(sources, ['store']);
+});
+
+// Spec 009 Appendix B, B12 (coordinator, 2026-12-23, reversible): without a bus, a read model's event that nothing in
+// the model records feeds it from no store, where Dyad fed it from every service's store, and a warning names both.
+const unfed = (doc) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === 'event-unrecorded');
+const projectedFrom = (v, label) => to(v, node(v, label).id).filter((e) => e.label === 'project').map((e) => v.nodes.find((n) => n.id === e.from).label).sort();
+test('B12: an event nothing records feeds no read model in a request-response split design, and is warned about', () => {
+  for (const persistence of ['event-sourced', 'state']) {
+    for (const topology of SPLIT) {
+      const s = `${persistence} ${topology}`;
+      const store = persistence === 'state' ? 'Database' : 'Event Store';
+      const tw = imported('twitter-pure', { mode: 'request-response', persistence, topology });
+      const v = view(tw);
+      assert.deepEqual(projectedFrom(v, 'UserProfile'), [], s);
+      assert.deepEqual(projectedFrom(v, 'UserTimeline'), ['TweetFeed', 'UserFollows', 'UserTimeline'].map((n) => `${n} ${store}`), s);
+      const warnings = unfed(tw);
+      assert.deepEqual(warnings.map((d) => d.severity), ['warn', 'warn'], s);
+      for (const ev of ['user-created', 'user-updated']) assert(warnings.some((d) => d.message.includes(ev) && d.message.includes('UserProfile')), `${ev} ${s}`);
+      // An event of the Core Service's commands feeds from the Core Service's store.
+      const r = view(imported('rate-limiter', { mode: 'request-response', persistence, topology }));
+      assert.deepEqual(projectedFrom(r, 'TierLimit'), [], s);
+      assert.deepEqual(projectedFrom(r, 'UserQuota'), [`Core ${store}`, `UserRateLimit ${store}`], s);
+    }
+  }
+  for (const [mode, topology] of [['eda', 'microservices'], ['request-response', 'monolith']]) assert.deepEqual(unfed(imported('twitter-pure', { mode, topology })), [], `${mode} ${topology}`);
 });
