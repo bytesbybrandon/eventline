@@ -39,7 +39,7 @@ test('F3: a name that issues commands and works for a policy is one worker, call
   }
 });
 
-test('F4, F5: no name repeats in an edge label or trace list', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F4, F5: no name repeats in an edge label or trace list', () => {
   for (const f of ['payment-webhook', 'service-worker', 'rate-limiter', 'twitter-pure', 'contexts']) {
     for (const topology of ['monolith', 'microservices']) {
       const v = view(imported(f, { topology }));
