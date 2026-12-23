@@ -23,9 +23,12 @@ Each round verified claims against archline (`origin/main`), the Dyad workbench 
    Fixed: 40 commits (13 to the engine), 29 spec files.
 9. Minor: principle II wording in phase 2 named the source while `draft` is still saved.
    Fixed: "the imported eventline model" in phase 2, narrowed in phase 4 (2.1.0).
-10. Minor: "Not included" is in ENGINE-CHANGES, not `docs/archline-extension.md`. Fixed.
-11. Minor: plan lines with two sentences. Fixed.
-12. Minor: `command-unknown` missing from Appendix A. Fixed.
+10. Minor: "Not included" is in ENGINE-CHANGES, not `docs/archline-extension.md`.
+   Fixed.
+11. Minor: plan lines with two sentences.
+   Fixed.
+12. Minor: `command-unknown` missing from Appendix A.
+   Fixed.
 
 ## Round 2: DEFECTS (9)
 
@@ -49,3 +52,30 @@ Round 1 fixes 1 to 10 and 12 verified; fix 11 incomplete.
    Fixed: archline's bundle is not minified and needs no dev dependency.
 9. Minor: two-sentence lines in plan.md and review.md, and a repeated phrase.
    Fixed.
+
+## Round 3: DEFECTS (8)
+
+Round 2 fixes 1 to 8 verified; fix 9 incomplete.
+
+1. Major: in this monorepo the exact pins resolve to workspace links (`products/eventline`, `packages/kernel`), not registry releases.
+   Fixed: FR-020 tests the installed versions against the pins and builds both vendored bundles from tag `eventline-axi@1.28.1` with SHA-256 checks; listed as a reversible decision.
+2. Major: phase 1 deleted `test/fixtures-1.28/` without repointing the Dyad harness and phase 0 tests.
+   Fixed in plan phase 1 and T010.
+3. Minor: `projection-pin.json` could not stay identical from the copy commit, since the bench documents are rewritten later.
+   Fixed: it stays `todo` until step 9 and is re-pinned once.
+4. Minor: B10 claimed a recording change that the recording shape rules out.
+   Fixed: B10 is codec output only.
+5. Minor: narrowing principle II in phase 4 as 2.1.0 broke the versioning rule.
+   Fixed: the 2.0.0 wording ("the imported eventline model") covers both phases, so phase 4 changes no principle.
+6. Minor: three plan decisions were not listed as reversible (unminified kernel bundle, kernel local in phase 1, version 7 kept in phase 4).
+   Fixed, with the workspace-pin decision.
+7. Minor: Appendix C called test fixtures bundled examples.
+   Fixed.
+8. Minor: two-sentence lines in spec.md and review.md.
+   Fixed.
+
+## Verdict
+
+Three review rounds, the maximum the task allowed, ended with DEFECTS; round 3's defects (2 major, 6 minor, none a blocker) are fixed above but were not re-reviewed.
+Round 3 confirmed every Dyad code claim it sampled, Appendix A, the pins and the in-flight state, and found no defect in the phase design beyond those fixed.
+Status: not independently approved; a fourth review is the owner's call.

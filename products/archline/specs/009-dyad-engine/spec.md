@@ -199,6 +199,7 @@ A person can use the static site and the CLI on the re-adopted engine.
 - **FR-018**: Read models and commands of different contexts MUST stay apart, as ENGINE-CHANGES "Same names in two contexts" proposes: the shown name is `Order` while one place defines it and `Sales.Order` once two do; the id always includes the context; `.arch` accepts both forms and warns, listing the candidates, when a plain name fits several; a policy's command and a boundary's shard key are looked up in its own context first.
 - **FR-019**: Draft keys MUST be made only by `src/domain/keys.js`: `el:<role>:#<id>` when the eventline element has an `@id`, else the context-qualified name for read models and commands and the name for the rest.
 - **FR-020**: `eventline-axi` and `@productline/kernel` MUST be pinned exactly at their latest npm releases when coding starts (1.28.1 and 0.1.2 on 2026-12-23; re-checked with `npm view` at the start of phase 1); eventline-axi 1.28.1 itself pins kernel 0.1.2, so one copy is installed.
+  In this monorepo both names are npm workspaces (`products/eventline`, `packages/kernel`), so an exact pin equal to the workspace version installs a link to the source on `main`, not the registry copy; a test MUST assert that the installed versions equal the pins, and the vendored eventline and kernel bundles MUST be built from the release tag `eventline-axi@1.28.1` (which released kernel 0.1.2) and checked by SHA-256, so unreleased changes on `main` cannot move them.
 - **FR-021**: The saved document MUST be format 7 with exactly the fields of User Story 5; `decodeDocument` MUST take the eventline parser as an injected option, re-translate `source.text`, reject every other version, and stay the only way documents, files and share links are read (constitution IV).
 - **FR-022**: The timeline (`history`) MUST be saved as a fact, entries `{ id, at, name, summary, lines, changes }` as Dyad writes them, with at most 100 kept; constitution principle II MUST be amended to list it.
 
@@ -207,7 +208,7 @@ A person can use the static site and the CLI on the re-adopted engine.
 - **FR-023**: The site MUST load `@productline/kernel` from a vendored bundle built by an archline `scripts/build-site.js` that follows eventline's bundler (a module table and a require shim, following relative requires and kernel subpaths), without minifying, so it needs no dev dependency, with a test that a fresh build equals the committed bundle; the vendored eventline bundle MUST be the 1.28.1 release's, with the parity test of spec 001.
 - **FR-024**: `package.json` MUST be shaped like `products/eventline/package.json` (name, version, description, keywords, license, author, homepage, repository, bugs, files, bin, exports, scripts, exact dependencies) and stay `private: true`; `LICENSE` stays MIT for the engine, `site/LICENSE` MUST be AGPL-3.0-only (copied from `products/eventline/site/app/LICENSE`), and the README MUST state the exception as eventline's does.
 - **FR-025**: ADRs MUST record: the kernel in the domain (superseding ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, the serverless topology and `run`, the timeline saved as facts, and format 7 with source-only saving and id keys (superseding the format part of ADR-0008); ADR-0009 MUST be updated for the bus middle ground and units; each gets its number at merge (placeholders `ADR-00XX`).
-- **FR-026**: The constitution MUST be amended in the phase that needs it: principle II (facts: the `.arch` text, the imported eventline model, positions, the timeline; narrowed in phase 4 to the model's source text), principle III (the domain may import `@productline/kernel`), principle VI (components trace to the model or a `.arch` statement), and Additional Constraints (`eventline-axi` and `@productline/kernel` are the runtime dependencies).
+- **FR-026**: The constitution MUST be amended in the phase that needs it: principle II (facts: the `.arch` text, the imported eventline model, positions, the timeline; the wording holds both before phase 4, when the model is saved as its draft, and after, when it is saved as its source text), principle III (the domain may import `@productline/kernel`), principle VI (components trace to the model or a `.arch` statement), and Additional Constraints (`eventline-axi` and `@productline/kernel` are the runtime dependencies).
 - **FR-027**: `docs/archline-extension.md` MUST be copied from Dyad as archline's `.arch` reference, with these parts marked planned: `arch.geo`, `scale ... auto` and `to-zero`, `@arch.*` annotations other than `@arch.cache` and `@arch.shard`, `extension arch` blocks in the eventline file, the `arch:*` profiles, and the rules `slo-unreachable` and `unit-mixed-profile` (ENGINE-CHANGES "Not included", less node keys by id, which phase 4 builds), and `docs/design/EVENT-MODEL.md`, `docs/guardrails/ARCHITECTURE.md`, `docs/architecture/README.md`, `README.md`, `PERFORMANCE-STANDARDS.md` and `docs/project/ENGINE-PORT-PLAN.md` MUST match the code when the feature ends.
 
 ### Key Entities
@@ -234,7 +235,8 @@ A person can use the static site and the CLI on the re-adopted engine.
 
 ## Assumptions
 
-- Dyad has no unit tests for `src/engine/`: its `archline/test/` folder tests an older copy of archline in `archline/src/` (eventline-axi ^1.8.1). "Dyad's own engine tests" are therefore its Playwright specs in `e2e-tests/` (29 spec files, 61 tests) and the tests ENGINE-CHANGES suggests; Appendix D maps them.
+- Dyad has no unit tests for `src/engine/`: its `archline/test/` folder tests an older copy of archline in `archline/src/` (eventline-axi ^1.8.1).
+  "Dyad's own engine tests" are therefore its Playwright specs in `e2e-tests/` (29 spec files, 61 tests) and the tests ENGINE-CHANGES suggests; Appendix D maps them.
 - #229 is not done in Dyad's engine (its `decodeShare` rejects text-only links; `retranslate` lives in the app's `src/lib/archline.ts`), so this feature builds it (FR-021).
 - #230 is not done in Dyad: `addZones` in `domain/entry.js` adds zone groups with no members and copies stores and read models; #230 stays open.
 - #231 is half done in Dyad: `applyOps` in `domain/ops.js` sizes each service from the loads of its own commands, which this feature brings; the replica convention is not unified (`scaleApi` draws separate entry replicas without loads and `×n` with them), so #231 stays open for that.
@@ -268,6 +270,10 @@ A person can use the static site and the CLI on the re-adopted engine.
 - The timeline is saved as a fact (FR-022).
 - The CLI's `apply` becomes `edit-arch --state <doc.json> --arch <file.arch>`, which runs `EditArch`.
 - `package.json` stays `private: true` until the owner decides to publish archline.
+- The site's kernel bundle is not minified, unlike eventline's terser step, so archline needs no dev dependency; minifying can be added if bundle size matters.
+- The kernel stays local in phase 1 and moves to the package with Dyad's code in phase 2, since the package's API differs from `src/kernel/`.
+- Phase 4 changes `draft` to `source` without leaving version 7, since no release falls between phases 2 and 4.
+- The exact pins resolve to workspace links in this monorepo; the installed versions are tested against the pins, and the vendored bundles come from the release tag (FR-020).
 - The `.arch` keyword `dead-letter` and Dyad's failure codes keep their spelling; only event names are renamed.
 - Until the owner answers plan.md open question 1, request-response split topologies keep Dyad's drawing: the recording service calls the worker, a read model projects from the store that records its events, and spec 002's no-cross-store check applies only where a bus exists.
 
@@ -328,7 +334,7 @@ Each item has a test that fails on the adopted engine, and is the only reason a 
 | B7 | 3 | Event names `architecture-deadletter-set` and `architecture-responsetime-set` in timeline entries | owner |
 | B8 | 4 | Read models and commands of two contexts kept apart: new nodes, labels `Sales.Order`, edges split | ENGINE-CHANGES |
 | B9 | 4 | Node ids from `keys.js` (`#id` or context-qualified), so ids and the position keys change | ENGINE-CHANGES |
-| B10 | 4 | Recorded documents hold format 7 fields (`version: 7`, `source` instead of `draft`) | owner, #229 |
+| B10 | 4 | Codec output only, no recording change (recordings hold no `version` and read the source from the state): saved documents hold `source` instead of `draft` | owner, #229 |
 | B11 | 3 | An `UpdateModel` whose source name and text equal the current ones records nothing | spec 001 (T008) |
 
 ## Appendix C: Scenarios
@@ -336,7 +342,7 @@ Each item has a test that fails on the adopted engine, and is the only reason a 
 The harness keeps the names of today's scenarios where they still apply, deletes `req.*`, and adds at least:
 
 1. `baseline` in each of the 12 combinations of mode, persistence and topology.
-2. Each bundled example (`twitter-pure`, `payment-webhook`, `rate-limiter`, `contexts`, `service-worker`, `keywords`) in microservices for eda/event-sourced, eda/state and request-response/state, and in monolith for eda/event-sourced.
+2. Each bundled example (`twitter-pure`, `payment-webhook`, `rate-limiter`) and test fixture (`contexts`, `service-worker`, `keywords`) in microservices for eda/event-sourced, eda/state and request-response/state, and in monolith for eda/event-sourced.
 3. `twitter-pure` serverless, and serverless with a `run` line putting one service on containers.
 4. `twitter-pure` with TweetFeed and UserTimeline grouped by `group` and by `unit`, and the unit with `scale` and `primary` lines.
 5. Loads: `default (800 rps)`; `C:` and `Q:` lines with loads; `burst x10` on a `PA/EL` command; an `EC` query; a stream with a fan-out.

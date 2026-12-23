@@ -34,7 +34,7 @@ Six pull requests, each test-first, each green on `node --test`, the measure gat
 | Principle | Gate | Result |
 |---|---|---|
 | I. Pure decision core | Dyad's domain reads no clock, randomness or storage (only `adapters/ports.js` does); `@productline/kernel` is pure (its `test/purity.test.js`) | pass |
-| II. Facts in, view derived | phase 2 saves `arch`, `draft`, `positions`, `history` and amends principle II to "the imported eventline model" and the timeline, dropping requirements; phase 4 saves `source` in place of `draft` and narrows the wording to the source text (2.1.0) | pass after amendment; owner question 2 |
+| II. Facts in, view derived | phase 2 saves `arch`, `draft`, `positions`, `history` and amends principle II to "the imported eventline model" and the timeline, dropping requirements; phase 4 saves `source` in place of `draft`, which the same wording covers | pass after amendment; owner question 2 |
 | III. Dependencies point inward | Dyad's `arch/groupings.js` and `arch/modules/data.js` import `elementKey` from `adapters/eventline.js`, and `domain/decider.js` imports `../arch/`: both fixed in phase 2 by the spec 003 moves; principle III amended to allow the kernel package in the domain | pass after phase 2 |
 | IV. Typed errors | spec 006's kinds are kept; the codec's missing parser is a `ServiceError` | pass |
 | V. Behavior pinned | the reference recording comes first; phase 2 equals it; later changes are Appendix B items | pass |
@@ -104,8 +104,8 @@ Each phase is one pull request from `main`, merged before the next starts, and s
 ### Phase 1: eventline 1.28.1 and packaging (PR 2)
 
 - Test first: the vendor parity test against the new pin fails on the old bundle.
-- Pin `eventline-axi` 1.28.1 exactly; vendor its release bundle (`products/eventline/site/eventline.js` at the release commit) with its SHA-256.
-- Move the files of `test/fixtures-1.28/` over `test/fixtures/` and `site/examples/` and delete the folder, so the reference and archline use the same text; re-pin `test/golden/projection-pin.json` and list each change to it and to `behavior.json` in the PR, each tied to the eventline release.
+- Pin `eventline-axi` 1.28.1 exactly; vendor its release bundle (`products/eventline/site/eventline.js` at tag `eventline-axi@1.28.1`) with its SHA-256; add the test that the installed version equals the pin, since the pin resolves to the workspace link (FR-020).
+- Move the files of `test/fixtures-1.28/` over `test/fixtures/` and `site/examples/`, point `dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder, so the reference and archline use the same text; re-pin `test/golden/projection-pin.json` and list each change to it and to `behavior.json` in the PR, each tied to the eventline release.
 - Shape `package.json` like eventline's (FR-024), add `site/LICENSE` (AGPL-3.0-only) and the README exception line.
 - The kernel stays local here: the package's API (`finding`, `defineExtension` with registries) differs from `src/kernel/` (`diagnostic`, `defineModule`), and Dyad's code already uses the package, so the swap comes with phase 2 instead of rewriting modules that phase 2 replaces.
 
@@ -117,12 +117,12 @@ Starts after #249, #251 and PR #256 have merged or closed (see Carry-over).
 2. Pin `@productline/kernel` 0.1.2; move `arch/` to `src/domain/arch/`; make `keys.js` the only maker of keys and point `arch/groupings.js` and `arch/modules/data.js` at it; update the dependency test to allow the kernel package in the domain.
    The dependency test passes.
 3. Re-apply spec 006's typed errors to Dyad's adapters and `createArchline`, spec 007's document store and contracts, and #246 and #248's codec structure, with `DOC_VERSION` 7 and `encodeDocument` saving `version`, `arch`, `draft`, `positions` and `history`.
-4. Re-apply spec 005's index to Dyad's `graph.js` (`addNode`, `addEdge`, `dropEdges`, `dropNode`, `dropping`, plus `addGroup` for `addZones` and a helper for `expandFunctions` in `domain/compute.js`, which assigns `g.nodes` and `g.edges`), extend the graph-mutation test to `g.groups`, and re-pin `test/golden/projection-pin.json` from the copy commit.
+4. Re-apply spec 005's index to Dyad's `graph.js` (`addNode`, `addEdge`, `dropEdges`, `dropNode`, `dropping`, plus `addGroup` for `addZones` and a helper for `expandFunctions` in `domain/compute.js`, which assigns `g.nodes` and `g.edges`), extend the graph-mutation test to `g.groups`, and leave `test/golden/projection-pin.json` `todo` until step 9, when it is re-pinned once on the rewritten bench documents and the new harness.
 5. Slice the 26 commands per spec 008; split functions per #244 and #249 until the measure gate passes; add budget blocks.
 6. Remove Requirements: the site's requirement panel, the CLI's `apply` (replaced by `edit-arch`), the requirement tests; rewrite the bench and array-work edit loop (FR-016) with #252's method.
-7. Build `scripts/build-site.js` and `site/vendor/kernel.js`, with an import map in `site/index.html` and a rebuild test.
+7. Build `scripts/build-site.js` and `site/vendor/kernel.js` from `packages/kernel` at tag `eventline-axi@1.28.1`, with an import map in `site/index.html`, a SHA-256 check and a test that the installed kernel's version equals the pin.
 8. Turn on Appendix D's tests that need no Appendix B item; run `test/findings.test.js` and mark each finding per Appendix E, leaving B6 items `todo` for phase 3.
-9. Golden: the Dyad harness becomes `test/support/scenarios.js`, `new-api.js` and `normalize.js`, and archline's recording of Appendix C equals the `scenarios` field of `dyad-e073b39.json` byte for byte (SC-002).
+9. Golden: the Dyad harness becomes `test/support/scenarios.js`, `new-api.js` and `normalize.js`, and archline's recording of Appendix C equals the `scenarios` field of `dyad-e073b39.json` byte for byte (SC-002); `projection-pin.json` is re-pinned here.
 10. ADRs: kernel in the domain (supersedes ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, serverless and `run`, the timeline as facts; constitution 2.0.0; `docs/guardrails/ARCHITECTURE.md` boundaries and layer rules.
 
 Tests that the copy breaks are marked `todo` in step 1 with the step that restores them: the dependency test (step 2), codec and port tests (step 3), the graph-mutation and array-work tests (steps 4 and 6), spec 008's slice tests (step 5) and `golden.test.js` (step 9).
@@ -139,7 +139,7 @@ Each step turns its tests back on, and the pull request's last commit has no `to
 - B8 same names in two contexts (adapter scoping, shown names, `.arch` qualified names and warnings, lookups in a policy's own context).
 - B9 keys from `keys.js` (`#id`, context-qualified names).
 - B10 and #229 (codec tests only, since recordings hold no `version` and read the source from the state): the saved document keeps `source` in place of `draft`, still version 7 because no release falls between phases 2 and 4 and archline keeps no upgrades; `decodeDocument(text, { parse })` re-translates; the site and the CLI inject the parser; text-only share links open.
-- ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008); constitution 2.1.0 narrows principle II to the source text.
+- ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008); principle II needs no change.
 
 ### Phase 5: Docs and close (PR 6)
 
@@ -155,7 +155,7 @@ Each step turns its tests back on, and the pull request's last commit has no `to
 | #244, PR #253 | merged | phase 2 step 5 splits Dyad's `applyDraft` and the projection steps with the same small-step functions where Dyad's code matches, guarded by the reference recording |
 | #245, PR #250 | merged | phase 2 must pass its gate (FR-017) |
 | #249 | open | if merged first, its splits are kept where the file survives the copy; either way the gate holds for every file phase 2 brings |
-| #251 | open | phase 2 keeps one `.arch` parse per change in `evolve` and `withArch`, using its approach if merged |
+| #251, PR #257 | open | phase 2 keeps one `.arch` parse per change in `evolve` and `withArch`, using its approach if merged |
 | #252, PR #254 | merged | phase 2 reports SC-006 with its median-and-spread method |
 | PR #256 (near-linear target 1.1 times model growth, refs #225) | open, owner-approved target | merges first; SC-006 uses its target and its `draftSize` and `nearLinear` checks |
 | specs 002 to 007, PRs #238, #239, #242, #243, #246, #248 | merged | re-applied in phase 2 steps 2 to 4 and phase 3 (B6) |

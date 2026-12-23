@@ -18,8 +18,8 @@ Paths are under `products/archline/`.
 ## Phase 1: eventline 1.28.1 and packaging (PR 2)
 
 - [ ] T008 Re-check the latest releases with `npm view eventline-axi version` and `npm view @productline/kernel version`; update spec FR-020 if they moved
-- [ ] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then pin `eventline-axi` exactly and replace `site/vendor/eventline.js`
-- [ ] T010 [P] Move the files of `test/fixtures-1.28/` over `test/fixtures/` and `site/examples/` and delete the folder; re-pin `test/golden/projection-pin.json`; list each change to it and to `behavior.json` in the PR
+- [ ] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then pin `eventline-axi` exactly and replace `site/vendor/eventline.js` with the bundle at tag `eventline-axi@1.28.1`; add a test that the installed `eventline-axi` version equals the pin (workspace link, FR-020)
+- [ ] T010 [P] Move the files of `test/fixtures-1.28/` over `test/fixtures/` and `site/examples/` point `test/support/dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder; re-pin `test/golden/projection-pin.json`; list each change to it and to `behavior.json` in the PR
 - [ ] T011 [P] Shape `package.json` like `products/eventline/package.json` (FR-024), keeping `private: true`
 - [ ] T012 [P] Add `site/LICENSE` (AGPL-3.0-only, from `products/eventline/site/app/LICENSE`) and the README exception line
 
@@ -33,15 +33,15 @@ Paths are under `products/archline/`.
 - [ ] T018 Re-apply spec 007's document store wiring and contract suites; `test/ports.test.js` passes
 - [ ] T019 Codec: `DOC_VERSION` 7, `encodeDocument` saving `version`, `arch`, `draft`, `positions`, `history`; #246 and #248's structure; versions 4 and 6 refused in `test/codec.test.js`
 - [ ] T020 Extend the graph-mutation check in `test/scaling.test.js` to `g.groups` (fails on Dyad's `addZones`; the node and edge check already fails on `expandFunctions` in `domain/compute.js`), then re-apply spec 005's index to `src/domain/graph.js` with `addGroup` and a helper that `expandFunctions` uses
-- [ ] T021 Re-pin `test/golden/projection-pin.json` from the T014 commit's engine and keep it identical afterwards
+- [ ] T021 Leave `test/projection-pin.test.js` `todo` until T029, which re-pins it once on the bench documents of T025 and the harness of T029
 - [ ] T022 Slice the 26 commands into `src/domain/commands/` with `test/commands/` files per spec 008; `decide` becomes a `Map` dispatcher
 - [ ] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions
 - [ ] T024 Remove Requirements from `site/app.js`, `site/index.html`, `bin/archline.mjs` (`apply` becomes `edit-arch --state --arch`) and the tests; `test/cli.test.js` covers `edit-arch`
 - [ ] T025 Rewrite the bench and array-work edit loop per FR-016 in `scripts/bench.js`, `test/support/scaled.js` and `test/scaling.test.js`, with #252's method and PR #256's target; record SC-006 in the PR
-- [ ] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js`, an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
+- [ ] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js` (built from `packages/kernel` at tag `eventline-axi@1.28.1`, SHA-256 checked, installed version tested against the pin), an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
 - [ ] T027 Turn on the Appendix D tests that need no Appendix B item; mark each finding of `test/findings.test.js` per spec Appendix E, leaving B6 items `todo` for phase 3
 - [ ] T028 Export `RULES` and the names of FR-007 from `src/index.js`
-- [ ] T029 Rename the Dyad harness to `test/support/scenarios.js`, `new-api.js` and `normalize.js`; `test/golden.test.js`: archline's recording equals the `scenarios` field of `test/golden/dyad-e073b39.json` byte for byte, and `behavior.json` is replaced by it; no `todo` left but phase 3's B items
+- [ ] T029 Rename the Dyad harness to `test/support/scenarios.js`, `new-api.js` and `normalize.js`; re-pin `test/golden/projection-pin.json`; `test/golden.test.js`: archline's recording equals the `scenarios` field of `test/golden/dyad-e073b39.json` byte for byte, and `behavior.json` is replaced by it; no `todo` left but phase 3's B items
 - [ ] T030 [P] ADRs (numbers at merge): kernel in the domain (supersedes ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, serverless and `run`, the timeline as facts; index them in `docs/adr/README.md`
 - [ ] T031 [P] Constitution 2.0.0 (principles II, III, VI and Additional Constraints per FR-026); `docs/guardrails/ARCHITECTURE.md` boundaries and layer rules
 - [ ] T032 Browser smoke check of the site: import an example, edit the `.arch` text, save, share and reopen
@@ -65,7 +65,7 @@ Paths are under `products/archline/`.
 - [ ] T044 B10 and #229: codec tests for the `source`-only document, re-translation, a text-only share link, a source that no longer parses and a missing parser (fail), then `decodeDocument(text, { parse })` and `encodeDocument`
 - [ ] T045 Inject the parser into decoding in `site/app.js`, `bin/archline.mjs` and the document store wiring; `test/ports.test.js` checks it
 - [ ] T046 Re-record; the PR lists each recording change with its B item; confirm SC-003 against `dyad-e073b39.json`
-- [ ] T047 [P] ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008); constitution 2.1.0 narrows principle II to the source text
+- [ ] T047 [P] ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008)
 
 ## Phase 5: Docs and close (PR 6)
 
