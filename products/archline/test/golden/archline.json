@@ -1355,18 +1355,6 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
             "events": [
               "user-followed",
               "tweet-created",
@@ -1691,9 +1679,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> service:API Server",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> service:API Server",
-        "client:Visitor -[command]-> service:API Server",
         "event-store:Event Store -[project]~> read-model:TweetDetails",
         "event-store:Event Store -[project]~> read-model:UserProfile",
         "event-store:Event Store -[project]~> read-model:UserTimeline",
@@ -1794,18 +1780,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -2134,9 +2108,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -2253,18 +2225,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -2593,9 +2553,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:TweetFeed Database -[outbox events]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
@@ -2718,18 +2676,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -3058,9 +3004,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:TweetFeed Database -[project]~> read-model:UserTimeline",
         "database:UserFollows Database -[project]~> read-model:UserTimeline",
         "database:UserTimeline Database -[project]~> read-model:TweetDetails",
@@ -3136,7 +3080,7 @@
         "edges": [
           {
             "from": "el:actor:stripe-webhook",
-            "label": "ingestCharge, ingestCharge",
+            "label": "ingestCharge",
             "rel": "command",
             "to": "@api"
           },
@@ -3317,7 +3261,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:stripe-webhook -[ingestCharge, ingestCharge]-> service:API Server",
+        "client:stripe-webhook -[ingestCharge]-> service:API Server",
         "event-store:Event Store -[payment-captured]~> worker:fraud-worker",
         "event-store:Event Store -[project]~> read-model:PaymentStatusView",
         "event-store:Event Store -[project]~> read-model:WebhookDedupView",
@@ -3369,7 +3313,7 @@
         "edges": [
           {
             "from": "el:actor:stripe-webhook",
-            "label": "ingestCharge, ingestCharge",
+            "label": "ingestCharge",
             "rel": "command",
             "to": "@api"
           },
@@ -3550,7 +3494,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:stripe-webhook -[ingestCharge, ingestCharge]-> gateway:API Gateway",
+        "client:stripe-webhook -[ingestCharge]-> gateway:API Gateway",
         "event-bus:Event Bus -[payment-captured]~> worker:fraud-worker",
         "event-bus:Event Bus -[project]~> read-model:PaymentStatusView",
         "event-bus:Event Bus -[project]~> read-model:WebhookDedupView",
@@ -3606,7 +3550,7 @@
         "edges": [
           {
             "from": "el:actor:stripe-webhook",
-            "label": "ingestCharge, ingestCharge",
+            "label": "ingestCharge",
             "rel": "command",
             "to": "@api"
           },
@@ -3787,7 +3731,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:stripe-webhook -[ingestCharge, ingestCharge]-> gateway:API Gateway",
+        "client:stripe-webhook -[ingestCharge]-> gateway:API Gateway",
         "database:InvoicePayment Database -[outbox events]~> relay:InvoicePayment Outbox Relay",
         "event-bus:Event Bus -[payment-captured]~> worker:fraud-worker",
         "event-bus:Event Bus -[project]~> read-model:PaymentStatusView",
@@ -3845,7 +3789,7 @@
         "edges": [
           {
             "from": "el:actor:stripe-webhook",
-            "label": "ingestCharge, ingestCharge",
+            "label": "ingestCharge",
             "rel": "command",
             "to": "@api"
           },
@@ -4026,7 +3970,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:stripe-webhook -[ingestCharge, ingestCharge]-> gateway:API Gateway",
+        "client:stripe-webhook -[ingestCharge]-> gateway:API Gateway",
         "database:InvoicePayment Database -[project]~> read-model:PaymentStatusView",
         "database:InvoicePayment Database -[project]~> read-model:WebhookDedupView",
         "gateway:API Gateway -[ingestCharge]-> service:InvoicePayment Service",
@@ -4090,18 +4034,6 @@
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -4247,7 +4179,6 @@
             "kind": "worker",
             "label": "unavailable-shard-request-received",
             "refs": [
-              "unavailable-shard-request-received",
               "unavailable-shard-request-received"
             ],
             "role": "worker"
@@ -4341,9 +4272,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> service:API Server",
         "client:User -[authenticate, makeRequest]-> service:API Server",
-        "client:Visitor -[command]-> service:API Server",
         "event-store:Event Store -[project]~> read-model:TierLimit",
         "event-store:Event Store -[project]~> read-model:UserQuota",
         "event-store:Event Store -[rate-limit-reached]~> worker:waf-bot",
@@ -4411,18 +4340,6 @@
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -4568,7 +4485,6 @@
             "kind": "worker",
             "label": "unavailable-shard-request-received",
             "refs": [
-              "unavailable-shard-request-received",
               "unavailable-shard-request-received"
             ],
             "role": "worker"
@@ -4662,9 +4578,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TierLimit",
         "event-bus:Event Bus -[project]~> read-model:UserQuota",
         "event-bus:Event Bus -[rate-limit-reached]~> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
@@ -4741,18 +4655,6 @@
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -4898,7 +4800,6 @@
             "kind": "worker",
             "label": "unavailable-shard-request-received",
             "refs": [
-              "unavailable-shard-request-received",
               "unavailable-shard-request-received"
             ],
             "role": "worker"
@@ -4992,9 +4893,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "database:UserRateLimit Database -[outbox events]~> relay:UserRateLimit Outbox Relay",
         "event-bus:Event Bus -[project]~> read-model:TierLimit",
@@ -5075,18 +4974,6 @@
           {
             "from": "el:actor:user",
             "label": "authenticate, makeRequest",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -5232,7 +5119,6 @@
             "kind": "worker",
             "label": "unavailable-shard-request-received",
             "refs": [
-              "unavailable-shard-request-received",
               "unavailable-shard-request-received"
             ],
             "role": "worker"
@@ -5326,9 +5212,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[authenticate, makeRequest]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:Core Database -[project]~> read-model:UserQuota",
         "database:UserRateLimit Database -[project]~> read-model:UserQuota",
         "gateway:API Gateway -[makeRequest]-> service:UserRateLimit Service",
@@ -6795,7 +6679,6 @@
             "kind": "worker",
             "label": "orphan-event",
             "refs": [
-              "orphan-event",
               "orphan-event"
             ],
             "role": "worker"
@@ -6948,7 +6831,6 @@
             "kind": "worker",
             "label": "orphan-event",
             "refs": [
-              "orphan-event",
               "orphan-event"
             ],
             "role": "worker"
@@ -7104,7 +6986,6 @@
             "kind": "worker",
             "label": "orphan-event",
             "refs": [
-              "orphan-event",
               "orphan-event"
             ],
             "role": "worker"
@@ -7262,7 +7143,6 @@
             "kind": "worker",
             "label": "orphan-event",
             "refs": [
-              "orphan-event",
               "orphan-event"
             ],
             "role": "worker"
@@ -8195,18 +8075,6 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
             "events": [
               "user-followed",
               "tweet-created",
@@ -8531,9 +8399,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -8653,18 +8519,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -9023,9 +8877,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -9140,18 +8992,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -9509,9 +9349,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -9626,18 +9464,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -9989,9 +9815,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -10109,18 +9933,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -10543,9 +10355,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -10667,18 +10477,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -11064,9 +10862,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -11183,18 +10979,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -11523,9 +11307,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -11586,9 +11370,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -11707,18 +11489,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -12047,9 +11817,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 5,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -12117,9 +11887,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -12243,18 +12011,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -12640,9 +12396,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -12759,18 +12513,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -13099,9 +12841,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 6,
+          "edgesAdded": 4,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -13165,9 +12907,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -13293,18 +13033,6 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
             "events": [
               "user-followed",
               "tweet-created",
@@ -13655,9 +13383,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -13717,9 +13445,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -13842,18 +13568,6 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
             "events": [
               "user-followed",
               "tweet-created",
@@ -14204,9 +13918,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -14292,9 +14006,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -14688,18 +14400,6 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
             "events": [
               "user-followed",
               "tweet-created",
@@ -15024,9 +14724,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 12,
+          "edgesAdded": 10,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -15079,9 +14779,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -15210,18 +14908,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -15550,9 +15236,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 18,
+          "edgesAdded": 16,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [
             "Zone 1",
             "Zone 2"
@@ -15632,9 +15318,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -15777,18 +15461,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -16117,9 +15789,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 26,
+          "edgesAdded": 24,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [
             "Zone 1",
             "Zone 2",
@@ -16200,9 +15872,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -16354,18 +16024,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -16725,9 +16383,9 @@
       },
       {
         "changes": {
-          "edgesAdded": 12,
+          "edgesAdded": 10,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -16780,9 +16438,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> lb:Load Balancer",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> lb:Load Balancer",
-        "client:Visitor -[command]-> lb:Load Balancer",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -16913,18 +16569,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -17283,9 +16927,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:FeedReads -[replicate]-> database:FeedReads Replicas ×2",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
@@ -17407,18 +17049,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -17779,9 +17409,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:TweetFeed Database -[poll outbox]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
@@ -17904,18 +17532,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -18276,9 +17892,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "database:TweetFeed Database -[tail log]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
@@ -18401,18 +18015,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -18767,9 +18369,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -18888,18 +18488,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -19254,9 +18842,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -19375,18 +18961,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -19736,9 +19310,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -19855,18 +19427,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -20221,9 +19781,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -20342,18 +19900,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -20703,9 +20249,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -20822,18 +20366,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -21162,9 +20694,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 2,
           "edgesChanged": 0,
-          "edgesRemoved": 3,
+          "edgesRemoved": 1,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -21189,9 +20721,7 @@
     "view": {
       "edges": [
         "cdn:CDN -[misses, commands]-> gateway:API Gateway",
-        "client:Admin -[command]-> cdn:CDN",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> cdn:CDN",
-        "client:Visitor -[command]-> cdn:CDN",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -21309,18 +20839,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -21670,9 +21188,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -21789,18 +21305,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -22171,9 +21675,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -22294,18 +21796,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -22672,9 +22162,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -24974,18 +24462,6 @@
             "to": "@api"
           },
           {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
             "events": [
               "user-followed",
               "tweet-created",
@@ -25343,9 +24819,7 @@
     ],
     "view": {
       "edges": [
-        "client:Admin -[command]-> gateway:API Gateway",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "client:Visitor -[command]-> gateway:API Gateway",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -25464,18 +24938,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -25815,9 +25277,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 5,
           "edgesChanged": 0,
-          "edgesRemoved": 4,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -25896,9 +25358,7 @@
     "view": {
       "edges": [
         "cdn:CDN -[misses, commands]-> gateway:API Gateway",
-        "client:Admin -[command]-> cdn:CDN",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> cdn:CDN",
-        "client:Visitor -[command]-> cdn:CDN",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -26020,18 +25480,6 @@
           {
             "from": "el:actor:user",
             "label": "postTweet, followUser, likeTweet, retweet, deleteTweet",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:admin",
-            "label": "command",
-            "rel": "command",
-            "to": "@api"
-          },
-          {
-            "from": "el:actor:visitor",
-            "label": "command",
             "rel": "command",
             "to": "@api"
           },
@@ -26371,9 +25819,9 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 5,
           "edgesChanged": 0,
-          "edgesRemoved": 4,
+          "edgesRemoved": 2,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
@@ -26477,9 +25925,7 @@
     "view": {
       "edges": [
         "cdn:CDN -[misses, commands]-> gateway:API Gateway",
-        "client:Admin -[command]-> cdn:CDN",
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> cdn:CDN",
-        "client:Visitor -[command]-> cdn:CDN",
         "event-bus:Event Bus -[project]~> read-model:AccountProfile",
         "event-bus:Event Bus -[project]~> read-model:TweetDetails",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
@@ -29088,7 +28534,7 @@
         "edges": [
           {
             "from": "el:actor:customer",
-            "label": "placeOrder, cancel, cancel",
+            "label": "placeOrder, cancel",
             "rel": "command",
             "to": "@api"
           },
@@ -29298,7 +28744,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Customer -[placeOrder, cancel, cancel]-> gateway:API Gateway",
+        "client:Customer -[placeOrder, cancel]-> gateway:API Gateway",
         "client:biller -[raiseInvoice]-> gateway:API Gateway",
         "event-bus:Event Bus -[order-placed]~> worker:biller {\"calls\":[\"raiseInvoice\"]}",
         "event-bus:Event Bus -[project]~> read-model:Order",
@@ -29374,7 +28820,7 @@
         "edges": [
           {
             "from": "el:actor:customer",
-            "label": "placeOrder, cancel, cancel",
+            "label": "placeOrder, cancel",
             "rel": "command",
             "to": "@api"
           },
@@ -29584,7 +29030,7 @@
     "timeline": [],
     "view": {
       "edges": [
-        "client:Customer -[placeOrder, cancel, cancel]-> service:API Server",
+        "client:Customer -[placeOrder, cancel]-> service:API Server",
         "client:biller -[raiseInvoice]-> service:API Server",
         "event-store:Event Store -[order-placed]~> worker:biller",
         "event-store:Event Store -[project]~> read-model:Order",

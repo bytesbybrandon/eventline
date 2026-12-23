@@ -80,7 +80,7 @@ function draftBuilder(model) {
     const k = key(role, name);
     const ex = draft.nodes.find((n) => n.key === k);
     if (ex) ex.refs = [...new Set([...ex.refs, ...refs])];
-    else draft.nodes.push({ key: k, role, kind, label: String(name), refs: [...refs] });
+    else draft.nodes.push({ key: k, role, kind, label: String(name), refs: [...new Set(refs)] });
     return k;
   };
   const participant = (name) => (isService(name) ? node('service', 'service', name) : node('actor', 'client', name));
@@ -104,7 +104,8 @@ function addParticipants(b, model) {
     const k = participant(c.actor);
     sends.set(k, [...(sends.get(k) || []), c.name]);
   }
-  for (const [k, cmds] of sends) edge(k, '@api', 'command', cmds.length ? cmds.join(', ') : 'command');
+  // An actor that sends nothing has no arrow (spec 002 Q8), and a command declared twice is listed once (F4).
+  for (const [k, cmds] of sends) if (cmds.length) edge(k, '@api', 'command', [...new Set(cmds)].join(', '));
 }
 
 // Events, read models and the workers of policies, with the store edges they need.
