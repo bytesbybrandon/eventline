@@ -74,8 +74,23 @@ Round 2 fixes 1 to 8 verified; fix 9 incomplete.
 8. Minor: two-sentence lines in spec.md and review.md.
    Fixed.
 
+## Round 4: DEFECTS (5)
+
+Round 3 fixes verified; no blockers.
+
+1. Major: a test that the installed versions equal the pins can never fail, since npm links the workspace only when the versions match, so Node tests run on the source on `main`.
+   Fixed: FR-020, FR-023, plan phases 1 and 2, T009 and T026 say Node tests run on the workspace source, add a SHA-256 content check against the files at tag `eventline-axi@1.28.1`, build the vendored bundles from the tag rather than `node_modules`, and name the source the parity check, the fresh-build check and SC-002 read.
+2. Minor: T010 lacked "then" before "point", and "over `site/examples/`" read as every file.
+   Fixed: "the matching files", in T010 and the plan.
+3. Minor: the recording script's scratch install did not say it comes from the registry, outside the workspace.
+   Fixed in the plan and T004.
+4. Minor: User Story 2 scenario 1 named "header fields" without the kernel version.
+   Fixed: the `meta` field with both versions, as FR-001 and T005 say.
+5. Minor: the plan's list of tests the copy breaks read as complete.
+   Fixed: it gives examples and names the others.
+
 ## Verdict
 
-Three review rounds, the maximum the task allowed, ended with DEFECTS; round 3's defects (2 major, 6 minor, none a blocker) are fixed above but were not re-reviewed.
+Four review rounds ended with DEFECTS; round 4's defects (1 major, 4 minor, none a blocker) are fixed above but were not re-reviewed.
 Round 3 confirmed every Dyad code claim it sampled, Appendix A, the pins and the in-flight state, and found no defect in the phase design beyond those fixed.
 Status: not independently approved; a fourth review is the owner's call.

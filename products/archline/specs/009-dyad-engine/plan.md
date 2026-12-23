@@ -95,7 +95,7 @@ Each phase is one pull request from `main`, merged before the next starts, and s
 - Add a second harness beside today's, used only by the recording script until phase 2: `test/support/dyad-scenarios.js` (Appendix C), `test/support/dyad-api.js` (every command of Appendix A, built from an engine entry module passed in) and `test/support/dyad-normalize.js` (the recording shape of Appendix C, with the document facts read from the state's fields, not from `encodeDocument`, which Dyad does not export, and without `version`).
 - Today's `scenarios.js`, `new-api.js`, `normalize.js` and `behavior.json` stay as they are, so `test/golden.test.js` keeps passing on archline's engine.
 - Add `test/fixtures-1.28/` (outside `test/fixtures/`, whose every entry `test/vendor.test.js` reads as a file) with every fixture written for eventline 1.28 (`@arch.shard`, `@arch.cache`, no `slo` or `region`), starting from Dyad's `src/examples/` where it has the file; the Appendix C scenarios use only these.
-- Add `scripts/record-reference.js --engine <dir>`: it copies the engine into a scratch folder that has eventline-axi 1.28.1 and `@productline/kernel` 0.1.2 installed, runs the harness and writes the recording.
+- Add `scripts/record-reference.js --engine <dir>`: it copies the engine into a scratch folder outside the workspace, installs eventline-axi 1.28.1 and `@productline/kernel` 0.1.2 there from the npm registry (inside the workspace npm would link the source on `main`), runs the harness and writes the recording.
 - Record Dyad at `e073b39` into `test/golden/dyad-e073b39.json`; record twice and compare.
 - Add the tests of Appendix D and ENGINE-CHANGES "Suggested new tests" as `todo` tests naming the phase that turns them on, importing the engine as a namespace so missing exports do not stop the file; check each passes when run against Dyad by the script.
 - Check Appendix A's codes against Dyad with those tests, and correct the appendix where Dyad differs.
@@ -104,8 +104,8 @@ Each phase is one pull request from `main`, merged before the next starts, and s
 ### Phase 1: eventline 1.28.1 and packaging (PR 2)
 
 - Test first: the vendor parity test against the new pin fails on the old bundle.
-- Pin `eventline-axi` 1.28.1 exactly; vendor its release bundle (`products/eventline/site/eventline.js` at tag `eventline-axi@1.28.1`) with its SHA-256; add the test that the installed version equals the pin, since the pin resolves to the workspace link (FR-020).
-- Move the files of `test/fixtures-1.28/` over `test/fixtures/` and `site/examples/`, point `dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder, so the reference and archline use the same text; re-pin `test/golden/projection-pin.json` and list each change to it and to `behavior.json` in the PR, each tied to the eventline release.
+- Pin `eventline-axi` 1.28.1 exactly; vendor its release bundle (`products/eventline/site/eventline.js` at tag `eventline-axi@1.28.1`) with its SHA-256; add the content check of FR-020: Node tests run on the workspace source, so a test compares a SHA-256 of the installed `products/eventline/lib/` and `packages/kernel/` files with the hash of those files at the tag.
+- Move the files of `test/fixtures-1.28/` over the matching files of `test/fixtures/` and `site/examples/`, point `dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder, so the reference and archline use the same text; re-pin `test/golden/projection-pin.json` and list each change to it and to `behavior.json` in the PR, each tied to the eventline release.
 - Shape `package.json` like eventline's (FR-024), add `site/LICENSE` (AGPL-3.0-only) and the README exception line.
 - The kernel stays local here: the package's API (`finding`, `defineExtension` with registries) differs from `src/kernel/` (`diagnostic`, `defineModule`), and Dyad's code already uses the package, so the swap comes with phase 2 instead of rewriting modules that phase 2 replaces.
 
@@ -120,12 +120,12 @@ Starts after #249, #251 and PR #256 have merged or closed (see Carry-over).
 4. Re-apply spec 005's index to Dyad's `graph.js` (`addNode`, `addEdge`, `dropEdges`, `dropNode`, `dropping`, plus `addGroup` for `addZones` and a helper for `expandFunctions` in `domain/compute.js`, which assigns `g.nodes` and `g.edges`), extend the graph-mutation test to `g.groups`, and leave `test/golden/projection-pin.json` `todo` until step 9, when it is re-pinned once on the rewritten bench documents and the new harness.
 5. Slice the 26 commands per spec 008; split functions per #244 and #249 until the measure gate passes; add budget blocks.
 6. Remove Requirements: the site's requirement panel, the CLI's `apply` (replaced by `edit-arch`), the requirement tests; rewrite the bench and array-work edit loop (FR-016) with #252's method.
-7. Build `scripts/build-site.js` and `site/vendor/kernel.js` from `packages/kernel` at tag `eventline-axi@1.28.1`, with an import map in `site/index.html`, a SHA-256 check and a test that the installed kernel's version equals the pin.
+7. Build `scripts/build-site.js` and `site/vendor/kernel.js` from the `packages/kernel` files at tag `eventline-axi@1.28.1` (read as `git archive` reads them, not from `node_modules`), with an import map in `site/index.html`, a SHA-256 check and the content check of FR-020 covering the kernel.
 8. Turn on Appendix D's tests that need no Appendix B item; run `test/findings.test.js` and mark each finding per Appendix E, leaving B6 items `todo` for phase 3.
 9. Golden: the Dyad harness becomes `test/support/scenarios.js`, `new-api.js` and `normalize.js`, and archline's recording of Appendix C equals the `scenarios` field of `dyad-e073b39.json` byte for byte (SC-002); `projection-pin.json` is re-pinned here.
 10. ADRs: kernel in the domain (supersedes ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, serverless and `run`, the timeline as facts; constitution 2.0.0; `docs/guardrails/ARCHITECTURE.md` boundaries and layer rules.
 
-Tests that the copy breaks are marked `todo` in step 1 with the step that restores them: the dependency test (step 2), codec and port tests (step 3), the graph-mutation and array-work tests (steps 4 and 6), spec 008's slice tests (step 5) and `golden.test.js` (step 9).
+Tests that the copy breaks are marked `todo` in step 1 with the step that restores them, for example the dependency test (step 2), codec and port tests (step 3), the graph-mutation and array-work tests (steps 4 and 6), spec 008's slice tests (step 5) and `golden.test.js` (step 9); the decider, apply-draft, features, vendor, bench, findings and CLI tests are among the others, each marked with its step.
 Each step turns its tests back on, and the pull request's last commit has no `todo` left except phase 3's B items; CI is required green on that commit, not on each one.
 
 ### Phase 3: Owner decisions (PR 4)
