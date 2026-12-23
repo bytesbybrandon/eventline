@@ -148,7 +148,6 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
   archline's `test` script stays `node --test`, whose default patterns match no app file (the Dyad specs are `*.spec.ts`).
 - **FR-016 End-to-end parity**: Every Dyad end-to-end spec is carried over, changed or dropped as the table in the plan says; an assertion that changes because of an engine decision of #226 is changed in the same pull request and listed with that decision.
 - **FR-017 Accessibility**: Dyad's `accessibility.spec.ts` (every page at 1440 by 900 and 390 by 844, every workspace panel, skip links, light only) passes, and `scripts/a11y.js` passes on the assembled Pages tree.
-- **FR-024 One Playwright**: The root `playwright` and the app's `@playwright/test` are the same version, so one browser install serves `scripts/a11y.js`, the app suite and the container image the pixel checks run in.
 - **FR-018 Pixel checks**: References are captured by running the Dyad build at `e073b39` under Playwright at 1440 by 900 and 390 by 844, with reduced motion, a fixed clock, and Google Fonts requests answered with the app's own font files, in the same pinned Playwright container image the compare runs in; they are committed with the visual spec.
 - **FR-019 Publishing**: `scripts/build-pages.js` copies `products/archline/app/dist` to the archline folder below `site`, `pages.yml` and `ci.yml` build the app before assembling, `pages/index.html` links to archline, and `test/build-pages.test.js` covers the new layout and link.
   `AGENTS.md` replaces its rule that archline is not in `scripts/build-pages.js`, and `docs/guardrails/RELEASE.md` records the go-live.
@@ -159,6 +158,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
   The constitution is amended in phase 1 to add `app/` beside `site/` as a composition root (III) and to say the app's own UI dependencies are not engine runtime dependencies (Additional Constraints), and again in phase 5 to drop `site/`; each is a minor version bump.
   The FRONTEND guardrail is rewritten in phase 1 to the Dyad design the app is built against (no requirement panel, light only), so phases 1 to 4 do not deviate from it.
 - **FR-023 Go-live**: The publishing pull request runs the `open-source-readiness` skill and a disclosure review, and merges only after the owner's go-live approval, as `docs/guardrails/RELEASE.md` requires.
+- **FR-024 One Playwright**: The root `playwright` and the app's `@playwright/test` are the same version, so one browser install serves `scripts/a11y.js`, the app suite and the container image the pixel checks run in.
 
 ### Key Entities
 
