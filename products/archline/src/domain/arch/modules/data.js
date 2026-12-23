@@ -5,7 +5,7 @@ import { defaultRuntime } from '../../compute.js';
 import { elementKey } from '../../keys.js';
 import { isName } from '../lexer.js';
 import { GROUP_LABEL_MAX, slug, serviceKey } from '../groupings.js';
-import { runKey, repeated } from './deploy.js';
+import { runFor, repeated } from './deploy.js';
 
 export const readModelKey = (name) => elementKey('read-model', name);
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -187,7 +187,7 @@ export default {
       check: ({ own, required }) => {
         const topology = required.style.style?.topology;
         const { units, runs } = required.deploy;
-        const onFunctions = (name) => (runs.find((r) => runKey(units, r.target) === runKey(units, name))?.on ?? defaultRuntime(topology)) === 'functions';
+        const onFunctions = (name) => (runFor(units, runs, name)?.on ?? defaultRuntime(topology)) === 'functions';
         const membersOf = (name) => required.style.groups.find((g) => same(g.label, name))?.services ?? [name];
         return own.primaries
           .filter((p) => p.kind === 'relational' && (p.target === null) === (!topology || topology === 'monolith') && membersOf(p.target ?? 'api').some(onFunctions))
