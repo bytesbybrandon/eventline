@@ -34,6 +34,15 @@ test('a read of a read model the draft does not have draws nothing', () => {
   assert.deepEqual(edges(imported('monolith', draft)), ['b:api-1 > b:store: query', 'b:api-1 > b:store: append']);
 });
 
+test('slow reads: read heavy after light moves the projection of an already cached read model to the replica', () => {
+  const g = baseline('request-response', 'state', 'monolith');
+  applyDraft(g, minimal({ nodes: [{ key: 'rm', role: 'read-model', kind: 'read-model', label: 'R', refs: [] }], readModels: [{ key: 'rm', name: 'R', sources: [] }] }));
+  const cut = (read_heavy) => REQUIREMENTS['architecture-latency-increased'].apply(g, { p95_ms: 900, read_heavy });
+  cut(false);
+  cut(true);
+  assert.deepEqual(edges(g), ['b:api-1 > b:store: query', 'b:api-1 > b:store: write', 'b:api-1 > r:cache: query', 'rm > r:cache: fill', 'b:store > r:read-replica: replicate', 'r:read-replica > rm: project']);
+});
+
 test('slow reads: an owner that only queries reads on a miss, and a second cache-aside pass leaves it alone', () => {
   const g = imported('microservices', minimal());
   const cut = () => REQUIREMENTS['architecture-latency-increased'].apply(g, { p95_ms: 300, read_heavy: false });
