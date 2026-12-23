@@ -74,9 +74,10 @@ test('spec 006 US3: a draft project cannot draw stays document-invalid, cannot b
   assert.match(r.error.message, /^document draft cannot be drawn/);
 });
 
-test('spec 006 US3: any other throw inside decodeDocument is an UnexpectedError, not a crash', () => {
-  // An inherited name reaches Object.prototype.constructor, which has no params check, so the check itself throws.
-  const r = decodeDocument(JSON.stringify({ ...JSON.parse(encodeDocument(initialState())), requirements: [{ name: 'constructor' }] }));
-  assert.equal(r.ok, false);
-  assert.equal(r.error.kind, 'UnexpectedError');
+test('spec 006 FR-004: a requirement named after an Object.prototype member is document-invalid, not a bug', () => {
+  for (const name of ['constructor', 'toString', '__proto__']) {
+    const r = decodeDocument(JSON.stringify({ ...JSON.parse(encodeDocument(initialState())), requirements: [{ name }] }));
+    assert.equal(r.error?.kind, 'BusinessError', name);
+    assert.equal(r.error.message, `invalid requirement in document: ${name}`, name);
+  }
 });
