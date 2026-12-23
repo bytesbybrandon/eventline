@@ -62,9 +62,9 @@ function applyPrimaries(g, { draft, groupings, primaries, tenancy }) {
   services.forEach((s, i) => { if (!position.has(s.key)) position.set(s.key, i); });
   for (const store of stores(g)) {
     store.primary = primaryKey(g, store);
-    const set = primaries[store.primary] || {};
-    const members = (store.owners || []).flatMap((id) => (id.startsWith('og:') ? groupings.find((gr) => `og:${gr.id}` === id)?.services ?? [] : [id]));
-    const owners = [...new Set(members)].filter((k) => position.has(k)).sort((a, b) => position.get(a) - position.get(b)).map((k) => services[position.get(k)]);
+    // A unit's primary line applies to each member's store without one of its own (spec 009 B3).
+    const set = primaries[store.primary] ?? primaries[store.unit] ?? {};
+    const owners = [...new Set(store.owners || [])].filter((k) => position.has(k)).sort((a, b) => position.get(a) - position.get(b)).map((k) => services[position.get(k)]);
     const annotated = unique(isMicro(g) ? owners.flatMap((s) => s.shards || []) : draft?.shards || []).join(', ') || null;
     const hint = annotated ?? tenantShard(tenancy);
     store.storeKind = set.kind ?? null;

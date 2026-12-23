@@ -36,8 +36,8 @@ const DIFFERENCES = {
   'serverless.twitter-pure': ['B1', 'B2'],
   'serverless.twitter-pure.run': ['B1', 'B2'],
   'group.twitter-pure.store': ['B1', 'B2'],
-  'group.twitter-pure.unit': ['B1', 'B2'],
-  'group.twitter-pure.unit.scale-primary': ['B1', 'B2'],
+  'group.twitter-pure.unit': ['B1', 'B2', 'B3'],
+  'group.twitter-pure.unit.scale-primary': ['B1', 'B2', 'B3'],
   'load.default': ['B1', 'B2'],
   'load.lines': ['B1', 'B2'],
   'load.burst': ['B1', 'B2', 'B5'],
@@ -73,10 +73,10 @@ const DIFFERENCES = {
   'update.orphan': ['B1', 'B2'],
   'update.one-left': ['B1', 'B2'],
   'update.back': ['B1', 'B2'],
-  'arch.edit': ['B1', 'B2'],
+  'arch.edit': ['B1', 'B2', 'B3'],
   'arch.no-deploy.scale': ['B1', 'B2'],
   'same-names.micro': ['B1', 'B2'],
-  'commands.all': ['B1', 'B4', 'B7'],
+  'commands.all': ['B1', 'B3', 'B4', 'B7'],
 };
 
 test('the recording equals golden/archline.json byte for byte', () => {

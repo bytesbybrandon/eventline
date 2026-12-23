@@ -256,11 +256,12 @@ const serviceLabel = (name) => (/service$/i.test(name) ? name : `${name} Service
 // A microservice behind the gateway. Its store is its own unless a grouping shares one: `store` names it.
 // `instances` is a fixed count set in the document; without one the service follows its load (see ops.js).
 // `api` is the entry's id, which a caller adding many services looks up once (spec 009: one scan per service was quadratic).
-function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id }) {
+// `unit` names the unit it is deployed in, whose run and primary lines apply to it without its own.
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id, unit }) {
   const kind = STORES[g.persistence];
-  addNode(g, { id, role: 'microservice', kind: 'service', label: serviceLabel(name), baseLabel: serviceLabel(name), short: name, commands: routes, sourceRefs, fixed: instances !== undefined });
+  addNode(g, { id, role: 'microservice', kind: 'service', label: serviceLabel(name), baseLabel: serviceLabel(name), short: name, commands: routes, sourceRefs, fixed: instances !== undefined, ...(unit ? { unit } : {}) });
   setInstances(nodeOf(g, id), instances ?? 1);
-  addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [] });
+  addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [], ...(unit ? { unit } : {}) });
   const node = nodeOf(g, store.id);
   node.owners.push(id);
   addEdge(g, api, id, routes.length ? routes.join(', ') : 'route');
@@ -295,27 +296,9 @@ function activeGroupings(services, groupings) {
     .filter((gr) => gr.services.length >= 2);
 }
 
-// The deployable units: each service on its own, except that a 'deployment' grouping merges its members into one
-// unit (keyed `og:<grouping id>`) where its first member was.
-function deployableUnits(services, groupings) {
-  const into = new Map(groupings.filter((gr) => gr.share === 'deployment').flatMap((gr) => gr.services.map((k) => [k, gr])));
-  const units = [];
-  for (const s of services) {
-    const gr = into.get(s.key);
-    const own = { key: s.key, label: s.label, refs: [s.label, ...(s.boundaries || []), ...s.commands], commands: s.commands, events: s.events };
-    if (!gr) { units.push(own); continue; }
-    if (gr.services[0] !== s.key) continue;
-    const parts = services.filter((p) => gr.services.includes(p.key));
-    units.push({
-      key: `og:${gr.id}`,
-      label: gr.label,
-      refs: parts.flatMap((p) => [p.label, ...(p.boundaries || []), ...p.commands]),
-      commands: parts.flatMap((p) => p.commands),
-      events: [...new Set(parts.flatMap((p) => p.events))],
-    });
-  }
-  return units;
-}
+// Each service as drawn, with what it owns. A unit ('deployment' grouping) keeps each member's box and store and only
+// groups them (spec 009 B3, spec 002 FR-011).
+const ownUnits = (services) => services.map((s) => ({ key: s.key, label: s.label, refs: [s.label, ...(s.boundaries || []), ...s.commands], commands: s.commands, events: s.events }));
 
 // Microservices: one service per eventline context (else per boundary, else per declared service that sends the
 // command), each with its own store, owning its commands and the events they record. Document groupings can put
@@ -334,21 +317,25 @@ function splitServices(g, draft, groupings, scaling) {
   if (draft.unboundCommands?.length) one(g, 'microservice').sourceRefs.push(...loose);
   else { dropNode(g, `${core}/b:outbox-relay`); dropNode(g, `${core}/store`); dropNode(g, core); apis(g)[0].sourceRefs.push(...loose); }
   const active = activeGroupings(services, groupings);
-  const units = deployableUnits(services, active);
+  const units = ownUnits(services);
   const sharing = new Map(active.filter((gr) => gr.share === 'store').flatMap((gr) => gr.services.map((k) => [k, gr])));
+  const deployed = active.filter((gr) => gr.share === 'deployment');
+  // The unit each member is deployed in: its scale, run and primary lines apply to the member without one of its own.
+  const unitOf = new Map(deployed.flatMap((gr) => gr.services.map((k) => [k, `og:${gr.id}`])));
   const api = apis(g)[0].id;
   for (const u of units) {
     const gr = sharing.get(u.key);
     const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
-    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key], api });
+    const unit = unitOf.get(u.key);
+    addMicroservice(g, { id: u.key, name: u.label, routes: u.commands, sourceRefs: u.refs, store, instances: scaling[u.key] ?? scaling[unit], api, unit });
   }
+  for (const gr of deployed) addGroup(g, { id: `og:${gr.id}`, kind: 'unit', label: gr.label, members: gr.services, sourceRefs: [gr.label] });
   const byCommand = new Map(units.flatMap((u) => u.commands.map((c) => [c, u.key])));
   const byEvent = new Map();
   for (const u of units) for (const ev of u.events) byEvent.set(ev, [...(byEvent.get(ev) || []), u.key]);
   const hasCore = g.nodes.some((n) => n.id === core);
-  // The unit a service ended up in, by the service's name.
-  const merged = new Map(active.filter((gr) => gr.share === 'deployment').flatMap((gr) => gr.services.map((k) => [k, `og:${gr.id}`])));
-  const byName = new Map(services.map((s) => [s.label.toLowerCase(), merged.get(s.key) ?? s.key]));
+  // The service drawn for a declared service, by its name.
+  const byName = new Map(services.map((s) => [s.label.toLowerCase(), s.key]));
   // The events of the commands outside every service, which the Core Service records.
   const coreEvents = new Set(hasCore ? draft.unboundCommands.flatMap((c) => draft.commandEvents?.[c] || []) : []);
   return {

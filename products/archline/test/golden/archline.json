@@ -9954,40 +9954,28 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 15,
+      "components": 17,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
       "responseTime": null,
-      "services": 2,
+      "services": 3,
       "traffic": "20 rps",
       "zones": 0
     },
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 8,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [
-            {
-              "id": "og:social",
-              "label": "Social Service"
-            },
-            {
-              "id": "og:social/store",
-              "label": "Social Event Store"
-            }
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Social"
           ],
+          "groupsRemoved": [],
+          "nodesAdded": [],
           "nodesChanged": [],
-          "nodesRemoved": [
-            "UserTimeline Service",
-            "UserTimeline Event Store",
-            "TweetFeed Service",
-            "TweetFeed Event Store"
-          ]
+          "nodesRemoved": []
         },
         "lines": {
           "added": [
@@ -10009,18 +9997,22 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Social Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
-        "gateway:API Gateway -[postTweet, likeTweet, retweet, deleteTweet]-> service:Social Service",
+        "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service",
+        "gateway:API Gateway -[postTweet]-> service:UserTimeline Service",
         "gateway:API Gateway -[query]-> cache:Bergcache",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "service:Social Service -[append]-> event-store:Social Event Store",
-        "service:Social Service -[query]-> event-store:Social Event Store",
+        "service:TweetFeed Service -[append]-> event-store:TweetFeed Event Store",
+        "service:TweetFeed Service -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
+        "service:UserTimeline Service -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[invoke]-> gateway:API Gateway",
         "worker:notification-worker -[sendLikeNotification]-> gateway:API Gateway",
         "worker:trending-analyzer -[invoke]-> gateway:API Gateway"
@@ -10028,14 +10020,17 @@
       "groups": [
         "boundary:TweetFeed",
         "boundary:UserFollows",
-        "boundary:UserTimeline"
+        "boundary:UserTimeline",
+        "unit:Social"
       ],
       "mode": "eda",
       "nodes": [
-        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Social Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
+        "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
-        "{\"detail\":\"event store · by userId, tweetId\",\"kind\":\"event-store\",\"label\":\"Social Event Store\",\"role\":\"store\"}",
+        "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"cache\",\"label\":\"Bergcache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
@@ -10442,40 +10437,28 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 16,
+      "components": 19,
       "hasCache": true,
       "hasQueue": false,
-      "replicas": 2,
+      "replicas": 4,
       "responseTime": null,
-      "services": 2,
+      "services": 3,
       "traffic": "20 rps",
       "zones": 0
     },
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 4,
+          "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 8,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [
-            {
-              "id": "og:social",
-              "label": "Social Service"
-            },
-            {
-              "id": "og:social/store",
-              "label": "Social Event Store"
-            }
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Social"
           ],
+          "groupsRemoved": [],
+          "nodesAdded": [],
           "nodesChanged": [],
-          "nodesRemoved": [
-            "UserTimeline Service",
-            "UserTimeline Event Store",
-            "TweetFeed Service",
-            "TweetFeed Event Store"
-          ]
+          "nodesRemoved": []
         },
         "lines": {
           "added": [
@@ -10496,9 +10479,14 @@
           "nodesAdded": [],
           "nodesChanged": [
             {
-              "from": "Social Service",
-              "id": "og:social",
-              "to": "Social Service ×3"
+              "from": "UserTimeline Service",
+              "id": "el:microservice:usertimeline",
+              "to": "UserTimeline Service ×3"
+            },
+            {
+              "from": "TweetFeed Service",
+              "id": "el:microservice:tweetfeed",
+              "to": "TweetFeed Service ×3"
             }
           ],
           "nodesRemoved": []
@@ -10514,22 +10502,31 @@
       },
       {
         "changes": {
-          "edgesAdded": 1,
+          "edgesAdded": 2,
           "edgesChanged": 0,
           "edgesRemoved": 0,
           "groupsAdded": [],
           "groupsRemoved": [],
           "nodesAdded": [
             {
-              "id": "og:social/p:replicas",
-              "label": "Social Store Replicas ×2"
+              "id": "el:microservice:usertimeline/p:replicas",
+              "label": "UserTimeline Store Replicas ×2"
+            },
+            {
+              "id": "el:microservice:tweetfeed/p:replicas",
+              "label": "TweetFeed Store Replicas ×2"
             }
           ],
           "nodesChanged": [
             {
-              "from": "Social Event Store (event store · by userId, tweetId)",
-              "id": "og:social/store",
-              "to": "Social Event Store (relational · by userId, tweetId)"
+              "from": "UserTimeline Event Store (event store · by userId)",
+              "id": "el:microservice:usertimeline/store",
+              "to": "UserTimeline Event Store (relational · by userId)"
+            },
+            {
+              "from": "TweetFeed Event Store (event store · by tweetId)",
+              "id": "el:microservice:tweetfeed/store",
+              "to": "TweetFeed Event Store (relational · by tweetId)"
             }
           ],
           "nodesRemoved": []
@@ -10554,19 +10551,24 @@
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
-        "event-store:Social Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Social Event Store -[replicate]-> database:Social Store Replicas ×2",
+        "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline Store Replicas ×2",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
-        "gateway:API Gateway -[postTweet, likeTweet, retweet, deleteTweet]-> service:Social Service ×3",
+        "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
+        "gateway:API Gateway -[postTweet]-> service:UserTimeline Service ×3",
         "gateway:API Gateway -[query]-> cache:Bergcache",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "service:Social Service ×3 -[append]-> event-store:Social Event Store",
-        "service:Social Service ×3 -[query]-> event-store:Social Event Store",
+        "service:TweetFeed Service ×3 -[append]-> event-store:TweetFeed Event Store",
+        "service:TweetFeed Service ×3 -[query]-> event-store:TweetFeed Event Store",
         "service:UserFollows Service -[append]-> event-store:UserFollows Event Store",
         "service:UserFollows Service -[query]-> event-store:UserFollows Event Store",
+        "service:UserTimeline Service ×3 -[append]-> event-store:UserTimeline Event Store",
+        "service:UserTimeline Service ×3 -[query]-> event-store:UserTimeline Event Store",
         "worker:notification-worker -[invoke]-> gateway:API Gateway",
         "worker:notification-worker -[sendLikeNotification]-> gateway:API Gateway",
         "worker:trending-analyzer -[invoke]-> gateway:API Gateway"
@@ -10574,19 +10576,23 @@
       "groups": [
         "boundary:TweetFeed",
         "boundary:UserFollows",
-        "boundary:UserTimeline"
+        "boundary:UserTimeline",
+        "unit:Social"
       ],
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"Social Service ×3\",\"role\":\"microservice\"}",
+        "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"TweetFeed Service ×3\",\"role\":\"microservice\"}",
+        "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"UserTimeline Service ×3\",\"role\":\"microservice\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
-        "{\"detail\":\"relational · by userId, tweetId\",\"kind\":\"event-store\",\"label\":\"Social Event Store\",\"role\":\"store\"}",
+        "{\"detail\":\"relational · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
+        "{\"detail\":\"relational · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"cache\",\"label\":\"Bergcache\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Social Store Replicas ×2\",\"role\":\"db-replica\"}",
+        "{\"kind\":\"database\",\"label\":\"TweetFeed Store Replicas ×2\",\"role\":\"db-replica\"}",
+        "{\"kind\":\"database\",\"label\":\"UserTimeline Store Replicas ×2\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
@@ -28483,40 +28489,39 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 12,
+      "components": 14,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
       "responseTime": null,
-      "services": 2,
+      "services": 3,
       "traffic": "20 rps",
       "zones": 0
     },
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 5,
+          "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 9,
-          "groupsAdded": [],
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Shop"
+          ],
           "groupsRemoved": [],
-          "nodesAdded": [
+          "nodesAdded": [],
+          "nodesChanged": [
             {
-              "id": "og:shop",
-              "label": "Shop Service ×2"
+              "from": "Orders Service",
+              "id": "el:microservice:orders",
+              "to": "Orders Service ×2"
             },
             {
-              "id": "og:shop/store",
-              "label": "Shop Event Store"
+              "from": "Payments Service",
+              "id": "el:microservice:payments",
+              "to": "Payments Service ×2"
             }
           ],
-          "nodesChanged": [],
-          "nodesRemoved": [
-            "Orders Service",
-            "Orders Event Store",
-            "Payments Service",
-            "Payments Event Store"
-          ]
+          "nodesRemoved": []
         },
         "lines": {
           "added": [
@@ -28538,33 +28543,40 @@
         "event-bus:Event Bus -[order-placed]~> worker:charger {\"calls\":[\"capturePayment\"]}",
         "event-bus:Event Bus -[payment-captured]~> worker:packer {\"calls\":[\"shipParcel\"]}",
         "event-bus:Event Bus -[project]~> read-model:OrderStatus",
+        "event-store:Orders Event Store -[publish]-> event-bus:Event Bus",
+        "event-store:Payments Event Store -[publish]-> event-bus:Event Bus",
         "event-store:Shipping Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:Shop Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway -[placeOrder, capturePayment]-> service:Shop Service ×2",
+        "gateway:API Gateway -[capturePayment]-> service:Payments Service ×2",
+        "gateway:API Gateway -[placeOrder]-> service:Orders Service ×2",
         "gateway:API Gateway -[query]-> read-model:OrderStatus",
         "gateway:API Gateway -[shipParcel]-> service:Shipping Service",
+        "service:Orders Service ×2 -[append]-> event-store:Orders Event Store",
+        "service:Orders Service ×2 -[query]-> event-store:Orders Event Store",
+        "service:Payments Service ×2 -[append]-> event-store:Payments Event Store",
+        "service:Payments Service ×2 -[query]-> event-store:Payments Event Store",
         "service:Shipping Service -[append]-> event-store:Shipping Event Store",
         "service:Shipping Service -[query]-> event-store:Shipping Event Store",
-        "service:Shop Service ×2 -[append]-> event-store:Shop Event Store",
-        "service:Shop Service ×2 -[query]-> event-store:Shop Event Store",
-        "worker:charger -[capturePayment]-> service:Shop Service ×2",
+        "worker:charger -[capturePayment]-> service:Payments Service ×2",
         "worker:packer -[shipParcel]-> service:Shipping Service"
       ],
       "groups": [
         "boundary:Order",
         "boundary:Parcel",
-        "boundary:Payment"
+        "boundary:Payment",
+        "unit:Shop"
       ],
       "mode": "eda",
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Shipping Service\",\"role\":\"microservice\"}",
-        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Shop Service ×2\",\"role\":\"microservice\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Orders Service ×2\",\"role\":\"microservice\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Payments Service ×2\",\"role\":\"microservice\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"charger\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"packer\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Orders Event Store\",\"role\":\"store\"}",
+        "{\"kind\":\"event-store\",\"label\":\"Payments Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"event-store\",\"label\":\"Shipping Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"event-store\",\"label\":\"Shop Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
         "{\"kind\":\"read-model\",\"label\":\"OrderStatus\",\"role\":\"read-model\"}",
         "{\"kind\":\"worker\",\"label\":\"charger\",\"role\":\"worker\"}",
@@ -30111,28 +30123,16 @@
       },
       {
         "changes": {
-          "edgesAdded": 7,
+          "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 11,
-          "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [
-            {
-              "id": "og:fulfilment",
-              "label": "Fulfilment Service"
-            },
-            {
-              "id": "og:fulfilment/store",
-              "label": "Fulfilment Database"
-            }
+          "edgesRemoved": 0,
+          "groupsAdded": [
+            "Fulfilment"
           ],
+          "groupsRemoved": [],
+          "nodesAdded": [],
           "nodesChanged": [],
-          "nodesRemoved": [
-            "Payments Service",
-            "Payments Database",
-            "Shipping Service",
-            "Shipping Database"
-          ]
+          "nodesRemoved": []
         },
         "lines": {
           "added": [
@@ -30153,9 +30153,14 @@
           "nodesAdded": [],
           "nodesChanged": [
             {
-              "from": "Fulfilment Service",
-              "id": "og:fulfilment",
-              "to": "Fulfilment Service ×3"
+              "from": "Payments Service",
+              "id": "el:microservice:payments",
+              "to": "Payments Service ×3"
+            },
+            {
+              "from": "Shipping Service",
+              "id": "el:microservice:shipping",
+              "to": "Shipping Service ×3"
             }
           ],
           "nodesRemoved": []
@@ -30179,9 +30184,14 @@
           "nodesAdded": [],
           "nodesChanged": [
             {
-              "from": "Fulfilment Service ×3",
-              "id": "og:fulfilment",
-              "to": "Fulfilment Service"
+              "from": "Payments Service ×3",
+              "id": "el:microservice:payments",
+              "to": "Payments Service"
+            },
+            {
+              "from": "Shipping Service ×3",
+              "id": "el:microservice:shipping",
+              "to": "Shipping Service"
             }
           ],
           "nodesRemoved": []
@@ -30197,34 +30207,16 @@
       },
       {
         "changes": {
-          "edgesAdded": 11,
+          "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 7,
+          "edgesRemoved": 0,
           "groupsAdded": [],
-          "groupsRemoved": [],
-          "nodesAdded": [
-            {
-              "id": "el:microservice:payments",
-              "label": "Payments Service"
-            },
-            {
-              "id": "el:microservice:payments/store",
-              "label": "Payments Database"
-            },
-            {
-              "id": "el:microservice:shipping",
-              "label": "Shipping Service"
-            },
-            {
-              "id": "el:microservice:shipping/store",
-              "label": "Shipping Database"
-            }
+          "groupsRemoved": [
+            "Fulfilment"
           ],
+          "nodesAdded": [],
           "nodesChanged": [],
-          "nodesRemoved": [
-            "Fulfilment Service",
-            "Fulfilment Database"
-          ]
+          "nodesRemoved": []
         },
         "lines": {
           "added": [],
