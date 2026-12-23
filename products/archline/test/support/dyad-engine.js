@@ -11,4 +11,8 @@ export const engine = await import(entry);
 export const { parse } = createRequire(entry)('eventline-axi');
 // Phase 0 tests are todo on archline's engine and real tests on Dyad's, so the script sees their failures.
 export const todo = (phase) => (named ? false : phase);
+// Read-side helpers for the phase 0 tests, called only inside test bodies.
+export const labels = (doc) => engine.project(doc).nodes.map((n) => n.label);
+export const count = (doc, re) => labels(doc).filter((l) => re.test(l)).length;
+export const messages = (doc, severity) => engine.parseArch(doc.arch, engine.archReferences(doc.draft)).diagnostics.filter((d) => !severity || d.severity === severity).map((d) => d.message);
 export const fixture = (name) => fs.readFileSync(new URL(`../fixtures-1.28/${name}.dsl`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
