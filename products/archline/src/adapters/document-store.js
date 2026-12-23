@@ -14,7 +14,7 @@ const failure = (service, operation, key, e) => serviceError(e?.name === 'QuotaE
  * - Cyclomatic Complexity (CC): 1 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
  * - CRAP Score: 1.0 from those two; threshold <= 15
- * - Largest nested function: `load` CC 3, branch cov 100%, CRAP 3.0; the shared `failure` helper CC 3, branch cov 100%, CRAP 3.0
+ * - Largest nested function: `load` CC 3, branch cov 100%, CRAP 3.0 (the module-level `failure` helper it calls: CC 5, branch cov 100%, CRAP 5.0)
  * - Caching: none
  */
 export function documentStore({ service, read, write }) {
@@ -55,7 +55,7 @@ export const webDocumentStore = (getStorage) => documentStore({ service: 'storag
  * - Cyclomatic Complexity (CC): 1 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
  * - CRAP Score: 1.0 from those two; threshold <= 15
- * - Largest nested function: `read` CC 3, branch cov 100%, CRAP 3.0
+ * - Largest nested function: `read` CC 4, branch cov 100%, CRAP 4.0
  * - Caching: none
  */
 export function fileDocumentStore({ readFileSync, writeFileSync }) {
