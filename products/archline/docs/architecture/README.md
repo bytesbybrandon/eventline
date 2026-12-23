@@ -12,6 +12,8 @@ Requirement events and an imported eventline draft are folded into a document; t
 - `site/` - browser UI (composition root).
 - `bin/archline.mjs` - CLI (composition root).
 
+Errors are values of three kinds, `BusinessError`, `ServiceError` and `UnexpectedError`, built in `src/domain/result.js` (ADR-00XX).
+
 ## Core flow
 
 ```text
@@ -39,6 +41,7 @@ Entity: `architecture`.
 - `docs/adr/0008-arch-text-and-document-format.md`
 - `docs/adr/0009-style-axes-and-topology.md`
 - `docs/adr/0010-local-kernel.md`
+- `docs/adr/00XX-typed-errors.md`
 
 ## Detailed design
 

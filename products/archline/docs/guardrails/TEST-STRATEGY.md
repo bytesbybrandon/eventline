@@ -12,6 +12,7 @@
 - Recording every scenario twice must give identical results.
 - Every node in every recording must trace to its style, the imported model, a draft service, a grouping line or a requirement.
 - Every command refusal has a test asserting its `BusinessError` code and that no event is recorded; no-op commands record nothing.
+- Every adapter failure has a test asserting its `ServiceError` code, and every caught stray throw a test asserting `UnexpectedError`; the CLI tests assert the exit code of each kind (1, 74, 70) and that no stack trace is printed.
 - The vendored eventline bundle must be the pinned release (checked by hash) and parse every fixture exactly as the package does.
 - Import treats eventline text as untrusted input; no eval.
 - Add a regression test for every defect.
