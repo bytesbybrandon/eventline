@@ -6,7 +6,7 @@ Each scenario file is committed failing before the task that adds its slice (FR-
 
 ## Phase 1: Setup
 
-- [ ] T001 Run `node scripts/bench.js` three times at `332f596` and keep the output (FR-011)
+- [ ] T001 Run `node scripts/bench.js` three times at the merge base (`332f596` today) and keep the output (FR-011)
 - [ ] T002 Measure `src/domain/decider.js` with ESLint 9's `complexity` rule and record the before numbers (`decide` 30, `decideGroup` 11, `evolve` 11)
 
 ## Phase 2: Tests first
@@ -20,7 +20,7 @@ Each scenario file is committed failing before the task that adds its slice (FR-
 
 - [ ] T007 [US1] Add `src/domain/commands/services.js` and the eleven slices, code moved verbatim, `group-services.js` split into ordered checks
 - [ ] T008 [US2] Reduce `decide` to the `Map` dispatcher, re-export the event constants from `decider.js`
-- [ ] T009 Run the matrix check again and confirm identical output (SC-002); confirm `git diff 332f596 -- test/golden` is empty (SC-003)
+- [ ] T009 Run the matrix check again and confirm identical output (SC-002); confirm `git diff $(git merge-base origin/main HEAD) -- test/golden` is empty (SC-003)
 - [ ] T010 Measure CC and branch coverage and write the budget blocks on `decide` and every decision (FR-010, SC-001)
 
 ## Phase 4: Polish
