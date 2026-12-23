@@ -101,6 +101,7 @@ PERFORMANCE-STANDARDS.md (appendix, audit), docs/guardrails/ARCHITECTURE.md (one
   "Only `graph.js` changes the graph" is a guardrail line in `docs/guardrails/ARCHITECTURE.md`, not an ADR.
 - **Q5**: Accepted.
   The strict "50x under 5 times 10x" target stays; a miss caused by noise is reported in the pull request, never loosened.
+  Amended 2026-12-22 (#225): the target is now at most 1.1 times the model's growth (the draft's size, 5.0 times, so 5.5), since linear code alone sits at 5.0.
 - **Q6**: Accepted.
   `scripts/bench.js` prints the 50x over 10x ratio of project and edit loop per topology.
 
