@@ -55,7 +55,7 @@ function shapeRelay(g, store) {
   edge.id = `${edge.from}>${edge.to}:${edge.label}`;
 }
 
-function applyPrimaries(g, { draft, groupings, primaries, tenancy }) {
+function applyPrimaries(g, { draft, primaries, tenancy }) {
   const services = draft?.services || [];
   // A store's owning services in model order, found by key rather than by a scan per store (spec 005).
   const position = new Map();

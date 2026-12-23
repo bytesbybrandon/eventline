@@ -206,6 +206,13 @@ test('FR-011 (B3): run and primary lines naming a unit apply to each member, a m
   assert.match(back.arch, /primary Payments \{ kind: relational \}/);
 });
 
+test('FR-011 (B3): a unit\'s members keep their own stores, so a step between them must be taken back; a shared store does not', () => {
+  const base = imported('contexts', { topology: 'microservices' });
+  const undo = (share) => Object.fromEntries(view(api.group(base, 'Fulfilment', ['Payments', 'Shipping'], share)).workflows[0].steps.map((s) => [s.command, s.needsUndo]));
+  assert.equal(undo('deployment').capturePayment, true);
+  assert.equal(undo('store').capturePayment, false);
+});
+
 test('core service exists only when something falls back to it', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
   assert.equal(at(micro('contexts'), 'Core Service').length, 0);
   assert.equal(at(micro('twitter-pure'), 'Core Service').length, 1);
