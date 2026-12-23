@@ -313,7 +313,7 @@ function splitServices(g, draft, groupings, scaling) {
   one(g, 'microservice').commands = draft.unboundCommands || [];
   if (!services.length) {
     one(g, 'microservice').sourceRefs.push(...draft.apiRefs);
-    return { owner: () => core, eventOwners: () => [core], recordedBy: () => [core], unitOf: () => undefined, coreRecords: true };
+    return { owner: () => core, eventOwners: () => [core], recordedBy: () => [core], unitOf: () => undefined };
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
@@ -321,12 +321,7 @@ function splitServices(g, draft, groupings, scaling) {
   // declares (spec 002 Conventions, F7).
   const declared = new Set([...services.flatMap((s) => s.commands), ...(draft.unboundCommands || [])]);
   const fallsBack = draft.unboundCommands?.length || draft.edges.some((e) => e.rel === 'call' && !declared.has(e.label));
-  if (fallsBack) {
-    one(g, 'microservice').sourceRefs.push(...loose);
-    // The gateway routes to the Core Service only the commands outside every service (spec 002 N3).
-    dropEdges(g, (e) => e.to === core && e.label === 'route');
-    if (draft.unboundCommands?.length) addEdge(g, apis(g)[0].id, core, draft.unboundCommands.join(', '));
-  }
+  if (fallsBack) one(g, 'microservice').sourceRefs.push(...loose);
   else { dropNode(g, `${core}/b:outbox-relay`); dropNode(g, `${core}/store`); dropNode(g, core); apis(g)[0].sourceRefs.push(...loose); }
   const active = activeGroupings(services, groupings);
   const units = ownUnits(services);
@@ -355,7 +350,6 @@ function splitServices(g, draft, groupings, scaling) {
     eventOwners: (ev) => byEvent.get(ev) ?? [],
     // The services that record an event, the Core Service included; none when nothing in the model records it.
     recordedBy: (ev) => byEvent.get(ev) ?? (coreEvents.has(ev) ? [core] : []),
-    coreRecords: coreEvents.size > 0,
     unitOf: (name) => byName.get(String(name).toLowerCase()),
   };
 }
@@ -395,7 +389,7 @@ function drawMicroEdge(g, e, m) {
   } else if (e.rel === 'append') {
     // Each service writes only its own store; the gateway never touches a store. A policy's runner writes the events it
     // records to its owner's store.
-    for (const s of e.from === '@api' ? m.writers : policyOwners(e, m)) addEdge(g, at(e.from) === api ? s : at(e.from), storeId(s), RELATIONS[g.persistence].append);
+    for (const s of e.from === '@api' ? services : policyOwners(e, m)) addEdge(g, at(e.from) === api ? s : at(e.from), storeId(s), RELATIONS[g.persistence].append);
   } else if (e.rel === 'call') {
     addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
   } else {
@@ -486,9 +480,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   }
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
   const at = (k) => (k === '@api' ? api : standsFor.get(k) ?? k);
-  // The services that write their store for the gateway's commands: the Core Service only when it records something (N3).
-  const writers = services.filter((s) => s !== 'b:svc-core' || split.coreRecords);
-  const m = { api, bus, split, services, storeId, recorders, standsFor, at, writers, readOwner: readModelOwners(draft, split, services) };
+  const m = { api, bus, split, services, storeId, recorders, standsFor, at, readOwner: readModelOwners(draft, split, services) };
   for (const e of draft.edges) drawMicroEdge(g, e, m);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));
