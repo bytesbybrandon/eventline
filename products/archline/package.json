@@ -15,9 +15,35 @@
     "url": "https://github.com/bytesbybrandon/productline/issues"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "measure": "node ../../scripts/measure.js . --max-crap 30"
   },
   "dependencies": {
     "eventline-axi": "1.22.0"
+  },
+  "measure": {
+    "paths": [
+      "src",
+      "bin",
+      "scripts",
+      "site"
+    ],
+    "tiers": {
+      "src/domain/": "P0",
+      "src/": "P1",
+      "bin/": "P1",
+      "scripts/": "P2",
+      "site/": "P2"
+    },
+    "allow": {
+      "src/domain/graph.js applyDraft": "being split in #244",
+      "src/kernel/index.js defineModule": "untested branches, #249",
+      "src/adapters/eventline.js (anonymous, line 55)": "the policy callback of translateEventlineModel, #249",
+      "src/domain/projection.js metrics": "no test calls it, #249",
+      "src/adapters/eventline.js translateEventlineModel": "CC 51, #249",
+      "src/domain/arch/lexer.js tokenize": "CC 27, #249",
+      "src/domain/arch/lexer.js shape": "untested branches, #249",
+      "src/domain/decider.js decide": "CC 30 with one untested branch, #249"
+    }
   }
 }

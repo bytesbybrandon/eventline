@@ -52,7 +52,7 @@ Keep it at or under 4,000 bytes gzip; `test/site.test.js` enforces it.
 | P1 | `/usr/bin/time -f %e node bin/eventline-axi validate examples/twitter-pure.dsl` | Take the slowest of three runs. |
 | P2 | `/usr/bin/time -f %e node bin/eventline-axi diagrams examples/twitter-pure.dsl -o <dir>` | Same for the two build scripts. |
 | P3 | The duration of the CI job | No local command; read it from the workflow run. |
-| CC, branch coverage and CRAP per function | `node scripts/measure.js` | Lists every function over its tier's limits, worst CRAP first; `--all` lists every function, `--json` prints JSON, and `--max-cc N` exits 1 above N. It runs ESLint 9 through `npx` and the tests with V8 coverage. |
+| CC, branch coverage and CRAP per function | `npm run measure` | Runs the repository's `scripts/measure.js` on this package, with the paths and tiers from the `measure` field of `package.json`. Lists every function over its tier's limits, worst CRAP first; `--all` lists every function, `--json` prints JSON, `--max-cc N` exits 1 above N and `--max-crap N` exits 1 above N. It runs ESLint 9 through `npx` and `npm test` with V8 coverage. |
 
 Timings are not asserted in `npm test`, because shared CI runners make them flaky.
 Run the bench before and after a change to `lib/parser.js`, `lib/rules/` or `lib/diagram/`, and put both tables in the PR.
@@ -76,8 +76,8 @@ CRAP(m) = comp(m)² × (1 − cov(m))³ + comp(m), where comp is cyclomatic comp
 | P2 (`scripts/`, `lib/folder.js`) | 15 | 70% | 25 |
 
 The hard ceiling is CRAP 30 everywhere, so any function with CC above 30 must be split.
-CI enforces the CC part for `lib/`: the build job runs `node products/eventline/scripts/measure.js lib --max-cc 30 --no-coverage` and fails above it.
-Measure CC, coverage and CRAP per function with `node scripts/measure.js`.
+CI enforces the CC part for `lib/`: the build job runs `node scripts/measure.js products/eventline lib --max-cc 30 --no-coverage` from the repository root and fails above it.
+Measure CC, coverage and CRAP per function with `npm run measure`.
 Every rule already needs a test (see [CONTRIBUTING.md](../../CONTRIBUTING.md)); a new branch in a rule needs a case in that test.
 
 ## Annotation format
@@ -100,7 +100,7 @@ A function you add or change gets one too; trivial accessors, generated code and
 ```
 
 Keep targets apart from measurements: write "measured" only for a value a tool produced, and give the target beside it.
-CC comes from ESLint's `complexity` rule and branch coverage from V8 block coverage over `npm test`, counted as c8 counts it; `node scripts/measure.js` produces both, and a value no tool produced is a target.
+CC comes from ESLint's `complexity` rule and branch coverage from V8 block coverage over `npm test`, counted as c8 counts it; `npm run measure` produces both, and a value no tool produced is a target.
 `scripts/build-site.js` minifies `site/eventline.js` with terser, which drops every comment, these blocks included, so they never grow the bundle.
 
 ## Red flags in review
