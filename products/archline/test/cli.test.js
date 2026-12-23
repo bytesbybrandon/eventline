@@ -40,3 +40,37 @@ test('cli: a document of another version is refused', () => {
   assert.match(r.stderr, /document-version-unsupported/);
   fs.rmSync(dir, { recursive: true });
 });
+
+const spawn = (args, nodeArgs = []) => spawnSync(process.execPath, [...nodeArgs, bin, ...args], { encoding: 'utf8' });
+const noStack = (s) => assert.doesNotMatch(s, /\n\s+at /);
+
+test('spec 006 US1: a missing file exits 74 with file-unreadable and no stack trace, for every command that reads one', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archline-'));
+  const missing = path.join(dir, 'missing.json');
+  for (const args of [['view', missing], ['apply', '--state', missing, '--event', 'architecture-users-grown'], ['import-eventline', missing]]) {
+    const r = spawn(args);
+    assert.equal(r.status, 74, args[0]);
+    assert.equal(r.stderr, `file-unreadable: cannot read ${missing}: ENOENT\n`, args[0]);
+    noStack(r.stderr);
+    assert.equal(r.stdout, '');
+  }
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('spec 006 US1: a directory as the path exits 74 with EISDIR', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archline-'));
+  for (const args of [['view', dir], ['import-eventline', dir]]) {
+    const r = spawn(args);
+    assert.equal(r.status, 74, args[0]);
+    assert.equal(r.stderr, `file-unreadable: cannot read ${dir}: EISDIR\n`, args[0]);
+  }
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('spec 006 US1: a throw no adapter expected exits 70 with the unexpected line and nothing on stdout', () => {
+  const hook = 'data:text/javascript,console.log=()=>{throw new TypeError("boom")}';
+  const r = spawn(['baseline'], ['--import', hook]);
+  assert.equal(r.status, 70);
+  assert.equal(r.stderr, 'unexpected: archline hit an unexpected error: boom\n');
+  assert.equal(r.stdout, '');
+});

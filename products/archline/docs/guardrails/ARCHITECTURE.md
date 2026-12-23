@@ -13,6 +13,8 @@
 - The document is decider state: the `.arch` text, the imported draft, recorded requirements and positions. Style, groupings and counts are derived from the text and never saved; the architecture graph is never stored; `project(doc)` derives it (ADR-0008).
 - Rules find nodes by `role`, never by parsing ids. Ids are deterministic keys, so the same facts give the same ids and saved positions survive replay.
 - Business rejections are `{ ok: false, error: { kind: 'BusinessError', code, message, details } }`, never exceptions.
+- A failing port or adapter returns a `ServiceError` (`service`, `operation`, `retryable`, `cause`); a throw no adapter expected becomes an `UnexpectedError` (`code: 'unexpected'`) only where a `try` already is or at a composition root, and the caller fails closed (ADR-0012).
+- The CLI exits 1 for `BusinessError`, 74 for `ServiceError` and 70 for `UnexpectedError`.
 - Requirement events are named `entity[-qualifier]-verb`, one concept per segment (`architecture-faulttolerance-required`).
 - Documents from storage, share links or files pass `decodeDocument` (shape, version, params) before use, and are written with `encodeDocument`.
 
@@ -31,4 +33,5 @@
 ## Waivers
 
 - Default ports: only clock and id ports exist (plus the document codec at the storage boundary). Telemetry, logger, event bus, feature flags, health and alerts are waived while archline is a local static tool with no server. Revisit when it gains a server or hosted storage. (Owner approved 2026-12-15.)
+  The waiver also covers the correlation id and telemetry the shared guide asks for on `UnexpectedError`. (Owner approved 2026-12-22, spec 006.)
 - Caller scope on the storage port is waived: one local user, browser storage only. Revisit with hosted storage.
