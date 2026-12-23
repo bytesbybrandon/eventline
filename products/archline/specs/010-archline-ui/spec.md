@@ -73,7 +73,7 @@ A visitor reads the landing page, plays with its live drawing, reads the five do
 
 **Why this priority**: It is how people find and learn archline once it is public.
 
-**Independent Test**: Run the site end-to-end specs and the accessibility spec on `/`, every `/docs/<slug>` and the not-found page.
+**Independent Test**: Run the site end-to-end specs and the accessibility spec on `/`, every `/docs/<slug>` and the not-found page, which the tests reach by opening a listed route and then moving to an unknown route inside the app (the test server has no fallback, as on GitHub Pages).
 
 **Acceptance Scenarios**:
 
@@ -131,7 +131,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **FR-005 Types**: The app keeps TypeScript declarations for the `archline` module, adapted from Dyad's `src/types/archline-engine.d.ts` to archline's engine, until the engine ships its own; `app/src/lib/archline.ts` re-exports every name the app uses, so the build fails when the engine drops one.
 - **FR-006 eventline parser**: The app imports `parse` from `eventline-axi` at the exact version `products/archline/package.json` pins, and injects it into `importEventlineDsl` and the decoders; a test fails when the two pins differ; the app bundles the same installed copy the engine's tests run, so no vendored bundle is needed for the app.
 - **FR-007 Storage**: The saved document is loaded and saved only through `webDocumentStore(() => localStorage)`; Dyad's `src/lib/persistence.ts` is rewired to it, and `test/ports.test.js` gains the same wiring check for the app's persistence file (exactly one `localStorage`, handed to the web store).
-  The view preference `archline.animate` (in `use-animate-preference.ts`) and the kept copy of a refused document (`archline.document.rejected`, moved out of `persistence.ts` into its own small module) stay plain `localStorage` entries, because they are not documents.
+  The view preferences `archline.animate` (in `use-animate-preference.ts`) and the drawer widths (in `use-drawer-width.ts`), and the kept copy of a refused document (`archline.document.rejected`, moved out of `persistence.ts` into its own small module) stay plain `localStorage` entries, because they are not documents.
 - **FR-008 Screens**: The app has Dyad's routes: `/` (landing), `/app` (workspace), `/docs/:slug` for the five pages in Dyad's `src/docs/pages.ts` (`/docs` goes to the first), and a not-found page, with Dyad's components, copy and behavior, except where this spec says otherwise.
 - **FR-009 Base path**: The archline address is a new key in `pages.json` (`"archline": "/productline/archline/"`); Vite's `base`, the router's `basename` (from `import.meta.env.BASE_URL`) and the Playwright `baseURL` derive from it, so `test/pages-root.test.js` still finds the path written only in `pages.json`, and that test also checks the new key.
   Every address the app builds from the page (share links, "Open this design" links) starts from `import.meta.env.BASE_URL`; Dyad's `use-share-links.ts` builds them from `window.location.origin` and `/app`, which would drop the base path, and is rewritten.
@@ -139,6 +139,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
   The build writes a copy of `index.html` for each known route (`app/index.html`, `docs/index.html` and `docs/<slug>/index.html`) from one route list that the router also uses, so deep links and reloads return 200 and `scripts/a11y.js` visits every route.
   The route list is a data-only module (paths and doc slugs, no component imports), so `vite.config.ts` can import it, and each phase adds the routes of the screens it brings.
   The Playwright suite serves the build with a static server that has no fallback to `index.html`, as `scripts/a11y.js` serves files, so a missing route copy fails a test; `vite preview` is not used, because its fallback would hide one.
+  Because of that, every test and scene of the not-found page opens a listed route first and then moves to the unknown route inside the app, as a visitor following a broken in-app link would.
 - **FR-011 Fonts**: IBM Plex Sans, IBM Plex Mono and Archivo are served from the app's own files with their OFL licenses, as eventline serves its fonts from `site/assets/fonts/`; the app makes no request to Google Fonts or any other host.
 - **FR-012 Addresses**: Links to eventline and to the repository use the productline addresses, so `test/old-address.test.js` passes; Dyad's links to `bytesbybrandon.github.io/eventline/` are rewritten.
 - **FR-013 What is left out of Dyad**: The app does not carry `@dyad-sh/react-vite-component-tagger`, `made-with-dyad.tsx`, `vercel.json`, `playwright-dyad.config.ts`, `e2e-tests/fixtures/dyad/`, `.dyad/`, pnpm files, or shadcn/ui components and dependencies the reused code does not import (such as `@tanstack/react-query` if no view uses it).
@@ -147,6 +148,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
   archline's `test` script stays `node --test`, whose default patterns match no app file (the Dyad specs are `*.spec.ts`).
 - **FR-016 End-to-end parity**: Every Dyad end-to-end spec is carried over, changed or dropped as the table in the plan says; an assertion that changes because of an engine decision of #226 is changed in the same pull request and listed with that decision.
 - **FR-017 Accessibility**: Dyad's `accessibility.spec.ts` (every page at 1440 by 900 and 390 by 844, every workspace panel, skip links, light only) passes, and `scripts/a11y.js` passes on the assembled Pages tree.
+- **FR-024 One Playwright**: The root `playwright` and the app's `@playwright/test` are the same version, so one browser install serves `scripts/a11y.js`, the app suite and the container image the pixel checks run in.
 - **FR-018 Pixel checks**: References are captured by running the Dyad build at `e073b39` under Playwright at 1440 by 900 and 390 by 844, with reduced motion, a fixed clock, and Google Fonts requests answered with the app's own font files, in the same pinned Playwright container image the compare runs in; they are committed with the visual spec.
 - **FR-019 Publishing**: `scripts/build-pages.js` copies `products/archline/app/dist` to the archline folder below `site`, `pages.yml` and `ci.yml` build the app before assembling, `pages/index.html` links to archline, and `test/build-pages.test.js` covers the new layout and link.
   `AGENTS.md` replaces its rule that archline is not in `scripts/build-pages.js`, and `docs/guardrails/RELEASE.md` records the go-live.

@@ -13,7 +13,7 @@ Every phase starts after #226's engine phases (spec 009 phases 0 to 5) are merge
 **Language/Version**: TypeScript (strict, as Dyad's `tsconfig.app.json`) and React 19 for the app; the engine stays plain ES modules on Node 22 or later.
 **Build**: Vite 8 with `@vitejs/plugin-react-swc`, Tailwind CSS 3.4, shadcn/ui components copied as Dyad has them, react-router-dom 6; the versions Dyad's `package.json` names, installed with npm into the root lockfile.
 **Engine**: `archline` (workspace package `products/archline`, entry `src/index.js`), with `eventline-axi` at archline's exact pin and `@productline/kernel` through the engine.
-**Testing**: `@playwright/test` with the bundled Chromium against `vite preview` serving the production build at the archline path; `@axe-core/playwright` for the accessibility spec; `scripts/a11y.js` on the assembled Pages tree; Node's test runner for the repository and archline checks.
+**Testing**: `@playwright/test` (the same version as the root `playwright`) with the bundled Chromium against `app/e2e/serve.mjs`, a static server with no fallback, serving the production build at the archline path; `@axe-core/playwright` for the accessibility spec; `scripts/a11y.js` on the assembled Pages tree; Node's test runner for the repository and archline checks.
 **Performance**: the engine's budgets in `PERFORMANCE-STANDARDS.md` are unchanged; the app adds a measured, reported figure of compressed JavaScript per route (SC-007).
 
 ## Constitution Check
@@ -27,7 +27,7 @@ Every phase starts after #226's engine phases (spec 009 phases 0 to 5) are merge
 | V. Behavior Pinned by Scenarios | Pass: goldens unchanged; UI behavior is pinned by the carried end-to-end specs and the visual references. |
 | VI. eventline States, archline Adds | Pass after amendment: the app bundles `eventline-axi` at archline's exact pin instead of a vendored copy, checked by a test (FR-006). |
 
-The amendment of III, VI and Additional Constraints lands in phase 5, when `site/` goes.
+III and Additional Constraints are amended in phase 1 to add `app/`; phase 5 amends III, VI and Additional Constraints again to drop `site/` and the vendored bundle.
 
 ## Decisions taken in this plan (reversible, to confirm with the owner)
 
@@ -56,10 +56,11 @@ Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 - `pages.json` gains `"archline": "/productline/archline/"`; `vite.config.ts` and `playwright.config.ts` read it; `test/pages-root.test.js` checks the new key.
 - `app/public/fonts/`: IBM Plex Sans, IBM Plex Mono and Archivo `woff2` files with their OFL texts, and `@font-face` rules in `app/src/styles/theme.css`.
 - `main.tsx`, `ErrorBoundary.tsx`, `report-error.ts`, `SkipLink.tsx`, `NotFound.tsx`, `theme.css`, `globals.css` and the shadcn/ui components these import.
-- Constitution III and Additional Constraints amended for `app/` (minor version), and `docs/guardrails/FRONTEND.md` rewritten to the Dyad design (FR-022).
+- Constitution III and Additional Constraints amended for `app/` (minor version), `docs/guardrails/ARCHITECTURE.md` naming `app/` as a composition root that may import its UI packages, and `docs/guardrails/FRONTEND.md` rewritten to the Dyad design (FR-022).
+- The app's `@playwright/test` at the root `playwright` version (FR-024).
 - Checks: `test/dependencies.test.js` gains the `app/src` rule for `.ts` and `.tsx` with the `@/` alias (FR-003, SC-005); `test/ports.test.js` gains the app wiring check beside the site one; a test that the app's `eventline-axi` pin equals archline's (FR-006).
 - CI: a job `archline app` in `ci.yml` (`npm ci`, install Chromium, `lint`, `typecheck`, `build`, `e2e`); `products/archline/app` added to the disclosure `packages`.
-- End-to-end: `error-screen.spec.ts` and a smoke spec (an unknown path under the base path renders the not-found page; SC-006 request log); from phase 2 on, the smoke spec opens every listed route directly and expects 200.
+- End-to-end: `error-screen.spec.ts` and a smoke spec (the base path renders the not-found page while no screen is routed; SC-006 request log); from phase 2 on, the smoke spec opens every listed route directly and expects 200.
 - Docs: the new ADR (FR-022); `products/archline/README.md` License section (FR-002).
 
 ### Phase 2: The workspace
@@ -70,6 +71,7 @@ Blocked by: phase 1.
 - The 25 workspace specs and the workspace tests of `accessibility.spec.ts` (table below).
 - Each assertion changed by a #226 decision is listed in the pull request with that decision.
 - Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and share links from the base path (FR-009).
+- Adapt every reader of `doc.draft` (such as `share-link.ts`, which chooses between the model text and its translation, and `downloadDocument`) to spec 009's format 7 document (`version`, `arch`, `source`, `positions`, `history`).
 
 ### Phase 3: The landing page and the docs
 
@@ -94,7 +96,7 @@ Blocked by: phase 3.
 Blocked by: phase 4.
 
 - Remove `products/archline/site/` (with spec 009's `site/vendor/kernel.js` and `site/LICENSE`), `test/vendor.test.js`, and `scripts/build-site.js` with its rebuild test if only `site/` uses them; drop the site wiring check from `test/ports.test.js` and the `site` layer from `test/dependencies.test.js`; drop `site` from `measure` paths and tiers.
-- Amend constitution III, VI and Additional Constraints to drop `site/` (minor version); update the ARCHITECTURE, FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README's run instructions; drop the site wiring check from `test/ports.test.js`.
+- Amend constitution III, VI and Additional Constraints to drop `site/` (minor version); update the ARCHITECTURE, FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README's run instructions.
 - Run `docs-steward maintain`.
 
 ### Phase 6: Publish
@@ -112,7 +114,7 @@ Blocked by: phase 5 and the owner's go-live approval.
 
 | Dyad spec | Outcome | Phase | Reason |
 |---|---|---|---|
-| `accessibility.spec.ts` | changed | 2, 3 | paths under the archline base; split by screen |
+| `accessibility.spec.ts` | changed | 2, 3 | paths under the archline base; split by screen; `/nowhere` reached by moving inside the app from a listed route (FR-010) |
 | `arch-text.spec.ts` | carried | 2 | |
 | `availability.spec.ts` | carried | 2 | |
 | `cdn.spec.ts` | carried | 2 | |
@@ -153,7 +155,7 @@ Each scene is captured at 1440 by 900 and at 390 by 844.
 | Landing, settled | `/` after the opening finishes |
 | Landing, zone demand | `/` with "survive losing a zone" pressed |
 | Docs, each page | `/docs/<slug>` for the five slugs |
-| Not found | `/nowhere` |
+| Not found | `/nowhere`, reached from `/` inside the app |
 | Workspace, baseline | `/app` on a first visit |
 | Workspace, twitter-pure | `/app` with twitter-pure imported, Microservices chosen |
 | Workspace, each panel | the twitter-pure state with each of the eight tabs open |
