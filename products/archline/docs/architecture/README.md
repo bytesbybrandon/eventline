@@ -6,6 +6,7 @@ Requirement events and an imported eventline draft are folded into a document; t
 ## Durable boundaries
 
 - `src/domain/` - pure decider, requirement catalogue, graph rules, projection and metrics; `src/domain/arch/` is the `.arch` text (style, service groupings, fixed counts; ADR-0008).
+- `src/domain/commands/` - one slice per command, each deciding one command, with its scenarios in `test/commands/` under the same name; `decide` dispatches to them (ADR-0014).
 - `src/features/archline.js` - handlers that stamp commands from the clock and id ports and fold decider events.
 - `src/kernel/` - temporary extension kernel (ADR-0010).
 - `src/adapters/` - eventline translation, document codec for storage/share/file, document store over web storage and files, default clock and UUIDv7 ids.
@@ -45,6 +46,7 @@ Entity: `architecture`.
 - `docs/adr/0010-local-kernel.md`
 - `docs/adr/0012-typed-errors.md`
 - `docs/adr/0013-document-store-and-port-contracts.md`
+- `docs/adr/0014-one-slice-per-command.md`
 
 ## Detailed design
 

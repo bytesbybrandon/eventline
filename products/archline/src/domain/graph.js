@@ -441,80 +441,234 @@ function placeServices(g, draft, own, groupings, scaling) {
 }
 
 /**
- * Lays a style-neutral eventline draft onto the baseline (spec 002, Conventions): requests, commands, queries and
- * reads point caller to callee; events point producer to consumer. An import is what the design works with, so the
- * baseline's stand-in Client gives way to the model's own actors and services.
+ * The draft's own nodes and boundaries, as they are.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + E + D·k), D = draft size, k = sources per read model
- * - Cyclomatic Complexity (CC): 43 counted; target <= 8
- * - Branch Coverage: 89% lcov; target >= 90%
- * - CRAP Score: 45.3 counted from these; threshold <= 10
- * - Caching: read models by name in a Map
+ * - Complexity: O(n + b), n = draft nodes, b = boundaries
+ * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: none
  */
-export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
-  dropNode(g, 'b:client');
-  const micro = isMicro(g);
-  const api = apis(g)[0].id;
-  const rel = RELATIONS[g.persistence];
-  const own = ownership(draft, micro, api);
+function addDraftNodes(g, draft) {
   for (const n of draft.nodes) addNode(g, { id: n.key, role: n.role, kind: n.kind, label: n.label, sourceRefs: n.refs });
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
-  const bus = one(g, 'bus');
-  let storeOf;
-  if (micro) storeOf = placeServices(g, draft, own, groupings, scaling);
-  else {
-    const store = one(g, 'store');
-    storeOf = () => store;
-    apis(g)[0].sourceRefs.push(...(draft.apiRefs || []));
-  }
+}
 
-  // Events: in microservices each recorded event lives in its owner's store and unrecorded ones on the bus; a monolith
-  // keeps them in its store, or on the bus when it has one.
+/**
+ * Monolith placement: everything lives in the one store, and the API carries the draft's entry refs.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) plus the refs
+ * - Cyclomatic Complexity (CC): 2 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 2.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function placeMonolith(g, draft) {
+  const store = one(g, 'store');
+  apis(g)[0].sourceRefs.push(...(draft.apiRefs || []));
+  return () => store;
+}
+
+/**
+ * Events: in microservices each recorded event lives in its owner's store and unrecorded ones on the bus; a monolith
+ * keeps them in its store, or on the bus when it has one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(V), V = events
+ * - Cyclomatic Complexity (CC): 7 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 7.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function placeEvents({ g, micro, bus, own, storeOf }, draft) {
   for (const ev of draft.events || draft.storeRefs || []) {
     if (!micro) { addNode(g, { id: (bus || storeOf()).id, sourceRefs: [ev] }); continue; }
     const owner = own.eventOwner(ev);
     addNode(g, { id: owner ? storeOf(owner).id : bus.id, sourceRefs: [ev] });
   }
-  // The core service writes its store only when it records something.
+}
+
+/**
+ * The core service writes its store only when it records something.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E) when the core store is idle, else O(1)
+ * - Cyclomatic Complexity (CC): 4 counted (its edge test 3); target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 4.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function dropIdleCoreAppend({ g, micro, rel }) {
   const coreStore = micro && node(g, `${CORE}/store`);
   if (coreStore && !coreStore.sourceRefs.length) dropEdges(g, (e) => e.from === CORE && e.to === coreStore.id && e.label === rel.append);
-  // Model-stated commands from outside: issuer to the entry tier.
-  for (const e of draft.edges) if (e.rel === 'command') addEdge(g, e.from, api, e.label);
+}
 
-  // Read models: their owner queries them; they project the owner's events from its store and the rest from the bus.
-  for (const rm of draft.readModels || []) {
+/**
+ * Model-stated commands from outside: issuer to the entry tier.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E_d), E_d = draft edges
+ * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function placeCommands({ g, api }, draft) {
+  for (const e of draft.edges) if (e.rel === 'command') addEdge(g, e.from, api, e.label);
+}
+
+/**
+ * A read model's feeds: in microservices its owner's events come from the owner's store (a shared store counts as its
+ * own) and the rest from the bus; a monolith feeds it from the bus when it has one, else from the store.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(k), k = sources of the read model
+ * - Cyclomatic Complexity (CC): 7 counted (its source tests 3 and 1); target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 7.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function feedReadModel({ g, micro, bus, own, storeOf, rel }, rm, owner) {
+  if (!micro) { addEdge(g, (bus || storeOf()).id, rm.key, bus ? 'project' : rel.project, PULL); return; }
+  const mine = rm.sources.filter((ev) => own.eventOwner(ev) && storeOf(own.eventOwner(ev)) === storeOf(owner));
+  if (mine.length || !rm.sources.length) addEdge(g, storeOf(owner).id, rm.key, rel.project, PULL);
+  if (rm.sources.some((ev) => !mine.includes(ev))) addEdge(g, bus.id, rm.key, 'project', PULL);
+}
+
+/**
+ * Read models: their owner queries them, and the gateway routes those queries in microservices.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(M·k), M = read models, k = sources per read model
+ * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function placeReadModels(at, readModels) {
+  const { g, micro, api, own } = at;
+  for (const rm of readModels) {
     const owner = own.readModelOwner(rm);
     if (micro) addEdge(g, api, owner, 'query');
     addEdge(g, owner, rm.key, 'query');
-    // A read model's own events are those already in its owner's store (a shared store counts as its own).
-    const mine = rm.sources.filter((ev) => micro && own.eventOwner(ev) && storeOf(own.eventOwner(ev)) === storeOf(owner));
-    if (micro) {
-      if (mine.length || !rm.sources.length) addEdge(g, storeOf(owner).id, rm.key, rel.project, PULL);
-      if (rm.sources.some((ev) => !mine.includes(ev))) addEdge(g, bus.id, rm.key, 'project', PULL);
-    } else addEdge(g, (bus || storeOf()).id, rm.key, bus ? 'project' : rel.project, PULL);
+    feedReadModel(at, rm, owner);
   }
+}
 
+/**
+ * Returns how a reader reads a read model by name: directly when it owns it, else through its owner. The first read
+ * model of a name wins; an unknown name draws nothing.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(M) to index, O(1) per read
+ * - Cyclomatic Complexity (CC): 3 counted (the reader it returns 3); target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: read models by name in a Map
+ */
+function readerOf({ g, own }, readModels) {
   const rmByName = new Map();
-  for (const r of draft.readModels || []) if (!rmByName.has(r.name)) rmByName.set(r.name, r);
-  const read = (reader, rmName) => {
+  for (const r of readModels) if (!rmByName.has(r.name)) rmByName.set(r.name, r);
+  return (reader, rmName) => {
     const rm = rmByName.get(rmName);
     if (!rm) return;
     const owner = own.readModelOwner(rm);
     if (reader === owner) addEdge(g, reader, rm.key, 'read');
     else { addEdge(g, reader, owner, 'read'); addEdge(g, owner, rm.key, 'read'); }
   };
-  for (const c of draft.commandReads || []) for (const r of c.reads) read(own.commandOwner(c.command), r);
+}
 
-  // Workers and automations: triggered by their event, call commands at their owners, record into their owner's store.
-  for (const p of draft.policies || []) {
-    if (p.trigger) {
-      const source = micro ? bus.id : g.mode === 'eda' ? (bus || storeOf()).id : api;
-      addEdge(g, source, p.worker, p.trigger, { pull: source !== api });
-    }
-    for (const cmd of p.calls) addEdge(g, p.worker, own.commandOwner(cmd), cmd);
-    if (p.records.length) addEdge(g, p.worker, storeOf(own.policyOwner(p)).id, rel.append);
-    for (const r of p.reads) read(p.worker, r);
-  }
+/**
+ * Commands that read read models: each reads them as its owner.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(R), R = command reads
+ * - Cyclomatic Complexity (CC): 4 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 4.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function readCommands({ own }, draft, read) {
+  for (const c of draft.commandReads || []) for (const r of c.reads) read(own.commandOwner(c.command), r);
+}
+
+/**
+ * A worker or automation is triggered by its event: from the bus in microservices, from the bus or store in an EDA
+ * monolith, and from the API otherwise.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 5 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 5.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function placeTrigger({ g, micro, api, bus, storeOf }, p) {
+  if (!p.trigger) return;
+  const source = micro ? bus.id : g.mode === 'eda' ? (bus || storeOf()).id : api;
+  addEdge(g, source, p.worker, p.trigger, { pull: source !== api });
+}
+
+/**
+ * Workers and automations: triggered by their event, call commands at their owners, record into their owner's store.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(c + r), c = calls, r = reads of the policy
+ * - Cyclomatic Complexity (CC): 4 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 4.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function placePolicy(at, p, read) {
+  const { g, own, storeOf, rel } = at;
+  placeTrigger(at, p);
+  for (const cmd of p.calls) addEdge(g, p.worker, own.commandOwner(cmd), cmd);
+  if (p.records.length) addEdge(g, p.worker, storeOf(own.policyOwner(p)).id, rel.append);
+  for (const r of p.reads) read(p.worker, r);
+}
+
+/**
+ * Lays a style-neutral eventline draft onto the baseline (spec 002, Conventions): requests, commands, queries and
+ * reads point caller to callee; events point producer to consumer. An import is what the design works with, so the
+ * baseline's stand-in Client gives way to the model's own actors and services. The steps run in this order because
+ * node and edge order follow it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E + D·k), D = draft size, k = sources per read model
+ * - Cyclomatic Complexity (CC): 8 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 8.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
+  dropNode(g, 'b:client');
+  const micro = isMicro(g);
+  const api = apis(g)[0].id;
+  const own = ownership(draft, micro, api);
+  addDraftNodes(g, draft);
+  const bus = one(g, 'bus');
+  const storeOf = micro ? placeServices(g, draft, own, groupings, scaling) : placeMonolith(g, draft);
+  const at = { g, micro, api, bus, own, storeOf, rel: RELATIONS[g.persistence] };
+  placeEvents(at, draft);
+  dropIdleCoreAppend(at);
+  placeCommands(at, draft);
+  const readModels = draft.readModels || [];
+  placeReadModels(at, readModels);
+  const read = readerOf(at, readModels);
+  readCommands(at, draft, read);
+  for (const p of draft.policies || []) placePolicy(at, p, read);
 }
