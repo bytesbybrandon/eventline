@@ -14,5 +14,5 @@ The document store and the site's storage notices are spec 007's.
 - [X] T009 [US1] `bin/archline.mjs` file reads, exit codes and top-level catch; T004 passes
 - [X] T010 [US2] `site/app.js`: `parser-unavailable`, `window` `error` and `unhandledrejection` listeners; checked in Playwright
 - [X] T011 [P] Budget blocks on every FR-009 function: CC counted by hand, branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`
-- [X] T012 [P] Constitution IV (1.2.0), ADR-00XX, `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md` (Patterns, default-ports waiver), `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md`
+- [X] T012 [P] Constitution IV (1.2.0), ADR-0012, `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md` (Patterns, default-ports waiver), `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md`
 - [X] T013 `npm test` at the root; `git diff --exit-code test/golden/behavior.json`; PR closing #235 listing "no recording changes"

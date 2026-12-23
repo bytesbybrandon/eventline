@@ -1,4 +1,4 @@
-# ADR-00XX: Three error kinds and CLI exit codes by kind
+# ADR-0012: Three error kinds and CLI exit codes by kind
 
 Status: accepted (2026-12-22); number assigned at merge
 

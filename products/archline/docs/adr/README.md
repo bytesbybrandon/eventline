@@ -18,4 +18,4 @@ Maintain new/changed durable decisions here as individual ADR files.
 - [ADR-0009 Three style axes and a microservices topology](0009-style-axes-and-topology.md) (accepted)
 - [ADR-0010 A local extension kernel until the shared one is published](0010-local-kernel.md) (accepted, temporary)
 - [ADR-0011 archline moves into the productline repository when it is usable](0011-productline-monorepo-home.md) (accepted)
-- [ADR-00XX Three error kinds and CLI exit codes by kind](00XX-typed-errors.md) (accepted; number assigned at merge)
+- [ADR-0012 Three error kinds and CLI exit codes by kind](0012-typed-errors.md) (accepted; number assigned at merge)

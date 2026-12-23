@@ -13,7 +13,7 @@
 7. `bin/archline.mjs`: a `readText(path)` helper mapping Node system errors to `file-unreadable`; `unwrap` exits by kind (1, 74, 70); the command dispatch moves into one function called inside a top-level `try` that turns any throw into the `unexpected` line, exit 70.
 8. `site/app.js`: `parser-unavailable` as a `ServiceError`; `window` `error` and `unhandledrejection` listeners, registered before the first load, showing the `UnexpectedError` message in the status line.
 9. Budget blocks on every function in FR-009: CC counted by hand, branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`, each labelled.
-10. Docs: constitution IV amended (1.1.0 to 1.2.0, MINOR, with its Sync Impact Report), a new ADR numbered ADR-00XX (assigned at merge) for the three kinds and the exit codes, `docs/guardrails/ARCHITECTURE.md` Patterns and Waivers (the default-ports waiver extended to correlation ids and telemetry), `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md` adapters line.
+10. Docs: constitution IV amended (1.1.0 to 1.2.0, MINOR, with its Sync Impact Report), a new ADR numbered ADR-0012 (assigned at merge) for the three kinds and the exit codes, `docs/guardrails/ARCHITECTURE.md` Patterns and Waivers (the default-ports waiver extended to correlation ids and telemetry), `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md` adapters line.
 
 ## Files
 
@@ -29,7 +29,7 @@
 | `test/adapters.test.js` | eventline cases |
 | `test/codec.test.js` | codec cases |
 | `test/cli.test.js` | ENOENT, EISDIR, forced unexpected, exit codes |
-| `specs/constitution.md`, `docs/adr/00XX-typed-errors.md`, `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md`, `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md` | docs |
+| `specs/constitution.md`, `docs/adr/0012-typed-errors.md`, `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md`, `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md` | docs |
 
 ## Approach notes
 

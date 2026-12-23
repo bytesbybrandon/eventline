@@ -125,7 +125,7 @@ A library caller (the site, the CLI, a test) receives `UnexpectedError` for a fa
   A file read that throws a Node system error (a string `code`) MUST become `serviceError('file-unreadable', 'cannot read <path>: <code>', { service: 'file-system', operation: 'read' })`; any other throw MUST reach a single top-level catch that prints the `unexpectedError` line.
 - **FR-008**: Business rejections MUST keep their codes, messages, details and CLI exit code; `test/golden/behavior.json` MUST stay unchanged byte for byte.
 - **FR-009**: Each changed or added exported function (`ok`, `fail`, `serviceError`, `unexpectedError`, `importEventlineDsl`, `decodeDocument`, `decodeShare`) MUST carry a budget block in eventline's form (PERFORMANCE-STANDARDS.md, Annotations).
-- **FR-010**: Constitution principle IV, `docs/guardrails/ARCHITECTURE.md` (Patterns, Waivers), `docs/guardrails/TEST-STRATEGY.md` and `docs/architecture/README.md` MUST state the three kinds; a new ADR (number left as ADR-00XX, assigned at merge) MUST record the three kinds and the CLI exit codes; the default-ports waiver MUST be extended to correlation ids and telemetry.
+- **FR-010**: Constitution principle IV, `docs/guardrails/ARCHITECTURE.md` (Patterns, Waivers), `docs/guardrails/TEST-STRATEGY.md` and `docs/architecture/README.md` MUST state the three kinds; a new ADR (number left as ADR-0012, assigned at merge) MUST record the three kinds and the CLI exit codes; the default-ports waiver MUST be extended to correlation ids and telemetry.
 
 ### Key Entities
 
@@ -158,6 +158,6 @@ A library caller (the site, the CLI, a test) receives `UnexpectedError` for a fa
 - **Q3 Correlation id and telemetry.** Omitted; the default-ports waiver in `docs/guardrails/ARCHITECTURE.md` is extended to cover them.
 - **Q4 Retry.** `retryable` is information only.
 - **Q5 A missing path in the CLI.** Every file-system error, a missing file included, is `ServiceError` `file-unreadable`, exit 74.
-- **Q6 Docs scope.** The constitution amendment (1.1.0 to 1.2.0) and the ADR ship in the implementation pull request; the ADR number stays ADR-00XX until merge.
+- **Q6 Docs scope.** The constitution amendment (1.1.0 to 1.2.0) and the ADR ship in the implementation pull request; the ADR number stays ADR-0012 until merge.
 - **Q7 Site check.** One Playwright check of the uncaught-error and unhandled-rejection handlers and of `parser-unavailable`; the storage notices and their check are spec 007's.
 - Decisions 1, 3, 9, 10 and 11 of the same review belong to specs 005 and 007 and do not change this spec.
