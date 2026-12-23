@@ -5,11 +5,15 @@
  * (no dependency); branch coverage is V8 block coverage over npm test, attributed to the innermost
  * function by source range.
  *
- * Run: node scripts/measure.js [paths...] [--all] [--json] [--max-cc N] [--no-coverage]
- *   paths         files or folders to measure (default: lib scripts)
+ * Run: node scripts/measure.js <package> [paths...] [--all] [--json] [--max-cc N] [--max-crap N] [--no-coverage]
+ *   package       the package folder, such as products/archline; its package.json "measure" field gives
+ *                 the default paths, the tier of each path prefix (first match wins, else P2) and the
+ *                 functions allowed over --max-crap, each with the issue that removes it
+ *   paths         files or folders to measure, relative to the package
  *   --all         list every function, not only those over their tier's limits
  *   --json        print JSON instead of a table
  *   --max-cc N    exit 1 when any function has a CC above N
+ *   --max-crap N  exit 1 when a function not on the allow list has a CRAP above N
  *   --no-coverage skip the test run; CRAP is then reported as if uncovered code were covered
  */
 const fs = require('fs');
@@ -17,7 +21,6 @@ const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 
-const root = path.join(__dirname, '..');
 const ESLINT = 'eslint@9';
 
 /* Tier limits, from the "Change risk (CRAP)" table. */
@@ -28,28 +31,54 @@ const LIMITS = {
 };
 
 /**
- * The tier a source file is held to.
+ * The tier a source file is held to: the first prefix in the package's tiers it matches, else P2.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
- * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 15
- * - Branch Coverage: 85.7% measured; target >= 70%
- * - CRAP Score: 6.1 measured; threshold <= 25
+ * - Complexity: O(t) where t = tier prefixes
+ * - Cyclomatic Complexity (CC): 3, plus 1 in its callback counted by hand; target <= 15
+ * - Branch Coverage: 66.7% (2 of 3) from node --test lcov; target >= 70%, below target (the no-match fallback has no test)
+ * - CRAP Score: 3.3 from those; threshold <= 25
  * - Caching: none
  */
-function tierOf(file) {
-  if (file.startsWith('scripts/') || file === 'lib/folder.js') return 'P2';
-  if (file.startsWith('lib/commands/') || file.startsWith('bin/')) return 'P1';
-  if (file.startsWith('lib/')) return 'P0';
-  return 'P2';
+function tierOf(file, tiers) {
+  return Object.entries(tiers).find(([prefix]) => file.startsWith(prefix))?.[1] ?? 'P2';
+}
+
+/**
+ * A package folder and its "measure" settings: root, source type, default paths, tiers and allowed offenders.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(1) plus reading package.json
+ * - Cyclomatic Complexity (CC): 6 counted by hand; target <= 15
+ * - Branch Coverage: 57.1% (4 of 7) from node --test lcov; target >= 70%, below target (the defaults for a package without a "measure" field have no test)
+ * - CRAP Score: 8.8 from those; threshold <= 25
+ * - Caching: none
+ */
+function packageOf(dir) {
+  const root = path.resolve(dir);
+  const json = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const m = json.measure || {};
+  return { root, type: json.type === 'module' ? 'module' : 'commonjs', paths: m.paths || ['.'], tiers: m.tiers || {}, allow: m.allow || {} };
 }
 
 const crap = (cc, cov) => cc * cc * (1 - cov) ** 3 + cc;
 
-/* The ESLint flat config: the complexity rule, plus a rule that reports each function's range and
-   name at the same place the complexity rule reports it (the function head), so the two can be joined. */
-const CONFIG = `
+/**
+ * The ESLint flat config: the complexity rule, plus a rule that reports each function's range and
+ * name at the same place the complexity rule reports it (the function head), so the two can be joined.
+ * A .js file parses as the package's source type.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
+ * - Branch Coverage: 0% from node --test lcov; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
+ * - CRAP Score: 2.0 from those; threshold <= 25
+ * - Caching: none
+ */
+const config = (type) => `
 const head = (node, sc) => {
   const p = node.parent;
   if (p.type === 'Property' || p.type === 'MethodDefinition' || p.type === 'PropertyDefinition') return p.loc.start;
@@ -69,32 +98,41 @@ const fn = (ctx) => (node) => {
   ctx.report({ loc: { start: at, end: at }, message: JSON.stringify({ range: node.range, name: nameOf(node) }) });
 };
 module.exports = [{
-  files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
+  files: ['**/*.js'],
+  languageOptions: { ecmaVersion: 'latest', sourceType: '${type}' },
+}, {
+  files: ['**/*.mjs'],
+  languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+}, {
+  files: ['**/*.cjs'],
   languageOptions: { ecmaVersion: 'latest', sourceType: 'commonjs' },
+}, {
+  files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
   plugins: { measure: { rules: { functions: { create: (ctx) => ({ FunctionDeclaration: fn(ctx), FunctionExpression: fn(ctx), ArrowFunctionExpression: fn(ctx) }) } } } },
   rules: { complexity: ['warn', 0], 'measure/functions': 'warn' },
 }];
 `;
 
 /**
- * Every function in the files, with its range, name and CC, from ESLint.
+ * Every function in the package's files, with its range, name and CC, from ESLint.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s, plus the npx download on a cold cache)
  * - Complexity: O(F) where F = functions, after one ESLint run
- * - Cyclomatic Complexity (CC): 2 measured; target <= 15
- * - Branch Coverage: 0% measured; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
- * - CRAP Score: 6.0 measured; threshold <= 25
+ * - Cyclomatic Complexity (CC): 2, plus 1 in each callback counted by hand; target <= 15
+ * - Branch Coverage: 0% from node --test lcov; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
+ * - CRAP Score: 6.0 from those; threshold <= 25
  * - Caching: none
  */
-function functions(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eventline-measure-'));
+function functions(pkg, files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'productline-measure-'));
   try {
-    const config = path.join(dir, 'eslint.config.cjs');
-    fs.writeFileSync(config, CONFIG);
-    const run = spawnSync('npx', ['-y', ESLINT, '-c', config, '--format', 'json', ...files], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const file = path.join(dir, 'eslint.config.cjs');
+    fs.writeFileSync(file, config(pkg.type));
+    // shortcut: one shell command line so npx.cmd runs on Windows; Windows caps it at 8191 characters, so pass folders if a package outgrows that.
+    const run = spawnSync(['npx', '-y', ESLINT, '-c', file, '--format', 'json', ...files].map((a) => `"${a}"`).join(' '), { cwd: pkg.root, shell: true, encoding: 'utf8', maxBuffer: 1 << 28 });
     if (!run.stdout) throw new Error(`ESLint did not run: ${run.stderr}`);
-    return JSON.parse(run.stdout).flatMap((result) => joinMessages(path.relative(root, result.filePath).split(path.sep).join('/'), result.messages));
+    return JSON.parse(run.stdout).flatMap((result) => joinMessages(path.relative(pkg.root, result.filePath).split(path.sep).join('/'), result.messages));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -127,20 +165,20 @@ function joinMessages(file, messages) {
 }
 
 /**
- * Runs npm test's files with V8 coverage on and returns the raw coverage results of every process.
+ * Runs the package's npm test with V8 coverage on and returns the raw coverage results of every process.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (the length of npm test)
  * - Complexity: O(processes · scripts)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 15
- * - Branch Coverage: 0% measured; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
- * - CRAP Score: 6.0 measured; threshold <= 25
+ * - Cyclomatic Complexity (CC): 2 counted by hand, plus 1 in its callback; target <= 15
+ * - Branch Coverage: 0% from node --test lcov; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
+ * - CRAP Score: 6.0 from those; threshold <= 25
  * - Caching: none
  */
-function coverageRuns() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eventline-coverage-'));
+function coverageRuns(root) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'productline-coverage-'));
   try {
-    const run = spawnSync(process.execPath, ['--test', 'test/**/*.test.js'], { cwd: root, env: { ...process.env, NODE_V8_COVERAGE: dir }, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const run = spawnSync('npm test', { cwd: root, shell: true, env: { ...process.env, NODE_V8_COVERAGE: dir }, encoding: 'utf8', maxBuffer: 1 << 28 });
     if (run.status !== 0) throw new Error(`npm test failed, so coverage would be wrong:\n${run.stdout.slice(-2000)}`);
     return fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).result);
   } finally {
@@ -209,21 +247,54 @@ function attribute(fns, runs, fileOf) {
   return out;
 }
 
-/* The .js files under the given paths, relative to the repo root. */
-function listFiles(paths) {
-  const walk = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).flatMap((f) => walk(path.join(p, f))) : /\.(c|m)?js$/.test(p) ? [p] : []);
+/**
+ * The .js files under the given paths, relative to the package root; node_modules and vendored copies are not the package's code.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(f) where f = entries under the paths
+ * - Cyclomatic Complexity (CC): 1, plus 3 in walk and 1 in each other callback counted by hand; target <= 15
+ * - Branch Coverage: 100% (10 of 10) from node --test lcov; target >= 70%
+ * - CRAP Score: 1.0 from those; threshold <= 25
+ * - Caching: none
+ */
+function listFiles(root, paths) {
+  const skip = new Set(['node_modules', 'vendor']);
+  const walk = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).filter((f) => !skip.has(f)).flatMap((f) => walk(path.join(p, f))) : /\.(c|m)?js$/.test(p) ? [p] : []);
   return paths.flatMap((p) => walk(path.resolve(root, p))).map((f) => path.relative(root, f).split(path.sep).join('/'));
 }
 
-/* The command line: paths, flags and --max-cc N. */
+/**
+ * The command line: the package, paths, flags, --max-cc N and --max-crap N.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(a) where a = arguments
+ * - Cyclomatic Complexity (CC): 2 counted by hand, plus 2 in value and 1 or 2 in each other callback; target <= 15
+ * - Branch Coverage: 100% (10 of 10) from node --test lcov; target >= 70%
+ * - CRAP Score: 2.0 from those; threshold <= 25
+ * - Caching: none
+ */
 function parseArgs(argv) {
-  const maxAt = argv.indexOf('--max-cc');
-  const paths = argv.filter((a, i) => !a.startsWith('--') && (maxAt < 0 || i !== maxAt + 1));
-  return { paths: paths.length ? paths : ['lib', 'scripts'], all: argv.includes('--all'), json: argv.includes('--json'), coverage: !argv.includes('--no-coverage'), maxCc: maxAt >= 0 ? +argv[maxAt + 1] : null };
+  const valueAt = new Set(['--max-cc', '--max-crap'].map((f) => argv.indexOf(f) + 1).filter((i) => i > 0));
+  const value = (flag) => (argv.includes(flag) ? +argv[argv.indexOf(flag) + 1] : null);
+  const [pkg, ...paths] = argv.filter((a, i) => !a.startsWith('--') && !valueAt.has(i));
+  if (!pkg) throw new Error('usage: node scripts/measure.js <package> [paths...] [--all] [--json] [--max-cc N] [--max-crap N] [--no-coverage]');
+  return { pkg, paths, all: argv.includes('--all'), json: argv.includes('--json'), coverage: !argv.includes('--no-coverage'), maxCc: value('--max-cc'), maxCrap: value('--max-crap') };
 }
 
-/* A repo-relative path for a coverage URL, or null for a script outside the repo. */
-function fileOf(url) {
+/**
+ * A package-relative path for a coverage URL, or null for a script outside the package.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 15
+ * - Branch Coverage: 83.3% (5 of 6) from node --test lcov; target >= 70%
+ * - CRAP Score: 4.1 from those; threshold <= 25
+ * - Caching: none
+ */
+function fileOf(url, root) {
   if (!url.startsWith('file://')) return null;
   let file;
   try { file = require('url').fileURLToPath(url); } catch { return null; } // not a local path on this OS, e.g. file:///x on Windows
@@ -238,16 +309,16 @@ function fileOf(url) {
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
  * - Complexity: O(F log F) where F = functions
- * - Cyclomatic Complexity (CC): 1 measured; target <= 15
- * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 1.0 measured; threshold <= 25
+ * - Cyclomatic Complexity (CC): 1 counted by hand, plus 5 in its row callback; target <= 15
+ * - Branch Coverage: 90% (9 of 10) from node --test lcov; target >= 70%
+ * - CRAP Score: 1.0 from those; threshold <= 25
  * - Caching: none
  */
-function rowsOf(fns, cov) {
+function rowsOf(fns, cov, tiers) {
   return fns.map((f) => {
     const measured = cov.has(f);
     const c = measured ? cov.get(f) : 1;
-    const tier = tierOf(f.file);
+    const tier = tierOf(f.file, tiers);
     const limit = LIMITS[tier];
     const score = crap(f.cc, c);
     return { file: f.file, line: f.line, name: f.name, tier, cc: f.cc, cov: measured ? Math.round(c * 1000) / 10 : null, crap: Math.round(score * 10) / 10, over: f.cc > limit.cc || score > limit.crap || c < limit.cov };
@@ -260,27 +331,74 @@ function table(rows, shown) {
   return ['| Function | File | Tier | CC | Branch cov | CRAP |', '|---|---|---|---|---|---|', ...shown.map(cell), '', `${rows.length} functions, ${rows.filter((r) => r.over).length} over their tier's limits, highest CC ${Math.max(0, ...rows.map((r) => r.cc))}.`].join('\n');
 }
 
-/* What to print and the exit code, for rows already measured. */
-function report(rows, args) {
+/**
+ * What to print, the errors, the notes and the exit code, for rows already measured.
+ * A function over --max-crap is an error unless allow names it ("file name": why, with the issue); an allowed one is a note,
+ * and so is an allowance no longer needed.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (< 2 s)
+ * - Complexity: O(F + A) where F = functions, A = allowances
+ * - Cyclomatic Complexity (CC): 7 counted by hand, plus 1 in each callback; target <= 15
+ * - Branch Coverage: 100% (25 of 25) from node --test lcov; target >= 70%
+ * - CRAP Score: 7.0 from those; threshold <= 25
+ * - Caching: none
+ */
+function report(rows, args, allow) {
   const shown = args.all ? rows : rows.filter((r) => r.over);
   const tooComplex = args.maxCc === null ? [] : rows.filter((r) => r.cc > args.maxCc);
-  return { out: args.json ? JSON.stringify(shown, null, 2) : table(rows, shown), errors: tooComplex.map((r) => `${r.file}:${r.line} ${r.name} has CC ${r.cc}, over ${args.maxCc}`), code: tooComplex.length ? 1 : 0 };
+  const risky = args.maxCrap === null ? [] : rows.filter((r) => r.crap > args.maxCrap);
+  const keyOf = (r) => `${r.file} ${r.name}`;
+  const allowed = risky.filter((r) => keyOf(r) in allow);
+  const stale = args.maxCrap === null ? [] : Object.keys(allow).filter((k) => !risky.some((r) => keyOf(r) === k));
+  const errors = [
+    ...tooComplex.map((r) => `${r.file}:${r.line} ${r.name} has CC ${r.cc}, over ${args.maxCc}`),
+    ...risky.filter((r) => !allowed.includes(r)).map((r) => `${r.file}:${r.line} ${r.name} has CRAP ${r.crap}, over ${args.maxCrap}`),
+  ];
+  const notes = [
+    ...allowed.map((r) => `${r.file}:${r.line} ${r.name} has CRAP ${r.crap}, over ${args.maxCrap}, allowed: ${allow[keyOf(r)]}`),
+    ...stale.map((k) => `${k} is allowed but no longer over ${args.maxCrap}: remove it from the allow list`),
+  ];
+  return { out: args.json ? JSON.stringify(shown, null, 2) : table(rows, shown), errors, notes, code: errors.length ? 1 : 0 };
 }
 
-/* Runs ESLint and, unless told not to, the tests. */
-function measure(args) {
-  const fns = functions(listFiles(args.paths));
-  return rowsOf(fns, args.coverage ? attribute(fns, coverageRuns(), fileOf) : new Map());
+/**
+ * Runs ESLint and, unless told not to, the package's tests.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the length of npm test)
+ * - Complexity: O(F) after ESLint and the tests
+ * - Cyclomatic Complexity (CC): 3, plus 1 in its callback counted by hand; target <= 15
+ * - Branch Coverage: 0% from node --test lcov; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
+ * - CRAP Score: 12.0 from those; threshold <= 25
+ * - Caching: none
+ */
+function measure(pkg, args) {
+  const fns = functions(pkg, listFiles(pkg.root, args.paths.length ? args.paths : pkg.paths));
+  return rowsOf(fns, args.coverage ? attribute(fns, coverageRuns(pkg.root), (url) => fileOf(url, pkg.root)) : new Map(), pkg.tiers);
 }
 
+/**
+ * Measures, prints the table and the notes, and returns the exit code.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the length of npm test)
+ * - Complexity: O(F)
+ * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Branch Coverage: 0% from node --test lcov; target >= 70%, below target (it spawns ESLint or the tests, which npm test does not)
+ * - CRAP Score: 12.0 from those; threshold <= 25
+ * - Caching: none
+ */
 function main(argv) {
   const args = parseArgs(argv);
-  const r = report(measure(args), args);
+  const pkg = packageOf(args.pkg);
+  const r = report(measure(pkg, args), args, pkg.allow);
   console.log(r.out);
+  for (const n of r.notes) console.log(n);
   for (const e of r.errors) console.error(e);
   return r.code;
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { tierOf, crap, joinMessages, attribute, parseArgs, fileOf, rowsOf, table, listFiles, report, LIMITS };
+module.exports = { packageOf, tierOf, crap, joinMessages, attribute, parseArgs, fileOf, rowsOf, table, listFiles, report, LIMITS };
