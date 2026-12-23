@@ -121,7 +121,7 @@ A codec rejection of saved text is not a storage failure: it keeps the note `Sav
 - **FR-009c**: The site has no unit tests; its warning and blocked-storage start (User Story 2, scenarios 3 to 5) are checked in a browser with Playwright, with the result noted in the pull request.
 - **FR-010**: `test/golden/behavior.json` MUST be unchanged, `test/dependencies.test.js` and the repository's `test/product-boundaries.test.js` MUST pass without edits, and `src/index.js` MUST keep every current export.
 - **FR-011**: Every new exported function MUST carry a budget block in eventline's form (PERFORMANCE-STANDARDS.md, Annotations), with complexity counted by hand and branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`, labelled as such; P0 functions (`decide`, `evolve`, `project`, `metrics`) MUST NOT change, so no P0 budget block or bench table is needed.
-- **FR-012**: An ADR (numbered ADR-00XX until merge) MUST record the document store port and the contract rule, and `docs/guardrails/ARCHITECTURE.md` (Boundaries, Patterns and the Default ports and caller scope waivers) and `docs/architecture/README.md` MUST name the new port and adapters.
+- **FR-012**: An ADR (numbered ADR-0013 until merge) MUST record the document store port and the contract rule, and `docs/guardrails/ARCHITECTURE.md` (Boundaries, Patterns and the Default ports and caller scope waivers) and `docs/architecture/README.md` MUST name the new port and adapters.
 
 ## Success Criteria *(mandatory)*
 

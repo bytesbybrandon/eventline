@@ -19,7 +19,7 @@
 - Requirement events are named `entity[-qualifier]-verb`, one concept per segment (`architecture-faulttolerance-required`).
 - Documents from storage, share links or files pass `decodeDocument` (shape, version, params) before use, and are written with `encodeDocument`.
 - Saved documents are loaded and saved only through the document store (`webDocumentStore` in the site, `fileDocumentStore` in the CLI); `test/ports.test.js` checks the wiring.
-- Every port has one contract suite in `test/contracts/` (safety layer for every adapter and double, opt-in capability layer); a new adapter or double runs through it (ADR-00XX).
+- Every port has one contract suite in `test/contracts/` (safety layer for every adapter and double, opt-in capability layer); a new adapter or double runs through it (ADR-0013).
 
 ## Forbidden
 

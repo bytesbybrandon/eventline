@@ -24,7 +24,7 @@ Write the three contract suites first, commit the document store suite and the w
    Share links, export and import are unchanged.
 9. `bin/archline.mjs`: `const store = fileDocumentStore(fs)`; `readDoc(file)` maps `ok(null)` and any store `ServiceError` to spec 006's `file-unreadable` (`cannot read <path>: <system code>`), so `test/cli.test.js` passes unedited (FR-009b).
    `bin/` no longer imports `decodeDocument`; the `.dsl` read stays on `fs`.
-10. Docs: ADR-00XX for the document store and port contracts, the guardrail's Boundaries, Patterns and Waivers, and the architecture README's adapter line (FR-012).
+10. Docs: ADR-0013 for the document store and port contracts, the guardrail's Boundaries, Patterns and Waivers, and the architecture README's adapter line (FR-012).
 11. Browser check with Playwright: serve `products/archline`, open `site/index.html` with storage allowed, blocked (a throwing `localStorage` getter) and full (`setItem` throwing `QuotaExceededError`); note the result in the pull request (SC-003).
 
 ## Technical Context
@@ -52,13 +52,13 @@ src/adapters/document-store.js (new), src/index.js
 site/app.js, site/index.html, bin/archline.mjs
 test/contracts/clock.js, test/contracts/ids.js, test/contracts/document-store.js (new)
 test/support/doubles.js, test/support/memory-store.js, test/ports.test.js, test/document-store.test.js (new); test/adapters.test.js (the UUIDv7 test moves into the id contract)
-docs/adr/00XX-document-store-and-port-contracts.md (new), docs/adr/README.md, docs/guardrails/ARCHITECTURE.md, docs/architecture/README.md
+docs/adr/0013-document-store-and-port-contracts.md (new), docs/adr/README.md, docs/guardrails/ARCHITECTURE.md, docs/architecture/README.md
 ```
 
 ## Dependencies on other work
 
 - Spec 006 (typed errors, #235) merged as PR #238 and supplies `serviceError`, the exit codes and `file-unreadable`.
-- Spec 005 may also add an ADR; this one is ADR-00XX until merge.
+- Spec 005 may also add an ADR; this one is ADR-0013 until merge.
 
 ## Complexity Tracking
 

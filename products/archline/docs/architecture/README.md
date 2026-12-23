@@ -12,7 +12,7 @@ Requirement events and an imported eventline draft are folded into a document; t
 - `site/` - browser UI (composition root).
 - `bin/archline.mjs` - CLI (composition root).
 
-Ports (clock, ids, document store) each have one contract suite in `test/contracts/` that every adapter and test double passes (ADR-00XX).
+Ports (clock, ids, document store) each have one contract suite in `test/contracts/` that every adapter and test double passes (ADR-0013).
 
 Errors are values of three kinds, `BusinessError`, `ServiceError` and `UnexpectedError`, built in `src/domain/result.js` (ADR-0012).
 
@@ -44,7 +44,7 @@ Entity: `architecture`.
 - `docs/adr/0009-style-axes-and-topology.md`
 - `docs/adr/0010-local-kernel.md`
 - `docs/adr/0012-typed-errors.md`
-- `docs/adr/00XX-document-store-and-port-contracts.md`
+- `docs/adr/0013-document-store-and-port-contracts.md`
 
 ## Detailed design
 

@@ -26,6 +26,6 @@ Each test task for a behavior change is committed failing before the task that m
 
 ## Phase 4: Polish
 
-- [x] T011 [P] ADR-00XX for the document store and port contracts; update `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md` (Boundaries, Patterns, Waivers) and `docs/architecture/README.md`
+- [x] T011 [P] ADR-0013 for the document store and port contracts; update `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md` (Boundaries, Patterns, Waivers) and `docs/architecture/README.md`
 - [x] T012 Confirm `test/golden/behavior.json` is unchanged and `src/index.js` keeps every export (SC-004)
 - [x] T013 `node --test` in `products/archline` and the root `npm test`; open the PR closing #236
