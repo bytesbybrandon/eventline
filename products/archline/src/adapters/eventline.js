@@ -137,7 +137,6 @@ function addPolicies(b, model) {
       // The commands it sends, so a service that is also the worker can be triggered at the right function.
       const calls = (p.rules || []).filter((r) => r.worker === w && r.command?.name).map((r) => r.command.name);
       draft.edges.push({ from: '@store', to: k, rel: 'trigger', label: trigger || 'schedule', ...(calls.length ? { calls } : {}) });
-      edge(k, '@api', 'invoke', 'invoke');
       const cmd = (p.rules || []).find((r) => r.worker === w && r.command?.name)?.command?.name;
       if (cmd) edge(k, '@api', 'call', cmd);
     }

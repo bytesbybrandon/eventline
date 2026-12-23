@@ -34,14 +34,18 @@ const DIFFERENCES = {
   'import.rate-limiter.micro': ['B1', 'B2', 'B6'],
   'import.rate-limiter.eda-state.micro': ['B6'],
   'import.rate-limiter.request-response-state.micro': ['B4', 'B6', 'B12'],
-  'import.contexts.micro': ['B1', 'B2'],
-  'import.contexts.request-response-state.micro': ['B4'],
+  'import.contexts.eda': ['B6'],
+  'import.contexts.micro': ['B1', 'B2', 'B6'],
+  'import.contexts.eda-state.micro': ['B6'],
+  'import.contexts.request-response-state.micro': ['B4', 'B6'],
   'import.service-worker.eda': ['B6'],
   'import.service-worker.micro': ['B1', 'B2', 'B6'],
   'import.service-worker.eda-state.micro': ['B6'],
   'import.service-worker.request-response-state.micro': ['B6'],
-  'import.keywords.micro': ['B1', 'B2'],
-  'import.keywords.request-response-state.micro': ['B4'],
+  'import.keywords.eda': ['B6'],
+  'import.keywords.micro': ['B1', 'B2', 'B6'],
+  'import.keywords.eda-state.micro': ['B6'],
+  'import.keywords.request-response-state.micro': ['B4', 'B6'],
   'serverless.twitter-pure': ['B1', 'B2', 'B6'],
   'serverless.twitter-pure.run': ['B1', 'B2', 'B6'],
   'group.twitter-pure.store': ['B1', 'B2', 'B6'],
@@ -70,25 +74,25 @@ const DIFFERENCES = {
   'data.tenancy.shared': ['B1', 'B2', 'B6'],
   'data.tenancy.per-tenant': ['B1', 'B2', 'B6'],
   'data.tenancy.hybrid': ['B1', 'B2', 'B6'],
-  'flow.workflow.choreographed': ['B1', 'B2'],
-  'flow.workflow.orchestrated': ['B1', 'B2'],
-  'flow.undo': ['B1', 'B2'],
-  'flow.undo.none': ['B1', 'B2'],
-  'flow.dead-letter': ['B1', 'B2', 'B7'],
-  'flow.failure': ['B1', 'B2'],
+  'flow.workflow.choreographed': ['B1', 'B2', 'B6'],
+  'flow.workflow.orchestrated': ['B1', 'B2', 'B6'],
+  'flow.undo': ['B1', 'B2', 'B6'],
+  'flow.undo.none': ['B1', 'B2', 'B6'],
+  'flow.dead-letter': ['B1', 'B2', 'B6', 'B7'],
+  'flow.failure': ['B1', 'B2', 'B6'],
   'annotations.lines-win': ['B1', 'B2', 'B6'],
   'ids.each-kind': ['B1', 'B2', 'B6'],
   'ids.renamed': ['B1', 'B2', 'B6'],
-  'update.same': ['B1', 'B2'],
-  'update.keeps-work': ['B1', 'B2'],
-  'update.orphan': ['B1', 'B2'],
-  'update.one-left': ['B1', 'B2'],
-  'update.back': ['B1', 'B2'],
-  'arch.edit': ['B1', 'B2', 'B3'],
-  'arch.no-deploy.scale': ['B1', 'B2'],
+  'update.same': ['B1', 'B2', 'B6'],
+  'update.keeps-work': ['B1', 'B2', 'B6'],
+  'update.orphan': ['B1', 'B2', 'B6'],
+  'update.one-left': ['B1', 'B2', 'B6'],
+  'update.back': ['B1', 'B2', 'B6'],
+  'arch.edit': ['B1', 'B2', 'B3', 'B6'],
+  'arch.no-deploy.scale': ['B1', 'B2', 'B6'],
   'same-names.micro': ['B1', 'B2', 'B6'],
   'same-names.eda': ['B6'],
-  'commands.all': ['B1', 'B3', 'B4', 'B7'],
+  'commands.all': ['B1', 'B3', 'B4', 'B6', 'B7'],
 };
 
 test('the recording equals golden/archline.json byte for byte', () => {
@@ -143,8 +147,8 @@ test('split designs with a bus own their data in every recording', () => {
   }
 });
 
-// Spec 002 F4, F5 and F7: Dyad repeats names in some labels and draws invoke arrows, so this waits for B6.
-test('no repeated names and no invoke arrows in any recording', { todo: 'phase 3: B6, F4, F5 and F7' }, () => {
+// Spec 002 F4, F5 and F7 (spec 009 B6): Dyad repeated names in some labels and drew invoke arrows.
+test('no repeated names and no invoke arrows in any recording', () => {
   for (const [name, doc] of docs) {
     const v = view(doc);
     for (const e of v.edges) { const parts = e.label.split(', '); assert.equal(new Set(parts).size, parts.length, `${name}: ${e.label}`); }

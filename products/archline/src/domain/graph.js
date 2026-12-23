@@ -314,7 +314,11 @@ function splitServices(g, draft, groupings, scaling) {
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
-  if (draft.unboundCommands?.length) one(g, 'microservice').sourceRefs.push(...loose);
+  // The Core Service stays for the commands outside every service, and for a command a worker calls that no service
+  // declares (spec 002 Conventions, F7).
+  const declared = new Set([...services.flatMap((s) => s.commands), ...(draft.unboundCommands || [])]);
+  const fallsBack = draft.unboundCommands?.length || draft.edges.some((e) => e.rel === 'call' && !declared.has(e.label));
+  if (fallsBack) one(g, 'microservice').sourceRefs.push(...loose);
   else { dropNode(g, `${core}/b:outbox-relay`); dropNode(g, `${core}/store`); dropNode(g, core); apis(g)[0].sourceRefs.push(...loose); }
   const active = activeGroupings(services, groupings);
   const units = ownUnits(services);
@@ -350,11 +354,10 @@ function splitServices(g, draft, groupings, scaling) {
 // One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
 // applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
 function drawMicroEdge(g, e, m) {
-  const { api, bus, split, services, storeId, recorders, standsFor, at, direct } = m;
+  const { api, bus, split, services, storeId, recorders, standsFor, at } = m;
   if (standsFor.has(e.from)) {
     // Its own commands need no call. For another service's, it calls that service.
     const self = standsFor.get(e.from);
-    if (e.rel === 'invoke') return;
     for (const cmd of e.label.split(', ')) {
       const owner = split.owner(cmd) ?? api;
       if (owner !== self) addEdge(g, self, owner, cmd);
@@ -379,8 +382,6 @@ function drawMicroEdge(g, e, m) {
     for (const s of services) addEdge(g, s, storeId(s), RELATIONS[g.persistence].append);
   } else if (e.rel === 'call') {
     addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
-  } else if (e.rel === 'invoke' && direct.has(e.from)) {
-    return;
   } else {
     addEdge(g, at(e.from), at(e.to), RELATIONS[g.persistence][e.rel] ?? e.label);
   }
@@ -407,9 +408,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   }
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
   const at = (k) => (k === '@api' ? api : standsFor.get(k) ?? k);
-  // A worker whose command has a known owner calls that service directly, so it needs no generic invoke via the gateway.
-  const direct = new Set(draft.edges.filter((e) => e.rel === 'call' && split.owner(e.label)).map((e) => e.from));
-  const m = { api, bus, split, services, storeId, recorders, standsFor, at, direct };
+  const m = { api, bus, split, services, storeId, recorders, standsFor, at };
   for (const e of draft.edges) drawMicroEdge(g, e, m);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));
