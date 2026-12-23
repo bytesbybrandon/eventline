@@ -408,11 +408,14 @@ function drawMicroEdge(g, e, m) {
 function readModelOwners(draft, split, services) {
   const events = new Map(draft.edges.filter((e) => e.rel === 'project').map((e) => [e.to, e.events || []]));
   const core = services.filter((s) => s === 'b:svc-core');
+  // Only the services that record one of its events are compared, by their place in the model (spec 005).
+  const place = new Map(services.map((s, i) => [s, i]));
+  const better = (a, b, counts) => counts.get(a) > counts.get(b) || (counts.get(a) === counts.get(b) && place.get(a) < place.get(b));
   const owners = new Map();
   for (const rm of draft.readModels || []) {
     const counts = new Map();
     for (const ev of new Set(events.get(rm.key) || [])) for (const s of split.recordedBy(ev)) counts.set(s, (counts.get(s) ?? 0) + 1);
-    const most = services.reduce((best, s) => ((counts.get(s) ?? 0) > (counts.get(best) ?? 0) ? s : best), services.find((s) => counts.has(s)));
+    const most = [...counts.keys()].reduce((best, s) => (best === undefined || better(s, best, counts) ? s : best), undefined);
     const owner = (rm.context && split.unitOf(rm.context)) || most || core[0];
     if (owner) owners.set(rm.key, owner);
   }
