@@ -1,0 +1,14 @@
+// The engine the Dyad harness and the phase 0 tests run on (spec 009): archline's src/index.js, or the entry module that
+// ARCHLINE_ENGINE names, which scripts/record-reference.js sets to Dyad's engine. eventline-axi is resolved beside the entry.
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const named = process.env.ARCHLINE_ENGINE;
+const entry = named ? pathToFileURL(named).href : new URL('../../src/index.js', import.meta.url).href;
+
+export const engine = await import(entry);
+export const { parse } = createRequire(entry)('eventline-axi');
+// Phase 0 tests are todo on archline's engine and real tests on Dyad's, so the script sees their failures.
+export const todo = (phase) => (named ? false : phase);
+export const fixture = (name) => fs.readFileSync(new URL(`../fixtures-1.28/${name}.dsl`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
