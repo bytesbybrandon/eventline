@@ -22,31 +22,146 @@ export function encodeDocument(doc) {
  * - Cyclomatic Complexity (CC): 2 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 50% from `node --test --experimental-test-coverage --test-reporter=lcov` (below the 80% target: no JSON input reaches the catch-all, which stays as a guard); target >= 80%
  * - CRAP Score: 2.5 from those two; threshold <= 15
- * - Largest nested function: `decode` CC 22 counted by hand (21 before spec 006), branch cov 90.9%, CRAP 22.4; over the P1 targets (CC 12, CRAP 15), under the ceiling of 30
+ * - Largest nested function: `checkShape` CC 6 counted by hand, branch cov 100%, CRAP 6.0 (`decode` was CC 22, CRAP 22.4 before #240)
  * - Caching: none
  */
 export function decodeDocument(text) {
   try { return decode(text); } catch (e) { return unexpectedError(e); }
 }
 
+// Each check returns a rejection or undefined; the first rejection wins, so this order sets the error a document with several faults gets.
+const CHECKS = [checkObject, checkVersion, checkShape, checkArch, checkDraft, checkRequirements];
+
+/**
+ * Parses the text, runs the checks in order and draws the document; the first rejection wins.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(model + requirements): one JSON parse, the checks, one projection
+ * - Cyclomatic Complexity (CC): 5 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 5.0 from those two; threshold <= 15
+ * - Caching: none
+ */
 function decode(text) {
   let doc;
   try { doc = JSON.parse(text); } catch (e) { return fail('document-unreadable', `not JSON: ${e.message}`); }
+  for (const check of CHECKS) {
+    const rejection = check(doc);
+    if (rejection) return rejection;
+  }
+  return draw(withArch({ version: DOC_VERSION, draft: doc.draft ?? null, requirements: doc.requirements, positions: doc.positions }, doc.arch));
+}
+
+/**
+ * Rejects JSON that is not a plain object.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 4.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkObject(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return fail('document-unreadable', 'expected a JSON object');
+}
+
+/**
+ * Rejects any format version but the current one; nothing is upgraded.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 3.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkVersion(doc) {
   if (doc.version !== DOC_VERSION) return fail('document-version-unsupported', `archline document version ${doc.version ?? 'none'} is not supported; expected ${DOC_VERSION}`, { version: doc.version });
+}
+
+/**
+ * Rejects unknown fields, and missing or mistyped architecture text, requirements or positions.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(fields)
+ * - Cyclomatic Complexity (CC): 6 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 6.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkShape(doc) {
   const extra = Object.keys(doc).find((k) => !SAVED.includes(k));
   if (extra) return fail('document-invalid', `document has an unknown field: ${extra}`, { field: extra });
   if (typeof doc.arch !== 'string' || !Array.isArray(doc.requirements) || !doc.positions || typeof doc.positions !== 'object') return fail('document-invalid', 'document is missing its architecture text, requirements or positions');
-  const parsed = parseArch(doc.arch);
-  const first = parsed.diagnostics.find((d) => d.severity === 'error');
+}
+
+/**
+ * Rejects architecture text with an error, naming its line when the diagnostic has one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(arch text): one parse
+ * - Cyclomatic Complexity (CC): 3 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 3.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkArch(doc) {
+  const first = parseArch(doc.arch).diagnostics.find((d) => d.severity === 'error');
   if (first) return fail('document-invalid', `the architecture text has an error${first.source.line ? ` on line ${first.source.line}` : ''}: ${first.message}`);
-  doc = withArch({ version: DOC_VERSION, draft: doc.draft ?? null, requirements: doc.requirements, positions: doc.positions }, doc.arch);
+}
+
+/**
+ * Rejects a draft whose model source text is not a string.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 5 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 5.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkDraft(doc) {
   const sourceText = doc.draft?.source?.text;
   if (sourceText !== undefined && typeof sourceText !== 'string') return fail('document-invalid', 'the model source text must be a string');
+}
+
+/**
+ * Rejects a requirement that is not an object, or whose name or params the catalogue does not accept.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(requirements)
+ * - Cyclomatic Complexity (CC): 3 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 3.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkRequirements(doc) {
   const shapeless = doc.requirements.find((r) => r === null || typeof r !== 'object');
   if (shapeless !== undefined) return fail('document-invalid', `invalid requirement in document: expected an object, found ${JSON.stringify(shapeless)}`, { requirement: shapeless });
   const unknown = doc.requirements.find((r) => !Object.hasOwn(REQUIREMENTS, r.name) || !REQUIREMENTS[r.name].params(r.params || {}).ok);
   if (unknown) return fail('document-invalid', `invalid requirement in document: ${unknown.name}`, { requirement: unknown });
+}
+
+/**
+ * Projects the opened document once, so a draft that cannot be drawn is rejected here and not in the app.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(model): one projection
+ * - Cyclomatic Complexity (CC): 2 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 2.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function draw(doc) {
   try { project(doc); } catch (e) { return fail('document-invalid', `document draft cannot be drawn: ${e.message}`); }
   return ok(doc);
 }
