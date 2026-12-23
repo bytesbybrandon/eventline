@@ -25,7 +25,7 @@ Each task: pin, goldens and the full suite green before the next.
 - [X] T010 [US1] Traffic-burst rule: edges grouped by `to` once, `node(g, id)`, dropped writes as a `Set`
 - [X] T011 [US1] `storeOwners` and `storeOf`: a `Map` from backend id to store
 - [X] T012 [US1] `applyDraft`, `placeServices`, `addMicroservice`, `publish`, `addOutboxRelay`: hoist `apis(g)[0]` and the bus, read models by name in a `Map`, `node(g, id)`
-- [ ] T013 [US1] `project`: snapshot instead of `structuredClone` (Q1); T004 passes
+- [X] T013 [US1] `project`: snapshot instead of `structuredClone` (Q1); T004 passes
 
 ## Phase 5: User Story 2 - Nothing archline draws changes (P1)
 
