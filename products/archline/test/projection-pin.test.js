@@ -1,26 +1,27 @@
 // Spec 005, US2: the full serialized view, node and edge order included, is pinned. Restructuring the projection
-// must leave every hash unchanged. Regenerate with UPDATE_GOLDEN=1, as for behavior.json.
+// must leave every hash unchanged. Regenerate with UPDATE_GOLDEN=1; spec 009 re-pinned it on Dyad's scenarios.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { scenarios, api, draftOf } from './support/archline.js';
+import { engine, parse, fixture } from './support/dyad-engine.js';
+import { dyadApi } from './support/new-api.js';
+import { scenarios } from './support/scenarios.js';
 import { scaled, benchDocument } from './support/scaled.js';
-import { createArchline } from '../src/features/archline.js';
-import { project } from '../src/domain/projection.js';
 
 const PIN = new URL('./golden/projection-pin.json', import.meta.url);
-// Timeline event ids and times come from ports (a counter shared across the process), so they are left out.
+// Timeline entry ids and times come from ports, so they are left out.
+// The engine's own entry, so the pin can be checked against Dyad's engine with ARCHLINE_ENGINE.
 const serialized = (doc) => {
-  const v = project(doc);
-  return JSON.stringify({ ...v, timeline: v.timeline.map(({ event: { id, at, ...event }, ...r }) => ({ event, ...r })) });
+  const v = engine.project(doc);
+  return JSON.stringify({ ...v, timeline: v.timeline.map(({ id, at, ...entry }) => entry) });
 };
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 
-const bench = createArchline({ clock: { now: () => 't' }, ids: { next: () => 'i' } });
-const docs = { ...scenarios(api) };
+const bench = engine.createArchline({ clock: { now: () => 't' }, ids: { next: () => 'i' } });
+const docs = Object.fromEntries(Object.entries(scenarios(dyadApi(engine, parse), fixture)).filter(([, d]) => !d.failed));
 for (const n of [10, 50]) {
-  const draft = draftOf(scaled(n), 'x');
+  const draft = engine.importEventlineDsl(scaled(n), { parse, name: 'x' }).value;
   for (const t of ['monolith', 'microservices']) docs[`bench.${n}x.${t}`] = benchDocument(bench, draft, t);
 }
 const actual = Object.fromEntries(Object.entries(docs).map(([k, doc]) => [k, hash(serialized(doc))]));
