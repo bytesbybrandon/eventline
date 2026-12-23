@@ -8,9 +8,11 @@ Requirement events and an imported eventline draft are folded into a document; t
 - `src/domain/` - pure decider, requirement catalogue, graph rules, projection and metrics; `src/domain/arch/` is the `.arch` text (style, service groupings, fixed counts; ADR-0008).
 - `src/features/archline.js` - handlers that stamp commands from the clock and id ports and fold decider events.
 - `src/kernel/` - temporary extension kernel (ADR-0010).
-- `src/adapters/` - eventline translation, document codec for storage/share/file, default clock and UUIDv7 ids.
+- `src/adapters/` - eventline translation, document codec for storage/share/file, document store over web storage and files, default clock and UUIDv7 ids.
 - `site/` - browser UI (composition root).
 - `bin/archline.mjs` - CLI (composition root).
+
+Ports (clock, ids, document store) each have one contract suite in `test/contracts/` that every adapter and test double passes (ADR-00XX).
 
 Errors are values of three kinds, `BusinessError`, `ServiceError` and `UnexpectedError`, built in `src/domain/result.js` (ADR-0012).
 
@@ -42,6 +44,7 @@ Entity: `architecture`.
 - `docs/adr/0009-style-axes-and-topology.md`
 - `docs/adr/0010-local-kernel.md`
 - `docs/adr/0012-typed-errors.md`
+- `docs/adr/00XX-document-store-and-port-contracts.md`
 
 ## Detailed design
 
