@@ -3,7 +3,7 @@
 // that touch a store (the API, or each microservice). Store infrastructure (cache, replicas, burst queue) is added once
 // per store and used by every backend that writes to it (storeOwners), so services sharing a store share it too.
 import { ok, fail } from './result.js';
-import { addNode, addEdge, apis, one, dropEdges, label, apiLabel, byRole, storeOwners, scoped, setInstances, relation, PULL } from './graph.js';
+import { addNode, addEdge, apis, one, dropEdges, dropNode, label, apiLabel, byRole, storeOwners, scoped, setInstances, relation, PULL } from './graph.js';
 
 const num = (v) => Number(v);
 
@@ -25,7 +25,7 @@ function scaleApi(g, count) {
   // Several entry instances always sit behind the load balancer (Q1).
   if (Math.max(1, count) > 1) ensureLoadBalancer(g);
   const [first, ...rest] = apis(g);
-  for (const r of rest) { g.nodes = g.nodes.filter((n) => n.id !== r.id); dropEdges(g, (e) => e.from === r.id || e.to === r.id); }
+  for (const r of rest) dropNode(g, r.id);
   const n = Math.max(1, count);
   for (let i = 2; i <= n; i++) addNode(g, { ...first, id: `b:api-${i}`, replica: i });
   const base = apiLabel(g);

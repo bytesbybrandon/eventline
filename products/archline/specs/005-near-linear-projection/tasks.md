@@ -13,8 +13,8 @@
 
 ## Phase 3: User Story 3 - The graph cannot drift from its index (P2)
 
-- [ ] T006 [US3] `scaleApi` drops replicas with `dropNode` in `src/domain/requirements.js`; T005 passes
-- [ ] T007 [US3] Index in `src/domain/graph.js` (`WeakMap`, rebuilt when an array changes identity); `addNode`, `addEdge`, `dropEdges`, `dropNode` keep it; export `node(g, id)`
+- [X] T006 [US3] `scaleApi` drops replicas with `dropNode` in `src/domain/requirements.js`; T005 passes
+- [X] T007 [US3] Index in `src/domain/graph.js` (`WeakMap`, rebuilt when an array changes identity); `addNode`, `addEdge`, `dropEdges`, `dropNode` keep it; export `node(g, id)`
 
 ## Phase 4: User Story 1 - Large models stay interactive (P1)
 

@@ -39,9 +39,24 @@ export function emptyGraph(mode, persistence = persistenceForMode(mode), topolog
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
 }
 
+// The index of a graph (spec 005): its nodes by id and the ids of its live edges. g.nodes and g.edges stay the truth;
+// the index is rebuilt when either array is replaced or changes length outside this file, and never enters the view.
+const INDEX = new WeakMap();
+function index(g) {
+  let ix = INDEX.get(g);
+  if (!ix) INDEX.set(g, (ix = { dead: new Set() }));
+  if (ix.nodes !== g.nodes || ix.byId.size !== g.nodes.length) { ix.nodes = g.nodes; ix.byId = new Map(g.nodes.map((n) => [n.id, n])); }
+  if (ix.edges !== g.edges || ix.edgeIds.size + ix.dead.size !== g.edges.length) { ix.edges = g.edges; ix.edgeIds = new Set(g.edges.map((e) => e.id)); ix.dead.clear(); }
+  return ix;
+}
+
+// The node with this id, or undefined.
+export const node = (g, id) => index(g).byId.get(id);
+
 export function addNode(g, node) {
-  const ex = g.nodes.find((n) => n.id === node.id);
-  if (!ex) { g.nodes.push({ sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }); return; }
+  const ix = index(g);
+  const ex = ix.byId.get(node.id);
+  if (!ex) { const n = { sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }; g.nodes.push(n); ix.byId.set(n.id, n); return; }
   ex.sourceRefs = [...new Set([...ex.sourceRefs, ...(node.sourceRefs || [])])];
   if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
 }
@@ -49,15 +64,40 @@ export function addNode(g, node) {
 // Every edge points from the node that starts the interaction; `pull` marks one started by its head node (spec 004).
 export function addEdge(g, from, to, lbl, { pull = false } = {}) {
   const id = `${from}>${to}:${lbl}`;
-  if (!g.edges.some((e) => e.id === id)) g.edges.push({ id, from, to, label: lbl, pull });
+  const ix = index(g);
+  if (!ix.edgeIds.has(id)) { g.edges.push({ id, from, to, label: lbl, pull }); ix.edgeIds.add(id); }
 }
 export const PULL = { pull: true };
 
 export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
 export const one = (g, role) => g.nodes.find((n) => n.role === role);
 export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
-export const dropEdges = (g, pred) => { g.edges = g.edges.filter((e) => !pred(e)); };
-export const dropNode = (g, id) => { g.nodes = g.nodes.filter((n) => n.id !== id); dropEdges(g, (e) => e.from === id || e.to === id); };
+export function dropEdges(g, pred) {
+  const ix = index(g);
+  g.edges = g.edges.filter((e) => {
+    if (ix.dead.has(e)) return false;
+    if (!pred(e)) return true;
+    ix.edgeIds.delete(e.id);
+    return false;
+  });
+  ix.edges = g.edges;
+  ix.dead.clear();
+}
+export function dropNode(g, id) {
+  const ix = index(g);
+  g.nodes = g.nodes.filter((n) => n.id !== id);
+  ix.nodes = g.nodes;
+  ix.byId.delete(id);
+  dropEdges(g, (e) => e.from === id || e.to === id);
+}
+
+// Drops edges one at a time, for rules that drop per store: each id is freed at once, so an edge added again goes to
+// the end as after dropEdges, and one pass at the end removes every dropped edge instead of one pass per drop.
+export function dropping(g, body) {
+  const ix = index(g);
+  body((e) => { if (ix.edgeIds.delete(e.id)) ix.dead.add(e); });
+  if (ix.dead.size) dropEdges(g, () => false);
+}
 
 // The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
 export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g));
