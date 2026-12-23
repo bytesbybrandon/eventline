@@ -499,9 +499,9 @@ function placeEvents({ g, micro, bus, own, storeOf }, draft) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(E) when the core store is idle, else O(1)
- * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 4 counted (its edge test 3); target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 6.0 counted from these; threshold <= 10
+ * - CRAP Score: 4.0 counted from these; threshold <= 10
  * - Caching: none
  */
 function dropIdleCoreAppend({ g, micro, rel }) {
@@ -531,9 +531,9 @@ function placeCommands({ g, api }, draft) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(k), k = sources of the read model
- * - Cyclomatic Complexity (CC): 8 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 7 counted (its source tests 3 and 1); target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 8.0 counted from these; threshold <= 10
+ * - CRAP Score: 7.0 counted from these; threshold <= 10
  * - Caching: none
  */
 function feedReadModel({ g, micro, bus, own, storeOf, rel }, rm, owner) {
@@ -571,9 +571,9 @@ function placeReadModels(at, readModels) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(M) to index, O(1) per read
- * - Cyclomatic Complexity (CC): 5 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 3 counted (the reader it returns 3); target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 5.0 counted from these; threshold <= 10
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
  * - Caching: read models by name in a Map
  */
 function readerOf({ g, own }, readModels) {
@@ -586,6 +586,21 @@ function readerOf({ g, own }, readModels) {
     if (reader === owner) addEdge(g, reader, rm.key, 'read');
     else { addEdge(g, reader, owner, 'read'); addEdge(g, owner, rm.key, 'read'); }
   };
+}
+
+/**
+ * Commands that read read models: each reads them as its owner.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(R), R = command reads
+ * - Cyclomatic Complexity (CC): 4 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 4.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
+function readCommands({ own }, draft, read) {
+  for (const c of draft.commandReads || []) for (const r of c.reads) read(own.commandOwner(c.command), r);
 }
 
 /**
@@ -654,6 +669,6 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
   const readModels = draft.readModels || [];
   placeReadModels(at, readModels);
   const read = readerOf(at, readModels);
-  for (const c of draft.commandReads || []) for (const r of c.reads) read(own.commandOwner(c.command), r);
+  readCommands(at, draft, read);
   for (const p of draft.policies || []) placePolicy(at, p, read);
 }

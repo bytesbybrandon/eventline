@@ -76,9 +76,9 @@ const at = (m, id) => m.get(id) || [];
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E)
- * - Cyclomatic Complexity (CC): 7 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 8 counted; target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 7.0 counted from these; threshold <= 10
+ * - CRAP Score: 8.0 counted from these; threshold <= 10
  * - Caching: stores of each owner in a Map
  */
 function readModelQueries(g, owned) {
@@ -147,9 +147,9 @@ function cacheReadModels({ g, drop, from, to, readHeavy }, store, queries) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(e), e = edges from the owner
- * - Cyclomatic Complexity (CC): 7 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 6 counted (its edge test 3); target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 7.0 counted from these; threshold <= 10
+ * - CRAP Score: 6.0 counted from these; threshold <= 10
  * - Caching: none
  */
 function rewireOwner({ g, drop, write, from }, o, store, cache, replica) {
@@ -216,9 +216,9 @@ export const REQUIREMENTS = {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N + E): edges grouped once, dropped in one pass
- * - Cyclomatic Complexity (CC): 4 counted; target <= 8
+ * - Cyclomatic Complexity (CC): 2 counted (its per-store callback 3); target <= 8
  * - Branch Coverage: 100% lcov; target >= 90%
- * - CRAP Score: 4.0 counted from these; threshold <= 10
+ * - CRAP Score: 2.0 counted from these; threshold <= 10
  * - Caching: edges by from and to, queries by store
  */
     apply(g, p) {
