@@ -20,9 +20,9 @@ export function encodeDocument(doc) {
  * - Tier: P1 (open a document or share link < 300 ms)
  * - Complexity: O(model + requirements): one parse, one pass over requirements, one projection
  * - Cyclomatic Complexity (CC): 2 counted by hand (ESLint complexity rules); target <= 12
- * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
- * - CRAP Score: 2.0 from those two; threshold <= 15
- * - Largest nested function: `decode` CC 22 counted by hand (21 before spec 006), branch cov 93.9%, CRAP 22.1; over the P1 targets (CC 12, CRAP 15), under the ceiling of 30
+ * - Branch Coverage: 50% from `node --test --experimental-test-coverage --test-reporter=lcov` (below the 80% target: no JSON input reaches the catch-all, which stays as a guard); target >= 80%
+ * - CRAP Score: 2.5 from those two; threshold <= 15
+ * - Largest nested function: `decode` CC 22 counted by hand (21 before spec 006), branch cov 90.9%, CRAP 22.4; over the P1 targets (CC 12, CRAP 15), under the ceiling of 30
  * - Caching: none
  */
 export function decodeDocument(text) {
@@ -45,7 +45,7 @@ function decode(text) {
   if (sourceText !== undefined && typeof sourceText !== 'string') return fail('document-invalid', 'the model source text must be a string');
   const shapeless = doc.requirements.find((r) => r === null || typeof r !== 'object');
   if (shapeless !== undefined) return fail('document-invalid', `invalid requirement in document: expected an object, found ${JSON.stringify(shapeless)}`, { requirement: shapeless });
-  const unknown = doc.requirements.find((r) => !REQUIREMENTS[r.name] || !REQUIREMENTS[r.name].params(r.params || {}).ok);
+  const unknown = doc.requirements.find((r) => !Object.hasOwn(REQUIREMENTS, r.name) || !REQUIREMENTS[r.name].params(r.params || {}).ok);
   if (unknown) return fail('document-invalid', `invalid requirement in document: ${unknown.name}`, { requirement: unknown });
   try { project(doc); } catch (e) { return fail('document-invalid', `document draft cannot be drawn: ${e.message}`); }
   return ok(doc);
