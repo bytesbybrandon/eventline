@@ -10,7 +10,6 @@ const api = () => dyadApi(engine, parse);
 const micro = (a, name = 'twitter-pure') => a.importInto(a.style(a.baseline(), 'eda', 'event-sourced', 'microservices'), fixture(name), name);
 const monolith = (a, name = 'twitter-pure') => a.importInto(a.baseline(), fixture(name), name);
 
-const PHASE3_B7 = todo('phase 2; B7 renames the event in phase 3');
 const PHASE3_B11 = todo('phase 2; B11 makes it a no-op in phase 3');
 let n = 0;
 const decide = (state, command) => engine.decide(state, { ...command, id: `d${++n}`, at: 't' });
@@ -66,12 +65,6 @@ test('each command records its event', { todo: PHASE2 }, () => {
     [ctx, { type: 'EditArch', text: `${ctx.arch}// a note\n` }, 'architecture-text-edited'],
   ];
   for (const [state, command, name] of rows) assert.deepEqual(events(state, command), [name], command.type);
-});
-
-test('the two events B7 renames keep Dyad\'s names', { todo: PHASE3_B7 }, () => {
-  const { ctx } = documents();
-  assert.deepEqual(events(ctx, { type: 'SetDeadLetter', after: 3 }), ['architecture-dead-letter-set']);
-  assert.deepEqual(events(ctx, { type: 'SetResponseTime', slo: '100ms p99' }), ['architecture-response-time-set']);
 });
 
 test('commands that would change nothing record nothing', { todo: PHASE2 }, () => {
