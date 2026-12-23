@@ -1,0 +1,136 @@
+// What the kernel asks of every rule: its severity, and why it matters in words people can read. The checks live in the
+// modules, under the same ids; a rule like unknown-reference is checked by several.
+export const RULES = {
+  'unknown-reference': {
+    severity: 'warn', category: 'references',
+    title: 'A line names something the model does not have',
+    why: 'The line has no effect until the eventline model has an element with that name.',
+    fix: 'Correct the name, or add the element to the eventline model.',
+  },
+  'scale-ignored': {
+    severity: 'warn', category: 'sizing',
+    title: 'A fixed count for something that runs on functions',
+    why: 'Functions scale on their own, so the count is not used.',
+    fix: 'Remove the scale line, or run it on containers.',
+  },
+  'scale-below-target': {
+    severity: 'warn', category: 'availability',
+    title: 'A fixed count is too low for the availability target or the zones',
+    why: 'When an instance or its zone fails, too little is left running to keep the promise.',
+    fix: 'Raise the count, remove the scale line so the design decides, or relax the target or zones.',
+  },
+  'shard-field-missing': {
+    severity: 'warn', category: 'data',
+    title: 'A read model is not looked up by the shard key of its store',
+    why: 'A read that does not name the shard key has to ask every shard.',
+    fix: 'Shard by a parameter that every read model of the store has, or move the read model to another store.',
+  },
+  'function-connections': {
+    severity: 'warn', category: 'data',
+    title: 'Functions write to a relational store',
+    why: 'Each running function opens its own connection, and a relational store allows a limited number.',
+    fix: 'Plan for a connection pooler, or run the service on containers.',
+  },
+  'relay-unused': {
+    severity: 'warn', category: 'data',
+    title: 'An outbox relay is chosen for a store that has none',
+    why: 'Only event-driven designs over a state store publish through an outbox, so the choice is not used.',
+    fix: 'Remove relay from the primary line, or make the design event-driven and state-stored.',
+  },
+  'tenant-shard': {
+    severity: 'warn', category: 'tenancy',
+    title: 'Tenants share a store that is sharded by something else',
+    why: 'The data of one tenant ends up on every shard, so it cannot be moved, limited or deleted in one place.',
+    fix: 'Shard the store by the tenant field, or give each tenant a store of its own.',
+  },
+  'tenant-lookup': {
+    severity: 'warn', category: 'tenancy',
+    title: 'A read model can be read without naming the tenant',
+    why: 'Nothing in the lookup keeps one tenant from getting the data of another, and it cannot be sent to the right store.',
+    fix: 'Add the tenant field to the parameters of the read model in the eventline model.',
+  },
+  'timeout-missing': {
+    severity: 'warn', category: 'failure',
+    title: 'An operation handles failure but has no timeout',
+    why: 'A slow dependency never fails, so requests pile up behind it and the fallback is never used.',
+    fix: 'Add timeout(200ms) with the longest wait that is still useful.',
+  },
+  'failure-undecided': {
+    severity: 'warn', category: 'failure',
+    title: 'What happens on failure is missing or contradicts itself',
+    why: 'Someone has to choose between refusing, carrying on and giving a lesser answer. Without a choice, the code decides.',
+    fix: 'Write one of fail-closed, fail-open or degrades("what users get instead").',
+  },
+  'timeout-over-slo': {
+    severity: 'warn', category: 'failure',
+    title: 'A timeout is longer than the promised response time',
+    why: 'The promise is already broken by the time the timeout ends the wait.',
+    fix: 'Shorten the timeout, or relax the response time.',
+  },
+  'fail-open-strict': {
+    severity: 'warn', category: 'failure',
+    title: 'An operation that must be exact carries on without its answer',
+    why: 'Failing open or degrading gives an answer that may be wrong, which the consistency choice rules out.',
+    fix: 'Use fail-closed, or choose PA/EL if an outdated answer is fine.',
+  },
+  'limit-below-load': {
+    severity: 'warn', category: 'failure',
+    title: 'A rate limit is lower than the expected load',
+    why: 'Requests the design is sized for would be refused.',
+    fix: 'Raise the limit, or make it per user or tenant: limit(100 rps per userId).',
+  },
+  'dead-letter-missing': {
+    severity: 'info', category: 'failure',
+    title: 'Queued commands have nowhere to go when they keep failing',
+    why: 'A message that can never succeed is retried forever and can block the ones behind it.',
+    fix: 'Add dead-letter after 5, with the number of tries you want.',
+  },
+  'undo-missing': {
+    severity: 'warn', category: 'workflows',
+    title: 'A workflow across services cannot be taken back',
+    why: 'No transaction covers several stores. When a later step fails, the earlier ones have already happened.',
+    fix: 'Name the command that takes the step back: undo reserveStock with releaseStock. Write none if it should stand.',
+  },
+  'workflow-ignored': {
+    severity: 'warn', category: 'workflows',
+    title: 'A workflow line names a command that starts no workflow',
+    why: 'Workflows are found in the model: an event of one service makes a policy send a command to another. A monolith has none.',
+    fix: 'Name the first command of a workflow listed in the Services tab, or remove the line.',
+  },
+  'query-consistency': {
+    severity: 'warn', category: 'consistency',
+    title: 'A query must be current, but its read model lags',
+    why: 'A read model that is not updated with the write can return old data.',
+    fix: 'Add @update(inline) to the read model, or choose PA/EL for the query.',
+  },
+  'stale-copy': {
+    severity: 'warn', category: 'consistency',
+    title: 'A query must be current, but has a cache, a CDN or replicas',
+    why: 'A copy can be behind the original, so it cannot promise the latest data.',
+    fix: 'Remove the cache, CDN or replicas, or choose PA/EL for the query.',
+  },
+  'read-capacity': {
+    severity: 'warn', category: 'sizing',
+    title: 'A query needs more nodes than it has',
+    why: 'One node cannot answer all of its reads.',
+    fix: 'Let the reads lag so they can use a cache or replicas, or shard the store.',
+  },
+  'idempotency-missing': {
+    severity: 'warn', category: 'consistency',
+    title: 'A queued command cannot tell repeats apart',
+    why: 'A queue can deliver the same command twice.',
+    fix: 'Add idempotent(field) to the line, or @dedupe to the command.',
+  },
+  'scale-below-load': {
+    severity: 'warn', category: 'sizing',
+    title: 'A fixed count is too low for the load',
+    why: 'The service gets more requests than its instances are assumed to handle.',
+    fix: 'Raise the count, or remove the scale line so the load decides.',
+  },
+  unprofiled: {
+    severity: 'info', category: 'sizing',
+    title: 'Operations are sized from the default load',
+    why: 'Their size is a guess until they have a load of their own.',
+    fix: 'Give each one a C or Q line with its load.',
+  },
+};

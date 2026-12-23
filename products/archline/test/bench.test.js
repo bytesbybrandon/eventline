@@ -25,9 +25,9 @@ test('ratio times 10x in batches of 5 and 50x alone, once per round, and spreads
 });
 
 // Issue #225: the near-linear target is 1.1 times the model's own growth, with the model counted as the draft's size.
-test('draftSize counts the draft commands, policies, read models and events', () => {
-  const d = { commandRecords: [1, 2], unboundCommands: [3], policies: [4], readModels: [5, 6], events: [7, 8, 9], nodes: [0, 0], services: [0] };
-  assert.equal(draftSize(d), 9);
+test('draftSize counts the draft commands, policy workers and automations, read models and events', () => {
+  const d = { commands: [1, 2, 3], nodes: [{ role: 'worker' }, { role: 'automation' }, { role: 'actor' }], readModels: [5, 6], storeRefs: [7, 8, 9], services: [0] };
+  assert.equal(draftSize(d), 10);
 });
 
 test('nearLinear passes a median ratio at most 1.1 times the model growth and misses above it', () => {

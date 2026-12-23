@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideUngroupServices, SERVICES_UNGROUPED } from '../../src/domain/commands/ungroup-services.js';
-import { api } from '../support/new-api.js';
+import { api } from '../support/archline.js';
 import { meta, refused, accepted, same, contexts } from '../support/decisions.js';
 
 const ctx = contexts();

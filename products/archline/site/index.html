@@ -10,7 +10,7 @@
   <header class="top">
     <div>
       <div class="brand">archline</div>
-      <div class="sub">Requirement events -> architecture state. Connected to eventline.</div>
+      <div class="sub">An eventline model and its .arch text -> an architecture you can trace.</div>
     </div>
     <div class="row">
       <button id="btn-reset" class="btn">Reset baseline</button>
@@ -22,17 +22,13 @@
   </header>
   <main class="grid">
     <section class="panel">
-      <div class="ph">Requirement events</div>
+      <div class="ph">Architecture text (.arch)</div>
       <div class="pb">
-        <label>Event
-          <select id="event-name"></select>
+        <label>Choices, one statement per line
+          <textarea id="arch-text" rows="10" spellcheck="false"></textarea>
         </label>
-        <label>Params (JSON)
-          <textarea id="event-params" rows="6"></textarea>
-        </label>
-        <div id="event-hint" class="muted" style="font-size:11px;margin:-2px 0 10px"></div>
         <div class="row">
-          <button id="btn-apply" class="btn primary">Apply</button>
+          <button id="btn-apply" class="btn primary">Apply text</button>
           <label class="chk"><input id="snap" type="checkbox" checked> Snap</label>
           <label class="chk"><input id="eda" type="checkbox" checked> EDA</label>
         </div>
@@ -75,6 +71,8 @@
     </section>
   </main>
   <script src="./vendor/eventline.js"></script>
+  <!-- The engine imports @productline/kernel; the browser gets the bundle scripts/build-site.js makes from the installed release. -->
+  <script type="importmap">{ "imports": { "@productline/kernel": "./vendor/kernel.js" } }</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

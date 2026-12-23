@@ -1,19 +1,6 @@
-// ResetServiceScale: back to following traffic; nothing to do when the service has no fixed count.
+// ResetServiceScale: a service goes back to following its load; nothing to do when it has no fixed count.
 import { ok } from '../result.js';
 
 export const SERVICE_SCALE_RESET = 'architecture-service-scale-reset';
 
-/**
- * Decides ResetServiceScale: one service-scale-reset event, or nothing when the service has no fixed count.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 2 measured by `npm run measure`; target <= 8
- * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
- * - CRAP Score: 2.0 measured by `npm run measure`; threshold <= 10
- * - Caching: none
- */
-export function decideResetServiceScale(state, command, meta) {
-  return ok(state.scaling[command.service] === undefined ? [] : [{ ...meta, name: SERVICE_SCALE_RESET, service: command.service }]);
-}
+export const decideResetServiceScale = (state, command, meta) => ok(state.scaling[command.service] === undefined ? [] : [{ ...meta, name: SERVICE_SCALE_RESET, service: command.service }]);

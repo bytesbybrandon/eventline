@@ -42,6 +42,16 @@ for (const [name, version] of Object.entries(PINS)) {
   });
 }
 
+// FR-023: the site's kernel bundle is a fresh build of the installed release, and it exports what the package does.
+test('the vendored kernel bundle is a fresh build of the installed release', async () => {
+  const { kernelBundle, KERNEL_BUNDLE } = await import('../scripts/build-site.js');
+  assert.equal(fs.readFileSync(KERNEL_BUNDLE, 'utf8'), kernelBundle());
+  const bundled = (await import('../site/vendor/kernel.js')).default;
+  const real = createRequire(import.meta.url)('@productline/kernel');
+  assert.deepEqual(Object.keys(bundled), Object.keys(real));
+  assert.equal(typeof bundled.defineExtension, 'function');
+});
+
 for (const name of fs.readdirSync(new URL('./fixtures/', import.meta.url))) {
   test(`vendored eventline parses ${name} as the pinned package does`, () => {
     const text = fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');

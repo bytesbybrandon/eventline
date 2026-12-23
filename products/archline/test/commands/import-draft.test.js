@@ -3,8 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideImportDraft, DRAFT_IMPORTED } from '../../src/domain/commands/import-draft.js';
 import { importEventlineDsl } from '../../src/adapters/eventline.js';
-import { api, draftOf } from '../support/new-api.js';
-import { dsl, parse } from '../support/scenarios.js';
+import { api, draftOf, dsl, parse } from '../support/archline.js';
 import { meta, accepted, same } from '../support/decisions.js';
 
 test('the event is named architecture-draft-imported', () => {

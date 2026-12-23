@@ -25,26 +25,26 @@ Paths are under `products/archline/`.
 
 ## Phase 2: Adopt (PR 3)
 
-- [ ] T013 Confirm #249, #251 and PR #256 have merged or closed; rebase on `main`; ask the owner if one is still open
-- [ ] T014 Commit Dyad's `src/engine/` at `e073b39` over `src/` unchanged, deleting `src/kernel/`, `src/domain/requirements.js` and the Requirements tests, keeping `src/adapters/document-store.js` and the error constructors; mark the tests the copy breaks `todo` with their step (plan.md phase 2)
-- [ ] T015 Pin `@productline/kernel` exactly; allow it in the domain in `test/dependencies.test.js` (fails until T016)
-- [ ] T016 Move `arch/` to `src/domain/arch/`; move `elementKey` to `src/domain/keys.js` and import it from `arch/groupings.js` and `arch/modules/data.js`
-- [ ] T017 Re-apply spec 006 typed errors to `src/adapters/eventline.js`, `src/adapters/document-codec.js` and `src/features/archline.js`; keep the CLI exit codes
-- [ ] T018 Re-apply spec 007's document store wiring and contract suites; `test/ports.test.js` passes
-- [ ] T019 Codec: `DOC_VERSION` 7, `encodeDocument` saving `version`, `arch`, `draft`, `positions`, `history`; #246 and #248's structure; versions 4 and 6 refused in `test/codec.test.js`
-- [ ] T020 Extend the graph-mutation check in `test/scaling.test.js` to `g.groups` (fails on Dyad's `addZones`; the node and edge check already fails on `expandFunctions` in `domain/compute.js`), then re-apply spec 005's index to `src/domain/graph.js` with `addGroup` and a helper that `expandFunctions` uses
-- [ ] T021 Leave `test/projection-pin.test.js` `todo` until T029, which re-pins it once on the bench documents of T025 and the harness of T029
-- [ ] T022 Slice the 26 commands into `src/domain/commands/` with `test/commands/` files per spec 008; `decide` becomes a `Map` dispatcher
-- [ ] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions
-- [ ] T024 Remove Requirements from `site/app.js`, `site/index.html`, `bin/archline.mjs` (`apply` becomes `edit-arch --state --arch`) and the tests; `test/cli.test.js` covers `edit-arch`
-- [ ] T025 Rewrite the bench and array-work edit loop per FR-016 in `scripts/bench.js`, `test/support/scaled.js` and `test/scaling.test.js`, with #252's method and PR #256's target; record SC-006 in the PR
-- [ ] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js` (built from archline's installed registry copy of the kernel, SHA-256 checked), an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
-- [ ] T027 Turn on the Appendix D tests that need no Appendix B item; mark each finding of `test/findings.test.js` per spec Appendix E, leaving B6 items `todo` for phase 3
-- [ ] T028 Export `RULES` and the names of FR-007 from `src/index.js`
-- [ ] T029 Rename the Dyad harness to `test/support/scenarios.js`, `new-api.js` and `normalize.js`; re-pin `test/golden/projection-pin.json`; `test/golden.test.js`: archline's recording equals the `scenarios` field of `test/golden/dyad-e073b39.json` byte for byte, and `behavior.json` is replaced by it; no `todo` left but phase 3's B items
-- [ ] T030 [P] ADRs (numbers at merge): kernel in the domain (supersedes ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, serverless and `run`, the timeline as facts; index them in `docs/adr/README.md`
-- [ ] T031 [P] Constitution 2.0.0 (principles II, III, VI and Additional Constraints per FR-026); `docs/guardrails/ARCHITECTURE.md` boundaries and layer rules
-- [ ] T032 Browser smoke check of the site: import an example, edit the `.arch` text, save, share and reopen
+- [x] T013 Confirm #249, #251 and PR #256 have merged or closed; rebase on `main`; ask the owner if one is still open
+- [x] T014 Commit Dyad's `src/engine/` at `e073b39` over `src/` unchanged, deleting `src/kernel/`, `src/domain/requirements.js` and the Requirements tests, keeping `src/adapters/document-store.js` and the error constructors; mark the tests the copy breaks `todo` with their step (plan.md phase 2)
+- [x] T015 Pin `@productline/kernel` exactly; allow it in the domain in `test/dependencies.test.js` (fails until T016)
+- [x] T016 Move `arch/` to `src/domain/arch/`; move `elementKey` to `src/domain/keys.js` and import it from `arch/groupings.js` and `arch/modules/data.js`
+- [x] T017 Re-apply spec 006 typed errors to `src/adapters/eventline.js`, `src/adapters/document-codec.js` and `src/features/archline.js`; keep the CLI exit codes
+- [x] T018 Re-apply spec 007's document store wiring and contract suites; `test/ports.test.js` passes
+- [x] T019 Codec: `DOC_VERSION` 7, `encodeDocument` saving `version`, `arch`, `draft`, `positions`, `history`; #246 and #248's structure; versions 4 and 6 refused in `test/codec.test.js`
+- [x] T020 Extend the graph-mutation check in `test/scaling.test.js` to `g.groups` (fails on Dyad's `addZones`; the node and edge check already fails on `expandFunctions` in `domain/compute.js`), then re-apply spec 005's index to `src/domain/graph.js` with `addGroup` and a helper that `expandFunctions` uses
+- [x] T021 Leave `test/projection-pin.test.js` `todo` until T029, which re-pins it once on the bench documents of T025 and the harness of T029
+- [x] T022 Slice the 26 commands into `src/domain/commands/` with `test/commands/` files per spec 008; `decide` becomes a `Map` dispatcher
+- [ ] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions (the gate passes with an empty allow list in PR #260; budget blocks for every P0 function Dyad's code brings follow in the next pull request of phase 2)
+- [x] T024 Remove Requirements from `site/app.js`, `site/index.html`, `bin/archline.mjs` (`apply` becomes `edit-arch --state --arch`) and the tests; `test/cli.test.js` covers `edit-arch`
+- [x] T025 Rewrite the bench and array-work edit loop per FR-016 in `scripts/bench.js`, `test/support/scaled.js` and `test/scaling.test.js`, with #252's method and PR #256's target; record SC-006 in the PR
+- [x] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js` (built from archline's installed registry copy of the kernel, SHA-256 checked), an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
+- [x] T027 Turn on the Appendix D tests that need no Appendix B item; mark each finding of `test/findings.test.js` per spec Appendix E, leaving B6 items `todo` for phase 3
+- [x] T028 Export `RULES` and the names of FR-007 from `src/index.js`
+- [x] T029 Rename the Dyad harness to `test/support/scenarios.js`, `new-api.js` and `normalize.js`; re-pin `test/golden/projection-pin.json`; `test/golden.test.js`: archline's recording equals the `scenarios` field of `test/golden/dyad-e073b39.json` byte for byte, and `behavior.json` is replaced by it; no `todo` left but phase 3's B items
+- [x] T030 [P] ADRs (numbers at merge): kernel in the domain (supersedes ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, serverless and `run`, the timeline as facts; index them in `docs/adr/README.md`
+- [x] T031 [P] Constitution 2.0.0 (principles II, III, VI and Additional Constraints per FR-026); `docs/guardrails/ARCHITECTURE.md` boundaries and layer rules
+- [x] T032 Browser smoke check of the site: import an example, edit the `.arch` text, save, share and reopen
 
 ## Phase 3: Owner decisions (PR 4)
 

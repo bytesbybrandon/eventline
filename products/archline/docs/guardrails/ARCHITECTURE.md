@@ -2,22 +2,21 @@
 
 ## Boundaries
 
-- `src/domain/` (pure): decider (`decide`, `evolve`, `initialState`), one slice per command in `src/domain/commands/` with its scenarios in `test/commands/` under the same name (ADR-0014), requirement catalogue (param smart constructors + graph rules), graph helpers, projection (`project`, `metrics`), typed results, style vocabulary (`style.js`), draft keys (`keys.js`), and the `.arch` text language (`arch/`: lexer, modules `style` and `deploy`, line edits). No DOM, storage, network, clock or randomness.
+- `src/domain/` (pure): decider (`decide`, `evolve`, `initialState`), one slice per command in `src/domain/commands/` with its scenarios in `test/commands/` under the same name (26 commands, ADR-0014), graph helpers, projection steps (`project`, `metrics`; data, compute, ops, availability, tenancy, CDN, failure and flow), the timeline (`history.js`), typed results, draft keys (`keys.js`, the only maker of keys), and the `.arch` text language (`arch/`: lexer, the extension on `@productline/kernel`, modules `style`, `deploy`, `data`, `ops` and `flow`, rules, line edits). No DOM, storage, network, clock or randomness.
 - `src/features/`: application handlers. Stamp commands from the clock and id ports, run the injected decider, fold its events. Viewer preferences (positions) live here, outside the decider.
-- `src/kernel/` (pure, temporary): the shared extension shapes until eventline's kernel package is published (ADR-0010).
 - `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), document store (web storage and files, backends injected), default clock and UUIDv7 id adapters.
-- `site/` (browser UI) and `bin/` (CLI) are composition roots: they call `src/index.js` and wire the adapters they inject, such as the eventline parser.
+- `site/` (browser UI) and `bin/` (CLI) are composition roots: they call `src/index.js` and wire the adapters they inject, such as the eventline parser. The site loads `@productline/kernel` from `site/vendor/kernel.js` through an import map (ADR-0015).
 
 ## Patterns
 
-- The document is decider state: the `.arch` text, the imported draft, recorded requirements and positions. Style, groupings and counts are derived from the text and never saved; the architecture graph is never stored; `project(doc)` derives it (ADR-0008).
-- Only `src/domain/graph.js` changes `g.nodes` and `g.edges` (`addNode`, `addEdge`, `dropEdges`, `dropNode`, `dropping`), so its index of nodes and edges cannot drift; `test/scaling.test.js` enforces it (spec 005).
+- The document is decider state: the `.arch` text, the imported draft, positions and the timeline (format 7, ADR-0019). Every choice is an `.arch` line (ADR-0016); the fields the text decides are derived from it and never saved; the architecture graph is never stored; `project(doc)` derives it (ADR-0008).
+- Only `src/domain/graph.js` changes `g.nodes`, `g.edges` and `g.groups` (`addNode`, `addEdge`, `dropEdges`, `dropNode`, `addGroup`, `replaceGraph`), so its index of nodes and edges cannot drift; `test/scaling.test.js` enforces it (spec 005, extended to groups in spec 009).
 - Rules find nodes by `role`, never by parsing ids. Ids are deterministic keys, so the same facts give the same ids and saved positions survive replay.
 - Business rejections are `{ ok: false, error: { kind: 'BusinessError', code, message, details } }`, never exceptions.
 - A failing port or adapter returns a `ServiceError` (`service`, `operation`, `retryable`, `cause`); a throw no adapter expected becomes an `UnexpectedError` (`code: 'unexpected'`) only where a `try` already is or at a composition root, and the caller fails closed (ADR-0012).
 - The CLI exits 1 for `BusinessError`, 74 for `ServiceError` and 70 for `UnexpectedError`.
-- Requirement events are named `entity[-qualifier]-verb`, one concept per segment (`architecture-faulttolerance-required`).
-- Documents from storage, share links or files pass `decodeDocument` (shape, version, params) before use, and are written with `encodeDocument`.
+- Events are named `architecture-<what>-<verb>`, one concept per segment (`architecture-store-set`); phase 3 of spec 009 renames Dyad's two that are not (B7).
+- Documents from storage, share links or files pass `decodeDocument` (shape, version, `.arch` text, timeline entries) before use, and are written with `encodeDocument`.
 - Saved documents are loaded and saved only through the document store (`webDocumentStore` in the site, `fileDocumentStore` in the CLI); `test/ports.test.js` checks the wiring.
 - Every port has one contract suite in `test/contracts/` (safety layer for every adapter and double, opt-in capability layer); a new adapter or double runs through it (ADR-0013).
 
@@ -31,7 +30,7 @@
 
 ## Layer rules
 
-`test/dependencies.test.js` enforces them: kernel imports nothing in `src/`; domain imports domain and kernel; features import features and domain; adapters import adapters, features, domain and kernel; `src/index.js` imports any layer; `bin/` and `site/` import `src/index.js` only, plus the eventline parser they inject (and Node built-ins in `bin/`). No import cycle between files or between folders under `src/`.
+`test/dependencies.test.js` enforces them: domain imports domain and the `@productline/kernel` package only (ADR-0015); features import features and domain; adapters import adapters, features and domain; `src/index.js` imports any layer; `bin/` and `site/` import `src/index.js` only, plus the eventline parser they inject (and Node built-ins in `bin/`). No import cycle between files or between folders under `src/`.
 
 ## Waivers
 

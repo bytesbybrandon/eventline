@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createArchline } from '../../src/features/archline.js';
 import { importEventlineDsl } from '../../src/adapters/eventline.js';
 import { encodeDocument, decodeDocument } from '../../src/adapters/document-codec.js';
-import { parse, dsl } from '../support/scenarios.js';
+import { parse, dsl } from '../support/archline.js';
 
 let n = 0;
 const app = createArchline({ clock: { now: () => '2026-12-22T00:00:00.000Z' }, ids: { next: () => `c${++n}` } });
@@ -15,7 +15,7 @@ const baseline = () => app.initialState();
 const imported = () => {
   const draft = must(importEventlineDsl(dsl('twitter-pure.dsl'), { parse, name: 'twitter' }));
   const doc = must(app.importDraft(app.initialState(), draft));
-  return must(app.recordRequirement(doc, { name: 'architecture-users-grown', params: { from_rps: 20, to_rps: 800 } }));
+  return must(app.setZones(doc, 3));
 };
 const same = (a, b) => assert.equal(encodeDocument(a), encodeDocument(b));
 const storageFailure = (r, code, operation) => {
@@ -36,7 +36,7 @@ export function documentStoreContract(name, { make, failing, full }) {
     assert.deepEqual(store.load(key(1)), { ok: true, value: null });
   });
 
-  t('a saved baseline and a saved imported model with requirements load back with the same encoding', () => {
+  t('a saved baseline and a saved imported model with a timeline load back with the same encoding', () => {
     for (const doc of [baseline(), imported()]) {
       const { store, key } = make();
       assert.equal(store.save(key(1), doc).ok, true);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideScaleService, SERVICE_SCALED } from '../../src/domain/commands/scale-service.js';
-import { api } from '../support/new-api.js';
+import { api } from '../support/archline.js';
 import { meta, refused, accepted, none, same, key, contexts } from '../support/decisions.js';
 
 const ctx = contexts();
@@ -30,8 +30,8 @@ test('Given three services When an unknown service is scaled Then service-unknow
   same(scale(ctx, key('nowhere'), 2), refused('service-unknown', `the imported model has no service ${key('nowhere')}`, { service: key('nowhere') }));
 });
 
-test('Given Orders When the count is not a whole number from 1 to 20 Then instances-invalid', () => {
-  for (const n of [0, 21, 1.5, '3']) same(scale(ctx, key('orders'), n), refused('instances-invalid', 'instances must be a whole number from 1 to 20', { instances: n }));
+test('Given Orders When the count is not a whole number from 1 to 1000 Then instances-invalid', () => {
+  for (const n of [0, 1001, 1.5, '3']) same(scale(ctx, key('orders'), n), refused('instances-invalid', 'instances must be a whole number from 1 to 1000', { instances: n }));
 });
 
 test('Given Orders fixed at 3 When it is fixed at 3 again Then no events', () => {

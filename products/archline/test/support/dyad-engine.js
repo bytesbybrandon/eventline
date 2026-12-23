@@ -9,8 +9,9 @@ const entry = named ? pathToFileURL(named).href : new URL('../../src/index.js', 
 
 export const engine = await import(entry);
 export const { parse } = createRequire(entry)('eventline-axi');
-// Phase 0 tests are todo on archline's engine and real tests on Dyad's, so the script sees their failures.
-export const todo = (phase) => (named ? false : phase);
+// The phase 0 tests were todo on archline's engine until phase 2 adopted Dyad's; a test still waiting names its phase in
+// a label that does not start with 'phase 2'.
+export const todo = (phase) => (named || phase.startsWith('phase 2') ? false : phase);
 // Read-side helpers for the phase 0 tests, called only inside test bodies.
 export const labels = (doc) => engine.project(doc).nodes.map((n) => n.label);
 export const count = (doc, re) => labels(doc).filter((l) => re.test(l)).length;

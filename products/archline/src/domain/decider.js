@@ -1,16 +1,17 @@
 // Decider over the archline document: decide(state, command) -> Result<events>, evolve(state, event) -> state.
 // Pure: ids and timestamps arrive inside the command.
 //
-// Version 6: the .arch text (`arch`) is the source of truth for style, groupings and fixed instance counts. `mode`,
-// `persistence`, `topology`, `groupings` and `scaling` are what that text decides, recomputed whenever it changes
-// (and by the codec on load), so readers can keep using them; they are never saved. UI choices are written into the text as line edits.
-// `archOverlay` is the parse of that text, also never saved, so a line edit finds its lines without a second parse (#251).
+// Version 7: the .arch text (`arch`) is the source of truth for style, groupings, fixed instance counts, runtimes,
+// stores, caches and operation loads. `mode`, `persistence`, `topology`, `groupings`, `scaling`, `compute`, `stores`,
+// `primaries`, `caches`, `operations`, `target`, `zones` and the rest are what that text decides, recomputed whenever it
+// changes (and by the codec on load), so readers can keep using them; they are never saved. UI choices are written into
+// the text as line edits. `archOverlay` is the parse of that text, also never saved, so a line edit finds its lines
+// without a second parse (#251).
 import { fail } from './result.js';
 import { parseArch, DEFAULT_ARCH } from './arch/index.js';
-import { setStyle, addGrouping, removeGrouping, setScale, removeScale, clearDeployment } from './arch/edit.js';
+import { setStyle, addGrouping, removeGrouping, setScale, removeScale, setRun, setTarget, setZones, setStore, removeStore, setPrimary, setCache, setCdn, setTenancy, setDefaultLoad, setResponseTime, setOperation, setFailure, setWorkflow, setUndo, setDeadLetter, clearDeployment } from './arch/edit.js';
 import { GROUP_LABEL_MAX } from './arch/groupings.js';
-import { servicesOf } from './commands/services.js';
-import { decideRecordRequirement } from './commands/record-requirement.js';
+import { idsOf, serviceName, targetName } from './commands/services.js';
 import { decideImportDraft, DRAFT_IMPORTED } from './commands/import-draft.js';
 import { decideUpdateModel, MODEL_UPDATED } from './commands/update-model.js';
 import { decideChangeStyle, STYLE_CHANGED } from './commands/change-style.js';
@@ -20,16 +21,32 @@ import { decideGroupServices, SERVICES_GROUPED } from './commands/group-services
 import { decideUngroupServices, SERVICES_UNGROUPED } from './commands/ungroup-services.js';
 import { decideScaleService, SERVICE_SCALED } from './commands/scale-service.js';
 import { decideResetServiceScale, SERVICE_SCALE_RESET } from './commands/reset-service-scale.js';
+import { decideSetRuntime, RUNTIME_SET } from './commands/set-runtime.js';
+import { decideSetStore, STORE_SET } from './commands/set-store.js';
+import { decideRemoveStore, STORE_REMOVED } from './commands/remove-store.js';
+import { decideSetPrimary, PRIMARY_SET } from './commands/set-primary.js';
+import { decideSetCache, CACHE_SET } from './commands/set-cache.js';
+import { decideSetDefaultLoad, DEFAULT_LOAD_SET } from './commands/set-default-load.js';
+import { decideSetTarget, TARGET_SET } from './commands/set-target.js';
+import { decideSetZones, ZONES_SET } from './commands/set-zones.js';
+import { decideSetResponseTime, RESPONSE_TIME_SET } from './commands/set-response-time.js';
+import { decideSetOperation, OPERATION_SET } from './commands/set-operation.js';
+import { decideSetCdn, CDN_SET } from './commands/set-cdn.js';
+import { decideSetTenancy, TENANCY_SET } from './commands/set-tenancy.js';
+import { decideSetFailure, FAILURE_SET } from './commands/set-failure.js';
+import { decideSetDeadLetter, DEAD_LETTER_SET } from './commands/set-dead-letter.js';
+import { decideSetWorkflow, WORKFLOW_SET } from './commands/set-workflow.js';
+import { decideSetUndo, UNDO_SET } from './commands/set-undo.js';
 import { decideEditArch, ARCH_EDITED } from './commands/edit-arch.js';
 
 export { GROUP_LABEL_MAX };
-export { DRAFT_IMPORTED, STYLE_CHANGED, PERSISTENCE_CHANGED, TOPOLOGY_CHANGED, MODEL_UPDATED, SERVICES_GROUPED, SERVICES_UNGROUPED, SERVICE_SCALED, SERVICE_SCALE_RESET, ARCH_EDITED };
+export { DRAFT_IMPORTED, MODEL_UPDATED, STYLE_CHANGED, PERSISTENCE_CHANGED, TOPOLOGY_CHANGED, SERVICES_GROUPED, SERVICES_UNGROUPED, SERVICE_SCALED, SERVICE_SCALE_RESET, RUNTIME_SET, STORE_SET, STORE_REMOVED, PRIMARY_SET, CACHE_SET, DEFAULT_LOAD_SET, TARGET_SET, ZONES_SET, RESPONSE_TIME_SET, OPERATION_SET, CDN_SET, TENANCY_SET, FAILURE_SET, DEAD_LETTER_SET, WORKFLOW_SET, UNDO_SET, ARCH_EDITED };
 
-export const DOC_VERSION = 6;
+export const DOC_VERSION = 7;
 
-// The state with new .arch text and the fields it decides.
 /**
- * Sets the .arch text, the fields it decides and its overlay; a caller that already parsed the text passes the parse to skip a second one.
+ * Sets the .arch text, the fields it decides and its overlay; the draft's ids let lines name elements as #id. A caller
+ * that already parsed the text passes the parse to skip a second one.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
@@ -39,21 +56,15 @@ export const DOC_VERSION = 6;
  * - CRAP Score: 2.0 from those two; threshold <= 10
  * - Caching: none
  */
-export const withArch = (state, text, parsed = parseArch(text)) => ({ ...state, arch: text, archOverlay: parsed.overlay, ...parsed.fields });
+export const withArch = (state, text, parsed = parseArch(text, { ids: state.draft?.ids })) => ({ ...state, arch: text, archOverlay: parsed.overlay, ...parsed.fields });
 
 export function initialState() {
-  return withArch({ version: DOC_VERSION, draft: null, requirements: [], positions: {} }, DEFAULT_ARCH);
+  return withArch({ version: DOC_VERSION, draft: null, positions: {}, history: [] }, DEFAULT_ARCH);
 }
 
-const serviceName = (state, key) => servicesOf(state).find((s) => s.key === key)?.label ?? key.replace(/^el:microservice:/, '');
-// A scale target as the text names it: a unit by its name, otherwise the service.
-const targetName = (state, key) => state.groupings.find((gr) => `og:${gr.id}` === key)?.label ?? serviceName(state, key);
-const styleOf = (state) => ({ mode: state.mode, persistence: state.persistence, topology: state.topology });
-
 // Each command decides in its own slice under ./commands/ (spec 008). A Map never coerces its key and has no
-// inherited entries, so only the eleven command types below find a decision.
+// inherited entries, so only the command types below find a decision.
 const DECISIONS = new Map([
-  ['RecordRequirement', decideRecordRequirement],
   ['ImportDraft', decideImportDraft],
   ['UpdateModel', decideUpdateModel],
   ['ChangeStyle', decideChangeStyle],
@@ -63,6 +74,22 @@ const DECISIONS = new Map([
   ['UngroupServices', decideUngroupServices],
   ['ScaleService', decideScaleService],
   ['ResetServiceScale', decideResetServiceScale],
+  ['SetRuntime', decideSetRuntime],
+  ['SetStore', decideSetStore],
+  ['RemoveStore', decideRemoveStore],
+  ['SetPrimary', decideSetPrimary],
+  ['SetCache', decideSetCache],
+  ['SetDefaultLoad', decideSetDefaultLoad],
+  ['SetTarget', decideSetTarget],
+  ['SetZones', decideSetZones],
+  ['SetResponseTime', decideSetResponseTime],
+  ['SetOperation', decideSetOperation],
+  ['SetCdn', decideSetCdn],
+  ['SetTenancy', decideSetTenancy],
+  ['SetFailure', decideSetFailure],
+  ['SetDeadLetter', decideSetDeadLetter],
+  ['SetWorkflow', decideSetWorkflow],
+  ['SetUndo', decideSetUndo],
   ['EditArch', decideEditArch],
 ]);
 
@@ -72,9 +99,9 @@ const DECISIONS = new Map([
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1) for the Map lookup, plus the cost of the command's decision (see its slice)
- * - Cyclomatic Complexity (CC): 2 measured by `npm run measure` (30 before spec 008); target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured by `npm run measure` (Dyad's switch had 27 cases); target <= 8
  * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
- * - CRAP Score: 2.0 measured from those two (30.0 before spec 008); threshold <= 10
+ * - CRAP Score: 2.0 measured from those two; threshold <= 10
  * - Caching: none
  */
 export function decide(state, command) {
@@ -84,56 +111,68 @@ export function decide(state, command) {
   return decision(state, command, meta);
 }
 
+const styleOf = (state) => ({ mode: state.mode, persistence: state.persistence, topology: state.topology });
+// An evolution that rewrites the text: edit(state, event) gives the new text, from the overlay of the current one.
+const rewrite = (edit) => (state, event) => withArch(state, edit(state, event, state.archOverlay));
+const restyle = (axis) => rewrite((state, event, o) => setStyle(state.arch, { ...styleOf(state), [axis]: event[axis] }, o));
+
 /**
  * What each event does to the state, one function per event (#251).
  *
  * # Performance & Risk Budget, for each evolution below
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(arch text) with one parse for an event that changes the text; O(R) to record a requirement, R = requirements
- * - Cyclomatic Complexity (CC): 1 each counted by hand, `restyle` and the function it returns included; target <= 8
+ * - Complexity: O(arch text) with one parse of the new text, the edit reusing the overlay of the current one
+ * - Cyclomatic Complexity (CC): 1 each counted by hand; target <= 8
  * - Branch Coverage: 100% each from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
  * - CRAP Score: 1.0 each from those two; threshold <= 10
  * - Caching: none
  */
-const restyle = (axis) => (state, event) => withArch(state, setStyle(state.arch, { ...styleOf(state), [axis]: event[axis] }, state.archOverlay));
-const draftImported = (state, event) => ({ ...withArch(state, clearDeployment(state.arch, state.archOverlay)), draft: { source: event.source, ...event.draft }, requirements: [], positions: {} });
-// Groupings and instance counts naming services the new model no longer has stay in the text; nothing uses them.
-const modelUpdated = (state, event) => ({ ...state, draft: { source: event.source, ...event.draft } });
-const servicesGrouped = (state, event) => withArch(state, addGrouping(state.arch, { label: event.label, share: event.share, names: event.services.map((k) => serviceName(state, k)) }));
-const servicesUngrouped = (state, event) => withArch(state, removeGrouping(state.arch, event.groupId, state.archOverlay));
-const serviceScaled = (state, event) => withArch(state, setScale(state.arch, event.service, targetName(state, event.service), event.instances, state.archOverlay));
-const serviceScaleReset = (state, event) => withArch(state, removeScale(state.arch, event.service, state.archOverlay));
-const archEdited = (state, event) => withArch(state, event.text);
-const requirementRecorded = (state, event) => ({ ...state, requirements: [...state.requirements, { id: event.id, name: event.name, params: event.params, at: event.at }] });
-
-// A Map never coerces its key and has no inherited entries, so any other event name, inherited or coerced ones
-// included, is recorded as a requirement, as with the switch before #251.
 const EVOLUTIONS = new Map([
-  [DRAFT_IMPORTED, draftImported],
-  [MODEL_UPDATED, modelUpdated],
+  [DRAFT_IMPORTED, (state, event) => ({ ...withArch({ ...state, draft: { source: event.source, ...event.draft } }, clearDeployment(state.arch, state.archOverlay)), positions: {}, history: [] })],
+  // Groupings and instance counts naming services the new model no longer has stay in the text; nothing uses them.
+  // The text is read again, since an #id may now name an element that was renamed.
+  [MODEL_UPDATED, (state, event) => withArch({ ...state, draft: { source: event.source, ...event.draft } }, state.arch)],
   [STYLE_CHANGED, restyle('mode')],
   [PERSISTENCE_CHANGED, restyle('persistence')],
   [TOPOLOGY_CHANGED, restyle('topology')],
-  [SERVICES_GROUPED, servicesGrouped],
-  [SERVICES_UNGROUPED, servicesUngrouped],
-  [SERVICE_SCALED, serviceScaled],
-  [SERVICE_SCALE_RESET, serviceScaleReset],
-  [ARCH_EDITED, archEdited],
+  [SERVICES_GROUPED, rewrite((s, e, o) => addGrouping(s.arch, { label: e.label, share: e.share, names: e.services.map((k) => serviceName(s, k)) }, idsOf(s), o))],
+  [SERVICES_UNGROUPED, rewrite((s, e, o) => removeGrouping(s.arch, e.groupId, o))],
+  [SERVICE_SCALED, rewrite((s, e, o) => setScale(s.arch, e.service, targetName(s, e.service), e.instances, idsOf(s), o))],
+  [SERVICE_SCALE_RESET, rewrite((s, e, o) => removeScale(s.arch, e.service, idsOf(s), o))],
+  [RUNTIME_SET, rewrite((s, e, o) => setRun(s.arch, e.target, e.label, e.on, idsOf(s), o))],
+  [STORE_SET, rewrite((s, e, o) => setStore(s.arch, { id: e.storeId, label: e.label, names: e.names, kind: e.kind, shard: e.shard, replicas: e.replicas }, idsOf(s), o))],
+  [STORE_REMOVED, rewrite((s, e, o) => removeStore(s.arch, e.storeId, o))],
+  [PRIMARY_SET, rewrite((s, e, o) => setPrimary(s.arch, e.target, e.label, { kind: e.kind, shard: e.shard, replicas: e.replicas, relay: e.relay }, idsOf(s), o))],
+  [CACHE_SET, rewrite((s, e, o) => setCache(s.arch, e.readModel, e.label, e.cache, idsOf(s), o))],
+  [DEFAULT_LOAD_SET, rewrite((s, e, o) => setDefaultLoad(s.arch, e.scale, o))],
+  [TARGET_SET, rewrite((s, e, o) => setTarget(s.arch, e.target, o))],
+  [ZONES_SET, rewrite((s, e, o) => setZones(s.arch, e.zones, o))],
+  [RESPONSE_TIME_SET, rewrite((s, e, o) => setResponseTime(s.arch, e.slo, o))],
+  [OPERATION_SET, rewrite((s, e, o) => setOperation(s.arch, { kind: e.kind, name: e.operation, scale: e.scale, consistency: e.consistency }, idsOf(s), o))],
+  [CDN_SET, rewrite((s, e, o) => setCdn(s.arch, e.readModel, e.label, e.cdn, idsOf(s), o))],
+  [TENANCY_SET, rewrite((s, e, o) => setTenancy(s.arch, e.tenancy, o))],
+  [FAILURE_SET, rewrite((s, e, o) => setFailure(s.arch, { kind: e.kind, name: e.operation, options: e.options }, idsOf(s), o))],
+  [DEAD_LETTER_SET, rewrite((s, e, o) => setDeadLetter(s.arch, e.after, o))],
+  [WORKFLOW_SET, rewrite((s, e, o) => setWorkflow(s.arch, e.workflow, e.style, idsOf(s), o))],
+  [UNDO_SET, rewrite((s, e, o) => setUndo(s.arch, e.command, e.by, idsOf(s), o))],
+  [ARCH_EDITED, (state, event) => withArch(state, event.text)],
 ]);
 
+const unchanged = (state) => state;
+
 /**
- * Folds one event into the state by dispatching to its evolution; any other event is a recorded requirement.
+ * Folds one event into the state by dispatching to its evolution; any other event leaves the state as it is, as in Dyad.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1) for the Map lookup, plus the evolution's cost: one .arch parse for an event that changes the text
- * - Cyclomatic Complexity (CC): 2 counted by hand (`??` counts as a branch; 11 before #251); target <= 8
+ * - Cyclomatic Complexity (CC): 2 counted by hand (`??` counts as a branch; Dyad's switch had 27 cases); target <= 8
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 2.0 from those two (11.0 before #251); threshold <= 10
+ * - CRAP Score: 2.0 from those two; threshold <= 10
  * - Caching: none
  */
 export function evolve(state, event) {
-  return (EVOLUTIONS.get(event.name) ?? requirementRecorded)(state, event);
+  return (EVOLUTIONS.get(event.name) ?? unchanged)(state, event);
 }
 
 export const replay = (events, state = initialState()) => events.reduce(evolve, state);

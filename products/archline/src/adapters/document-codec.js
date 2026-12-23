@@ -2,12 +2,13 @@
 // archline is unreleased, so only the current format opens; there is no upgrade path for earlier ones.
 import { ok, fail, unexpectedError } from '../domain/result.js';
 import { DOC_VERSION, withArch } from '../domain/decider.js';
-import { REQUIREMENTS } from '../domain/requirements.js';
 import { project } from '../domain/projection.js';
+import { HISTORY_LIMIT, isEntry } from '../domain/history.js';
 import { parseArch } from '../domain/arch/index.js';
 
-// What a document saves: facts only. Style, groupings and counts are derived from the .arch text on load.
-const SAVED = ['version', 'arch', 'draft', 'requirements', 'positions'];
+// What a document saves: facts only (constitution II). The timeline is a fact: its changes were computed from the
+// views before and after each change, so it cannot be derived later. Everything else is derived from the .arch text on load.
+const SAVED = ['version', 'arch', 'draft', 'positions', 'history'];
 
 export function encodeDocument(doc) {
   return JSON.stringify(Object.fromEntries(SAVED.map((k) => [k, doc[k] ?? null])));
@@ -18,11 +19,10 @@ export function encodeDocument(doc) {
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open a document or share link < 300 ms)
- * - Complexity: O(model + requirements): one parse, one pass over requirements, one projection
+ * - Complexity: O(model + timeline): one parse, one pass over the timeline, one projection
  * - Cyclomatic Complexity (CC): 2 counted by hand (ESLint complexity rules); target <= 12
- * - Branch Coverage: 50% from `node --test --experimental-test-coverage --test-reporter=lcov` (below the 80% target: no JSON input reaches the catch-all, which stays as a guard); target >= 80%
- * - CRAP Score: 2.5 from those two; threshold <= 15
- * - Largest nested function: `checkShape` CC 6 counted by hand, branch cov 100%, CRAP 6.0 (`decode` was CC 22, CRAP 22.4 before #240)
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 2.0 from those two; threshold <= 15
  * - Caching: none
  */
 export function decodeDocument(text) {
@@ -31,14 +31,14 @@ export function decodeDocument(text) {
 
 // Each check returns a rejection or undefined; the first rejection wins, so this order sets the error a document with several faults gets.
 // A check may keep what it parsed in `opened`, so nothing is parsed twice.
-const CHECKS = [checkObject, checkVersion, checkShape, checkArch, checkDraft, checkRequirements];
+const CHECKS = [checkObject, checkVersion, checkShape, checkDraft, checkArch, checkHistory];
 
 /**
  * Parses the text, runs the checks in order and draws the document; the first rejection wins.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open a document or share link < 300 ms)
- * - Complexity: O(model + requirements): one JSON parse, the checks (one .arch parse, reused), one projection
+ * - Complexity: O(model + timeline): one JSON parse, the checks (one .arch parse, reused), one projection
  * - Cyclomatic Complexity (CC): 5 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
  * - CRAP Score: 5.0 from those two; threshold <= 15
@@ -52,7 +52,8 @@ function decode(text) {
     const rejection = check(doc, opened);
     if (rejection) return rejection;
   }
-  return draw(withArch({ version: DOC_VERSION, draft: doc.draft ?? null, requirements: doc.requirements, positions: doc.positions }, doc.arch, opened.arch));
+  // The fields are always what the text decides, whatever the file says; a share link may leave the timeline out.
+  return draw(withArch({ version: DOC_VERSION, draft: doc.draft ?? null, positions: doc.positions, history: (doc.history ?? []).slice(-HISTORY_LIMIT) }, doc.arch, opened.arch));
 }
 
 /**
@@ -86,37 +87,20 @@ function checkVersion(doc) {
 }
 
 /**
- * Rejects unknown fields, and missing or mistyped architecture text, requirements or positions.
+ * Rejects unknown fields, and missing or mistyped architecture text or positions.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open a document or share link < 300 ms)
  * - Complexity: O(fields)
- * - Cyclomatic Complexity (CC): 6 counted by hand (ESLint complexity rules); target <= 12
+ * - Cyclomatic Complexity (CC): 5 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
- * - CRAP Score: 6.0 from those two; threshold <= 15
+ * - CRAP Score: 5.0 from those two; threshold <= 15
  * - Caching: none
  */
 function checkShape(doc) {
   const extra = Object.keys(doc).find((k) => !SAVED.includes(k));
   if (extra) return fail('document-invalid', `document has an unknown field: ${extra}`, { field: extra });
-  if (typeof doc.arch !== 'string' || !Array.isArray(doc.requirements) || !doc.positions || typeof doc.positions !== 'object') return fail('document-invalid', 'document is missing its architecture text, requirements or positions');
-}
-
-/**
- * Rejects architecture text with an error, naming its line when the diagnostic has one; keeps the parse in `opened.arch`.
- *
- * # Performance & Risk Budget
- * - Tier: P1 (open a document or share link < 300 ms)
- * - Complexity: O(arch text): one parse
- * - Cyclomatic Complexity (CC): 3 counted by hand (ESLint complexity rules); target <= 12
- * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
- * - CRAP Score: 3.0 from those two; threshold <= 15
- * - Caching: none
- */
-function checkArch(doc, opened) {
-  opened.arch = parseArch(doc.arch);
-  const first = opened.arch.diagnostics.find((d) => d.severity === 'error');
-  if (first) return fail('document-invalid', `the architecture text has an error${first.source.line ? ` on line ${first.source.line}` : ''}: ${first.message}`);
+  if (typeof doc.arch !== 'string' || !doc.positions || typeof doc.positions !== 'object') return fail('document-invalid', 'document is missing its architecture text or positions');
 }
 
 /**
@@ -136,21 +120,36 @@ function checkDraft(doc) {
 }
 
 /**
- * Rejects a requirement that is not an object, or whose name or params the catalogue does not accept.
+ * Rejects architecture text with an error, naming its line when the diagnostic has one; keeps the parse in `opened.arch`.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open a document or share link < 300 ms)
- * - Complexity: O(requirements)
+ * - Complexity: O(arch text): one parse, with the draft's ids so #id lines read as names
+ * - Cyclomatic Complexity (CC): 4 counted by hand (ESLint complexity rules); target <= 12
+ * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
+ * - CRAP Score: 4.0 from those two; threshold <= 15
+ * - Caching: none
+ */
+function checkArch(doc, opened) {
+  opened.arch = parseArch(doc.arch, { ids: doc.draft?.ids });
+  const first = opened.arch.diagnostics.find((d) => d.severity === 'error');
+  if (first) return fail('document-invalid', `the architecture text has an error${first.source.line ? ` on line ${first.source.line}` : ''}: ${first.message}`);
+}
+
+/**
+ * Rejects a timeline that is not a list of entries; a missing timeline is an empty one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (open a document or share link < 300 ms)
+ * - Complexity: O(timeline)
  * - Cyclomatic Complexity (CC): 3 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
  * - CRAP Score: 3.0 from those two; threshold <= 15
  * - Caching: none
  */
-function checkRequirements(doc) {
-  const shapeless = doc.requirements.find((r) => r === null || typeof r !== 'object');
-  if (shapeless !== undefined) return fail('document-invalid', `invalid requirement in document: expected an object, found ${JSON.stringify(shapeless)}`, { requirement: shapeless });
-  const unknown = doc.requirements.find((r) => !Object.hasOwn(REQUIREMENTS, r.name) || !REQUIREMENTS[r.name].params(r.params || {}).ok);
-  if (unknown) return fail('document-invalid', `invalid requirement in document: ${unknown.name}`, { requirement: unknown });
+function checkHistory(doc) {
+  const history = doc.history ?? [];
+  if (!Array.isArray(history) || !history.every(isEntry)) return fail('document-invalid', 'document has an invalid timeline entry');
 }
 
 /**
