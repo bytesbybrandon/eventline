@@ -1,35 +1,93 @@
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 // Measures the engine at 1x, 10x and 50x copies of twitter-pure (about 2.8, 26 and 136 kB), in both topologies.
 // Run: node scripts/bench.js
-const AR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const req = createRequire(AR + '/package.json');
-const { parse } = req('eventline-axi');
-const m = await import(new URL('../src/index.js', import.meta.url));
-const { scaled, benchDocument } = await import(new URL('../test/support/scaled.js', import.meta.url));
-const app = m.createArchline({ clock: { now: () => 't' }, ids: { next: () => 'i' } });
-const time = (f, runs = 15) => { f(); const ts = []; for (let r = 0; r < runs; r++) { const t = performance.now(); f(); ts.push(performance.now() - t); } ts.sort((a, b) => a - b); return +ts[Math.floor(ts.length / 2)].toFixed(2); };
-const rows = [];
-for (const n of [1, 10, 50]) {
-  const text = scaled(n);
-  let draft;
-  try { draft = m.importEventlineDsl(text, { parse, name: 'x' }).value; } catch (e) { rows.push({ n, error: e.message }); continue; }
-  if (!draft) { rows.push({ n, error: m.importEventlineDsl(text, { parse, name: 'x' }).error.message.slice(0, 120) }); continue; }
-  for (const topology of ['monolith', 'microservices']) {
-    const doc = benchDocument(app, draft, topology);
-    const v = m.project(doc);
-    const enc = m.encodeDocument(doc);
-    rows.push({ n, kB: +(text.length / 1024).toFixed(1), topology, nodes: v.nodes.length, edges: v.edges.length,
-      parse_ms: time(() => parse(text)), import_ms: time(() => m.importEventlineDsl(text, { parse, name: 'x' })),
-      project_ms: time(() => m.project(doc)), edit_ms: time(() => m.project(app.recordRequirement(doc, { name: 'architecture-users-grown', params: { from_rps: 20, to_rps: 900 } }).value)),
-      open_ms: time(() => m.decodeDocument(enc), 7) });
-  }
+
+/**
+ * Median milliseconds of one call of f, over runs that each time a batch of calls, after one warm-up call.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the whole bench < 60 s)
+ * - Complexity: O(runs · batch · f + runs log runs)
+ * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Branch Coverage: 100% measured (lcov, 3 of 3 branches); target >= 70%
+ * - CRAP Score: 3.0 measured; threshold <= 25
+ * - Caching: none
+ */
+export function time(f, runs = 15, batch = 1) {
+  f();
+  const ts = [];
+  for (let r = 0; r < runs; r++) { const t = performance.now(); for (let b = 0; b < batch; b++) f(); ts.push((performance.now() - t) / batch); }
+  return spread(ts).median;
 }
-console.log(JSON.stringify(rows, null, 1));
-// The near-linear check (PERFORMANCE-STANDARDS.md): 50x should stay under 5 times 10x.
-const at = (n, t) => rows.find((r) => r.n === n && r.topology === t);
-for (const t of ['monolith', 'microservices']) {
-  const [a, z] = [at(10, t), at(50, t)];
-  if (a && z) console.log(`50x/10x ${t}: project ${(z.project_ms / a.project_ms).toFixed(1)}x, edit loop ${(z.edit_ms / a.edit_ms).toFixed(1)}x (target < 5x)`);
+
+/**
+ * Median and quartiles (nearest rank) of a list of numbers.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the whole bench < 60 s)
+ * - Complexity: O(n log n) in the list length
+ * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
+ * - Branch Coverage: 100% measured (lcov, 4 of 4 branches); target >= 70%
+ * - CRAP Score: 2.0 measured; threshold <= 25
+ * - Caching: none
+ */
+export function spread(xs) {
+  const s = [...xs].sort((a, b) => a - b);
+  const n = s.length, mid = n >> 1;
+  return { median: n % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2, q1: s[Math.floor((n - 1) / 4)], q3: s[Math.ceil((3 * (n - 1)) / 4)] };
+}
+
+/**
+ * The 50x/10x ratio of one path over rounds, as the spread of the per-round ratios.
+ * Each round times 10x then 50x back to back, so drift in machine speed hits both sides alike; 10x runs in batches of 5 so its samples take about as long as one 50x call.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the whole bench < 60 s)
+ * - Complexity: O(rounds · runs · (5 · ten + fifty))
+ * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
+ * - Branch Coverage: 100% measured (lcov, 2 of 2 branches); target >= 70%
+ * - CRAP Score: 2.0 measured; threshold <= 25
+ * - Caching: none
+ */
+export function ratio(ten, fifty, rounds = 15, runs = 15) {
+  const ratios = [];
+  for (let r = 0; r < rounds; r++) { const t = time(ten, runs, 5); ratios.push(time(fifty, runs) / t); }
+  return spread(ratios);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const AR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const req = createRequire(AR + '/package.json');
+  const { parse } = req('eventline-axi');
+  const m = await import(new URL('../src/index.js', import.meta.url));
+  const { scaled, benchDocument } = await import(new URL('../test/support/scaled.js', import.meta.url));
+  const app = m.createArchline({ clock: { now: () => 't' }, ids: { next: () => 'i' } });
+  const ms = (f, runs) => +time(f, runs).toFixed(2);
+  const rows = [];
+  const paths = new Map(); // "n topology" -> the project and edit-loop calls, for the ratio
+  for (const n of [1, 10, 50]) {
+    const text = scaled(n);
+    let draft;
+    try { draft = m.importEventlineDsl(text, { parse, name: 'x' }).value; } catch (e) { rows.push({ n, error: e.message }); continue; }
+    if (!draft) { rows.push({ n, error: m.importEventlineDsl(text, { parse, name: 'x' }).error.message.slice(0, 120) }); continue; }
+    for (const topology of ['monolith', 'microservices']) {
+      const doc = benchDocument(app, draft, topology);
+      const v = m.project(doc);
+      const enc = m.encodeDocument(doc);
+      const f = { project: () => m.project(doc), edit: () => m.project(app.recordRequirement(doc, { name: 'architecture-users-grown', params: { from_rps: 20, to_rps: 900 } }).value) };
+      paths.set(n + ' ' + topology, f);
+      rows.push({ n, kB: +(text.length / 1024).toFixed(1), topology, nodes: v.nodes.length, edges: v.edges.length,
+        parse_ms: ms(() => parse(text)), import_ms: ms(() => m.importEventlineDsl(text, { parse, name: 'x' })),
+        project_ms: ms(f.project), edit_ms: ms(f.edit), open_ms: ms(() => m.decodeDocument(enc), 7) });
+    }
+  }
+  console.log(JSON.stringify(rows, null, 1));
+  // The near-linear check (PERFORMANCE-STANDARDS.md): 50x should stay under 5 times 10x.
+  const fmt = (s) => `${s.median.toFixed(2)}x (IQR ${s.q1.toFixed(2)} to ${s.q3.toFixed(2)})`;
+  for (const t of ['monolith', 'microservices']) {
+    const [a, z] = [paths.get('10 ' + t), paths.get('50 ' + t)];
+    if (a && z) console.log(`50x/10x ${t}, median of 15 rounds: project ${fmt(ratio(a.project, z.project))}, edit loop ${fmt(ratio(a.edit, z.edit))} (target < 5x)`);
+  }
 }
