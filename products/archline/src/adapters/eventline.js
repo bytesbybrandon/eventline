@@ -131,13 +131,14 @@ function addReadsAndPolicies(b, model) {
 }
 
 // Who runs a policy: each of its workers, or one automation when it has none (spec 002 F5), labelled with the
-// policy's name, else `<trigger event> policy` or `schedule policy`.
+// policy's name, else `<trigger event> policy` or `<schedule> policy` (such as `every 1 hours policy`).
 function runnersOf(b, p, trigger) {
   const { node, isService } = b;
   const rules = p.rules || [];
   const workers = [...new Set(rules.map((r) => r.worker).filter(Boolean))];
   const name = p.name || trigger || 'policy';
-  if (!workers.length) return [{ k: node('automation', 'automation', p.name || `${trigger || 'schedule'} policy`, [trigger || 'schedule', ...(p.name ? [p.name] : [])]), rules }];
+  const cause = trigger || p.trigger?.schedule || 'schedule';
+  if (!workers.length) return [{ k: node('automation', 'automation', p.name || `${cause} policy`, [cause, ...(p.name ? [p.name] : [])]), rules }];
   return workers.map((w) => ({ k: isService(w) ? node('service', 'service', w, [w, name]) : node('worker', 'worker', w, [w, name]), rules: rules.filter((r) => r.worker === w) }));
 }
 
