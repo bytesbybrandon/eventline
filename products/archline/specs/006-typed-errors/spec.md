@@ -91,8 +91,8 @@ A library caller (the site, the CLI, a test) receives `UnexpectedError` for a fa
 4. **Given** a document whose requirements list holds a non-object, **When** decoded directly or from a share link, **Then** the result is `document-invalid` with the message "invalid requirement in document: expected an object, found null" (the found value named by its JSON form), a new rejection where the code threw before.
 5. **Given** a share link that is not base64, **When** decoded, **Then** the result is `document-unreadable`, "share link is damaged", as today; a link that decodes to a refused document gives that document's rejection instead (bytes that are not UTF-8 already become `document-unreadable`, "not JSON", because the decoder is not fatal, and stay so).
 6. **Given** any other throw inside `decodeDocument`, **When** decoded, **Then** the result is an `UnexpectedError` (a guard: once scenario 8 is fixed, no JSON input is known to reach it, so it has no test).
-8. **Given** a requirement named after an `Object.prototype` member (`constructor`, `toString`, `__proto__`), **When** decoded, **Then** the result is `document-invalid`, "invalid requirement in document: <name>"; the name lookup checks own keys only (today the lookup finds the inherited member and throws).
 7. **Given** a hand-edited draft that `project` cannot draw, **When** decoded, **Then** the result is `document-invalid`, "document draft cannot be drawn", as today.
+8. **Given** a requirement named after an `Object.prototype` member (`constructor`, `toString`, `__proto__`), **When** decoded, **Then** the result is `document-invalid`, "invalid requirement in document: <name>"; the name lookup checks own keys only (today the lookup finds the inherited member and throws).
 
 ---
 
