@@ -122,6 +122,8 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 ## Testing
 
 - `scripts/bench.js` prints parse, import, project, edit-loop and open times at 1x, 10x and 50x in both topologies.
+- It then prints the 50x over 10x ratio of project and of the edit loop as the median of 15 rounds with its interquartile range, per topology.
+- Each round times 10x then 50x back to back, median of 15 runs each, with 10x calls in batches of 5 so both sides take about as long per sample.
 - Timings are not asserted in `npm test`, because shared CI runners make them flaky; the bench runs before and after P0 changes, and the PR carries both tables.
 
 ## Code review red flags
