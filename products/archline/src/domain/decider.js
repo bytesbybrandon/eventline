@@ -14,9 +14,9 @@ import { TARGET_HINT, ZONES_HINT, isZones, parseTarget } from './availability.js
 import { TENANCIES } from './tenancy.js';
 import { FALLBACKS, MAX_ATTEMPTS } from './failure.js';
 import { WORKFLOW_STYLES, workflowsFor } from './flow.js';
-import { parseArch, archReferences, DEFAULT_ARCH } from '../arch/index.js';
-import { setStyle, addGrouping, removeGrouping, setScale, removeScale, setRun, setTarget, setZones, setStore, removeStore, setPrimary, setCache, setCdn, setTenancy, setDefaultLoad, setResponseTime, setOperation, setFailure, setWorkflow, setUndo, setDeadLetter, clearDeployment } from '../arch/edit.js';
-import { GROUP_LABEL_MAX, slug } from '../arch/groupings.js';
+import { parseArch, archReferences, DEFAULT_ARCH } from './arch/index.js';
+import { setStyle, addGrouping, removeGrouping, setScale, removeScale, setRun, setTarget, setZones, setStore, removeStore, setPrimary, setCache, setCdn, setTenancy, setDefaultLoad, setResponseTime, setOperation, setFailure, setWorkflow, setUndo, setDeadLetter, clearDeployment } from './arch/edit.js';
+import { GROUP_LABEL_MAX, slug } from './arch/groupings.js';
 
 export { GROUP_LABEL_MAX };
 

@@ -3,7 +3,7 @@ import { ok, fail } from '../domain/result.js';
 import { DOC_VERSION, withArch } from '../domain/decider.js';
 import { project } from '../domain/projection.js';
 import { HISTORY_LIMIT, isEntry } from '../domain/history.js';
-import { parseArch } from '../arch/index.js';
+import { parseArch } from '../domain/arch/index.js';
 
 export function decodeDocument(text) {
   let doc;

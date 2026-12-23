@@ -6,7 +6,7 @@ export { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES } from './domain
 export { importEventlineDsl, translateEventlineModel } from './adapters/eventline.js';
 export { systemClock, uuidv7Ids } from './adapters/ports.js';
 export { encodeShare, decodeShare, decodeDocument } from './adapters/document-codec.js';
-export { parseArch, archReferences, DEFAULT_ARCH } from './arch/index.js';
+export { parseArch, archReferences, DEFAULT_ARCH } from './domain/arch/index.js';
 export { STORE_KINDS, CACHE_ENGINES, MAX_REPLICAS, RELAYS, readModelsOf } from './domain/data.js';
 export { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, GATEWAY_CAPACITY, READ_NODE_RPS, CDN_HIT } from './domain/load.js';
 export { MAX_ZONES } from './domain/availability.js';

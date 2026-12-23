@@ -3,7 +3,9 @@
 import { ok, fail } from '../domain/result.js';
 import { CACHE_ENGINES, DURATION } from '../domain/data.js';
 
-export const elementKey = (role, name) => `el:${role}:${String(name).toLowerCase()}`;
+import { elementKey } from '../domain/keys.js';
+
+export { elementKey };
 const key = elementKey;
 
 const plainName = (param) => String(param).replace(/\?$/, '');

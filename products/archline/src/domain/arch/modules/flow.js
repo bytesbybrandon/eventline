@@ -1,8 +1,8 @@
 // arch.flow: how workflows across services run, which command takes back a step, and where messages go that keep failing.
 // The workflows themselves come from the model's policies (domain/flow.js).
-import { WORKFLOW_STYLES, workflowsOf } from '../../domain/flow.js';
-import { MAX_ATTEMPTS } from '../../domain/failure.js';
-import { isQueued } from '../../domain/load.js';
+import { WORKFLOW_STYLES, workflowsOf } from '../../flow.js';
+import { MAX_ATTEMPTS } from '../../failure.js';
+import { isQueued } from '../../load.js';
 import { isName } from '../lexer.js';
 import { toGrouping } from '../groupings.js';
 import { repeated } from './deploy.js';

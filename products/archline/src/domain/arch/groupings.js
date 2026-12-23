@@ -1,5 +1,5 @@
 // What `group` (style: services share one store) and `unit` (deploy: services ship as one) have in common.
-import { elementKey } from '../adapters/eventline.js';
+import { elementKey } from '../keys.js';
 import { isName } from './lexer.js';
 
 export const GROUP_LABEL_MAX = 40;

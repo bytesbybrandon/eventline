@@ -1,9 +1,9 @@
 // .arch text in, an overlay per module, diagnostics, and the document fields the overlay decides. The parser and the
 // rules are the arch extension's (extension.js).
 import { MODULES, MODULE_NAMES, runArch, slicesOf, activeModules } from './extension.js';
-import { readModelsOf } from '../domain/data.js';
-import { commandsOf } from '../domain/load.js';
-import { reactionsOf } from '../domain/flow.js';
+import { readModelsOf } from '../data.js';
+import { commandsOf } from '../load.js';
+import { reactionsOf } from '../flow.js';
 
 export const STYLE_DEFAULTS = { mode: 'eda', persistence: 'event-sourced', topology: 'monolith' };
 export const DEFAULT_ARCH = `arch 1\nuses ${MODULE_NAMES.join(', ')}\n\nstyle ${STYLE_DEFAULTS.mode} ${STYLE_DEFAULTS.persistence} ${STYLE_DEFAULTS.topology}\n`;

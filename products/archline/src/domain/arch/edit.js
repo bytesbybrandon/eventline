@@ -3,8 +3,8 @@
 import { parseArch } from './index.js';
 import { targetKey, runKey } from './modules/deploy.js';
 import { primaryTarget, readModelKey } from './modules/data.js';
-import { DEFAULT_LOAD } from '../domain/load.js';
-import { FAILURE_OPTIONS } from '../domain/failure.js';
+import { DEFAULT_LOAD } from '../load.js';
+import { FAILURE_OPTIONS } from '../failure.js';
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 export const quote = (name) => (NAME.test(name) ? name : `"${String(name).replace(/["\\]/g, '\\$&')}"`);

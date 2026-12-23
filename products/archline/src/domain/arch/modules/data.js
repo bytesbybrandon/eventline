@@ -1,8 +1,8 @@
 // arch.data: stores for read models, settings of the stores services write to, read model caches and CDN, and tenancy.
-import { STORE_KINDS, CACHE_ENGINES, MAX_REPLICAS, DURATION, RELAYS } from '../../domain/data.js';
-import { TENANCIES } from '../../domain/tenancy.js';
-import { defaultRuntime } from '../../domain/compute.js';
-import { elementKey } from '../../adapters/eventline.js';
+import { STORE_KINDS, CACHE_ENGINES, MAX_REPLICAS, DURATION, RELAYS } from '../../data.js';
+import { TENANCIES } from '../../tenancy.js';
+import { defaultRuntime } from '../../compute.js';
+import { elementKey } from '../../keys.js';
 import { isName } from '../lexer.js';
 import { GROUP_LABEL_MAX, slug, serviceKey } from '../groupings.js';
 import { runKey, repeated } from './deploy.js';

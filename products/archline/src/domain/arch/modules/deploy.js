@@ -1,8 +1,8 @@
 // arch.deploy: services shipped as one unit, fixed instance counts, what runs each piece (containers or functions), and
 // the availability target and zones of the whole system. Reads style's groups so names stay unique.
-import { MAX_INSTANCES } from '../../domain/graph.js';
-import { TARGET_HINT, ZONES_HINT, isZones, minimumFor, parseTarget } from '../../domain/availability.js';
-import { RUNTIMES, MAX_CONCURRENCY, defaultRuntime } from '../../domain/compute.js';
+import { MAX_INSTANCES } from '../../graph.js';
+import { TARGET_HINT, ZONES_HINT, isZones, minimumFor, parseTarget } from '../../availability.js';
+import { RUNTIMES, MAX_CONCURRENCY, defaultRuntime } from '../../compute.js';
 import { isName } from '../lexer.js';
 import { parseGrouping, groupingConflicts, unknownServices, toGrouping, serviceKey, knownServices, servicesHint } from '../groupings.js';
 

@@ -18,14 +18,15 @@ const files = ['src', 'bin', 'site'].flatMap((d) => walk(path.join(root, d)));
 function layerOf(file) {
   const r = rel(file);
   if (r === 'src/index.js') return 'entry';
-  const prefixes = [['src/kernel/', 'kernel'], ['src/domain/', 'domain'], ['src/features/', 'features'], ['src/adapters/', 'adapters'], ['bin/', 'bin'], ['site/', 'site']];
+  const prefixes = [['src/domain/', 'domain'], ['src/features/', 'features'], ['src/adapters/', 'adapters'], ['bin/', 'bin'], ['site/', 'site']];
   return prefixes.find(([p]) => r.startsWith(p))?.[1] ?? null;
 }
 const ALLOWED = {
-  kernel: [], domain: ['domain', 'kernel'], features: ['features', 'domain'], adapters: ['adapters', 'features', 'domain', 'kernel'],
-  entry: ['entry', 'kernel', 'domain', 'features', 'adapters'], bin: ['entry'], site: ['entry'],
+  domain: ['domain'], features: ['features', 'domain'], adapters: ['adapters', 'features', 'domain'],
+  entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry'], site: ['entry'],
 };
-const PACKAGES = { bin: [/^node:/, /^eventline-axi$/] };
+// The kernel package is pure (its own purity test), so the domain may use it (spec 009, ADR for the kernel in the domain).
+const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi$/] };
 
 const specsOf = (text) => [
   ...text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'";]*?from\s*['"]([^'"]+)['"]/g),

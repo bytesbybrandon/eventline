@@ -1,8 +1,8 @@
 // arch.ops: the load, response time, consistency and failure handling of each operation. C lines are for commands, Q for
 // read models, S for streams, and one default line covers the operations without a load of their own.
-import { defaultRuntime } from '../../domain/compute.js';
-import { failureOf } from '../../domain/failure.js';
-import { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, INSTANCE_CONNECTIONS, READ_NODE_RPS, SCALE_HINT, TIMEOUT_HINT, LIMIT_HINT, RESPONSE_TIME_HINT, parseScale, parseTimeout, parseLimit, parseResponseTime, afterCdn, sumLoad, nodesFor, formatLoad, hasLoad, isStrict, mayLag, isQueued, hasOption } from '../../domain/load.js';
+import { defaultRuntime } from '../../compute.js';
+import { failureOf } from '../../failure.js';
+import { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, INSTANCE_CONNECTIONS, READ_NODE_RPS, SCALE_HINT, TIMEOUT_HINT, LIMIT_HINT, RESPONSE_TIME_HINT, parseScale, parseTimeout, parseLimit, parseResponseTime, afterCdn, sumLoad, nodesFor, formatLoad, hasLoad, isStrict, mayLag, isQueued, hasOption } from '../../load.js';
 import { runKey, targetKey, repeated } from './deploy.js';
 import { serviceKey } from '../groupings.js';
 

@@ -1,5 +1,5 @@
 // arch.style: how components talk, what the stores keep, how the backend is split, and services that share a store.
-import { MODES, PERSISTENCES, TOPOLOGIES } from '../../domain/graph.js';
+import { MODES, PERSISTENCES, TOPOLOGIES } from '../../graph.js';
 import { parseGrouping, groupingConflicts, unknownServices, toGrouping } from '../groupings.js';
 
 const AXES = { mode: MODES, persistence: PERSISTENCES, topology: TOPOLOGIES };
