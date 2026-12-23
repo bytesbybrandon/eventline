@@ -230,7 +230,7 @@ test('core service exists only when something falls back to it', () => {
 });
 
 // User Story 4
-test('Q13: the baseline writes its store and the entry is API Server in both modes', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q13: the baseline writes its store and the entry is API Server in both modes', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
       const v = view(style(mode, persistence));
