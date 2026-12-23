@@ -36,4 +36,4 @@ Each task: pin, goldens and the full suite green before the next.
 - [X] T015 Budget blocks on every touched P0 function (FR-007): CC counted by hand, branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov` (Q3)
 - [X] T016 `node scripts/bench.js` three times; SC-001 and SC-005 checked per run; both tables in the `PERFORMANCE-STANDARDS.md` appendix, audit row updated
 - [X] T017 One Patterns line in `docs/guardrails/ARCHITECTURE.md`: graph changes go through `graph.js`
-- [ ] T018 `npm test` in `products/archline` and the root tests (`test/product-boundaries.test.js`); PR closing #225 with both bench tables
+- [X] T018 `npm test` in `products/archline` and the root tests (`test/product-boundaries.test.js`); PR closing #225 with both bench tables
