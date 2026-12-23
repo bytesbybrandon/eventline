@@ -9,7 +9,8 @@ Each round read the spec folder, the guardrails, the constitution, the repositor
 | 2 | 2026-12-23 | DEFECTS | 1 | 7 | all fixed in commit 633e78d |
 | 3 | 2026-12-23 | DEFECTS | 2 | 4 | all fixed; verified by round 4 |
 | 4 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in commit 1fb07ca; verified by round 5 |
-| 5 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in the commit that adds the round 5 record |
+| 5 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in commit f0270d2; verified by round 6 |
+| 6 | 2026-12-23 | DEFECTS | 3 | 2 | all fixed in the commit that adds the round 6 record; not reviewed again, because round 6 was the last allowed |
 
 ## Round 1
 
@@ -60,6 +61,23 @@ Round 5 confirmed every round 4 fix against Dyad and spec 009, and found these.
 - Minor: CHK001 listed only the first six owner decisions.
   Fix: it lists decisions 1 to 9 and traces FR-023.
 
+## Round 6
+
+Round 6 confirmed every round 4 and round 5 fix, and found these.
+
+- Blocking: phase 1 still could not typecheck or build, because its Dyad files import `lib/utils.ts`, `hooks/use-engine.ts`, `hooks/use-toast.ts`, the examples, `site/SiteHeader.tsx`, `archline/Logo.tsx`, `AppToaster.tsx` and shadcn/ui `toast`, `toaster` and `tooltip`, and `App.tsx` routes to later screens.
+  Fix: phase 1 (plan, T005) brings every file its Dyad files import, by name, and its `App.tsx` has only the providers and the not-found route; phases 2 and 3 add their routes and no longer list those files.
+- Blocking: building the share payload from `JSON.parse(encodeDocument(doc))` would encode twice, because archline's `encodeShare` already runs `encodeDocument`.
+  Fix: `share-link.ts` passes the in-memory document to `encodeShare`; the engine contract (spec.md) and T001 state that input.
+- Blocking: the font check would fail on workspace scenes, which use no Archivo, since a browser loads a face only when the page uses it.
+  Fix: the capture runs `document.fonts.load` for each family before checking (FR-018, plan phase 4, T018).
+- Minor: phase 3 carried `useForwardShareLink`, a back-compat forward for links made before `/app`.
+  Fix: it and its call in `Landing.tsx` are dropped (plan phase 3, T015).
+- Minor: the plan's decisions heading still said "to confirm with the owner" while the estimate said no touch-point is left.
+  Fix: the heading says the decisions are reversible and reported to the owner, who may undo any.
+
 ## Status
 
-Round 5 returned DEFECTS, all fixed as listed above; round 6, the last allowed, verifies them.
+Round 6 was the last review round the owner allowed, and it returned DEFECTS.
+Its fixes are listed above and have not been verified by a reviewer.
+The owner decides whether the spec is approved as it stands or after one more review.
