@@ -2,7 +2,7 @@
 
 ## Boundaries
 
-- `src/domain/` (pure): decider (`decide`, `evolve`, `initialState`), requirement catalogue (param smart constructors + graph rules), graph helpers, projection (`project`, `metrics`), typed results, style vocabulary (`style.js`), draft keys (`keys.js`), and the `.arch` text language (`arch/`: lexer, modules `style` and `deploy`, line edits). No DOM, storage, network, clock or randomness.
+- `src/domain/` (pure): decider (`decide`, `evolve`, `initialState`), one slice per command in `src/domain/commands/` with its scenarios in `test/commands/` under the same name (ADR-0014), requirement catalogue (param smart constructors + graph rules), graph helpers, projection (`project`, `metrics`), typed results, style vocabulary (`style.js`), draft keys (`keys.js`), and the `.arch` text language (`arch/`: lexer, modules `style` and `deploy`, line edits). No DOM, storage, network, clock or randomness.
 - `src/features/`: application handlers. Stamp commands from the clock and id ports, run the injected decider, fold its events. Viewer preferences (positions) live here, outside the decider.
 - `src/kernel/` (pure, temporary): the shared extension shapes until eventline's kernel package is published (ADR-0010).
 - `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), document store (web storage and files, backends injected), default clock and UUIDv7 id adapters.

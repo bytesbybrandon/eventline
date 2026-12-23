@@ -20,3 +20,4 @@ Maintain new/changed durable decisions here as individual ADR files.
 - [ADR-0011 archline moves into the productline repository when it is usable](0011-productline-monorepo-home.md) (accepted)
 - [ADR-0012 Three error kinds and CLI exit codes by kind](0012-typed-errors.md) (accepted; number assigned at merge)
 - [ADR-0013 A document store port, and one contract suite per port](0013-document-store-and-port-contracts.md) (accepted; number assigned at merge)
+- [ADR-0014 Each command decides in its own slice](0014-one-slice-per-command.md) (accepted; number assigned at merge)
