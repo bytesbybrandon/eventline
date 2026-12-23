@@ -10,7 +10,7 @@ The document store and the site's storage notices are spec 007's.
 - [X] T005 Commit T001 to T004 together; `node --test` shows only these failing
 - [X] T006 [US3] `serviceError`, `unexpectedError` in `src/domain/result.js` and exports in `src/index.js`; T001 passes
 - [X] T007 [US3] `importEventlineDsl` in `src/adapters/eventline.js`; T002 passes
-- [ ] T008 [US3] `decodeDocument` and `decodeShare` in `src/adapters/document-codec.js`; T003 passes
+- [X] T008 [US3] `decodeDocument` and `decodeShare` in `src/adapters/document-codec.js`; T003 passes
 - [ ] T009 [US1] `bin/archline.mjs` file reads, exit codes and top-level catch; T004 passes
 - [ ] T010 [US2] `site/app.js`: `parser-unavailable`, `window` `error` and `unhandledrejection` listeners; checked in Playwright
 - [ ] T011 [P] Budget blocks on every FR-009 function: CC counted by hand, branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`
