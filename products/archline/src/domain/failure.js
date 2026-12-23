@@ -23,13 +23,15 @@ function describe(op, { onFailure, degradesTo, timeout }) {
 }
 
 // The calls an operation makes from the entry tier: to the service or function of a command (a monolith writes itself),
-// and to whatever answers a query.
+// and to whatever answers a query, or the read model's owner that asks it (spec 002 Q5).
 function callsOf(g, op) {
   const entry = new Set(apis(g).map((a) => a.id));
   const node = new Map(g.nodes.map((n) => [n.id, n]));
+  const answers = (id) => id === op.key || (node.get(id).role === 'read-cache' && node.get(id).sourceRefs.includes(op.name));
+  const owners = op.kind === 'Q' ? new Set(g.edges.filter((e) => !entry.has(e.from) && e.label.startsWith('query') && answers(e.to)).map((e) => e.from)) : new Set();
   const serves = (e) => {
     const to = node.get(e.to);
-    if (op.kind === 'Q') return to.id === op.key || (to.role === 'read-cache' && to.sourceRefs.includes(op.name));
+    if (op.kind === 'Q') return answers(to.id) || (owners.has(to.id) && e.label.startsWith('query'));
     if (isMicro(g)) return to.role === 'function' ? to.label === op.name : to.role === 'microservice' && to.commands.includes(op.name);
     return to.role === 'queue' || (to.role === 'store' && e.label !== 'query');
   };

@@ -50,14 +50,14 @@ Paths are under `products/archline/`.
 
 - [x] T033 B1: tests for the bus in each of the 12 style combinations (fail), then `usesBus` and the projection steps that depend on it
 - [x] T034 B2: tests that relays exist only for state stores with a bus and event stores publish directly (fail), then the relay rule
-- [ ] T035 B3: tests that a unit keeps each member's box and store and applies `scale`, `run` and `primary` per member, and that `UngroupServices` removes those lines (fail), then the change in `graph.js`, `arch/modules/deploy.js`, `arch/modules/data.js` and the `set-primary` slice
+- [x] T035 B3: tests that a unit keeps each member's box and store and applies `scale`, `run` and `primary` per member, and that `UngroupServices` removes those lines (fail), then the change in `graph.js`, `arch/modules/deploy.js`, `arch/modules/data.js` and the `set-primary` slice
 - [x] T036 B4 and B5: tests for `project` labels and persistence write labels (fail), then the labels
-- [ ] T037 B6: turn on each carried finding test, then fix it
+- [x] T037 B6: turn on each carried finding test, then fix it
 - [x] T038 B7: tests for the two event names (fail), then rename the constants in their slices
 - [x] T039 B11: a test that an identical `UpdateModel` records nothing (fail), then the no-op
 - [x] T039a B12 (coordinator, 2026-12-23): a test that an event nothing records feeds no read model without a bus and is warned about (fail), then the feed and the `event-unrecorded` rule
-- [ ] T040 Re-record; the PR lists each recording change with its B item
-- [ ] T041 [P] Update ADR-0009 for the bus middle ground, relays and units
+- [x] T040 Re-record; the PR lists each recording change with its B item
+- [x] T041 [P] Update ADR-0009 for the bus middle ground, relays and units
 
 ## Phase 4: Identity and format 7 (PR 5)
 

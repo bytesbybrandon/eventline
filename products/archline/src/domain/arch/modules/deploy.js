@@ -30,8 +30,13 @@ export const repeated = (list, keyOf, message) => {
   });
 };
 
-const onFunctions = (own, required, name) => (own.runs.find((r) => runKey(own.units, r.target) === runKey(own.units, name))?.on
-  ?? defaultRuntime(required.style.style?.topology)) === 'functions';
+// The run line of a service, unit or worker: its own, else that of the unit it is deployed in (spec 009 B3).
+export const runFor = (units, runs, name) => {
+  const unit = units.find((u) => u.services.some((s) => s.toLowerCase() === String(name).toLowerCase()));
+  return runs.find((r) => runKey(units, r.target) === runKey(units, name)) ?? (unit && runs.find((r) => runKey(units, r.target) === `og:${unit.id}`));
+};
+
+const onFunctions = (own, required, name) => (runFor(own.units, own.runs, name)?.on ?? defaultRuntime(required.style.style?.topology)) === 'functions';
 
 export default {
   name: 'deploy',

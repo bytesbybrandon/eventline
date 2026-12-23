@@ -2,7 +2,7 @@
 // phase named in each, and run as real tests on Dyad's through scripts/record-reference.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { engine, parse, todo, fixture, labels, count, messages } from '../support/dyad-engine.js';
+import { engine, parse, todo, archlineOnly, fixture, labels, count, messages } from '../support/dyad-engine.js';
 import { dyadApi, serviceKey, readModelKey } from '../support/new-api.js';
 
 const PHASE2 = todo('phase 2');
@@ -32,11 +32,12 @@ test('an edit from a command keeps comments and the lines around it', { todo: PH
   assert.equal(changed.arch, 'arch 1\nuses style, deploy, data, ops, flow\n\n// chosen with the team\nstyle eda state monolith\ntarget 99.9%\n// end\n');
 });
 
-test('units and fixed counts written as text shape the microservices', { todo: PHASE2 }, () => {
+// B3: a unit keeps each member's box, and its count applies to each.
+test('units and fixed counts written as text shape the microservices', { skip: archlineOnly('B3') }, () => {
   const a = api();
   const doc = a.lines(micro(a), 'unit Social { services: TweetFeed, UserTimeline }', 'scale Social fixed 2');
-  assert.ok(labels(doc).some((l) => /^Social Service ×2/.test(l)));
-  assert.equal(count(doc, /^TweetFeed Service/), 0);
+  for (const name of ['TweetFeed', 'UserTimeline']) assert.ok(labels(doc).some((l) => l === `${name} Service ×2`), name);
+  assert.equal(count(doc, /^Social Service/), 0);
   const ghosts = a.lines(doc, 'group Pair { services: UserFollows, Ghost1 }', 'scale Ghost2 fixed 2', 'primary Ghost3 { replicas: 1 }', 'cache Ghost4 redis', 'C: ghost5 (1k rps)');
   const warnings = messages(ghosts, 'warn');
   for (const name of ['Ghost1', 'Ghost2', 'Ghost3', 'Ghost4', 'ghost5']) assert.equal(warnings.filter((m) => m.includes(`${name} is n`)).length, 1, name);
@@ -46,14 +47,15 @@ test('units and fixed counts written as text shape the microservices', { todo: P
   assert.ok(labels(ungrouped).some((l) => /^TweetFeed Service/.test(l)));
 });
 
-test('a text without the deploy module still takes a count or a unit (#228)', { todo: PHASE2 }, () => {
+// B3: the unit groups its members, which keep their boxes.
+test('a text without the deploy module still takes a count or a unit (#228)', { skip: archlineOnly('B3') }, () => {
   const a = api();
   const styleOnly = a.editArch(micro(a), 'arch 1\nuses style\n\nstyle eda event-sourced microservices\n');
   const scaled = a.scale(styleOnly, serviceKey('TweetFeed'), 2);
   assert.ok(labels(scaled).some((l) => /^TweetFeed Service ×2/.test(l)));
   assert.ok(engine.decodeDocument(engine.encodeDocument(scaled)).ok);
   const unit = a.group(styleOnly, 'Social', ['TweetFeed', 'UserTimeline'], 'deployment');
-  assert.ok(labels(unit).some((l) => /^Social Service/.test(l)));
+  assert.deepEqual(engine.project(unit).groups.filter((g) => g.kind === 'unit').map((g) => g.label), ['Social']);
   assert.ok(engine.decodeDocument(engine.encodeDocument(unit)).ok);
 });
 
