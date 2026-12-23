@@ -30,6 +30,7 @@ export function decodeDocument(text) {
 }
 
 // Each check returns a rejection or undefined; the first rejection wins, so this order sets the error a document with several faults gets.
+// A check may keep what it parsed in `opened`, so nothing is parsed twice.
 const CHECKS = [checkObject, checkVersion, checkShape, checkArch, checkDraft, checkRequirements];
 
 /**
@@ -37,7 +38,7 @@ const CHECKS = [checkObject, checkVersion, checkShape, checkArch, checkDraft, ch
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open a document or share link < 300 ms)
- * - Complexity: O(model + requirements): one JSON parse, the checks, one projection
+ * - Complexity: O(model + requirements): one JSON parse, the checks (one .arch parse, reused), one projection
  * - Cyclomatic Complexity (CC): 5 counted by hand (ESLint complexity rules); target <= 12
  * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
  * - CRAP Score: 5.0 from those two; threshold <= 15
@@ -46,11 +47,12 @@ const CHECKS = [checkObject, checkVersion, checkShape, checkArch, checkDraft, ch
 function decode(text) {
   let doc;
   try { doc = JSON.parse(text); } catch (e) { return fail('document-unreadable', `not JSON: ${e.message}`); }
+  const opened = {};
   for (const check of CHECKS) {
-    const rejection = check(doc);
+    const rejection = check(doc, opened);
     if (rejection) return rejection;
   }
-  return draw(withArch({ version: DOC_VERSION, draft: doc.draft ?? null, requirements: doc.requirements, positions: doc.positions }, doc.arch));
+  return draw(withArch({ version: DOC_VERSION, draft: doc.draft ?? null, requirements: doc.requirements, positions: doc.positions }, doc.arch, opened.arch));
 }
 
 /**
@@ -101,7 +103,7 @@ function checkShape(doc) {
 }
 
 /**
- * Rejects architecture text with an error, naming its line when the diagnostic has one.
+ * Rejects architecture text with an error, naming its line when the diagnostic has one; keeps the parse in `opened.arch`.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open a document or share link < 300 ms)
@@ -111,8 +113,9 @@ function checkShape(doc) {
  * - CRAP Score: 3.0 from those two; threshold <= 15
  * - Caching: none
  */
-function checkArch(doc) {
-  const first = parseArch(doc.arch).diagnostics.find((d) => d.severity === 'error');
+function checkArch(doc, opened) {
+  opened.arch = parseArch(doc.arch);
+  const first = opened.arch.diagnostics.find((d) => d.severity === 'error');
   if (first) return fail('document-invalid', `the architecture text has an error${first.source.line ? ` on line ${first.source.line}` : ''}: ${first.message}`);
 }
 

@@ -1,10 +1,11 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeDocument, decodeDocument, encodeShare, decodeShare } from '../src/adapters/document-codec.js';
 import { initialState, DOC_VERSION } from '../src/domain/decider.js';
 import { normalizeView, normalizeDocument } from './support/normalize.js';
 import { api, view } from './support/new-api.js';
 import { dsl } from './support/scenarios.js';
+import { ARCH } from '../src/domain/arch/index.js';
 
 const sample = () => api.apply(api.group(api.importInto(api.setTopology(api.baseline(), 'microservices'), dsl('contexts.dsl'), 'café ✓'), 'Commerce', ['Orders', 'Payments'], 'store'), 'users', { from_rps: 20, to_rps: 800 });
 const recording = (doc) => ({ document: normalizeDocument(doc), view: normalizeView(view(doc)) });
@@ -19,6 +20,15 @@ test('a current document reopens as the same recording, from a file and from a s
   const doc = sample();
   assert.deepEqual(recording(decodeDocument(encodeDocument(doc)).value), recording(doc));
   assert.deepEqual(recording(decodeShare(encodeShare(doc)).value), recording(doc));
+});
+
+// parseArch runs every rule of every active module once per call, so a rule's call count is the parse count.
+test('opening a document parses its architecture text once', (t) => {
+  const encoded = encodeDocument(sample());
+  const rule = mock.method(ARCH.modules[0].rules[0], 'check');
+  t.after(() => rule.mock.restore());
+  assert.equal(decodeDocument(encoded).ok, true);
+  assert.equal(rule.mock.callCount(), 1);
 });
 
 test('documents of any other version are refused, and nothing is upgraded', () => {

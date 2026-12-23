@@ -33,7 +33,11 @@ jobs:
       - run: npm test
       - name: No function in lib/ above CC 30
         # ESLint 9's complexity rule through npx, so there is no dependency; PERFORMANCE-STANDARDS.md sets CC 30 as the hard ceiling.
-        run: node products/eventline/scripts/measure.js lib --max-cc 30 --no-coverage
+        run: node scripts/measure.js products/eventline lib --max-cc 30 --no-coverage
+      - name: No function in archline above CRAP 30
+        # The same script with archline's tests under V8 coverage; known offenders are on the allow list in products/archline/package.json, each with its issue.
+        run: npm run measure
+        working-directory: products/archline
       - run: npm ci
         working-directory: docs-site
       - run: npm run build
