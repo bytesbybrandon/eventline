@@ -69,6 +69,13 @@ export function addEdge(g, from, to, lbl, { pull = false } = {}) {
 }
 export const PULL = { pull: true };
 
+// The edges grouped by an end ('from' or 'to'), each group in edge order: one pass, for rules that look per store.
+export function edgesBy(g, end) {
+  const m = new Map();
+  for (const e of g.edges) (m.get(e[end]) || m.set(e[end], []).get(e[end])).push(e);
+  return m;
+}
+
 export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
 export const one = (g, role) => g.nodes.find((n) => n.role === role);
 export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
@@ -109,9 +116,15 @@ export const stores = (g) => byRole(g, 'store');
 export const storeOf = (g, backend) => (isMicro(g) ? stores(g).find((s) => s.owners.includes(backend.id)) : one(g, 'store'));
 
 // Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
-export const storeOwners = (g) => (isMicro(g)
-  ? stores(g).map((store) => ({ store, owners: backends(g).filter((b) => store.owners.includes(b.id)) }))
-  : [{ store: one(g, 'store'), owners: backends(g) }]);
+export function storeOwners(g) {
+  if (!isMicro(g)) return [{ store: one(g, 'store'), owners: backends(g) }];
+  const all = stores(g);
+  const owners = new Map(all.map((s) => [s, []]));
+  const storesOf = new Map();
+  for (const s of all) for (const id of s.owners) storesOf.set(id, [...(storesOf.get(id) || []), s]);
+  for (const b of backends(g)) for (const s of storesOf.get(b.id) || []) owners.get(s).push(b);
+  return all.map((store) => ({ store, owners: owners.get(store) }));
+}
 
 // Ids and labels for per-store infrastructure added by requirement rules: unchanged in a monolith, one per store otherwise.
 export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}/${id}`, label: `${store.short} ${lbl}` } : { id, label: lbl });

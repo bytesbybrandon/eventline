@@ -20,10 +20,10 @@
 
 Each task: pin, goldens and the full suite green before the next.
 
-- [ ] T008 [US1] `ensureLoadBalancer`: `node(g, id)` and a hoisted `Set` of API ids
-- [ ] T009 [US1] Slow-reads rule: edges grouped once, `node(g, id)`, one `dropEdges` with a `Set`
-- [ ] T010 [US1] Traffic-burst rule: edges grouped by `to` once, `node(g, id)`, dropped writes as a `Set`
-- [ ] T011 [US1] `storeOwners` and `storeOf`: a `Map` from backend id to store
+- [X] T008 [US1] `ensureLoadBalancer`: `node(g, id)` and a hoisted `Set` of API ids
+- [X] T009 [US1] Slow-reads rule: edges grouped once, `node(g, id)`, one `dropEdges` with a `Set`
+- [X] T010 [US1] Traffic-burst rule: edges grouped by `to` once, `node(g, id)`, dropped writes as a `Set`
+- [X] T011 [US1] `storeOwners` and `storeOf`: a `Map` from backend id to store
 - [ ] T012 [US1] `applyDraft`, `placeServices`, `addMicroservice`, `publish`, `addOutboxRelay`: hoist `apis(g)[0]` and the bus, read models by name in a `Map`, `node(g, id)`
 - [ ] T013 [US1] `project`: snapshot instead of `structuredClone` (Q1); T004 passes
 
