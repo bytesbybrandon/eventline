@@ -37,7 +37,7 @@ function readDoc(file) {
 const usage = `archline commands:
   baseline                                         print a new document
   import-eventline <file.dsl> [--mode <mode>]      print a document drafted from an eventline model
-  apply --state <doc.json> --event <name> --params '<json>'   print the document with one requirement recorded
+  edit-arch --state <doc.json> --arch <file.arch>  print the document with its architecture text replaced
   view <doc.json>                                  print the architecture graph of a document`;
 
 function main() {
@@ -49,10 +49,9 @@ function main() {
     const mode = arg('--mode') || 'eda';
     const draft = unwrap(importEventlineDsl(readText(args[0]), { parse, name: args[0] }));
     printDoc(unwrap(archline.importDraft(unwrap(archline.changeStyle(archline.initialState(), mode)), draft)));
-  } else if (cmd === 'apply' && arg('--state') && arg('--event')) {
-    let params;
-    try { params = JSON.parse(arg('--params') || '{}'); } catch (e) { console.error(`params-invalid: ${e.message}`); process.exit(1); }
-    printDoc(unwrap(archline.recordRequirement(readDoc(arg('--state')), { name: arg('--event'), params })));
+  } else if (cmd === 'edit-arch' && arg('--state') && arg('--arch')) {
+    // The .arch text is how choices are made (spec 009); it is refused while it has an error.
+    printDoc(unwrap(archline.editArch(readDoc(arg('--state')), readText(arg('--arch')))));
   } else if (cmd === 'view' && args[0]) {
     print(project(readDoc(args[0])));
   } else {

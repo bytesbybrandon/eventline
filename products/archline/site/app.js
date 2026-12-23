@@ -1,4 +1,4 @@
-import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument, webDocumentStore, serviceError, unexpectedError } from '../src/index.js';
+import { createArchline, movePosition, clearPositions, project, metrics, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument, webDocumentStore, serviceError, unexpectedError } from '../src/index.js';
 
 const STORAGE_KEY = 'archline.document';
 // The only use of browser storage: the web document store reads it on every operation (spec 007).
@@ -44,6 +44,7 @@ function save() {
 function commit(next, msg) {
   doc = next;
   view = project(doc);
+  $('arch-text').value = doc.arch;
   if (msg) setStatus(msg);
   render();
 }
@@ -113,8 +114,8 @@ function render() {
 
   const m = metrics(doc, view);
   const goals = [];
-  goals.push(`rps ${m.targetRps}`);
-  if (m.p95BudgetMs) goals.push(`p95 ${m.p95BudgetMs}ms`);
+  goals.push(m.traffic);
+  if (m.responseTime) goals.push(m.responseTime);
   goals.push(`avail ${m.availability}%`);
   if (m.zones) goals.push(`zones ${m.zones}`);
   if (m.burst) goals.push(`burst ${m.burst}`);
@@ -122,19 +123,19 @@ function render() {
   if (m.hasQueue) goals.push('queue');
   $('metrics').innerHTML = `
     <div style="margin-bottom:6px">${goals.map(g=>`<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 6px;border:1px solid #3a4150;border-radius:999px;font-size:10px;color:#cfd6e4">${esc(g)}</span>`).join('')}</div>
-    <div><b>target rps</b> ${esc(m.targetRps)} · <b>p95 budget</b> ${esc(m.p95BudgetMs ?? 'n/a')} · <b>availability</b> ${esc(m.availability)}%</div>
+    <div><b>traffic</b> ${esc(m.traffic)} · <b>response time</b> ${esc(m.responseTime ?? 'n/a')} · <b>availability</b> ${esc(m.availability)}%</div>
     <div><b>zones</b> ${esc(m.zones)} · <b>services</b> ${esc(m.services)} · <b>replicas</b> ${esc(m.replicas)} · <b>components</b> ${esc(m.components)}</div>
     <div><b>cache</b> ${m.hasCache?'yes':'no'} · <b>queue</b> ${m.hasQueue?'yes':'no'} · <b>burst</b> ${esc(m.burst ?? 'n/a')}</div>
     <div class="muted" style="margin-top:6px">legend: client/lb/service/queue/worker/cache/event-store/database/read-model</div>`;
   $('timeline').innerHTML = view.timeline.map((e) => {
     const ch = e.changes || {};
     const delta = [
-      ch.nodesAdded?.length ? `+${ch.nodesAdded.join(', ')}` : '',
+      ch.nodesAdded?.length ? `+${ch.nodesAdded.map((n) => n.label).join(', ')}` : '',
       ch.groupsAdded?.length ? `+zones:${ch.groupsAdded.join(',')}` : '',
       ch.edgesAdded ? `+${ch.edgesAdded} edges` : '',
     ].filter(Boolean).join(' · ');
-    return `<li><code>${esc(e.event.name)}</code><div class="muted">${esc(e.summary||'')}</div><div class="muted">${esc(delta)}</div></li>`;
-  }).join('') || '<li class="muted">No events applied.</li>';
+    return `<li><code>${esc(e.name)}</code><div class="muted">${esc(e.summary||'')}</div><div class="muted">${esc(delta)}</div></li>`;
+  }).join('') || '<li class="muted">No changes yet.</li>';
   $('nodes').innerHTML = view.nodes.map((n) => {
     const hit = selectedRef && (n.sourceRefs||[]).includes(selectedRef);
     return `<li data-id="${esc(n.id)}" style="${hit?'color:#f6c177':''}">${esc(n.label)} <span class="muted">(${esc(n.kind)})</span></li>`;
@@ -188,27 +189,9 @@ function clientToSvg(ev) {
   return { x: p.x, y: p.y };
 }
 
-function initEvents() {
-  const sel = $('event-name');
-  for (const name of requirementNames()) {
-    const opt = document.createElement('option');
-    opt.value = name; opt.textContent = name; sel.appendChild(opt);
-  }
-  sel.addEventListener('change', () => {
-    const req = REQUIREMENTS[sel.value];
-    $('event-params').value = JSON.stringify(req?.example || {}, null, 2);
-    $('event-hint').textContent = req?.hint || '';
-  });
-  sel.value = requirementNames()[0];
-  sel.dispatchEvent(new Event('change'));
-}
-
+// The .arch text is how choices are made (spec 009): it is refused while it has an error.
 function applyCurrent() {
-  setErr('event-error', '');
-  let params;
-  try { params = JSON.parse($('event-params').value || '{}'); } catch (e) { setErr('event-error', `Params are not JSON: ${e.message}`); return; }
-  const name = $('event-name').value;
-  run(archline.recordRequirement(doc, { name, params }), 'event-error', `Applied ${name}.`);
+  run(archline.editArch(doc, $('arch-text').value), 'event-error', 'Architecture text applied.');
 }
 
 function resetSelection() { selectedNodeId = null; selectedRef = null; }
@@ -269,6 +252,5 @@ $('btn-load-example').addEventListener('click', async () => {
   $('btn-import-dsl').click();
 });
 
-initEvents();
 const start = loadInitial();
 commit(start.doc, start.note);
