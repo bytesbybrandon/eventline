@@ -31,6 +31,18 @@ test('cli: a business rejection exits 1 with its code', () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+test('cli: a name inherited from Object.prototype is a business rejection, exit 1 with requirement-unknown', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archline-'));
+  const doc = path.join(dir, 'doc.json');
+  fs.writeFileSync(doc, run('baseline'));
+  for (const event of ['constructor', 'toString', '__proto__']) {
+    const r = spawnSync(process.execPath, [bin, 'apply', '--state', doc, '--event', event], { encoding: 'utf8' });
+    assert.equal(r.status, 1, event);
+    assert.equal(r.stderr, `requirement-unknown: unknown requirement event: ${event}\n`, event);
+  }
+  fs.rmSync(dir, { recursive: true });
+});
+
 test('cli: a document of another version is refused', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archline-'));
   const doc = path.join(dir, 'doc.json');
