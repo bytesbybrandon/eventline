@@ -12,7 +12,8 @@ export const persistenceForMode = (mode) => (mode === 'eda' ? 'event-sourced' : 
 
 const LABELS = {
   eda: { api: 'API Server', queue: 'Queue', worker: 'Worker' },
-  'request-response': { api: 'Service API', queue: 'Job Queue', worker: 'Background Job' },
+  // The entry is API Server in both modes (spec 002 Q13): a mode changes how components talk, not what they are.
+  'request-response': { api: 'API Server', queue: 'Job Queue', worker: 'Background Job' },
 };
 
 const STORES = {
@@ -281,6 +282,8 @@ export function baseline(mode, persistence = persistenceForMode(mode), topology 
   if (micro) {
     addMicroservice(g, { id: 'b:svc-core', name: 'Core', routes: [] });
   } else {
+    // The baseline writes its store as well as reading it (spec 002 Q13).
+    addEdge(g, 'b:api-1', 'b:store', RELATIONS[persistence].append);
     addEdge(g, 'b:api-1', 'b:store', 'query');
     addOutboxRelay(g, one(g, 'store'));
   }
@@ -314,7 +317,11 @@ function splitServices(g, draft, groupings, scaling) {
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
-  if (draft.unboundCommands?.length) one(g, 'microservice').sourceRefs.push(...loose);
+  // The Core Service stays for the commands outside every service, and for a command a worker calls that no service
+  // declares (spec 002 Conventions, F7).
+  const declared = new Set([...services.flatMap((s) => s.commands), ...(draft.unboundCommands || [])]);
+  const fallsBack = draft.unboundCommands?.length || draft.edges.some((e) => e.rel === 'call' && !declared.has(e.label));
+  if (fallsBack) one(g, 'microservice').sourceRefs.push(...loose);
   else { dropNode(g, `${core}/b:outbox-relay`); dropNode(g, `${core}/store`); dropNode(g, core); apis(g)[0].sourceRefs.push(...loose); }
   const active = activeGroupings(services, groupings);
   const units = ownUnits(services);
@@ -347,18 +354,23 @@ function splitServices(g, draft, groupings, scaling) {
   };
 }
 
+// Each command a caller sends, to the service that owns it; its own commands need no call.
+function callOwners(g, from, label, { split, api }) {
+  for (const cmd of label.split(', ')) {
+    const owner = split.owner(cmd) ?? api;
+    if (owner !== from) addEdge(g, from, owner, cmd);
+  }
+}
+
 // One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
 // applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
 function drawMicroEdge(g, e, m) {
-  const { api, bus, split, services, storeId, recorders, standsFor, at, direct } = m;
+  const { api, bus, split, services, storeId, recorders, standsFor, at } = m;
   if (standsFor.has(e.from)) {
-    // Its own commands need no call. For another service's, it calls that service.
-    const self = standsFor.get(e.from);
-    if (e.rel === 'invoke') return;
-    for (const cmd of e.label.split(', ')) {
-      const owner = split.owner(cmd) ?? api;
-      if (owner !== self) addEdge(g, self, owner, cmd);
-    }
+    callOwners(g, standsFor.get(e.from), e.label, m);
+  } else if (e.rel === 'command' && nodeOf(g, e.from)?.role === 'worker') {
+    // A worker that issues commands calls their owners directly, never as a client of the gateway (spec 002 F3).
+    callOwners(g, e.from, e.label, m);
   } else if (e.rel === 'trigger' && e.label === 'schedule') {
     addEdge(g, api, at(e.to), e.label, e.calls);
   } else if (e.rel === 'trigger') {
@@ -366,24 +378,79 @@ function drawMicroEdge(g, e, m) {
     if (g.mode === 'eda') for (const from of bus ? [bus] : recorders(e.label).map(storeId)) addEdge(g, from, at(e.to), e.label, e.calls, PULL);
     else for (const from of recorders(e.label)) if (from !== at(e.to)) addEdge(g, from, at(e.to), e.label, e.calls);
   } else if (e.rel === 'project') {
-    if (bus) addEdge(g, bus, at(e.to), 'project', undefined, PULL);
-    else {
-      // An event nothing records feeds it from no store (spec 009 B12); the event-unrecorded warning names it.
-      const from = e.events ? [...new Set(e.events.flatMap(split.recordedBy))] : services;
-      for (const s of from) addEdge(g, storeId(s), at(e.to), 'project', undefined, PULL);
-    }
+    projectMicro(g, e, m);
+  } else if (e.rel === 'read') {
+    readThroughOwner(g, e, m);
   } else if (e.rel === 'query') {
-    addEdge(g, api, at(queried(e)), 'query');
+    // Queries go gateway, owner, read model (spec 002 Q5); a read model with no owner is queried by the gateway.
+    const rm = at(queried(e));
+    const owner = m.readOwner.get(rm);
+    if (owner) { addEdge(g, api, owner, 'query'); addEdge(g, owner, rm, 'query'); } else addEdge(g, api, rm, 'query');
   } else if (e.rel === 'append') {
-    // Each service writes only its own store; the gateway never touches a store.
-    for (const s of services) addEdge(g, s, storeId(s), RELATIONS[g.persistence].append);
+    // Each service writes only its own store; the gateway never touches a store. A policy's runner writes the events it
+    // records to its owner's store.
+    for (const s of e.from === '@api' ? services : policyOwners(e, m)) addEdge(g, at(e.from) === api ? s : at(e.from), storeId(s), RELATIONS[g.persistence].append);
   } else if (e.rel === 'call') {
     addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
-  } else if (e.rel === 'invoke' && direct.has(e.from)) {
-    return;
   } else {
     addEdge(g, at(e.from), at(e.to), RELATIONS[g.persistence][e.rel] ?? e.label);
   }
+}
+
+// The owner of each read model (spec 002 Conventions, Q5): the service of its context, else the one that records the most
+// of its events, the first listed winning a tie, else the Core Service; none without either.
+function readModelOwners(draft, split, services) {
+  const events = new Map(draft.edges.filter((e) => e.rel === 'project').map((e) => [e.to, e.events || []]));
+  const core = services.filter((s) => s === 'b:svc-core');
+  // Only the services that record one of its events are compared, by their place in the model (spec 005).
+  const place = new Map(services.map((s, i) => [s, i]));
+  const better = (a, b, counts) => counts.get(a) > counts.get(b) || (counts.get(a) === counts.get(b) && place.get(a) < place.get(b));
+  const owners = new Map();
+  for (const rm of draft.readModels || []) {
+    const counts = new Map();
+    for (const ev of new Set(events.get(rm.key) || [])) for (const s of split.recordedBy(ev)) counts.set(s, (counts.get(s) ?? 0) + 1);
+    const most = [...counts.keys()].reduce((best, s) => (best === undefined || better(s, best, counts) ? s : best), undefined);
+    const owner = (rm.context && split.unitOf(rm.context)) || most || core[0];
+    if (owner) owners.set(rm.key, owner);
+  }
+  return owners;
+}
+
+// A read model's feed in a split design. With a bus, the events in its owner's store project from that store, and every
+// other event from the bus (spec 002 Conventions, N6). Without one, each event projects from the stores of the services
+// that record it, and one nothing records from no store (spec 009 B12; the event-unrecorded warning names it).
+function projectMicro(g, e, { bus, split, services, storeId, readOwner, at }) {
+  const rm = at(e.to);
+  if (!bus) {
+    const from = e.events ? [...new Set(e.events.flatMap(split.recordedBy))] : services;
+    for (const s of from) addEdge(g, storeId(s), rm, 'project', undefined, PULL);
+    return;
+  }
+  const own = readOwner.get(rm) && storeId(readOwner.get(rm));
+  const events = e.events || [];
+  const mine = events.filter((ev) => split.recordedBy(ev).some((s) => storeId(s) === own));
+  if (own && (mine.length || !events.length)) addEdge(g, own, rm, 'project', undefined, PULL);
+  if (!own || mine.length < events.length) addEdge(g, bus, rm, 'project', undefined, PULL);
+}
+
+// A command's from [...] read (spec 002 Q6): its owner reads the read model directly when it owns it too, else through
+// the read model's owner.
+function readThroughOwner(g, e, { split, api, at, readOwner }) {
+  const rm = at(e.to);
+  const reader = split.owner(e.command) ?? api;
+  const owner = readOwner.get(rm);
+  if (!owner || owner === reader) return addEdge(g, reader, rm, 'read');
+  addEdge(g, reader, owner, 'read');
+  addEdge(g, owner, rm, 'read');
+}
+
+// The owner of a policy that records events (spec 002 Conventions, N2): the services that record the same events, else
+// the one that records its trigger, else the Core Service.
+function policyOwners(e, { split, services }) {
+  const by = [...new Set(e.events.flatMap(split.recordedBy))];
+  if (by.length) return by;
+  const trigger = e.trigger ? split.recordedBy(e.trigger) : [];
+  return trigger.length ? trigger : services.filter((s) => s === 'b:svc-core');
 }
 
 function applyMicroDraft(g, draft, groupings, scaling) {
@@ -397,8 +464,14 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const storeId = (svc) => storeOf.get(svc);
   // The services that record an event; every service when no one records it (an event the model assumes).
   const recorders = (ev) => { const o = split.eventOwners(ev); return o.length ? o : services; };
-  if (bus) one(g, 'bus').sourceRefs.push(...draft.storeRefs);
-  else for (const ev of draft.storeRefs) for (const s of recorders(ev)) addNode(g, { id: storeId(s), sourceRefs: [ev] });
+  // Each event is listed by the store of the service that records it; one nothing records, by the bus (spec 002
+  // FR-009), or without a bus by every store, as Dyad does.
+  for (const ev of draft.storeRefs) {
+    const by = split.recordedBy(ev);
+    if (by.length) for (const s of by) addNode(g, { id: storeId(s), sourceRefs: [ev] });
+    else if (bus) addNode(g, { id: bus, sourceRefs: [ev] });
+    else for (const s of services) addNode(g, { id: storeId(s), sourceRefs: [ev] });
+  }
   // A declared service that owns commands is drawn once, as that microservice, not also as a caller of the gateway.
   const standsFor = new Map(draft.nodes.filter((n) => n.role === 'service' && split.unitOf(n.label)).map((n) => [n.key, split.unitOf(n.label)]));
   for (const n of draft.nodes) {
@@ -407,9 +480,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   }
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
   const at = (k) => (k === '@api' ? api : standsFor.get(k) ?? k);
-  // A worker whose command has a known owner calls that service directly, so it needs no generic invoke via the gateway.
-  const direct = new Set(draft.edges.filter((e) => e.rel === 'call' && split.owner(e.label)).map((e) => e.from));
-  const m = { api, bus, split, services, storeId, recorders, standsFor, at, direct };
+  const m = { api, bus, split, services, storeId, recorders, standsFor, at, readOwner: readModelOwners(draft, split, services) };
   for (const e of draft.edges) drawMicroEdge(g, e, m);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));

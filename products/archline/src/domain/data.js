@@ -100,17 +100,19 @@ function applyReadStores(g, { stores: placed, tenancy }) {
 
 // One node per cache engine. Queries for a cached read model are answered from it instead of from the read model.
 function applyCaches(g, { draft, caches }) {
-  const api = apis(g)[0].id;
-  // The API's queries of cached read models go, in one pass over the edges (spec 005).
+  // The queries of cached read models, by the gateway or the read model's owner, go to the cache, in one pass over the
+  // edges (spec 005).
   const cached = new Set(readModelsOf(draft).filter((rm) => cacheOf(rm, caches)).map((rm) => rm.key));
-  dropEdges(g, (e) => e.from === api && cached.has(e.to) && e.label === 'query');
+  const askers = new Map();
+  for (const e of g.edges) if (cached.has(e.to) && e.label === 'query') askers.set(e.to, [...(askers.get(e.to) ?? []), e.from]);
+  dropEdges(g, (e) => cached.has(e.to) && e.label === 'query');
   for (const rm of readModelsOf(draft)) {
     const cache = cacheOf(rm, caches);
     if (!cache) continue;
     const id = `dc:${cache.engine}`;
     addNode(g, { id, role: 'read-cache', kind: 'cache', label: CACHE_LABELS[cache.engine], sourceRefs: [rm.label] });
     addEdge(g, rm.key, id, cache.ttl ? `fill, ttl ${cache.ttl}` : 'fill');
-    addEdge(g, api, id, 'query');
+    for (const from of askers.get(rm.key) ?? [apis(g)[0].id]) addEdge(g, from, id, 'query');
   }
 }
 

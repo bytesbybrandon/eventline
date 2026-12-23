@@ -1,6 +1,6 @@
 // Spec 002 (issue #12): one test per review finding. Each was committed failing before its fix.
-// Spec 009 Appendix E: F1, F8, Q1, Q2, Q3, Q10 and N1 were about Requirements and went with them; each carried finding
-// Dyad's engine does not satisfy yet is todo, named after the Appendix B item that fixes it in phase 3.
+// Spec 009 Appendix E: F1, F8, Q1, Q2, Q3, Q10 and N1 were about Requirements and went with them; the carried findings
+// Dyad's engine did not satisfy are fixed by B6, and the spec 009 items that change them are named in their tests.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
@@ -18,7 +18,8 @@ const STYLES = [];
 for (const mode of ['eda', 'request-response']) for (const persistence of ['event-sourced', 'state']) for (const topology of ['monolith', 'microservices']) STYLES.push({ mode, persistence, topology });
 
 // Draft facts (T002)
-test('draft: facts instead of pre-wired edges', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+// Spec 002 T002, not a finding Appendix E carries: Dyad's draft keeps its pre-wired edges, which the projection reads.
+test('draft: facts instead of pre-wired edges', { todo: 'not carried by spec 009 Appendix E; an owner question' }, () => {
   const d = importEventlineDsl(dsl('rate-limiter.dsl'), { parse, name: 'r' }).value.draft;
   assert.deepEqual(d.edges.filter((e) => ['invoke', 'call', 'trigger', 'project', 'query'].includes(e.rel)), []);
   assert(Array.isArray(d.policies) && d.policies.length > 0);
@@ -29,7 +30,7 @@ test('draft: facts instead of pre-wired edges', { todo: 'phase 3: B6, Dyad does 
 });
 
 // User Story 1
-test('F3: a name that issues commands and works for a policy is one worker, calling owners directly', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F3: a name that issues commands and works for a policy is one worker, calling owners directly', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('contexts', { topology }));
     const charger = node(v, 'charger');
@@ -39,7 +40,7 @@ test('F3: a name that issues commands and works for a policy is one worker, call
   }
 });
 
-test('F4, F5: no name repeats in an edge label or trace list', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F4, F5: no name repeats in an edge label or trace list', () => {
   for (const f of ['payment-webhook', 'service-worker', 'rate-limiter', 'twitter-pure', 'contexts']) {
     for (const topology of ['monolith', 'microservices']) {
       const v = view(imported(f, { topology }));
@@ -49,7 +50,7 @@ test('F4, F5: no name repeats in an edge label or trace list', { todo: 'phase 3:
   }
 });
 
-test('F5: a policy with no worker is one automation, not a worker named after its event', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F5: a policy with no worker is one automation, not a worker named after its event', () => {
   const v = view(imported('service-worker'));
   const auto = node(v, 'orphan-event policy');
   assert.equal(auto.role, 'automation');
@@ -58,7 +59,15 @@ test('F5: a policy with no worker is one automation, not a worker named after it
   assert(!v.nodes.some((n) => n.role === 'worker' && n.label === 'orphan-event'));
 });
 
-test('F6: a policy that records events writes them to its owner store, with no arrow to the entry tier', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F5: a scheduled policy with no worker is one automation labelled with its schedule, which it traces to', () => {
+  const text = 'actor User\nUser -> go(id)\n  -[default]-> [went { id }]\n\nevery 1 hours\n  -> [tick { id }]\n';
+  const v = view(api.importInto(style(), text, 'scheduled'));
+  const auto = node(v, 'every 1 hours policy');
+  assert.equal(auto.role, 'automation');
+  assert(auto.sourceRefs.includes('every 1 hours'));
+});
+
+test('F6: a policy that records events writes them to its owner store, with no arrow to the entry tier', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('twitter-pure', { topology }));
     const w = node(v, 'trending-analyzer');
@@ -68,7 +77,7 @@ test('F6: a policy that records events writes them to its owner store, with no a
   }
 });
 
-test('F7: no invoke arrows; one arrow per call, to the owner, never ending at the gateway', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F7: no invoke arrows; one arrow per call, to the owner, never ending at the gateway', () => {
   for (const s of STYLES) {
     for (const f of ['twitter-pure', 'keywords', 'payment-webhook']) {
       const v = view(imported(f, s));
@@ -81,7 +90,7 @@ test('F7: no invoke arrows; one arrow per call, to the owner, never ending at th
   assert.notEqual(v.nodes.find((n) => n.id === calls[0].to).role, 'api');
 });
 
-test('Q8: an actor that sends no commands has no arrow', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q8: an actor that sends no commands has no arrow', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('twitter-pure', { topology }));
     const admin = node(v, 'Admin');
@@ -89,7 +98,7 @@ test('Q8: an actor that sends no commands has no arrow', { todo: 'phase 3: B6, D
   }
 });
 
-test('Q6: from reads are drawn caller to callee through the owner', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q6: from reads are drawn caller to callee through the owner', () => {
   const mono = view(imported('rate-limiter'));
   const tier = node(mono, 'TierLimit');
   assert(to(mono, tier.id).some((e) => e.label === 'read' && mono.nodes.find((n) => n.id === e.from).role === 'api'));
@@ -139,7 +148,7 @@ test('FR-010 (B2): state stores publish through their relay, event stores direct
   }
 });
 
-test('F2, FR-009: each event lives only in its recorder owner store; unrecorded events only on the bus', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F2, FR-009: each event lives only in its recorder owner store; unrecorded events only on the bus', () => {
   for (const persistence of ['event-sourced', 'state']) {
     const v = micro('rate-limiter', { persistence });
     const listing = (ev) => v.nodes.filter((n) => n.role === 'store' && n.sourceRefs.includes(ev)).map((n) => n.label);
@@ -155,13 +164,13 @@ test('F2, FR-009: each event lives only in its recorder owner store; unrecorded 
   }
 });
 
-test('Q7: each trigger reaches its consumer once', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q7: each trigger reaches its consumer once', () => {
   const v = micro('rate-limiter');
   const keys = v.edges.filter((e) => ['worker', 'automation'].includes(roleOf(v, e.to))).map((e) => `${e.to}:${e.label}`);
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test('Q5, FR-010: a read model belongs to one service and is queried through it', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q5, FR-010: a read model belongs to one service and is queried through it', () => {
   const v = micro('contexts');
   const status = node(v, 'OrderStatus');
   const orders = node(v, 'Orders Service');
@@ -170,7 +179,7 @@ test('Q5, FR-010: a read model belongs to one service and is queried through it'
   assert(edges(v, (e) => roleOf(v, e.from) === 'api' && e.to === orders.id).length >= 1);
 });
 
-test('Q14: a state database lists the events its service records', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q14: a state database lists the events its service records', () => {
   const v = micro('contexts', { persistence: 'state' });
   assert(node(v, 'Orders Database').sourceRefs.includes('order-placed'));
   assert(node(v, 'Payments Database').sourceRefs.includes('payment-captured'));
@@ -223,14 +232,14 @@ test('FR-011 (B3): a unit\'s members keep their own stores, so a step between th
   assert.equal(undo('store').capturePayment, false);
 });
 
-test('core service exists only when something falls back to it', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('core service exists only when something falls back to it', () => {
   assert.equal(at(micro('contexts'), 'Core Service').length, 0);
   assert.equal(at(micro('twitter-pure'), 'Core Service').length, 1);
   assert.equal(at(view(style('eda', 'event-sourced', 'microservices')), 'Core Service').length, 1);
 });
 
 // User Story 4
-test('Q13: the baseline writes its store and the entry is API Server in both modes', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q13: the baseline writes its store and the entry is API Server in both modes', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
       const v = view(style(mode, persistence));
@@ -242,14 +251,15 @@ test('Q13: the baseline writes its store and the entry is API Server in both mod
 });
 
 // Second review of the new recordings
-test('N2: a policy owner falls back to the service that records the same events before the core service', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('N2: a policy owner falls back to the service that records the same events before the core service', () => {
   const v = micro('rate-limiter');
   const auto = node(v, 'unavailable-shard-request-received policy');
   const target = from(v, auto.id).find((e) => e.label === 'append').to;
   assert(v.nodes.find((n) => n.id === target).sourceRefs.includes('request-logged'));
 });
 
-test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+// Not a finding spec 009 Appendix E carries (spec 002's second review), and no carried rule needs it.
+test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', { todo: 'not carried by spec 009 Appendix E; an owner question' }, () => {
   const t = micro('twitter-pure');
   const core = node(t, 'Core Service');
   assert(!t.edges.some((e) => e.to === core.id && roleOf(t, e.from) === 'api' && e.label === 'route'));
@@ -268,7 +278,7 @@ test('N4: projections are labelled project in both persistences', () => {
   }
 });
 
-test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', { todo: 'phase 3: B6 (Q5, a read model belongs to one service); B1 gives this design a bus, so it projects from the bus as Dyad does' }, () => {
+test('N6: a read model on a shared store projects all events in that store from it, not also from the bus', () => {
   const doc = api.group(imported('contexts', { topology: 'microservices' }), 'Everything', ['Orders', 'Payments', 'Shipping'], 'store');
   const v = view(doc);
   const sources = to(v, node(v, 'OrderStatus').id).filter((e) => e.label === 'project').map((e) => roleOf(v, e.from));
