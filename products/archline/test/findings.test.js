@@ -81,7 +81,7 @@ test('F7: no invoke arrows; one arrow per call, to the owner, never ending at th
   assert.notEqual(v.nodes.find((n) => n.id === calls[0].to).role, 'api');
 });
 
-test('Q8: an actor that sends no commands has no arrow', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q8: an actor that sends no commands has no arrow', () => {
   for (const topology of ['monolith', 'microservices']) {
     const v = view(imported('twitter-pure', { topology }));
     const admin = node(v, 'Admin');
