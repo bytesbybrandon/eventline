@@ -89,7 +89,7 @@ test('Q8: an actor that sends no commands has no arrow', () => {
   }
 });
 
-test('Q6: from reads are drawn caller to callee through the owner', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('Q6: from reads are drawn caller to callee through the owner', () => {
   const mono = view(imported('rate-limiter'));
   const tier = node(mono, 'TierLimit');
   assert(to(mono, tier.id).some((e) => e.label === 'read' && mono.nodes.find((n) => n.id === e.from).role === 'api'));
