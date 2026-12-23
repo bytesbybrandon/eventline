@@ -2,12 +2,12 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 `npm install` at the worktree root; `node scripts/bench.js` three times on commit `1906230`, tables kept for the PR
-- [ ] T002 Move `scaled(n)` to `test/support/scaled.js`; `scripts/bench.js` imports it, and prints the 50x over 10x ratios (Q6)
+- [X] T001 `npm install` at the worktree root; `node scripts/bench.js` three times on commit `1906230`, tables kept for the PR
+- [X] T002 Move `scaled(n)` to `test/support/scaled.js`; `scripts/bench.js` imports it, and prints the 50x over 10x ratios (Q6)
 
 ## Phase 2: Tests first
 
-- [ ] T003 [US2] `test/projection-pin.test.js` and `test/golden/projection-pin.json`: hashes of `JSON.stringify(project(doc))`, without timeline `id` and `at`, for the 98 scenarios and the 10x and 50x bench documents in both topologies; commit passing on today's code
+- [X] T003 [US2] `test/projection-pin.test.js` and `test/golden/projection-pin.json`: hashes of `JSON.stringify(project(doc))`, without timeline `id` and `at`, for the 98 scenarios and the 10x and 50x bench documents in both topologies; commit passing on today's code
 - [ ] T004 [US1] `test/scaling.test.js`: array-work ratio per topology, at most 6 (FR-005); commit failing (today 21.0 and 23.2)
 - [ ] T005 [US3] `test/scaling.test.js`: no write to `g.nodes` or `g.edges` in `src/domain/` outside `graph.js` (FR-003); commit failing at `requirements.js:28`
 
