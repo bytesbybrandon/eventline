@@ -76,7 +76,7 @@ const DIFFERENCES = {
   'arch.edit': ['B1', 'B2'],
   'arch.no-deploy.scale': ['B1', 'B2'],
   'same-names.micro': ['B1', 'B2'],
-  'commands.all': ['B4', 'B7'],
+  'commands.all': ['B1', 'B4', 'B7'],
 };
 
 test('the recording equals golden/archline.json byte for byte', () => {
