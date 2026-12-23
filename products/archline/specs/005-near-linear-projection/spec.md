@@ -105,6 +105,8 @@ A maintainer adding a requirement rule cannot leave the index stale, because eve
 - **SC-004**: `npm test` in `products/archline` passes, including `test/dependencies.test.js`, and the root `test/product-boundaries.test.js` passes.
 - **SC-005**: The 10x edit loop stays under 50 ms and the 50x edit loop under 250 ms in both topologies.
 
+**Amendment 2026-12-22 (#225)**: SC-001 and User Story 1 scenario 1 now require each 50x/10x median ratio to be at most 1.1 times the model's own growth, counted as the draft's commands, policies, read models and events (5.0 times, so at most 5.5), because the model alone grows 5.0 times and "under 5 times" left no room for linear code.
+
 ## Assumptions
 
 - The bench's edit loop is `recordRequirement` plus `project`; `metrics` is left out, as today, because it is one linear pass over the view.

@@ -57,6 +57,36 @@ export function ratio(ten, fifty, rounds = 15, runs = 15) {
   return spread(ratios);
 }
 
+/**
+ * Size of an imported eventline draft: its commands, policies, read models and events, the model count spec 005 used.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the whole bench < 60 s)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
+ * - Branch Coverage: 100% measured (lcov, 1 of 1 branches); target >= 70%
+ * - CRAP Score: 1.0 measured; threshold <= 25
+ * - Caching: none
+ */
+export function draftSize(d) {
+  return d.commandRecords.length + d.unboundCommands.length + d.policies.length + d.readModels.length + d.events.length;
+}
+
+/**
+ * The near-linear verdict: PASS when the median 50x/10x ratio is at most 1.1 times the model's own growth.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (the whole bench < 60 s)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
+ * - Branch Coverage: 100% measured (lcov, 3 of 3 branches); target >= 70%
+ * - CRAP Score: 2.0 measured; threshold <= 25
+ * - Caching: none
+ */
+export function nearLinear(median, growth) {
+  return median <= 1.1 * growth ? 'PASS' : 'MISS';
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const AR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const req = createRequire(AR + '/package.json');
@@ -67,11 +97,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const ms = (f, runs) => +time(f, runs).toFixed(2);
   const rows = [];
   const paths = new Map(); // "n topology" -> the project and edit-loop calls, for the ratio
+  const sizes = new Map(); // n -> draftSize, for the model growth
   for (const n of [1, 10, 50]) {
     const text = scaled(n);
     let draft;
     try { draft = m.importEventlineDsl(text, { parse, name: 'x' }).value; } catch (e) { rows.push({ n, error: e.message }); continue; }
     if (!draft) { rows.push({ n, error: m.importEventlineDsl(text, { parse, name: 'x' }).error.message.slice(0, 120) }); continue; }
+    sizes.set(n, draftSize(draft.draft));
     for (const topology of ['monolith', 'microservices']) {
       const doc = benchDocument(app, draft, topology);
       const v = m.project(doc);
@@ -84,10 +116,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   }
   console.log(JSON.stringify(rows, null, 1));
-  // The near-linear check (PERFORMANCE-STANDARDS.md): 50x should stay under 5 times 10x.
-  const fmt = (s) => `${s.median.toFixed(2)}x (IQR ${s.q1.toFixed(2)} to ${s.q3.toFixed(2)})`;
+  // The near-linear check (PERFORMANCE-STANDARDS.md): the 50x/10x ratio is at most 1.1 times the model's own growth.
+  const growth = sizes.get(50) / sizes.get(10);
+  const fmt = (s) => `${s.median.toFixed(2)}x (IQR ${s.q1.toFixed(2)} to ${s.q3.toFixed(2)}) ${nearLinear(s.median, growth)}`;
+  if (growth) console.log(`model growth 50x/10x: ${growth.toFixed(2)}x (draft commands, policies, read models and events, ${sizes.get(10)} to ${sizes.get(50)}); target <= ${(1.1 * growth).toFixed(2)}x`);
   for (const t of ['monolith', 'microservices']) {
     const [a, z] = [paths.get('10 ' + t), paths.get('50 ' + t)];
-    if (a && z) console.log(`50x/10x ${t}, median of 15 rounds: project ${fmt(ratio(a.project, z.project))}, edit loop ${fmt(ratio(a.edit, z.edit))} (target < 5x)`);
+    if (a && z) console.log(`50x/10x ${t}, median of 15 rounds: project ${fmt(ratio(a.project, z.project))}, edit loop ${fmt(ratio(a.edit, z.edit))}`);
   }
 }
