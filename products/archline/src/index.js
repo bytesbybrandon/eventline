@@ -8,3 +8,4 @@ export { importEventlineDsl, translateEventlineModel } from './adapters/eventlin
 export { systemClock, uuidv7Ids } from './adapters/ports.js';
 export { encodeDocument, encodeShare, decodeShare, decodeDocument } from './adapters/document-codec.js';
 export { parseArch, DEFAULT_ARCH } from './domain/arch/index.js';
+export { serviceError, unexpectedError } from './domain/result.js';

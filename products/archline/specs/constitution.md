@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
-Version change: 1.0.0 -> 1.1.0 (principle III widened: composition roots may wire the adapters they inject)
-Renamed principles: none
+Version change: 1.1.0 -> 1.2.0 (principle IV expanded: ServiceError and UnexpectedError beside BusinessError; spec 006)
+Renamed principles: IV. Typed Rejections -> IV. Typed Errors
 Added sections: none
 Removed sections: none
 Deferred TODOs: none
@@ -27,11 +27,14 @@ Rationale: a stored graph drifts from the facts that produced it, and a derived 
 No two modules MAY import each other.
 Rationale: the inward direction keeps business decisions free of transport and storage details and lets each layer be tested alone.
 
-### IV. Typed Rejections
+### IV. Typed Errors
 A business rejection MUST be returned as `{ ok: false, error: { kind: 'BusinessError', code, message, details } }`, never thrown.
+A failing port or adapter, such as the file system or a parser that did not load, MUST be returned as a `ServiceError` carrying `service`, `operation`, `retryable` and the thrown `cause`.
+A throw no adapter expected MUST become an `UnexpectedError` (`code: 'unexpected'`) where a `try` already is or at a composition root, and the caller MUST fail closed.
+Every error kind MUST carry `kind`, `code`, `message` and `details`.
 Exceptions MAY signal programmer errors only, such as a malformed module definition.
 Every document, share link or file input MUST pass `decodeDocument` before use.
-Rationale: callers can show and test every rejection, and untrusted input never reaches the decider unchecked.
+Rationale: callers can show and test every rejection, a bug is never blamed on the user's input, and untrusted input never reaches the decider unchecked.
 
 ### V. Behavior Pinned by Scenarios
 Observable engine behavior MUST be covered by golden scenarios in `test/golden/` and Given/When/Then tests for each command, including rejections.
@@ -67,4 +70,4 @@ The version follows semantic versioning: MAJOR for a removed or redefined princi
 Compliance is reviewed at pull request time; a deviation MUST be justified in the pull request and approved by the owner.
 Runtime guidance lives in `docs/guardrails/ARCHITECTURE.md` and `docs/architecture/README.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.2.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-22

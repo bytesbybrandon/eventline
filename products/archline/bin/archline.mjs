@@ -2,10 +2,10 @@
 // Composition root for the CLI: wires the clock and id ports, the eventline parser and the file system.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { createArchline, project, importEventlineDsl, decodeDocument, encodeDocument, systemClock, uuidv7Ids } from '../src/index.js';
+import { createArchline, project, importEventlineDsl, decodeDocument, encodeDocument, systemClock, uuidv7Ids, serviceError, unexpectedError } from '../src/index.js';
 
-const { parse } = createRequire(import.meta.url)('eventline-axi');
-const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
+// Exit codes by error kind (spec 006): 1 for the user's input, 74 (EX_IOERR) for a failing service, 70 (EX_SOFTWARE) for a bug.
+const EXIT = { BusinessError: 1, ServiceError: 74, UnexpectedError: 70 };
 const [,, cmd, ...args] = process.argv;
 const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const print = (x) => console.log(JSON.stringify(x, null, 2));
@@ -15,9 +15,16 @@ const printDoc = (doc) => print(JSON.parse(encodeDocument(doc)));
 function unwrap(r) {
   if (r.ok) return r.value;
   console.error(`${r.error.code}: ${r.error.message}`);
-  process.exit(1);
+  process.exit(EXIT[r.error.kind]);
 }
-const readDoc = (file) => unwrap(decodeDocument(fs.readFileSync(file, 'utf8')));
+// Every Node system error (a string code, ENOENT included) is the file system failing, not the user's input.
+function readText(file) {
+  try { return fs.readFileSync(file, 'utf8'); } catch (e) {
+    if (typeof e?.code !== 'string') throw e;
+    return unwrap(serviceError('file-unreadable', `cannot read ${file}: ${e.code}`, { service: 'file-system', operation: 'read', cause: e }));
+  }
+}
+const readDoc = (file) => unwrap(decodeDocument(readText(file)));
 
 const usage = `archline commands:
   baseline                                         print a new document
@@ -25,19 +32,25 @@ const usage = `archline commands:
   apply --state <doc.json> --event <name> --params '<json>'   print the document with one requirement recorded
   view <doc.json>                                  print the architecture graph of a document`;
 
-if (cmd === 'baseline') {
-  printDoc(archline.initialState());
-} else if (cmd === 'import-eventline' && args[0]) {
-  const mode = arg('--mode') || 'eda';
-  const draft = unwrap(importEventlineDsl(fs.readFileSync(args[0], 'utf8'), { parse, name: args[0] }));
-  printDoc(unwrap(archline.importDraft(unwrap(archline.changeStyle(archline.initialState(), mode)), draft)));
-} else if (cmd === 'apply' && arg('--state') && arg('--event')) {
-  let params;
-  try { params = JSON.parse(arg('--params') || '{}'); } catch (e) { console.error(`params-invalid: ${e.message}`); process.exit(1); }
-  printDoc(unwrap(archline.recordRequirement(readDoc(arg('--state')), { name: arg('--event'), params })));
-} else if (cmd === 'view' && args[0]) {
-  print(project(readDoc(args[0])));
-} else {
-  console.log(usage);
-  if (cmd) process.exit(1);
+function main() {
+  const { parse } = createRequire(import.meta.url)('eventline-axi');
+  const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
+  if (cmd === 'baseline') {
+    printDoc(archline.initialState());
+  } else if (cmd === 'import-eventline' && args[0]) {
+    const mode = arg('--mode') || 'eda';
+    const draft = unwrap(importEventlineDsl(readText(args[0]), { parse, name: args[0] }));
+    printDoc(unwrap(archline.importDraft(unwrap(archline.changeStyle(archline.initialState(), mode)), draft)));
+  } else if (cmd === 'apply' && arg('--state') && arg('--event')) {
+    let params;
+    try { params = JSON.parse(arg('--params') || '{}'); } catch (e) { console.error(`params-invalid: ${e.message}`); process.exit(1); }
+    printDoc(unwrap(archline.recordRequirement(readDoc(arg('--state')), { name: arg('--event'), params })));
+  } else if (cmd === 'view' && args[0]) {
+    print(project(readDoc(args[0])));
+  } else {
+    console.log(usage);
+    if (cmd) process.exit(1);
+  }
 }
+
+try { main(); } catch (e) { unwrap(unexpectedError(e)); }
