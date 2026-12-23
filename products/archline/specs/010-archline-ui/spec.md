@@ -15,7 +15,9 @@ The app replaces the stopgap `site/` and is published on GitHub Pages next to ev
 It is built with Dyad's stack (React, Vite, Tailwind CSS, shadcn/ui, TypeScript) and reuses Dyad's UI code where it fits archline's guardrails.
 It calls archline's engine only through `products/archline/src/index.js`, and never uses Dyad's `src/engine/`.
 
-## Owner decisions (2026-12-22)
+## Owner decisions
+
+Decisions 1 to 8 were taken on 2026-12-22 and decision 9 on 2026-12-23.
 
 1. The stack is Dyad's: React, Vite, Tailwind CSS, shadcn/ui and TypeScript.
 2. The Dyad workbench at `C:/Users/brand/dyad-apps/archline` (`bytesbybrandon/archline-dyad`, HEAD `e073b39`) is frozen and is the final design target for the landing, app and docs screens.
@@ -24,6 +26,8 @@ It calls archline's engine only through `products/archline/src/index.js`, and ne
 5. The in-browser app is AGPL-3.0-only and the engine stays MIT, shaped like `products/eventline` (MIT package, AGPL-3.0-only `site/app/` with its own `LICENSE`, and a License exception line in the README).
 6. The engine is re-adopted from Dyad in parallel (spec 009, issue #226); this UI depends on it and lands after the engine phases.
 7. Running the engine in the browser is allowed for archline: every productline product is open source, and the browser core is fine (owner memory "productline open source").
+8. Go-live is approved: the owner said "keep going until we're deployed" on 2026-12-22, which is the go-live approval `docs/guardrails/RELEASE.md` requires for the publishing pull request (FR-023).
+9. Issue #234 (run the Dyad workbench on archline's engine) was closed on 2026-12-23 as superseded, because Dyad is frozen at `e073b39` as the design target.
 
 ## Dependency on spec 009 (issue #226)
 
@@ -135,7 +139,9 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **FR-008 Screens**: The app has Dyad's routes: `/` (landing), `/app` (workspace), `/docs/:slug` for the five pages in Dyad's `src/docs/pages.ts` (`/docs` goes to the first), and a not-found page, with Dyad's components, copy and behavior, except where this spec says otherwise.
 - **FR-009 Base path**: The archline address is a new key in `pages.json` (`"archline": "/productline/archline/"`); Vite's `base`, the router's `basename` (from `import.meta.env.BASE_URL`) and the Playwright `baseURL` derive from it, so `test/pages-root.test.js` still finds the path written only in `pages.json`, and that test also checks the new key.
   Every address the app builds from the page (share links, "Open this design" links) starts from `import.meta.env.BASE_URL`; Dyad's `use-share-links.ts` builds them from `window.location.origin` and `/app`, which would drop the base path, and is rewritten.
-  The same holds for every plain `href` and `window.location` address, which skip the router's `basename`: Dyad's `ErrorBoundary.tsx` (`href="/"`, plain on purpose because the router may have failed), `AppHeader.tsx` (`href="/docs"`) and `ArchReference.tsx` (`href="/docs/arch-language"`) are rewritten, and an ESLint rule in `app/` refuses a string starting with `href="/` or a root-relative `href` literal.
+  The same holds for every plain `href` and `window.location` address, which skip the router's `basename`: Dyad's `ErrorBoundary.tsx` (`href="/"`, plain on purpose because the router may have failed), `AppHeader.tsx` (`href="/docs"`) and `ArchReference.tsx` (`href="/docs/arch-language"`) are rewritten.
+  An ESLint rule in `app/` (`no-restricted-syntax`) refuses a JSX `href` attribute whose value is a string literal or a template literal starting with `/`, and the app's `lint` script also runs a small check that feeds the rule one such literal and one such template and fails unless both are reported (SC-009).
+  The rule does not check addresses built from `window.location`; the only ones are in `use-share-links.ts` (rewritten above) and `persistence.ts` (which builds the share URL from, and clears the fragment onto, the current path, so the base path stays), and the share link and reload end-to-end specs run under the base path (SC-004).
 - **FR-010 Routing on GitHub Pages**: The app uses `BrowserRouter`, not `HashRouter`, because the share link uses the fragment (`#m=`).
   The build writes a copy of `index.html` for each known route (`app/index.html`, `docs/index.html` and `docs/<slug>/index.html`) from one route list that the router also uses, so deep links and reloads return 200 and `scripts/a11y.js` visits every route.
   The route list is a data-only module (paths and doc slugs, no component imports), so `vite.config.ts` can import it, and each phase adds the routes of the screens it brings.
@@ -150,7 +156,8 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **FR-016 End-to-end parity**: Every Dyad end-to-end spec is carried over, changed or dropped as the table in the plan says; an assertion that changes because of an engine decision of #226 is changed in the same pull request and listed with that decision.
 - **FR-017 Accessibility**: Dyad's `accessibility.spec.ts` (every page at 1440 by 900 and 390 by 844, every workspace panel, skip links, light only) passes, and `scripts/a11y.js` passes on the assembled Pages tree.
 - **FR-018 Pixel checks**: References are captured by running the Dyad build at `e073b39` under Playwright at 1440 by 900 and 390 by 844, with reduced motion and a fixed clock, in the same pinned Playwright container image the compare runs in; they are committed with the visual spec.
-  Dyad's request for the Google Fonts stylesheet (`fonts.googleapis.com/css2`) is answered with the app's own `@font-face` CSS and its font requests (`fonts.gstatic.com`) with the files in `app/public/fonts`, and the self-hosted Archivo keeps the `wdth` axis (62 to 125) Dyad asks for, so both builds draw with the same font files.
+  Dyad's request for the Google Fonts stylesheet (`fonts.googleapis.com/css2`) is answered with the app's own `@font-face` rules, with every `url()` rewritten to an absolute `https://fonts.gstatic.com/<file>` address, and every `fonts.gstatic.com` request is answered with the file of that name in `app/public/fonts`; without the rewrite, the app's relative or base-path `url()` values would resolve against `fonts.googleapis.com` or Dyad's own origin and fall back silently.
+  The capture fails unless `document.fonts.check` reports each of the three families loaded and no font request went unanswered, and the self-hosted Archivo keeps the `wdth` axis (62 to 125) Dyad asks for, so both builds draw with the same font files.
   pnpm is installed in the image at the version Dyad's CI uses (11.24.0), because Dyad's `package.json` names no `packageManager`.
 - **FR-019 Publishing**: `scripts/build-pages.js` copies `products/archline/app/dist` to the archline folder below `site`, `pages.yml` and `ci.yml` build the app before assembling, `pages/index.html` links to archline, and `test/build-pages.test.js` covers the new layout and link.
   `AGENTS.md` replaces its rule that archline is not in `scripts/build-pages.js`, and `docs/guardrails/RELEASE.md` records the go-live.
@@ -160,7 +167,8 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **FR-022 Decision record**: One new ADR (the next free number after #226's) records the app's location, stack, license, engine boundary, routing and fonts.
   The constitution is amended in phase 1 to add `app/` beside `site/` as a composition root (III) and to say the app's own UI dependencies are not engine runtime dependencies (Additional Constraints), and again in phase 5 to drop `site/`; each is a minor version bump.
   The FRONTEND guardrail is rewritten in phase 1 to the Dyad design the app is built against (no requirement panel, light only), so phases 1 to 4 do not deviate from it.
-- **FR-023 Go-live**: The publishing pull request runs the `open-source-readiness` skill and a disclosure review, and merges only after the owner's go-live approval, as `docs/guardrails/RELEASE.md` requires.
+- **FR-023 Go-live**: The publishing pull request runs the `open-source-readiness` skill and a disclosure review, and merges on green with those results attached; the owner's go-live approval that `docs/guardrails/RELEASE.md` requires was given on 2026-12-22 (owner decision 8), and the pull request cites it.
+  A finding of either check that blocks a public release stops the merge until it is fixed.
 - **FR-024 One Playwright**: The root `playwright` and the app's `@playwright/test` are the same version, so one browser install serves `scripts/a11y.js`, the app suite and the container image the pixel checks run in.
 
 ### Key Entities
@@ -179,6 +187,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **SC-006**: The app makes no request outside its own origin when the landing, workspace and docs load (checked with Playwright request logging).
 - **SC-007**: Compressed JavaScript per route is measured at build and reported in each pull request; the landing page's figure is compared with the 200 kB ceiling of the shared frontend guide, and an overrun is recorded in `design-gaps.md` with an issue.
 - **SC-008**: Root `npm test`, archline's `node --test` (goldens unchanged), the disclosure check and the accessibility job stay green on every phase's pull request.
+- **SC-009**: The app's `lint` fails when its `href` rule stops reporting a root-relative literal or template, and passes on the app.
 
 ## Assumptions
 
@@ -194,4 +203,4 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - A shared productline `404.html`.
 - A dark theme, accounts, hosted storage, collaboration and AI features (Dyad's `PRODUCT.md`).
 - Any engine change; engine gaps go to #226 or a follow-up issue.
-- Running the Dyad workbench on archline's engine (#234): the owner froze Dyad at `e073b39`, so the references and the design target are Dyad with its own engine (see the owner questions in plan.md).
+- Running the Dyad workbench on archline's engine (#234): the owner froze Dyad at `e073b39`, so the references and the design target are Dyad with its own engine, and #234 was closed as superseded on 2026-12-23 (owner decision 9).

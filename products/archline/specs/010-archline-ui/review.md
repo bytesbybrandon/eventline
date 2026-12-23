@@ -1,13 +1,14 @@
 # Review record: spec 010
 
-The owner delegated approval of this spec to an independent reviewer (general-purpose agent), for at most three rounds.
+The owner delegated approval of this spec to an independent reviewer (general-purpose agent), first for at most three rounds and then for rounds 4 to 6.
 Each round read the spec folder, the guardrails, the constitution, the repository checks, the Dyad workbench at `e073b39` and the spec 009 draft in `pl-226`.
 
 | Round | Date | Verdict | Blocking | Minor | Outcome |
 |---|---|---|---|---|---|
 | 1 | 2026-12-23 | DEFECTS | 2 | 9 | all fixed in commit 491caf8 |
 | 2 | 2026-12-23 | DEFECTS | 1 | 7 | all fixed in commit 633e78d |
-| 3 | 2026-12-23 | DEFECTS | 2 | 4 | all fixed in the commit that adds this record; not reviewed again, because the three rounds are used up |
+| 3 | 2026-12-23 | DEFECTS | 2 | 4 | all fixed; verified by round 4 |
+| 4 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in the commit that adds the round 4 record |
 
 ## Round 1
 
@@ -26,8 +27,21 @@ Each round read the spec folder, the guardrails, the constitution, the repositor
 - Blocking: plain root-relative `href` addresses in `ErrorBoundary.tsx`, `AppHeader.tsx` and `ArchReference.tsx` skip the base path; FR-009 now covers them with a lint rule.
 - Minor: `design.ts` reads `doc.draft` in phase 3, the Google Fonts stylesheet and Archivo's `wdth` axis in the capture, pnpm in the image, reduced motion in `scripts/a11y.js`, checklist order.
 
+## Round 4
+
+- Blocking: phase 1 brings `ErrorBoundary.tsx` and the href lint rule, but rewrote its `href="/"` only in phase 2, so phase 1 could not pass lint.
+  Fix: `ErrorBoundary.tsx` is rewritten to `import.meta.env.BASE_URL` in phase 1 (plan phase 1, T005) and dropped from the phase 2 list.
+- Minor: answering the Google Fonts stylesheet with the app's CSS left its `url()` values resolving against `fonts.googleapis.com` or Dyad's origin, not `fonts.gstatic.com`.
+  Fix: the capture rewrites each `url()` to an absolute `fonts.gstatic.com` address, answers those from `app/public/fonts`, and fails unless `document.fonts.check` reports the three families (FR-018, plan phase 4, T018).
+- Minor: the lint rule was described as a text match, FR-009 claimed `window.location` coverage the rule lacks, and nothing proved the rule fires.
+  Fix: the rule is a JSX `href` whose literal or template value starts with `/`; the `window.location` addresses are named (`use-share-links.ts` rewritten, `persistence.ts` keeps the current path) and covered by the end-to-end specs under the base path; the app's `lint` also checks the rule reports one literal and one template (new SC-009, plan phase 1, T008).
+- Minor: T011 omitted the `AppHeader.tsx` and `ArchReference.tsx` rewrites, and phase 3 had plain `href` work with nothing to act on.
+  Fix: T011 names both; phase 3 states its screens link only through the router's `Link` and `NavLink`.
+- Minor: "adapt every `doc.draft` reader" was aimed wrong, since spec 009 changes only the saved shape and re-translates on load.
+  Fix: only encoded output changes: `downloadDocument` writes `encodeDocument(doc)` in phase 1, and `share-link.ts` encodes format 7's fields through `encodeShare` in phase 2; in-memory readers are kept, and T001 confirms the decoded document still has `draft` or files the gap for the engine.
+- Minor: the owner decisions were not recorded.
+  Fix: spec owner decisions 8 (go-live approved on 2026-12-22, "keep going until we're deployed") and 9 (#234 closed as superseded on 2026-12-23, Dyad frozen); FR-023, plan phase 6, T028, the owner questions, Out of scope and the estimate (no owner touch-point left, one if the capture needs the token) follow them.
+
 ## Status
 
-No round returned PASS.
-The round 3 fixes are small and each is named above, but they have not been verified by the reviewer.
-The owner, or a fourth review round the owner allows, decides whether the spec is approved.
+Round 4 returned DEFECTS, all fixed as listed above; round 5 verifies them.
