@@ -17,11 +17,11 @@ Paths are under `products/archline/`.
 
 ## Phase 1: eventline 1.28.1 and packaging (PR 2)
 
-- [ ] T008 Re-check the latest releases with `npm view eventline-axi version` and `npm view @productline/kernel version`; update spec FR-020 if they moved
-- [ ] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then pin `eventline-axi` exactly and replace `site/vendor/eventline.js` with the bundle at tag `eventline-axi@1.28.1`; add the FR-020 content check: a SHA-256 of the installed `products/eventline/lib/` and `packages/kernel/` files equals the hash of those files at the tag
-- [ ] T010 [P] Move the files of `test/fixtures-1.28/` over the matching files of `test/fixtures/` and `site/examples/`, then point `test/support/dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder; re-pin `test/golden/projection-pin.json`; list each change to it and to `behavior.json` in the PR
-- [ ] T011 [P] Shape `package.json` like `products/eventline/package.json` (FR-024), keeping `private: true`
-- [ ] T012 [P] Add `site/LICENSE` (AGPL-3.0-only, from `products/eventline/site/app/LICENSE`) and the README exception line
+- [x] T008 Re-check the latest releases with `npm view eventline-axi version` and `npm view @productline/kernel version`; update spec FR-020 if they moved
+- [x] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then pin `eventline-axi` exactly and replace `site/vendor/eventline.js` with the bundle at tag `eventline-axi@1.28.1`; add the FR-020 content check: a SHA-256 of the installed `products/eventline/lib/` and `packages/kernel/` files equals the hash of those files at the tag
+- [x] T010 [P] Move the files of `test/fixtures-1.28/` over the matching files of `test/fixtures/` and `site/examples/`, then point `test/support/dyad-scenarios.js` and the phase 0 tests at `test/fixtures/`, and delete the folder; re-pin `test/golden/projection-pin.json`; list each change to it and to `behavior.json` in the PR
+- [x] T011 [P] Shape `package.json` like `products/eventline/package.json` (FR-024), keeping `private: true`
+- [x] T012 [P] Add `site/LICENSE` (AGPL-3.0-only, from `products/eventline/site/app/LICENSE`) and the README exception line
 
 ## Phase 2: Adopt (PR 3)
 

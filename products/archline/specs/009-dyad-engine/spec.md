@@ -387,7 +387,7 @@ Each recording holds the document facts, the view (nodes with role, kind, label,
 | `tenancy` | `set-tenancy.test.js` | engine |
 | `timeline` | `test/features.test.js` (history) | engine (following undo is UI, #232) |
 | `workflows` | `set-workflow.test.js`, `set-undo.test.js` | engine (highlight is UI) |
-| `site`: every warning in each file can be settled; changing the file settles its warnings | `test/arch.test.js` (each rule's fix applied to the bundled examples) | engine |
+| `site`: every warning in each file can be settled; changing the file settles its warnings | none (its files are the landing page's example systems in Dyad's UI code, not engine input) | UI, #232 |
 | `site`: landing page, docs sheets, widths, example picker, old `/app` link | none | UI, #232 |
 | `error-screen` (both) | none (`ServiceError` from storage is covered by spec 007's contracts) | UI, #232 |
 | `accessibility`, `minimap`, `mouse-pan`, `touch-gestures`, `traffic-animation` | none | UI, #232 |

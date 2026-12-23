@@ -3,9 +3,24 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
   "description": "Turns an eventline event model and its non-functional requirements into an architecture you can trace.",
+  "keywords": [
+    "architecture",
+    "system-design",
+    "event-modeling",
+    "eventline",
+    "diagrams",
+    "deterministic",
+    "cli"
+  ],
   "license": "MIT",
   "author": "Brandon D. Phillips",
+  "homepage": "https://github.com/bytesbybrandon/productline/tree/main/products/archline#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bytesbybrandon/productline.git",
@@ -13,6 +28,13 @@
   },
   "bugs": {
     "url": "https://github.com/bytesbybrandon/productline/issues"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "bin": {
+    "archline": "bin/archline.mjs"
   },
   "scripts": {
     "test": "node --test",

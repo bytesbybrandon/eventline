@@ -53,3 +53,9 @@ npx -y serve .
 - Event model: `docs/design/EVENT-MODEL.md`
 - Requirements: `docs/spec/REQUIREMENTS.md`
 - Work records/state: `STATE.md`, `docs/project/`, `docs/spec/`
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
+
+Exception: the static site ([`site/`](./site/)) is AGPL-3.0-only. See [its LICENSE](./site/LICENSE).

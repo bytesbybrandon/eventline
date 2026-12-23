@@ -90,6 +90,12 @@ docs/design/archline-extension.md
 
 Each phase is one pull request from `main`, merged before the next starts, and starts with the tests that fail.
 
+Every pull request checks:
+
+- The tests that fail came first.
+- `node --test`, the measure gate and the disclosure check are green.
+- `scripts/record-reference.js` was re-run when Appendix A or C changed.
+
 ### Phase 0: Record Dyad (PR 1)
 
 - Add a second harness beside today's, used only by the recording script until phase 2: `test/support/dyad-scenarios.js` (Appendix C), `test/support/dyad-api.js` (every command of Appendix A, built from an engine entry module passed in) and `test/support/dyad-normalize.js` (the recording shape of Appendix C, with the document facts read from the state's fields, not from `encodeDocument`, which Dyad does not export, and without `version`).
