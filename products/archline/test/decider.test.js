@@ -1,6 +1,6 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, decide, evolve, replay } from '../src/domain/decider.js';
+import { initialState, decide, evolve, replay, DRAFT_IMPORTED, STYLE_CHANGED, PERSISTENCE_CHANGED, TOPOLOGY_CHANGED, SERVICES_GROUPED, SERVICES_UNGROUPED, SERVICE_SCALED, SERVICE_SCALE_RESET, ARCH_EDITED } from '../src/domain/decider.js';
 import { decideRecordRequirement } from '../src/domain/commands/record-requirement.js';
 import { decideImportDraft } from '../src/domain/commands/import-draft.js';
 import { decideUpdateModel } from '../src/domain/commands/update-model.js';
@@ -13,6 +13,7 @@ import { decideScaleService } from '../src/domain/commands/scale-service.js';
 import { decideResetServiceScale } from '../src/domain/commands/reset-service-scale.js';
 import { decideEditArch } from '../src/domain/commands/edit-arch.js';
 import { meta, refused, same, key, contexts } from './support/decisions.js';
+import { ARCH } from '../src/domain/arch/index.js';
 
 // Spec 008, US2 AC4: decide dispatches each command type to its slice, with meta built from the command.
 const ROUTES = [
@@ -74,4 +75,44 @@ test('replay is deterministic and pure', () => {
   assert.deepEqual(replay(events), replay(events));
   assert.equal(JSON.stringify(events), before);
   assert.equal(replay(events).mode, 'request-response');
+});
+
+// Issue #251: each event that changes the .arch text parses it once. parseArch runs every rule of every active
+// module once per call, so a rule's call count is the parse count (as in codec.test.js).
+test('Given each event that changes the .arch text When evolve folds it Then the text is parsed once', (t) => {
+  const ctx = contexts();
+  const grouped = evolve(ctx, { ...meta, name: SERVICES_GROUPED, label: 'Team', share: 'deployment', services: [key('orders'), key('shipping')] });
+  const scaled = evolve(ctx, { ...meta, name: SERVICE_SCALED, service: key('orders'), instances: 3 });
+  const cases = [
+    [ctx, { name: DRAFT_IMPORTED, source: { kind: 'eventline', name: 'm' }, draft: { nodes: [] } }],
+    [ctx, { name: STYLE_CHANGED, mode: 'request-response' }],
+    [ctx, { name: PERSISTENCE_CHANGED, persistence: 'state' }],
+    [ctx, { name: TOPOLOGY_CHANGED, topology: 'monolith' }],
+    [ctx, { name: SERVICES_GROUPED, label: 'Team', share: 'store', services: [key('orders'), key('shipping')] }],
+    [grouped, { name: SERVICES_UNGROUPED, groupId: grouped.groupings[0].id }],
+    [ctx, { name: SERVICE_SCALED, service: key('orders'), instances: 2 }],
+    [scaled, { name: SERVICE_SCALE_RESET, service: key('orders') }],
+    [ctx, { name: ARCH_EDITED, text: 'arch 1\nuses style, deploy\n\nstyle eda state monolith\n' }],
+  ];
+  const rule = mock.method(ARCH.modules[0].rules[0], 'check');
+  t.after(() => rule.mock.restore());
+  const parses = cases.map(([state, event]) => {
+    rule.mock.resetCalls();
+    evolve(state, { ...meta, ...event });
+    return [event.name, rule.mock.callCount()];
+  });
+  assert.deepEqual(parses, cases.map(([, event]) => [event.name, 1]));
+});
+
+// Characterization (issue #251): passes on the switch too; any other event name, inherited or coerced ones
+// included, is recorded as a requirement and leaves the text alone.
+test('Given an event name inherited from Object.prototype or coercing to a known name When evolve folds it Then it is recorded as a requirement', () => {
+  const state = initialState();
+  const names = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', { toString: () => 'architecture-style-changed' }];
+  for (const name of names) {
+    const s = evolve(state, { id: 'e1', name, params: { a: 1 }, at: 't', mode: 'request-response' });
+    assert.deepEqual(s.requirements, [{ id: 'e1', name, params: { a: 1 }, at: 't' }]);
+    assert.equal(s.arch, state.arch);
+    assert.equal(s.mode, state.mode);
+  }
 });
