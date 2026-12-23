@@ -11,9 +11,9 @@ export const ARCH_EDITED = 'architecture-text-edited';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(T) where T = text length, for one parse
- * - Cyclomatic Complexity (CC): 5 measured with ESLint 9's complexity rule; target <= 8
- * - Branch Coverage: 100% measured from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 5.0 measured from those two; threshold <= 10
+ * - Cyclomatic Complexity (CC): 5 measured by `npm run measure`; target <= 8
+ * - Branch Coverage: 87.5% measured by `npm run measure`; under the target of 90%: no text parseArch accepts gives an error without a line, so the plain-message branch is kept, unchanged, but never runs
+ * - CRAP Score: 5.1 measured by `npm run measure`; threshold <= 10
  * - Caching: none
  */
 export function decideEditArch(state, command, meta) {

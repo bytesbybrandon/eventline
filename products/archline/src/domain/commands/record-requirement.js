@@ -8,9 +8,9 @@ import { REQUIREMENTS } from '../requirements.js';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1) for the lookup, an own key of REQUIREMENTS, plus the requirement's param check
- * - Cyclomatic Complexity (CC): 4 measured with ESLint 9's complexity rule; target <= 8
- * - Branch Coverage: 100% measured from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 4.0 measured from those two; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured by `npm run measure`; target <= 8
+ * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
+ * - CRAP Score: 4.0 measured by `npm run measure`; threshold <= 10
  * - Caching: none
  */
 export function decideRecordRequirement(state, command, meta) {

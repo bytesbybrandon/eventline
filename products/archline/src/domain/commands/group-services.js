@@ -13,9 +13,9 @@ export const SERVICES_GROUPED = 'architecture-services-grouped';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(G) where G = groupings
- * - Cyclomatic Complexity (CC): 5 measured with ESLint 9's complexity rule; target <= 8
- * - Branch Coverage: 100% measured from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 5.0 measured from those two; threshold <= 10
+ * - Cyclomatic Complexity (CC): 5 measured by `npm run measure`; target <= 8
+ * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
+ * - CRAP Score: 5.0 measured by `npm run measure`; threshold <= 10
  * - Caching: none
  */
 function labelRefusal(state, command, label) {
@@ -30,9 +30,9 @@ function labelRefusal(state, command, label) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(S + k·M) where S = model services, k = services named, M = services already grouped
- * - Cyclomatic Complexity (CC): 4 measured with ESLint 9's complexity rule; target <= 8
- * - Branch Coverage: 100% measured from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 4.0 measured from those two; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured by `npm run measure`; target <= 8
+ * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
+ * - CRAP Score: 4.0 measured by `npm run measure`; threshold <= 10
  * - Caching: none
  */
 function servicesRefusal(state, services) {
@@ -51,9 +51,9 @@ function servicesRefusal(state, services) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(S + G + k·M) where S = model services, G = groupings, k = services named, M = services already grouped
- * - Cyclomatic Complexity (CC): 6 measured with ESLint 9's complexity rule; target <= 8
- * - Branch Coverage: 100% measured from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 6.0 measured from those two; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured by `npm run measure`; target <= 8
+ * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
+ * - CRAP Score: 6.0 measured by `npm run measure`; threshold <= 10
  * - Caching: none
  */
 export function decideGroupServices(state, command, meta) {

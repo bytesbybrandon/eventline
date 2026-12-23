@@ -12,9 +12,9 @@ export const SERVICE_SCALED = 'architecture-service-scaled';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(S + G) where S = model services, G = groupings
- * - Cyclomatic Complexity (CC): 6 measured with ESLint 9's complexity rule; target <= 8
- * - Branch Coverage: 100% measured from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 90%
- * - CRAP Score: 6.0 measured from those two; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured by `npm run measure`; target <= 8
+ * - Branch Coverage: 100% measured by `npm run measure`; target >= 90%
+ * - CRAP Score: 6.0 measured by `npm run measure`; threshold <= 10
  * - Caching: none
  */
 export function decideScaleService(state, command, meta) {
