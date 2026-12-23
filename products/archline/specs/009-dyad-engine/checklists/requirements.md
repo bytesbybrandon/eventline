@@ -35,7 +35,7 @@
 ## Plan Readiness
 
 - [ ] CHK018 Each phase is one pull request, starts with failing tests, and the first phase records behavior before code changes
-- [ ] CHK019 The plan says how #237, #244, #245, #249, #251 and #252 are carried
+- [ ] CHK019 The plan says how #237, #244, #245, #249, #251, #252 and PR #256 are carried
 - [ ] CHK020 Every phase keeps `node --test`, the measure gate and the disclosure check green
 - [ ] CHK021 Constitution principles that change are amended in the phase that needs them, with the version bump
 - [ ] CHK022 Open questions are only those that need the owner, each with a recommendation

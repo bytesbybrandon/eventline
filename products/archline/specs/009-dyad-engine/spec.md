@@ -17,7 +17,7 @@ That engine and this one are both plain JavaScript ES modules; nothing is conver
 Spec 001's precedent was: copy `src/engine/` over `src/` unchanged in its own commit, then fix and restructure in later commits, with the behavior recorded and every difference listed.
 This feature follows that precedent, with one change: the behavior of Dyad at `e073b39` is recorded first, in its own pull request, so that every later step can be checked against it.
 
-Since `595118e`, Dyad added 40 commits of engine work: the `arch.data`, `arch.ops` and `arch.flow` modules, the serverless topology and `run`, service-owned commands, the timeline of changes, references by `#id`, `@arch` annotations, `@productline/kernel` in place of its local kernel, eventline-axi 1.28, and the removal of Requirements.
+Since `595118e`, Dyad added 40 commits, 13 of them to `src/engine/`, bringing: the `arch.data`, `arch.ops` and `arch.flow` modules, the serverless topology and `run`, service-owned commands, the timeline of changes, references by `#id`, `@arch` annotations, `@productline/kernel` in place of its local kernel, eventline-axi 1.28, and the removal of Requirements.
 Since `595118e`, archline added specs 002 to 007 (correctness findings, dependency direction, arrow standard, near-linear projection, typed errors, port contracts) and has 008 (command slices) and issues #244, #245, #249, #251 and #252 in flight.
 The goal is one engine with everything Dyad does, built and checked the way archline builds and checks engines.
 
@@ -53,7 +53,7 @@ A maintainer can see, as one recording, exactly what Dyad's engine at `e073b39` 
 
 **Acceptance Scenarios**:
 
-1. **Given** the scenarios of Appendix C, **When** they run against Dyad's `src/engine/` at `e073b39` with eventline-axi and `@productline/kernel` at the pins of FR-020, **Then** the recording is committed as `test/golden/dyad-e073b39.json`, with its commit, eventline version and command in the file's header fields.
+1. **Given** the scenarios of Appendix C, on fixtures already written for eventline 1.28 (`@arch.shard`, `@arch.cache`, no `slo` or `region`), **When** they run against Dyad's `src/engine/` at `e073b39` with eventline-axi and `@productline/kernel` at the pins of FR-020, **Then** the recording is committed as `test/golden/dyad-e073b39.json`, with its commit, eventline version and command in the file's header fields.
 2. **Given** the recording, **When** archline's engine has been adopted and restructured (phase 2 of the plan), **Then** archline's recording of the same scenarios is identical to it, byte for byte.
 3. **Given** the phases after that, **When** they change a recording, **Then** each changed node, edge, field or event maps to one item of Appendix B, and the pull request lists them; a difference no item explains fails review.
 4. **Given** a scenario, **When** it is recorded twice, **Then** the recordings are identical.
@@ -167,7 +167,7 @@ A person can use the static site and the CLI on the re-adopted engine.
 
 **Recording first**
 
-- **FR-001**: Before any engine code changes, the scenario harness MUST be extended to Appendix C and MUST record Dyad's engine at `e073b39` as `test/golden/dyad-e073b39.json`; the file MUST name the commit, the eventline-axi and kernel versions and the command that made it.
+- **FR-001**: Before any engine code changes, a scenario harness for Appendix C, on fixtures written for eventline 1.28, MUST be added beside today's (which keeps running on archline's engine until phase 2), and MUST record Dyad's engine at `e073b39` as `test/golden/dyad-e073b39.json`; the file MUST name the commit, the eventline-axi and kernel versions and the command that made it.
 - **FR-002**: Tests reproducing every engine expectation of Appendix D MUST be added in the same pull request, marked `todo` with the phase that turns them on, and each MUST pass against Dyad's engine when run by the recording script.
 - **FR-003**: After the adoption phase, archline's recording of Appendix C MUST equal the Dyad recording byte for byte; after that, recordings MAY change only by the items of Appendix B, and each pull request MUST list every change with its item.
 
@@ -207,8 +207,8 @@ A person can use the static site and the CLI on the re-adopted engine.
 - **FR-023**: The site MUST load `@productline/kernel` from a vendored bundle built by an archline `scripts/build-site.js` that follows eventline's dependency-free bundler (relative requires and kernel subpaths only), with a test that a fresh build equals the committed bundle; the vendored eventline bundle MUST be the 1.28.1 release's, with the parity test of spec 001.
 - **FR-024**: `package.json` MUST be shaped like `products/eventline/package.json` (name, version, description, keywords, license, author, homepage, repository, bugs, files, bin, exports, scripts, exact dependencies) and stay `private: true`; `LICENSE` stays MIT for the engine, `site/LICENSE` MUST be AGPL-3.0-only (copied from `products/eventline/site/app/LICENSE`), and the README MUST state the exception as eventline's does.
 - **FR-025**: ADRs MUST record: the kernel in the domain (superseding ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, the serverless topology and `run`, the timeline saved as facts, and format 7 with source-only saving and id keys (superseding the format part of ADR-0008); ADR-0009 MUST be updated for the bus middle ground and units; each gets its number at merge (placeholders `ADR-00XX`).
-- **FR-026**: The constitution MUST be amended in the phase that needs it: principle II (facts: the `.arch` text, the eventline source, positions, the timeline), principle III (the domain may import `@productline/kernel`), principle VI (components trace to the model or a `.arch` statement), and Additional Constraints (`eventline-axi` and `@productline/kernel` are the runtime dependencies).
-- **FR-027**: `docs/archline-extension.md` MUST be copied from Dyad as archline's `.arch` reference, with its "Not included" parts marked planned, and `docs/design/EVENT-MODEL.md`, `docs/guardrails/ARCHITECTURE.md`, `docs/architecture/README.md`, `README.md`, `PERFORMANCE-STANDARDS.md` and `docs/project/ENGINE-PORT-PLAN.md` MUST match the code when the feature ends.
+- **FR-026**: The constitution MUST be amended in the phase that needs it: principle II (facts: the `.arch` text, the imported eventline model, positions, the timeline; narrowed in phase 4 to the model's source text), principle III (the domain may import `@productline/kernel`), principle VI (components trace to the model or a `.arch` statement), and Additional Constraints (`eventline-axi` and `@productline/kernel` are the runtime dependencies).
+- **FR-027**: `docs/archline-extension.md` MUST be copied from Dyad as archline's `.arch` reference, with the parts ENGINE-CHANGES "Not included" lists marked planned, and `docs/design/EVENT-MODEL.md`, `docs/guardrails/ARCHITECTURE.md`, `docs/architecture/README.md`, `README.md`, `PERFORMANCE-STANDARDS.md` and `docs/project/ENGINE-PORT-PLAN.md` MUST match the code when the feature ends.
 
 ### Key Entities
 
@@ -227,21 +227,21 @@ A person can use the static site and the CLI on the re-adopted engine.
 - **SC-003**: At the end of the feature, every difference between archline's recording and the reference maps to an Appendix B item, as listed in the phase pull requests; no recording changes outside them.
 - **SC-004**: The dependency test, the graph-mutation test and the measure gate pass; no function is above 30 for cyclomatic complexity or CRAP.
 - **SC-005**: Every command of Appendix A has a slice, a scenario file, a test for its event, its no-op case where it has one, and each failure code.
-- **SC-006**: With the bench method of #252, the 10x edit loop stays under 50 ms and the 50x under 250 ms in both topologies, the 50x over 10x median ratio stays under 5, and the array-work test's growth stays at most 6 times.
+- **SC-006**: With the bench method of #252 and the target of PR #256 (owner, 2026-12-22), the 10x edit loop stays under 50 ms and the 50x under 250 ms in both topologies, the 50x over 10x median ratio of project and of the edit loop stays at most 1.1 times the model's own growth (5.5 today), and the array-work test's growth stays at most 6 times.
 - **SC-007**: Every scenario's document round-trips through `encodeDocument` and `decodeDocument` to the same recording; versions 4 and 6 are refused; a text-only share link opens; the JSON holds only format 7 fields.
 - **SC-008**: `package.json` pins eventline-axi and `@productline/kernel` exactly; the vendored eventline and kernel bundles pass their parity tests.
 - **SC-009**: `npm test` in `products/archline`, the root tests and the required disclosure check pass on every pull request of the plan.
 
 ## Assumptions
 
-- Dyad has no unit tests for `src/engine/`: its `archline/test/` folder tests an older copy of archline in `archline/src/` (eventline-axi ^1.8.1). "Dyad's own engine tests" are therefore its Playwright specs in `e2e-tests/` (30 files, 61 tests) and the tests ENGINE-CHANGES suggests; Appendix D maps them.
+- Dyad has no unit tests for `src/engine/`: its `archline/test/` folder tests an older copy of archline in `archline/src/` (eventline-axi ^1.8.1). "Dyad's own engine tests" are therefore its Playwright specs in `e2e-tests/` (29 spec files, 61 tests) and the tests ENGINE-CHANGES suggests; Appendix D maps them.
 - #229 is not done in Dyad's engine (its `decodeShare` rejects text-only links; `retranslate` lives in the app's `src/lib/archline.ts`), so this feature builds it (FR-021).
 - #230 is not done in Dyad: `addZones` in `domain/entry.js` adds zone groups with no members and copies stores and read models; #230 stays open.
 - #231 is half done in Dyad: `applyOps` in `domain/ops.js` sizes each service from the loads of its own commands, which this feature brings; the replica convention is not unified (`scaleApi` draws separate entry replicas without loads and `×n` with them), so #231 stays open for that.
 - Dyad's `MAX_INSTANCES` (1000) and serverless topology replace archline's (20, two topologies), since Dyad is canonical.
 - The UI features of #228 (traffic animation, gestures, landing page and docs site) are for #232.
-- Planned parts of `docs/archline-extension.md` (`arch.geo`, `scale ... auto`, profiles) are out of scope, as in Dyad.
-- The work in flight (#237, #244, #245, #249, #251, #252) merges before phase 2 starts; the plan says how each is carried.
+- The parts ENGINE-CHANGES "Not included" lists (`arch.geo`, `scale ... auto` and `to-zero`, the `arch:*` profiles and two rules) are out of scope, as in Dyad.
+- The work in flight (#249, #251, PR #256; #237, #244, #245 and #252 have merged) lands before phase 2 starts; the plan says how each is carried.
 
 ## Clarifications
 
@@ -310,6 +310,7 @@ Events are `architecture-<suffix>`; codes are as in ENGINE-CHANGES "Commands and
 | EditArch \* | `text-edited` | `arch-invalid` (with `diagnostics`) |
 
 Settings codes: `store-kind-unknown`, `shard-invalid`, `replicas-invalid`.
+An unknown command type is `command-unknown` (the dispatcher's).
 The codes were read from Dyad's `domain/decider.js` at `e073b39`; phase 0 checks each with a test against it, and where this table differs, Dyad's code wins except for the renamed events and B11.
 
 ## Appendix B: Intended differences from the Dyad recording
@@ -318,8 +319,8 @@ Each item has a test that fails on the adopted engine, and is the only reason a 
 
 | Item | Phase | What differs | Source |
 |---|---|---|---|
-| B1 | 3 | Event bus per FR-009: added in event-driven event-sourced split topologies, removed in request-response split topologies with a state store | owner, #227 |
-| B2 | 3 | Relays per FR-010: none without a bus; none for event stores, which publish directly | spec 002 |
+| B1 | 3 | Event bus per FR-009: added in event-driven event-sourced split topologies (Dyad's `usesBus` in `domain/graph.js` draws one only for event-driven over state, and never in request-response) | owner, #227 |
+| B2 | 3 | Event stores publish to the bus B1 adds directly, with no relay (Dyad's `addOutboxRelay` already draws no relay without a bus) | spec 002 |
 | B3 | 3 | Units keep each member's box and store (no `og:<id>` service or `og:<id>/store`); unit lines apply per member | owner, spec 002 FR-011 |
 | B4 | 3 | `read` into a read model becomes `project` | owner, #227 |
 | B5 | 3 | Write edges labelled `append` when event-sourced where Dyad writes `write` | spec 004 edge cases |
