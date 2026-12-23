@@ -1,0 +1,86 @@
+# Tasks: Re-adopt the Dyad engine at its latest commit
+
+**Input**: `specs/009-dyad-engine/` (spec.md, plan.md)
+
+Tests come first in every phase: each task that changes behavior is preceded by the test that fails without it.
+Paths are under `products/archline/`.
+
+## Phase 0: Record Dyad (PR 1)
+
+- [ ] T001 Extend `test/support/new-api.js` to take an engine entry module and to cover every command of spec Appendix A
+- [ ] T002 Extend `test/support/normalize.js` to the recording of spec Appendix C (document facts without `version`; nodes with instances, ceiling, load, detail; edges with pull, calls, guards; groups; metrics; timeline without `id` and `at`)
+- [ ] T003 Write spec Appendix C in `test/support/scenarios.js`, keeping today's names where they apply and deleting `req.*`
+- [ ] T004 Add `scripts/record-reference.js --engine <dir>` (scratch install of eventline-axi 1.28.1 and `@productline/kernel` 0.1.2, run the harness, write JSON)
+- [ ] T005 Record Dyad at `e073b39` into `test/golden/dyad-e073b39.json` with commit, versions and command in its header fields; record twice and compare
+- [ ] T006 [P] Add the tests of spec Appendix D and ENGINE-CHANGES "Suggested new tests" as `todo` tests naming their phase, importing `src/index.js` as a namespace; run each against Dyad through the script and record that they pass in the PR
+- [ ] T007 Check every code of spec Appendix A against Dyad with T006's tests; correct the appendix where Dyad differs
+
+## Phase 1: eventline 1.28.1 and packaging (PR 2)
+
+- [ ] T008 Re-check the latest releases with `npm view eventline-axi version` and `npm view @productline/kernel version`; update spec FR-020 if they moved
+- [ ] T009 Point `test/vendor.test.js` at the new pin and the release bundle's SHA-256 (fails), then pin `eventline-axi` exactly and replace `site/vendor/eventline.js`
+- [ ] T010 [P] Rewrite `test/fixtures/` and `site/examples/` for eventline 1.28 (`slo`, `region`, `@partition`, `@bergcache`); list each recording change in the PR
+- [ ] T011 [P] Shape `package.json` like `products/eventline/package.json` (FR-024), keeping `private: true`
+- [ ] T012 [P] Add `site/LICENSE` (AGPL-3.0-only, from `products/eventline/site/app/LICENSE`) and the README exception line
+
+## Phase 2: Adopt (PR 3)
+
+- [ ] T013 Confirm #237, #244, #245, #249, #251 and #252 have merged or closed; rebase on `main`; ask the owner if one is still open
+- [ ] T014 Commit Dyad's `src/engine/` at `e073b39` over `src/` unchanged, deleting `src/kernel/` and `src/domain/requirements.js`, keeping `src/adapters/document-store.js` and the error constructors
+- [ ] T015 Pin `@productline/kernel` exactly; allow it in the domain in `test/dependencies.test.js` (fails until T016)
+- [ ] T016 Move `arch/` to `src/domain/arch/`; move `elementKey` to `src/domain/keys.js` and import it from `arch/groupings.js` and `arch/modules/data.js`
+- [ ] T017 Re-apply spec 006 typed errors to `src/adapters/eventline.js`, `src/adapters/document-codec.js` and `src/features/archline.js`; keep the CLI exit codes
+- [ ] T018 Re-apply spec 007's document store wiring and contract suites; `test/ports.test.js` passes
+- [ ] T019 Codec: `DOC_VERSION` 7, `encodeDocument` saving `version`, `arch`, `draft`, `positions`, `history`; #246 and #248's structure; versions 4 and 6 refused in `test/codec.test.js`
+- [ ] T020 Extend the graph-mutation check in `test/scaling.test.js` to `g.groups` (fails on Dyad's `addZones`), then re-apply spec 005's index to `src/domain/graph.js` with an `addGroup` helper
+- [ ] T021 Re-pin `test/golden/projection-pin.json` from the T014 commit's engine and keep it identical afterwards
+- [ ] T022 Slice the 26 commands into `src/domain/commands/` with `test/commands/` files per spec 008; `decide` becomes a `Map` dispatcher
+- [ ] T023 Split functions until the measure gate of #245 passes; add budget blocks to P0 functions
+- [ ] T024 Remove Requirements from `site/app.js`, `site/index.html`, `bin/archline.mjs` (`apply` becomes `edit-arch --state --arch`) and the tests; `test/cli.test.js` covers `edit-arch`
+- [ ] T025 Rewrite the bench and array-work edit loop per FR-016 in `scripts/bench.js`, `test/support/scaled.js` and `test/scaling.test.js`, with #252's method; record SC-006 in the PR
+- [ ] T026 Add `scripts/build-site.js` and `site/vendor/kernel.js`, an import map for `@productline/kernel` in `site/index.html`, and a test that a rebuild equals the committed file
+- [ ] T027 Turn on the Appendix D tests that need no Appendix B item; mark each finding of `test/findings.test.js` per spec Appendix E, leaving B6 items `todo` for phase 3
+- [ ] T028 Export `RULES` and the names of FR-007 from `src/index.js`
+- [ ] T029 `test/golden.test.js`: archline's recording equals `test/golden/dyad-e073b39.json` byte for byte, and `behavior.json` is replaced by it
+- [ ] T030 [P] ADRs (numbers at merge): kernel in the domain (supersedes ADR-0010), Requirements removed, `arch.data`, `arch.ops`, `arch.flow`, serverless and `run`, the timeline as facts; index them in `docs/adr/README.md`
+- [ ] T031 [P] Constitution 2.0.0 (principles II, III, VI and Additional Constraints per FR-026); `docs/guardrails/ARCHITECTURE.md` boundaries and layer rules
+- [ ] T032 Browser smoke check of the site: import an example, edit the `.arch` text, save, share and reopen
+
+## Phase 3: Owner decisions (PR 4)
+
+- [ ] T033 B1: tests for the bus in each of the 12 style combinations (fail), then `usesBus` and the projection steps that depend on it
+- [ ] T034 B2: tests that relays exist only for state stores with a bus and event stores publish directly (fail), then the relay rule
+- [ ] T035 B3: tests that a unit keeps each member's box and store and applies `scale`, `run` and `primary` per member, and that `UngroupServices` removes those lines (fail), then the change in `graph.js`, `arch/modules/deploy.js`, `arch/modules/data.js` and the `set-primary` slice
+- [ ] T036 B4 and B5: tests for `project` labels and persistence write labels (fail), then the labels
+- [ ] T037 B6: turn on each carried finding test, then fix it
+- [ ] T038 B7: tests for the two event names (fail), then rename the constants in their slices
+- [ ] T039 B11: a test that an identical `UpdateModel` records nothing (fail), then the no-op
+- [ ] T040 Re-record; the PR lists each recording change with its B item
+- [ ] T041 [P] Update ADR-0009 for the bus middle ground, relays and units
+
+## Phase 4: Identity and format 7 (PR 5)
+
+- [ ] T042 B8: the tests of ENGINE-CHANGES "Same names in two contexts" (fail), then scoping in `src/adapters/eventline.js`, shown names, `.arch` qualified names and the ambiguity warning
+- [ ] T043 B9: tests that a renamed element with an `@id` keeps its node id and position (fail), then `keys.js` per FR-019
+- [ ] T044 B10 and #229: codec tests for the `source`-only document, re-translation, a text-only share link, a source that no longer parses and a missing parser (fail), then `decodeDocument(text, { parse })` and `encodeDocument`
+- [ ] T045 Inject the parser into decoding in `site/app.js`, `bin/archline.mjs` and the document store wiring; `test/ports.test.js` checks it
+- [ ] T046 Re-record; the PR lists each recording change with its B item; confirm SC-003 against `dyad-e073b39.json`
+- [ ] T047 [P] ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008)
+
+## Phase 5: Docs and close (PR 6)
+
+- [ ] T048 [P] Copy `docs/archline-extension.md` to `docs/design/archline-extension.md`, marking its "Not included" parts planned
+- [ ] T049 [P] Update `docs/design/EVENT-MODEL.md`, `docs/architecture/README.md`, `README.md`, `PERFORMANCE-STANDARDS.md` and `docs/project/ENGINE-PORT-PLAN.md`
+- [ ] T050 Close #226, #227, #228 and #229 with notes; comment on #230 and #231; update #233
+- [ ] T051 Run `docs-steward maintain`
+
+## Dependencies
+
+Phase 0, then 1, then 2 (after the work in flight), then 3, then 4, then 5.
+Inside phase 2, T014 to T021 in order; T022 to T029 after T021; T030 and T031 any time after T014.
+
+## Strategy
+
+Six pull requests, one per phase.
+The MVP is phases 0 to 2: one engine with Dyad's behavior in archline's structure.
+Total 51 tasks.
