@@ -1,5 +1,7 @@
-// SC-002 (spec 009): archline's recording of spec Appendix C equals the scenarios field of Dyad's at e073b39, byte for byte.
-// The recording is compared as JSON text, so key order counts; re-record the reference with scripts/record-reference.js.
+// SC-002 and SC-003 (spec 009): archline's recording of spec Appendix C is pinned in golden/archline.json, and differs from
+// the scenarios field of Dyad's at e073b39 only in the scenarios DIFFERENCES lists, each with its Appendix B items.
+// The recording is compared as JSON text, so key order counts. Re-record archline's with UPDATE_GOLDEN=1, and the
+// reference with scripts/record-reference.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,15 +11,27 @@ import { scenarios } from './support/scenarios.js';
 import { record } from './support/normalize.js';
 import { view } from './support/archline.js';
 
-const reference = JSON.parse(fs.readFileSync(new URL('./golden/dyad-e073b39.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n')).scenarios;
+const read = (name) => JSON.parse(fs.readFileSync(new URL(`./golden/${name}.json`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
 const recordOnce = () => record(engine, scenarios(dyadApi(engine, parse), fixture));
 const text = (x) => JSON.stringify(x, null, 2);
+if (process.env.UPDATE_GOLDEN) fs.writeFileSync(new URL('./golden/archline.json', import.meta.url), text(recordOnce()) + '\n');
+const reference = read('dyad-e073b39').scenarios;
+const pinned = read('archline');
 
-test('the recording equals Dyad at e073b39 byte for byte', () => {
+// Each scenario whose recording differs from Dyad's, with the Appendix B items that explain it.
+const DIFFERENCES = {};
+
+test('the recording equals golden/archline.json byte for byte', () => {
   const actual = recordOnce();
-  assert.deepEqual(Object.keys(actual), Object.keys(reference), 'scenario set');
-  for (const name of Object.keys(reference)) assert.equal(text(actual[name]), text(reference[name]), name);
-  assert.equal(text(actual), text(reference));
+  assert.deepEqual(Object.keys(actual), Object.keys(pinned), 'scenario set');
+  for (const name of Object.keys(pinned)) assert.equal(text(actual[name]), text(pinned[name]), name);
+  assert.equal(text(actual), text(pinned));
+});
+
+test('the recording differs from Dyad at e073b39 only in the scenarios Appendix B explains', () => {
+  assert.deepEqual(Object.keys(pinned), Object.keys(reference), 'scenario set');
+  const differing = Object.keys(reference).filter((name) => text(pinned[name]) !== text(reference[name]));
+  assert.deepEqual(differing, Object.keys(DIFFERENCES));
 });
 
 test('recording twice gives identical recordings', () => {
