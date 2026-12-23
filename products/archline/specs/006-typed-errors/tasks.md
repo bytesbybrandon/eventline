@@ -9,7 +9,7 @@ The document store and the site's storage notices are spec 007's.
 - [X] T004 [US1] Failing tests in `test/cli.test.js`: missing file and directory exit 74 with `file-unreadable` and no stack trace; forced throw exits 70 with `unexpected`; existing business tests still exit 1
 - [X] T005 Commit T001 to T004 together; `node --test` shows only these failing
 - [X] T006 [US3] `serviceError`, `unexpectedError` in `src/domain/result.js` and exports in `src/index.js`; T001 passes
-- [ ] T007 [US3] `importEventlineDsl` in `src/adapters/eventline.js`; T002 passes
+- [X] T007 [US3] `importEventlineDsl` in `src/adapters/eventline.js`; T002 passes
 - [ ] T008 [US3] `decodeDocument` and `decodeShare` in `src/adapters/document-codec.js`; T003 passes
 - [ ] T009 [US1] `bin/archline.mjs` file reads, exit codes and top-level catch; T004 passes
 - [ ] T010 [US2] `site/app.js`: `parser-unavailable`, `window` `error` and `unhandledrejection` listeners; checked in Playwright

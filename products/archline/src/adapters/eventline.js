@@ -2,7 +2,7 @@
 // arrow from these facts, so the same ownership rules apply to both topologies (spec 002, Conventions).
 // No ids from eventline yet, so draft keys are namespaced names: shortcut: renames in eventline break trace identity,
 // upgrade with eventline's stable ids (issue #5).
-import { ok, fail } from '../domain/result.js';
+import { ok, fail, unexpectedError } from '../domain/result.js';
 
 import { elementKey } from '../domain/keys.js';
 
@@ -98,8 +98,9 @@ export function translateEventlineModel(model) {
 }
 
 export function importEventlineDsl(dsl, { parse, name }) {
-  let model;
-  try { model = parse(String(dsl)); } catch (e) { return fail('eventline-dsl-invalid', e.message, { name }); }
+  let model, draft;
+  // eventline's ParseError carries a numeric line; any other throw is a bug in the parser or the translation.
+  try { model = parse(String(dsl)); draft = translateEventlineModel(model); } catch (e) { return typeof e?.line === 'number' ? fail('eventline-dsl-invalid', e.message, { name }) : unexpectedError(e); }
   // The text is kept as written so the document can show and re-translate it later.
-  return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model', text: String(dsl) }, draft: translateEventlineModel(model) });
+  return ok({ source: { kind: 'eventline', name: name || model.system?.name || 'eventline-model', text: String(dsl) }, draft });
 }
