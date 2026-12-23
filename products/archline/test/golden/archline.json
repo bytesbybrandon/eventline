@@ -24441,7 +24441,7 @@
           ],
           "removed": []
         },
-        "name": "architecture-dead-letter-set",
+        "name": "architecture-deadletter-set",
         "summary": null
       }
     ],
@@ -30530,7 +30530,7 @@
             "default (500 rps)"
           ]
         },
-        "name": "architecture-response-time-set",
+        "name": "architecture-responsetime-set",
         "summary": null
       },
       {
@@ -30601,7 +30601,7 @@
           ],
           "removed": []
         },
-        "name": "architecture-dead-letter-set",
+        "name": "architecture-deadletter-set",
         "summary": null
       },
       {

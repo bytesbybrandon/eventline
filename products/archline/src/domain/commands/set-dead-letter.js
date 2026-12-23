@@ -2,7 +2,7 @@
 import { ok, fail } from '../result.js';
 import { MAX_ATTEMPTS } from '../failure.js';
 
-export const DEAD_LETTER_SET = 'architecture-dead-letter-set';
+export const DEAD_LETTER_SET = 'architecture-deadletter-set';
 
 export function decideSetDeadLetter(state, command, meta) {
   const { after } = command;

@@ -2,7 +2,7 @@
 import { ok, fail } from '../result.js';
 import { RESPONSE_TIME_HINT, parseResponseTime } from '../load.js';
 
-export const RESPONSE_TIME_SET = 'architecture-response-time-set';
+export const RESPONSE_TIME_SET = 'architecture-responsetime-set';
 
 export function decideSetResponseTime(state, command, meta) {
   const written = String(command.slo ?? '').trim();

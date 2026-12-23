@@ -19,7 +19,10 @@ const reference = read('dyad-e073b39').scenarios;
 const pinned = read('archline');
 
 // Each scenario whose recording differs from Dyad's, with the Appendix B items that explain it.
-const DIFFERENCES = {};
+const DIFFERENCES = {
+  'flow.dead-letter': ['B7'],
+  'commands.all': ['B7'],
+};
 
 test('the recording equals golden/archline.json byte for byte', () => {
   const actual = recordOnce();
