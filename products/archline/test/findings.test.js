@@ -249,7 +249,7 @@ test('N2: a policy owner falls back to the service that records the same events 
   assert(v.nodes.find((n) => n.id === target).sourceRefs.includes('request-logged'));
 });
 
-test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', () => {
   const t = micro('twitter-pure');
   const core = node(t, 'Core Service');
   assert(!t.edges.some((e) => e.to === core.id && roleOf(t, e.from) === 'api' && e.label === 'route'));
