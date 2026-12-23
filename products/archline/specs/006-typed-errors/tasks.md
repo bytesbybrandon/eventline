@@ -12,7 +12,7 @@ The document store and the site's storage notices are spec 007's.
 - [X] T007 [US3] `importEventlineDsl` in `src/adapters/eventline.js`; T002 passes
 - [X] T008 [US3] `decodeDocument` and `decodeShare` in `src/adapters/document-codec.js`; T003 passes
 - [X] T009 [US1] `bin/archline.mjs` file reads, exit codes and top-level catch; T004 passes
-- [ ] T010 [US2] `site/app.js`: `parser-unavailable`, `window` `error` and `unhandledrejection` listeners; checked in Playwright
+- [X] T010 [US2] `site/app.js`: `parser-unavailable`, `window` `error` and `unhandledrejection` listeners; checked in Playwright
 - [ ] T011 [P] Budget blocks on every FR-009 function: CC counted by hand, branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`
 - [ ] T012 [P] Constitution IV (1.2.0), ADR-00XX, `docs/adr/README.md`, `docs/guardrails/ARCHITECTURE.md` (Patterns, default-ports waiver), `docs/guardrails/TEST-STRATEGY.md`, `docs/architecture/README.md`
 - [ ] T013 `npm test` at the root; `git diff --exit-code test/golden/behavior.json`; PR closing #235 listing "no recording changes"

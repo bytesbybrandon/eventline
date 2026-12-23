@@ -1,4 +1,4 @@
-import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument } from '../src/index.js';
+import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument, serviceError, unexpectedError } from '../src/index.js';
 
 const STORAGE_KEY = 'archline.document';
 const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
@@ -8,6 +8,11 @@ let view = project(doc);
 let selectedNodeId = null;
 let selectedRef = null;
 let drag = null;
+
+// A throw or rejection no handler caught is a bug: say so instead of leaving the page silently stuck (spec 006).
+const showUnexpected = (cause) => setStatus(unexpectedError(cause).error.message);
+window.addEventListener('error', (ev) => showUnexpected(ev.error ?? ev.message));
+window.addEventListener('unhandledrejection', (ev) => showUnexpected(ev.reason));
 
 // Storage adapter: share hash first, then localStorage. Both pass the document boundary.
 function loadInitial() {
@@ -246,8 +251,7 @@ $('btn-import-dsl').addEventListener('click', () => {
   const dsl = $('dsl').value;
   if (!dsl.trim()) { setErr('import-error', 'DSL is empty'); return; }
   const parse = window.eventline?.parse;
-  if (!parse) { setErr('import-error', 'eventline parser not loaded'); return; }
-  const imported = importEventlineDsl(dsl, { parse, name: 'imported-eventline' });
+  const imported = parse ? importEventlineDsl(dsl, { parse, name: 'imported-eventline' }) : serviceError('parser-unavailable', 'eventline parser not loaded', { service: 'eventline-parser', operation: 'load' });
   if (!imported.ok) { setErr('import-error', imported.error.message); return; }
   resetSelection();
   run(archline.importDraft(doc, imported.value), 'import-error', 'Imported eventline DSL into arch draft.');
