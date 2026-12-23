@@ -398,8 +398,14 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const storeId = (svc) => storeOf.get(svc);
   // The services that record an event; every service when no one records it (an event the model assumes).
   const recorders = (ev) => { const o = split.eventOwners(ev); return o.length ? o : services; };
-  if (bus) one(g, 'bus').sourceRefs.push(...draft.storeRefs);
-  else for (const ev of draft.storeRefs) for (const s of recorders(ev)) addNode(g, { id: storeId(s), sourceRefs: [ev] });
+  // Each event is listed by the store of the service that records it; one nothing records, by the bus (spec 002
+  // FR-009), or without a bus by every store, as Dyad does.
+  for (const ev of draft.storeRefs) {
+    const by = split.recordedBy(ev);
+    if (by.length) for (const s of by) addNode(g, { id: storeId(s), sourceRefs: [ev] });
+    else if (bus) addNode(g, { id: bus, sourceRefs: [ev] });
+    else for (const s of services) addNode(g, { id: storeId(s), sourceRefs: [ev] });
+  }
   // A declared service that owns commands is drawn once, as that microservice, not also as a caller of the gateway.
   const standsFor = new Map(draft.nodes.filter((n) => n.role === 'service' && split.unitOf(n.label)).map((n) => [n.key, split.unitOf(n.label)]));
   for (const n of draft.nodes) {
