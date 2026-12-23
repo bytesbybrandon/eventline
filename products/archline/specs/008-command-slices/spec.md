@@ -4,12 +4,12 @@
 
 **Created**: 2026-12-22
 
-**Status**: Ready (owner delegated approval to an independent reviewer; verdict in [review.md](./review.md))
+**Status**: In review (owner delegated approval to an independent reviewer; verdicts in [review.md](./review.md))
 
 **Input**: User description: "Issue #237 (https://github.com/bytesbybrandon/productline/issues/237): archline: one slice per command."
 `decide` in `src/domain/decider.js` is one switch over all eleven commands, at cyclomatic complexity 30 and CRAP 30.0, the hard ceiling of PERFORMANCE-STANDARDS.md and almost four times the P0 target of 8.
 The shared architecture guide (Use-Case Granularity) asks that each command keep its decision and its Given/When/Then scenarios together, named after the command.
-Two commands already decide in their own function (`decideScale`, `decideGroup`); this feature gives every command its own slice and turns `decide` into a small dispatcher, with behavior unchanged byte for byte.
+Three commands already decide in their own function (`decideScale`, `decideGroup`, `decideEdit`); this feature gives every command its own slice and turns `decide` into a small dispatcher, with behavior unchanged byte for byte.
 
 ## Slices
 
@@ -29,7 +29,7 @@ Each command's decision moves, with its code unchanged, into one file under `src
 | ResetServiceScale | `reset-service-scale.js` | `decideResetServiceScale` | `SERVICE_SCALE_RESET` | `reset-service-scale.test.js` |
 | EditArch | `edit-arch.js` | `decideEditArch` | `ARCH_EDITED` | `edit-arch.test.js` |
 
-Every decision has the signature `(state, command, meta)` that `decideScale` and `decideGroup` have today, where `meta` is `{ id: command.id, at: command.at }`, built once by the dispatcher.
+Every decision has the signature `(state, command, meta)` that `decideScale`, `decideGroup` and `decideEdit` have today, where `meta` is `{ id: command.id, at: command.at }`, built once by the dispatcher.
 Each slice exports its event name constant, so the slice is the one place that names what its command records.
 `servicesOf(state)`, the imported model's services, is needed by three slices and by `evolve`, so it moves to `src/domain/commands/services.js`, the only shared module of the folder.
 A slice imports only domain modules (`result.js`, `style.js`, `requirements.js`, `arch/` and `services.js`), never `decider.js`, so no import cycle is possible.
@@ -60,7 +60,9 @@ A maintainer changing one command opens one slice and its scenario file, and not
 **Acceptance Scenarios**:
 
 1. **Given** any command of the Slices table, **When** its scenario file runs, **Then** it calls the slice's decision directly with Given/When/Then cases for every acceptance and every rejection code that command has today, and the file passes alone.
+   Two moved tests are the exceptions, kept as integration tests in their command's file: the eventline import adapter's `eventline-dsl-invalid` refusal in `import-draft.test.js` (ImportDraft itself has no rejection) and the model update that keeps requirements, positions, the `.arch` text and fixed counts in `update-model.test.js`, which runs `evolve` through the handlers.
 2. **Given** every rejection in those files, **When** it is asserted, **Then** the whole result is compared (`kind`, `code`, `message` and `details`), not only the code, so a changed message fails a test.
+   A rejection whose message another module writes, `requirement-params-invalid` from `requirements.js` (changed in parallel by #244), is compared by `kind`, `code` and `details` only, with `message` checked to be a string.
 3. **Given** every acceptance, **When** it is asserted, **Then** the whole event list is compared, key order included (`JSON.stringify` of the result equals the expected text).
 4. **Given** a command that changes nothing (the current mode, persistence, topology, instance count, `.arch` text, an identical model update, a reset of a service with no fixed count), **When** it is decided, **Then** it records no events.
 5. **Given** the source of `src/domain/commands/`, **When** the dependency check runs, **Then** every slice is in the domain layer, imports only the domain, and no file imports `decider.js` from that folder.
@@ -101,13 +103,13 @@ The edit loop runs `decide` on every change, and a dispatcher at CC 30 makes eve
 - **FR-002**: Each command MUST have one scenario file under `test/commands/` with the same name, holding every Given/When/Then test for that command, as User Story 1 says.
 - **FR-003**: `decide` MUST be a dispatcher over a `Map` built once at module load, with the `command-unknown` behavior of the Dispatcher section, and MUST have CC at most 8.
 - **FR-004**: The result of `decide` for every command and state MUST be unchanged, key order included; `test/golden/behavior.json` and `test/golden/projection-pin.json` MUST be byte for byte unchanged and MUST NOT be regenerated.
-- **FR-005**: A one-off check MUST run the same command matrix (every case of the scenario files plus the unknown types of User Story 2, scenario 3) through `decide` at `origin/main` and on the branch, compare `JSON.stringify` of every result, and report the outcome in the pull request; the script stays in the scratchpad, not in the repository.
+- **FR-005**: A one-off check MUST run the same command matrix (every case of the scenario files plus the unknown types of User Story 2, scenario 3) through `decide` at the branch's merge base with `main` (`332f596` today, `git merge-base origin/main HEAD` after a rebase) and on the branch, compare `JSON.stringify` of every result, and report the outcome in the pull request; the script stays in the scratchpad, not in the repository.
 - **FR-006**: Every test in `test/commands.test.js` and every command test in `test/decider.test.js` MUST move to its slice's scenario file with its assertions kept or tightened, never dropped; `test/commands.test.js` is then removed, and the total test count MUST NOT fall below today's 350.
 - **FR-007**: The scenario files MUST be committed failing (their slice modules do not exist yet) before the commit that adds the slices; the unknown-type tests of User Story 2, scenario 3 pass on today's code and are characterization tests.
 - **FR-008**: `decider.js` MUST keep every current export, and `src/index.js`, `src/features/archline.js` and `src/adapters/document-codec.js` MUST NOT change.
 - **FR-009**: `test/dependencies.test.js` MUST pass without edits, with no import cycle between files or folders.
 - **FR-010**: `decide` and every exported decision MUST carry a budget block in eventline's form (PERFORMANCE-STANDARDS.md, Annotations), with CC measured by ESLint 9's `complexity` rule run through `npx -y eslint@9` and branch coverage from `node --test --experimental-test-coverage --test-reporter=lcov`, labelled as such.
-- **FR-011**: `node scripts/bench.js` MUST run three times before (at `origin/main`, commit `332f596`) and three times after, and both tables MUST be in the pull request; the 10x edit loop MUST stay under 50 ms.
+- **FR-011**: `node scripts/bench.js` MUST run three times before (at the merge base, commit `332f596`) and three times after, and both tables MUST be in the pull request; the 10x edit loop MUST stay under 50 ms.
 - **FR-012**: An ADR (numbered ADR-0014 until merge) MUST record that each command decides in its own slice; `docs/adr/README.md`, the Boundaries section of `docs/guardrails/ARCHITECTURE.md` and the Durable boundaries of `docs/architecture/README.md` MUST name `src/domain/commands/`.
 
 ## Success Criteria *(mandatory)*
@@ -115,8 +117,8 @@ The edit loop runs `decide` on every change, and a dispatcher at CC 30 makes eve
 ### Measurable Outcomes
 
 - **SC-001**: `decide` measures CC at most 8 (30 today) and CRAP at most 10 (30.0 today); every decision in `src/domain/commands/` measures CC at most 8 and CRAP at most 10.
-- **SC-002**: The command matrix of FR-005 gives identical `JSON.stringify` output for every case at `origin/main` and on the branch.
-- **SC-003**: `git diff origin/main -- test/golden` is empty, and the full suite (350 tests today, at least as many after), the dependency check, the product boundary check and the disclosure check pass in CI.
+- **SC-002**: The command matrix of FR-005 gives identical `JSON.stringify` output for every case at the merge base and on the branch.
+- **SC-003**: `git diff $(git merge-base origin/main HEAD) -- test/golden` is empty, and the full suite (350 tests today, at least as many after), the dependency check, the product boundary check and the disclosure check pass in CI.
 - **SC-004**: The 10x edit loop stays under 50 ms in both topologies in every bench run after the change.
 
 ## Assumptions

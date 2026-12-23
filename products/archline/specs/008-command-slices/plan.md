@@ -11,7 +11,7 @@ Write the eleven scenario files first, against slice modules that do not exist y
    States come from `test/support/new-api.js` and `test/support/scenarios.js`, as `test/commands.test.js` builds them today.
 2. `test/decider.test.js` keeps `evolve` and `replay` and gains the dispatcher tests: each command type routes to its slice (spec US2 AC4), and the unknown types give `command-unknown` (US2 AC3).
 3. Commit steps 1 and 2: every scenario file and the routing test fail because their modules are missing; the unknown-type test passes as a characterization test (FR-007).
-4. A one-off matrix check in the scratchpad: import `decide` from a checkout of `origin/main` and from the branch, run every case of step 1 plus the unknown types, and compare `JSON.stringify` of each result (FR-005).
+4. A one-off matrix check in the scratchpad: import `decide` at the merge base (`332f596`) and on the branch, run every case of step 1 plus the unknown types, and compare `JSON.stringify` of each result (FR-005).
    It is run once before the move to record the expected output, and again after it.
 5. `src/domain/commands/services.js`: `servicesOf`, moved from `decider.js`.
 6. The eleven slices, each with its event constant and its decision moved verbatim from the switch case or helper; each gets a budget block (FR-010).
