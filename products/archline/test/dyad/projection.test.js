@@ -12,7 +12,6 @@ const monolith = (a, name = 'twitter-pure') => a.importInto(a.baseline(), fixtur
 
 const TINDER = fixture('tinder');
 const PHASE3_B1 = todo('phase 2; B1 and B2 change the bus and relays in phase 3');
-const PHASE3_B3 = todo('phase 2; B3 keeps each member\'s box and store in phase 3');
 const has = (doc, re) => labels(doc).some((l) => re.test(l));
 const nodeOf = (doc, re) => engine.project(doc).nodes.find((x) => re.test(x.label));
 const edgesOf = (doc) => engine.project(doc).edges;
