@@ -206,6 +206,16 @@ test('FR-011 (B3): run and primary lines naming a unit apply to each member, a m
   assert.match(back.arch, /primary Payments \{ kind: relational \}/);
 });
 
+test('FR-011 (B3): the rules read a unit\'s run line for each member without its own', () => {
+  const doc = api.lines(imported('twitter-pure', { topology: 'microservices' }), 'unit Social { services: TweetFeed, UserTimeline }', 'run Social on functions', 'scale TweetFeed fixed 2', 'primary TweetFeed { kind: relational }');
+  const rules = (d) => parseArch(d.arch, archReferences(d.draft)).diagnostics.map((x) => x.rule);
+  assert.ok(rules(doc).includes('scale-ignored'));
+  assert.ok(rules(doc).includes('function-connections'));
+  const own = api.lines(doc, 'run TweetFeed on containers');
+  assert.ok(!rules(own).includes('scale-ignored'));
+  assert.ok(!rules(own).includes('function-connections'));
+});
+
 test('FR-011 (B3): a unit\'s members keep their own stores, so a step between them must be taken back; a shared store does not', () => {
   const base = imported('contexts', { topology: 'microservices' });
   const undo = (share) => Object.fromEntries(view(api.group(base, 'Fulfilment', ['Payments', 'Shipping'], share)).workflows[0].steps.map((s) => [s.command, s.needsUndo]));
