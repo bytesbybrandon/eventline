@@ -60,17 +60,18 @@ Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 - The app's `@playwright/test` at the root `playwright` version (FR-024).
 - Checks: `test/dependencies.test.js` gains the `app/src` rule for `.ts` and `.tsx` with the `@/` alias (FR-003, SC-005); `test/ports.test.js` gains the app wiring check beside the site one; a test that the app's `eventline-axi` pin equals archline's (FR-006).
 - CI: a job `archline app` in `ci.yml` (`npm ci`, install Chromium, `lint`, `typecheck`, `build`, `e2e`); `products/archline/app` added to the disclosure `packages`.
-- End-to-end: `error-screen.spec.ts` and a smoke spec (the base path renders the not-found page while no screen is routed; SC-006 request log); from phase 2 on, the smoke spec opens every listed route directly and expects 200.
+- End-to-end: a smoke spec (the base path renders the not-found page while no screen is routed; SC-006 request log); from phase 2 on, the smoke spec opens every listed route directly and expects 200.
 - Docs: the new ADR (FR-022); `products/archline/README.md` License section (FR-002).
 
 ### Phase 2: The workspace
 
 Blocked by: phase 1.
 
+- The storage test of `error-screen.spec.ts`.
 - `app/src/pages/Index.tsx`, `app/src/components/archline/*`, `app/src/hooks/*` (except what phase 3 needs alone), `app/src/lib/{layout,share-link,traffic,utils}.ts`, `app/src/examples/*.dsl` (archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them).
 - The 25 workspace specs and the workspace tests of `accessibility.spec.ts` (table below).
 - Each assertion changed by a #226 decision is listed in the pull request with that decision.
-- Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and share links from the base path (FR-009).
+- Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and share links and plain `href` addresses (`AppHeader.tsx`, `ArchReference.tsx`, `ErrorBoundary.tsx`) from the base path (FR-009).
 - Adapt every reader of `doc.draft` (such as `share-link.ts`, which chooses between the model text and its translation, and `downloadDocument`) to spec 009's format 7 document (`version`, `arch`, `source`, `positions`, `history`).
 
 ### Phase 3: The landing page and the docs
@@ -78,7 +79,8 @@ Blocked by: phase 1.
 Blocked by: phase 2 (the landing and docs open designs in the workspace).
 
 - `app/src/pages/{Landing,Docs}.tsx`, `app/src/components/{site,docs}/*`, `app/src/docs/*`, the landing's `.dsl` systems.
-- `site.spec.ts` and the site tests of `accessibility.spec.ts`.
+- `site.spec.ts`, the site tests of `accessibility.spec.ts` and the failed-chunk test of `error-screen.spec.ts`.
+- Adapt the `doc.draft` readers this phase brings, such as `src/components/site/design.ts`, to format 7, and the plain `href` addresses to the base path (FR-009).
 - `app/DESIGN.md`, `app/PRODUCT.md`, `app/design-binding.json`, `app/docs/design-gaps.md` (FR-014), with the FE-22, FE-28 and page-size gaps.
 - Rewrite eventline links on the productline address in the files this phase brings (FR-012).
 
@@ -86,7 +88,7 @@ Blocked by: phase 2 (the landing and docs open designs in the workspace).
 
 Blocked by: phase 3.
 
-- `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, installs it with pnpm and its frozen lockfile inside the image, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering Google Fonts requests with `app/public/fonts` and emulating reduced motion and a fixed clock.
+- `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, installs pnpm 11.24.0 and then Dyad with its frozen lockfile inside the image, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering the Google Fonts stylesheet with the app's `@font-face` CSS and its font requests with `app/public/fonts`, and emulating reduced motion and a fixed clock (FR-018).
 - `app/e2e/visual/references/*.png`, committed, and `app/e2e/visual.spec.ts`, which captures the same scenes in the same image and compares with 0 differing pixels outside listed masks.
 - The CI job runs the visual spec in that container image.
 - Visual defects found are fixed in the app; differences caused by #226 decisions are masked and listed.
@@ -105,6 +107,7 @@ Blocked by: phase 5 and the owner's go-live approval.
 
 - `scripts/build-pages.js` layout gains `['products/archline/app/dist', <archline folder>]`; `test/build-pages.test.js` covers it and the products page's two entries.
 - `pages.yml` and `ci.yml` build the app before `node scripts/build-pages.js`.
+- `scripts/a11y.js` opens each page with `reducedMotion: 'reduce'` (US3 scenario 4).
 - `pages/index.html` lists archline with a one-line description.
 - `AGENTS.md` replaces the "not in `build-pages.js`" rule; `docs/guardrails/RELEASE.md` records the go-live.
 - Request every entry of the route list from the assembled tree, served as `scripts/a11y.js` serves it, and expect 200 (FR-019).
@@ -120,7 +123,7 @@ Blocked by: phase 5 and the owner's go-live approval.
 | `cdn.spec.ts` | carried | 2 | |
 | `data-stores.spec.ts` | carried | 2 | may change with "a unit's services keep their own stores" (#226) |
 | `edge-direction.spec.ts` | carried | 2 | may change with "arrows into a read model are `project`" (#226) |
-| `error-screen.spec.ts` | carried | 1 | |
+| `error-screen.spec.ts` | carried | 2, 3 | its storage test needs the workspace (phase 2) and its failed-chunk test needs the landing and docs (phase 3) |
 | `failure-handling.spec.ts` | carried | 2 | |
 | `id-references.spec.ts` | carried | 2 | |
 | `import-and-trace.spec.ts` | carried | 2 | may change with "same name in two contexts" (#226) |

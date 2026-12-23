@@ -14,20 +14,20 @@ Each test task for new behavior is committed failing before the task that makes 
 - [ ] T005 Pin the app's `@playwright/test` to the root `playwright` version; bring `lib/archline.ts`, `lib/engine.ts`, the `archline` declarations, `persistence.ts` (through `webDocumentStore`), `report-error.ts`, `ErrorBoundary.tsx`, `SkipLink.tsx`, `NotFound.tsx`, `main.tsx`, `App.tsx` and `routes.ts` from Dyad
 - [ ] T006 Add the data-only route list, the route-copy Vite plugin, the no-fallback static server for Playwright, and a smoke spec that opens the listed routes directly under the base path and logs requests to other origins (SC-004, SC-006)
 - [ ] T007 Self-host the three font families with their OFL texts and drop the Google Fonts links
-- [ ] T008 Carry `error-screen.spec.ts`; add the `archline app` CI job and `products/archline/app` to the disclosure packages
+- [ ] T008 Add the ESLint rule against root-relative `href` literals (FR-009), the `archline app` CI job and `products/archline/app` to the disclosure packages
 - [ ] T009 Write the ADR, amend constitution III and Additional Constraints for `app/`, name `app/` in the ARCHITECTURE guardrail, rewrite the FRONTEND guardrail to the Dyad design, and point the README License exception at `app/`; run root `npm test`, archline's tests and the app job; open PR 1
 
 ## Phase 2: The workspace (PR 2)
 
-- [ ] T010 Copy the 25 workspace specs and the workspace tests of `accessibility.spec.ts` from Dyad with only the base path changed; commit them failing
+- [ ] T010 Copy the 25 workspace specs, the storage test of `error-screen.spec.ts` and the workspace tests of `accessibility.spec.ts` from Dyad with only the base path changed; commit them failing
 - [ ] T011 Bring `pages/Index.tsx`, `components/archline/*`, the workspace hooks and libraries, and the three examples; add `/app` to the route list; rewrite eventline links, build share links from the base path, and adapt every `doc.draft` reader to format 7
 - [ ] T012 Make every workspace spec pass; list each assertion changed by a #226 decision, with the decision, in the PR
 - [ ] T013 Report compressed JavaScript for `/app` (SC-007); open PR 2
 
 ## Phase 3: The landing page and the docs (PR 3)
 
-- [ ] T014 Copy `site.spec.ts` (without the version 4 link test) and the site tests of `accessibility.spec.ts`, reaching `/nowhere` from a listed route inside the app; commit them failing
-- [ ] T015 Bring the landing page, the docs pages and their components, with eventline links on the productline address; add `/`, `/docs` and `/docs/<slug>` to the route list
+- [ ] T014 Copy `site.spec.ts` (without the version 4 link test) and the site tests of `accessibility.spec.ts`, reaching `/nowhere` from a listed route inside the app, and the failed-chunk test of `error-screen.spec.ts`; commit them failing
+- [ ] T015 Bring the landing page, the docs pages and their components, with eventline links on the productline address; add `/`, `/docs` and `/docs/<slug>` to the route list; adapt `design.ts` and the other `doc.draft` readers to format 7
 - [ ] T016 Move `DESIGN.md`, `PRODUCT.md`, `design-binding.json` and `docs/design-gaps.md` into `app/`, updated to archline's paths and gaps
 - [ ] T017 Report compressed JavaScript per route and compare the landing page with 200 kB (SC-007); open PR 3
 
@@ -46,7 +46,7 @@ Each test task for new behavior is committed failing before the task that makes 
 ## Phase 6: Publish (PR 6)
 
 - [ ] T024 Extend `test/build-pages.test.js` for the archline layout and the products page's two entries; commit it failing
-- [ ] T025 Extend `scripts/build-pages.js`, build the app in `pages.yml` and `ci.yml`, and list archline on `pages/index.html`
+- [ ] T025 Extend `scripts/build-pages.js`, build the app in `pages.yml` and `ci.yml`, open pages with reduced motion in `scripts/a11y.js`, and list archline on `pages/index.html`
 - [ ] T026 Update `AGENTS.md` and `docs/guardrails/RELEASE.md`
 - [ ] T027 Request every listed route (including `/docs`) from the assembled tree and expect 200; run `scripts/a11y.js` on the assembled tree, `open-source-readiness` and the disclosure review; attach the results to PR 6
 - [ ] T028 Wait for the owner's go-live approval, merge, and check every route at https://bytesbybrandon.github.io/productline/archline/ after the Pages deploy

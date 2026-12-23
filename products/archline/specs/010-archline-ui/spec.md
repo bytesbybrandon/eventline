@@ -95,7 +95,7 @@ Anyone opens https://bytesbybrandon.github.io/productline/archline/, follows a d
 1. **Given** the Pages tree, **When** `<archline>/`, `<archline>/app/` and `<archline>/docs/<slug>/` are requested directly, **Then** each returns 200 with the app, which renders that route.
 2. **Given** a share link `<archline>/app/#m=...`, **When** it is opened, **Then** the design opens and the fragment is cleared, as in Dyad.
 3. **Given** the products page at `site`, **When** it is opened, **Then** it lists archline next to eventline.
-4. **Given** the published tree, **When** `scripts/a11y.js` runs, **Then** every archline page has no serious or critical WCAG 2.2 AA violation.
+4. **Given** the published tree, **When** `scripts/a11y.js` runs, **Then** every archline page has no serious or critical WCAG 2.2 AA violation; `scripts/a11y.js` opens each page with reduced motion (`reducedMotion: 'reduce'`), as Dyad's accessibility spec does, so colours are measured once nothing is fading in.
 
 ### User Story 4 - The app looks like the Dyad design (Priority: P2)
 
@@ -135,6 +135,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 - **FR-008 Screens**: The app has Dyad's routes: `/` (landing), `/app` (workspace), `/docs/:slug` for the five pages in Dyad's `src/docs/pages.ts` (`/docs` goes to the first), and a not-found page, with Dyad's components, copy and behavior, except where this spec says otherwise.
 - **FR-009 Base path**: The archline address is a new key in `pages.json` (`"archline": "/productline/archline/"`); Vite's `base`, the router's `basename` (from `import.meta.env.BASE_URL`) and the Playwright `baseURL` derive from it, so `test/pages-root.test.js` still finds the path written only in `pages.json`, and that test also checks the new key.
   Every address the app builds from the page (share links, "Open this design" links) starts from `import.meta.env.BASE_URL`; Dyad's `use-share-links.ts` builds them from `window.location.origin` and `/app`, which would drop the base path, and is rewritten.
+  The same holds for every plain `href` and `window.location` address, which skip the router's `basename`: Dyad's `ErrorBoundary.tsx` (`href="/"`, plain on purpose because the router may have failed), `AppHeader.tsx` (`href="/docs"`) and `ArchReference.tsx` (`href="/docs/arch-language"`) are rewritten, and an ESLint rule in `app/` refuses a string starting with `href="/` or a root-relative `href` literal.
 - **FR-010 Routing on GitHub Pages**: The app uses `BrowserRouter`, not `HashRouter`, because the share link uses the fragment (`#m=`).
   The build writes a copy of `index.html` for each known route (`app/index.html`, `docs/index.html` and `docs/<slug>/index.html`) from one route list that the router also uses, so deep links and reloads return 200 and `scripts/a11y.js` visits every route.
   The route list is a data-only module (paths and doc slugs, no component imports), so `vite.config.ts` can import it, and each phase adds the routes of the screens it brings.
@@ -148,7 +149,9 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
   archline's `test` script stays `node --test`, whose default patterns match no app file (the Dyad specs are `*.spec.ts`).
 - **FR-016 End-to-end parity**: Every Dyad end-to-end spec is carried over, changed or dropped as the table in the plan says; an assertion that changes because of an engine decision of #226 is changed in the same pull request and listed with that decision.
 - **FR-017 Accessibility**: Dyad's `accessibility.spec.ts` (every page at 1440 by 900 and 390 by 844, every workspace panel, skip links, light only) passes, and `scripts/a11y.js` passes on the assembled Pages tree.
-- **FR-018 Pixel checks**: References are captured by running the Dyad build at `e073b39` under Playwright at 1440 by 900 and 390 by 844, with reduced motion, a fixed clock, and Google Fonts requests answered with the app's own font files, in the same pinned Playwright container image the compare runs in; they are committed with the visual spec.
+- **FR-018 Pixel checks**: References are captured by running the Dyad build at `e073b39` under Playwright at 1440 by 900 and 390 by 844, with reduced motion and a fixed clock, in the same pinned Playwright container image the compare runs in; they are committed with the visual spec.
+  Dyad's request for the Google Fonts stylesheet (`fonts.googleapis.com/css2`) is answered with the app's own `@font-face` CSS and its font requests (`fonts.gstatic.com`) with the files in `app/public/fonts`, and the self-hosted Archivo keeps the `wdth` axis (62 to 125) Dyad asks for, so both builds draw with the same font files.
+  pnpm is installed in the image at the version Dyad's CI uses (11.24.0), because Dyad's `package.json` names no `packageManager`.
 - **FR-019 Publishing**: `scripts/build-pages.js` copies `products/archline/app/dist` to the archline folder below `site`, `pages.yml` and `ci.yml` build the app before assembling, `pages/index.html` links to archline, and `test/build-pages.test.js` covers the new layout and link.
   `AGENTS.md` replaces its rule that archline is not in `scripts/build-pages.js`, and `docs/guardrails/RELEASE.md` records the go-live.
   Before merge, every entry of the route list (including `/docs`) is requested from the assembled tree, served as `scripts/a11y.js` serves it, and must return 200.
