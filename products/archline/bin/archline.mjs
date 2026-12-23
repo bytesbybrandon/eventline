@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Composition root for the CLI: wires the clock and id ports, the eventline parser and the file system.
+// Composition root for the CLI: wires the clock and id ports, the eventline parser, the file system and the file document store.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { createArchline, project, importEventlineDsl, decodeDocument, encodeDocument, systemClock, uuidv7Ids, serviceError, unexpectedError } from '../src/index.js';
+import { createArchline, project, importEventlineDsl, encodeDocument, fileDocumentStore, systemClock, uuidv7Ids, serviceError, unexpectedError } from '../src/index.js';
 
 // Exit codes by error kind (spec 006): 1 for the user's input, 74 (EX_IOERR) for a failing service, 70 (EX_SOFTWARE) for a bug.
 const EXIT = { BusinessError: 1, ServiceError: 74, UnexpectedError: 70 };
@@ -18,13 +18,21 @@ function unwrap(r) {
   process.exit(EXIT[r.error.kind]);
 }
 // Every Node system error (a string code, ENOENT included) is the file system failing, not the user's input.
-function readText(file) {
-  try { return fs.readFileSync(file, 'utf8'); } catch (e) {
-    if (typeof e?.code !== 'string') throw e;
-    return unwrap(serviceError('file-unreadable', `cannot read ${file}: ${e.code}`, { service: 'file-system', operation: 'read', cause: e }));
-  }
+function fileUnreadable(file, e) {
+  if (typeof e?.code !== 'string') throw e;
+  return unwrap(serviceError('file-unreadable', `cannot read ${file}: ${e.code}`, { service: 'file-system', operation: 'read', cause: e }));
 }
-const readDoc = (file) => unwrap(decodeDocument(readText(file)));
+function readText(file) {
+  try { return fs.readFileSync(file, 'utf8'); } catch (e) { return fileUnreadable(file, e); }
+}
+// Documents load through the file store (spec 007); for the CLI a missing file is an error, not an empty slot.
+const store = fileDocumentStore(fs);
+function readDoc(file) {
+  const r = store.load(file);
+  if (r.ok && r.value === null) return fileUnreadable(file, { code: 'ENOENT' });
+  if (!r.ok && r.error.kind === 'ServiceError') return fileUnreadable(file, r.error.cause);
+  return unwrap(r);
+}
 
 const usage = `archline commands:
   baseline                                         print a new document

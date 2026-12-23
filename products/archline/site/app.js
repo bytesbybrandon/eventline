@@ -1,6 +1,8 @@
-import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument, serviceError, unexpectedError } from '../src/index.js';
+import { createArchline, movePosition, clearPositions, project, metrics, REQUIREMENTS, requirementNames, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument, webDocumentStore, serviceError, unexpectedError } from '../src/index.js';
 
 const STORAGE_KEY = 'archline.document';
+// The only use of browser storage: the web document store reads it on every operation (spec 007).
+const store = webDocumentStore(() => localStorage);
 const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
 const $ = (id) => document.getElementById(id);
 let doc = archline.initialState();
@@ -14,7 +16,7 @@ const showUnexpected = (cause) => setStatus(unexpectedError(cause).error.message
 window.addEventListener('error', (ev) => showUnexpected(ev.error ?? ev.message));
 window.addEventListener('unhandledrejection', (ev) => showUnexpected(ev.reason));
 
-// Storage adapter: share hash first, then localStorage. Both pass the document boundary.
+// Share hash first, then the saved model from the document store. Both pass the document boundary.
 function loadInitial() {
   const h = location.hash.startsWith('#m=') ? location.hash.slice(3) : '';
   if (h) {
@@ -22,17 +24,20 @@ function loadInitial() {
     if (r.ok) return { doc: r.value, note: 'Loaded shared model.' };
     return { doc: archline.initialState(), note: `Share link ignored: ${r.error.message}` };
   }
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) {
-    const r = decodeDocument(raw);
-    if (r.ok) return { doc: r.value, note: 'Restored saved model.' };
-    return { doc: archline.initialState(), note: `Saved model ignored: ${r.error.message}` };
+  const r = store.load(STORAGE_KEY);
+  if (r.ok && r.value) return { doc: r.value, note: 'Restored saved model.' };
+  if (r.ok) return { doc: archline.initialState(), note: 'Baseline loaded.' };
+  if (r.error.kind === 'ServiceError') {
+    setErr('storage-warning', `Saved model not loaded: ${r.error.message}`);
+    return { doc: archline.initialState(), note: 'Baseline loaded.' };
   }
-  return { doc: archline.initialState(), note: 'Baseline loaded.' };
+  return { doc: archline.initialState(), note: `Saved model ignored: ${r.error.message}` };
 }
 
+// A failed save (quota, blocked storage) keeps the model in memory and shows the storage warning until a save succeeds.
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, encodeDocument(doc)); } catch { /* quota or private mode: the model still works in memory */ }
+  const r = store.save(STORAGE_KEY, doc);
+  setErr('storage-warning', r.ok ? '' : `Not saved: ${r.error.message}`);
 }
 
 // Every change goes through here: keep the document, re-project the view, persist.
