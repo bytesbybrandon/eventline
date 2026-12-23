@@ -8,8 +8,8 @@
 ## Phase 2: Tests first
 
 - [X] T003 [US2] `test/projection-pin.test.js` and `test/golden/projection-pin.json`: hashes of `JSON.stringify(project(doc))`, without timeline `id` and `at`, for the 98 scenarios and the 10x and 50x bench documents in both topologies; commit passing on today's code
-- [ ] T004 [US1] `test/scaling.test.js`: array-work ratio per topology, at most 6 (FR-005); commit failing (today 21.0 and 23.2)
-- [ ] T005 [US3] `test/scaling.test.js`: no write to `g.nodes` or `g.edges` in `src/domain/` outside `graph.js` (FR-003); commit failing at `requirements.js:28`
+- [X] T004 [US1] `test/scaling.test.js`: array-work ratio per topology, at most 6 (FR-005); commit failing (today 21.0 and 23.2)
+- [X] T005 [US3] `test/scaling.test.js`: no write to `g.nodes` or `g.edges` in `src/domain/` outside `graph.js` (FR-003); commit failing at `requirements.js:28`
 
 ## Phase 3: User Story 3 - The graph cannot drift from its index (P2)
 
