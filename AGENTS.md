@@ -1,6 +1,6 @@
-# eventline agent instructions
+# productline agent instructions
 
-eventline is a public, MIT-licensed notation for event models, the `eventline-axi` CLI that checks and draws them, and the site and docs that teach both.
+This repository holds the productline products as one npm workspace: eventline (`products/eventline`), a public, MIT-licensed notation for event models with the `eventline-axi` CLI that checks and draws them and the site and docs that teach both; archline (`products/archline`), which turns an eventline model into an architecture; and the shared `@productline/kernel` (`packages/kernel`).
 Follow the owner's global agent instructions; this file adds only what is specific to this repository.
 
 ## Rules
@@ -12,6 +12,14 @@ Follow the owner's global agent instructions; this file adds only what is specif
 - The disclosure check in `.github/workflows/ci.yml` scans the site, the docs site and the npm package.
   Never remove it or make it optional.
 - Docs use one sentence per line and no em dashes.
+
+## archline
+
+- Work on archline happens in `products/archline/`. Its own rules come first: `products/archline/specs/constitution.md`, the layer rules in `products/archline/docs/guardrails/ARCHITECTURE.md` (enforced by `products/archline/test/dependencies.test.js`), and `products/archline/PERFORMANCE-STANDARDS.md`.
+- archline's specs, ADRs and specflow runs live inside the package: `products/archline/specs/` and `products/archline/docs/adr/`, not the repository's `specs/`.
+- Behavior is pinned by recorded scenarios in `products/archline/test/golden/`; a change to a recording lists each difference in its pull request.
+- archline's site is not published until its UI is usable (issue for the UI in this repository); do not add it to `scripts/build-pages.js` before then.
+- Products share code only through package names; `test/product-boundaries.test.js` fails if a package imports another package's files by path, or the kernel imports a product.
 
 ## Load context by task
 

@@ -2,7 +2,8 @@
 
 /* The repository was renamed from eventline to productline, and eventline moved from the Pages root to a folder below it.
  * Fails on the old Pages address, the old repository name or the old bare root path in any current tracked file.
- * The dated records under archive/, specs/, bugs/, .docs/ and products/eventline/docs/superpowers/ stay as written.
+ * The dated records under archive/, specs/, bugs/, .docs/, products/eventline/docs/superpowers/ and each product's specs/ stay as written,
+ * and so do vendored release files (a product's site/vendor/), which are pinned byte for byte.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const repo = path.join(__dirname, '..');
-const SKIP = /^(archive\/|specs\/|bugs\/|\.docs\/|products\/eventline\/docs\/superpowers\/)/;
+const SKIP = /^(archive\/|specs\/|bugs\/|\.docs\/|products\/eventline\/docs\/superpowers\/|products\/[^/]+\/specs\/|products\/[^/]+\/site\/vendor\/)/;
 const OLD = 'eventline';
 const { root } = require('../pages.json');
 // Built from parts so this file does not match itself.

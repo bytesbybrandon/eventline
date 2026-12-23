@@ -1,0 +1,286 @@
+// Architecture graph: nodes carry a role; rules find nodes by role, never by parsing ids.
+// Ids are deterministic keys (same facts -> same ids) so layout positions survive replay.
+
+import { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES, persistenceForMode } from './style.js';
+
+export { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES, persistenceForMode };
+
+const LABELS = {
+  eda: { api: 'API Server', queue: 'Queue', worker: 'Worker' },
+  'request-response': { api: 'API Server', queue: 'Job Queue', worker: 'Background Job' },
+};
+
+const STORES = {
+  'event-sourced': { kind: 'event-store', label: 'Event Store' },
+  state: { kind: 'database', label: 'Database' },
+};
+
+// How a draft relation reads for each persistence. Anything not listed keeps its draft label.
+const RELATIONS = {
+  'event-sourced': { append: 'append', project: 'project' },
+  state: { append: 'write', project: 'project' },
+};
+
+export const label = (mode, role) => LABELS[mode][role];
+
+// The label of a relation for the graph's persistence (append or write, project or read).
+export const relation = (g, rel) => RELATIONS[g.persistence][rel];
+
+export const isMicro = (g) => g.topology === 'microservices';
+
+// The entry tier (role 'api'): the API itself in a monolith, the API gateway in microservices.
+export const apiLabel = (g) => (isMicro(g) ? 'API Gateway' : label(g.mode, 'api'));
+
+// A bus carries events between services in every microservices style; a monolith needs one only when event-driven
+// over a state store (the store keeps rows, the bus carries the events).
+export const usesBus = (g) => isMicro(g) || (g.mode === 'eda' && g.persistence === 'state');
+
+export function emptyGraph(mode, persistence = persistenceForMode(mode), topology = 'monolith') {
+  return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
+}
+
+export function addNode(g, node) {
+  const ex = g.nodes.find((n) => n.id === node.id);
+  if (!ex) { g.nodes.push({ sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }); return; }
+  ex.sourceRefs = [...new Set([...ex.sourceRefs, ...(node.sourceRefs || [])])];
+  if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
+}
+
+// Every edge points from the node that starts the interaction; `pull` marks one started by its head node (spec 004).
+export function addEdge(g, from, to, lbl, { pull = false } = {}) {
+  const id = `${from}>${to}:${lbl}`;
+  if (!g.edges.some((e) => e.id === id)) g.edges.push({ id, from, to, label: lbl, pull });
+}
+export const PULL = { pull: true };
+
+export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
+export const one = (g, role) => g.nodes.find((n) => n.role === role);
+export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
+export const dropEdges = (g, pred) => { g.edges = g.edges.filter((e) => !pred(e)); };
+export const dropNode = (g, id) => { g.nodes = g.nodes.filter((n) => n.id !== id); dropEdges(g, (e) => e.from === id || e.to === id); };
+
+// The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
+export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g));
+
+
+// Every store (role 'store'): the one shared store in a monolith; in microservices one per service, or one per
+// store-sharing grouping. A microservice store lists the services that write to it in `owners`.
+export const stores = (g) => byRole(g, 'store');
+export const storeOf = (g, backend) => (isMicro(g) ? stores(g).find((s) => s.owners.includes(backend.id)) : one(g, 'store'));
+
+// Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
+export const storeOwners = (g) => (isMicro(g)
+  ? stores(g).map((store) => ({ store, owners: backends(g).filter((b) => store.owners.includes(b.id)) }))
+  : [{ store: one(g, 'store'), owners: backends(g) }]);
+
+// Ids and labels for per-store infrastructure added by requirement rules: unchanged in a monolith, one per store otherwise.
+export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}/${id}`, label: `${store.short} ${lbl}` } : { id, label: lbl });
+
+// Transactional outbox: with a bus, writers never publish directly (a dual write). The change and an outbox row are
+// written in one transaction, and a relay per store (polling or CDC, left open) reads the outbox and publishes.
+function addOutboxRelay(g, store) {
+  const bus = one(g, 'bus');
+  if (!bus) return;
+  const relay = scoped(g, store, 'b:outbox-relay', 'Outbox Relay');
+  addNode(g, { id: relay.id, role: 'outbox-relay', kind: 'relay', label: relay.label });
+  addEdge(g, store.id, relay.id, 'outbox events', PULL);
+  addEdge(g, relay.id, bus.id, 'publish');
+}
+
+
+// How many instances a microservice runs, shown as "×n" on its label.
+export function setInstances(service, n) {
+  service.instances = n;
+  service.label = n > 1 ? `${service.baseLabel} ×${n}` : service.baseLabel;
+}
+
+// A store publishes its events to the bus: an event store directly, a state store through its outbox relay.
+function publish(g, store) {
+  const bus = one(g, 'bus');
+  if (!bus) return;
+  if (g.persistence === 'state') addOutboxRelay(g, store);
+  else if (isMicro(g)) addEdge(g, store.id, bus.id, 'publish');
+}
+
+// A microservice behind the gateway. Its store is its own unless a store group shares one: `store` names it.
+// `instances` is a fixed count set in the document; without one the service follows traffic (see scaleApi).
+function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances }) {
+  const kind = STORES[g.persistence];
+  addNode(g, { id, role: 'microservice', kind: 'service', label: `${name} Service`, baseLabel: `${name} Service`, short: name, sourceRefs, fixed: instances !== undefined });
+  setInstances(g.nodes.find((n) => n.id === id), instances ?? 1);
+  addNode(g, { id: store.id, role: 'store', kind: kind.kind, label: `${store.short} ${kind.label}`, short: store.short, scope: store.scope, owners: [] });
+  const node = g.nodes.find((n) => n.id === store.id);
+  if (!node.owners.includes(id)) node.owners.push(id);
+  addEdge(g, apis(g)[0].id, id, routes.length ? routes.join(', ') : 'route');
+  addEdge(g, id, store.id, 'query');
+  addEdge(g, id, store.id, RELATIONS[g.persistence].append);
+  publish(g, node);
+}
+
+const CORE = 'b:svc-core';
+
+export function baseline(mode, persistence = persistenceForMode(mode), topology = 'monolith') {
+  const g = emptyGraph(mode, persistence, topology);
+  const store = STORES[persistence];
+  const micro = isMicro(g);
+  addNode(g, { id: 'b:client', role: 'client', kind: 'client', label: 'Client' });
+  addNode(g, { id: 'b:api-1', role: 'api', kind: micro ? 'gateway' : 'service', label: apiLabel(g), replica: 1 });
+  if (!micro) addNode(g, { id: 'b:store', role: 'store', kind: store.kind, label: store.label });
+  addEdge(g, 'b:client', 'b:api-1', 'request');
+  if (usesBus(g)) addNode(g, { id: 'b:bus', role: 'bus', kind: 'event-bus', label: 'Event Bus' });
+  if (micro) {
+    addMicroservice(g, { id: CORE, name: 'Core', routes: [] });
+  } else {
+    addEdge(g, 'b:api-1', 'b:store', 'query');
+    addEdge(g, 'b:api-1', 'b:store', RELATIONS[persistence].append);
+    addOutboxRelay(g, one(g, 'store'));
+  }
+  return g;
+}
+
+// The groupings that still apply to this draft: members it no longer has are skipped, and a grouping left with fewer
+// than two members does nothing (it stays in the document, so it comes back if the model regains them).
+function activeGroupings(services, groupings) {
+  const keys = new Set(services.map((s) => s.key));
+  return groupings
+    .map((gr) => ({ ...gr, services: gr.services.filter((k) => keys.has(k)) }))
+    .filter((gr) => gr.services.length >= 2);
+}
+
+// Ownership (spec 002, Conventions): who owns each command, policy, recorded event and read model. Pure data, no graph.
+// In a monolith every owner is the API; in microservices it is a service, falling back to the core service.
+function ownership(draft, micro, api) {
+  const services = draft.services || [];
+  let coreUsed = false;
+  const core = () => { coreUsed = true; return CORE; };
+  if (!micro) {
+    const all = () => api;
+    return { commandOwner: all, policyOwner: all, readModelOwner: all, eventOwner: () => api, coreUsed: false };
+  }
+  const byName = new Map(services.map((s) => [String(s.label).toLowerCase(), s.key]));
+  const byCommand = new Map(services.flatMap((s) => s.commands.map((c) => [c, s.key])));
+  const ofContext = (ctx) => (ctx ? byName.get(String(ctx).toLowerCase()) : undefined);
+  const commandOwner = (cmd) => byCommand.get(cmd) ?? core();
+  const events = new Map();
+  const record = (ev, owner) => { if (!events.has(ev)) events.set(ev, owner); };
+  for (const c of draft.commandRecords || []) for (const ev of c.records) record(ev, commandOwner(c.command));
+  const policyOwners = new Map();
+  const policyOwner = (p) => {
+    if (!policyOwners.has(p.key)) {
+      policyOwners.set(p.key, ofContext(p.context) ?? (p.calls.length ? commandOwner(p.calls[0]) : undefined) ?? p.records.map((ev) => events.get(ev)).find(Boolean) ?? (p.trigger && events.get(p.trigger)) ?? core());
+    }
+    return policyOwners.get(p.key);
+  };
+  for (const p of draft.policies || []) for (const ev of p.records) record(ev, policyOwner(p));
+  const order = services.map((s) => s.key);
+  const readModelOwner = (rm) => {
+    const ctx = ofContext(rm.context);
+    if (ctx) return ctx;
+    const counts = new Map();
+    for (const ev of rm.sources) { const o = events.get(ev); if (o) counts.set(o, (counts.get(o) || 0) + 1); }
+    if (!counts.size) return core();
+    const rank = (k) => (k === CORE ? order.length : order.indexOf(k));
+    return [...counts].sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]))[0][0];
+  };
+  for (const rm of draft.readModels || []) readModelOwner(rm);
+  for (const p of draft.policies || []) policyOwner(p);
+  for (const c of draft.commandReads || []) commandOwner(c.command);
+  return { commandOwner, policyOwner, readModelOwner, eventOwner: (ev) => events.get(ev), coreUsed: coreUsed || !services.length || (draft.unboundCommands || []).length > 0 };
+}
+
+// Microservices: one service per eventline context (else per boundary), each with its own store; a store group shares
+// one store; a unit groups services deployed together, each keeping its store. The core service stays only when
+// something falls back to it. Returns the store of each service.
+function placeServices(g, draft, own, groupings, scaling) {
+  const services = draft.services || [];
+  const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
+  const loose = (draft.apiRefs || []).filter((r) => !owned.has(r));
+  if (own.coreUsed) g.nodes.find((n) => n.id === CORE).sourceRefs.push(...loose);
+  else {
+    for (const id of [`${CORE}/b:outbox-relay`, `${CORE}/store`, CORE]) dropNode(g, id);
+    apis(g)[0].sourceRefs.push(...loose);
+  }
+  const active = activeGroupings(services, groupings);
+  const sharing = new Map(active.filter((gr) => gr.share === 'store').flatMap((gr) => gr.services.map((k) => [k, gr])));
+  for (const s of services) {
+    const gr = sharing.get(s.key);
+    const store = gr ? { id: `og:${gr.id}/store`, short: gr.label, scope: `og:${gr.id}` } : undefined;
+    addMicroservice(g, { id: s.key, name: s.label, routes: s.commands, sourceRefs: [s.label, ...(s.boundaries || []), ...s.commands], store, instances: scaling[s.key] });
+  }
+  if (own.coreUsed) {
+    // The gateway routes to the core service only the outside commands it owns.
+    const coreCommands = [...new Set(draft.edges.filter((e) => e.rel === 'command').flatMap((e) => e.label.split(', ')).filter((c) => own.commandOwner(c) === CORE))];
+    dropEdges(g, (e) => e.from === apis(g)[0].id && e.to === CORE && e.label === 'route');
+    if (coreCommands.length) addEdge(g, apis(g)[0].id, CORE, coreCommands.join(', '));
+  }
+  for (const gr of active.filter((x) => x.share === 'deployment')) g.groups.push({ id: `og:${gr.id}`, kind: 'unit', label: gr.label, members: gr.services, sourceRefs: [gr.label] });
+  const storeOf = (svc) => stores(g).find((s) => s.owners.includes(svc));
+  return storeOf;
+}
+
+// Lays a style-neutral eventline draft onto the baseline (spec 002, Conventions): requests, commands, queries and
+// reads point caller to callee; events point producer to consumer. An import is what the design works with, so the
+// baseline's stand-in Client gives way to the model's own actors and services.
+export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
+  dropNode(g, 'b:client');
+  const micro = isMicro(g);
+  const api = apis(g)[0].id;
+  const rel = RELATIONS[g.persistence];
+  const own = ownership(draft, micro, api);
+  for (const n of draft.nodes) addNode(g, { id: n.key, role: n.role, kind: n.kind, label: n.label, sourceRefs: n.refs });
+  for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
+  const bus = one(g, 'bus');
+  let storeOf;
+  if (micro) storeOf = placeServices(g, draft, own, groupings, scaling);
+  else {
+    const store = one(g, 'store');
+    storeOf = () => store;
+    apis(g)[0].sourceRefs.push(...(draft.apiRefs || []));
+  }
+
+  // Events: in microservices each recorded event lives in its owner's store and unrecorded ones on the bus; a monolith
+  // keeps them in its store, or on the bus when it has one.
+  for (const ev of draft.events || draft.storeRefs || []) {
+    if (!micro) { addNode(g, { id: (bus || storeOf()).id, sourceRefs: [ev] }); continue; }
+    const owner = own.eventOwner(ev);
+    addNode(g, { id: owner ? storeOf(owner).id : bus.id, sourceRefs: [ev] });
+  }
+  // The core service writes its store only when it records something.
+  const coreStore = micro && g.nodes.find((n) => n.id === `${CORE}/store`);
+  if (coreStore && !coreStore.sourceRefs.length) dropEdges(g, (e) => e.from === CORE && e.to === coreStore.id && e.label === rel.append);
+  // Model-stated commands from outside: issuer to the entry tier.
+  for (const e of draft.edges) if (e.rel === 'command') addEdge(g, e.from, api, e.label);
+
+  // Read models: their owner queries them; they project the owner's events from its store and the rest from the bus.
+  for (const rm of draft.readModels || []) {
+    const owner = own.readModelOwner(rm);
+    if (micro) addEdge(g, api, owner, 'query');
+    addEdge(g, owner, rm.key, 'query');
+    // A read model's own events are those already in its owner's store (a shared store counts as its own).
+    const mine = rm.sources.filter((ev) => micro && own.eventOwner(ev) && storeOf(own.eventOwner(ev)) === storeOf(owner));
+    if (micro) {
+      if (mine.length || !rm.sources.length) addEdge(g, storeOf(owner).id, rm.key, rel.project, PULL);
+      if (rm.sources.some((ev) => !mine.includes(ev))) addEdge(g, bus.id, rm.key, 'project', PULL);
+    } else addEdge(g, (bus || storeOf()).id, rm.key, bus ? 'project' : rel.project, PULL);
+  }
+
+  const read = (reader, rmName) => {
+    const rm = (draft.readModels || []).find((r) => r.name === rmName);
+    if (!rm) return;
+    const owner = own.readModelOwner(rm);
+    if (reader === owner) addEdge(g, reader, rm.key, 'read');
+    else { addEdge(g, reader, owner, 'read'); addEdge(g, owner, rm.key, 'read'); }
+  };
+  for (const c of draft.commandReads || []) for (const r of c.reads) read(own.commandOwner(c.command), r);
+
+  // Workers and automations: triggered by their event, call commands at their owners, record into their owner's store.
+  for (const p of draft.policies || []) {
+    if (p.trigger) {
+      const source = micro ? bus.id : g.mode === 'eda' ? (bus || storeOf()).id : api;
+      addEdge(g, source, p.worker, p.trigger, { pull: source !== api });
+    }
+    for (const cmd of p.calls) addEdge(g, p.worker, own.commandOwner(cmd), cmd);
+    if (p.records.length) addEdge(g, p.worker, storeOf(own.policyOwner(p)).id, rel.append);
+    for (const r of p.reads) read(p.worker, r);
+  }
+}
