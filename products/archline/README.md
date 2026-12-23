@@ -40,7 +40,7 @@ npx -y serve .
 - Requires Node.js 22 or later (CI uses Node 24).
 - No hosted storage, no auth, no AI provider/key in MVP.
 - UI is static: serve repo root and open `/site/`.
-- Eventline import uses `eventline-axi`, pinned to an exact version; the browser loads the same release from `site/vendor/eventline.js`.
+- Eventline import uses the published `eventline-axi` release, installed from its registry tarball even inside this workspace; the browser loads the same release from `site/vendor/eventline.js`.
 - Documents are saved as facts only (format version 5); other versions are refused.
 
 ## Reference
@@ -59,3 +59,4 @@ npx -y serve .
 MIT. See [LICENSE](./LICENSE).
 
 Exception: the static site ([`site/`](./site/)) is AGPL-3.0-only. See [its LICENSE](./site/LICENSE).
+`site/vendor/` holds eventline's MIT release bundle and stays MIT.

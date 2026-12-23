@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { sourceHash } from './support/source-hash.js';
+import { fileURLToPath } from 'node:url';
 
 // The browser loads site/vendor/eventline.js; it must parse models exactly as the pinned eventline-axi does.
 const { parse } = createRequire(import.meta.url)('eventline-axi');
@@ -24,14 +24,23 @@ test('the vendored bundle is the pinned release build', () => {
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(new URL('../site/vendor/eventline.js', import.meta.url))).digest('hex'), RELEASE_SHA256);
 });
 
-// FR-020: in this workspace the exact pins resolve to links to the source on main, so the installed files must equal
-// the files at tag eventline-axi@1.28.1 (sourceHash of a git archive of that tag).
-const TAG_SOURCE_SHA256 = '244315848ce96ad8e308fcf57e80619b60e8452cd23f03d6e55b0289df31c0f9';
-test('the installed eventline-axi and @productline/kernel are the eventline-axi@1.28.1 source', () => {
-  const dirOf = (name, from) => path.dirname(createRequire(from).resolve(`${name}/package.json`));
-  const eventlineDir = dirOf('eventline-axi', import.meta.url);
-  assert.equal(sourceHash(eventlineDir, dirOf('@productline/kernel', path.join(eventlineDir, 'package.json'))), TAG_SOURCE_SHA256);
-});
+// FR-020: archline runs the published releases, installed from their registry tarballs even inside this workspace,
+// so changes to products/eventline or packages/kernel on main never reach archline's tests.
+const PINS = { 'eventline-axi': '1.28.1', '@productline/kernel': '0.1.2' };
+const { dependencies } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const lock = JSON.parse(fs.readFileSync(new URL('../../../package-lock.json', import.meta.url), 'utf8'));
+const ownModules = fileURLToPath(new URL('../node_modules/', import.meta.url));
+for (const [name, version] of Object.entries(PINS)) {
+  test(`${name} is installed from the ${version} registry tarball`, () => {
+    const tarball = `https://registry.npmjs.org/${name}/-/${name.split('/').pop()}-${version}.tgz`;
+    assert.equal(dependencies[name], tarball);
+    const entry = lock.packages[`products/archline/node_modules/${name}`];
+    assert.deepEqual([entry?.version, entry?.resolved, /^sha512-/.test(entry?.integrity)], [version, tarball, true]);
+    const installed = fs.realpathSync(createRequire(import.meta.url).resolve(`${name}/package.json`));
+    assert.equal(path.relative(ownModules, installed).startsWith('..'), false, `${installed} is not archline's own copy`);
+    assert.equal(JSON.parse(fs.readFileSync(installed, 'utf8')).version, version);
+  });
+}
 
 for (const name of fs.readdirSync(new URL('./fixtures/', import.meta.url))) {
   test(`vendored eventline parses ${name} as the pinned package does`, () => {
