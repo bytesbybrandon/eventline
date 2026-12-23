@@ -43,7 +43,8 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "build": "node -e \"console.log('No build step required for this static documentation repo.');\"",
-    "axi": "node bin/eventline-axi"
+    "axi": "node bin/eventline-axi",
+    "measure": "node ../../scripts/measure.js ."
   },
   "dependencies": {
     "@productline/kernel": "0.1.2",
@@ -51,5 +52,18 @@
   },
   "devDependencies": {
     "terser": "5.51.4"
+  },
+  "measure": {
+    "paths": [
+      "lib",
+      "scripts"
+    ],
+    "tiers": {
+      "scripts/": "P2",
+      "lib/folder.js": "P2",
+      "lib/commands/": "P1",
+      "bin/": "P1",
+      "lib/": "P0"
+    }
   }
 }
