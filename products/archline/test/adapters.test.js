@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
 import { createArchline } from '../src/features/archline.js';
 import { project } from '../src/domain/projection.js';
-import { parse, dsl } from './support/scenarios.js';
+import { parse, dsl } from './support/archline.js';
 
 test('eventline import returns eventline-dsl-invalid for unparsable DSL', () => {
   const r = importEventlineDsl('this is not eventline (', { parse, name: 'bad' });

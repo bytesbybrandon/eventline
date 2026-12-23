@@ -1,8 +1,7 @@
 // Spec 004 (issue #24): the Dyad arrow standard. Pulls are marked; slow reads use the Dyad cache shapes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenarios, dsl } from './support/scenarios.js';
-import { api, view } from './support/new-api.js';
+import { scenarios, dsl, api, view } from './support/archline.js';
 
 const docs = scenarios(api);
 const roleOf = (v, id) => v.nodes.find((n) => n.id === id)?.role;

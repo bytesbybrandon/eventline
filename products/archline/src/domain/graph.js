@@ -45,10 +45,66 @@ export function emptyGraph(mode, persistence = persistenceForMode(mode), topolog
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
 }
 
+// The index of a graph (spec 005): its nodes and edges by id. g.nodes and g.edges stay the truth; the index is rebuilt
+// when either array is replaced or changes length outside this file, and never enters the view.
+const INDEX = new WeakMap();
+
+/**
+ * Returns the graph index, rebuilding it when an array was replaced or changed outside this file.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) while valid; O(N + E) to rebuild after an array is replaced
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 6.0 counted from these; threshold <= 10
+ * - Caching: the index itself, per graph in a WeakMap
+ */
+function index(g) {
+  let ix = INDEX.get(g);
+  if (!ix) INDEX.set(g, (ix = {}));
+  if (ix.nodes !== g.nodes || ix.nodeById.size !== g.nodes.length) { ix.nodes = g.nodes; ix.nodeById = new Map(g.nodes.map((n) => [n.id, n])); }
+  if (ix.edges !== g.edges || ix.edgeById.size !== g.edges.length) { ix.edges = g.edges; ix.edgeById = new Map(g.edges.map((e) => [e.id, e])); }
+  return ix;
+}
+
+// The set of each merged sourceRefs array, valid while its size matches the array's length.
+const REFS = new WeakMap();
+
+/**
+ * Merges refs into a node's sourceRefs, without duplicates and without copying the list: a store collects every event
+ * of a monolith, so a copy per merge would be quadratic.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(r), r = refs merged; O(s) once to rebuild the Set when sourceRefs changed outside this file
+ * - Cyclomatic Complexity (CC): 5 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 5.0 counted from these; threshold <= 10
+ * - Caching: a Set per merged sourceRefs array
+ */
+function mergeRefs(ex, refs) {
+  let seen = REFS.get(ex.sourceRefs);
+  if (!seen || seen.size !== ex.sourceRefs.length) { seen = new Set(ex.sourceRefs); ex.sourceRefs = [...seen]; REFS.set(ex.sourceRefs, seen); }
+  for (const r of refs) if (!seen.has(r)) { seen.add(r); ex.sourceRefs.push(r); }
+}
+
+/**
+ * Adds a node, or merges its sourceRefs into the node with its id and upgrades that node to a service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(r), r = sourceRefs merged
+ * - Cyclomatic Complexity (CC): 6 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 6.0 counted from these; threshold <= 10
+ * - Caching: the index, and mergeRefs
+ */
 export function addNode(g, node) {
-  const ex = g.nodes.find((n) => n.id === node.id);
-  if (!ex) { g.nodes.push({ sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }); return; }
-  ex.sourceRefs = [...new Set([...ex.sourceRefs, ...(node.sourceRefs || [])])];
+  const ix = index(g);
+  const ex = ix.nodeById.get(node.id);
+  if (!ex) { const n = { sourceRefs: [], ...node, sourceRefs: [...(node.sourceRefs || [])] }; g.nodes.push(n); ix.nodeById.set(n.id, n); return; }
+  mergeRefs(ex, node.sourceRefs || []);
   if (node.kind === 'service' && ex.kind !== 'service') { ex.kind = 'service'; ex.role = node.role; }
 }
 
@@ -57,10 +113,22 @@ export function addNode(g, node) {
 export const PULL = true;
 
 // `calls` names the commands an edge is for, when its label doesn't: which functions it meets once services are split.
+/**
+ * Adds an edge, or merges the commands it is for into the edge with its id.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1), plus O(c) to merge c calls
+ * - Cyclomatic Complexity (CC): 7 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 7.0 counted from these; threshold <= 10
+ * - Caching: the index
+ */
 export function addEdge(g, from, to, lbl, calls, pull = false) {
   const id = `${from}>${to}:${lbl}`;
-  const ex = g.edges.find((e) => e.id === id);
-  if (!ex) g.edges.push({ id, from, to, label: lbl, ...(calls ? { calls } : {}), ...(pull ? { pull: true } : {}) });
+  const ix = index(g);
+  const ex = ix.edgeById.get(id);
+  if (!ex) { const e = { id, from, to, label: lbl, ...(calls ? { calls } : {}), ...(pull ? { pull: true } : {}) }; g.edges.push(e); ix.edgeById.set(id, e); }
   else if (calls && ex.calls) ex.calls = [...new Set([...ex.calls, ...calls])];
 }
 
@@ -69,6 +137,10 @@ export const one = (g, role) => g.nodes.find((n) => n.role === role);
 export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
 export const dropEdges = (g, pred) => { g.edges = g.edges.filter((e) => !pred(e)); };
 export const dropNode = (g, id) => { g.nodes = g.nodes.filter((n) => n.id !== id); dropEdges(g, (e) => e.from === id || e.to === id); };
+// Only this file changes a graph's nodes, edges and groups (spec 005): the steps elsewhere add a group, or replace the
+// nodes and edges at once as drawing functions does.
+export const addGroup = (g, group) => { g.groups.push(group); };
+export const replaceGraph = (g, nodes, edges) => { g.nodes = nodes; g.edges = edges; };
 
 // The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
 export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g));

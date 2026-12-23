@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideScaleService, SERVICE_SCALED } from '../../src/domain/commands/scale-service.js';
-import { api } from '../support/new-api.js';
+import { api } from '../support/archline.js';
 import { meta, refused, accepted, none, same, key, contexts } from '../support/decisions.js';
 
 const ctx = contexts();

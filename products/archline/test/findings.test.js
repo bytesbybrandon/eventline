@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
-import { api, view, serviceKey } from './support/new-api.js';
-import { dsl, parse } from './support/scenarios.js';
+import { api, view, serviceKey, dsl, parse } from './support/archline.js';
 
 const style = (mode = 'eda', persistence = 'event-sourced', topology = 'monolith') => api.setTopology(api.setPersistence(api.setMode(api.baseline(), mode), persistence), topology);
 const imported = (fixture, opts = {}) => api.importInto(style(opts.mode, opts.persistence, opts.topology), dsl(`${fixture}.dsl`), fixture);

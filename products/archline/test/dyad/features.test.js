@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { engine, parse, todo, fixture, labels, count, messages } from '../support/dyad-engine.js';
-import { dyadApi, serviceKey, readModelKey } from '../support/dyad-api.js';
+import { dyadApi, serviceKey, readModelKey } from '../support/new-api.js';
 
 const PHASE2 = todo('phase 2');
 const api = () => dyadApi(engine, parse);

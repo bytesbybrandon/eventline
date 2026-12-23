@@ -10,9 +10,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dyadApi } from '../test/support/dyad-api.js';
-import { scenarios } from '../test/support/dyad-scenarios.js';
-import { record } from '../test/support/dyad-normalize.js';
+import { dyadApi } from '../test/support/new-api.js';
+import { scenarios } from '../test/support/scenarios.js';
+import { record } from '../test/support/normalize.js';
 
 const PINS = { 'eventline-axi': '1.28.1', '@productline/kernel': '0.1.2' };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

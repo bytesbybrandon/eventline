@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideGroupServices, SERVICES_GROUPED } from '../../src/domain/commands/group-services.js';
-import { api } from '../support/new-api.js';
+import { api } from '../support/archline.js';
 import { meta, refused, accepted, same, key, contexts } from '../support/decisions.js';
 
 const ctx = contexts();

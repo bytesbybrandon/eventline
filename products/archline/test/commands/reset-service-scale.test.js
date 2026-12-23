@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideResetServiceScale, SERVICE_SCALE_RESET } from '../../src/domain/commands/reset-service-scale.js';
-import { api } from '../support/new-api.js';
+import { api } from '../support/archline.js';
 import { meta, accepted, none, same, key, contexts } from '../support/decisions.js';
 
 const ctx = contexts();

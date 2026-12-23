@@ -1,6 +1,6 @@
 // How many instances take the traffic and what spreads it over them, and the copies that keep the design running when a
 // zone is lost. The entry tier (role 'api') is the API in a monolith and the API gateway in split topologies.
-import { addNode, addEdge, apis, one, dropEdges, apiLabel, byRole, storeOwners, scoped, setInstances } from './graph.js';
+import { addNode, addEdge, apis, one, dropEdges, apiLabel, byRole, storeOwners, scoped, setInstances, addGroup } from './graph.js';
 
 const isApi = (g, id) => apis(g).some((a) => a.id === id);
 const isOutside = (g, id) => g.nodes.find((n) => n.id === id)?.kind === 'client';
@@ -54,7 +54,7 @@ function copyReadModel(g, rm) {
 
 // The zones, and a copy of all data outside the first one.
 export function addZones(g, zones) {
-  for (let i = 1; i <= zones; i++) g.groups.push({ id: `r:zone-${i}`, kind: 'zone', label: `Zone ${i}` });
+  for (let i = 1; i <= zones; i++) addGroup(g, { id: `r:zone-${i}`, kind: 'zone', label: `Zone ${i}` });
   for (const { store } of storeOwners(g)) {
     if (store.replicas) continue; // the replicas its `primary` line asks for can sit in the other zones
     const replica = scoped(g, store, 'r:db-replica', 'DB Replica');

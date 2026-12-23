@@ -2,8 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideUpdateModel, MODEL_UPDATED } from '../../src/domain/commands/update-model.js';
-import { api, draftOf } from '../support/new-api.js';
-import { dsl } from '../support/scenarios.js';
+import { api, draftOf, dsl } from '../support/archline.js';
 import { meta, refused, accepted, none, same, key, contexts } from '../support/decisions.js';
 
 const update = (state, d) => decideUpdateModel(state, { type: 'UpdateModel', ...meta, ...d }, meta);

@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { encodeDocument, decodeDocument, encodeShare, decodeShare } from '../src/adapters/document-codec.js';
 import { initialState, DOC_VERSION } from '../src/domain/decider.js';
 import { normalizeView, normalizeDocument } from './support/normalize.js';
-import { api, view } from './support/new-api.js';
-import { dsl } from './support/scenarios.js';
+import { api, view, dsl } from './support/archline.js';
 import { ARCH } from '../src/domain/arch/index.js';
 
 const sample = () => api.apply(api.group(api.importInto(api.setTopology(api.baseline(), 'microservices'), dsl('contexts.dsl'), 'café ✓'), 'Commerce', ['Orders', 'Payments'], 'store'), 'users', { from_rps: 20, to_rps: 800 });

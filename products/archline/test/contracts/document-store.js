@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createArchline } from '../../src/features/archline.js';
 import { importEventlineDsl } from '../../src/adapters/eventline.js';
 import { encodeDocument, decodeDocument } from '../../src/adapters/document-codec.js';
-import { parse, dsl } from '../support/scenarios.js';
+import { parse, dsl } from '../support/archline.js';
 
 let n = 0;
 const app = createArchline({ clock: { now: () => '2026-12-22T00:00:00.000Z' }, ids: { next: () => `c${++n}` } });

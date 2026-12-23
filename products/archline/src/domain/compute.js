@@ -1,6 +1,6 @@
 // What runs each piece: containers (instances you count) or functions (they scale from zero on their own). The
 // topology sets the default, functions for serverless, and the document's `run` lines make exceptions.
-import { apis, byRole, isMicro } from './graph.js';
+import { apis, byRole, isMicro, replaceGraph } from './graph.js';
 
 export const RUNTIMES = ['containers', 'functions'];
 export const MAX_CONCURRENCY = 10000;
@@ -45,7 +45,7 @@ const loadOf = (text) => (text ? ` · ${text}` : '');
 // becomes a single function. Last step, so every rule before it still sees one node per service.
 export function expandFunctions(g, commandEvents = {}) {
   const split = new Map();
-  g.nodes = g.nodes.flatMap((n) => {
+  const nodes = g.nodes.flatMap((n) => {
     if (n.role === 'burst-worker' && g.topology === 'serverless') return [{ ...n, kind: 'function' }];
     if (n.compute !== 'functions') return [n];
     const commands = n.role === 'microservice' ? n.commands || [] : [];
@@ -58,7 +58,7 @@ export function expandFunctions(g, commandEvents = {}) {
     split.set(n.id, fns);
     return fns;
   });
-  if (!split.size) return g;
+  if (!split.size) { replaceGraph(g, nodes, g.edges); return g; }
 
   // from>to -> labels, so a function has one edge to each neighbour. It is a pull only when everything it carries is.
   const edges = new Map();
@@ -81,9 +81,9 @@ export function expandFunctions(g, commandEvents = {}) {
     const called = to.filter((f) => f.label === e.label || e.calls?.includes(f.label));
     for (const f of routed || !called.length ? to : called) for (const s of sources) add(s, f.id, routed ? f.label : e.label, e.pull);
   }
-  g.edges = [...kept, ...[...edges.values()].map(({ from, to, labels, pull }) => {
+  replaceGraph(g, nodes, [...kept, ...[...edges.values()].map(({ from, to, labels, pull }) => {
     const label = [...labels].join(', ');
     return { id: `${from}>${to}:${label}`, from, to, label, ...(pull ? { pull: true } : {}) };
-  })];
+  })]);
   return g;
 }
