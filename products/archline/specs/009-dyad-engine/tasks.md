@@ -7,13 +7,13 @@ Paths are under `products/archline/`.
 
 ## Phase 0: Record Dyad (PR 1)
 
-- [ ] T001 Add `test/support/dyad-api.js`: every command of spec Appendix A, built from an engine entry module passed in
-- [ ] T002 Add `test/support/dyad-normalize.js`: the recording of spec Appendix C (document facts read from the state's fields, without `version`; nodes with instances, ceiling, load, detail; edges with pull, calls, guards; groups; metrics; timeline without `id` and `at`)
-- [ ] T003 Add `test/fixtures-1.28/` (every fixture written for eventline 1.28, from Dyad's `src/examples/` where it has the file) and write spec Appendix C in `test/support/dyad-scenarios.js` on them, keeping today's names where they apply and leaving out `req.*`; today's harness and `behavior.json` stay unchanged
-- [ ] T004 Add `scripts/record-reference.js --engine <dir>` (scratch install of eventline-axi 1.28.1 and `@productline/kernel` 0.1.2 from the npm registry, outside the workspace, run the harness, write JSON)
-- [ ] T005 Record Dyad at `e073b39` into `test/golden/dyad-e073b39.json`: commit, versions and command in its `meta` field, the recording in its `scenarios` field; record twice and compare
-- [ ] T006 [P] Add the tests of spec Appendix D (those building in an Appendix B item written to Dyad's behavior first) and ENGINE-CHANGES "Suggested new tests" as `todo` tests naming their phase, importing `src/index.js` as a namespace; run each against Dyad through the script and record that they pass in the PR
-- [ ] T007 Check every code of spec Appendix A against Dyad with T006's tests; correct the appendix where Dyad differs
+- [x] T001 Add `test/support/dyad-api.js`: every command of spec Appendix A, built from an engine entry module passed in
+- [x] T002 Add `test/support/dyad-normalize.js`: the recording of spec Appendix C (document facts read from the state's fields, without `version`; nodes with instances, ceiling, load, detail; edges with pull, calls, guards; groups; metrics; timeline without `id` and `at`)
+- [x] T003 Add `test/fixtures-1.28/` (every fixture written for eventline 1.28, from Dyad's `src/examples/` where it has the file) and write spec Appendix C in `test/support/dyad-scenarios.js` on them, keeping today's names where they apply and leaving out `req.*`; today's harness and `behavior.json` stay unchanged
+- [x] T004 Add `scripts/record-reference.js --engine <dir>` (scratch install of eventline-axi 1.28.1 and `@productline/kernel` 0.1.2 from the npm registry, outside the workspace, run the harness, write JSON)
+- [x] T005 Record Dyad at `e073b39` into `test/golden/dyad-e073b39.json`: commit, versions and command in its `meta` field, the recording in its `scenarios` field; record twice and compare
+- [x] T006 [P] Add the tests of spec Appendix D (those building in an Appendix B item written to Dyad's behavior first) and ENGINE-CHANGES "Suggested new tests" as `todo` tests naming their phase, importing `src/index.js` as a namespace; run each against Dyad through the script and record that they pass in the PR
+- [x] T007 Check every code of spec Appendix A against Dyad with T006's tests; correct the appendix where Dyad differs
 
 ## Phase 1: eventline 1.28.1 and packaging (PR 2)
 
