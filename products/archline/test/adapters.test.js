@@ -48,3 +48,24 @@ test('eventline text reaches the parser unchanged, so both read model keywords a
   assert(r.value.draft.nodes.some((n) => n.role === 'worker' && n.label === 'counter'));
   assert.equal(r.value.source.text, dsl('keywords.dsl'));
 });
+
+test('spec 006 US3: a real eventline ParseError carries a numeric line and stays eventline-dsl-invalid', () => {
+  let thrown;
+  try { parse('this is not eventline ('); } catch (e) { thrown = e; }
+  assert.equal(typeof thrown?.line, 'number');
+  assert.equal(importEventlineDsl('this is not eventline (', { parse, name: 'bad' }).error.kind, 'BusinessError');
+});
+
+test('spec 006 US3: a parser throw without a numeric line is an UnexpectedError, not the model\'s fault', () => {
+  const r = importEventlineDsl('x', { parse: () => { throw new TypeError('parser bug'); }, name: 'x' });
+  assert.equal(r.ok, false);
+  assert.equal(r.error.kind, 'UnexpectedError');
+  assert.equal(r.error.code, 'unexpected');
+  assert.match(r.error.message, /parser bug/);
+});
+
+test('spec 006 US3: a model translation cannot read is an UnexpectedError and nothing is thrown', () => {
+  const r = importEventlineDsl('x', { parse: () => null, name: 'x' });
+  assert.equal(r.ok, false);
+  assert.equal(r.error.kind, 'UnexpectedError');
+});

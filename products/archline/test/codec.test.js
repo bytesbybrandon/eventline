@@ -50,3 +50,32 @@ test('an invalid requirement or an undrawable draft is document-invalid', () => 
   assert.equal(decodeDocument(JSON.stringify({ ...base, requirements: [{ name: 'architecture-users-grown', params: { to_rps: -1 } }] })).error.code, 'document-invalid');
   assert.equal(decodeDocument(JSON.stringify({ ...base, draft: { source: {}, nodes: 'x' } })).error.code, 'document-invalid');
 });
+
+test('spec 006 US3: a non-object requirement is document-invalid, from a file and from a share link', () => {
+  const text = JSON.stringify({ ...JSON.parse(encodeDocument(initialState())), requirements: [null] });
+  const direct = decodeDocument(text);
+  assert.equal(direct.error?.code, 'document-invalid');
+  assert.equal(direct.error.message, 'invalid requirement in document: expected an object, found null');
+  const shared = decodeShare(btoa(text));
+  assert.equal(shared.error?.code, 'document-invalid');
+  assert.equal(shared.error.message, direct.error.message);
+});
+
+test('spec 006 US3: a share link that is not base64 stays document-unreadable, share link is damaged', () => {
+  const r = decodeShare('%%%');
+  assert.equal(r.error.code, 'document-unreadable');
+  assert.match(r.error.message, /^share link is damaged/);
+});
+
+test('spec 006 US3: a draft project cannot draw stays document-invalid, cannot be drawn', () => {
+  const base = JSON.parse(encodeDocument(initialState()));
+  const r = decodeDocument(JSON.stringify({ ...base, draft: { source: {}, nodes: 'x' } }));
+  assert.equal(r.error.kind, 'BusinessError');
+  assert.match(r.error.message, /^document draft cannot be drawn/);
+});
+
+test('spec 006 US3: any other throw inside decodeDocument is an UnexpectedError', () => {
+  const r = decodeDocument({ toString() { throw new TypeError('stray'); } });
+  assert.equal(r.ok, false);
+  assert.equal(r.error.kind, 'UnexpectedError');
+});
