@@ -4,7 +4,7 @@
 **Created**: 2026-12-23
 **Feature**: [spec.md](../spec.md)
 
-- [x] CHK001 Is every owner decision of 2026-12-22 (stack, frozen Dyad target, reuse within guardrails, no Dyad engine, AGPL app and MIT engine, dependency on #226) stated and traced to a requirement? [Completeness, Spec §Owner decisions, §FR-001 to FR-004]
+- [x] CHK001 Is every owner decision (1 to 9: stack, frozen Dyad target, reuse within guardrails, no Dyad engine, AGPL app and MIT engine, dependency on #226, browser engine allowed, go-live approved, #234 closed) stated and traced to a requirement? [Completeness, Spec §Owner decisions, §FR-001 to FR-004, §FR-023]
 - [x] CHK002 Is the engine contract the UI needs listed by name, with where a missing item goes, given spec 009 was not yet written? [Completeness, Spec §Dependency on spec 009]
 - [x] CHK003 Is the engine boundary checkable by a test that fails on a path or subpath import? [Measurability, Spec §FR-003, §SC-005]
 - [x] CHK004 Does storage follow the guardrail (`webDocumentStore`) and name what stays plain `localStorage` and why? [Consistency, Spec §FR-007]

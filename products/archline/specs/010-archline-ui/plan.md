@@ -49,6 +49,7 @@ Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 - `products/archline/app/`: `package.json` (private, `archline-app`, `AGPL-3.0-only`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `e2e`, no `test`), `LICENSE` (AGPL-3.0-only, the text eventline's `site/app/LICENSE` has), `index.html` (no Google Fonts links), `vite.config.ts`, `tsconfig*.json`, `tailwind.config.ts`, `postcss.config.js`, `components.json`, `eslint.config.js` (Dyad's rules, with the engine rule naming `archline`), `playwright.config.ts`.
 - Root `package.json` workspaces gain `products/archline/app`; `products/archline/package.json` gains `exports` and `files` if #226 did not add them; its `test` script stays `node --test`.
 - `app/src/lib/archline.ts` and `app/src/lib/engine.ts` from Dyad, importing `archline`; `app/src/types/archline.d.ts` adapted from Dyad's declarations to the merged engine; `RULES` from the entry point.
+- `app/src/lib/share-link.ts` from Dyad, which `persistence.ts` imports: it builds the share payload from `JSON.parse(encodeDocument(doc))`, so the link and the saved file share spec 009's format 7 shape (`version`, `arch`, `source`, `positions`, `history`), drops `history` when the link would pass the limit, and drops Dyad's choice between the model text and its translation, since format 7 always carries the text.
 - `app/src/lib/persistence.ts` from Dyad, saving and loading through `webDocumentStore(() => localStorage)` (FR-007); its `downloadDocument` writes `encodeDocument(doc)` instead of `JSON.stringify(doc)`, so the exported file has spec 009's saved shape and opens again through `decodeDocument`.
 - `app/src/routes.ts`: the route list, data only; `App.tsx` with `BrowserRouter` and `basename` from `import.meta.env.BASE_URL`; a Vite plugin in `vite.config.ts` that writes a copy of `index.html` for each listed route.
   In phase 1 the list holds no screen yet, so every path renders the not-found page; phases 2 and 3 add `/app`, `/`, `/docs` and `/docs/<slug>` with their screens.
@@ -60,6 +61,7 @@ Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 - The app's `@playwright/test` at the root `playwright` version (FR-024).
 - Checks: `test/dependencies.test.js` gains the `app/src` rule for `.ts` and `.tsx` with the `@/` alias (FR-003, SC-005); `test/ports.test.js` gains the app wiring check beside the site one; a test that the app's `eventline-axi` pin equals archline's (FR-006).
 - The ESLint rule against a JSX `href` whose literal or template value starts with `/`, and the check in the app's `lint` script that the rule reports one of each (FR-009, SC-009).
+  Flat config replaces a rule's options per block, so the `href` selectors are added to each of Dyad's two `no-restricted-syntax` blocks (`src/{components,pages,docs}` and `src/{lib,hooks}`) and to a block for every other `src` file placed before them, and the SC-009 check lints a file under `src/components/`.
 - CI: a job `archline app` in `ci.yml` (`npm ci`, install Chromium, `lint`, `typecheck`, `build`, `e2e`); `products/archline/app` added to the disclosure `packages`.
 - End-to-end: a smoke spec (the base path renders the not-found page while no screen is routed; SC-006 request log); from phase 2 on, the smoke spec opens every listed route directly and expects 200.
 - Docs: the new ADR (FR-022); `products/archline/README.md` License section (FR-002).
@@ -69,12 +71,11 @@ Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
 Blocked by: phase 1.
 
 - The storage test of `error-screen.spec.ts`.
-- `app/src/pages/Index.tsx`, `app/src/components/archline/*`, `app/src/hooks/*` (except what phase 3 needs alone), `app/src/lib/{layout,share-link,traffic,utils}.ts`, `app/src/examples/*.dsl` (archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them).
+- `app/src/pages/Index.tsx`, `app/src/components/archline/*`, `app/src/hooks/*` (except what phase 3 needs alone), `app/src/lib/{layout,traffic,utils}.ts`, `app/src/examples/*.dsl` (archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them).
 - The 25 workspace specs and the workspace tests of `accessibility.spec.ts` (table below).
 - Each assertion changed by a #226 decision is listed in the pull request with that decision.
-- Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and share links and plain `href` addresses (`AppHeader.tsx`, `ArchReference.tsx`) from the base path (FR-009).
-- Adapt the encoded output to spec 009's format 7 saved shape (`version`, `arch`, `source`, `positions`, `history`): `share-link.ts` passes those fields to `encodeShare` (with `history` only while the link stays under the limit) and drops Dyad's choice between the model text and its translation, since format 7 always carries the text.
-  Spec 009 changes only the saved shape (its B10: codec output only) and `decodeDocument` translates the text again on load, so the in-memory readers of `doc.draft` (`Index.tsx`, `ArchPanel.tsx`, `DataPanel.tsx`, `ServicesPanel.tsx`) are kept; T001 confirms the merged engine's in-memory document still has `draft`, and if it does not, each such reader is an engine gap filed under T001.
+- Rewrite eventline links on the productline address in the files this phase brings, such as `ImportPanel.tsx` (FR-012), and the plain `href` addresses in `AppHeader.tsx` and `ArchReference.tsx` from the base path (FR-009).
+- Spec 009 changes only the saved shape (its B10: codec output only) and `decodeDocument` translates the text again on load, so the in-memory readers of `doc.draft` (`Index.tsx`, `ArchPanel.tsx`, `DataPanel.tsx`, `ServicesPanel.tsx`) are kept; T001 confirms the merged engine's in-memory document still has `draft`, and if it does not, each such reader is an engine gap filed under T001.
 
 ### Phase 3: The landing page and the docs
 
@@ -83,6 +84,7 @@ Blocked by: phase 2 (the landing and docs open designs in the workspace).
 - `app/src/pages/{Landing,Docs}.tsx`, `app/src/components/{site,docs}/*`, `app/src/docs/*`, the landing's `.dsl` systems.
 - `site.spec.ts`, the site tests of `accessibility.spec.ts` and the failed-chunk test of `error-screen.spec.ts`.
 - `src/components/site/design.ts` keeps `archReferences(importedOf(engine, system).draft)` under the same T001 check; this phase's screens link only through the router's `Link` and `NavLink`, which add the `basename`, so they have no plain `href` to rewrite.
+- `app/src/hooks/use-share-links.ts`, which only this phase's screens use: `useAppLink` keeps `to` as `/app#m=...` and passes `shareHash` the page address `${window.location.origin}${import.meta.env.BASE_URL}app` (FR-009).
 - `app/DESIGN.md`, `app/PRODUCT.md`, `app/design-binding.json`, `app/docs/design-gaps.md` (FR-014), with the FE-22, FE-28 and page-size gaps.
 - Rewrite eventline links on the productline address in the files this phase brings (FR-012).
 
@@ -90,7 +92,7 @@ Blocked by: phase 2 (the landing and docs open designs in the workspace).
 
 Blocked by: phase 3.
 
-- `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, installs pnpm 11.24.0 and then Dyad with its frozen lockfile inside the image, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering the Google Fonts stylesheet with the app's `@font-face` rules, each `url()` rewritten to an absolute `https://fonts.gstatic.com/<file>` address, and those requests with the files of that name in `app/public/fonts` (a relative or base-path `url()` would resolve against `fonts.googleapis.com` or Dyad's origin and fall back silently), failing unless `document.fonts.check` reports the three families loaded, and emulating reduced motion and a fixed clock (FR-018).
+- `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, installs pnpm 11.24.0 and then Dyad with its frozen lockfile inside the image, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering the Google Fonts stylesheet with the app's `@font-face` rules, each `url()` rewritten to an absolute `https://fonts.gstatic.com/<file>` address, and those requests with the files of that name in `app/public/fonts` with `Access-Control-Allow-Origin: *` (a relative or base-path `url()` would resolve against `fonts.googleapis.com` or Dyad's origin and fall back silently), failing if any font request goes unanswered or any of the three families has no `FontFace` in `document.fonts` with `status === "loaded"`, and emulating reduced motion and a fixed clock (FR-018).
 - `app/e2e/visual/references/*.png`, committed, and `app/e2e/visual.spec.ts`, which captures the same scenes in the same image and compares with 0 differing pixels outside listed masks.
 - The CI job runs the visual spec in that container image.
 - Visual defects found are fixed in the app; differences caused by #226 decisions are masked and listed.

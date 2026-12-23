@@ -8,7 +8,8 @@ Each round read the spec folder, the guardrails, the constitution, the repositor
 | 1 | 2026-12-23 | DEFECTS | 2 | 9 | all fixed in commit 491caf8 |
 | 2 | 2026-12-23 | DEFECTS | 1 | 7 | all fixed in commit 633e78d |
 | 3 | 2026-12-23 | DEFECTS | 2 | 4 | all fixed; verified by round 4 |
-| 4 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in the commit that adds the round 4 record |
+| 4 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in commit 1fb07ca; verified by round 5 |
+| 5 | 2026-12-23 | DEFECTS | 1 | 5 | all fixed in the commit that adds the round 5 record |
 
 ## Round 1
 
@@ -42,6 +43,23 @@ Each round read the spec folder, the guardrails, the constitution, the repositor
 - Minor: the owner decisions were not recorded.
   Fix: spec owner decisions 8 (go-live approved on 2026-12-22, "keep going until we're deployed") and 9 (#234 closed as superseded on 2026-12-23, Dyad frozen); FR-023, plan phase 6, T028, the owner questions, Out of scope and the estimate (no owner touch-point left, one if the capture needs the token) follow them.
 
+## Round 5
+
+Round 5 confirmed every round 4 fix against Dyad and spec 009, and found these.
+
+- Blocking: phase 1 brings `persistence.ts`, which imports `share-link.ts`, but `share-link.ts` came only in phase 2, so phase 1 could not typecheck.
+  Fix: `share-link.ts` moves to phase 1 (plan phase 1, T005) and leaves the phase 2 list and T011.
+- Minor: FR-009 said "Open this design" links start from `import.meta.env.BASE_URL`, but they are router `Link`s, so the base path would be added twice; `use-share-links.ts` arrives in phase 3 with no rewrite step.
+  Fix: `to` stays `/app#m=...`; only the page address passed to `shareHash` for the length limit is rewritten from the base path, in plan phase 3 and T015.
+- Minor: flat config replaces `no-restricted-syntax` options per block, so a separate `href` block could be overridden in `src/components`.
+  Fix: the selectors go into each of Dyad's two blocks and a block for the other `src` files placed before them, and the SC-009 check lints a file under `src/components/` (plan phase 1, T008).
+- Minor: the plan and T018 left out FR-018's unanswered-request clause, `document.fonts.check` can be true when no face matches, and the cross-origin fonts need CORS.
+  Fix: font responses carry `Access-Control-Allow-Origin: *`, and the capture fails on an unanswered font request or a family without a loaded `FontFace` (FR-018, plan phase 4, T018).
+- Minor: where `source` comes from in the share payload was undefined, since the in-memory document keeps `draft`.
+  Fix: the payload is `JSON.parse(encodeDocument(doc))`, with `history` dropped over the limit, so the link and the saved file share one shape.
+- Minor: CHK001 listed only the first six owner decisions.
+  Fix: it lists decisions 1 to 9 and traces FR-023.
+
 ## Status
 
-Round 4 returned DEFECTS, all fixed as listed above; round 5 verifies them.
+Round 5 returned DEFECTS, all fixed as listed above; round 6, the last allowed, verifies them.
