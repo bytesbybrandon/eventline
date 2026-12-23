@@ -68,7 +68,7 @@ test('F6: a policy that records events writes them to its owner store, with no a
   }
 });
 
-test('F7: no invoke arrows; one arrow per call, to the owner, never ending at the gateway', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('F7: no invoke arrows; one arrow per call, to the owner, never ending at the gateway', () => {
   for (const s of STYLES) {
     for (const f of ['twitter-pure', 'keywords', 'payment-webhook']) {
       const v = view(imported(f, s));
@@ -223,7 +223,7 @@ test('FR-011 (B3): a unit\'s members keep their own stores, so a step between th
   assert.equal(undo('store').capturePayment, false);
 });
 
-test('core service exists only when something falls back to it', { todo: 'phase 3: B6, Dyad does not satisfy this spec 002 finding' }, () => {
+test('core service exists only when something falls back to it', () => {
   assert.equal(at(micro('contexts'), 'Core Service').length, 0);
   assert.equal(at(micro('twitter-pure'), 'Core Service').length, 1);
   assert.equal(at(view(style('eda', 'event-sourced', 'microservices')), 'Core Service').length, 1);
