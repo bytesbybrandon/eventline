@@ -7,7 +7,17 @@ import { addNode, addEdge, apis, one, node, dropEdges, dropNode, dropping, edges
 
 const num = (v) => Number(v);
 
-// Everything outside (clients, actors) now enters through the load balancer, keeping its labels.
+/**
+ * Everything outside (clients, actors) now enters through the load balancer, keeping its labels.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E)
+ * - Cyclomatic Complexity (CC): 2 counted; target <= 8
+ * - Branch Coverage: 100% lcov; target >= 90%
+ * - CRAP Score: 2.0 counted from these; threshold <= 10
+ * - Caching: none
+ */
 function ensureLoadBalancer(g) {
   addNode(g, { id: 'r:lb', role: 'lb', kind: 'lb', label: 'Load Balancer' });
   const api = new Set(apis(g).map((a) => a.id));
@@ -17,9 +27,19 @@ function ensureLoadBalancer(g) {
   for (const e of entering) addEdge(g, e.from, 'r:lb', e.label);
 }
 
-// Sets the entry-tier replica count; replicas copy every edge of replica 1 so earlier rules stay applied.
-// In microservices every service that follows traffic runs the same number of instances, shown as "×n" on the
-// service; a service with a fixed count in the document keeps it.
+/**
+ * Sets the entry-tier replica count; replicas copy every edge of replica 1 so earlier rules stay applied.
+ * In microservices every service that follows traffic runs the same number of instances, shown as "×n" on the
+ * service; a service with a fixed count in the document keeps it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(a·(N + E)), a = API replicas (at most 10)
+ * - Cyclomatic Complexity (CC): 13 counted; target <= 8
+ * - Branch Coverage: 93% lcov; target >= 90%
+ * - CRAP Score: 13.1 counted from these; threshold <= 10
+ * - Caching: none
+ */
 function scaleApi(g, count) {
   // Several entry instances always sit behind the load balancer (Q1).
   if (Math.max(1, count) > 1) ensureLoadBalancer(g);
@@ -71,6 +91,17 @@ export const REQUIREMENTS = {
       return p95 > 0 ? ok({ p95_ms: p95, read_heavy: Boolean(p.read_heavy) }) : fail('requirement-params-invalid', 'p95_ms > 0 required', { params: p });
     },
     summary: (p) => `Cut read latency (p95 ${p.p95_ms}ms) with cache${p.read_heavy ? ' + read replica' : ''}.`,
+/**
+ * Cuts read latency per store with a cache, and with a read replica when read heavy.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E): edges grouped once, dropped in one pass
+ * - Cyclomatic Complexity (CC): 9 counted; target <= 8
+ * - Branch Coverage: 93% lcov; target >= 90%
+ * - CRAP Score: 9.0 counted from these; threshold <= 10
+ * - Caching: edges by from and to, queries by store
+ */
     apply(g, p) {
       // Spec 004: with read models, owners query a cache the read models fill (as in the Dyad workbench); with none
       // anywhere, cache-aside: read the cache, and on a miss the store or, when read heavy, its replica.
@@ -169,6 +200,17 @@ export const REQUIREMENTS = {
       return multiplier > 1 && duration > 0 ? ok({ multiplier, duration_min: duration }) : fail('requirement-params-invalid', 'multiplier > 1 and duration_min > 0 required', { params: p });
     },
     summary: (p) => `Absorb ${p.multiplier}x burst for ${p.duration_min} min with queue + worker + autoscaling.`,
+/**
+ * Absorbs a burst per store with a queue and one consumer, and autoscales the entry tier and the services.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E): edges grouped once, dropped in one pass
+ * - Cyclomatic Complexity (CC): 3 counted; target <= 8
+ * - Branch Coverage: 83% lcov; target >= 90%
+ * - CRAP Score: 3.0 counted from these; threshold <= 10
+ * - Caching: edges by to
+ */
     apply(g, p) {
       // Per store: every writer enqueues, one consumer dequeues and writes the store, and writers stop writing it directly.
       // shortcut: queues every write; arch.ops will mark which commands may be queued (an ack SLO).
