@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: In review (owner delegated approval to an independent reviewer; verdicts in [review.md](./review.md))
+**Status**: Reviewed (owner delegated approval to an independent reviewer; three rounds, last defect style only and fixed; verdicts in [review.md](./review.md))
 
 **Input**: User description: "Issue #237 (https://github.com/bytesbybrandon/productline/issues/237): archline: one slice per command."
 `decide` in `src/domain/decider.js` is one switch over all eleven commands, at cyclomatic complexity 30 and CRAP 30.0, the hard ceiling of PERFORMANCE-STANDARDS.md and almost four times the P0 target of 8.
