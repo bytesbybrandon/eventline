@@ -20,4 +20,5 @@ The shared architecture guide asks that each use case keep its decision and its 
 
 - `decide` measures CC 2 and every decision CC 8 or less, within the P0 budget.
 - A new command is one slice, one scenario file and one `Map` entry.
-- `evolve` is still one switch, at CC 11, over the P0 target of 8; moving each event's evolution into its slice is a follow-up.
+- `evolve` is a dispatcher over a `Map` from event name to evolution, at CC 2 (#251).
+- The evolutions stay in `decider.js`, because they need `withArch`, and a slice never imports `decider.js`; moving them into their slices means moving `withArch` out first.
