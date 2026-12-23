@@ -35,6 +35,7 @@ documentStoreContract('fileDocumentStore', {
 
 documentStoreContract('inMemoryDocumentStore', {
   make() { const { store, writeRaw } = inMemoryDocumentStore(); return { store, key: (n) => `k${n}`, writeRaw }; },
-  failing: [{ label: 'reads and writes throw', make: () => ({ store: inMemoryDocumentStore({ readError: new Error('down'), writeError: new Error('down') }).store, key: (n) => `k${n}` }) }],
+  // A thrown non-Error value is a storage failure too.
+  failing: [{ label: 'reads and writes throw a non-Error value', make: () => ({ store: inMemoryDocumentStore({ readError: 'down', writeError: 'down' }).store, key: (n) => `k${n}` }) }],
   full: () => ({ store: inMemoryDocumentStore({ writeError: quota() }).store, key: (n) => `k${n}` }),
 });
