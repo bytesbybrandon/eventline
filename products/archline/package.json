@@ -36,7 +36,6 @@
       "site/": "P2"
     },
     "allow": {
-      "src/domain/graph.js applyDraft": "being split in #244",
       "src/kernel/index.js defineModule": "untested branches, #249",
       "src/adapters/eventline.js (anonymous, line 55)": "the policy callback of translateEventlineModel, #249",
       "src/domain/projection.js metrics": "no test calls it, #249",

@@ -141,8 +141,8 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 | Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets; near-linear from 10x to 50x since spec 005 (see appendix) |
 | Import (parse, translate, project) | P1 | 2026-12-22 | meets |
 | Open document or share link | P1 | 2026-12-22 | meets; under 10 ms at 50x since spec 005 |
-| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 touched; over target, CC before and after spec 005: `applyDraft` 40 to 43 (CRAP 45.3), `ownership` 18 to 18, `placeServices` 11 to 14, `scaleApi` 13 to 13, slow-read rule 15 to 9 plus 17 in its per-store body; under 90% branches: `addNode` 71%, `publish` 75%, traffic-burst rule 83%, `placeServices` 86%, `applyDraft` 89% |
-| CC, coverage and CRAP measured | all | 2026-12-22 | `npm run measure`: 410 functions, 65 over their tier's limits, highest CC 51 (`translateEventlineModel`); over CRAP 30 and allowed: `defineModule` 81.2, the policy callback in `translateEventlineModel` 76.1, `metrics` 56, `translateEventlineModel` 55.6, `tokenize` 30.4, `shape` 30.4 and `decide` 30.0 (CC 30, so one untested branch puts it just over; #249), `applyDraft` 46.8 (#244) |
+| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 and #244 touched; `applyDraft` and the slow-read rule split into steps of CC 8 or less (#244); over target, CC before and after spec 005: `ownership` 18 to 18, `placeServices` 11 to 14, `scaleApi` 13 to 13; under 90% branches: `addNode` 71%, `publish` 75%, traffic-burst rule 83%, `placeServices` 86% |
+| CC, coverage and CRAP measured | all | 2026-12-22 | `npm run measure`: 426 functions, 60 over their tier's limits, highest CC 51 (`translateEventlineModel`); over CRAP 30 and allowed: `defineModule` 81.2, the policy callback in `translateEventlineModel` 76.1, `metrics` 56, `translateEventlineModel` 55.6, `tokenize` 30.4, `shape` 30.4 and `decide` 30.0 (CC 30, so one untested branch puts it just over; #249) |
 
 ## Appendix: benchmark, 2026-12-22
 
