@@ -20,8 +20,14 @@ const pinned = read('archline');
 
 // Each scenario whose recording differs from Dyad's, with the Appendix B items that explain it.
 const DIFFERENCES = {
+  'import.twitter-pure.request-response-state.micro': ['B4'],
+  'import.payment-webhook.request-response-state.micro': ['B4'],
+  'import.rate-limiter.request-response-state.micro': ['B4'],
+  'import.contexts.request-response-state.micro': ['B4'],
+  'import.keywords.request-response-state.micro': ['B4'],
+  'load.burst': ['B5'],
   'flow.dead-letter': ['B7'],
-  'commands.all': ['B7'],
+  'commands.all': ['B4', 'B7'],
 };
 
 test('the recording equals golden/archline.json byte for byte', () => {

@@ -20,10 +20,11 @@ const STORES = {
   state: { kind: 'database', label: 'Database' },
 };
 
-// How a draft relation reads for each persistence. Anything not listed keeps its draft label.
+// How a draft relation reads for each persistence. Anything not listed keeps its draft label; a read model's feed is
+// project in both (spec 009 B4).
 const RELATIONS = {
-  'event-sourced': { append: 'append', project: 'project' },
-  state: { append: 'write', project: 'read' },
+  'event-sourced': { append: 'append' },
+  state: { append: 'write' },
 };
 
 export const label = (mode, role) => LABELS[mode][role];
@@ -242,7 +243,7 @@ export function bufferWrites(g, store, backend, commands) {
   addNode(g, { id: worker.id, role: 'burst-worker', kind: 'worker', label: worker.label });
   addEdge(g, backend.id, queue.id, 'enqueue', commands);
   addEdge(g, queue.id, worker.id, 'dequeue', undefined, PULL);
-  addEdge(g, worker.id, store.id, 'write');
+  addEdge(g, worker.id, store.id, RELATIONS[g.persistence].append);
 }
 
 // SwipeService is already called a service; Swipe becomes "Swipe Service".
@@ -371,7 +372,7 @@ function drawMicroEdge(g, e, m) {
     if (bus) addEdge(g, bus, at(e.to), 'project', undefined, PULL);
     else {
       const from = e.events ? [...new Set(e.events.flatMap(recorders))] : services;
-      for (const s of from) addEdge(g, storeId(s), at(e.to), RELATIONS[g.persistence].project, undefined, PULL);
+      for (const s of from) addEdge(g, storeId(s), at(e.to), 'project', undefined, PULL);
     }
   } else if (e.rel === 'query') {
     addEdge(g, api, at(queried(e)), 'query');
@@ -442,7 +443,7 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
       const subscribed = eventSource && e.label !== 'schedule';
       addEdge(g, subscribed ? eventSource : api, at(e.to), e.label, undefined, subscribed);
     } else if (e.rel === 'project') {
-      addEdge(g, bus ?? store, at(e.to), bus ? 'project' : RELATIONS[g.persistence].project, undefined, PULL);
+      addEdge(g, bus ?? store, at(e.to), 'project', undefined, PULL);
     } else if (e.rel === 'query') {
       addEdge(g, api, at(queried(e)), 'query');
     } else {
