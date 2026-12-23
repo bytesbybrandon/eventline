@@ -1,7 +1,7 @@
 // Issue #252: the bench reports the 50x/10x ratio as a median with its interquartile range over rounds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spread, time, ratio } from '../scripts/bench.js';
+import { spread, time, ratio, draftSize, nearLinear } from '../scripts/bench.js';
 
 const spin = (ms) => { const t = performance.now(); while (performance.now() - t < ms); };
 
@@ -22,4 +22,16 @@ test('ratio times 10x in batches of 5 and 50x alone, once per round, and spreads
   const s = ratio(() => { ten++; spin(0.01); }, () => { fifty++; spin(0.05); }, 3, 4);
   assert.deepEqual([ten, fifty], [3 * (1 + 4 * 5), 3 * (1 + 4)]);
   assert.ok(s.q1 > 0 && s.q1 <= s.median && s.median <= s.q3 && Number.isFinite(s.q3));
+});
+
+// Issue #225: the near-linear target is 1.1 times the model's own growth, with the model counted as the draft's size.
+test('draftSize counts the draft commands, policies, read models and events', () => {
+  const d = { commandRecords: [1, 2], unboundCommands: [3], policies: [4], readModels: [5, 6], events: [7, 8, 9], nodes: [0, 0], services: [0] };
+  assert.equal(draftSize(d), 9);
+});
+
+test('nearLinear passes a median ratio at most 1.1 times the model growth and misses above it', () => {
+  assert.equal(nearLinear(5.5, 5), 'PASS');
+  assert.equal(nearLinear(3, 5), 'PASS');
+  assert.equal(nearLinear(5.51, 5), 'MISS');
 });
