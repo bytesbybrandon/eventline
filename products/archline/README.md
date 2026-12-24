@@ -33,8 +33,8 @@ node bin/archline.mjs view next.json
 # run the tests
 node --test
 
-# run the static site (serve this folder, then open /site/)
-npx -y serve .
+# run the browser app (Vite prints its address)
+npm run dev -w archline-app
 ```
 
 Every choice is an `.arch` line: style, groupings, units, counts, loads, stores, caches, workflows and the rest.
@@ -45,7 +45,6 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 - Requires Node.js 22 or later (CI uses Node 24).
 - Run `npm install` at the productline repository root; archline depends on `eventline-axi` and `@productline/kernel`, pinned exactly to their registry releases.
 - No hosted storage, no auth, and no AI provider or key.
-- The static site in `site/` loads the same eventline release from `site/vendor/eventline.js` and the kernel from `site/vendor/kernel.js`.
 - The browser app is in `app/` (ADR-0021).
 - Documents are saved as facts only, in format 7: `version`, `arch`, the model's `source` text, `positions` and `history`; the draft is translated again on opening, and every other version is refused.
 - The CLI exits 1 for a business rejection, 74 for a service failure and 70 for an unexpected error.
@@ -65,8 +64,5 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 
 MIT. See [LICENSE](./LICENSE).
 
-Exception: the static site ([`site/`](./site/)) is AGPL-3.0-only.
-See [its LICENSE](./site/LICENSE).
 Exception: the browser app ([`app/`](./app/)) is AGPL-3.0-only.
 See [its LICENSE](./app/LICENSE).
-`site/vendor/` holds eventline's MIT release bundle and stays MIT.

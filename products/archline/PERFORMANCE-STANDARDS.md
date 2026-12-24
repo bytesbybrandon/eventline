@@ -13,7 +13,7 @@ Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 b
 |---|---|---|
 | **P0 Interactive** | < 50 ms at the 10x model | the edit loop: one command (`decide` and `evolve`) plus `project` and `metrics` |
 | **P1 Responsive** | < 300 ms | importing an eventline model (parse, translate, project); opening a document or share link (`decodeDocument`, which projects); one CLI command end to end, Node start included |
-| **P2 Background** | < 2 s | rebuilding the site bundle; recording all scenarios |
+| **P2 Background** | < 2 s | recording all scenarios |
 | **P3 Batch** | < 5 min | `npm test`, a CI run |
 
 ### Scaling targets for P0
@@ -56,7 +56,7 @@ CRAP(m) = comp(m)² × (1 − cov(m))³ + comp(m), with comp the cyclomatic comp
 |---|---|---|---|---|
 | P0 | `src/domain/` (decider, commands, graph, projection steps, `.arch`) | 8 | 90% | 10 |
 | P1 | `src/adapters/`, `src/features/`, `bin/` | 12 | 80% | 15 |
-| P2 | `scripts/`, `site/` | 15 | 70% | 25 |
+| P2 | `scripts/` | 15 | 70% | 25 |
 
 The hard ceiling is CRAP 30 everywhere: a function with CC above 30 must be split.
 `npm run measure` runs the repository's `scripts/measure.js` (ESLint 9 complexity plus V8 branch coverage over `npm test`) with the paths and tiers in the `measure` field of `package.json`.

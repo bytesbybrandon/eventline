@@ -10,7 +10,6 @@ An imported eventline model and the `.arch` text of architecture choices are fol
 - `src/domain/commands/` - one slice per command, 26 in all, each deciding one command, with its scenarios in `test/commands/` under the same name; `decide` dispatches to them through a `Map` (ADR-0014).
 - `src/features/archline.js` - `createArchline`: handlers that stamp commands from the clock and id ports, fold decider events and record the timeline.
 - `src/adapters/` - eventline translation (with `@arch.cache` and `@arch.shard`), the document codec for storage, share links and files, the document store over web storage and files, and the default clock and UUIDv7 ids.
-- `site/` - the static browser UI (composition root).
 - `app/` - the browser app (composition root, ADR-0021); it reaches the engine only through the package name `archline`.
 - `bin/archline.mjs` - the CLI (composition root): `baseline`, `import-eventline`, `edit-arch` and `view`.
 

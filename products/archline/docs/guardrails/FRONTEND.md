@@ -20,6 +20,6 @@ The browser app in `app/` is built against the Dyad workbench at `e073b39`, the 
 ## Visual
 
 - Light only: the page declares `color-scheme: light`.
-- Ink on paper in the workspace, white on blue for the site, IBM Plex Sans, IBM Plex Mono and Archivo, served from the app's own files.
+- Ink on paper in the workspace, white on blue for the landing and docs pages, IBM Plex Sans, IBM Plex Mono and Archivo, served from the app's own files.
 - Colours, pixel sizes and `white` or `black` classes come only from the theme and `tailwind.config.ts`; ESLint rejects them in components.
 - WCAG 2.2 AA is the target on every page and panel, at 1440 by 900 and 390 by 844.
