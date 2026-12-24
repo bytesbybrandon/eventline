@@ -34,3 +34,16 @@ test('spec 007 US2 AC8: the CLI reads documents only through the file store', ()
   assert.doesNotMatch(bin, /decodeDocument/);
   assert.match(bin, /fileDocumentStore\(fs, \{ parse \}\)/);
 });
+
+test('spec 010 FR-007: the app reaches localStorage only by handing it to the web store', () => {
+  const app = source('app/src/lib/persistence.ts');
+  assert.deepEqual(app.match(/localStorage/g), ['localStorage']);
+  assert.match(app, /webDocumentStore\(\(\) => localStorage, \{ parse \}\)/);
+});
+
+test('spec 010 FR-006: the app hands the eventline parser to the import and every decode', () => {
+  const lib = source('app/src/lib/archline.ts');
+  assert.match(lib, /importEventlineDsl\(text, \{ parse, name \}\)/);
+  assert.match(lib, /decodeEngineDocument\(text, \{ parse \}\)/);
+  assert.match(lib, /decodeEngineShare\(hash, \{ parse \}\)/);
+});

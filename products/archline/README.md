@@ -59,4 +59,6 @@ npx -y serve .
 MIT. See [LICENSE](./LICENSE).
 
 Exception: the static site ([`site/`](./site/)) is AGPL-3.0-only. See [its LICENSE](./site/LICENSE).
+Exception: the browser app ([`app/`](./app/)) is AGPL-3.0-only.
+See [its LICENSE](./app/LICENSE).
 `site/vendor/` holds eventline's MIT release bundle and stays MIT.

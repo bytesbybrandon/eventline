@@ -1,4 +1,5 @@
 {
   "site": "/productline/",
-  "root": "/productline/eventline/"
+  "root": "/productline/eventline/",
+  "archline": "/productline/archline/"
 }

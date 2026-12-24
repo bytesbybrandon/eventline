@@ -89,3 +89,44 @@ test('no import cycle between folders', () => {
   }
   assert.deepEqual(cycles([...graph.keys()], (n) => [...(graph.get(n) || [])]).map((c) => c.join(' -> ')), []);
 });
+
+// Spec 010 FR-003 and SC-005: the app reaches the engine only through the package name, and no import leaves app/.
+const appRoot = path.join(root, 'app');
+const appSrc = path.join(appRoot, 'src');
+const walkApp = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap((e) => {
+  const p = path.join(dir, e.name);
+  return e.isDirectory() ? walkApp(p) : /\.tsx?$/.test(e.name) ? [p] : [];
+});
+// A specifier with its ?raw or other query dropped, resolved from the file it is in; null for a package.
+function appTarget(file, spec) {
+  const s = spec.replace(/\?.*$/, '');
+  if (s.startsWith('@/')) return path.join(appSrc, s.slice(2));
+  return s.startsWith('.') ? path.resolve(path.dirname(file), s) : null;
+}
+function appProblems(file, specs) {
+  return specs.flatMap((spec) => {
+    if (/^archline\//.test(spec)) return [`${rel(file)} imports ${spec}: import the package name archline only`];
+    const target = appTarget(file, spec);
+    return target && path.relative(appRoot, target).startsWith('..') ? [`${rel(file)} imports ${spec}, outside app/`] : [];
+  });
+}
+
+test('spec 010 FR-003: no app file imports an engine file by path or an archline subpath', () => {
+  const appFiles = walkApp(appSrc);
+  assert.ok(appFiles.length > 0, 'no .ts or .tsx file under app/src');
+  // The app also loads screens with import(), as React's lazy does.
+  const appSpecs = (text) => [...specsOf(text), ...[...text.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1])];
+  assert.deepEqual(appFiles.flatMap((f) => appProblems(f, appSpecs(fs.readFileSync(f, 'utf8')))), []);
+});
+
+test('spec 010 SC-005: the app check catches a path out of app/, an archline subpath and an alias out of src/', () => {
+  const f = path.join(appSrc, 'lib', 'x.ts');
+  assert.equal(appProblems(f, ['../../../src/index.js', 'archline/src/index.js', '@/../../src/index.js']).length, 3);
+  assert.deepEqual(appProblems(f, ['archline', '@/lib/utils', './y', '@/examples/a.dsl?raw', 'react']), []);
+});
+
+test('spec 010 FR-006: the app pins eventline-axi exactly as archline does', () => {
+  const pin = (p) => JSON.parse(fs.readFileSync(path.join(p, 'package.json'), 'utf8')).dependencies?.['eventline-axi'];
+  assert.ok(pin(root));
+  assert.equal(pin(appRoot), pin(root));
+});
