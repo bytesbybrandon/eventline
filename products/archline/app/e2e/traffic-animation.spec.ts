@@ -6,7 +6,7 @@ test("the diagram's traffic can be switched off, and the choice is remembered", 
   const dots = page.getByTestId("traffic-dot");
   const animate = page.getByRole("switch", { name: "Animate" });
 
-  // One dot on each of the baseline's three lines: the API Server also draws its append to the store (spec 009 FR-013, B5).
+  // One dot on each of the baseline's three lines: the API Server also draws its write to the store (spec 009 B6, spec 002 Q13).
   await expect(animate).toBeChecked();
   await expect(dots).toHaveCount(3);
 
