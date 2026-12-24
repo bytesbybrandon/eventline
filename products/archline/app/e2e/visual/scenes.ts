@@ -21,6 +21,8 @@ export interface Mask {
   reason: string;
   /** How it is hidden; display: none for content only archline has, which would move what follows. */
   css?: string;
+  /** The one viewport the mask applies to; every viewport when absent. */
+  viewport?: Viewport[0];
 }
 
 export interface Scene {
@@ -48,6 +50,8 @@ const METRICS: Mask = {
   selector: "[data-testid=metrics-panel] dl > div:is(:nth-child(5), :nth-child(7)) dd",
   reason: "the Services and Components counts, which count the engine's nodes",
 };
+// The header's box is still compared; on a phone its controls differ, because archline moves the style toggles into the Document menu (#285).
+const HEADER: Mask = { selector: "header > *", reason: "the header's controls on a phone, which fit the screen in archline (#285)", viewport: "phone" };
 const LIVE_DRAWING: Mask = { selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" };
 const DRAWING: Mask = { selector: '[data-testid="doc-drawing"]', reason: "the docs drawings (decision 10)" };
 // Rules archline's engine has and Dyad's lacks (spec 009 B8, B12, B14, B16); without them the page lays out as Dyad's.
@@ -75,6 +79,12 @@ async function workspace(page: Page) {
   await expect(page.getByTestId("diagram")).toBeVisible();
 }
 
+/**
+ * Dyad's header runs off a phone screen, so clicks there and in the drawers scroll the page under it sideways (#285);
+ * this scrolls it back, so the rest of the page is compared. archline's page never scrolls sideways.
+ */
+const unscroll = (page: Page) => page.evaluate(() => (document.querySelector("header")!.parentElement!.scrollLeft = 0));
+
 /** Opens the drawer that holds the tab, as a phone needs, and the tab. */
 async function openTab(page: Page, viewport: Viewport, tab: string) {
   const left = LEFT_TABS.includes(tab);
@@ -83,6 +93,7 @@ async function openTab(page: Page, viewport: Viewport, tab: string) {
     if (await toggle.isVisible()) await toggle.click();
   }
   await page.getByRole("tab", { name: tab, exact: true }).click();
+  if (phone(viewport)) await unscroll(page);
 }
 
 async function twitterPure(page: Page, viewport: Viewport) {
@@ -91,7 +102,16 @@ async function twitterPure(page: Page, viewport: Viewport) {
   await page.getByRole("button", { name: "Load", exact: true }).click();
   await page.getByRole("button", { name: "Import model" }).click();
   await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
-  await page.getByRole("radio", { name: "Microservices" }).click();
+  const radio = page.getByRole("radio", { name: "Microservices" });
+  if (await radio.isVisible()) {
+    await radio.click();
+    await unscroll(page);
+  } else {
+    await page.getByRole("button", { name: "Document menu" }).click();
+    await page.getByRole("menuitemradio", { name: "Microservices" }).click();
+    // While the menu closes, the rest of the page is hidden from the accessibility tree, so openTab would miss its toggle.
+    await expect(page.getByRole("menu")).toBeHidden();
+  }
   await expect(page.getByTestId("style-label")).toContainText(/microservices/i);
 }
 
@@ -126,15 +146,15 @@ export const SCENES: Scene[] = [
     },
     masks: [],
   },
-  { name: "workspace-baseline", open: workspace, masks: DIAGRAM },
-  { name: "workspace-twitter-pure", open: twitterPure, masks: [...DIAGRAM, ...TRACE_NODES] },
+  { name: "workspace-baseline", open: workspace, masks: [...DIAGRAM, HEADER] },
+  { name: "workspace-twitter-pure", open: twitterPure, masks: [...DIAGRAM, ...TRACE_NODES, HEADER] },
   ...[...LEFT_TABS, ...RIGHT_TABS].map((tab) => ({
     name: `workspace-tab-${tab.toLowerCase().replace(/ /g, "-")}`,
     open: async (page: Page, viewport: Viewport) => {
       await twitterPure(page, viewport);
       await openTab(page, viewport, tab);
     },
-    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS],
+    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS, HEADER],
   })),
   {
     name: "workspace-statements",
@@ -144,7 +164,7 @@ export const SCENES: Scene[] = [
       await page.getByTestId("arch-reference-open").click();
       await expect(page.getByTestId("arch-reference")).toBeVisible();
     },
-    masks: [...DIAGRAM, ...TRACE_NODES],
+    masks: [...DIAGRAM, ...TRACE_NODES, HEADER],
   },
   {
     name: "workspace-share",
@@ -162,6 +182,7 @@ export const SCENES: Scene[] = [
     },
     masks: [
       ...DIAGRAM,
+      HEADER,
       {
         selector: '[data-testid="share-url"]',
         reason: "the share link's text, which holds the format 7 document (spec 009 US5) below the archline address (FR-009)",

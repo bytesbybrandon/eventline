@@ -66,6 +66,7 @@ for (const viewport of VIEWPORTS) {
       test(`dyad: ${scene.name}`, async ({ page }) => {
         await settle(page, scene, viewport);
         const css = scene.masks
+          .filter((m) => !m.viewport || m.viewport === viewport[0])
           .map((m) => `${m.selector} { ${(m.css ?? "visibility: hidden").split(";").map((d) => `${d.trim()} !important`).join("; ")}; }`)
           .join("\n");
         if (css) await page.addStyleTag({ content: css });

@@ -19,6 +19,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -61,7 +64,57 @@ interface Props {
   storageOk: boolean;
 }
 
+/**
+ * The workspace header. Below lg the three style toggles move into the Document menu, so the header fits a phone (#285).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(S) per render where S = style options (7)
+ * - Cyclomatic Complexity (CC): 4 counted by hand (1, plus the two panel-label ternaries and the storage warning); target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts, accessibility.spec.ts and style-and-reset.spec.ts reach every branch; target >= 70%
+ * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
 export function AppHeader(p: Props) {
+  const styles: StyleProps<string>[] = [
+    {
+      label: "Communication",
+      value: p.mode,
+      options: MODES,
+      labels: MODE_LABELS,
+      short: { eda: "EDA", "request-response": "Req/Res" },
+      tip: {
+        eda: "Components react to events asynchronously",
+        "request-response": "Components call each other synchronously",
+      },
+      onChange: (v) => p.onModeChange(v as Mode),
+    },
+    {
+      label: "Persistence",
+      value: p.persistence,
+      options: PERSISTENCES,
+      labels: PERSISTENCE_LABELS,
+      short: { "event-sourced": "ES", state: "State" },
+      tip: {
+        "event-sourced": "The store is an append-only log of events",
+        state: "The store keeps current state; events, if any, travel on a bus",
+      },
+      onChange: (v) => p.onPersistenceChange(v as Persistence),
+    },
+    {
+      label: "Topology",
+      value: p.topology,
+      options: TOPOLOGIES,
+      labels: TOPOLOGY_LABELS,
+      short: { monolith: "Mono", microservices: "Micro", serverless: "Fn" },
+      tip: {
+        monolith: "One API serves every command",
+        microservices: "An API gateway routes to one service per eventline boundary",
+        serverless: "Microservices that run as functions, one per command",
+      },
+      onChange: (v) => p.onTopologyChange(v as Topology),
+    },
+  ];
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-4">
       <IconAction label={p.leftOpen ? "Hide design panel" : "Show design panel"} pressed={p.leftOpen} onClick={p.onToggleLeft}>
@@ -87,43 +140,9 @@ export function AppHeader(p: Props) {
       )}
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <StyleToggle
-          label="Communication"
-          value={p.mode}
-          options={MODES}
-          labels={MODE_LABELS}
-          short={{ eda: "EDA", "request-response": "Req/Res" }}
-          tip={{
-            eda: "Components react to events asynchronously",
-            "request-response": "Components call each other synchronously",
-          }}
-          onChange={p.onModeChange}
-        />
-        <StyleToggle
-          label="Persistence"
-          value={p.persistence}
-          options={PERSISTENCES}
-          labels={PERSISTENCE_LABELS}
-          short={{ "event-sourced": "ES", state: "State" }}
-          tip={{
-            "event-sourced": "The store is an append-only log of events",
-            state: "The store keeps current state; events, if any, travel on a bus",
-          }}
-          onChange={p.onPersistenceChange}
-        />
-        <StyleToggle
-          label="Topology"
-          value={p.topology}
-          options={TOPOLOGIES}
-          labels={TOPOLOGY_LABELS}
-          short={{ monolith: "Mono", microservices: "Micro", serverless: "Fn" }}
-          tip={{
-            monolith: "One API serves every command",
-            microservices: "An API gateway routes to one service per eventline boundary",
-            serverless: "Microservices that run as functions, one per command",
-          }}
-          onChange={p.onTopologyChange}
-        />
+        {styles.map((s) => (
+          <StyleToggle key={s.label} {...s} />
+        ))}
 
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
         <IconAction label="Undo (Ctrl+Z)" onClick={p.onUndo} disabled={!p.canUndo}>
@@ -145,6 +164,9 @@ export function AppHeader(p: Props) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 rounded-xl">
+            {styles.map((s) => (
+              <StyleMenuGroup key={s.label} {...s} />
+            ))}
             <DropdownMenuItem onSelect={p.onShare} className="rounded-lg">
               <Link2 className="mr-2 h-4 w-4" /> Copy share link
             </DropdownMenuItem>
@@ -181,15 +203,7 @@ export function AppHeader(p: Props) {
   );
 }
 
-function StyleToggle<T extends string>({
-  label,
-  value,
-  options,
-  labels,
-  short,
-  tip,
-  onChange,
-}: {
+interface StyleProps<T extends string> {
   label: string;
   value: T;
   options: T[];
@@ -197,14 +211,27 @@ function StyleToggle<T extends string>({
   short: Record<T, string>;
   tip: Record<T, string>;
   onChange: (v: T) => void;
-}) {
+}
+
+/**
+ * One style as a toggle group in the header, shown from lg up; below lg the Document menu holds it (#285).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(K) per render where K = the style's options (2 or 3)
+ * - Cyclomatic Complexity (CC): 3 counted by hand (1, plus the empty-value guard and the selected class); target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e style-and-reset.spec.ts selects and re-selects each style; target >= 70%
+ * - CRAP Score: 3.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function StyleToggle<T extends string>({ label, value, options, labels, short, tip, onChange }: StyleProps<T>) {
   return (
     <ToggleGroup
       type="single"
       value={value}
       onValueChange={(v) => v && onChange(v as T)}
       aria-label={label}
-      className="rounded-xl border bg-background p-0.5"
+      className="hidden rounded-xl border bg-background p-0.5 lg:flex"
     >
       {options.map((o) => (
         <Tooltip key={o}>
@@ -230,6 +257,33 @@ function StyleToggle<T extends string>({
         </Tooltip>
       ))}
     </ToggleGroup>
+  );
+}
+
+/**
+ * One style as a radio group in the Document menu, shown only where the header hides its toggle (below lg, #285).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(K) per render where K = the style's options (2 or 3)
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
+ * - Branch Coverage: 100% (no branches); not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts opens it; target >= 70%
+ * - CRAP Score: 1.0; threshold <= 25
+ * - Caching: none
+ */
+function StyleMenuGroup<T extends string>({ label, value, options, labels, onChange }: StyleProps<T>) {
+  return (
+    <div className="lg:hidden">
+      <DropdownMenuLabel className="text-xs text-muted-foreground">{label}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup aria-label={label} value={value} onValueChange={(v) => onChange(v as T)}>
+        {options.map((o) => (
+          <DropdownMenuRadioItem key={o} value={o} className="rounded-lg">
+            {labels[o]}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+    </div>
   );
 }
 
