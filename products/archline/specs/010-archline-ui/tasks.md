@@ -39,9 +39,9 @@ Each test task for new behavior is committed failing before the task that makes 
 
 ## Phase 5: Retire `site/` (PR 5)
 
-- [ ] T021 Remove `site/` (with its vendored kernel and LICENSE), `test/vendor.test.js` and the site-only `scripts/build-site.js`; drop the site rules from `test/ports.test.js` and `test/dependencies.test.js` and `site` from `measure`
-- [ ] T022 Amend constitution III, VI and Additional Constraints to drop `site/` (minor version); update the ARCHITECTURE, FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README
-- [ ] T023 Run `docs-steward maintain`; confirm goldens unchanged; open PR 5
+- [x] T021 Remove `site/` (with its vendored kernel and LICENSE), `test/vendor.test.js` and the site-only `scripts/build-site.js`; drop the site rules from `test/ports.test.js` and `test/dependencies.test.js` and `site` from `measure`
+- [x] T022 Amend constitution III, VI and Additional Constraints to drop `site/` (minor version); update the ARCHITECTURE, FRONTEND and TEST-STRATEGY guardrails, `docs/architecture/README.md` and the README
+- [x] T023 Run `docs-steward maintain`; confirm goldens unchanged; open PR 5
 
 ## Phase 6: Publish (PR 6)
 

@@ -18,14 +18,14 @@ test('measure: each file is held to the tier its package gives it, and CRAP foll
   assert.equal(tierOf('src/domain/graph.js', archline.tiers), 'P0');
   assert.equal(tierOf('src/adapters/eventline.js', archline.tiers), 'P1');
   assert.equal(tierOf('bin/archline.mjs', archline.tiers), 'P1');
-  assert.equal(tierOf('site/app.js', archline.tiers), 'P2');
+  assert.equal(tierOf('scripts/bench.js', archline.tiers), 'P2');
   assert.equal(crap(8, 1), 8);
   assert.equal(crap(10, 0.5), 22.5);
 });
 
 test('measure: a package names its source type, default paths and allowed offenders', () => {
   assert.deepEqual([eventline.type, eventline.paths], ['commonjs', ['lib', 'scripts']]);
-  assert.deepEqual([archline.type, archline.paths], ['module', ['src', 'bin', 'scripts', 'site']]);
+  assert.deepEqual([archline.type, archline.paths], ['module', ['src', 'bin', 'scripts']]);
   for (const [key, why] of Object.entries(archline.allow)) assert.match(why, /#\d+/, `${key} names no issue`);
 });
 
@@ -65,8 +65,7 @@ test('measure: the command line, the rows and the table', () => {
   const out = table(rows, rows.filter((r) => r.over));
   assert.match(out, /\| `a` \| `lib\/parser\.js:1` \| P0 \| 10 \| 50% \| 22\.5 \|/);
   assert.match(out, /2 functions, 1 over their tier's limits, highest CC 10\./);
-  assert.ok(listFiles(archline.root, ['src', 'site']).includes('src/domain/graph.js'));
-  assert.ok(!listFiles(archline.root, ['site']).some((f) => f.startsWith('site/vendor/')), 'vendored bundles are not measured');
+  assert.ok(listFiles(archline.root, ['src']).includes('src/domain/graph.js'));
   const quiet = report(rows, parseArgs(['products/eventline']), {});
   assert.deepEqual([quiet.errors, quiet.code], [[], 0]);
   assert.match(quiet.out, /`a`/);

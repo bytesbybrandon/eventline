@@ -1,6 +1,6 @@
 # ADR-0015: The productline kernel in the domain
 
-Status: accepted (2026-12-23); supersedes ADR-0010
+Status: accepted (2026-12-23); supersedes ADR-0010; amended 2026-12-24 (spec 010 phase 5 removed `site/`, its `site/vendor/kernel.js` and `scripts/build-site.js`; the app in `app/` gets the kernel through the `archline` package, bundled by Vite)
 
 Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
 

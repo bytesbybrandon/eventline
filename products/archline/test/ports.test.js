@@ -14,21 +14,6 @@ idsContract('counterIds', () => counterIds('e'));
 
 const source = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('spec 007 US2 AC8: the site reaches localStorage only by handing it to the web store', () => {
-  const app = source('site/app.js');
-  assert.deepEqual(app.match(/localStorage/g), ['localStorage']);
-  assert.match(app, /webDocumentStore\(\(\) => localStorage, \{ parse \}\)/);
-});
-
-// Spec 009 T045: documents hold the model's source, so every way in decodes with the eventline parser.
-test('spec 009 T045: the site and the CLI hand the eventline parser to every decode', () => {
-  const app = source('site/app.js');
-  assert.match(app, /const parse = window\.eventline\?\.parse;/);
-  assert.match(app, /decodeShare\(h, \{ parse \}\)/);
-  assert.match(app, /decodeDocument\(await f\.text\(\), \{ parse \}\)/);
-  assert.match(source('bin/archline.mjs'), /fileDocumentStore\(fs, \{ parse \}\)/);
-});
-
 test('spec 007 US2 AC8: the CLI reads documents only through the file store', () => {
   const bin = source('bin/archline.mjs');
   assert.doesNotMatch(bin, /decodeDocument/);

@@ -48,15 +48,13 @@
     "paths": [
       "src",
       "bin",
-      "scripts",
-      "site"
+      "scripts"
     ],
     "tiers": {
       "src/domain/": "P0",
       "src/": "P1",
       "bin/": "P1",
-      "scripts/": "P2",
-      "site/": "P2"
+      "scripts/": "P2"
     }
   }
 }
