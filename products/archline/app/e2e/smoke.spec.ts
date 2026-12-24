@@ -17,8 +17,9 @@ test("the base path renders the app, with its own fonts and no request to anothe
   const response = await page.goto("./");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tickets go on sale at noon.");
-  await page.evaluate(() => document.fonts.ready);
+  // A browser loads a face only when the page uses it, and the landing page sets no text in IBM Plex Sans.
   for (const family of ["IBM Plex Sans", "IBM Plex Mono", "Archivo"]) {
+    await page.evaluate((f) => document.fonts.load(`16px "${f}"`), family);
     expect(await page.evaluate((f) => [...document.fonts].some((x) => x.family.replace(/"/g, "") === f && x.status === "loaded"), family)).toBe(true);
   }
   expect(foreign).toEqual([]);
