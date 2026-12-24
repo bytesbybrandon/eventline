@@ -20,13 +20,14 @@ const CORE = 'b:svc-core';
 
 // The events feeding a read model or triggering a worker that nothing in a split model records, as { event, readModel }
 // or { event, worker } (spec 009 B12): no service's commands record them, nor the commands outside every service, which
-// the Core Service runs, nor a policy. Without a bus nothing carries them, so they reach it from nowhere.
+// the Core Service runs, nor a policy. Without a bus nothing carries them, so they reach it from nowhere. A read model
+// whose model lists no events is { readModel }.
 export function unrecordedFeeds(draft) {
   if (!draft?.services?.length) return [];
   const byPolicy = draft.edges.filter((e) => e.rel === 'append' && e.from !== '@api').flatMap((e) => e.events || []);
   const recorded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || []), ...byPolicy]);
   const label = new Map(draft.nodes.map((n) => [n.key, n.label]));
-  const fed = draft.edges.filter((e) => e.rel === 'project').flatMap((e) => (e.events || []).filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })));
+  const fed = draft.edges.filter((e) => e.rel === 'project').flatMap((e) => (e.events.length ? e.events.filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })) : [{ readModel: label.get(e.to) }]));
   const triggered = draft.edges.filter((e) => e.rel === 'trigger' && e.label !== 'schedule' && !recorded.has(e.label)).map((e) => ({ event: e.label, worker: label.get(e.to) }));
   return [...fed, ...triggered];
 }

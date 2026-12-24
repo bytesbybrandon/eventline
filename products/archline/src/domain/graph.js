@@ -419,11 +419,10 @@ function readModelOwners(draft, split, services) {
 // A read model's feed in a split design. With a bus, the events in its owner's store project from that store, and every
 // other event from the bus (spec 002 Conventions, N6). Without one, each event projects from the stores of the services
 // that record it, and one nothing records from no store (spec 009 B12; the event-unrecorded warning names it).
-function projectMicro(g, e, { bus, split, services, storeId, readOwner, at }) {
+function projectMicro(g, e, { bus, split, storeId, readOwner, at }) {
   const rm = at(e.to);
   if (!bus) {
-    const from = e.events ? [...new Set(e.events.flatMap(split.recordedBy))] : services;
-    for (const s of from) addEdge(g, storeId(s), rm, 'project', undefined, PULL);
+    for (const s of new Set(e.events.flatMap(split.recordedBy))) addEdge(g, storeId(s), rm, 'project', undefined, PULL);
     return;
   }
   const own = readOwner.get(rm) && storeId(readOwner.get(rm));

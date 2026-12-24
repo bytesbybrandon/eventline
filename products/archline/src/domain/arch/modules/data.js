@@ -9,6 +9,8 @@ import { runFor, repeated } from './deploy.js';
 
 export const readModelKey = (name) => elementKey('read-model', name);
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+// Request-response split designs have no bus, so what nothing records reaches nothing (spec 009 B12).
+const noBus = (required) => { const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {}; return mode !== 'eda' && topology !== 'monolith'; };
 
 // What a primary line sets up: the store of a group or unit before that of a service; '' is a monolith's one store.
 export const primaryTarget = (groupings, name) => {
@@ -168,11 +170,11 @@ export default {
     },
     {
       id: 'event-unrecorded',
-      check: ({ required, unfed }) => {
-        const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {};
-        if (mode === 'eda' || topology === 'monolith') return [];
-        return (unfed || []).map(({ event, readModel, worker }) => ({ message: 'Nothing in the model records ' + event + (readModel ? ', so it feeds ' + readModel + ' from no store' : ', so it triggers ' + worker + ' from no service') + ': request-response services have no bus to hear it from' }));
-      },
+      check: ({ required, unfed }) => (noBus(required) ? (unfed || []).filter((u) => u.event).map(({ event, readModel, worker }) => ({ message: 'Nothing in the model records ' + event + (readModel ? ', so it feeds ' + readModel + ' from no store' : ', so it triggers ' + worker + ' from no service') + ': request-response services have no bus to hear it from' })) : []),
+    },
+    {
+      id: 'read-model-unfed',
+      check: ({ required, unfed }) => (noBus(required) ? (unfed || []).filter((u) => !u.event).map(({ readModel }) => ({ message: readModel + ' lists no events, so it projects from no store: request-response services have no bus to hear them from' })) : []),
     },
     {
       id: 'relay-unused',
