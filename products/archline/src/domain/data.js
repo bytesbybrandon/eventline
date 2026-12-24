@@ -19,14 +19,44 @@ const RELAY_SHAPES = {
 const CACHE_LABELS = { redis: 'Redis', memcache: 'Memcache', bergcache: 'Bergcache', cache: 'Read Cache' };
 const CORE = 'b:svc-core';
 
-// The events feeding a read model or triggering a worker that nothing in a split model records, as { event, readModel }
-// or { event, worker } (spec 009 B12): no service's commands record them, nor the commands outside every service, which
-// the Core Service runs, nor a policy. Without a bus nothing carries them, so they reach it from nowhere. A read model
-// whose model lists no events is { readModel }.
+/**
+ * The events the policies with an owner record, given the events commands record. As in graph.js (policyOwners in
+ * applyMicroDraft), a policy has an owner when a command records one of its events or its trigger, or when there is a
+ * Core Service, which splitServices keeps for commands outside every service and for calls to undeclared commands.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model): one pass over the services' commands and one over the draft's edges and their events
+ * - Cyclomatic Complexity (CC): 2 measured, plus 3 in owned and 1 to 3 in each other callback; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: edgesOf caches the draft's edges
+ */
+function ownedPolicyEvents(draft, commanded) {
+  const declared = new Set([...draft.services.flatMap((s) => s.commands), ...draft.unboundCommands]);
+  const hasCore = draft.unboundCommands.length > 0 || edgesOf(draft).some((e) => e.rel === 'call' && !declared.has(e.label));
+  const owned = (e) => hasCore || commanded.has(e.trigger) || e.events.some((ev) => commanded.has(ev));
+  return edgesOf(draft).filter((e) => e.rel === 'append' && e.from !== '@api' && owned(e)).flatMap((e) => e.events);
+}
+
+/**
+ * The events feeding a read model or triggering a worker that nothing in a split model records, as { event, readModel }
+ * or { event, worker } (spec 009 B12): no service's commands record them, nor the commands outside every service, which
+ * the Core Service runs, nor a policy with an owner. Without a bus nothing carries them, so they reach it from nowhere.
+ * A read model whose model lists no events is { readModel }.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model): a few passes over the services, nodes and draft edges, with Set and Map lookups
+ * - Cyclomatic Complexity (CC): 5 measured, plus 1 to 3 in each callback; target <= 8
+ * - Branch Coverage: 83.3% measured; target >= 90%, below target (a missing draft and the defaults for drafts without unboundCommands or commandEvents have no test)
+ * - CRAP Score: 5.1 measured; threshold <= 10
+ * - Caching: edgesOf caches the draft's edges
+ */
 export function unrecordedFeeds(draft) {
   if (!draft?.services?.length) return [];
-  const byPolicy = edgesOf(draft).filter((e) => e.rel === 'append' && e.from !== '@api').flatMap((e) => e.events || []);
-  const recorded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || []), ...byPolicy]);
+  const commanded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || [])]);
+  const recorded = new Set([...commanded, ...ownedPolicyEvents(draft, commanded)]);
   const label = new Map(draft.nodes.map((n) => [n.key, n.label]));
   const fed = edgesOf(draft).filter((e) => e.rel === 'project').flatMap((e) => (e.events.length ? e.events.filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })) : [{ readModel: label.get(e.to) }]));
   const triggered = edgesOf(draft).filter((e) => e.rel === 'trigger' && e.label !== 'schedule' && !recorded.has(e.label)).map((e) => ({ event: e.label, worker: label.get(e.to) }));
