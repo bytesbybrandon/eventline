@@ -1,8 +1,10 @@
 import { createArchline, movePosition, clearPositions, project, metrics, importEventlineDsl, systemClock, uuidv7Ids, encodeDocument, encodeShare, decodeShare, decodeDocument, webDocumentStore, serviceError, unexpectedError } from '../src/index.js';
 
 const STORAGE_KEY = 'archline.document';
+// The eventline bundle loads before this module; documents hold the model's source, so decoding needs it (spec 009 B10).
+const parse = window.eventline?.parse;
 // The only use of browser storage: the web document store reads it on every operation (spec 007).
-const store = webDocumentStore(() => localStorage);
+const store = webDocumentStore(() => localStorage, { parse });
 const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
 const $ = (id) => document.getElementById(id);
 let doc = archline.initialState();
@@ -20,7 +22,7 @@ window.addEventListener('unhandledrejection', (ev) => showUnexpected(ev.reason))
 function loadInitial() {
   const h = location.hash.startsWith('#m=') ? location.hash.slice(3) : '';
   if (h) {
-    const r = decodeShare(h);
+    const r = decodeShare(h, { parse });
     if (r.ok) return { doc: r.value, note: 'Loaded shared model.' };
     return { doc: archline.initialState(), note: `Share link ignored: ${r.error.message}` };
   }
@@ -213,7 +215,7 @@ $('btn-export').addEventListener('click', () => {
 $('file-json').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   resetSelection();
-  const r = decodeDocument(await f.text());
+  const r = decodeDocument(await f.text(), { parse });
   if (!run(r, 'import-error', `Imported ${f.name}.`)) setErr('import-error', `Import failed: ${r.error.message}`);
   e.target.value = '';
 });
@@ -238,7 +240,6 @@ $('btn-import-dsl').addEventListener('click', () => {
   setErr('import-error', '');
   const dsl = $('dsl').value;
   if (!dsl.trim()) { setErr('import-error', 'DSL is empty'); return; }
-  const parse = window.eventline?.parse;
   const imported = parse ? importEventlineDsl(dsl, { parse, name: 'imported-eventline' }) : serviceError('parser-unavailable', 'eventline parser not loaded', { service: 'eventline-parser', operation: 'load' });
   if (!imported.ok) { setErr('import-error', imported.error.message); return; }
   resetSelection();

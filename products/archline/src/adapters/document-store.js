@@ -6,7 +6,7 @@ import { encodeDocument, decodeDocument } from './document-codec.js';
 const failure = (service, operation, key, e) => serviceError(e?.name === 'QuotaExceededError' ? 'storage-full' : 'storage-unavailable', `cannot ${operation} ${key}: ${e?.message ?? String(e)}`, { service, operation, cause: e });
 
 /**
- * A document store over a text backend: read(key) gives text or null, write(key, text) stores it; save encodes and load decodes, so every store round-trips the saved format.
+ * A document store over a text backend: read(key) gives text or null, write(key, text) stores it; save encodes and load decodes with the eventline parser passed in (spec 009 B10), so every store round-trips the saved format.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (open or save a document < 300 ms)
@@ -17,12 +17,12 @@ const failure = (service, operation, key, e) => serviceError(e?.name === 'QuotaE
  * - Largest nested function: `load` CC 3, branch cov 100%, CRAP 3.0 (the module-level `failure` helper it calls: CC 5, branch cov 100%, CRAP 5.0)
  * - Caching: none
  */
-export function documentStore({ service, read, write }) {
+export function documentStore({ service, read, write, parse }) {
   return {
     load(key) {
       let text;
       try { text = read(key); } catch (e) { return failure(service, 'load', key, e); }
-      return text === null ? ok(null) : decodeDocument(text);
+      return text === null ? ok(null) : decodeDocument(text, { parse });
     },
     save(key, doc) {
       const text = encodeDocument(doc);
@@ -44,7 +44,7 @@ export function documentStore({ service, read, write }) {
  * - Largest nested function: `read` and `write` CC 1, branch cov 100%, CRAP 1.0
  * - Caching: none
  */
-export const webDocumentStore = (getStorage) => documentStore({ service: 'storage', read: (key) => getStorage().getItem(key), write: (key, text) => getStorage().setItem(key, text) });
+export const webDocumentStore = (getStorage, { parse } = {}) => documentStore({ service: 'storage', read: (key) => getStorage().getItem(key), write: (key, text) => getStorage().setItem(key, text), parse });
 
 /**
  * The CLI's store over the file functions of node:fs; a missing file reads as nothing saved.
@@ -58,9 +58,9 @@ export const webDocumentStore = (getStorage) => documentStore({ service: 'storag
  * - Largest nested function: `read` CC 4, branch cov 100%, CRAP 4.0
  * - Caching: none
  */
-export function fileDocumentStore({ readFileSync, writeFileSync }) {
+export function fileDocumentStore({ readFileSync, writeFileSync }, { parse } = {}) {
   const read = (file) => {
     try { return readFileSync(file, 'utf8'); } catch (e) { if (e?.code === 'ENOENT') return null; throw e; }
   };
-  return documentStore({ service: 'file-system', read, write: (file, text) => writeFileSync(file, text) });
+  return documentStore({ service: 'file-system', read, write: (file, text) => writeFileSync(file, text), parse });
 }

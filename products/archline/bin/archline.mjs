@@ -25,8 +25,10 @@ function fileUnreadable(file, e) {
 function readText(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (e) { return fileUnreadable(file, e); }
 }
-// Documents load through the file store (spec 007); for the CLI a missing file is an error, not an empty slot.
-const store = fileDocumentStore(fs);
+// Documents load through the file store (spec 007), translating the model's source with the parser (spec 009 B10); for the
+// CLI a missing file is an error, not an empty slot.
+const { parse } = createRequire(import.meta.url)('eventline-axi');
+const store = fileDocumentStore(fs, { parse });
 function readDoc(file) {
   const r = store.load(file);
   if (r.ok && r.value === null) return fileUnreadable(file, { code: 'ENOENT' });
@@ -41,7 +43,6 @@ const usage = `archline commands:
   view <doc.json>                                  print the architecture graph of a document`;
 
 function main() {
-  const { parse } = createRequire(import.meta.url)('eventline-axi');
   const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
   if (cmd === 'baseline') {
     printDoc(archline.initialState());
