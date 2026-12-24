@@ -1,6 +1,8 @@
 # ADR-0014: Each command decides in its own slice
 
-Status: accepted (2026-12-22); number assigned at merge
+Status: accepted (2026-12-22)
+
+Spec: [specs/008-command-slices](../../specs/008-command-slices/spec.md)
 
 ## Context
 

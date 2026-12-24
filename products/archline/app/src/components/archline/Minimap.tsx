@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { ChevronDown, Map as MapIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Point, View } from "@/lib/archline";
@@ -32,7 +32,7 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
 
   // The part of the drawing on screen, in the drawing's own coordinates. Read from the page, since
   // panning and pinching change it without a render.
-  const viewport = () => {
+  const viewport = useCallback(() => {
     const el = containerRef.current!;
     const c = el.getBoundingClientRect(), s = svgRef.current!.getBoundingClientRect();
     const scale = s.width / box.w;
@@ -43,7 +43,7 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
       h: el.clientHeight / scale,
       scale,
     };
-  };
+  }, [containerRef, svgRef, box]);
 
   useLayoutEffect(() => {
     if (!shown) return;
@@ -66,7 +66,7 @@ export function Minimap({ visible, nodes, positions, edges, box, containerRef, s
       ro.disconnect();
       el.removeEventListener("scroll", sync);
     };
-  }, [shown, box]);
+  }, [shown, box, containerRef, svgRef, viewport]);
 
   if (!visible) return null;
 
