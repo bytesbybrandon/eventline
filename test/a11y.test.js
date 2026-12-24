@@ -9,6 +9,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { pagesOf, serve, verdict } = require('../scripts/a11y.js');
 
+const { site, archline } = require('../pages.json');
+
 const script = path.join(__dirname, '..', 'scripts', 'a11y.js');
 
 // A temporary tree: the served folder pages/, a sibling pages2/ and a file beside them, which the server must not reach.
@@ -72,15 +74,15 @@ test('a11y: a page fails on a serious or critical violation unless every node of
   const diagram = { id: 'label-content-name-mismatch', impact: 'serious', help: 'Name', nodes: [node('g[aria-label="Client"]')] };
   const minor = { id: 'region', impact: 'moderate', help: 'Landmarks', nodes: [node('div')] };
   const contrast = { id: 'color-contrast', impact: 'serious', help: 'Contrast', nodes: [1, 2, 3, 4, 5, 6].map((i) => node(`p:nth-child(${i})`)) };
-  assert.deepEqual(verdict('/productline/', [search, minor]), {
+  assert.deepEqual(verdict(site, [search, minor]), {
     blocking: 0,
-    lines: ['ok   /productline/', '  serious label-content-name-mismatch: Name (1)', '    waived button[data-open-modal=""]', '  moderate region: Landmarks (1)', '    div'],
+    lines: [`ok   ${site}`, '  serious label-content-name-mismatch: Name (1)', '    waived button[data-open-modal=""]', '  moderate region: Landmarks (1)', '    div'],
   });
-  assert.equal(verdict('/productline/archline/app/', [diagram]).blocking, 0, 'waived on the archline app');
-  assert.equal(verdict('/productline/', [diagram]).blocking, 1, 'not waived elsewhere');
-  const failed = verdict('/productline/', [contrast]);
+  assert.equal(verdict(`${archline}app/`, [diagram]).blocking, 0, 'waived on the archline app');
+  assert.equal(verdict(site, [diagram]).blocking, 1, 'not waived elsewhere');
+  const failed = verdict(site, [contrast]);
   assert.equal(failed.blocking, 1);
-  assert.equal(failed.lines[0], 'FAIL /productline/');
+  assert.equal(failed.lines[0], `FAIL ${site}`);
   assert.equal(failed.lines.length, 2 + 5, 'at most five nodes listed');
 });
 
