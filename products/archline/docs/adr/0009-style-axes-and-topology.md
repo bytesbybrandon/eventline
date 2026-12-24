@@ -28,5 +28,5 @@ That tied two independent choices together and could not show event-driven syste
 ## Consequences
 
 - Switching to request-response no longer changes the store or the entry label (`API Server`); persistence is its own choice.
-- Requirements add per-store infrastructure (caches, replicas, burst queues) once per store, shared by the services that write to it.
-- Every component traces to its style, the imported model, a draft service, a grouping line or a requirement; a test checks it.
+- Requirements are gone (ADR-0016); the `.arch` lines that replaced them, and what each adds, are in `docs/design/archline-extension.md`.
+- Every component traces to its style, the imported model, a draft service, a grouping line or another `.arch` line; a test checks it.
