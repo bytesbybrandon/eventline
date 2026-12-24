@@ -144,6 +144,38 @@ test('B16: an imported split design draws an outbox relay only for a store somet
   assert.deepEqual(v.nodes.filter((n) => n.role === 'outbox-relay').map((n) => n.label).sort(), ['TweetFeed Outbox Relay', 'UserFollows Outbox Relay', 'UserTimeline Outbox Relay']);
 });
 
+// #275: a relay line on a store that gets no relay, because nothing writes it, is warned about, once per store.
+test('B16: a relay line on a store nothing writes is warned about', () => {
+  const unwritten = (doc) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === 'relay-unwritten');
+  const targetOf = (doc, d) => doc.arch.split('\n')[d.source.line - 1].match(/^primary (\S+)/)[1];
+  const ghost = '\nreadmodel Ghosts(id) = [ghost-seen(id)] => { id }\n\nmystery-happened { id }\n  -> ghost-worker -> [\n    ghost-seen { id }\n  ]\n';
+  // Commands that record nothing write no store at all.
+  const quiet = 'actor Customer { auth: session }\n\ncontext Orders {\n  boundary Order(orderId)\n\n  Customer -> placeOrder(orderId: id) in Order(orderId)\n    --[default]--> reject CLOSED\n}\n';
+  const FIXTURES = ['twitter-pure', 'payment-webhook', 'rate-limiter', 'contexts', 'service-worker', 'keywords'];
+  for (const [fixture, text] of [...FIXTURES.map((f) => [f, dsl(`${f}.dsl`)]), ['twitter-pure + ghost', dsl('twitter-pure.dsl') + ghost], ['quiet', quiet]]) {
+    for (const topology of SPLIT) {
+      const s = `${fixture} ${topology}`;
+      const base = api.importInto(style('eda', 'state', topology), text, 'x');
+      const doc = api.lines(base, ...['Core', ...base.draft.services.map((sv) => sv.label)].map((n) => `primary ${n} { relay: cdc }`));
+      const v = view(doc);
+      const idle = v.nodes.filter((n) => n.role === 'store' && !from(v, n.id).some((e) => roleOf(v, e.to) === 'outbox-relay')).map((n) => n.primary).sort();
+      const warnings = unwritten(doc);
+      assert.deepEqual(warnings.map((d) => serviceKey(targetOf(doc, d))).sort(), idle, s);
+      assert(warnings.every((d) => d.severity === 'warn'), s);
+    }
+  }
+  const tw = api.lines(imported('twitter-pure', { persistence: 'state', topology: 'microservices' }), 'primary Core { relay: cdc }', 'primary TweetFeed { relay: polling }');
+  assert.deepEqual(unwritten(tw).map((d) => d.message), ['Core has no outbox relay: no command or policy writes its store']);
+  // A unit's line configures its members' stores, which are written.
+  assert.deepEqual(unwritten(api.lines(tw, 'unit Social { services: TweetFeed, UserTimeline }', 'primary Social { relay: cdc }')).map((d) => d.message), ['Core has no outbox relay: no command or policy writes its store']);
+  // The baseline has no model to say what writes, so it keeps its relay (B16).
+  assert.deepEqual(unwritten(api.lines(style('eda', 'state', 'microservices'), 'primary Core { relay: cdc }')), []);
+  // Elsewhere the store has a relay, or relay-unused already names the line.
+  for (const [mode, persistence, topology] of [['eda', 'state', 'monolith'], ['eda', 'event-sourced', 'microservices'], ['request-response', 'state', 'microservices']]) {
+    assert.deepEqual(unwritten(api.lines(imported('twitter-pure', { mode, persistence, topology }), 'primary Core { relay: cdc }')), [], `${mode} ${persistence} ${topology}`);
+  }
+});
+
 test('FR-010 (B2): state stores publish through their relay, event stores directly; no relay without a bus; workers hear only the bus', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
