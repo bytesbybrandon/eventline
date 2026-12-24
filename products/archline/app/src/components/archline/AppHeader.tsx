@@ -1,0 +1,269 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import {
+  BookOpen,
+  CloudOff,
+  Download,
+  FolderOpen,
+  Link2,
+  ListChecks,
+  MoreHorizontal,
+  PanelRight,
+  Presentation,
+  Redo2,
+  RotateCcw,
+  Undo2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  MODES,
+  MODE_LABELS,
+  PERSISTENCES,
+  PERSISTENCE_LABELS,
+  TOPOLOGIES,
+  TOPOLOGY_LABELS,
+  type Mode,
+  type Persistence,
+  type Topology,
+} from "@/lib/archline";
+import { Logo } from "./Logo";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  mode: Mode;
+  onModeChange: (mode: Mode) => void;
+  persistence: Persistence;
+  onPersistenceChange: (persistence: Persistence) => void;
+  topology: Topology;
+  onTopologyChange: (topology: Topology) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  onReset: () => void;
+  onExport: () => void;
+  onImportFile: () => void;
+  onShare: () => void;
+  onFocus: () => void;
+  leftOpen: boolean;
+  rightOpen: boolean;
+  onToggleLeft: () => void;
+  onToggleRight: () => void;
+  storageOk: boolean;
+}
+
+export function AppHeader(p: Props) {
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-4">
+      <IconAction label={p.leftOpen ? "Hide design panel" : "Show design panel"} pressed={p.leftOpen} onClick={p.onToggleLeft}>
+        <ListChecks className="h-4 w-4" />
+      </IconAction>
+      <Link to="/" aria-label="archline home" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Logo />
+      </Link>
+      {!p.storageOk && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              className="ml-1 hidden items-center gap-1 rounded-full border border-destructive/30 bg-[var(--al-error-bg)] px-2 py-0.5 text-2xs font-medium text-destructive sm:flex"
+              data-testid="storage-warning"
+            >
+              <CloudOff className="h-3 w-3" aria-hidden="true" />
+              Not saved
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>Browser storage is full or unavailable. Your work is in memory; export it to keep it.</TooltipContent>
+        </Tooltip>
+      )}
+
+      <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <StyleToggle
+          label="Communication"
+          value={p.mode}
+          options={MODES}
+          labels={MODE_LABELS}
+          short={{ eda: "EDA", "request-response": "Req/Res" }}
+          tip={{
+            eda: "Components react to events asynchronously",
+            "request-response": "Components call each other synchronously",
+          }}
+          onChange={p.onModeChange}
+        />
+        <StyleToggle
+          label="Persistence"
+          value={p.persistence}
+          options={PERSISTENCES}
+          labels={PERSISTENCE_LABELS}
+          short={{ "event-sourced": "ES", state: "State" }}
+          tip={{
+            "event-sourced": "The store is an append-only log of events",
+            state: "The store keeps current state; events, if any, travel on a bus",
+          }}
+          onChange={p.onPersistenceChange}
+        />
+        <StyleToggle
+          label="Topology"
+          value={p.topology}
+          options={TOPOLOGIES}
+          labels={TOPOLOGY_LABELS}
+          short={{ monolith: "Mono", microservices: "Micro", serverless: "Fn" }}
+          tip={{
+            monolith: "One API serves every command",
+            microservices: "An API gateway routes to one service per eventline boundary",
+            serverless: "Microservices that run as functions, one per command",
+          }}
+          onChange={p.onTopologyChange}
+        />
+
+        <div className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
+        <IconAction label="Undo (Ctrl+Z)" onClick={p.onUndo} disabled={!p.canUndo}>
+          <Undo2 className="h-4 w-4" />
+        </IconAction>
+        <IconAction label="Redo (Ctrl+Shift+Z)" onClick={p.onRedo} disabled={!p.canRedo}>
+          <Redo2 className="h-4 w-4" />
+        </IconAction>
+
+        <Button variant="outline" size="sm" className="hidden h-9 rounded-xl md:inline-flex" onClick={p.onShare}>
+          <Link2 className="mr-1.5 h-4 w-4" />
+          Share link
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" aria-label="Document menu">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 rounded-xl">
+            <DropdownMenuItem onSelect={p.onShare} className="rounded-lg">
+              <Link2 className="mr-2 h-4 w-4" /> Copy share link
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={p.onExport} className="rounded-lg">
+              <Download className="mr-2 h-4 w-4" /> Export JSON
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={p.onImportFile} className="rounded-lg">
+              <FolderOpen className="mr-2 h-4 w-4" /> Import JSON…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={p.onFocus} className="rounded-lg">
+              <Presentation className="mr-2 h-4 w-4" /> Focus mode
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={p.onReset} className="rounded-lg text-destructive focus:text-destructive">
+              <RotateCcw className="mr-2 h-4 w-4" /> Reset to baseline…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="rounded-lg">
+              <a href={`${import.meta.env.BASE_URL}docs`} target="_blank" rel="noreferrer">
+                <BookOpen className="mr-2 h-4 w-4" /> Documentation
+              </a>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <IconAction label="Focus mode (presentation)" onClick={p.onFocus} className="hidden sm:inline-flex">
+          <Presentation className="h-4 w-4" />
+        </IconAction>
+        <IconAction label={p.rightOpen ? "Hide trace panel" : "Show trace panel"} pressed={p.rightOpen} onClick={p.onToggleRight}>
+          <PanelRight className="h-4 w-4" />
+        </IconAction>
+      </div>
+    </header>
+  );
+}
+
+function StyleToggle<T extends string>({
+  label,
+  value,
+  options,
+  labels,
+  short,
+  tip,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: T[];
+  labels: Record<T, string>;
+  short: Record<T, string>;
+  tip: Record<T, string>;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(v) => v && onChange(v as T)}
+      aria-label={label}
+      className="rounded-xl border bg-background p-0.5"
+    >
+      {options.map((o) => (
+        <Tooltip key={o}>
+          <TooltipTrigger asChild>
+            <ToggleGroupItem
+              value={o}
+              aria-label={labels[o]}
+              data-selected={value === o}
+              className={cn(
+                "h-8 rounded-lg px-2 text-xs font-medium transition-colors lg:px-2.5",
+                value === o
+                  ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <span className="xl:hidden">{short[o]}</span>
+              <span className="hidden xl:inline">{labels[o]}</span>
+            </ToggleGroupItem>
+          </TooltipTrigger>
+          <TooltipContent>
+            {label}: {labels[o]}. {tip[o]}.
+          </TooltipContent>
+        </Tooltip>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+function IconAction({
+  label,
+  onClick,
+  disabled,
+  pressed,
+  className,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  pressed?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn("h-9 w-9 rounded-xl", pressed && "bg-accent text-accent-foreground", className)}
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={label}
+          aria-pressed={pressed}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
