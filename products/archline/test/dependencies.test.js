@@ -130,3 +130,11 @@ test('spec 010 FR-006: the app pins eventline-axi exactly as archline does', () 
   assert.ok(pin(root));
   assert.equal(pin(appRoot), pin(root));
 });
+
+test('spec 010 FR-018: the app job runs in the Playwright image of the lockfile', () => {
+  const repo = path.resolve(root, '..', '..');
+  const lock = JSON.parse(fs.readFileSync(path.join(repo, 'package-lock.json'), 'utf8'));
+  const version = lock.packages['node_modules/@playwright/test'].version;
+  const ci = fs.readFileSync(path.join(repo, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ci, new RegExp(`image: mcr\\.microsoft\\.com/playwright:v${version.replace(/\./g, '\\.')}-noble`));
+});
