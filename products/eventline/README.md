@@ -59,6 +59,7 @@ npx -y eventline-axi twitter-pure.dsl
 
 Diagram types, formats and what each one is derived from are in [EVENTLINE-AXI.md](./EVENTLINE-AXI.md).
 Every validation rule, with why it exists and how to fix it, is in [docs/RULES.md](./docs/RULES.md).
+To use eventline as a library, including the parse-only entry `eventline-axi/parser`, see [Use as a library](./EVENTLINE-AXI.md#use-as-a-library).
 
 You can also write a model in the browser: the [eventline app](https://bytesbybrandon.github.io/productline/eventline/app/) runs the same parser, checks and diagrams, saves your models in the browser, has a practice mode, and shares a model as a link.
 
