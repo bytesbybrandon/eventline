@@ -42,8 +42,10 @@ jobs:
         working-directory: docs-site
       - run: npm run build
         working-directory: docs-site
+      - run: npm run build
+        working-directory: products/archline/app
       - name: Stage what GitHub Pages serves for the disclosure scan
-        # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, and its docs under eventline/docs/.
+        # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, its docs under eventline/docs/, and archline's app under archline/.
         run: node scripts/build-pages.js disclosure/pages
       - uses: actions/upload-artifact@v4
         with:

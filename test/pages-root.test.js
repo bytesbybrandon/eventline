@@ -2,7 +2,7 @@
 
 /* Every link inside the published site comes from the paths in pages.json, so moving the site is a one-line change.
  * `site` is where GitHub Pages serves the repository, `root` is where eventline is served below it, and `archline` is where archline's app is.
- * archline's app is not published until spec 010 phase 6; its build reads the path from here already.
+ * archline's app build reads its path from here too.
  * Fails on a literal copy of either path anywhere else in tracked code.
  * Full addresses (https://...github.io/productline/eventline/...) and folder paths (products/eventline/) are not root paths and pass.
  * Markdown and the archived records under archive/, specs/, bugs/ and .docs/ are prose, not links the site serves.

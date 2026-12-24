@@ -18,7 +18,8 @@ Follow the owner's global agent instructions; this file adds only what is specif
 - Work on archline happens in `products/archline/`. Its own rules come first: `products/archline/specs/constitution.md`, the layer rules in `products/archline/docs/guardrails/ARCHITECTURE.md` (enforced by `products/archline/test/dependencies.test.js`), and `products/archline/PERFORMANCE-STANDARDS.md`.
 - archline's specs, ADRs and specflow runs live inside the package: `products/archline/specs/` and `products/archline/docs/adr/`, not the repository's `specs/`.
 - Behavior is pinned by recorded scenarios in `products/archline/test/golden/`; a change to a recording lists each difference in its pull request.
-- archline's site is not published until its UI is usable (issue for the UI in this repository); do not add it to `scripts/build-pages.js` before then.
+- archline's app (`products/archline/app/`) is published with eventline: `scripts/build-pages.js` copies its build to the `archline` folder from `pages.json`, and `pages.yml` and `ci.yml` build it first.
+  A new route goes in `products/archline/app/src/routes.ts`, so the build writes its copy of `index.html` and the route returns 200 on GitHub Pages.
 - Products share code only through package names; `test/product-boundaries.test.js` fails if a package imports another package's files by path, or the kernel imports a product.
 
 ## Load context by task
