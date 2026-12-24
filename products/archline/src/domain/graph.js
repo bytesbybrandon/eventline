@@ -313,7 +313,7 @@ function splitServices(g, draft, groupings, scaling) {
   one(g, 'microservice').commands = draft.unboundCommands || [];
   if (!services.length) {
     one(g, 'microservice').sourceRefs.push(...draft.apiRefs);
-    return { owner: () => core, eventOwners: () => [core], recordedBy: () => [core], unitOf: () => undefined };
+    return { owner: () => core, recordedBy: () => [core], unitOf: () => undefined };
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
@@ -347,7 +347,6 @@ function splitServices(g, draft, groupings, scaling) {
   const coreEvents = new Set(hasCore ? draft.unboundCommands.flatMap((c) => draft.commandEvents?.[c] || []) : []);
   return {
     owner: (cmd) => byCommand.get(cmd) ?? (hasCore ? core : null),
-    eventOwners: (ev) => byEvent.get(ev) ?? [],
     // The services that record an event, the Core Service included; none when nothing in the model records it.
     recordedBy: (ev) => byEvent.get(ev) ?? (coreEvents.has(ev) ? [core] : []),
     unitOf: (name) => byName.get(String(name).toLowerCase()),
@@ -365,7 +364,7 @@ function callOwners(g, from, label, { split, api }) {
 // One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
 // applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
 function drawMicroEdge(g, e, m) {
-  const { api, bus, split, services, storeId, recorders, standsFor, at } = m;
+  const { api, bus, split, services, storeId, standsFor, at } = m;
   if (standsFor.has(e.from)) {
     callOwners(g, standsFor.get(e.from), e.label, m);
   } else if (e.rel === 'command' && nodeOf(g, e.from)?.role === 'worker') {
@@ -374,9 +373,10 @@ function drawMicroEdge(g, e, m) {
   } else if (e.rel === 'trigger' && e.label === 'schedule') {
     addEdge(g, api, at(e.to), e.label, e.calls);
   } else if (e.rel === 'trigger') {
-    // eda: subscribers hear from the bus or from the event stores that record the event. Otherwise the recording service calls.
-    if (g.mode === 'eda') for (const from of bus ? [bus] : recorders(e.label).map(storeId)) addEdge(g, from, at(e.to), e.label, e.calls, PULL);
-    else for (const from of recorders(e.label)) if (from !== at(e.to)) addEdge(g, from, at(e.to), e.label, e.calls);
+    // eda: subscribers hear from the bus or from the event stores that record the event. Otherwise the recording service
+    // calls, and an event nothing records triggers from no service (spec 009 B12; the event-unrecorded warning names it).
+    if (g.mode === 'eda') for (const from of bus ? [bus] : split.recordedBy(e.label).map(storeId)) addEdge(g, from, at(e.to), e.label, e.calls, PULL);
+    else for (const from of split.recordedBy(e.label)) if (from !== at(e.to)) addEdge(g, from, at(e.to), e.label, e.calls);
   } else if (e.rel === 'project') {
     projectMicro(g, e, m);
   } else if (e.rel === 'read') {
@@ -456,21 +456,22 @@ function policyOwners(e, { split, services }) {
 function applyMicroDraft(g, draft, groupings, scaling) {
   const api = apis(g)[0].id;
   const bus = one(g, 'bus')?.id;
-  const split = splitServices(g, draft, groupings, scaling);
+  const commanded = splitServices(g, draft, groupings, scaling);
   const services = backends(g).map((b) => b.id);
+  // An event no command records is recorded by the owners of the policies that record it (spec 002 N2).
+  const byPolicy = new Map();
+  for (const e of draft.edges) if (e.rel === 'append' && e.from !== '@api') for (const ev of e.events || []) if (!commanded.recordedBy(ev).length) byPolicy.set(ev, policyOwners(e, { split: commanded, services }));
+  const split = { ...commanded, recordedBy: (ev) => { const by = commanded.recordedBy(ev); return by.length ? by : byPolicy.get(ev) ?? []; } };
   // The first store a service owns, looked up once per service (spec 005).
   const storeOf = new Map();
   for (const s of stores(g)) for (const o of s.owners) if (!storeOf.has(o)) storeOf.set(o, s.id);
   const storeId = (svc) => storeOf.get(svc);
-  // The services that record an event; every service when no one records it (an event the model assumes).
-  const recorders = (ev) => { const o = split.eventOwners(ev); return o.length ? o : services; };
   // Each event is listed by the store of the service that records it; one nothing records, by the bus (spec 002
-  // FR-009), or without a bus by every store, as Dyad does.
+  // FR-009), or without a bus by no store (spec 009 B12).
   for (const ev of draft.storeRefs) {
     const by = split.recordedBy(ev);
     if (by.length) for (const s of by) addNode(g, { id: storeId(s), sourceRefs: [ev] });
     else if (bus) addNode(g, { id: bus, sourceRefs: [ev] });
-    else for (const s of services) addNode(g, { id: storeId(s), sourceRefs: [ev] });
   }
   // A declared service that owns commands is drawn once, as that microservice, not also as a caller of the gateway.
   const standsFor = new Map(draft.nodes.filter((n) => n.role === 'service' && split.unitOf(n.label)).map((n) => [n.key, split.unitOf(n.label)]));
@@ -480,7 +481,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   }
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
   const at = (k) => (k === '@api' ? api : standsFor.get(k) ?? k);
-  const m = { api, bus, split, services, storeId, recorders, standsFor, at, readOwner: readModelOwners(draft, split, services) };
+  const m = { api, bus, split, services, storeId, standsFor, at, readOwner: readModelOwners(draft, split, services) };
   for (const e of draft.edges) drawMicroEdge(g, e, m);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));

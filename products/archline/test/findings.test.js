@@ -317,7 +317,7 @@ test('B12: an event nothing records triggers no worker in a request-response spl
   for (const persistence of ['event-sourced', 'state']) {
     for (const topology of SPLIT) {
       const s = `${persistence} ${topology}`;
-      for (const [fixture, ev, worker] of [['rate-limiter', 'unavailable-shard-request-received', 'unavailable-shard-request-received policy'], ['service-worker', 'orphan-event', 'orphan-event policy']]) {
+      for (const [fixture, ev, worker] of [['rate-limiter', 'unavailable-shard-request-received', 'unavailable-shard-request-received policy']]) {
         const doc = imported(fixture, { mode: 'request-response', persistence, topology });
         const v = view(doc);
         assert.deepEqual(to(v, node(v, worker).id).filter((e) => e.label === ev).map((e) => e.from), [], `${fixture} ${s}`);

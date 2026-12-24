@@ -5376,12 +5376,10 @@
         "service:Core Service -[query]-> cache:Read Cache",
         "service:Core Service -[query]-> database:Core Database",
         "service:Core Service -[read]-> read-model:TierLimit",
-        "service:Core Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:Core Service -[write]-> database:Core Database",
         "service:UserRateLimit Service -[query]-> database:UserRateLimit Database",
         "service:UserRateLimit Service -[rate-limit-reached]-> worker:waf-bot {\"calls\":[\"applyTemporaryBan\"]}",
         "service:UserRateLimit Service -[read]-> service:Core Service",
-        "service:UserRateLimit Service -[unavailable-shard-request-received]-> automation:unavailable-shard-request-received policy",
         "service:UserRateLimit Service -[write]-> database:UserRateLimit Database",
         "worker:waf-bot -[applyTemporaryBan]-> service:Core Service"
       ],

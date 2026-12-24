@@ -171,7 +171,7 @@ export default {
       check: ({ required, unfed }) => {
         const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {};
         if (mode === 'eda' || topology === 'monolith') return [];
-        return (unfed || []).map(({ event, readModel }) => ({ message: 'Nothing in the model records ' + event + ', so it feeds ' + readModel + ' from no store: request-response services have no bus to hear it from' }));
+        return (unfed || []).map(({ event, readModel, worker }) => ({ message: 'Nothing in the model records ' + event + (readModel ? ', so it feeds ' + readModel + ' from no store' : ', so it triggers ' + worker + ' from no service') + ': request-response services have no bus to hear it from' }));
       },
     },
     {
