@@ -1,6 +1,13 @@
 # Plan: bring the Dyad engine home
 
-Status: proposed 2026-12-17, awaiting owner approval.
+Status: done, superseded by spec 009 (`specs/009-dyad-engine/`, issue #226), which re-adopted Dyad's engine at `e073b39` in PRs #258 to #270.
+Outcomes, one per success criterion below:
+- One engine: archline `src/` holds Dyad's engine at `e073b39`; Dyad does not consume it (#234 closed as not planned), and the browser app in `app/` replaces it (spec 010).
+- Behavior is pinned: `test/golden/archline.json` equals Dyad's recording in `test/golden/dyad-e073b39.json` except where spec 009 Appendix B says so.
+- The guardrail holds: `test/dependencies.test.js` enforces the layer rules, with `@productline/kernel` allowed in the domain (ADR-0015).
+- Decisions are recorded: ADR-0008, ADR-0009 and ADR-0014 to ADR-0020.
+- eventline-axi 1.28.1 and `@productline/kernel` 0.1.2 are pinned exactly, and the vendored bundles are tested against them.
+The rest of this file is the 2026-12-17 plan as written.
 
 ## Why
 

@@ -4,7 +4,7 @@
 
 archline runs in the browser on every edit and in the CLI, so the projection from facts to diagram is the hot path.
 Stack: plain ES modules on Node 22 or later and in the browser; no server, database or cache; storage is the browser's `localStorage`, files and share links.
-Architecture: a decider over a document of facts, and `project(doc)` folds the baseline, the imported eventline draft and every recorded requirement into the view on each change.
+Architecture: a decider over a document of facts, and `project(doc)` folds the baseline, the imported eventline draft and the `.arch` text's choices into the view on each change.
 Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 because the app re-projects on every edit (the same budget as eventline's edit loop).
 
 ## Performance tiers
@@ -39,13 +39,13 @@ Spec 005 measured both; the view's nodes plus edges grow 4.4 times (monolith) an
 |---|---|
 | Lookup of a node, edge, owner or event by key through a `Map` built once per projection | O(1) |
 | One pass over the draft's commands, policies, read models or events | O(n) |
-| Re-projecting the whole document on a change | O(model + requirements), as long as each step is linear |
+| Re-projecting the whole document on a change | O(model + `.arch` lines), as long as each step is linear |
 
 | Forbidden on P0 and P1 paths | Why |
 |---|---|
 | `g.nodes.find` or `g.edges.some` inside a loop over nodes or edges | quadratic in diagram size; the cause of today's superlinear growth (see the appendix) |
-| A filter over all edges per node, per store or per requirement | multiplies with diagram size |
-| `structuredClone` of the graph per step without need | copies the whole diagram per requirement |
+| A filter over all edges per node, per store or per `.arch` line | multiplies with diagram size |
+| `structuredClone` of the graph per step without need | copies the whole diagram per step |
 | Re-parsing the `.arch` text more than once per change | the parser is linear, but repeated parses multiply |
 
 ### Change risk (CRAP)
@@ -54,7 +54,7 @@ CRAP(m) = comp(m)² × (1 − cov(m))³ + comp(m), with comp the cyclomatic comp
 
 | Tier | Folders | Max CC | Min branch coverage | Max CRAP |
 |---|---|---|---|---|
-| P0 | `src/domain/` (decider, graph, projection, requirements, `.arch`) | 8 | 90% | 10 |
+| P0 | `src/domain/` (decider, commands, graph, projection steps, `.arch`) | 8 | 90% | 10 |
 | P1 | `src/adapters/`, `src/features/`, `bin/` | 12 | 80% | 15 |
 | P2 | `scripts/`, `site/` | 15 | 70% | 25 |
 
@@ -68,7 +68,7 @@ A function already over 30 is on the `allow` list in that field with the issue t
 
 ```
 [ ] Which tier is this path (the edit loop is P0)?
-[ ] What is n (nodes, edges, commands, events, requirements), and what is the Big-O in it?
+[ ] What is n (nodes, edges, commands, events, `.arch` lines), and what is the Big-O in it?
 [ ] Is every repeated lookup a Map built once per projection?
 [ ] Can each function stay at CC <= 8 on P0, with a test for every branch?
 ```
@@ -91,7 +91,7 @@ Every P0 function and every exported function carries a budget block, in eventli
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + E + R·(N + E)) where N, E = nodes and edges, R = requirements
+ * - Complexity: O(N + E + P·(N + E)) where N, E = nodes and edges, P = guarded operations
  * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 4.0 measured; threshold <= 10
@@ -133,8 +133,8 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 ## Code review red flags
 
 1. CRAP above 30 anywhere, or above 10 on a P0 function.
-2. `find`, `some` or `filter` over `g.nodes` or `g.edges` inside a loop over nodes, edges, stores or requirements.
-3. A new requirement rule or ownership step that walks the whole graph per element.
+2. `find`, `some` or `filter` over `g.nodes` or `g.edges` inside a loop over nodes, edges, stores or `.arch` lines.
+3. A new projection step, rule or ownership step that walks the whole graph per element.
 4. A P0 change without before and after bench tables.
 5. A missing or stale budget block on a P0 function.
 
@@ -151,7 +151,7 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 ## Appendix: #268, before and after, 2026-12-23
 
 Issue #268 removed the unmemoized workflow walk and three scans in loops: `workflowsOf` now finds the steps that need an undo once, backwards from the links that cross, and the wrong-kind ops check, the repeated scale and run line check and `applyCdn` look names and nodes up through an index built once.
-`node scripts/bench.js` three times before, on commit `2291cee` (main), and three times after, on commit `8563426`, on the owner's Windows machine in one session, with five requirements recorded.
+`node scripts/bench.js` three times before, on commit `2291cee` (main), and three times after, on commit `8563426`, on the owner's Windows machine in one session, with the bench's `.arch` choices (FR-016).
 Each timing cell is the median of the three runs, each run a median of 15.
 
 Before, commit `2291cee`:
