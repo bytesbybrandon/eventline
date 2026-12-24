@@ -258,8 +258,8 @@ test('N2: a policy owner falls back to the service that records the same events 
   assert(v.nodes.find((n) => n.id === target).sourceRefs.includes('request-logged'));
 });
 
-// Not a finding spec 009 Appendix E carries (spec 002's second review), and no carried rule needs it.
-test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', { todo: 'not carried by spec 009 Appendix E; an owner question' }, () => {
+// Not a finding spec 009 Appendix E carries (spec 002's second review); spec 009 B13 (coordinator, 2026-12-23).
+test('N3: the gateway arrow to the core service lists its own commands, or is absent; core writes only what it records', () => {
   const t = micro('twitter-pure');
   const core = node(t, 'Core Service');
   assert(!t.edges.some((e) => e.to === core.id && roleOf(t, e.from) === 'api' && e.label === 'route'));
