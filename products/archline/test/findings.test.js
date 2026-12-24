@@ -331,3 +331,22 @@ test('B12: an event nothing records triggers no worker in a request-response spl
     }
   }
 });
+
+// Coordinator, 2026-12-23, reversible: without a bus, a read model whose model lists no events projects from no store,
+// and the read-model-unfed warning names it.
+test('a read model with no events projects from no store in a request-response split design, and is warned about', () => {
+  const text = dsl('twitter-pure.dsl') + '\nreadmodel Empty(userId) = [] => { name }\n';
+  const unfedRm = (doc) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === 'read-model-unfed');
+  for (const persistence of ['event-sourced', 'state']) {
+    for (const topology of SPLIT) {
+      const s = `${persistence} ${topology}`;
+      const doc = api.importInto(style('request-response', persistence, topology), text, 'x');
+      assert.deepEqual(projectedFrom(view(doc), 'Empty'), [], s);
+      const warnings = unfedRm(doc);
+      assert.deepEqual(warnings.map((d) => d.severity), ['warn'], s);
+      assert(warnings[0].message.includes('Empty'), s);
+      assert(!unfed(doc).some((d) => d.message.includes('Empty')), s);
+    }
+  }
+  for (const [mode, topology] of [['eda', 'microservices'], ['request-response', 'monolith']]) assert.deepEqual(unfedRm(api.importInto(style(mode, 'event-sourced', topology), text, 'x')), [], `${mode} ${topology}`);
+});
