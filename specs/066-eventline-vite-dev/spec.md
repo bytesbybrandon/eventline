@@ -38,25 +38,31 @@ The server reruns `scripts/build-site.js`, which rewrites `site/eventline.js`, `
 
 **Acceptance Scenarios**:
 
-1. **Given** the app is open, **When** a file in `lib/` changes, **Then** `build-site.js` runs once and the page reloads after it finishes.
-2. **Given** a build is running, **When** another `lib/` file changes, **Then** one more build runs after it, and the page reloads only after the last one.
-3. **Given** a `lib/` change that makes `build-site.js` fail, **When** it runs, **Then** the server prints the error, keeps running and does not reload, so the page keeps the last good build.
+1. **Given** the app is open and no build is running, **When** a file in `lib/` changes, **Then** one build runs, and the page reloads once after it succeeds.
+2. **Given** a build is running, **When** one or more `lib/` files change, **Then** exactly one more build runs after it, and the page reloads once when that last build succeeds.
+3. **Given** a `lib/` change that makes the last build fail, **When** the queue drains, **Then** the server prints the error, keeps running and does not reload, so the page keeps the last good build.
+4. **Given** a build is running, **When** the contributor edits a `site/` file that `build-site.js` does not write, **Then** the page reloads once when the queue drains, whether the last build succeeded or failed.
 
 ---
 
 ### Edge Cases
 
-- `build-site.js` writes several files in `site/`; those writes must not each reload the page while the build runs.
+- `build-site.js` writes several files in `site/`; those writes must not reload the page by themselves.
+- `site/playground.js` is both a contributor's file and one `build-site.js` writes (its `HEAD` line); during a build its changes count as the build's, so an edit to it during a failed build does not reload until it changes again.
 - Opening the server's root, `/`, goes to the base path rather than showing an error.
+- A directory address without its trailing slash, such as `/productline/eventline/app`, redirects to the slash form, as GitHub Pages does.
+- When the port is busy, the server stops with a clear message and never moves to another port.
 - An address with no file below the base path answers 404 rather than the landing page, as GitHub Pages does.
-- An editor's preview usually starts the dev command with its own port, as `npm run dev -- --port <n>`; that must work.
+- A different port or host is set with `npm run dev -- --port <n>` or `-- --host <h>`.
 - Links that leave the eventline site, such as `docs/`, which the docs site serves on the live site, are not served by this server.
 
 ## Clarifications
 
 ### Session 2026-12-24
 
-- Q: Which port does the server use? → A: Vite's default, 5173; `--port` overrides it, which is what an editor's preview passes.
+- Q: Which port and host does the server use? → A: Port 5173 on `localhost`, with strict port so a busy port fails with a clear message and never moves; `--port` and `--host` override them.
+- Q: How do builds, failures and contributor edits during a build combine? → A: Builds queue with at most one pending; when the queue drains the page reloads once if the last build succeeded, and not if it failed; a contributor's edit to a `site/` file the build does not write still reloads once when the queue drains, whatever the result.
+- Q: How do tests drive the reload behavior without running the real build? → A: The plugin takes the build script path, `scripts/build-site.js` by default, so tests pass a small stub script that succeeds or fails on demand.
 - Q: Does the server serve the docs site or the rest of the Pages tree? → A: No; only `products/eventline/site`, as scoped.
 
 ## Requirements *(mandatory)*
@@ -64,13 +70,18 @@ The server reruns `scripts/build-site.js`, which rewrites `site/eventline.js`, `
 ### Functional Requirements
 
 - **FR-001**: `npm run dev` in `products/eventline` MUST start a Vite dev server whose root is `products/eventline/site` and whose base is the `root` value of `pages.json`, so every page has the same address below the base as on the live site.
-- **FR-002**: The server MUST serve the landing page and `app/` as separate pages of a multi-page site, and MUST answer 404 for a path with no file.
-- **FR-003**: A change, addition or removal of any file in `site/` MUST make every open page reload.
-- **FR-004**: A change, addition or removal of a file in `lib/` MUST run `node scripts/build-site.js` and, when it succeeds, reload every open page once after it finishes; while it runs, changes in `site/` MUST NOT reload the page, and further `lib/` changes MUST queue exactly one more build.
-- **FR-005**: When `build-site.js` fails, the server MUST print its output, keep running and not reload.
+  It MUST listen on port 5173 on `localhost` with strict port, so a busy port stops the server with a clear message instead of moving it; `--port` and `--host` MUST override both.
+- **FR-002**: The server MUST serve the landing page and `app/` as separate pages of a multi-page site, MUST answer 404 for a path with no file, and MUST redirect a directory path without its trailing slash to the slash form.
+- **FR-003**: With no build running, a change, addition or removal of any file in `site/` MUST make every open page reload.
+- **FR-004**: A change, addition or removal of a file in `lib/` MUST run the build script, `scripts/build-site.js`.
+  Builds queue: while one runs, further `lib/` changes leave at most one build pending.
+  While the queue is not empty, changes to the files the build script writes (`twitter-pure.dsl`, `assets/eventmodel.svg`, `examples/*.dsl`, `eventline.js`, `format.js`, `diagrams.js` and `playground.js`) MUST NOT reload the page.
+  When the queue drains, the page MUST reload once if the last build succeeded, or if any other `site/` file changed while the queue was busy.
+- **FR-005**: When the last build fails, the server MUST print its output and keep running, and MUST NOT reload unless a contributor's `site/` edit made during the builds requires it under FR-004.
 - **FR-006**: `scripts/build-site.js` MUST remain the only bundler of `lib/` for the browser and MUST NOT change; the production site, `scripts/build-pages.js` and the Pages workflow MUST NOT change.
 - **FR-007**: Vite MUST be a devDependency of `products/eventline` only, and the file list of `npm pack --dry-run` in `products/eventline` MUST stay the same.
-- **FR-008**: `CONTRIBUTING.md` MUST say how to start the dev server and what reloads, in one sentence per line with no em dashes.
+- **FR-008**: The root `CONTRIBUTING.md` MUST gain one line saying how to start the dev server and what reloads, with no em dashes, made through the docs-steward skill in maintain mode, which also refreshes `.documentation/project.json`.
+- **FR-009**: The reload plugin MUST take the build script path as an option, defaulting to `scripts/build-site.js`, so tests can replace it with a stub that succeeds or fails on demand.
 
 ### Key Entities
 
@@ -83,7 +94,8 @@ The server reruns `scripts/build-site.js`, which rewrites `site/eventline.js`, `
 - **SC-001**: In Chromium, a change to a file in `site/` reloads the open page with the change, and a change to a file in `lib/` reloads it after a rebuild, with the new code in `window.eventline`.
 - **SC-002**: After reverting both edits, `node scripts/build-site.js` leaves no diff in `site/`.
 - **SC-003**: The gzip sizes of `site/eventline.js`, `site/diagrams.js` and `site/format.js` are the same before and after the change.
-- **SC-004**: `npm test` from the root passes, including a test that starts the server and loads the landing page and the app at the base path.
+- **SC-004**: `npm test` from the root passes, with tests that start the server on a free port with strict port and a stub build script, load the landing page and the app at the base path, check the trailing slash redirect, and, driving changes with `server.watcher.emit`, show that one `lib/` change gives one build and one reload, changes during a build give exactly one more build, a failed build gives no reload and the server stays up, and a contributor's `site/` edit during a failed build gives one reload.
+  No test runs the real `build-site.js`.
 - **SC-005**: The `npm pack --dry-run` file list of `products/eventline` is the same before and after.
 
 ## Assumptions
