@@ -1,7 +1,8 @@
 'use strict';
 
 /* Every link inside the published site comes from the paths in pages.json, so moving the site is a one-line change.
- * `site` is where GitHub Pages serves the repository and `root` is where eventline is served below it.
+ * `site` is where GitHub Pages serves the repository, `root` is where eventline is served below it, and `archline` is where archline's app is.
+ * archline's app is not published until spec 010 phase 6; its build reads the path from here already.
  * Fails on a literal copy of either path anywhere else in tracked code.
  * Full addresses (https://...github.io/productline/eventline/...) and folder paths (products/eventline/) are not root paths and pass.
  * Markdown and the archived records under archive/, specs/, bugs/ and .docs/ are prose, not links the site serves.
@@ -13,11 +14,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const repo = path.join(__dirname, '..');
-const { site, root } = require('../pages.json');
+const { site, root, archline } = require('../pages.json');
 const SKIP = /^(pages\.json$|archive\/|specs\/|bugs\/|\.docs\/)|\.md$/;
 // A path with no trailing slash also counts (an Astro base has none), and so does an escaped one in a RegExp literal.
 const strayRe = (p) => new RegExp(`(?<![\\w.-]\\\\?)${p.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replace(/\\\/$/, '')}(?=[/\\\\'"\`\\s)]|$)`, 'gm');
-const STRAYS = [strayRe(site), strayRe(root)];
+const STRAYS = [strayRe(site), strayRe(root), strayRe(archline)];
 
 function strays(text) {
   const lines = new Set();
@@ -44,7 +45,7 @@ test('the check catches root paths and lets full addresses and folder paths thro
   assert.deepEqual(strays(`a = '${site}'\nhref="${site}x/"\nbase: '${site.slice(0, -1)}'\nhttps://bytesbybrandon.github.io${site}\n@productline/kernel`), [1, 2, 3]);
 });
 
-test('root is a folder below site', () => {
+test('root and archline are folders below site', () => {
   assert.ok(site.startsWith('/') && site.endsWith('/'), site);
-  assert.ok(root.startsWith(site) && root.length > site.length && root.endsWith('/'), root);
+  for (const p of [root, archline]) assert.ok(p.startsWith(site) && p.length > site.length && p.endsWith('/'), p);
 });
