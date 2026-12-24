@@ -74,7 +74,7 @@ Paths are under `products/archline/`.
 
 - [x] T048 [P] Copy `docs/archline-extension.md` to `docs/design/archline-extension.md`, marking planned the parts spec FR-027 lists
 - [x] T049 [P] Update `docs/design/EVENT-MODEL.md`, `docs/architecture/README.md`, `README.md`, `PERFORMANCE-STANDARDS.md` and `docs/project/ENGINE-PORT-PLAN.md`
-- [ ] T050 Close #226, #227, #228 and #229 with notes; comment on #230 and #231; update #233
+- [x] T050 Close #226, #227, #228 and #229 with notes; comment on #230 and #231; update #233
 - [ ] T051 Run `docs-steward maintain`
 
 ## Dependencies
