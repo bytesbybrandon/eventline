@@ -4,12 +4,32 @@ import { addNode, addEdge, backends, byRole, stores } from './graph.js';
 
 export const TENANCIES = ['shared', 'per-tenant', 'hybrid'];
 
-/** The field shared stores are sharded by unless they say otherwise; null when tenants don't share stores. */
+/**
+ * The field shared stores are sharded by unless they say otherwise; null when tenants don't share stores.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const tenantShard = (tenancy) => (tenancy && tenancy.model !== 'per-tenant' ? tenancy.field : null);
 
 const KIND_WORDS = { 'event-store': 'event store', database: 'database' };
 
-// A dedicated copy of a store and of its replicas, connected to everything the original is.
+/**
+ * A dedicated copy of a store and of its replicas, connected to everything the original is.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E + p · N) where p = the store's replicas, a find over nodes per replica
+ * - Cyclomatic Complexity (CC): 7 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 71.4% measured; target >= 90%, below target
+ * - CRAP Score: 8.1 measured; threshold <= 10
+ * - Caching: none
+ */
 function addDedicated(g, store, names) {
   const copies = new Map();
   const count = Math.max(1, names.length);
@@ -26,7 +46,17 @@ function addDedicated(g, store, names) {
   }
 }
 
-// Runs after the zones, so dedicated stores get the replicas the shared ones were given.
+/**
+ * Runs after the zones, so dedicated stores get the replicas the shared ones were given.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + T · (E + p · N)) when hybrid, T = stores and read stores, p = replicas per store, O(N) otherwise
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function applyTenancy(g, { tenancy }) {
   if (!tenancy || tenancy.model === 'shared') return;
   const all = [...stores(g), ...byRole(g, 'read-store')];

@@ -6,7 +6,17 @@ import { operationNames } from './operations.js';
 
 export const FAILURE_SET = 'architecture-failure-set';
 
-// What an operation does when it fails. Null or empty leaves a part undecided.
+/**
+ * What an operation does when it fails. Null or empty leaves a part undecided.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + t) where t = length of the option texts, operationNames and an includes over them
+ * - Cyclomatic Complexity (CC): 15 measured, its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 15.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function decideSetFailure(state, command, meta) {
   const { kind, onFailure = null } = command;
   const names = operationNames(state, kind);

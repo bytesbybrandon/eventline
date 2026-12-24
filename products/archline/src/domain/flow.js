@@ -8,10 +8,42 @@ import { edgesOf } from './draft.js';
 // Choreographed: services react to each other's events. Orchestrated: one component keeps track and sends the commands.
 export const WORKFLOW_STYLES = ['choreographed', 'orchestrated'];
 
+/**
+ * Whether two names are the same, ignoring case.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(t) where t = length of the two names
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+/**
+ * The items without repeats, in the order first seen.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n) where n = items
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const unique = (xs) => [...new Set(xs)];
 
-/** Each command a policy sends because of an event another command recorded: { event, by, worker, from, to }. */
+/**
+ * Each command a policy sends because of an event another command recorded: { event, by, worker, from, to }.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + X) where X = reactions returned, an event recorded by r commands costs O(r²), its list copied per add
+ * - Cyclomatic Complexity (CC): 8 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: edgesOf caches the draft's edges
+ */
 export function reactionsOf(draft) {
   const recorded = Object.entries(draft?.commandEvents || {});
   const labels = new Map((draft?.nodes || []).map((n) => [n.key, n.label]));
@@ -25,6 +57,14 @@ export function reactionsOf(draft) {
 /**
  * The workflows of a split design. Services in one grouping share a store, so they count as one place. `undos` are
  * { command, by }, with a null `by` for a step that is meant to stand.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(S · G + R · U + K²) where S = services, G = groupings, R = reactions, U = undos, K = links; needsUndo walks every path, exponential at worst
+ * - Cyclomatic Complexity (CC): 15 measured, its callbacks at most 7; target <= 8, over target
+ * - Branch Coverage: 95.5% measured; target >= 90%
+ * - CRAP Score: 15.0 measured; threshold <= 10, over threshold
+ * - Caching: none
  */
 export function workflowsOf({ services, commands, reactions }, groupings, undos) {
   const places = new Map(commands.map((c) => [c.name, { key: 'core', label: 'Core' }]));
@@ -69,16 +109,57 @@ export function workflowsOf({ services, commands, reactions }, groupings, undos)
   return flows;
 }
 
-/** The workflows of a document; a monolith has none, since one store takes every change. */
+/**
+ * The workflows of a document; a monolith has none, since one store takes every change.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model) plus workflowsOf, O(1) for a monolith or a document without a draft
+ * - Cyclomatic Complexity (CC): 4 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, below target
+ * - CRAP Score: 4.3 measured; threshold <= 10
+ * - Caching: none
+ */
 export const workflowsFor = (doc) => (doc.topology === 'monolith' || !doc.draft ? [] : workflowsOf(
   { services: doc.draft.services || [], commands: commandsOf(doc.draft), reactions: reactionsOf(doc.draft) }, doc.groupings, doc.undos,
 ).map((f) => ({ ...f, style: doc.workflows[f.name.toLowerCase()] ?? 'choreographed' })));
 
+/**
+ * The id of the microservice that owns a command, matched ignoring case.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + C) where C = commands listed on the microservices
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const ownerOf = (g, command) => byRole(g, 'microservice').find((s) => s.commands.some((c) => same(c, command)))?.id;
-// A policy's worker, or the microservice it became.
+/**
+ * A policy's worker, or the microservice it became.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + F) where F = sourceRefs on the microservices
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const workerOf = (g, link) => g.nodes.find((n) => n.id === link.worker)?.id ?? byRole(g, 'microservice').find((s) => s.sourceRefs.includes(link.by))?.id;
 
-// The orchestrator takes over the events the workers listened for and the commands they sent.
+/**
+ * The orchestrator takes over the events the workers listened for and the commands they sent.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(K · (N + E + C)) where K = the flow's links and undo links, C = commands and refs on the microservices, scans per link
+ * - Cyclomatic Complexity (CC): 15 measured, its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 15.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 function orchestrate(g, flow) {
   const id = `f:${flow.name.toLowerCase()}`;
   addNode(g, { id, role: 'orchestrator', kind: 'worker', label: `${flow.name} Orchestrator`, detail: 'orchestrator' });
@@ -104,7 +185,17 @@ function orchestrate(g, flow) {
   return [id];
 }
 
-/** Draws the orchestrated workflows, and returns all of them with the services and workers they run in. */
+/**
+ * Draws the orchestrated workflows, and returns all of them with the services and workers they run in.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + workflowsOf + K · (N + E + C)), K = links of all flows, C = commands and refs on the microservices
+ * - Cyclomatic Complexity (CC): 2 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function applyWorkflows(g, doc) {
   if (!isMicro(g)) return [];
   return workflowsFor(doc).map((flow) => {
@@ -113,7 +204,17 @@ export function applyWorkflows(g, doc) {
   });
 }
 
-/** The nodes a workflow runs through, once the graph is final: its commands, the stores its events come from, and who reacts. */
+/**
+ * The nodes a workflow runs through, once the graph is final: its commands, the stores its events come from, and who reacts.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(W · (N + R·E + F·T)) where W = workflows, R = outbox relays, F = functions, T = steps, an edge scan per relay
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function traceWorkflows(g, flows) {
   return flows.map(({ name, style, steps, workers, owners, senders }) => {
     const sources = new Set(byRole(g, 'store').filter((s) => s.owners.some((o) => senders.includes(o))).map((s) => s.id));

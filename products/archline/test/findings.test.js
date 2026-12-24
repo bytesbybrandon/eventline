@@ -333,6 +333,33 @@ test('B12: an event nothing records triggers no worker in a request-response spl
   }
 });
 
+// B12 for policies (coordinator, 2026-12-23, reversible): an event only a policy records is recorded by the policy's
+// owner, so one whose policy has no owner is recorded by nothing; without a bus it is drawn nowhere, and warned about.
+test('B12: an event only an ownerless policy records feeds no read model in a request-response split design, and is warned about', () => {
+  const ghost = '\nreadmodel Ghosts(id) = [ghost-seen(id)] => { id }\n\nmystery-happened { id }\n  -> ghost-worker -> [\n    ghost-seen { id }\n  ]\n';
+  const withGhost = (fixture, opts) => api.importInto(style(opts.mode, opts.persistence, opts.topology), dsl(`${fixture}.dsl`) + ghost, fixture);
+  const ghostWarnings = (doc) => unfed(doc).filter((d) => d.message.includes('ghost-seen'));
+  for (const persistence of ['event-sourced', 'state']) {
+    for (const topology of SPLIT) {
+      const s = `${persistence} ${topology}`;
+      // contexts has no Core Service, so nothing owns the policy.
+      const doc = withGhost('contexts', { mode: 'request-response', persistence, topology });
+      const v = view(doc);
+      assert.deepEqual(projectedFrom(v, 'Ghosts'), [], s);
+      assert.deepEqual(listedOn(v, 'ghost-seen'), [], s);
+      const warnings = ghostWarnings(doc);
+      assert.equal(warnings.length, 1, s);
+      assert.equal(warnings[0].severity, 'warn', s);
+      assert(warnings[0].message.includes('Ghosts'), s);
+      // twitter-pure has a Core Service, which owns the policy, so the event is recorded and not warned about.
+      const tw = withGhost('twitter-pure', { mode: 'request-response', persistence, topology });
+      assert.equal(projectedFrom(view(tw), 'Ghosts').length, 1, s);
+      assert.deepEqual(ghostWarnings(tw), [], s);
+    }
+  }
+  assert.deepEqual(ghostWarnings(withGhost('contexts', { mode: 'eda', topology: 'microservices' })), []);
+});
+
 // Coordinator, 2026-12-23, reversible: without a bus, a read model whose model lists no events projects from no store,
 // and the read-model-unfed warning names it.
 test('a read model with no events projects from no store in a request-response split design, and is warned about', () => {

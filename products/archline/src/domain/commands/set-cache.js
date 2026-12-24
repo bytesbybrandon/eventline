@@ -4,7 +4,17 @@ import { CACHE_ENGINES, DURATION, readModelsOf } from '../data.js';
 
 export const CACHE_SET = 'architecture-cache-set';
 
-// engine null follows the model's annotation; 'none' turns the cache off.
+/**
+ * engine null follows the model's annotation; 'none' turns the cache off.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(Q) where Q = read models, a find over them
+ * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 12.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function decideSetCache(state, command, meta) {
   const rm = readModelsOf(state.draft).find((r) => r.key === command.readModel);
   if (!rm) return fail('read-model-unknown', `the imported model has no read model ${command.readModel}`, { readModel: command.readModel });

@@ -10,6 +10,17 @@ import { applyFailure, applyDeadLetter } from './failure.js';
 import { applyWorkflows, traceWorkflows } from './flow.js';
 import { DEFAULT_LOAD, formatLoad, sumLoad } from './load.js';
 
+/**
+ * Projects a document to its architecture view.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + N + E + F · N + P · (N + E)) where F = edges into the front (applyCdn), P = guarded operations (applyFailure)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function project(doc) {
   const g = baseline(doc.mode, doc.persistence, doc.topology);
   if (doc.draft) applyDraft(g, doc.draft, { groupings: doc.groupings, scaling: doc.scaling });
@@ -28,6 +39,17 @@ export function project(doc) {
   return { ...g, compute, timeline: doc.history, workflows: traceWorkflows(g, flows), sources: doc.draft ? [doc.draft.source] : [] };
 }
 
+/**
+ * The headline numbers of a design: traffic, burst, availability, response time, zones, services, replicas, caches and queues.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + P + Z) with a view, P = operations, Z = groups, the cost of project when it projects the document itself
+ * - Cyclomatic Complexity (CC): 12 measured, its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 12.1 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function metrics(doc, view = project(doc)) {
   const requests = view.operations.filter((o) => o.kind !== 'S');
   const peak = view.sized ? Math.max(...view.operations.map((o) => o.scale.burst)) : 1;

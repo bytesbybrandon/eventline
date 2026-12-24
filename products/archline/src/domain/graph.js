@@ -7,7 +7,17 @@ export const MODES = ['eda', 'request-response'];
 export const PERSISTENCES = ['event-sourced', 'state'];
 export const TOPOLOGIES = ['monolith', 'microservices', 'serverless'];
 
-// The persistence a version 2 document implied by its mode (eda was always event-sourced).
+/**
+ * The persistence a version 2 document implied by its mode (eda was always event-sourced).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 0% measured; target >= 90%, below target
+ * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const persistenceForMode = (mode) => (mode === 'eda' ? 'event-sourced' : 'state');
 
 const LABELS = {
@@ -28,23 +38,85 @@ const RELATIONS = {
   state: { append: 'write' },
 };
 
+/**
+ * The label of a role in a mode, such as Job Queue for the queue of a request-response design.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const label = (mode, role) => LABELS[mode][role];
 
-// The read model a query edge asks. The API starts a query, so its edge leaves the API; drafts saved before that
-// was decided point from the read model to the API instead.
+/**
+ * The read model a query edge asks. The API starts a query, so its edge leaves the API; drafts saved before that
+ * was decided point from the read model to the API instead.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 50% measured; target >= 90%, below target
+ * - CRAP Score: 2.5 measured; threshold <= 10
+ * - Caching: none
+ */
 const queried = (e) => (e.from === '@api' ? e.to : e.from);
 
-// Split into services behind a gateway. Serverless is that split with functions as the default runtime (compute.js).
+/**
+ * Split into services behind a gateway. Serverless is that split with functions as the default runtime (compute.js).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const isMicro = (g) => g.topology !== 'monolith';
 
-// The entry tier (role 'api'): the API itself in a monolith, the API gateway in microservices.
+/**
+ * The entry tier (role 'api'): the API itself in a monolith, the API gateway in microservices.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const apiLabel = (g) => (isMicro(g) ? 'API Gateway' : label(g.mode, 'api'));
 
-// The bus middle ground (spec 009 FR-009): an event-driven split design always has one, so services hear each other's
-// events without reading each other's stores; a monolith needs one only over a state store, where the store keeps rows
-// and the bus carries the events. Request-response designs have none, and services call each other directly.
+/**
+ * The bus middle ground (spec 009 FR-009): an event-driven split design always has one, so services hear each other's
+ * events without reading each other's stores; a monolith needs one only over a state store, where the store keeps rows
+ * and the bus carries the events. Request-response designs have none, and services call each other directly.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const usesBus = (g) => g.mode === 'eda' && (isMicro(g) || g.persistence === 'state');
 
+/**
+ * A graph of a style with no nodes, edges or groups.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function emptyGraph(mode, persistence = persistenceForMode(mode), topology = 'monolith') {
   return { mode, persistence, topology, nodes: [], edges: [], groups: [] };
 }
@@ -72,7 +144,17 @@ function index(g) {
   return ix;
 }
 
-// Items by id, the first of a repeated id winning, as a find over the array would.
+/**
+ * Items by id, the first of a repeated id winning, as a find over the array would.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n) where n = items
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function byId(items) {
   const m = new Map();
   for (const x of items) if (!m.has(x.id)) m.set(x.id, x);
@@ -143,10 +225,53 @@ export function addEdge(g, from, to, lbl, calls, pull = false) {
   else if (calls && ex.calls) ex.calls = [...new Set([...ex.calls, ...calls])];
 }
 
-// The node with this id, or undefined, from the index.
+/**
+ * The node with this id, or undefined, from the index.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1) while the index is valid, O(N + E) to rebuild it after an array was replaced
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: the graph index
+ */
 export const nodeOf = (g, id) => index(g).nodeById.get(id);
+/**
+ * The nodes with a role, in graph order.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
+/**
+ * The first node with a role, or undefined.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const one = (g, role) => g.nodes.find((n) => n.role === role);
+/**
+ * The entry nodes (role 'api') in replica order.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + a log a) where a = API replicas
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
 /**
  * Removes the edges pred picks, keeping the index current so the next add needs no rebuild.
@@ -185,26 +310,98 @@ export function dropNode(g, id) {
   Object.assign(ix, { nodes: g.nodes, nodeCount: g.nodes.length, nodeById: byId(g.nodes) });
   dropEdges(g, (e) => e.from === id || e.to === id);
 }
-// Only this file changes a graph's nodes, edges and groups (spec 005): the steps elsewhere add a group, or replace the
-// nodes and edges at once as drawing functions does.
+/**
+ * Only this file changes a graph's nodes, edges and groups (spec 005): the steps elsewhere add a group, or replace the
+ * nodes and edges at once as drawing functions does.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const addGroup = (g, group) => { g.groups.push(group); };
+/**
+ * Replaces the nodes and edges at once. The index is rebuilt on its next use.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const replaceGraph = (g, nodes, edges) => { g.nodes = nodes; g.edges = edges; };
 
-// The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
+/**
+ * The nodes that do the work and touch a store: the API in a monolith, each microservice otherwise.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + a log a) where a = API replicas
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const backends = (g) => (isMicro(g) ? byRole(g, 'microservice') : apis(g));
 
 // How services can be grouped by a document override: onto one store, or into one deployable (which has one store).
 export const SHARES = ['store', 'deployment'];
 
-// Every store (role 'store'): the one shared store in a monolith; in microservices one per service, or one per
-// store-sharing grouping. A microservice store lists the services that write to it in `owners`.
+/**
+ * Every store (role 'store'): the one shared store in a monolith; in microservices one per service, or one per
+ * store-sharing grouping. A microservice store lists the services that write to it in `owners`.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const stores = (g) => byRole(g, 'store');
+/**
+ * The store a backend writes: the one listing it as an owner in a split design, else the single store.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + w) where w = owners listed on the stores
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 0% measured; target >= 90%, below target
+ * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const storeOf = (g, backend) => (isMicro(g) ? stores(g).find((s) => s.owners.includes(backend.id)) : one(g, 'store'));
 
-// Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
+/**
+ * Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + w + a log a) where w = owners listed on the stores, a = API replicas
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const storeOwners = (g) => (isMicro(g) ? microStoreOwners(g) : [{ store: one(g, 'store'), owners: backends(g) }]);
 
-// Each store's owners in backend order, from one pass over the stores and one over the backends (spec 005).
+/**
+ * Each store's owners in backend order, from one pass over the stores and one over the backends (spec 005).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + w) where w = owners listed on the stores, an owner of k stores costs O(k²), its list copied per add
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 80% measured; target >= 90%, below target
+ * - CRAP Score: 7.4 measured; threshold <= 10
+ * - Caching: none
+ */
 function microStoreOwners(g) {
   const all = stores(g).map((store) => ({ store, owners: [] }));
   const byOwner = new Map();
@@ -213,13 +410,33 @@ function microStoreOwners(g) {
   return all;
 }
 
-// Ids and labels for per-store infrastructure, such as replicas and queues: plain in a monolith, one per store otherwise.
+/**
+ * Ids and labels for per-store infrastructure, such as replicas and queues: plain in a monolith, one per store otherwise.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}/${id}`, label: `${store.short} ${lbl}` } : { id, label: lbl });
 
-// Transactional outbox: with a bus, writers to a state store never publish directly (a dual write). The change and an
-// outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label
-// names no mechanism, since the relay may poll the table or tail the transaction log (CDC). An event store's log is
-// already the record of what happened, so it publishes to the bus directly (spec 009 FR-010).
+/**
+ * Transactional outbox: with a bus, writers to a state store never publish directly (a dual write). The change and an
+ * outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label
+ * names no mechanism, since the relay may poll the table or tail the transaction log (CDC). An event store's log is
+ * already the record of what happened, so it publishes to the bus directly (spec 009 FR-010).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N), a find over nodes for the bus
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function addOutboxRelay(g, store) {
   const bus = one(g, 'bus');
   if (!bus) return;
@@ -233,14 +450,34 @@ function addOutboxRelay(g, store) {
 // The most instances a service can be given by hand.
 export const MAX_INSTANCES = 1000;
 
-// How many instances a node runs, shown as "×n" on its label, or "×n–m" when bursts take it up to a ceiling.
+/**
+ * How many instances a node runs, shown as "×n" on its label, or "×n–m" when bursts take it up to a ceiling.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function setInstances(service, n, ceiling = n) {
   service.instances = n;
   service.ceiling = ceiling;
   service.label = ceiling > n ? `${service.baseLabel} ×${n}–${ceiling}` : n > 1 ? `${service.baseLabel} ×${n}` : service.baseLabel;
 }
 
-// A queue and worker per store, buffering the writes of one backend. `commands` limits it to some of its commands.
+/**
+ * A queue and worker per store, buffering the writes of one backend. `commands` limits it to some of its commands.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(c) where c = commands buffered
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function bufferWrites(g, store, backend, commands) {
   const queue = scoped(g, store, 'r:queue', label(g.mode, 'queue'));
   const worker = scoped(g, store, 'r:worker', label(g.mode, 'worker'));
@@ -251,13 +488,33 @@ export function bufferWrites(g, store, backend, commands) {
   addEdge(g, worker.id, store.id, RELATIONS[g.persistence].append);
 }
 
-// SwipeService is already called a service; Swipe becomes "Swipe Service".
+/**
+ * SwipeService is already called a service; Swipe becomes "Swipe Service".
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const serviceLabel = (name) => (/service$/i.test(name) ? name : `${name} Service`);
 
-// A microservice behind the gateway. Its store is its own unless a grouping shares one: `store` names it.
-// `instances` is a fixed count set in the document; without one the service follows its load (see ops.js).
-// `api` is the entry's id, which a caller adding many services looks up once (spec 009: one scan per service was quadratic).
-// `unit` names the unit it is deployed in, whose run and primary lines apply to it without its own.
+/**
+ * A microservice behind the gateway. Its store is its own unless a grouping shares one: `store` names it.
+ * `instances` is a fixed count set in the document; without one the service follows its load (see ops.js).
+ * `api` is the entry's id, which a caller adding many services looks up once (spec 009: one scan per service was quadratic).
+ * `unit` names the unit it is deployed in, whose run and primary lines apply to it without its own.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + r) where r = the service's refs and routes, N from the bus lookup, and apis() when no api is passed
+ * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
+ * - Caching: the graph index
+ */
 function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `${id}/store`, short: name, scope: id }, instances, api = apis(g)[0].id, unit }) {
   const kind = STORES[g.persistence];
   addNode(g, { id, role: 'microservice', kind: 'service', label: serviceLabel(name), baseLabel: serviceLabel(name), short: name, commands: routes, sourceRefs, fixed: instances !== undefined, ...(unit ? { unit } : {}) });
@@ -270,6 +527,17 @@ function addMicroservice(g, { id, name, routes, sourceRefs = [], store = { id: `
   addOutboxRelay(g, node);
 }
 
+/**
+ * The starting graph of a style: client, entry, the store or Core Service with its store, and the bus when the style has one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function baseline(mode, persistence = persistenceForMode(mode), topology = 'monolith') {
   const g = emptyGraph(mode, persistence, topology);
   const store = STORES[persistence];
@@ -290,8 +558,18 @@ export function baseline(mode, persistence = persistenceForMode(mode), topology 
   return g;
 }
 
-// The groupings that still apply to this draft: members it no longer has are skipped, and a grouping left with fewer
-// than two members does nothing (it stays in the document, so it comes back if the model regains them).
+/**
+ * The groupings that still apply to this draft: members it no longer has are skipped, and a grouping left with fewer
+ * than two members does nothing (it stays in the document, so it comes back if the model regains them).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(S + m) where S = services, m = members listed in the groupings
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function activeGroupings(services, groupings) {
   const keys = new Set(services.map((s) => s.key));
   return groupings
@@ -299,14 +577,34 @@ function activeGroupings(services, groupings) {
     .filter((gr) => gr.services.length >= 2);
 }
 
-// Each service as drawn, with what it owns. A unit ('deployment' grouping) keeps each member's box and store and only
-// groups them (spec 009 B3, spec 002 FR-011).
+/**
+ * Each service as drawn, with what it owns. A unit ('deployment' grouping) keeps each member's box and store and only
+ * groups them (spec 009 B3, spec 002 FR-011).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(S + r) where S = services, r = their boundaries and commands
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const ownUnits = (services) => services.map((s) => ({ key: s.key, label: s.label, refs: [s.label, ...(s.boundaries || []), ...s.commands], commands: s.commands, events: s.events }));
 
-// Microservices: one service per eventline context (else per boundary, else per declared service that sends the
-// command), each with its own store, owning its commands and the events they record. Document groupings can put
-// services on one store or deploy them as one service.
-// Commands outside any service (and drafts imported before services existed) stay in the Core Service.
+/**
+ * Microservices: one service per eventline context (else per boundary, else per declared service that sends the
+ * command), each with its own store, owning its commands and the events they record. Document groupings can put
+ * services on one store or deploy them as one service.
+ * Commands outside any service (and drafts imported before services existed) stay in the Core Service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + E + S · N) where S = services, addOutboxRelay scans the nodes for the bus per service
+ * - Cyclomatic Complexity (CC): 18 measured, its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 87.5% measured; target >= 90%, below target
+ * - CRAP Score: 18.6 measured; threshold <= 10, over threshold
+ * - Caching: edgesOf caches the draft's edges
+ */
 function splitServices(g, draft, groupings, scaling) {
   const services = draft.services || [];
   const core = 'b:svc-core';
@@ -359,7 +657,17 @@ function splitServices(g, draft, groupings, scaling) {
   };
 }
 
-// Each command a caller sends, to the service that owns it; its own commands need no call.
+/**
+ * Each command a caller sends, to the service that owns it; its own commands need no call.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(k) where k = commands in the label
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, below target
+ * - CRAP Score: 4.3 measured; threshold <= 10
+ * - Caching: none
+ */
 function callOwners(g, from, label, { split, api }) {
   for (const cmd of label.split(', ')) {
     const owner = split.owner(cmd) ?? api;
@@ -367,8 +675,18 @@ function callOwners(g, from, label, { split, api }) {
   }
 }
 
-// One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
-// applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
+/**
+ * One draft edge of a split design (spec 009 split it out of applyMicroDraft for the complexity ceiling); `m` holds what
+ * applyMicroDraft worked out once: the entry, the bus, the split services, their stores and who stands for whom.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(k + v·r + S) where k = commands in its label, v = its events, r = recorders per event, S = services
+ * - Cyclomatic Complexity (CC): 24 measured; target <= 8, over target
+ * - Branch Coverage: 93.9% measured; target >= 90%
+ * - CRAP Score: 24.1 measured; threshold <= 10, over threshold
+ * - Caching: the graph index
+ */
 function drawMicroEdge(g, e, m) {
   const { api, bus, split, services, storeId, standsFor, at } = m;
   if (standsFor.has(e.from)) {
@@ -403,8 +721,18 @@ function drawMicroEdge(g, e, m) {
   }
 }
 
-// The owner of each read model (spec 002 Conventions, Q5): the service of its context, else the one that records the most
-// of its events, the first listed winning a tie, else the Core Service; none without either.
+/**
+ * The owner of each read model (spec 002 Conventions, Q5): the service of its context, else the one that records the most
+ * of its events, the first listed winning a tie, else the Core Service; none without either.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + S + V · r) where S = services, V = events fed to read models, r = services recording each
+ * - Cyclomatic Complexity (CC): 11 measured, its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 81.8% measured; target >= 90%, below target
+ * - CRAP Score: 11.7 measured; threshold <= 10, over threshold
+ * - Caching: edgesOf caches the draft's edges
+ */
 function readModelOwners(draft, split, services) {
   const events = new Map(edgesOf(draft).filter((e) => e.rel === 'project').map((e) => [e.to, e.events || []]));
   const core = services.filter((s) => s === 'b:svc-core');
@@ -422,9 +750,19 @@ function readModelOwners(draft, split, services) {
   return owners;
 }
 
-// A read model's feed in a split design. With a bus, the events in its owner's store project from that store, and every
-// other event from the bus (spec 002 Conventions, N6). Without one, each event projects from the stores of the services
-// that record it, and one nothing records from no store (spec 009 B12; the event-unrecorded warning names it).
+/**
+ * A read model's feed in a split design. With a bus, the events in its owner's store project from that store, and every
+ * other event from the bus (spec 002 Conventions, N6). Without one, each event projects from the stores of the services
+ * that record it, and one nothing records from no store (spec 009 B12; the event-unrecorded warning names it).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(v · r) where v = the edge's events, r = services recording each
+ * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over target
+ * - Branch Coverage: 90.9% measured; target >= 90%
+ * - CRAP Score: 10.1 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 function projectMicro(g, e, { bus, split, storeId, readOwner, at }) {
   const rm = at(e.to);
   if (!bus) {
@@ -438,8 +776,18 @@ function projectMicro(g, e, { bus, split, storeId, readOwner, at }) {
   if (!own || mine.length < events.length) addEdge(g, bus, rm, 'project', undefined, PULL);
 }
 
-// A command's from [...] read (spec 002 Q6): its owner reads the read model directly when it owns it too, else through
-// the read model's owner.
+/**
+ * A command's from [...] read (spec 002 Q6): its owner reads the read model directly when it owns it too, else through
+ * the read model's owner.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, below target
+ * - CRAP Score: 4.3 measured; threshold <= 10
+ * - Caching: none
+ */
 function readThroughOwner(g, e, { split, api, at, readOwner }) {
   const rm = at(e.to);
   const reader = split.owner(e.command) ?? api;
@@ -449,8 +797,18 @@ function readThroughOwner(g, e, { split, api, at, readOwner }) {
   addEdge(g, owner, rm, 'read');
 }
 
-// The owner of a policy that records events (spec 002 Conventions, N2): the services that record the same events, else
-// the one that records its trigger, else the Core Service.
+/**
+ * The owner of a policy that records events (spec 002 Conventions, N2): the services that record the same events, else
+ * the one that records its trigger, else the Core Service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(v · r + S) where v = the policy's events, r = services recording each, S = services
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 85.7% measured; target >= 90%, below target
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function policyOwners(e, { split, services }) {
   const by = [...new Set(e.events.flatMap(split.recordedBy))];
   if (by.length) return by;
@@ -458,6 +816,17 @@ function policyOwners(e, { split, services }) {
   return trigger.length ? trigger : services.filter((s) => s === 'b:svc-core');
 }
 
+/**
+ * Lays a draft onto a split design: its services and stores, its nodes, then each draft edge drawn to the services that own it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model · r + E + S · N + U · S) where S = services, r = recorders per event, U = events only policies record
+ * - Cyclomatic Complexity (CC): 21 measured, its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 95% measured; target >= 90%
+ * - CRAP Score: 21.1 measured; threshold <= 10, over threshold
+ * - Caching: edgesOf caches the draft's edges
+ */
 function applyMicroDraft(g, draft, groupings, scaling) {
   const api = apis(g)[0].id;
   const bus = one(g, 'bus')?.id;
@@ -498,9 +867,19 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   }
 }
 
-// Lays a style-neutral eventline draft onto the baseline. Service groupings and per-service instance counts
-// (`scaling`, keyed by service key) only shape microservices. An import is what the design works with, so the
-// baseline's stand-in Client gives way to the model's own actors and services.
+/**
+ * Lays a style-neutral eventline draft onto the baseline. Service groupings and per-service instance counts
+ * (`scaling`, keyed by service key) only shape microservices. An import is what the design works with, so the
+ * baseline's stand-in Client gives way to the model's own actors and services.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E + model) for a monolith, a split design adds the cost of applyMicroDraft
+ * - Cyclomatic Complexity (CC): 19 measured, its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 19.0 measured; threshold <= 10, over threshold
+ * - Caching: edgesOf caches the draft's edges
+ */
 export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
   dropNode(g, 'b:client');
   if (isMicro(g)) return applyMicroDraft(g, draft, groupings, scaling);

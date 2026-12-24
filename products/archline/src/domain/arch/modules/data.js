@@ -7,19 +7,71 @@ import { isName } from '../lexer.js';
 import { GROUP_LABEL_MAX, slug, serviceKey } from '../groupings.js';
 import { runFor, repeated } from './deploy.js';
 
+/**
+ * The key of a read model with this name.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const readModelKey = (name) => elementKey('read-model', name);
+/**
+ * Whether two names match, ignoring case.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
-// Request-response split designs have no bus, so what nothing records reaches nothing (spec 009 B12).
+/**
+ * Request-response split designs have no bus, so what nothing records reaches nothing (spec 009 B12).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const noBus = (required) => { const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {}; return mode !== 'eda' && topology !== 'monolith'; };
 
-// What a primary line sets up: the store of a group or unit before that of a service; '' is a monolith's one store.
+/**
+ * What a primary line sets up: the store of a group or unit before that of a service; '' is a monolith's one store.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(G) where G = groups and units, a find over them
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const primaryTarget = (groupings, name) => {
   if (name === null) return '';
   const gr = groupings.find((g) => same(g.label, name));
   return gr ? `og:${gr.id}` : serviceKey(name);
 };
 
-// kind, shard and replicas, shared by store and primary, and the keys in `extra`. Null when something was reported.
+/**
+ * kind, shard and replicas, shared by store and primary, and the keys in `extra`. Null when something was reported.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(k) where k = keys in the block
+ * - Cyclomatic Complexity (CC): 20 measured; target <= 8, over target
+ * - Branch Coverage: 72.2% measured; target >= 90%, below target
+ * - CRAP Score: 28.6 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 function settings(st, ctx, extra = []) {
   const bad = (message) => { ctx.fail(message); return null; };
   const allowed = [...extra, 'kind', 'shard', 'replicas'];
@@ -37,13 +89,46 @@ function settings(st, ctx, extra = []) {
 }
 
 
+/**
+ * The store groups and deployment units together, the groupings a name can refer to.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(G) where G = groups and units
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const groupsOf = (required) => [...required.style.groups, ...required.deploy.units];
 
 export default {
   name: 'data',
   requires: ['style', 'deploy'],
+  /**
+   * The empty state of the data module.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop < 50 ms at 10x)
+   * - Complexity: O(1)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
   init: () => ({ stores: [], primaries: [], caches: [], cdns: [], tenancy: null }),
   statements: {
+    /**
+     * Reads a store line: its name, its settings and the read models it keeps.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(k + m²) where k = keys in the block, m = read models listed, a findIndex per name
+     * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over target
+     * - Branch Coverage: 92.3% measured; target >= 90%
+     * - CRAP Score: 9.0 measured; threshold <= 10
+     * - Caching: none
+     */
     store(st, ctx) {
       if (st.args.length !== 1 || !isName(st.args[0]) || !st.block) return ctx.fail('store needs a name and a block, such as store Timelines { readmodels: UserTimeline; kind: key-value }');
       const label = st.args[0].v.trim();
@@ -55,11 +140,33 @@ export default {
       if (!readModels.length) return ctx.fail(`store ${label} needs at least one read model: { readmodels: A, B }`);
       return ctx.own.stores.push({ ...s, id: slug(label), label, readModels });
     },
+    /**
+     * Reads a primary line: the settings of a store that services write to.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(k) where k = keys in the block
+     * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+     * - Branch Coverage: 80% measured; target >= 90%, below target
+     * - CRAP Score: 8.5 measured; threshold <= 10
+     * - Caching: none
+     */
     primary(st, ctx) {
       if (st.args.length > 1 || (st.args.length && !isName(st.args[0])) || !st.block) return ctx.fail('primary needs a block, such as primary TweetFeed { kind: document; replicas: 2 }. Leave the name out for the store of a monolith');
       const s = settings(st, ctx, ['relay']);
       return s && ctx.own.primaries.push({ ...s, target: st.args[0]?.v ?? null });
     },
+    /**
+     * Reads a cache line: the engine and time to live of a read model's cache.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(w) where w = words on the line
+     * - Cyclomatic Complexity (CC): 15 measured; target <= 8, over target
+     * - Branch Coverage: 60% measured; target >= 90%, below target
+     * - CRAP Score: 29.4 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     cache(st, ctx) {
       const [target, ...rest] = st.args;
       const usage = 'cache needs a read model, such as cache UserTimeline redis ttl 5m, or cache UserTimeline none';
@@ -75,6 +182,17 @@ export default {
       if (ttl && !DURATION.test(ttl)) return ctx.fail(`"${ttl}" is not a duration. Write it like 60s, 5m, 24h or 7d`);
       return ctx.own.caches.push({ target: target.v, engine, ttl, line: st.line, endLine: st.endLine });
     },
+    /**
+     * Reads a cdn line: the time to live and hit share of a read model's CDN.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(w) where w = words on the line
+     * - Cyclomatic Complexity (CC): 13 measured; target <= 8, over target
+     * - Branch Coverage: 60% measured; target >= 90%, below target
+     * - CRAP Score: 23.8 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     cdn(st, ctx) {
       const [target, ...rest] = st.args;
       const usage = 'cdn needs a read model, such as cdn SeatMap ttl 60s, or cdn SeatMap ttl 60s hit 95%';
@@ -90,6 +208,17 @@ export default {
       }
       return ctx.own.cdns.push({ target: target.v, ...set, line: st.line, endLine: st.endLine });
     },
+    /**
+     * Reads the tenancy line: the tenancy model, the field that names the tenant and the dedicated tenants.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(k) where k = keys in the block
+     * - Cyclomatic Complexity (CC): 16 measured; target <= 8, over target
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 16.0 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     tenancy(st, ctx) {
       const prev = ctx.own.tenancy;
       if (prev) return ctx.fail(`tenancy is already set on line ${prev.line}`);
@@ -103,6 +232,17 @@ export default {
     },
   },
   checks: [
+    /**
+     * The repeated lines: a store name used twice, a read model placed on two stores, and a second primary, cache or cdn line for one target.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(s + r + p · G + c) where s = store lines, r = read models placed, p = primary lines, G = groupings, c = cache and cdn lines
+     * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Caching: none
+     */
     ({ own, required }) => [
       ...repeated(own.stores, (s) => s.id, (s, p) => `The store name ${s.label} is already used on line ${p.line}`),
       ...repeated(own.stores.flatMap((s) => s.readModels.map((name) => ({ name, label: s.label, line: s.line, endLine: s.endLine }))), (r) => r.name.toLowerCase(), (r, p) => `${r.name} is already in store ${p.label} (line ${p.line}); a read model lives in one store`),
@@ -114,6 +254,17 @@ export default {
   rules: [
     {
       id: 'unknown-reference',
+      /**
+       * Reports store, cache and cdn names that are not read models, and primary targets that are not a service, group or unit.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(m · R + P · (G + S)) where m = names in stores, caches and cdns, R = read models, P = primaries, G = grouped services, S = services
+       * - Cyclomatic Complexity (CC): 15 measured; target <= 8, over target
+       * - Branch Coverage: 94.1% measured; target >= 90%
+       * - CRAP Score: 15.0 measured; threshold <= 10, over threshold
+       * - Caching: none
+       */
       check: ({ own, required, services, readModels }) => {
         const out = [];
         if (readModels) {
@@ -135,12 +286,34 @@ export default {
     },
     {
       id: 'shard-field-missing',
+      /**
+       * Reports sharded stores whose read models are looked up without the shard field, so each read goes to every shard.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(T · R · m) where T = sharded stores, R = read models, m = read models in a store
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 3; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, readModels }) => own.stores.filter((s) => s.shard && s.shard !== 'none').flatMap((s) => (readModels || [])
         .filter((r) => r.params.length && s.readModels.some((n) => same(n, r.label)) && !r.params.includes(s.shard))
         .map((r) => ({ at: s, message: `${s.label} is sharded by ${s.shard}, but ${r.label} is looked up by ${r.params.join(', ')}, so each of its reads goes to every shard` }))),
     },
     {
       id: 'tenant-shard',
+      /**
+       * Reports stores sharded by a field other than the tenant field, from the text and from the model.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(St + P · G + S · g) where St = stores, P = primaries, G = groups and units, S = services, g = grouped services
+       * - Cyclomatic Complexity (CC): 9 measured, its callbacks at most 4; target <= 8, over target
+       * - Branch Coverage: 81.8% measured; target >= 90%, below target
+       * - CRAP Score: 9.5 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required, services, shards }) => {
         const t = own.tenancy;
         if (!t || t.model === 'per-tenant') return [];
@@ -162,6 +335,17 @@ export default {
     },
     {
       id: 'tenant-lookup',
+      /**
+       * Reports read models whose parameters lack the tenant field, under a tenancy line.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(R · p) where R = read models, p = parameters of each
+       * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 5.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, readModels }) => {
         const t = own.tenancy;
         const names = t ? (readModels || []).filter((r) => !r.params.includes(t.field)).map((r) => r.label) : [];
@@ -170,14 +354,47 @@ export default {
     },
     {
       id: 'event-unrecorded',
+      /**
+       * Reports events nothing records in a request-response split design, which has no bus.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(u) where u = unfed entries
+       * - Cyclomatic Complexity (CC): 3 measured, its callbacks at most 2; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 3.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ required, unfed }) => (noBus(required) ? (unfed || []).filter((u) => u.event).map(({ event, readModel, worker }) => ({ message: 'Nothing in the model records ' + event + (readModel ? ', so it feeds ' + readModel + ' from no store' : ', so it triggers ' + worker + ' from no service') + ': request-response services have no bus to hear it from' })) : []),
     },
     {
       id: 'read-model-unfed',
+      /**
+       * Reports read models that list no events in a request-response split design, which has no bus.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(u) where u = unfed entries
+       * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 3.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ required, unfed }) => (noBus(required) ? (unfed || []).filter((u) => !u.event).map(({ readModel }) => ({ message: readModel + ' lists no events, so it projects from no store: request-response services have no bus to hear them from' })) : []),
     },
     {
       id: 'relay-unused',
+      /**
+       * Reports relays set on primaries when the design does not publish through an outbox.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(P) where P = primaries
+       * - Cyclomatic Complexity (CC): 6 measured, its callbacks at most 2; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 6.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required }) => {
         const { mode = 'eda', persistence = 'event-sourced' } = required.style.style ?? {};
         if (mode === 'eda' && persistence === 'state') return [];
@@ -186,6 +403,17 @@ export default {
     },
     {
       id: 'function-connections',
+      /**
+       * Reports relational stores written by code on functions, where each running function opens its own connection.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(P · (G + M · (Q · U + g))) where P = primaries, G = groups, M = members, Q = run lines, U = units, g = unit services
+       * - Cyclomatic Complexity (CC): 2 measured, its callbacks at most 5; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 2.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required }) => {
         const topology = required.style.style?.topology;
         const { units, runs } = required.deploy;
@@ -197,6 +425,17 @@ export default {
       },
     },
   ],
+  /**
+   * Writes the stores, primaries, caches, CDN and tenancy into the resolved fields.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop < 50 ms at 10x)
+   * - Complexity: O((m + K) · X + P · G) where m = read models in stores, K = caches and cdns, X = scoped keys, P = primaries, G = groupings
+   * - Cyclomatic Complexity (CC): 5 measured, its callbacks at most 4; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
   resolve(own, fields, { scoped }) {
     // A read model's key comes from the model, since a name alone can't say its context (spec 009 B8).
     const keyOf = (name) => (scoped || []).find((x) => x.kind === 'read-model' && same(x.shown, name))?.key ?? readModelKey(name);
