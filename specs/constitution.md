@@ -29,7 +29,7 @@ Rationale: two implementations would let the site and the CLI disagree about wha
 
 ### IV. Performance Is Part of Correctness
 `parse`, `check` and one board render MUST stay under 50 ms at 30 kB of DSL and SHOULD stay close to linear in model size.
-Each browser bundle in `site/` MUST stay at or under its gzip limit in `bundle-limits.json`, which the tests and the CI size report both read; a change that crosses a limit, or raises one, MUST have the owner's OK.
+Each bundle listed in `products/eventline/bundle-limits.json` MUST stay at or under its gzip limit there, which the tests and the CI size report both read; a change that crosses a limit, raises one, or adds one for a new bundle MUST have the owner's OK.
 Every changed P0 function MUST carry its budget block, and a P0 change MUST include benchmark results before and after.
 Rationale: eventline is checked and drawn while a person types, so latency is a feature.
 
