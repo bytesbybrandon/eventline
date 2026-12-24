@@ -43,12 +43,13 @@ function DocsNav() {
 
 /**
  * One docs page by its slug; /docs goes to the first page and an unknown slug is not found.
+ * Below 360 px the title block's cells tighten their padding, so the last one fits 320 px (#289).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(P) per render where P = docs pages
  * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e site.spec.ts and smoke.spec.ts open /docs and every docs page; target >= 70%
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e site.spec.ts and smoke.spec.ts open /docs and every docs page, and reflow.spec.ts every page at 320 px; target >= 70%
  * - CRAP Score: 5.0 if every branch runs, 30.0 if none do; threshold <= 25
  * - Caching: none
  */
@@ -102,7 +103,7 @@ const Docs = () => {
           {/* The title block, in the corner every drawing keeps it */}
           <dl className="flex shrink-0 divide-x divide-foreground/30 border-t border-foreground/30 bg-background lg:border-l" data-testid="doc-title-block">
             {[["Set", "archline docs"], ["Part", page.section], ["Sheet", `${index + 1} of ${DOC_PAGES.length}`]].map(([label, value]) => (
-              <div key={label} className="flex-1 px-5 py-3 lg:flex-none lg:px-7 lg:py-4">
+              <div key={label} className="flex-1 px-5 py-3 max-xs:px-3 lg:flex-none lg:px-7 lg:py-4">
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="whitespace-nowrap font-semibold tabular-nums">{value}</dd>
               </div>

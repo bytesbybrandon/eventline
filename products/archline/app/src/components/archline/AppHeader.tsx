@@ -66,12 +66,13 @@ interface Props {
 
 /**
  * The workspace header. Below lg the three style toggles move into the Document menu, so the header fits a phone (#285).
+ * Below 360 px its buttons, gaps and padding tighten, so it fits 320 px with 24 px targets (WCAG 1.4.10 and 2.5.8, #289).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(S) per render where S = style options (7)
  * - Cyclomatic Complexity (CC): 4 counted by hand (1, plus the two panel-label ternaries and the storage warning); target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts, accessibility.spec.ts and style-and-reset.spec.ts reach every branch; target >= 70%
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts (320 to 1024 px), accessibility.spec.ts and style-and-reset.spec.ts reach every branch; target >= 70%
  * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: none
  */
@@ -116,7 +117,7 @@ export function AppHeader(p: Props) {
     },
   ];
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-4">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur max-xs:gap-1 max-xs:px-2 sm:px-4">
       <IconAction label={p.leftOpen ? "Hide design panel" : "Show design panel"} pressed={p.leftOpen} onClick={p.onToggleLeft}>
         <ListChecks className="h-4 w-4" />
       </IconAction>
@@ -159,7 +160,7 @@ export function AppHeader(p: Props) {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" aria-label="Document menu">
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8" aria-label="Document menu">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -287,6 +288,17 @@ function StyleMenuGroup<T extends string>({ label, value, options, labels, onCha
   );
 }
 
+/**
+ * An icon button with its label as a tooltip; it never shrinks, so a header too narrow for it overflows where a test sees it (#289).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(1) per render
+ * - Cyclomatic Complexity (CC): 2 counted by hand (1, plus the pressed class); target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts presses and releases the panel buttons; target >= 70%
+ * - CRAP Score: 2.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
 function IconAction({
   label,
   onClick,
@@ -308,7 +320,7 @@ function IconAction({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("h-9 w-9 rounded-xl", pressed && "bg-accent text-accent-foreground", className)}
+          className={cn("h-9 w-9 shrink-0 rounded-xl max-xs:h-8 max-xs:w-8", pressed && "bg-accent text-accent-foreground", className)}
           onClick={onClick}
           disabled={disabled}
           aria-label={label}
