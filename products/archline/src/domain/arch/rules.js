@@ -37,6 +37,12 @@ export const RULES = {
     why: 'Only event-driven designs over a state store publish through an outbox, so the choice is not used.',
     fix: 'Remove relay from the primary line, or make the design event-driven and state-stored.',
   },
+  'relay-unwritten': {
+    severity: 'warn', category: 'data',
+    title: 'An outbox relay is chosen for a store nothing writes',
+    why: 'A relay publishes what is written to its store, and no command or policy writes this one, so it has no relay and the choice is not used.',
+    fix: 'Remove relay from the primary line, or give the service a command or policy that records events.',
+  },
   'event-unrecorded': {
     severity: 'warn', category: 'data',
     title: 'A read model or worker hears an event that nothing records',

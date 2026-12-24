@@ -173,6 +173,7 @@ cache <read model> none
   Without a name it is a monolith's one store.
 - `relay` picks how a state store's outbox reaches the bus.
   Only state stores in a design with a bus have a relay; event stores publish directly, and `arch.relay-unused` warns about a relay no store uses (spec 009 B2).
+  In an imported split design, a store that no command or policy writes has no relay either, and `arch.relay-unwritten` warns about a relay chosen for it (spec 009 B16).
 - **Defaults from eventline:** `@arch.shard(field)` on a boundary shards the primary store.
   `@arch.cache` on a read model sets the cache, as `@arch.cache(redis, ttl=5m)`; without an engine it is the generic read cache.
   The text wins over both.
@@ -267,6 +268,7 @@ These rules replaced the per-requirement rules:
 | `arch.scale-below-target` | extension | warn | A fixed count is lower than the target or the zones need |
 | `arch.scale-ignored` | extension | warn | A `scale` line names something that runs on functions |
 | `arch.relay-unused` | extension | warn | An outbox relay is chosen for a store that has none |
+| `arch.relay-unwritten` | extension | warn | An outbox relay is chosen for a store nothing writes |
 | `arch.event-unrecorded` | extension | warn | Without a bus, a read model or worker hears an event that nothing records |
 | `arch.read-model-unfed` | extension | warn | Without a bus, a read model lists no events |
 | `arch.unprofiled` | extension | info | Commands or read models that have no profile, counted, starting with the first |
