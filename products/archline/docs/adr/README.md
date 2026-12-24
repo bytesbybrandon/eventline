@@ -14,7 +14,7 @@ Maintain new/changed durable decisions here as individual ADR files.
 - ADR-0005 C4-ish but not C4-tethered (accepted, source: docs/spec/ADRS.md)
 - ADR-0006 Event naming contract (accepted, source: docs/spec/ADRS.md)
 - [ADR-0007 Decider core with a projected architecture view](0007-decider-and-projection.md) (accepted)
-- [ADR-0008 The .arch text holds architecture choices; documents save facts only](0008-arch-text-and-document-format.md) (accepted)
+- [ADR-0008 The .arch text holds architecture choices; documents save facts only](0008-arch-text-and-document-format.md) (accepted; its format part superseded by ADR-0020)
 - [ADR-0009 Three style axes and a microservices topology](0009-style-axes-and-topology.md) (accepted)
 - [ADR-0010 A local extension kernel until the shared one is published](0010-local-kernel.md) (superseded by ADR-0015)
 - [ADR-0011 archline moves into the productline repository when it is usable](0011-productline-monorepo-home.md) (accepted)
@@ -26,3 +26,4 @@ Maintain new/changed durable decisions here as individual ADR files.
 - [ADR-0017 The arch.data, arch.ops and arch.flow modules](0017-data-ops-and-flow-modules.md) (accepted; number assigned at merge)
 - [ADR-0018 The serverless topology and run lines](0018-serverless-and-run.md) (accepted; number assigned at merge)
 - [ADR-0019 The timeline is saved as facts, in format 7](0019-timeline-saved-as-facts.md) (accepted; number assigned at merge)
+- [ADR-0020 Documents save the model's source, and draft keys come from ids and contexts](0020-source-only-documents-and-id-keys.md) (accepted; number assigned at merge)

@@ -62,13 +62,13 @@ Paths are under `products/archline/`.
 
 ## Phase 4: Identity and format 7 (PR 5)
 
-- [ ] T042 B8: the tests of ENGINE-CHANGES "Same names in two contexts" (fail), then scoping in `src/adapters/eventline.js`, shown names, `.arch` qualified names and the ambiguity warning
-- [ ] T043 B9: tests that a renamed element with an `@id` keeps its node id and position (fail), then `keys.js` per FR-019
-- [ ] T044 B10 and #229: codec tests for the `source`-only document, re-translation, a text-only share link, a source that no longer parses and a missing parser (fail), then `decodeDocument(text, { parse })` and `encodeDocument`
-- [ ] T045 Inject the parser into decoding in `site/app.js`, `bin/archline.mjs` and the document store wiring; `test/ports.test.js` checks it
-- [ ] T046 Re-record; the PR lists each recording change with its B item; confirm SC-003 against `dyad-e073b39.json`
-- [ ] T046a Draft facts (spec 002 T002, coordinator, 2026-12-23): turn on the `draft: facts instead of pre-wired edges` test, then the draft keeps facts and the projection derives the edges
-- [ ] T047 [P] ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008)
+- [x] T042 B8: the tests of ENGINE-CHANGES "Same names in two contexts" (fail), then scoping in `src/adapters/eventline.js`, shown names, `.arch` qualified names and the ambiguity warning
+- [x] T043 B9: tests that a renamed element with an `@id` keeps its node id and position (fail), then `keys.js` per FR-019
+- [x] T044 B10 and #229: codec tests for the `source`-only document, re-translation, a text-only share link, a source that no longer parses and a missing parser (fail), then `decodeDocument(text, { parse })` and `encodeDocument`
+- [x] T045 Inject the parser into decoding in `site/app.js`, `bin/archline.mjs` and the document store wiring; `test/ports.test.js` checks it
+- [x] T046 Re-record; the PR lists each recording change with its B item; confirm SC-003 against `dyad-e073b39.json`
+- [x] T046a Draft facts (spec 002 T002, coordinator, 2026-12-23): turn on the `draft: facts instead of pre-wired edges` test, then the draft keeps facts and the projection derives the edges
+- [x] T047 [P] ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008)
 
 ## Phase 5: Docs and close (PR 6)
 

@@ -1,6 +1,6 @@
 # ADR-0008: The .arch text holds architecture choices; documents save facts only
 
-Status: accepted (2026-12-17), amended 2026-12-17 (version 6)
+Status: accepted (2026-12-17), amended 2026-12-17 (version 6); the format part is superseded by ADR-0020 (2026-12-23)
 
 ## Context
 

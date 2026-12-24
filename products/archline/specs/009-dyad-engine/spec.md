@@ -335,13 +335,14 @@ Each item has a test that fails on the adopted engine, and is the only reason a 
 | B5 | 3 | Write edges labelled `append` when event-sourced where Dyad writes `write` | spec 004 edge cases |
 | B6 | 3 | Each spec 002 finding that Appendix E marks "carry" and Dyad does not already satisfy | spec 002 |
 | B7 | 3 | Event names `architecture-deadletter-set` and `architecture-responsetime-set` in timeline entries | owner |
-| B8 | 4 | Read models and commands of two contexts kept apart: new nodes, labels `Sales.Order`, edges split | ENGINE-CHANGES |
-| B9 | 4 | Node ids from `keys.js` (`#id` or context-qualified), so ids and the position keys change | ENGINE-CHANGES |
+| B8 | 4 | Read models and commands of two contexts kept apart: new nodes, labels `Sales.Order`, edges split; read model keys qualified with their context; the draft lists `name` and `context` for read models and commands | ENGINE-CHANGES |
+| B9 | 4 | Node ids from `keys.js` (`#id` or context-qualified), so ids and the position keys change; read models only, since services, workers and actors keep name keys that `.arch` lines use (coordinator, 2026-12-23, reversible; the owner is told) | ENGINE-CHANGES |
 | B10 | 4 | Codec output only, no recording change (recordings hold no `version` and read the source from the state): saved documents hold `source` instead of `draft` | owner, #229 |
 | B11 | 3 | An `UpdateModel` whose source name and text equal the current ones records nothing | spec 001 (T008) |
 | B12 | 3 | Without a bus, a read model's event that nothing in the model records feeds it from no store (Dyad feeds it from every service's store, which grows with the square of the model and draws data flow that does not exist), and the `event-unrecorded` warning names the event and the read model; such an event also triggers its worker from no service and is listed on no store (Dyad: from and on every service's), and the warning names the worker; an event only a policy records is recorded by the policy's owner | coordinator, 2026-12-23, reversible; the owner is told |
 | B13 | 3 | Spec 002 N3: the gateway routes to the Core Service only the commands outside every service (Dyad: `route` whenever it exists), and the Core Service writes its store only when it records something | coordinator, 2026-12-23, reversible; the owner is told |
 | B14 | 3 | Without a bus, a read model whose model lists no events projects from no store, and the `read-model-unfed` warning names it (no recording change: no scenario has such a read model) | coordinator, 2026-12-23, reversible; the owner is told |
+| B15 | 4 | Draft facts (spec 002 T002): the draft keeps policies, command reads and each read model's events instead of the edges drawn from them, which the domain derives; only the draft in the recordings changes | coordinator, 2026-12-23, reversible; the owner is told |
 
 ## Appendix C: Scenarios
 

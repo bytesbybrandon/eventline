@@ -113,7 +113,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       paths.set(n + ' ' + topology, f);
       rows.push({ n, kB: +(text.length / 1024).toFixed(1), topology, nodes: v.nodes.length, edges: v.edges.length,
         parse_ms: ms(() => parse(text)), import_ms: ms(() => m.importEventlineDsl(text, { parse, name: 'x' })),
-        project_ms: ms(f.project), edit_ms: ms(f.edit), open_ms: ms(() => m.decodeDocument(enc), 7) });
+        project_ms: ms(f.project), edit_ms: ms(f.edit), open_ms: ms(() => m.decodeDocument(enc, { parse }), 7) });
     }
   }
   console.log(JSON.stringify(rows, null, 1));
