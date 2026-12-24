@@ -9,7 +9,16 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm test --workspaces --if-present && node --test \"test/**/*.test.js\""
+    "test": "npm test --workspaces --if-present && node --test \"test/**/*.test.js\"",
+    "measure": "node scripts/measure.js . --max-crap 30"
+  },
+  "measure": {
+    "paths": [
+      "scripts"
+    ],
+    "tiers": {
+      "scripts/": "P2"
+    }
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
