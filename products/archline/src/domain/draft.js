@@ -10,9 +10,9 @@ const derived = new WeakMap();
  * # Performance & Risk Budget
  * - Tier: P0 (inside every projection)
  * - Complexity: O(model) once per draft, then O(1) from the cache
- * - Cyclomatic Complexity (CC): measured by `npm run measure`; target <= 8
- * - Branch Coverage: measured by `npm run measure`; target >= 80%
- * - CRAP Score: measured by `npm run measure`; threshold <= 10
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: a WeakMap by draft, which is never changed once made
  */
 export function edgesOf(draft) {
@@ -21,12 +21,34 @@ export function edgesOf(draft) {
   return derived.get(draft);
 }
 
+/**
+ * The edges of one policy: its trigger, its call when it sends a command, and its append when it records events.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const policyEdges = ({ runner, trigger, calls, emits }) => [
   { from: '@store', to: runner, rel: 'trigger', label: trigger ?? 'schedule', ...(calls.length ? { calls } : {}) },
   ...(calls.length ? [{ from: runner, to: '@api', rel: 'call', label: calls[0] }] : []),
   ...(emits.length ? [{ from: runner, to: '@store', rel: 'append', label: 'append', events: emits, ...(trigger ? { trigger } : {}) }] : []),
 ];
 
+/**
+ * Derives the draft's edges in drawing order: reads, commands, projections and queries, policy edges, then other facts.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model + F) where F = the draft's edge facts, one pass over each list
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 20% measured; target >= 90%, below target
+ * - CRAP Score: 17.8 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 function derive(draft) {
   const facts = draft.edges || [];
   return [

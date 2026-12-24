@@ -1,6 +1,17 @@
 // .arch text: one statement per line, a { ... } block may span lines. // and /* */ comments work as in eventline.
 const PUNCT = new Set(['{', '}', ':', ';', ',']);
 
+/**
+ * Splits .arch text into words, quoted names, punctuation and line breaks, skipping comments and reporting unclosed ones.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(L), one pass over the characters of the text
+ * - Cyclomatic Complexity (CC): 27 measured; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 27.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function tokenize(text) {
   const s = String(text);
   const tokens = [];
@@ -42,7 +53,17 @@ export function tokenize(text) {
   return { tokens, errors };
 }
 
-// Groups tokens into statements. Line breaks end a statement except inside a block.
+/**
+ * Groups tokens into statements. Line breaks end a statement except inside a block.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(L), one pass over the tokens
+ * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over target
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 10.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function statements(text) {
   const { tokens, errors } = tokenize(text);
   const out = [];
@@ -63,10 +84,42 @@ export function statements(text) {
   return { statements: out, errors };
 }
 
+/**
+ * Whether a token is a name: a word or a quoted string.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const isName = (t) => Boolean(t) && (t.t === 'word' || t.t === 'str');
+/**
+ * A token as written in a message: its text, or its punctuation.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const show = (t) => (t.t === 'word' || t.t === 'str' ? t.v : t.t);
 
-// A comma-separated list of names.
+/**
+ * A comma-separated list of names.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(w) where w = tokens
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function list(tokens) {
   const values = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -80,13 +133,34 @@ export function list(tokens) {
   return { ok: true, value: values };
 }
 
+/**
+ * Reads a block entry, a key and a comma-separated list of names.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(w) where w = tokens of the entry
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function entryOf(tokens) {
   if (tokens[0].t !== 'word' || tokens[1]?.t !== ':') return { ok: false, message: 'A block holds key: value pairs, such as services: A, B' };
   const values = list(tokens.slice(2));
   return values.ok ? { ok: true, key: tokens[0].v, values: values.value } : values;
 }
 
-// keyword, the words after it, and the block's key: value pairs.
+/**
+ * keyword, the words after it, and the block's key: value pairs.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(w) where w = tokens of the statement, a few passes
+ * - Cyclomatic Complexity (CC): 14 measured, its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 14.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function shape(stmt) {
   const toks = stmt.tokens;
   const at = { line: stmt.line, endLine: stmt.endLine };

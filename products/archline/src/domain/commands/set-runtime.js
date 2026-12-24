@@ -5,7 +5,17 @@ import { servicesOf } from './services.js';
 
 export const RUNTIME_SET = 'architecture-runtime-set';
 
-// What can be given a runtime, by compute key, with the name the text uses for it.
+/**
+ * What can be given a runtime, by compute key, with the name the text uses for it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(S + d + G) where S = services, d = draft nodes, G = groupings
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 50% measured; target >= 90%, below target
+ * - CRAP Score: 4.1 measured; threshold <= 10
+ * - Caching: none
+ */
 const runTargets = (state) => new Map([
   ['api', 'API'], ['core', 'Core'],
   ...servicesOf(state).map((s) => [computeKey(s.key), s.label]),
@@ -13,6 +23,17 @@ const runTargets = (state) => new Map([
   ...state.groupings.filter((gr) => gr.share === 'deployment').map((gr) => [`og:${gr.id}`, gr.label]),
 ]);
 
+/**
+ * Decides what a service, unit or worker runs on, recording nothing when it already runs there.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(S + d + G) where S = services, d = draft nodes, G = groupings, from runTargets
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 7.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function decideSetRuntime(state, command, meta) {
   const name = runTargets(state).get(command.target);
   if (!name) return fail('run-target-unknown', `there is no service, unit or worker ${command.target}`, { target: command.target });

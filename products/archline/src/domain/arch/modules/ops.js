@@ -6,6 +6,17 @@ import { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, INSTANCE_CONNECTIONS, READ_N
 import { runFor, targetKey, repeated } from './deploy.js';
 import { serviceKey } from '../groupings.js';
 
+/**
+ * Whether two names match, ignoring case.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const KINDS = { C: 'command', Q: 'read model', S: 'stream' };
 const MEASURES = { C: ['ack', 'commit'], Q: ['read'], S: ['read'] };
@@ -30,9 +41,30 @@ const EXAMPLES = {
   S: 'S: UserTimeline (10k msg/s) -> <20ms p95 | PA/EL ephemeral',
 };
 
+/**
+ * The argument tokens written back as text, with strings quoted.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(t) where t = tokens
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 3; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const written = (tokens) => tokens.map((t) => (t.t === 'str' ? `"${t.v.replace(/["\\]/g, '\\$&')}"` : t.v ?? t.t)).join(' ').replace(/ ,/g, ',');
 
-// Reads what is between the parentheses: null for nothing or ?, undefined when it isn't a load.
+/**
+ * Reads what is between the parentheses: null for nothing or ?, undefined when it isn't a load.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Branch Coverage: 90.9% measured; target >= 90%
+ * - CRAP Score: 6.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function readScale(text, kind, ctx) {
   if (!text.trim() || /^\?+$/.test(text.trim())) return null;
   const scale = parseScale(text);
@@ -41,7 +73,17 @@ function readScale(text, kind, ctx) {
   return scale;
 }
 
-// The response time after ->, as { slo, rest }, or null once ctx.fail has said what is wrong.
+/**
+ * The response time after ->, as { slo, rest }, or null once ctx.fail has said what is wrong.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 13 measured; target <= 8, over target
+ * - Branch Coverage: 95% measured; target >= 90%
+ * - CRAP Score: 13.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 function readSlo(rest, kind, ctx) {
   if (!rest.startsWith('->')) return { slo: null, rest };
   const s = SLO.exec(rest);
@@ -55,7 +97,17 @@ function readSlo(rest, kind, ctx) {
   return { slo: { text, ms: s[1].startsWith('?') ? null : Number(s[1]) * (s[2] === 's' ? 1000 : 1), measure: measures[0] ?? MEASURES[kind][0] }, rest: rest.slice(s[0].length) };
 }
 
-// The consistency after |, as { consistency, rest }, or null once ctx.fail has said what is wrong.
+/**
+ * The consistency after |, as { consistency, rest }, or null once ctx.fail has said what is wrong.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function readConsistency(rest, ctx) {
   if (!rest.startsWith('|')) return { consistency: null, rest };
   const consistency = CONSISTENCIES.find((c) => new RegExp(`^\\|\\s*${c}(?![\\w/])`).test(rest)) ?? null;
@@ -63,7 +115,17 @@ function readConsistency(rest, ctx) {
   return { consistency, rest: rest.slice(rest.indexOf(consistency) + consistency.length).trim() };
 }
 
-// One option at the start of rest, as { option, rest }, or null once ctx.fail has said what is wrong.
+/**
+ * One option at the start of rest, as { option, rest }, or null once ctx.fail has said what is wrong.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(o) where o = options read so far
+ * - Cyclomatic Complexity (CC): 19 measured; target <= 8, over target
+ * - Branch Coverage: 94.7% measured; target >= 90%
+ * - CRAP Score: 19.1 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 function readOption(rest, kind, options, ctx) {
   const o = OPTION.exec(rest);
   const known = o && Object.hasOwn(OPTIONS, o[1]) ? OPTIONS[o[1]] : null;
@@ -75,7 +137,17 @@ function readOption(rest, kind, options, ctx) {
   return { option: { name: o[1], args: o[2]?.trim() ?? null }, rest: rest.slice(o[0].length) };
 }
 
-// The options of a line, in order, or null once ctx.fail has said what is wrong.
+/**
+ * The options of a line, in order, or null once ctx.fail has said what is wrong.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(o²) where o = options on the line, a some over earlier options per option
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function readOptions(text, kind, ctx) {
   const options = [];
   for (let rest = text; rest;) {
@@ -87,7 +159,17 @@ function readOptions(text, kind, ctx) {
   return options;
 }
 
-// A C, Q or S line: a name and its load, then a response time, a consistency and options, each read in turn.
+/**
+ * A C, Q or S line: a name and its load, then a response time, a consistency and options, each read in turn.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(t + o²) where t = tokens, o = options on the line
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 8; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const operation = (kind) => (st, ctx) => {
   const m = LINE.exec(written(st.args));
   if (!m || st.block) return ctx.fail(`A ${kind} line names a ${KINDS[kind]} and its load, such as ${EXAMPLES[kind]}`);
@@ -102,18 +184,73 @@ const operation = (kind) => (st, ctx) => {
   return ctx.own.lines.push({ kind, name, scale, slo: timed.slo, consistency: consistent.consistency, options, optionsText, line: st.line, endLine: st.endLine });
 };
 
+/**
+ * An ops line with its load filled in from the default line, else the default load.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const asOperation = (line, fallback) => ({ ...line, scale: line.scale ?? fallback?.scale ?? parseScale(DEFAULT_LOAD) });
+/**
+ * The ops lines of one kind, each with its load filled in.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n) where n = ops lines
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const linesOf = (own, kind) => own.lines.filter((l) => l.kind === kind).map((l) => asOperation(l, own.fallback));
+/**
+ * The command and read model lines, with their response time filled in and their failure options read.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n · o) where n = ops lines, o = options per line
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 4; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const failures = (own) => own.lines.filter((l) => l.kind !== 'S').map((l) => ({ l: { ...l, slo: l.slo ?? own.fallback?.slo ?? null }, ...failureOf(l) }));
 
 export default {
   name: 'ops',
   requires: ['style', 'deploy', 'data'],
+  /**
+   * The empty state of the ops module.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop < 50 ms at 10x)
+   * - Complexity: O(1)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
   init: () => ({ lines: [], fallback: null }),
   statements: {
     C: operation('C'),
     Q: operation('Q'),
     S: operation('S'),
+    /**
+     * Reads the default line: the load and response time of operations without their own.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(t) where t = tokens
+     * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over target
+     * - Branch Coverage: 55.6% measured; target >= 90%, below target
+     * - CRAP Score: 18.8 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     default(st, ctx) {
       const prev = ctx.own.fallback;
       if (prev) return ctx.fail(`default is already set on line ${prev.line}`);
@@ -128,7 +265,29 @@ export default {
     },
   },
   checks: [
+    /**
+     * A second line of one kind for one operation.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(l) where l = operation lines
+     * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Caching: none
+     */
     ({ own }) => repeated(own.lines, (l) => `${l.kind}:${l.name.toLowerCase()}`, (l, p) => `${l.name} already has a ${l.kind} line on line ${p.line}`),
+    /**
+     * An operation line of the wrong kind: a read model on a C line, or a command on a Q or S line.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(l · (C + R)) where l = operation lines, C = commands, R = read models, a scan of both per line
+     * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 12; target <= 8
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Caching: none
+     */
     ({ own, commands, readModels }) => own.lines.flatMap((l) => {
       const isCommand = (commands || []).some((c) => same(c.name, l.name));
       const isReadModel = (readModels || []).some((r) => same(r.label, l.name));
@@ -141,6 +300,17 @@ export default {
   rules: [
     {
       id: 'unknown-reference',
+      /**
+       * Reports ops lines that name no command, read model or event of the imported model.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n · (C + R + E)) where n = ops lines, C = commands, R = read models, E = events
+       * - Cyclomatic Complexity (CC): 3 measured, its callbacks at most 3; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 3.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, commands, readModels, events }) => {
         if (!commands || !readModels) return [];
         // A command where a read model goes, or the reverse, is reported by the checks above.
@@ -153,11 +323,33 @@ export default {
     // The next ones are about the design, not the text, so they never stop it from being applied.
     {
       id: 'query-consistency',
+      /**
+       * Reports strict read model lines whose read model is not updated with the write.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n + q · R) where n = ops lines, q = Q lines, R = read models
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 3; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, readModels }) => linesOf(own, 'Q').filter((l) => isStrict(l) && (readModels || []).some((r) => same(r.label, l.name) && r.update !== 'inline'))
         .map((l) => ({ at: l, message: `${l.name} must return the latest data (${l.consistency}), but the model doesn't update it with the write. Add @update(inline) to the read model, or use PA/EL` })),
     },
     {
       id: 'stale-copy',
+      /**
+       * Reports the caches, CDNs and replicas a strict read model line can't use.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n + q · (R + K + m)) where q = Q lines, R = read models, K = cache and cdn lines, m = read models in stores
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 8; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required, readModels }) => linesOf(own, 'Q').filter(isStrict).flatMap((l) => {
         const rm = (readModels || []).find((r) => same(r.label, l.name));
         const line = required.data.caches.find((c) => same(c.target, l.name));
@@ -173,6 +365,17 @@ export default {
     },
     {
       id: 'read-capacity',
+      /**
+       * Reports read models whose read load needs more nodes than their cache, replicas or shards give.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n + q · (R + K + m)) where q = Q lines, R = read models, K = cache and cdn lines, m = read models in stores
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 15; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required, readModels }) => linesOf(own, 'Q').flatMap((l) => {
         const rm = (readModels || []).find((r) => same(r.label, l.name));
         if (!rm) return [];
@@ -191,17 +394,50 @@ export default {
     },
     {
       id: 'idempotency-missing',
+      /**
+       * Reports queued commands without an idempotency key.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n + c · C) where n = ops lines, c = C lines, C = commands
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 4; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, commands }) => linesOf(own, 'C')
         .filter((l) => isQueued(l) && !hasOption(l, 'idempotent') && !(commands || []).some((c) => same(c.name, l.name) && c.dedupe))
         .map((l) => ({ at: l, message: `${l.name} goes through a queue during bursts, and a queue can deliver twice. Add idempotent(<field>) with the field that tells repeats apart` })),
     },
     {
       id: 'timeout-missing',
+      /**
+       * Reports lines that say what happens on failure but not when waiting counts as failing.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n · o) where n = ops lines, o = options per line
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own }) => failures(own).filter((f) => f.onFailure && !f.timeout)
         .map(({ l, onFailure }) => ({ at: l, message: `${l.name} says what happens when it fails (${onFailure}), but not when waiting counts as failing. Add timeout(<duration>)` })),
     },
     {
       id: 'failure-undecided',
+      /**
+       * Reports lines that both fail open and fail closed, or time out with nothing said about what follows.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n · o) where n = ops lines, o = options per line
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 5; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own }) => failures(own).flatMap(({ l, onFailure, timeout }) => {
         if (hasOption(l, 'fail-open') && hasOption(l, 'fail-closed')) return [{ at: l, message: `${l.name} both fails open and fails closed. Keep one of them` }];
         return timeout && !onFailure ? [{ at: l, message: `${l.name} gives up after ${timeout}, and nothing says what happens then. Add fail-closed, fail-open or degrades("...")` }] : [];
@@ -209,16 +445,49 @@ export default {
     },
     {
       id: 'timeout-over-slo',
+      /**
+       * Reports lines whose timeout is longer than their response time allows.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n · o) where n = ops lines, o = options per line
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 4; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own }) => failures(own).filter((f) => f.timeout && f.l.slo?.ms && parseTimeout(f.timeout) > f.l.slo.ms)
         .map(({ l, timeout }) => ({ at: l, message: `${l.name} waits up to ${timeout}, longer than its response time allows (${l.slo.text})` })),
     },
     {
       id: 'fail-open-strict',
+      /**
+       * Reports strict lines that fail open or degrade.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n · o) where n = ops lines, o = options per line
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own }) => failures(own).filter((f) => isStrict(f.l) && ['fail-open', 'degrades'].includes(f.onFailure))
         .map(({ l, onFailure }) => ({ at: l, message: `${l.name} must be right every time (${l.consistency}), but ${onFailure} lets it go on without the real answer. Use fail-closed` })),
     },
     {
       id: 'limit-below-load',
+      /**
+       * Reports lines whose total limit is below the load they get.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n · o) where n = ops lines, o = options per line
+       * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 8; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own }) => failures(own).flatMap(({ l, limit }) => {
         const total = limit && parseLimit(limit);
         if (!total || total.per || !l.scale || !l.scale.rps || !total.scale.rps || total.scale.rps >= l.scale.rps) return [];
@@ -227,6 +496,17 @@ export default {
     },
     {
       id: 'scale-below-load',
+      /**
+       * Reports fixed counts below what the load of the commands they handle needs.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(n + F · (Q · U + S · M + h · c)), F = scale lines, Q = run lines, U = units, S = services, M = members, h = their commands, c = C lines
+       * - Cyclomatic Complexity (CC): 7 measured, its callbacks at most 8; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 7.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required, services, commands }) => {
         if (!services || !commands || !hasLoad(own)) return [];
         const { units, scales, runs } = required.deploy;
@@ -247,6 +527,17 @@ export default {
     },
     {
       id: 'unprofiled',
+      /**
+       * Lists the commands and read models sized from the default load, when any load is set.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O((C + R) · n) where C = commands, R = read models, n = ops lines, a some over lines per name
+       * - Cyclomatic Complexity (CC): 8 measured, its callbacks at most 3; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 8.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, commands, readModels }) => {
         if (!hasLoad(own)) return [];
         const has = (kind, name) => own.lines.some((l) => l.kind === kind && l.scale && same(l.name, name));
@@ -256,6 +547,17 @@ export default {
       },
     },
   ],
+  /**
+   * Writes the ops lines and the default into the resolved fields, without their positions.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop < 50 ms at 10x)
+   * - Complexity: O(n) where n = ops lines
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 2.0 measured; threshold <= 10
+   * - Caching: none
+   */
   resolve(own, fields) {
     const strip = ({ line, endLine, optionsText, ...rest }) => rest;
     fields.operations = { fallback: own.fallback && strip(own.fallback), lines: own.lines.map(strip) };

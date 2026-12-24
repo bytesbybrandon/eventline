@@ -6,7 +6,17 @@ import { ensureLoadBalancer, managedEntry } from './entry.js';
 import { cdnFor } from './cdn.js';
 import { INSTANCE_RPS, INSTANCE_CONNECTIONS, GATEWAY_CAPACITY, READ_NODE_RPS, operationsOf, hasLoad, sumLoad, nodesFor, formatLoad, isQueued, isStrict, mayLag, hasOption, afterCdn } from './load.js';
 
-/** The document's caches once consistency has had its say: none for strict reads, one where a Q line asks for it. */
+/**
+ * The document's caches once consistency has had its say: none for strict reads, one where a Q line asks for it.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model) plus operationsOf: O((C + Q) · l) where C = commands, Q = read models, l = load lines
+ * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 9.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function cachesFor(doc) {
   const caches = { ...doc.caches };
   // Read models by key, built once rather than once per query (spec 005); the first of a repeated key wins, as find would.
@@ -21,7 +31,17 @@ export function cachesFor(doc) {
   return caches;
 }
 
-// `operations` are the requests the node shows; `carried` also counts what else takes up its capacity.
+/**
+ * `operations` are the requests the node shows; `carried` also counts what else takes up its capacity.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n + m) where n = operations shown, m = operations carried
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 5.0 measured; threshold <= 10
+ * - Caching: none
+ */
 function size(node, operations, rpsEach, connectionsEach, carried = operations) {
   node.load = formatLoad(sumLoad(operations));
   node.detail = `${node.kind === 'gateway' ? 'API gateway' : 'service'} · ${node.load}`;
@@ -30,6 +50,17 @@ function size(node, operations, rpsEach, connectionsEach, carried = operations) 
   setInstances(node, floor, ceiling);
 }
 
+/**
+ * Shows each read model's load, and gives a read that may lag replicas when its load needs more than one node.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(E + q) where q = queries
+ * - Cyclomatic Complexity (CC): 6 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 85.7% measured; target >= 90%, below target
+ * - CRAP Score: 6.1 measured; threshold <= 10
+ * - Caching: the graph index
+ */
 function sizeReads(g, queries) {
   // Read models stored elsewhere or behind a cache, found in one pass; the loop adds only replicas and their edges.
   const elsewhereIds = new Set(g.edges.filter((e) => e.label === 'stored in' || e.label.startsWith('fill')).map((e) => e.from));
@@ -47,7 +78,17 @@ function sizeReads(g, queries) {
   }
 }
 
-// A stream pushes to clients through the entry tier; past what one entry node can carry, a fan-out tier does the work.
+/**
+ * A stream pushes to clients through the entry tier; past what one entry node can carry, a fan-out tier does the work.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(s · (N + f)) where s = streams, f = sourceRefs on stores and buses, a node scan per stream on an event
+ * - Cyclomatic Complexity (CC): 7 measured, its callbacks at most 3; target <= 8
+ * - Branch Coverage: 85.7% measured; target >= 90%, below target
+ * - CRAP Score: 7.1 measured; threshold <= 10
+ * - Caching: none
+ */
 function addStreams(g, streams) {
   const api = apis(g)[0].id;
   for (const op of streams) {
@@ -63,6 +104,17 @@ function addStreams(g, streams) {
   }
 }
 
+/**
+ * Sizes the design from its loads: services, the entry tier and its load balancer, burst queues, read replicas and stream fan-outs.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E + C log C + (C + Q) · l + s · N), C commands, Q read models, l load lines, s streams
+ * - Cyclomatic Complexity (CC): 15 measured, its callbacks at most 2; target <= 8, over target
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 15.1 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function applyOps(g, doc) {
   g.operations = operationsOf(doc.draft, doc.operations);
   g.sized = hasLoad(doc.operations) && g.operations.length > 0;

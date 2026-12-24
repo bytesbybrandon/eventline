@@ -2,13 +2,33 @@
 import { addNode, addEdge, dropEdges, apis, byRole } from './graph.js';
 import { operationsOf, isStrict } from './load.js';
 
-/** The document's CDN choices by read model key, without queries that must return the latest data. */
+/**
+ * The document's CDN choices by read model key, without queries that must return the latest data.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model · l + k) where l = operation lines of the text, k = CDN choices, operationsOf finds a line per operation
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function cdnFor(doc) {
   const strict = new Set(operationsOf(doc.draft, doc.operations).filter((o) => o.kind === 'Q' && isStrict(o)).map((o) => o.key));
   return Object.fromEntries(Object.entries(doc.cdn).filter(([key]) => !strict.has(key)));
 }
 
-// Runs once the design has its size: whatever clients reach by then, a load balancer or the API itself, is behind the CDN.
+/**
+ * Runs once the design has its size: whatever clients reach by then, a load balancer or the API itself, is behind the CDN.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model · l + k · N + E + F · N) where l = operation lines, k = CDN choices, F = edges into the front, a find over nodes for each
+ * - Cyclomatic Complexity (CC): 6 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, below target
+ * - CRAP Score: 6.6 measured; threshold <= 10
+ * - Caching: none
+ */
 export function applyCdn(g, doc) {
   const chosen = Object.entries(cdnFor(doc)).flatMap(([key, { ttl }]) => {
     const node = g.nodes.find((n) => n.id === key);
