@@ -282,20 +282,25 @@ export default {
      *
      * # Performance & Risk Budget
      * - Tier: P0 (edit loop < 50 ms at 10x)
-     * - Complexity: O(l · (C + R)) where l = operation lines, C = commands, R = read models, a scan of both per line
-     * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 12; target <= 8
-     * - Branch Coverage: 100% measured; target >= 90%
-     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Complexity: O(l + C + R) where l = operation lines, C = commands, R = read models, each name found in a Set built once
+     * - Cyclomatic Complexity (CC): 3 counted by hand, its callbacks at most 10, the per-line one over target; target <= 8
+     * - Branch Coverage: 77.8% measured (lcov, 14 of 18 branches, callbacks included); target >= 90%, below target
+     * - CRAP Score: 3.1 from these; threshold <= 10
      * - Caching: none
      */
-    ({ own, commands, readModels }) => own.lines.flatMap((l) => {
-      const isCommand = (commands || []).some((c) => same(c.name, l.name));
-      const isReadModel = (readModels || []).some((r) => same(r.label, l.name));
-      if (l.kind === 'C' && isReadModel && !isCommand) return [{ at: l, message: `${l.name} is a read model; write Q: ${l.name}` }];
-      if (l.kind === 'Q' && isCommand && !isReadModel) return [{ at: l, message: `${l.name} is a command; write C: ${l.name}` }];
-      if (l.kind === 'S' && isCommand && !isReadModel) return [{ at: l, message: `${l.name} is a command; a stream pushes a read model or an event` }];
-      return [];
-    }),
+    ({ own, commands, readModels }) => {
+      const lower = (name) => String(name).toLowerCase();
+      const commandNames = new Set((commands || []).map((c) => lower(c.name)));
+      const readModelNames = new Set((readModels || []).map((r) => lower(r.label)));
+      return own.lines.flatMap((l) => {
+        const isCommand = commandNames.has(lower(l.name));
+        const isReadModel = readModelNames.has(lower(l.name));
+        if (l.kind === 'C' && isReadModel && !isCommand) return [{ at: l, message: `${l.name} is a read model; write Q: ${l.name}` }];
+        if (l.kind === 'Q' && isCommand && !isReadModel) return [{ at: l, message: `${l.name} is a command; write C: ${l.name}` }];
+        if (l.kind === 'S' && isCommand && !isReadModel) return [{ at: l, message: `${l.name} is a command; a stream pushes a read model or an event` }];
+        return [];
+      });
+    },
   ],
   rules: [
     {

@@ -1,0 +1,416 @@
+{
+  "contexts-shrunk.dsl": [
+    {
+      "name": "placeOrder",
+      "links": [
+        {
+          "event": "order-placed",
+          "by": "charger",
+          "worker": "el:worker:charger",
+          "from": "placeOrder",
+          "to": "capturePayment"
+        }
+      ],
+      "undoLinks": [],
+      "steps": [
+        {
+          "command": "placeOrder",
+          "service": "Orders",
+          "event": null,
+          "by": null,
+          "needsUndo": true,
+          "undo": null
+        },
+        {
+          "command": "capturePayment",
+          "service": "Payments",
+          "event": "order-placed",
+          "by": "charger",
+          "needsUndo": false,
+          "undo": null
+        }
+      ]
+    }
+  ],
+  "contexts.dsl": [
+    {
+      "name": "placeOrder",
+      "links": [
+        {
+          "event": "order-placed",
+          "by": "charger",
+          "worker": "el:worker:charger",
+          "from": "placeOrder",
+          "to": "capturePayment"
+        },
+        {
+          "event": "payment-captured",
+          "by": "packer",
+          "worker": "el:worker:packer",
+          "from": "capturePayment",
+          "to": "shipParcel"
+        }
+      ],
+      "undoLinks": [],
+      "steps": [
+        {
+          "command": "placeOrder",
+          "service": "Orders",
+          "event": null,
+          "by": null,
+          "needsUndo": true,
+          "undo": null
+        },
+        {
+          "command": "capturePayment",
+          "service": "Payments",
+          "event": "order-placed",
+          "by": "charger",
+          "needsUndo": true,
+          "undo": null
+        },
+        {
+          "command": "shipParcel",
+          "service": "Shipping",
+          "event": "payment-captured",
+          "by": "packer",
+          "needsUndo": false,
+          "undo": null
+        }
+      ]
+    }
+  ],
+  "keywords.dsl": [],
+  "payment-webhook.dsl": [],
+  "rate-limiter.dsl": [],
+  "same-names.dsl": [
+    {
+      "name": "placeOrder",
+      "links": [
+        {
+          "event": "order-placed",
+          "by": "biller",
+          "worker": "el:worker:biller",
+          "from": "placeOrder",
+          "to": "raiseInvoice"
+        }
+      ],
+      "undoLinks": [],
+      "steps": [
+        {
+          "command": "placeOrder",
+          "service": "Sales",
+          "event": null,
+          "by": null,
+          "needsUndo": true,
+          "undo": null
+        },
+        {
+          "command": "raiseInvoice",
+          "service": "Billing",
+          "event": "order-placed",
+          "by": "biller",
+          "needsUndo": false,
+          "undo": null
+        }
+      ]
+    }
+  ],
+  "service-worker.dsl": [],
+  "tinder.dsl": [
+    {
+      "name": "updateProfileInterests",
+      "links": [
+        {
+          "event": "profile-interests-updated",
+          "by": "MatchService",
+          "worker": "el:service:matchservice",
+          "from": "updateProfileInterests",
+          "to": "updatePotentialMatches"
+        }
+      ],
+      "undoLinks": [],
+      "steps": [
+        {
+          "command": "updateProfileInterests",
+          "service": "ProfileService",
+          "event": null,
+          "by": null,
+          "needsUndo": true,
+          "undo": null
+        },
+        {
+          "command": "updatePotentialMatches",
+          "service": "MatchService",
+          "event": "profile-interests-updated",
+          "by": "MatchService",
+          "needsUndo": false,
+          "undo": null
+        }
+      ]
+    }
+  ],
+  "twitter-pure.dsl": [],
+  "cases": {
+    "cyclic": [
+      {
+        "name": "x",
+        "links": [
+          {
+            "event": "xDone",
+            "by": "onx",
+            "worker": "w:x:a",
+            "from": "x",
+            "to": "a"
+          },
+          {
+            "event": "aDone",
+            "by": "ona",
+            "worker": "w:a:b",
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "event": "bDone",
+            "by": "onb",
+            "worker": "w:b:a",
+            "from": "b",
+            "to": "a"
+          },
+          {
+            "event": "bDone",
+            "by": "onb",
+            "worker": "w:b:c",
+            "from": "b",
+            "to": "c"
+          },
+          {
+            "event": "cDone",
+            "by": "onc",
+            "worker": "w:c:core",
+            "from": "c",
+            "to": "core"
+          },
+          {
+            "event": "aDone",
+            "by": "ona",
+            "worker": "w:a:d",
+            "from": "a",
+            "to": "d"
+          },
+          {
+            "event": "dDone",
+            "by": "ond",
+            "worker": "w:d:e",
+            "from": "d",
+            "to": "e"
+          },
+          {
+            "event": "eDone",
+            "by": "one",
+            "worker": "w:e:d",
+            "from": "e",
+            "to": "d"
+          }
+        ],
+        "undoLinks": [
+          {
+            "event": "bDone",
+            "by": "onb",
+            "worker": "w:b:undoA",
+            "from": "b",
+            "to": "undoA"
+          }
+        ],
+        "steps": [
+          {
+            "command": "x",
+            "service": "One",
+            "event": null,
+            "by": null,
+            "needsUndo": true,
+            "undo": null
+          },
+          {
+            "command": "a",
+            "service": "Two",
+            "event": "xDone",
+            "by": "onx",
+            "needsUndo": true,
+            "undo": "undoa"
+          },
+          {
+            "command": "b",
+            "service": "Two",
+            "event": "aDone",
+            "by": "ona",
+            "needsUndo": true,
+            "undo": null
+          },
+          {
+            "command": "d",
+            "service": "Two",
+            "event": "aDone",
+            "by": "ona",
+            "needsUndo": false,
+            "undo": null
+          },
+          {
+            "command": "c",
+            "service": "Three",
+            "event": "bDone",
+            "by": "onb",
+            "needsUndo": true,
+            "undo": "none"
+          },
+          {
+            "command": "e",
+            "service": "Two",
+            "event": "dDone",
+            "by": "ond",
+            "needsUndo": false,
+            "undo": null
+          },
+          {
+            "command": "core",
+            "service": "Core",
+            "event": "cDone",
+            "by": "onc",
+            "needsUndo": false,
+            "undo": null
+          }
+        ]
+      }
+    ],
+    "cyclic, two and three share a store": [
+      {
+        "name": "x",
+        "links": [
+          {
+            "event": "xDone",
+            "by": "onx",
+            "worker": "w:x:a",
+            "from": "x",
+            "to": "a"
+          },
+          {
+            "event": "aDone",
+            "by": "ona",
+            "worker": "w:a:b",
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "event": "bDone",
+            "by": "onb",
+            "worker": "w:b:a",
+            "from": "b",
+            "to": "a"
+          },
+          {
+            "event": "bDone",
+            "by": "onb",
+            "worker": "w:b:c",
+            "from": "b",
+            "to": "c"
+          },
+          {
+            "event": "cDone",
+            "by": "onc",
+            "worker": "w:c:core",
+            "from": "c",
+            "to": "core"
+          },
+          {
+            "event": "aDone",
+            "by": "ona",
+            "worker": "w:a:d",
+            "from": "a",
+            "to": "d"
+          },
+          {
+            "event": "dDone",
+            "by": "ond",
+            "worker": "w:d:e",
+            "from": "d",
+            "to": "e"
+          },
+          {
+            "event": "eDone",
+            "by": "one",
+            "worker": "w:e:d",
+            "from": "e",
+            "to": "d"
+          }
+        ],
+        "undoLinks": [
+          {
+            "event": "bDone",
+            "by": "onb",
+            "worker": "w:b:undoA",
+            "from": "b",
+            "to": "undoA"
+          }
+        ],
+        "steps": [
+          {
+            "command": "x",
+            "service": "One",
+            "event": null,
+            "by": null,
+            "needsUndo": true,
+            "undo": null
+          },
+          {
+            "command": "a",
+            "service": "Two",
+            "event": "xDone",
+            "by": "onx",
+            "needsUndo": true,
+            "undo": "undoa"
+          },
+          {
+            "command": "b",
+            "service": "Two",
+            "event": "aDone",
+            "by": "ona",
+            "needsUndo": true,
+            "undo": null
+          },
+          {
+            "command": "d",
+            "service": "Two",
+            "event": "aDone",
+            "by": "ona",
+            "needsUndo": false,
+            "undo": null
+          },
+          {
+            "command": "c",
+            "service": "Three",
+            "event": "bDone",
+            "by": "onb",
+            "needsUndo": true,
+            "undo": "none"
+          },
+          {
+            "command": "e",
+            "service": "Two",
+            "event": "dDone",
+            "by": "ond",
+            "needsUndo": false,
+            "undo": null
+          },
+          {
+            "command": "core",
+            "service": "Core",
+            "event": "cDone",
+            "by": "onc",
+            "needsUndo": false,
+            "undo": null
+          }
+        ]
+      }
+    ]
+  }
+}
