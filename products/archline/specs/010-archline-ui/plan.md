@@ -6,7 +6,7 @@
 
 Bring Dyad's app at `e073b39` into `products/archline/app/` in six pull requests, each green on its own.
 The first sets up the package and the engine seam, the next two bring the workspace and then the site, the fourth adds the pixel checks, the fifth retires `site/`, and the sixth publishes.
-Every phase starts after #226's engine phases (spec 009 phases 0 to 5) are merged on `main`, and reads the engine only through the package `archline`.
+Every phase starts after #226's engine phases (spec 009 phases 0 to 4) are merged on `main`, and reads the engine only through the package `archline`.
 
 ## Technical Context
 
@@ -44,14 +44,14 @@ III and Additional Constraints are amended in phase 1 to add `app/`; phase 5 ame
 
 ### Phase 1: Package and engine seam
 
-Blocked by: spec 009 phases 0 to 5 merged (#226 closed).
+Blocked by: spec 009 phases 0 to 4 merged (PRs #258 to #265); spec 009 phase 5 changes docs only.
 
 - `products/archline/app/`: `package.json` (private, `archline-app`, `AGPL-3.0-only`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `e2e`, no `test`), `LICENSE` (AGPL-3.0-only, the text eventline's `site/app/LICENSE` has), `index.html` (no Google Fonts links), `vite.config.ts`, `tsconfig*.json`, `src/vite-env.d.ts` (Vite's client types for `?raw` and `import.meta.env`, which `tsc` needs though nothing imports it), `tailwind.config.ts`, `postcss.config.js`, `components.json`, `eslint.config.js` (Dyad's rules, with the engine rule naming `archline`), `playwright.config.ts`.
   The examples phase 1 brings are archline's `test/fixtures` copies of twitter-pure, rate-limiter and payment-webhook as #226 leaves them.
 - Root `package.json` workspaces gain `products/archline/app`; `products/archline/package.json` gains `exports` and `files` if #226 did not add them; its `test` script stays `node --test`.
 - `app/src/lib/archline.ts` and `app/src/lib/engine.ts` from Dyad, importing `archline`; `app/src/types/archline.d.ts` adapted from Dyad's declarations to the merged engine; `RULES` from the entry point.
 - `app/src/lib/share-link.ts` from Dyad, which `persistence.ts` imports: it passes the in-memory document to `encodeShare`, which runs `encodeDocument` itself in archline's codec (`src/adapters/document-codec.js`), so the link and the saved file share spec 009's format 7 shape; it drops `history` when the link would pass the limit, and drops Dyad's choice between the model text and its translation, since format 7 always carries the text.
-- `app/src/lib/persistence.ts` from Dyad, saving and loading through `webDocumentStore(() => localStorage)` (FR-007); its `downloadDocument` writes `encodeDocument(doc)` instead of `JSON.stringify(doc)`, so the exported file has spec 009's saved shape and opens again through `decodeDocument`.
+- `app/src/lib/persistence.ts` from Dyad, saving and loading through `webDocumentStore(() => localStorage, { parse })` (FR-007); its `downloadDocument` writes `encodeDocument(doc)` instead of `JSON.stringify(doc)`, so the exported file has spec 009's saved shape and opens again through `decodeDocument`.
 - `app/src/routes.ts`: the route list, data only; `App.tsx` with `BrowserRouter` and `basename` from `import.meta.env.BASE_URL`; a Vite plugin in `vite.config.ts` that writes a copy of `index.html` for each listed route.
   In phase 1 the list holds no screen yet, so every path renders the not-found page; phases 2 and 3 add `/app`, `/`, `/docs` and `/docs/<slug>` with their screens.
 - `app/e2e/serve.mjs`: the static server Playwright starts, with no fallback to `index.html` (FR-010).

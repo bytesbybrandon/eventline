@@ -2,12 +2,12 @@
 
 **Input**: `specs/010-archline-ui/` (spec, plan)
 
-Every phase starts after #226's engine phases (spec 009 phases 0 to 5) are merged on `main`, on its own branch, and ends with one pull request closing nothing but referencing #232 (phase 6 closes it).
+Every phase starts after #226's engine phases (spec 009 phases 0 to 4) are merged on `main`, on its own branch, and ends with one pull request closing nothing but referencing #232 (phase 6 closes it).
 Each test task for new behavior is committed failing before the task that makes it pass.
 
 ## Phase 1: Package and engine seam (PR 1)
 
-- [ ] T001 Check the merged engine against the spec's engine contract, including that `encodeShare` takes the in-memory document and encodes it through `encodeDocument`, and that the decoded in-memory document still has `draft` for the app's readers (`Index.tsx`, the workspace panels, `design.ts`), and that `decodeDocument` accepts a share link whose `history` is missing, `null` or empty; file an engine issue for each missing item and stop if any blocks the app
+- [x] T001 Check the merged engine against the spec's engine contract, including that `encodeShare` takes the in-memory document and encodes it through `encodeDocument`, and that the decoded in-memory document still has `draft` for the app's readers (`Index.tsx`, the workspace panels, `design.ts`), and that `decodeDocument` accepts a share link whose `history` is missing, `null` or empty; file an engine issue for each missing item and stop if any blocks the app
 - [ ] T002 Add the failing checks: the `app/src` boundary rule (`.ts`, `.tsx`, `@/` alias) in `test/dependencies.test.js`, the app wiring check in `test/ports.test.js`, the `eventline-axi` pin equality test, and the `archline` key in `test/pages-root.test.js`
 - [ ] T003 Create `products/archline/app/` (package.json, LICENSE, configs, eslint rules naming `archline`), add it to the root workspaces, and add `exports` and `files` to `products/archline/package.json` if #226 did not
 - [ ] T004 Add `"archline"` to `pages.json` and derive Vite's `base`, the router's `basename` and Playwright's `baseURL` from it
