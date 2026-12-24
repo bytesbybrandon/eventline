@@ -70,9 +70,35 @@ specs/constitution.md                          # Principle IV, 1.6.0 (already in
 `node products/eventline/scripts/bundle-sizes.js [--base <sha>] [--out <file>]`, from any directory:
 
 1. Reads the limits and measures each committed bundle.
-2. With a `--base` that is non-empty and not all zeros and that `git cat-file -e <sha>^{commit}` finds, reads each base bundle with `git show <sha>:./site/<file>` run in `products/eventline/`; a file missing there is "new". Otherwise every change is "n/a".
-3. Prints the Markdown table to stdout, appends it to `$GITHUB_STEP_SUMMARY` when that is set, and writes it with a leading `<!-- bundle-sizes -->` marker to `--out` when given.
+2. With a `--base` that is non-empty and not all zeros and that `git cat-file -e <sha>^{commit}` finds, reads each base bundle with `git show <sha>:./<key>` run in `products/eventline/` (keys already start with `site/`); a file missing there is "new". Otherwise every change is "n/a".
+3. Prints the Markdown table to stdout, appends it to `$GITHUB_STEP_SUMMARY` when that is set, and writes it with a leading `<!-- bundle-sizes -->` marker to `--out` when given; `--out` resolves against `process.cwd()`.
 4. Prints each over-limit or missing-bundle message to stderr and exits 1; otherwise exits 0.
+
+The CLI runs only under `require.main === module`, so requiring the module from `test/site.test.js` or `scripts/bench.js` reads nothing and writes nothing.
+Size is `zlib.gzipSync` at its default level, as the tests measured before.
+
+### Module exports and budget blocks
+
+`limits()`, `measure(base)`, `overLimit(rows)` and `table(rows)` are exported, and each carries a P2 budget block in the form of PERFORMANCE-STANDARDS.md's Annotation format (Tier P2, Big-O in bundles, CC and branch coverage from `npm run measure`, labelled measured).
+
+### Tests
+
+- `test/bundle-sizes.test.js`, unit: `table()` and `overLimit()` on made-up rows cover a signed change, `new`, `n/a`, a bundle exactly at its limit (within), one byte over (over, with the FR-003 message) and a missing file.
+- `test/bundle-sizes.test.js`, CLI: the test copies `scripts/bundle-sizes.js` into a temporary package (its own `bundle-limits.json` and `site/` files) inside a new `git init` repository with two commits, the first without one bundle, and spawns it with `GITHUB_STEP_SUMMARY` removed from the environment.
+  It checks `--base HEAD` (every change `0`), an all-zeros base (`n/a`), a sha that does not exist (`n/a`), the first commit (the missing bundle reads `new`), `--out` relative to the working directory, and exit 1 with the message on stderr when a limit is lowered.
+  The temporary repository keeps the test independent of this repository's history, which CI checks out at depth 1.
+- `test/site.test.js`: the three size assertions become one test over `measure()` with the FR-003 message, and one test that the limits file's keys equal the files of `bundles()`.
+  The `site/diagrams.js` and `site/format.js` tests keep their module-split, shared-module, banner and no-second-parser assertions; only their titles are reworded to drop the numbers and the size lines move out.
+
+### Docs
+
+- `PERFORMANCE-STANDARDS.md`: the Bundle budget section names the limits file and the CI report and states that crossing a limit, raising one, or adding one for a new bundle needs the owner's OK; the sentence on line 35 about the test being the authority near the limit is reworded to say the test and the report measure the same way; the three Bundle audit rows go; red flag 4 goes and the red flags are renumbered 1 to 4; the How each budget is measured table gains a Bundles row for the report command.
+- `docs/ARCHITECTURE.md`: the two sentences that state 62.5 kB and 5,000 bytes say "over its limit in `bundle-limits.json`" instead.
+- docs-steward runs in maintain mode on those two files and refreshes `.documentation/project.json`; its plan hash and exact edits go to the team lead for the owner's OK before they are applied, and `.documentation/project.json`'s root is set back to `.` before committing.
+
+### Follow-up
+
+Once the 066 lane's `OUTPUTS` export from `build-site.js` lands, the limits-file test can compare with it instead of deriving file names from `bundles()`; that switch is left for a follow-up.
 
 ### CI changes
 
@@ -85,7 +111,7 @@ Build job, after `npm test`:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          case "$BASE" in ''|0000000000000000000000000000000000000000) ;; *) git fetch -q --no-tags --depth=1 origin "$BASE" || true ;; esac
+          case "$BASE" in ''|0000000000000000000000000000000000000000) ;; *) git fetch -q --no-tags --depth=1 origin "$BASE" || echo "::warning::Could not fetch $BASE; the bundle size changes read n/a." ;; esac
           node products/eventline/scripts/bundle-sizes.js --base "$BASE" --out bundle-sizes.md
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}

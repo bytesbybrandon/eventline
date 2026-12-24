@@ -14,7 +14,7 @@
 
 ## R3: Which base commit
 
-- **Decision**: `github.event.pull_request.base.sha` on a pull request, `github.event.before` on a push; "n/a" when empty, all zeros, or not fetchable.
+- **Decision**: `github.event.pull_request.base.sha` on a pull request, `github.event.before` on a push; "n/a" when empty, all zeros, or not fetchable, with a `::warning::` annotation when the fetch fails.
 - **Rationale**: these are what the reviewer of the pull request and the reader of a `main` run compare with; a failed fetch must not show every bundle as "new".
 
 ## R4: How the pull request comment stays single
