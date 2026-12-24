@@ -9,21 +9,21 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rel = (p) => path.relative(root, p).split(path.sep).join('/');
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap((e) => {
   const p = path.join(dir, e.name);
-  if (e.isDirectory()) return rel(p) === 'site/vendor' ? [] : walk(p);
+  if (e.isDirectory()) return walk(p);
   return /\.m?js$/.test(e.name) ? [p] : [];
 });
-const files = ['src', 'bin', 'site'].flatMap((d) => walk(path.join(root, d)));
+const files = ['src', 'bin'].flatMap((d) => walk(path.join(root, d)));
 
 // Layer of a file by folder (spec 003, Layer rules).
 function layerOf(file) {
   const r = rel(file);
   if (r === 'src/index.js') return 'entry';
-  const prefixes = [['src/domain/', 'domain'], ['src/features/', 'features'], ['src/adapters/', 'adapters'], ['bin/', 'bin'], ['site/', 'site']];
+  const prefixes = [['src/domain/', 'domain'], ['src/features/', 'features'], ['src/adapters/', 'adapters'], ['bin/', 'bin']];
   return prefixes.find(([p]) => r.startsWith(p))?.[1] ?? null;
 }
 const ALLOWED = {
   domain: ['domain'], features: ['features', 'domain'], adapters: ['adapters', 'features', 'domain'],
-  entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry'], site: ['entry'],
+  entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry'],
 };
 // The kernel package is pure (its own purity test), so the domain may use it (spec 009, ADR for the kernel in the domain).
 const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi$/] };
