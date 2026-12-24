@@ -25686,13 +25686,13 @@
             "from": "@store",
             "label": "project",
             "rel": "project",
-            "to": "el:read-model:userprofile"
+            "to": "el:read-model:#user-profile"
           },
           {
             "from": "@api",
             "label": "query",
             "rel": "query",
-            "to": "el:read-model:userprofile"
+            "to": "el:read-model:#user-profile"
           },
           {
             "from": "@store",
@@ -25806,7 +25806,7 @@
             "role": "read-model"
           },
           {
-            "key": "el:read-model:userprofile",
+            "key": "el:read-model:#user-profile",
             "kind": "read-model",
             "label": "UserProfile",
             "refs": [
@@ -25870,7 +25870,7 @@
               "ttl": "24h"
             },
             "context": null,
-            "key": "el:read-model:userprofile",
+            "key": "el:read-model:#user-profile",
             "label": "UserProfile",
             "name": "UserProfile",
             "params": [
@@ -26048,7 +26048,7 @@
             },
             {
               "from": "UserProfile",
-              "id": "el:read-model:userprofile",
+              "id": "el:read-model:#user-profile",
               "to": "UserProfile (read model · 100 rps)"
             }
           ],
@@ -26253,13 +26253,13 @@
             "from": "@store",
             "label": "project",
             "rel": "project",
-            "to": "el:read-model:accountprofile"
+            "to": "el:read-model:#user-profile"
           },
           {
             "from": "@api",
             "label": "query",
             "rel": "query",
-            "to": "el:read-model:accountprofile"
+            "to": "el:read-model:#user-profile"
           },
           {
             "from": "@store",
@@ -26373,7 +26373,7 @@
             "role": "read-model"
           },
           {
-            "key": "el:read-model:accountprofile",
+            "key": "el:read-model:#user-profile",
             "kind": "read-model",
             "label": "AccountProfile",
             "refs": [
@@ -26437,7 +26437,7 @@
               "ttl": "24h"
             },
             "context": null,
-            "key": "el:read-model:accountprofile",
+            "key": "el:read-model:#user-profile",
             "label": "AccountProfile",
             "name": "AccountProfile",
             "params": [
@@ -26615,7 +26615,7 @@
             },
             {
               "from": "UserProfile",
-              "id": "el:read-model:userprofile",
+              "id": "el:read-model:#user-profile",
               "to": "UserProfile (read model · 100 rps)"
             }
           ],
@@ -26637,21 +26637,20 @@
       },
       {
         "changes": {
-          "edgesAdded": 2,
+          "edgesAdded": 0,
           "edgesChanged": 0,
-          "edgesRemoved": 2,
+          "edgesRemoved": 0,
           "groupsAdded": [],
           "groupsRemoved": [],
-          "nodesAdded": [
+          "nodesAdded": [],
+          "nodesChanged": [
             {
-              "id": "el:read-model:accountprofile",
-              "label": "AccountProfile"
+              "from": "UserProfile",
+              "id": "el:read-model:#user-profile",
+              "to": "AccountProfile"
             }
           ],
-          "nodesChanged": [],
-          "nodesRemoved": [
-            "UserProfile"
-          ]
+          "nodesRemoved": []
         },
         "lines": {
           "added": [],
