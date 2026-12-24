@@ -38,6 +38,7 @@ III and Additional Constraints are amended in phase 1 to add `app/`; phase 5 ame
 5. Dyad's `retranslate` is not carried over: spec 009 (FR-021) opens text-only share links in the engine's decoder, with the parser the app injects.
 6. Dyad's test that a version 4 link from before `/app` still opens is dropped (no back-compat).
 7. Pixel tolerance is 0 differing pixels at Playwright's default per-pixel threshold; any mask or tolerance is listed with its reason.
+   The diagram canvas is masked in the Dyad comparison and compared with archline's own references instead, because the engine draws some diagrams differently on purpose (spec decision 10).
 8. Unknown paths below the archline address get GitHub Pages' default 404; a shared `404.html` is out of scope.
 
 ## Phases (one pull request each)
@@ -96,8 +97,9 @@ Blocked by: phase 3.
 
 - `app/e2e/visual/capture-dyad.mjs`: given the path of a Dyad checkout at `e073b39`, installs pnpm 11.24.0 and then Dyad with its frozen lockfile inside the image, builds it, serves it, and captures every scene below in the pinned `mcr.microsoft.com/playwright` image (the version of `@playwright/test` in the lockfile), answering the Google Fonts stylesheet with the app's `@font-face` rules, each `url()` rewritten to an absolute `https://fonts.gstatic.com/<file>` address, and those requests with the files of that name in `app/public/fonts` with `Access-Control-Allow-Origin: *` (a relative or base-path `url()` would resolve against `fonts.googleapis.com` or Dyad's origin and fall back silently), after `document.fonts.load('16px "<family>"')` for each family (a browser loads a face only when the page uses it, and the workspace scenes use no Archivo), failing if any font request goes unanswered or any of the three families has no `FontFace` in `document.fonts` with `status === "loaded"`, and emulating reduced motion and a fixed clock (FR-018).
 - `app/e2e/visual/references/*.png`, committed, and `app/e2e/visual.spec.ts`, which captures the same scenes in the same image and compares with 0 differing pixels outside listed masks.
+- The diagram canvas, and each landing or docs drawing that differs only by Appendix B items, is masked in the Dyad comparison and compared with archline's own references, recorded once from `main`'s engine output in the same image, also at 0 differing pixels (spec decision 10); every mask is listed in the spec with its reason.
 - The CI job runs the visual spec in that container image.
-- Visual defects found are fixed in the app; differences caused by #226 decisions are masked and listed.
+- Visual defects found are fixed in the app; differences caused by #226 decisions are masked and listed, and the masked regions are pinned by archline's own references.
 
 ### Phase 5: Retire `site/`
 
@@ -172,7 +174,7 @@ Each scene is captured at 1440 by 900 and at 390 by 844.
 | Share dialog | the share dialog open |
 | Error screen | the error screen, as `error-screen.spec.ts` triggers it |
 
-Scenes that draw twitter-pure in Microservices are the ones #226's decisions can change; their masks, if any, are listed in phase 4's pull request.
+Scenes that draw twitter-pure in Microservices are the ones #226's decisions can change; every mask is listed under Pixel check masks in the spec.
 
 ## Owner questions
 

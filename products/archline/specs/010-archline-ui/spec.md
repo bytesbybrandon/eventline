@@ -17,7 +17,7 @@ It calls archline's engine only through `products/archline/src/index.js`, and ne
 
 ## Owner decisions
 
-Decisions 1 to 8 were taken on 2026-12-22 and decision 9 on 2026-12-23.
+Decisions 1 to 8 were taken on 2026-12-22 and decision 9 on 2026-12-23; decision 10 is the coordinator's, of 2026-12-24, reversible, and the owner was told.
 
 1. The stack is Dyad's: React, Vite, Tailwind CSS, shadcn/ui and TypeScript.
 2. The Dyad workbench at `C:/Users/brand/dyad-apps/archline` (`bytesbybrandon/archline-dyad`, HEAD `e073b39`) is frozen and is the final design target for the landing, app and docs screens.
@@ -28,6 +28,7 @@ Decisions 1 to 8 were taken on 2026-12-22 and decision 9 on 2026-12-23.
 7. Running the engine in the browser is allowed for archline: every productline product is open source, and the browser core is fine (owner memory "productline open source").
 8. Go-live is approved: the owner said "keep going until we're deployed" on 2026-12-22, which is the go-live approval `docs/guardrails/RELEASE.md` requires for the publishing pull request (FR-023).
 9. Issue #234 (run the Dyad workbench on archline's engine) was closed on 2026-12-23 as superseded, because Dyad is frozen at `e073b39` as the design target.
+10. archline's engine draws some diagrams differently from Dyad on purpose (spec 009 Appendix B: the bus rules, units keeping their members, no feed for an unrecorded event or an unfed read model, no relay for a store nobody writes, and N3), so the pixel checks compare everything outside the diagram canvas with Dyad and the diagram canvas with archline's own references (FR-018, SC-003).
 
 ## Dependency on spec 009 (issue #226)
 
@@ -108,11 +109,11 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 
 **Why this priority**: The owner named Dyad at `e073b39` the final design target, and pixel perfection is a standing rule.
 
-**Independent Test**: Run the visual spec, which compares fixed scenes at fixed viewports with references captured from the Dyad build.
+**Independent Test**: Run the visual spec, which compares fixed scenes at fixed viewports with references captured from the Dyad build, and their diagram canvas with archline's own references.
 
 **Acceptance Scenarios**:
 
-1. **Given** each listed scene at 1440 by 900 and 390 by 844, **When** archline's app is captured in the same environment as the reference, **Then** no pixel differs at Playwright's default per-pixel threshold, outside masks listed in the scene table with the engine decision that causes them.
+1. **Given** each listed scene at 1440 by 900 and 390 by 844, **When** archline's app is captured in the same environment as the reference, **Then** no pixel outside the masked regions differs from Dyad's reference, and no pixel of a masked diagram canvas differs from archline's own reference, at Playwright's default per-pixel threshold; every mask is listed under Pixel check masks with its reason (decision 10).
 2. **Given** a later change to the app, **When** a scene no longer matches its committed reference, **Then** the visual spec fails until the reference is updated in a pull request that lists each changed scene.
 
 ### Edge Cases
@@ -162,6 +163,10 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
   Font requests are answered with `Access-Control-Allow-Origin: *`, because the fonts are cross-origin to Dyad's page, and the capture first runs `document.fonts.load('16px "<family>"')` for each family, because a browser loads a face only when the page uses it (the workspace scenes use no Archivo), then fails if any font request goes unanswered or any of the three families has no `FontFace` in `document.fonts` with `status === "loaded"`.
   The self-hosted Archivo keeps the `wdth` axis (62 to 125) Dyad asks for, so both builds draw with the same font files.
   pnpm is installed in the image at the version Dyad's CI uses (11.24.0), because Dyad's `package.json` names no `packageManager`.
+  Everything outside the diagram canvas (layout, panels, typography, landing and docs chrome) matches Dyad's references at 0 differing pixels (decision 10).
+  The diagram canvas is masked in the Dyad comparison and compared instead with archline's own references, recorded once in the same image from the engine output of `main` when phase 4 lands, also at 0 differing pixels.
+  A landing or docs drawing that differs from Dyad only because of Appendix B items of spec 009 gets the same treatment for its drawing region.
+  Every mask is listed under Pixel check masks with its reason.
 - **FR-019 Publishing**: `scripts/build-pages.js` copies `products/archline/app/dist` to the archline folder below `site`, `pages.yml` and `ci.yml` build the app before assembling, `pages/index.html` links to archline, and `test/build-pages.test.js` covers the new layout and link.
   `AGENTS.md` replaces its rule that archline is not in `scripts/build-pages.js`, and `docs/guardrails/RELEASE.md` records the go-live.
   Before merge, every entry of the route list (including `/docs`) is requested from the assembled tree, served as `scripts/a11y.js` serves it, and must return 200.
@@ -177,14 +182,18 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 ### Key Entities
 
 - **Route list**: the known routes (`/`, `/app`, `/docs/<slug>`), one module read by the router and the build.
-- **Scene**: one screen state at one viewport, with its Dyad reference image and any listed masks.
+- **Scene**: one screen state at one viewport, with its Dyad reference image, its listed masks, and archline's own reference of each masked drawing region.
 - **Parity table**: each Dyad end-to-end spec with its outcome (carried, changed, dropped) and reason.
+
+## Pixel check masks
+
+Each region masked in the Dyad comparison is listed here with its reason (decision 10); phase 4 fills the list from what the captures show.
 
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: Every carried and changed end-to-end spec passes in CI against archline's engine, and every change from Dyad's assertions is listed with its #226 decision.
 - **SC-002**: `scripts/a11y.js` reports 0 serious or critical violations on every archline page of the assembled tree, and the accessibility spec reports none in any panel.
-- **SC-003**: Every scene matches its Dyad reference with 0 differing pixels outside listed masks, at both viewports.
+- **SC-003**: Every scene matches its Dyad reference with 0 differing pixels outside listed masks, and each masked drawing region matches archline's own reference with 0 differing pixels, at both viewports.
 - **SC-004**: Direct requests for every route return 200 from the assembled tree, and a share link opened from `<archline>/app/` restores its design.
 - **SC-005**: The boundary checks fail when a file in `app/src/` imports an engine file by path or `archline/<subpath>`, and pass on the app.
 - **SC-006**: The app makes no request outside its own origin when the landing, workspace and docs load (checked with Playwright request logging).
