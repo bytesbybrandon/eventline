@@ -176,6 +176,41 @@ test('B16: a relay line on a store nothing writes is warned about', () => {
   }
 });
 
+// #280: a policy triggered by an event only another policy records is owned by that policy's owners, in the view and in
+// the rules, which share one ownership decision (writeOwnership).
+test('#280: a policy chained on another policy writes the store of that policy\'s owner', () => {
+  const chain = (ev, by, next) => `\nreadmodel Chained(id) = [${next}(id)] => { id }\n\n${ev} { id }\n  -> ${by} -> [\n    ${next} { id }\n  ]\n`;
+  const warned = (doc, rule) => parseArch(doc.arch, archReferences(doc.draft)).diagnostics.filter((d) => d.rule === rule);
+  // twitter-pure has a Core Service, for the worker's call, which records nothing: the chain must not write its store.
+  // The deeper policy comes first, so its trigger's policy is met only later; the loop of two policies records only
+  // what the other records, and falls back to the Core Service.
+  const loop = '\nloop-a { id }\n  -> a-worker -> [\n    loop-b { id }\n  ]\n\nloop-b { id }\n  -> b-worker -> [\n    loop-a { id }\n  ]\n';
+  const tw = dsl('twitter-pure.dsl') + chain('trend-archived', 'archive-notifier', 'archive-notified') + chain('trend-detected', 'trend-archiver', 'trend-archived').replace('Chained', 'Archived') + loop;
+  for (const topology of SPLIT) {
+    const base = api.importInto(style('eda', 'state', topology), tw, 'x');
+    const v = view(api.lines(base, 'primary Core { relay: cdc }'));
+    const holders = (ev) => v.nodes.filter((n) => n.role === 'store' && n.sourceRefs.includes(ev)).map((n) => n.primary);
+    for (const ev of ['trend-archived', 'archive-notified']) assert.deepEqual(holders(ev), [serviceKey('UserTimeline')], `${ev} ${topology}`);
+    for (const ev of ['loop-a', 'loop-b']) assert.deepEqual(holders(ev), ['el:microservice:core'], `${ev} ${topology}`);
+    // Only the loop writes the Core Service's store, so it keeps its relay and nothing warns.
+    const core = v.nodes.find((n) => n.role === 'store' && n.primary === 'el:microservice:core');
+    assert(to(v, core.id).some((e) => e.label.split(', ').includes('write')), topology);
+    assert.deepEqual(warned(api.lines(base, 'primary Core { relay: cdc }'), 'relay-unwritten'), [], topology);
+    const quiet = api.importInto(style('eda', 'state', topology), tw.replace(loop, ''), 'x');
+    assert.deepEqual(warned(api.lines(quiet, 'primary Core { relay: cdc }'), 'relay-unwritten').length, 1, topology);
+    const qv = view(quiet);
+    assert(!to(qv, qv.nodes.find((n) => n.role === 'store' && n.primary === 'el:microservice:core').id).some((e) => e.label.split(', ').includes('write')), topology);
+  }
+  // payment-webhook has no Core Service: the chained event is recorded, so nothing warns it is not.
+  const pw = dsl('payment-webhook.dsl') + chain('payment-fraud-detected', 'fraud-reviewer', 'payment-held');
+  for (const topology of SPLIT) {
+    const doc = api.importInto(style('request-response', 'state', topology), pw, 'x');
+    const v = view(doc);
+    assert(v.nodes.some((n) => n.role === 'store' && n.sourceRefs.includes('payment-held')), topology);
+    assert.deepEqual(warned(doc, 'event-unrecorded'), [], topology);
+  }
+});
+
 test('FR-010 (B2): state stores publish through their relay, event stores directly; no relay without a bus; workers hear only the bus', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
