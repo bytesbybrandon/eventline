@@ -200,7 +200,7 @@ The unmasked first capture showed every other pixel equal to Dyad's at both view
 | Share dialog | The share link field | Not Appendix B: the link holds the format 7 document (spec 009 User Story 5) below the archline address (FR-009) |
 | Landing, settled and with the zone demand | The live drawing | The box office's `ticket-mailer` writes the `ticket-mailed` event it records to the Event Store (B6 and B12, spec 002 N2) |
 | Docs: Reading the diagram, Loads and promises | Each drawing | The same `ticket-mailer` write as the landing drawing |
-| Docs: Rules and findings | Everything below the first screen (compared at the viewport, not the full page) | The page lists the engine's `RULES`, and archline's adds `name-ambiguous` (B8), `event-unrecorded` (B12) and `read-model-unfed` (B14), which moves the rest of the page down |
+| Docs: Rules and findings | Everything below the first screen (compared at the viewport, not the full page) | The page lists the engine's `RULES`, and archline's adds `name-ambiguous` (B8), `event-unrecorded` (B12) `read-model-unfed` (B14) and `relay-unwritten` (B16, #275), which moves the rest of the page down |
 
 Paused SVG animations keep the time they paused at, which varies from run to run, so the visual spec sets every paused drawing to time 0 before it compares, in both builds.
 
