@@ -196,8 +196,8 @@ function coverageRuns(root) {
  * - Tier: P2 (< 2 s)
  * - Complexity: O(F) plus O(P · R · log R + B · (P · R + F)) per file, where P = processes, R = ranges, B = blocks, F = functions
  * - Cyclomatic Complexity (CC): 15 measured; target <= 15
- * - Branch Coverage: 78.6% measured; target >= 70%
- * - CRAP Score: 17.2 measured; threshold <= 25
+ * - Branch Coverage: 76.9% (10 of 13) from node --test --experimental-test-coverage --test-reporter=lcov; target >= 70%
+ * - CRAP Score: 17.8 from those; threshold <= 25
  * - Caching: none
  */
 function attribute(fns, runs, fileOf) {
