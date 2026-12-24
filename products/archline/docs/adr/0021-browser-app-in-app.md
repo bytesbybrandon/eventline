@@ -1,6 +1,8 @@
 # ADR-0021: archline's browser app lives in app/, on Dyad's stack
 
-Status: accepted (2026-12-23); number assigned at merge
+Status: accepted (2026-12-23)
+
+Spec: [specs/010-archline-ui](../../specs/010-archline-ui/spec.md)
 
 ## Context
 
