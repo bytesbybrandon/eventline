@@ -16,10 +16,9 @@ test("the base path renders the app, with its own fonts and no request to anothe
   const foreign = foreignRequests(page, baseURL!);
   const response = await page.goto("./");
   expect(response?.status()).toBe(200);
-  // No screen is routed in phase 1, so the base path shows the not-found page.
-  await expect(page.getByRole("heading", { name: "This page isn't on the map." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tickets go on sale at noon.");
   await page.evaluate(() => document.fonts.ready);
-  for (const family of ["IBM Plex Sans", "IBM Plex Mono"]) {
+  for (const family of ["IBM Plex Sans", "IBM Plex Mono", "Archivo"]) {
     expect(await page.evaluate((f) => [...document.fonts].some((x) => x.family.replace(/"/g, "") === f && x.status === "loaded"), family)).toBe(true);
   }
   expect(foreign).toEqual([]);
@@ -27,7 +26,16 @@ test("the base path renders the app, with its own fonts and no request to anothe
 
 for (const route of ROUTES) {
   test(`${route} answers 200 when opened directly`, async ({ page }) => {
-    const response = await page.goto(`.${route}/`);
+    const response = await page.goto(route === "/" ? "./" : `.${route}/`);
     expect(response?.status()).toBe(200);
   });
 }
+
+test("every docs page is a listed route", async ({ page, baseURL }) => {
+  await page.goto("./docs/getting-started");
+  const links = page.getByRole("navigation", { name: "Docs", exact: true }).getByRole("link");
+  await expect(links.first()).toBeAttached();
+  const paths = await links.evaluateAll((all, base) => all.map((a) => new URL((a as HTMLAnchorElement).href).pathname.slice(base.length - 1)), new URL(baseURL!).pathname);
+  expect(paths.length).toBeGreaterThan(0);
+  for (const path of paths) expect(ROUTES).toContain(path);
+});
