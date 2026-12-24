@@ -32,6 +32,13 @@ function layout({ site, root, archline }) {
   ];
 }
 
+// Copies each source to its path under out, refusing to replace a file.
+function copy(sources, out, from = repo) {
+  for (const [src, to] of sources) {
+    fs.cpSync(path.join(from, src), path.join(out, to), { recursive: true, force: false, errorOnExist: true });
+  }
+}
+
 function main() {
   let sources;
   try {
@@ -60,9 +67,7 @@ function main() {
   }
 
   try {
-    for (const [from, to] of sources) {
-      fs.cpSync(path.join(repo, from), path.join(out, to), { recursive: true, force: false, errorOnExist: true });
-    }
+    copy(sources, out);
   } catch (err) {
     console.error(`build-pages: ${err.code === 'ERR_FS_CP_EEXIST' ? 'two sources write the same file' : 'copy failed'}: ${err.message}`);
     process.exit(1);
@@ -71,4 +76,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { layout };
+module.exports = { layout, copy };

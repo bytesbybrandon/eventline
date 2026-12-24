@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { layout } = require('../scripts/build-pages.js');
+const os = require('node:os');
+const { layout, copy } = require('../scripts/build-pages.js');
 const pages = require('../pages.json');
 
 test('the artifact puts the products page on top, eventline and archline below site, and the docs under eventline', () => {
@@ -36,4 +37,16 @@ test('the products page links to eventline and archline and names no other produ
   assert.equal(products.length, 2);
   assert.match(products[0][0], /href="eventline\/"/);
   assert.match(products[1][0], /href="archline\/"/);
+});
+test('the copy leaves out the .vite folder, so the Vite manifest stays in the build and out of the published tree (#232)', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'dist', '.vite'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'dist', 'index.html'), '');
+    fs.writeFileSync(path.join(tmp, 'dist', '.vite', 'manifest.json'), '{}');
+    copy([['dist', 'archline']], path.join(tmp, 'out'), tmp);
+    assert.deepEqual(fs.readdirSync(path.join(tmp, 'out', 'archline')), ['index.html']);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
