@@ -18,6 +18,17 @@ const SEVERITY = {
   info: { Icon: Info, style: "border-primary/30 bg-accent/50 text-accent-foreground hover:border-primary/60" },
 };
 
+/**
+ * The Arch tab: the architecture text, its problems and Apply. Its header row wraps on a narrow panel, so it never scrolls sideways (#289).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(L + D) per render where L = .arch lines parsed, D = diagnostics
+ * - Cyclomatic Complexity (CC): 9 counted by hand (1, plus stale, the three status ternaries, the stale notice, the problems list, the apply error and the Apply guard); its handlers are counted apart; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e arch-text.spec.ts edits, applies, discards and shows problems, and reflow.spec.ts opens it at 320 px; target >= 70%
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
+ * - Caching: archReferences and parseArch through useMemo
+ */
 export function ArchPanel({ doc, onApply }: Props) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -88,7 +99,7 @@ export function ArchPanel({ doc, onApply }: Props) {
       </p>
 
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor={`${id}-text`}>Architecture text</Label>
           <div className="flex items-center gap-2">
             <ArchReference services={services.map((sv) => sv.label)} onAdd={add} onAdded={selectAdded} />
