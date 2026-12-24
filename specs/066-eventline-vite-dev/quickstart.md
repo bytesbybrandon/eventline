@@ -15,5 +15,5 @@ Prerequisites: Node 22 and `npm ci` at the repository root.
 6. Revert both edits, wait for the rebuild, and stop the server with Ctrl+C.
    Expected: `git status` shows no change in `site/`.
 7. Start a second `npm run dev` while the first runs.
-   Expected: it stops with a port in use error.
+   Expected: it stops with an error and does not start on another port.
 8. Run `npm test` from the root.

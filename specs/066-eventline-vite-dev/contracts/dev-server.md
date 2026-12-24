@@ -5,7 +5,7 @@
 `npm run dev` in `products/eventline`, which runs `vite`.
 Extra arguments pass through: `npm run dev -- --port <n> --host <h>`.
 Default address: `http://localhost:5173/productline/eventline/`, the base being `pages.json` `root`.
-A busy port stops the server with Vite's port in use error.
+A busy port stops the server with an error; it never moves to another port.
 
 ## Paths
 
