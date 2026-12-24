@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type PointerEvent, type RefObject } from "react";
 import type { Point } from "@/lib/archline";
 
 const LIFT_MS = 350;
@@ -45,10 +45,10 @@ export function useCanvasGestures(options: Options) {
   const spaceHeld = useRef(false);
 
   // Drives the cursor. Set on the element so a large diagram isn't rendered again for it.
-  const showPan = () => {
+  const showPan = useCallback(() => {
     const state = gesture.current?.kind === "pan" ? "active" : spaceHeld.current ? "ready" : "none";
     containerRef.current?.setAttribute("data-pan", state);
-  };
+  }, [containerRef]);
 
   useEffect(() => {
     // Whether focus was last moved with Tab. :focus-visible can't tell: any key press turns it on after a click.
@@ -89,7 +89,7 @@ export function useCanvasGestures(options: Options) {
       window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("blur", release);
     };
-  }, []);
+  }, [containerRef, showPan]);
 
   const zoomNow = () => svgRef.current!.width.baseVal.value / size.w;
 

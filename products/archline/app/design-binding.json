@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "surface": "prototype",
+  "system": {
+    "name": "shadcn/ui",
+    "package": null
+  },
+  "componentAccess": {
+    "mode": "thin-local-ui-module",
+    "boundary": "src/components/ui"
+  },
+  "tokens": {
+    "status": "app-owned",
+    "source": "src/styles/theme.css",
+    "roles": "tailwind.config.ts",
+    "prefix": "--al-",
+    "firstPaint": "static stylesheet",
+    "compare": null,
+    "issue": "docs/design-gaps.md#tokens"
+  },
+  "taxonomy": {
+    "status": "app-owned",
+    "levels": [
+      "primitive",
+      "feature",
+      "page"
+    ],
+    "entries": [
+      "@/components/ui/*"
+    ],
+    "issue": "docs/design-gaps.md#component-boundary"
+  },
+  "theming": {
+    "status": "app-owned",
+    "modeOwner": "src/styles/theme.css",
+    "modes": [
+      "light"
+    ],
+    "firstPaint": "color-scheme meta tag in index.html",
+    "brandTheme": "src/styles/theme.css"
+  },
+  "motion": {
+    "status": "app-owned",
+    "port": null,
+    "strategy": "CSS and SVG animation, no JavaScript engine",
+    "issue": "docs/design-gaps.md#motion"
+  },
+  "a11y": {
+    "status": "app-owned",
+    "check": "npm run build && npm run e2e -- accessibility.spec.ts",
+    "issue": "docs/design-gaps.md#accessibility"
+  },
+  "agentMetadata": {
+    "status": "gap",
+    "issue": "docs/design-gaps.md#component-metadata"
+  },
+  "checks": {
+    "status": "app-owned",
+    "commands": {
+      "tokens": "npm run lint",
+      "boundary": "npm run lint",
+      "types": "npm run typecheck",
+      "a11y": "npm run build && npm run e2e -- accessibility.spec.ts"
+    },
+    "gaps": "docs/design-gaps.md#remaining-checks"
+  },
+  "brandRecord": null,
+  "brandRecordIssue": "docs/design-gaps.md#brand-record",
+  "designRecord": "DESIGN.md"
+}

@@ -11,7 +11,8 @@ import {
   type StoreSettings,
   type View,
 } from "@/lib/archline";
-import { NewStoreForm, commonFields } from "./NewStoreForm";
+import { commonFields } from "./common-fields";
+import { NewStoreForm } from "./NewStoreForm";
 import { ReadModelCache } from "./ReadModelCache";
 import { StoreFields } from "./StoreFields";
 import { RelayField } from "./RelayField";

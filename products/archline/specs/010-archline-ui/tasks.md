@@ -26,10 +26,10 @@ Each test task for new behavior is committed failing before the task that makes 
 
 ## Phase 3: The landing page and the docs (PR 3)
 
-- [ ] T014 Copy `site.spec.ts` (without the version 4 link test) and the site tests of `accessibility.spec.ts`, reaching `/nowhere` from a listed route inside the app, and the failed-chunk test of `error-screen.spec.ts`; commit them failing
-- [ ] T015 Bring the landing page, the docs pages and their components, with eventline links on the productline address; add `/`, `/docs` and `/docs/<slug>` to the route list and `App.tsx`; bring `use-share-links.ts` with the page address passed to `shareHash` rewritten from the base path, keeping `useAppLink`'s `to` as `/app#m=...`, and drop `useForwardShareLink` and its call in `Landing.tsx` (no back-compat)
-- [ ] T016 Move `DESIGN.md`, `PRODUCT.md`, `design-binding.json` and `docs/design-gaps.md` into `app/`, updated to archline's paths and gaps
-- [ ] T017 Report compressed JavaScript per route and compare the landing page with 200 kB (SC-007); open PR 3
+- [x] T014 Copy `site.spec.ts` (without the version 4 link test) and the site tests of `accessibility.spec.ts`, reaching `/nowhere` from a listed route inside the app, and the failed-chunk test of `error-screen.spec.ts`; commit them failing
+- [x] T015 Bring the landing page, the docs pages and their components, with eventline links on the productline address; add `/`, `/docs` and `/docs/<slug>` to the route list and `App.tsx`; bring `use-share-links.ts` with the page address passed to `shareHash` rewritten from the base path, keeping `useAppLink`'s `to` as `/app#m=...`, and drop `useForwardShareLink` and its call in `Landing.tsx` (no back-compat)
+- [x] T016 Move `DESIGN.md`, `PRODUCT.md`, `design-binding.json` and `docs/design-gaps.md` into `app/`, updated to archline's paths and gaps
+- [x] T017 Report compressed JavaScript per route and compare the landing page with 200 kB (SC-007); open PR 3
 
 ## Phase 4: Pixel checks against Dyad (PR 4)
 

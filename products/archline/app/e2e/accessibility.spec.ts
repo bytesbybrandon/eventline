@@ -14,8 +14,37 @@ async function violations(page: Page, where: string) {
   return [...all.violations, ...names.violations].flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`));
 }
 
+/**
+ * Opens a path below the archline address. /nowhere is not a listed route, so the server answers it with a 404 (spec 010
+ * FR-010); it is reached by moving inside the app from a listed route instead.
+ */
+async function open(page: Page, path: string) {
+  if (path !== "/nowhere") return page.goto(`.${path}`);
+  await page.goto("./");
+  await page.evaluate(() => {
+    history.pushState(null, "", "nowhere");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+}
+
 // Colours are measured once nothing is fading in.
 test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
+
+const PAGES = ["/", "/docs/getting-started", "/docs/reading-the-diagram", "/docs/loads", "/docs/arch-language", "/docs/rules", "/nowhere"];
+
+for (const [size, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
+  test(`the site has no accessibility violations on a ${size}`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width, height });
+    const found: string[] = [];
+    for (const path of PAGES) {
+      await open(page, path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      found.push(...(await violations(page, path)));
+    }
+    expect(found).toEqual([]);
+  });
+}
 
 test("the workspace has no accessibility violations in any panel", async ({ page }) => {
   test.slow();
@@ -67,10 +96,13 @@ test("the workspace has no accessibility violations on a phone", async ({ page }
 });
 
 for (const [path, name, target] of [
-  ["./app", "Skip to diagram", "diagram-region"],
+  ["/", "Skip to content", "content"],
+  ["/docs/rules", "Skip to content", "content"],
+  ["/nowhere", "Skip to content", "content"],
+  ["/app", "Skip to diagram", "diagram-region"],
 ]) {
   test(`the first stop for the keyboard on ${path} skips the header`, async ({ page }) => {
-    await page.goto(path);
+    await open(page, path);
     const link = page.getByRole("link", { name });
     await expect(link).toBeAttached();
     await page.keyboard.press("Tab");
