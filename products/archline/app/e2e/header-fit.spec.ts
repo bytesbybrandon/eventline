@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// The workspace header fits a phone or tablet without scrolling inside itself or moving the page sideways (#285, WCAG 1.4.10).
+// The workspace header fits a phone or tablet without scrolling inside itself or moving the page sideways (#285).
 for (const width of [390, 768, 1024]) {
   test(`the workspace header fits a ${width} px screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

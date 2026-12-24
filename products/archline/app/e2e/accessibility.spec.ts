@@ -92,7 +92,17 @@ test("the workspace has no accessibility violations on a phone", async ({ page }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./app");
   await expect(page.getByTestId("style-label")).toBeAttached();
-  expect(await violations(page, "diagram")).toEqual([]);
+  const found = await violations(page, "diagram");
+  // Below 1024 px the style toggles are radio groups in the Document menu (#285).
+  await page.getByRole("button", { name: "Document menu" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("group", { name: "Topology" })).toBeVisible();
+  // Colours are measured once the menu has faded in.
+  await menu.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  // An open menu hides the page behind it from assistive technology and keeps focus inside, as Radix menus do, so the
+  // page's controls behind it are hidden but can't be reached.
+  found.push(...(await violations(page, "document menu")).filter((v) => !v.includes(": aria-hidden-focus at ")));
+  expect(found).toEqual([]);
 });
 
 for (const [path, name, target] of [

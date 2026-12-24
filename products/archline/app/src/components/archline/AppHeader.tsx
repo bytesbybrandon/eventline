@@ -70,7 +70,7 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(S) per render where S = style options (7)
- * - Cyclomatic Complexity (CC): 4 counted by hand (two panel-label ternaries, the storage warning, the pressed class); target <= 15
+ * - Cyclomatic Complexity (CC): 4 counted by hand (1, plus the two panel-label ternaries and the storage warning); target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts, accessibility.spec.ts and style-and-reset.spec.ts reach every branch; target >= 70%
  * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -213,6 +213,17 @@ interface StyleProps<T extends string> {
   onChange: (v: T) => void;
 }
 
+/**
+ * One style as a toggle group in the header, shown from lg up; below lg the Document menu holds it (#285).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(K) per render where K = the style's options (2 or 3)
+ * - Cyclomatic Complexity (CC): 3 counted by hand (1, plus the empty-value guard and the selected class); target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e style-and-reset.spec.ts selects and re-selects each style; target >= 70%
+ * - CRAP Score: 3.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
 function StyleToggle<T extends string>({ label, value, options, labels, short, tip, onChange }: StyleProps<T>) {
   return (
     <ToggleGroup
@@ -264,7 +275,7 @@ function StyleMenuGroup<T extends string>({ label, value, options, labels, onCha
   return (
     <div className="lg:hidden">
       <DropdownMenuLabel className="text-xs text-muted-foreground">{label}</DropdownMenuLabel>
-      <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
+      <DropdownMenuRadioGroup aria-label={label} value={value} onValueChange={(v) => onChange(v as T)}>
         {options.map((o) => (
           <DropdownMenuRadioItem key={o} value={o} className="rounded-lg">
             {labels[o]}
