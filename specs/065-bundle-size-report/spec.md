@@ -80,14 +80,15 @@ CI fails with a message that names the file, its size, its limit, the limits fil
 
 ### Session 2026-12-24
 
-- Q: Which limits do `site/diagrams.js` and `site/format.js` get? [NEEDS CLARIFICATION: confirm the proposed limits below or set others]
+- Q: Which limits do the three bundles get? → A: `site/eventline.js` 62,500, `site/diagrams.js` 8,000, `site/format.js` 4,000 gzip bytes, fixed limits with deliberate room (FR-002).
+- Q: May Principle IV of the constitution drop its numbers and its Sync Impact chain of earlier versions? → A: Yes, as amendment 1.6.0; the git log holds the history.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: eventline MUST have one limits file, `products/eventline/bundle-limits.json`, mapping each browser bundle (`site/eventline.js`, `site/diagrams.js`, `site/format.js`) to its gzip limit in bytes. No other file may state a bundle's limit or its current size as a number.
-- **FR-002**: The proposed limits, for approval: `site/eventline.js` 62,500 (unchanged; 52,022 used, 10,478 bytes of room), `site/diagrams.js` 8,000 (raised from 5,000; 4,884 used, 3,116 bytes of room), `site/format.js` 4,000 (unchanged; 2,254 used, 1,746 bytes of room). Reasoning: one removed system diagram cost 1,032 bytes and two cost 1,617, so 8,000 leaves `site/diagrams.js` room for about two new diagram kinds, near the 8,500 it had when it held five system builders; `site/format.js` grows only with new statement forms and already has 44% room; `site/eventline.js` keeps the owner's 62,500.
+- **FR-002**: The limits are: `site/eventline.js` 62,500 (unchanged; 52,022 used, 10,478 bytes of room), `site/diagrams.js` 8,000 (raised from 5,000; 4,884 used, 3,116 bytes of room), `site/format.js` 4,000 (unchanged; 2,254 used, 1,746 bytes of room). Reasoning: one removed system diagram cost 1,032 bytes and two cost 1,617, so 8,000 leaves `site/diagrams.js` room for about two new diagram kinds, near the 8,500 it had when it held five system builders; `site/format.js` grows only with new statement forms and already has 44% room; `site/eventline.js` keeps the owner's 62,500.
 - **FR-003**: `npm test` MUST fail when a bundle's gzip size is over its limit, reading the limits from the limits file, with a message that names the bundle, its size, its limit and the limits file and says that raising a limit needs the owner's OK. Size is the length of `zlib.gzipSync` of the whole committed file, as today.
 - **FR-004**: CI MUST run a size report on every pull request and every push to `main` that writes a table to the job summary with, per bundle: file, gzip bytes, limit, change in bytes against the pull request's base branch (or the previous commit on a push), and a within or over mark. It also prints the table to the log.
 - **FR-005**: The report MUST fail the CI run only when a bundle is over its limit or a listed bundle is missing; growth under a limit MUST pass. The table MUST be written before it fails.
