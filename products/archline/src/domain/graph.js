@@ -622,9 +622,9 @@ const ownUnits = (services) => services.map((s) => ({ key: s.key, label: s.label
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(model + E + S · N) where S = services, addOutboxRelay scans the nodes for the bus per service
- * - Cyclomatic Complexity (CC): 18 measured, its callbacks at most 3; target <= 8, over target
- * - Branch Coverage: 87.5% measured; target >= 90%, below target
- * - CRAP Score: 18.6 measured; threshold <= 10, over threshold
+ * - Cyclomatic Complexity (CC): 14 measured (npm run measure), its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 84.2% measured (npm run measure, from lcov); target >= 90%, below target
+ * - CRAP Score: 14.8 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: edgesOf caches the draft's edges
  */
 function splitServices(g, draft, groupings, scaling) {
@@ -633,7 +633,7 @@ function splitServices(g, draft, groupings, scaling) {
   one(g, 'microservice').commands = draft.unboundCommands || [];
   if (!services.length) {
     one(g, 'microservice').sourceRefs.push(...draft.apiRefs);
-    return { owner: () => core, recordedBy: () => [core], unitOf: () => undefined, coreRecords: true };
+    return { owner: () => core, unitOf: () => undefined };
   }
   const owned = new Set(services.flatMap((s) => [s.label, ...(s.boundaries || []), ...s.commands]));
   const loose = draft.apiRefs.filter((r) => !owned.has(r));
@@ -663,18 +663,11 @@ function splitServices(g, draft, groupings, scaling) {
   }
   for (const gr of deployed) addGroup(g, { id: `og:${gr.id}`, kind: 'unit', label: gr.label, members: gr.services, sourceRefs: [gr.label] });
   const byCommand = new Map(units.flatMap((u) => u.commands.map((c) => [c, u.key])));
-  const byEvent = new Map();
-  for (const u of units) for (const ev of u.events) byEvent.set(ev, [...(byEvent.get(ev) || []), u.key]);
   const hasCore = g.nodes.some((n) => n.id === core);
   // The service drawn for a declared service, by its name.
   const byName = new Map(services.map((s) => [s.label.toLowerCase(), s.key]));
-  // The events of the commands outside every service, which the Core Service records.
-  const coreEvents = new Set(hasCore ? draft.unboundCommands.flatMap((c) => draft.commandEvents?.[c] || []) : []);
   return {
     owner: (cmd) => byCommand.get(cmd) ?? (hasCore ? core : null),
-    // The services that record an event, the Core Service included; none when nothing in the model records it.
-    recordedBy: (ev) => byEvent.get(ev) ?? (coreEvents.has(ev) ? [core] : []),
-    coreRecords: coreEvents.size > 0,
     unitOf: (name) => byName.get(String(name).toLowerCase()),
   };
 }
@@ -735,7 +728,7 @@ function drawMicroEdge(g, e, m) {
   } else if (e.rel === 'append') {
     // Each service writes only its own store; the gateway never touches a store. A policy's runner writes the events it
     // records to its owner's store.
-    for (const s of e.from === '@api' ? m.writers : policyOwners(e, m)) addEdge(g, at(e.from) === api ? s : at(e.from), storeId(s), RELATIONS[g.persistence].append);
+    for (const s of e.from === '@api' ? m.writers : split.policyOwners(e)) addEdge(g, at(e.from) === api ? s : at(e.from), storeId(s), RELATIONS[g.persistence].append);
   } else if (e.rel === 'call') {
     addEdge(g, at(e.from), split.owner(e.label) ?? api, e.label);
   } else {
@@ -820,44 +813,23 @@ function readThroughOwner(g, e, { split, api, at, readOwner }) {
 }
 
 /**
- * The owner of a policy that records events (spec 002 Conventions, N2): the services that record the same events, else
- * the one that records its trigger, else the Core Service.
- *
- * # Performance & Risk Budget
- * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(v · r + S) where v = the policy's events, r = services recording each, S = services
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 85.7% measured; target >= 90%, below target
- * - CRAP Score: 4.0 measured; threshold <= 10
- * - Caching: none
- */
-function policyOwners(e, { split, services }) {
-  const by = [...new Set(e.events.flatMap(split.recordedBy))];
-  if (by.length) return by;
-  const trigger = e.trigger ? split.recordedBy(e.trigger) : [];
-  return trigger.length ? trigger : services.filter((s) => s === 'b:svc-core');
-}
-
-/**
  * Lays a draft onto a split design: its services and stores, its nodes, then each draft edge drawn to the services that own it.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(model · r + E + S · N + U · S) where S = services, r = recorders per event, U = events only policies record
- * - Cyclomatic Complexity (CC): 21 measured, its callbacks at most 3; target <= 8, over target
- * - Branch Coverage: 95% measured; target >= 90%
- * - CRAP Score: 21.1 measured; threshold <= 10, over threshold
+ * - Complexity: O(model · r + E + S · N) where S = services, r = recorders per event; writeOwnership is O(model)
+ * - Cyclomatic Complexity (CC): 15 measured (npm run measure), its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 100% measured (npm run measure, from lcov); target >= 90%
+ * - CRAP Score: 15.0 measured (npm run measure); threshold <= 10, over threshold
  * - Caching: edgesOf caches the draft's edges
  */
 function applyMicroDraft(g, draft, groupings, scaling) {
   const api = apis(g)[0].id;
   const bus = one(g, 'bus')?.id;
-  const commanded = splitServices(g, draft, groupings, scaling);
+  // Who records each event and whose store each write goes to, as the rules see it too (spec 002 N2, #280).
+  const writes = writeOwnership(draft);
+  const split = { ...splitServices(g, draft, groupings, scaling), recordedBy: writes.recordedBy, policyOwners: writes.policyOwners };
   const services = backends(g).map((b) => b.id);
-  // An event no command records is recorded by the owners of the policies that record it (spec 002 N2).
-  const byPolicy = new Map();
-  for (const e of edgesOf(draft)) if (e.rel === 'append' && e.from !== '@api') for (const ev of e.events || []) if (!commanded.recordedBy(ev).length) byPolicy.set(ev, policyOwners(e, { split: commanded, services }));
-  const split = { ...commanded, recordedBy: (ev) => { const by = commanded.recordedBy(ev); return by.length ? by : byPolicy.get(ev) ?? []; } };
   // The first store a service owns, looked up once per service (spec 005).
   const storeOf = new Map();
   for (const s of stores(g)) for (const o of s.owners) if (!storeOf.has(o)) storeOf.set(o, s.id);
@@ -877,8 +849,8 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   }
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
   const at = (k) => (k === '@api' ? api : standsFor.get(k) ?? k);
-  // The services that write their store for the gateway's commands: the Core Service only when it records something (N3).
-  const writers = services.filter((s) => s !== 'b:svc-core' || split.coreRecords);
+  // The services that write their store for the gateway's commands, in drawing order (N3).
+  const writers = services.filter((s) => writes.commandWriters.has(s));
   const m = { api, bus, split, services, storeId, standsFor, at, writers, readOwner: readModelOwners(draft, split, services) };
   for (const e of edgesOf(draft)) drawMicroEdge(g, e, m);
   dropUnwrittenRelays(g);
@@ -931,3 +903,4 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
   }
 }
 import { edgesOf } from './draft.js';
+import { writeOwnership } from './writes.js';

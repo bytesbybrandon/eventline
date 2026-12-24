@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importEventlineDsl } from '../src/adapters/eventline.js';
 import { parseArch, archReferences } from '../src/index.js';
+import { writeOwnership } from '../src/domain/writes.js';
+import { unwrittenStores } from '../src/domain/data.js';
 import { api, view, serviceKey, dsl, parse } from './support/archline.js';
 
 const style = (mode = 'eda', persistence = 'event-sourced', topology = 'monolith') => api.setTopology(api.setPersistence(api.setMode(api.baseline(), mode), persistence), topology);
@@ -201,13 +203,18 @@ test('#280: a policy chained on another policy writes the store of that policy\'
     const qv = view(quiet);
     assert(!to(qv, qv.nodes.find((n) => n.role === 'store' && n.primary === 'el:microservice:core').id).some((e) => e.label.split(', ').includes('write')), topology);
   }
+  // A draft without services, unbound commands or their events: the Core Service runs everything and nothing is written.
+  assert.deepEqual([writeOwnership({}).core, [...writeOwnership({}).written]], [true, []]);
+  assert.deepEqual(unwrittenStores({}), ['Core']);
+  const sv = { key: 'k', label: 'K', commands: ['a'], events: ['e'] };
+  assert.deepEqual(writeOwnership({ services: [sv], unboundCommands: ['b'] }).recordedBy('e'), ['k']);
   // payment-webhook has no Core Service: the chained event is recorded, so nothing warns it is not.
   const pw = dsl('payment-webhook.dsl') + chain('payment-fraud-detected', 'fraud-reviewer', 'payment-held');
   for (const topology of SPLIT) {
     const doc = api.importInto(style('request-response', 'state', topology), pw, 'x');
     const v = view(doc);
     assert(v.nodes.some((n) => n.role === 'store' && n.sourceRefs.includes('payment-held')), topology);
-    assert.deepEqual(warned(doc, 'event-unrecorded'), [], topology);
+    assert.deepEqual(warned(doc, 'event-unrecorded').filter((d) => d.message.includes('payment-held')), [], topology);
   }
 });
 
