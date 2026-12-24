@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 
 export default {
   darkMode: ["class"],
@@ -10,6 +11,8 @@ export default {
   ],
   prefix: "",
   theme: {
+    // xs first so the breakpoints stay in order; `max-xs:` is where the workspace header and docs title block tighten for 320 px (#289).
+    screens: { xs: "360px", ...defaultTheme.screens },
     container: {
       center: true,
       padding: "2rem",

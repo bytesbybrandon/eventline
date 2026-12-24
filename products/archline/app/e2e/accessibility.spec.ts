@@ -88,8 +88,9 @@ test("the workspace has no accessibility violations in any panel", async ({ page
   expect(found).toEqual([]);
 });
 
-test("the workspace has no accessibility violations on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+// 320 px is the width WCAG 1.4.10 Reflow asks content to work at (#289).
+for (const width of [320, 390]) test(`the workspace has no accessibility violations on a ${width} px phone`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
   await page.goto("./app");
   await expect(page.getByTestId("style-label")).toBeAttached();
   const found = await violations(page, "diagram");
