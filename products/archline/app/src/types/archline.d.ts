@@ -40,7 +40,7 @@ declare module "archline" {
   export interface SourceInfo {
     kind: string;
     name: string;
-    /** The eventline text as imported; absent for models imported earlier and for share links. */
+    /** The eventline text as imported; documents save it and translate it again when opened (ADR-0020). */
     text?: string;
   }
   export interface ArchDocument {

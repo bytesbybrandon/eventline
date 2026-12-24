@@ -114,7 +114,9 @@ function appProblems(file, specs) {
 test('spec 010 FR-003: no app file imports an engine file by path or an archline subpath', () => {
   const appFiles = walkApp(appSrc);
   assert.ok(appFiles.length > 0, 'no .ts or .tsx file under app/src');
-  assert.deepEqual(appFiles.flatMap((f) => appProblems(f, specsOf(fs.readFileSync(f, 'utf8')))), []);
+  // The app also loads screens with import(), as React's lazy does.
+  const appSpecs = (text) => [...specsOf(text), ...[...text.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1])];
+  assert.deepEqual(appFiles.flatMap((f) => appProblems(f, appSpecs(fs.readFileSync(f, 'utf8')))), []);
 });
 
 test('spec 010 SC-005: the app check catches a path out of app/, an archline subpath and an alias out of src/', () => {
