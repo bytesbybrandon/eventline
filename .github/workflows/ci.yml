@@ -51,6 +51,39 @@ jobs:
           path: disclosure
           if-no-files-found: error
 
+  archline-app:
+    name: archline app
+    # Lint, types, build and the Playwright suite of products/archline/app against its production build (spec 010 FR-015).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+        working-directory: products/archline/app
+      - run: npm run typecheck
+        working-directory: products/archline/app
+      - run: npm run build
+        working-directory: products/archline/app
+      - run: npm run e2e
+        working-directory: products/archline/app
+        env:
+          CI: true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: archline-app-playwright-report
+          path: |
+            products/archline/app/playwright-report
+            products/archline/app/test-results
+
   accessibility:
     name: WCAG 2.2 AA check of the published pages
     needs: build
@@ -81,4 +114,5 @@ jobs:
       packages: |
         products/eventline
         products/archline
+        products/archline/app
         packages/kernel
