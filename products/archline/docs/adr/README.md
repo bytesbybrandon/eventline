@@ -27,3 +27,4 @@ Maintain new/changed durable decisions here as individual ADR files.
 - [ADR-0018 The serverless topology and run lines](0018-serverless-and-run.md) (accepted; number assigned at merge)
 - [ADR-0019 The timeline is saved as facts, in format 7](0019-timeline-saved-as-facts.md) (accepted; number assigned at merge)
 - [ADR-0020 Documents save the model's source, and draft keys come from ids and contexts](0020-source-only-documents-and-id-keys.md) (accepted; number assigned at merge)
+- [ADR-0021 archline's browser app lives in app/, on Dyad's stack](0021-browser-app-in-app.md) (accepted; number assigned at merge)

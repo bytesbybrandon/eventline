@@ -15,7 +15,7 @@ Each test task for new behavior is committed failing before the task that makes 
 - [x] T006 Add the data-only route list, the route-copy Vite plugin, the no-fallback static server for Playwright, and a smoke spec that opens the listed routes directly under the base path and logs requests to other origins (SC-004, SC-006)
 - [x] T007 Self-host the three font families with their OFL texts and drop the Google Fonts links
 - [x] T008 Add the ESLint rule against a JSX `href` whose literal or template value starts with `/`, and the check in the app's `lint` script that the rule reports one of each (FR-009, SC-009), in each `no-restricted-syntax` block and a block for the other `src` files, with the check linting a file under `src/components/`; the `archline app` CI job and `products/archline/app` to the disclosure packages
-- [ ] T009 Write the ADR, amend constitution III and Additional Constraints for `app/`, name `app/` in the ARCHITECTURE guardrail, rewrite the FRONTEND guardrail to the Dyad design, and point the README License exception at `app/`; run root `npm test`, archline's tests and the app job; open PR 1
+- [x] T009 Write the ADR, amend constitution III and Additional Constraints for `app/`, name `app/` in the ARCHITECTURE guardrail, rewrite the FRONTEND guardrail to the Dyad design, and point the README License exception at `app/`; run root `npm test`, archline's tests and the app job; open PR 1
 
 ## Phase 2: The workspace (PR 2)
 

@@ -6,6 +6,7 @@
 - `src/features/`: application handlers. Stamp commands from the clock and id ports, run the injected decider, fold its events. Viewer preferences (positions) live here, outside the decider.
 - `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), document store (web storage and files, backends injected), default clock and UUIDv7 id adapters.
 - `site/` (browser UI) and `bin/` (CLI) are composition roots: they call `src/index.js` and wire the adapters they inject, such as the eventline parser. The site loads `@productline/kernel` from `site/vendor/kernel.js` through an import map (ADR-0015).
+- `app/` (the browser app, AGPL-3.0-only, ADR-0021) is a composition root too: it reaches the engine only through the package name `archline`, from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`, and may import its own UI packages (React, Vite, Tailwind CSS, shadcn/ui).
 
 ## Patterns
 
@@ -17,7 +18,7 @@
 - The CLI exits 1 for `BusinessError`, 74 for `ServiceError` and 70 for `UnexpectedError`.
 - Events are named `architecture-<what>-<verb>`, one concept per segment (`architecture-store-set`); phase 3 of spec 009 renames Dyad's two that are not (B7).
 - Documents from storage, share links or files pass `decodeDocument` (shape, version, `.arch` text, timeline entries) before use, and are written with `encodeDocument`.
-- Saved documents are loaded and saved only through the document store (`webDocumentStore` in the site, `fileDocumentStore` in the CLI); `test/ports.test.js` checks the wiring.
+- Saved documents are loaded and saved only through the document store (`webDocumentStore` in the site and the app, `fileDocumentStore` in the CLI); `test/ports.test.js` checks the wiring.
 - Every port has one contract suite in `test/contracts/` (safety layer for every adapter and double, opt-in capability layer); a new adapter or double runs through it (ADR-0013).
 
 ## Forbidden
@@ -30,7 +31,7 @@
 
 ## Layer rules
 
-`test/dependencies.test.js` enforces them: domain imports domain and the `@productline/kernel` package only (ADR-0015); features import features and domain; adapters import adapters, features and domain; `src/index.js` imports any layer; `bin/` and `site/` import `src/index.js` only, plus the eventline parser they inject (and Node built-ins in `bin/`). No import cycle between files or between folders under `src/`.
+`test/dependencies.test.js` enforces them: domain imports domain and the `@productline/kernel` package only (ADR-0015); features import features and domain; adapters import adapters, features and domain; `src/index.js` imports any layer; `bin/` and `site/` import `src/index.js` only, plus the eventline parser they inject (and Node built-ins in `bin/`); no `app/src` file imports an engine file by path or an `archline/<subpath>`, and none leaves `app/`. No import cycle between files or between folders under `src/`.
 
 ## Waivers
 
