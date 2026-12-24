@@ -5,6 +5,7 @@ import path from 'node:path';
 import { webDocumentStore, fileDocumentStore } from '../src/adapters/document-store.js';
 import { inMemoryDocumentStore } from './support/memory-store.js';
 import { documentStoreContract } from './contracts/document-store.js';
+import { parse } from './support/archline.js';
 
 // A Storage-shaped fake: getItem, setItem, and an error to throw from either.
 function fakeStorage({ readError, writeError } = {}) {
@@ -19,18 +20,18 @@ const quota = () => new DOMException('The quota has been exceeded.', 'QuotaExcee
 const webKey = (n) => `archline.document.${n}`;
 
 documentStoreContract('webDocumentStore', {
-  make() { const s = fakeStorage(); return { store: webDocumentStore(() => s), key: webKey, writeRaw: (k, t) => s.setItem(k, t) }; },
+  make() { const s = fakeStorage(); return { store: webDocumentStore(() => s, { parse }), key: webKey, writeRaw: (k, t) => s.setItem(k, t) }; },
   failing: [
-    { label: 'getItem and setItem throw', make: () => { const s = fakeStorage({ readError: denied(), writeError: denied() }); return { store: webDocumentStore(() => s), key: webKey }; } },
-    { label: 'reading localStorage itself throws (storage blocked)', make: () => ({ store: webDocumentStore(() => { throw denied(); }), key: webKey }) },
+    { label: 'getItem and setItem throw', make: () => { const s = fakeStorage({ readError: denied(), writeError: denied() }); return { store: webDocumentStore(() => s, { parse }), key: webKey }; } },
+    { label: 'reading localStorage itself throws (storage blocked)', make: () => ({ store: webDocumentStore(() => { throw denied(); }, { parse }), key: webKey }) },
   ],
-  full: () => { const s = fakeStorage({ writeError: quota() }); return { store: webDocumentStore(() => s), key: webKey }; },
+  full: () => { const s = fakeStorage({ writeError: quota() }); return { store: webDocumentStore(() => s, { parse }), key: webKey }; },
 });
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'archline-store-'));
 documentStoreContract('fileDocumentStore', {
-  make() { const dir = tmp(); return { store: fileDocumentStore(fs), key: (n) => path.join(dir, `doc-${n}.json`), writeRaw: (k, t) => fs.writeFileSync(k, t) }; },
-  failing: [{ label: 'a directory at the path', make: () => { const dir = tmp(); return { store: fileDocumentStore(fs), key: () => dir }; } }],
+  make() { const dir = tmp(); return { store: fileDocumentStore(fs, { parse }), key: (n) => path.join(dir, `doc-${n}.json`), writeRaw: (k, t) => fs.writeFileSync(k, t) }; },
+  failing: [{ label: 'a directory at the path', make: () => { const dir = tmp(); return { store: fileDocumentStore(fs, { parse }), key: () => dir }; } }],
 });
 
 documentStoreContract('inMemoryDocumentStore', {
