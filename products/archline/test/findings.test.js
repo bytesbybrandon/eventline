@@ -309,3 +309,25 @@ test('B12: an event nothing records feeds no read model in a request-response sp
   }
   for (const [mode, topology] of [['eda', 'microservices'], ['request-response', 'monolith']]) assert.deepEqual(unfed(imported('twitter-pure', { mode, topology })), [], `${mode} ${topology}`);
 });
+
+// B12 for workers (coordinator, 2026-12-23, reversible): without a bus, an event nothing records triggers its worker from
+// no service and is listed on no store, where Dyad did both from every service; the warning names the worker.
+const listedOn = (v, ev) => v.nodes.filter((n) => (n.sourceRefs || []).includes(ev) && ['store', 'bus'].includes(n.role)).map((n) => n.label);
+test('B12: an event nothing records triggers no worker in a request-response split design, is listed on no store, and is warned about', () => {
+  for (const persistence of ['event-sourced', 'state']) {
+    for (const topology of SPLIT) {
+      const s = `${persistence} ${topology}`;
+      for (const [fixture, ev, worker] of [['rate-limiter', 'unavailable-shard-request-received', 'unavailable-shard-request-received policy'], ['service-worker', 'orphan-event', 'orphan-event policy']]) {
+        const doc = imported(fixture, { mode: 'request-response', persistence, topology });
+        const v = view(doc);
+        assert.deepEqual(to(v, node(v, worker).id).filter((e) => e.label === ev).map((e) => e.from), [], `${fixture} ${s}`);
+        assert.deepEqual(listedOn(v, ev), [], `${fixture} ${s}`);
+        assert(unfed(doc).some((d) => d.severity === 'warn' && d.message.includes(ev) && d.message.includes(worker)), `${fixture} ${s}`);
+      }
+      const tw = view(imported('twitter-pure', { mode: 'request-response', persistence, topology }));
+      assert.deepEqual(listedOn(tw, 'user-created'), [], s);
+      // An event a policy records is recorded: it is listed on the store of the policy's owner, one store.
+      assert.equal(listedOn(tw, 'trend-detected').length, 1, s);
+    }
+  }
+});
