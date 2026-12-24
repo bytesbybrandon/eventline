@@ -35,8 +35,8 @@ There is no description of the components and tokens for agents.
 ## Remaining checks
 
 - **Visual drift:** no screenshot comparison yet; spec 010 phase 4 adds one against the Dyad design.
-- **Page size** (spec 010 SC-007): the landing page loads 260.8 kB of compressed JavaScript, over the 200 kB ceiling for a public page ([#276](https://github.com/bytesbybrandon/productline/issues/276)).
-  Measured from the production build as Vite reports it: 260.8 kB for `/`, 262.5 kB for each docs page and 324.8 kB for `/app`.
+- **Page size of the workspace** (spec 010 SC-007): `/app` loads 259.2 kB of compressed JavaScript, and spec 010 sets no ceiling for it.
+  `npm run build` reports every route and fails when `/` or a docs page is over the 200 kB ceiling for a public page.
 - **Performance:** [PERFORMANCE-STANDARDS.md](../../PERFORMANCE-STANDARDS.md) sets budgets for the engine only; the app has none of its own (FE-30).
 
 ## Brand record

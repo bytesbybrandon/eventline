@@ -6,6 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SkipLink } from "@/components/SkipLink";
+import { AppToaster } from "@/components/AppToaster";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppHeader } from "@/components/archline/AppHeader";
 import { ArchPanel } from "@/components/archline/ArchPanel";
 import { CanvasHeader } from "@/components/archline/CanvasHeader";
@@ -615,4 +618,23 @@ const Index = () => {
   );
 };
 
-export default Index;
+/**
+ * The workspace with its toasts and tooltips, which load with it and not with the landing page or the docs (#276).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(1) per render
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
+ * - Branch Coverage: 100% (no branches); not measured by node --test, which does not run the app's TSX; target >= 70%
+ * - CRAP Score: 1.0; threshold <= 25
+ * - Caching: none
+ */
+const Workspace = () => (
+  <TooltipProvider>
+    <Toaster />
+    <AppToaster />
+    <Index />
+  </TooltipProvider>
+);
+
+export default Workspace;
