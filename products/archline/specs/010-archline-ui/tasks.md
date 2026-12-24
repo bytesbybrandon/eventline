@@ -33,9 +33,9 @@ Each test task for new behavior is committed failing before the task that makes 
 
 ## Phase 4: Pixel checks against Dyad (PR 4)
 
-- [ ] T018 Write `app/e2e/visual/capture-dyad.mjs` and capture every scene of the plan at both viewports from Dyad at `e073b39` in the pinned Playwright image, answering the Google Fonts stylesheet with the app's `@font-face` rules rewritten to `fonts.gstatic.com` addresses, answering those from `app/public/fonts` with `Access-Control-Allow-Origin: *`, and, after `document.fonts.load` for each family, failing if a font request goes unanswered or a family has no loaded `FontFace` (FR-018)
-- [ ] T019 Write `app/e2e/visual.spec.ts` with 0 differing pixels outside listed masks, mask the diagram canvas in the Dyad comparison and compare it with archline's own references recorded once from `main` (spec decision 10), and run it in the same image in CI
-- [ ] T020 Fix every visual defect it finds in the app; mask each difference caused by a #226 decision and list it under Pixel check masks in the spec; open PR 4
+- [x] T018 Write `app/e2e/visual/capture-dyad.mjs` and capture every scene of the plan at both viewports from Dyad at `e073b39` in the pinned Playwright image, answering the Google Fonts stylesheet with the app's `@font-face` rules rewritten to `fonts.gstatic.com` addresses, answering those from `app/public/fonts` with `Access-Control-Allow-Origin: *`, and, after `document.fonts.load` for each family, failing if a font request goes unanswered or a family has no loaded `FontFace` (FR-018)
+- [x] T019 Write `app/e2e/visual.spec.ts` with 0 differing pixels outside listed masks, mask the diagram canvas in the Dyad comparison and compare it with archline's own references recorded once from `main` (spec decision 10), and run it in the same image in CI
+- [x] T020 Fix every visual defect it finds in the app; mask each difference caused by a #226 decision and list it under Pixel check masks in the spec; open PR 4
 
 ## Phase 5: Retire `site/` (PR 5)
 
