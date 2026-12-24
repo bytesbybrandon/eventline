@@ -13,6 +13,7 @@ A busy port stops the server with an error; it never moves to another port.
 |---|---|
 | `/` | 302 to the base |
 | `<base>` | `site/index.html` |
+| `<base>` without its slash | 301 to `<base>` |
 | `<base>app/` | `site/app/index.html` |
 | `<base>app` | 301 to `<base>app/` |
 | `<base><file>` | the file from `site/` |
@@ -20,7 +21,11 @@ A busy port stops the server with an error; it never moves to another port.
 
 ## Plugin
 
-`liveReload({ script })` from `scripts/live-reload.mjs`, default `script` the absolute path of `scripts/build-site.js`.
+`liveReload({ script, site, lib })` from `scripts/live-reload.mjs`; defaults are the absolute paths of `scripts/build-site.js`, `site/` and `lib/`.
+
+## Config
+
+`vite.config.mjs` exports `devConfig({ script, site, lib })`, which returns the Vite config, and `export default devConfig()`.
 
 ## Export
 

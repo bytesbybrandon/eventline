@@ -5,10 +5,12 @@
 ## Summary
 
 `npm run dev` in `products/eventline` runs Vite with `products/eventline/vite.config.mjs`.
-The config serves `site/` as a multi-page site at the base `pages.json` names, on port 5173 of `localhost` with strict port.
-A small plugin in `scripts/live-reload.mjs` redirects directory paths to their slash form, watches `lib/`, queues runs of the build script, holds back reloads for the files the build writes, and sends one full reload when the queue drains.
-`scripts/build-site.js` gains one export, `OUTPUTS`, the files it writes in `site/`, which its own writes use and the plugin imports.
-Tests start the server with a stub build script and drive changes with `server.watcher.emit`.
+The config exports `devConfig({ script, site, lib })`, used by its default export and by the tests; it serves `site/` as a multi-page site at the base `pages.json` names, on port 5173 of `localhost` with strict port.
+A small plugin in `scripts/live-reload.mjs` redirects directory paths, the base included, to their slash form before Vite's base middleware, watches `lib/`, queues runs of the build script, and sends the only full reloads: one per `site/` change, and one when the queue drains.
+It drops Vite's own full reloads, holds back changes to the files the build writes while builds run, and recognises late watcher events for those files by an mtime and size snapshot taken when each build ends.
+`scripts/build-site.js` gains one export, `OUTPUTS`, the files it writes in `site/`, built from the path constants and the examples list its own writes use.
+The plugin loads it with `createRequire`, so Vite's config loader never follows it into `lib/`.
+Tests start the server with a stub build script in a temporary folder and drive changes with `server.watcher.emit`.
 `CONTRIBUTING.md` gains one line, through docs-steward.
 
 ## Technical Context
@@ -16,7 +18,7 @@ Tests start the server with a stub build script and drive changes with `server.w
 **Language/Version**: JavaScript, Node 22; the config and plugin are ES modules (`.mjs`) because Vite's API is ESM; `build-site.js` stays CommonJS.
 **Primary Dependencies**: `vite` 8.4.5 as a devDependency of `products/eventline`, the version the root lockfile already holds for archline's app.
 **Storage**: none.
-**Testing**: `node --test` in `products/eventline/test/` (`dev-server.test.js`, new), run by `npm test` from the root.
+**Testing**: `node --test` in `products/eventline/test/` (`dev-server.test.js`, new), run by `npm test` from the root; manual PR evidence for a busy port, unchanged build output and bundle sizes, and the unchanged `npm pack --dry-run` list.
 **Target Platform**: a contributor's machine, in a terminal or an editor's preview; nothing ships.
 **Project Type**: library plus CLI plus static site; this adds a dev tool only.
 **Performance Goals**: a `site/` change reloads within a second; a `lib/` change reloads within a second of the build finishing; the tests finish in a few seconds and never run the real build.
@@ -55,17 +57,18 @@ specs/066-eventline-vite-dev/
 ### Source Code (repository root)
 
 ```text
-products/eventline/vite.config.mjs          # root site/, base from pages.json, mpa, port 5173 localhost strict, the plugin
-products/eventline/scripts/live-reload.mjs  # the plugin: trailing slash redirect, lib/ watch, build queue, reloads; option `script`
-products/eventline/scripts/build-site.js    # exports OUTPUTS, used by its own writes; output unchanged
+products/eventline/vite.config.mjs          # devConfig({ script, site, lib }) and its default: root site/, base from pages.json, mpa, port 5173 localhost strict, the plugin
+products/eventline/scripts/live-reload.mjs  # the plugin: slash redirect pre-middleware, lib/ watch, build queue, output snapshots, the only reloads
+products/eventline/scripts/build-site.js    # path constants and EXAMPLES drive its writes and OUTPUTS, which it exports; output unchanged
 products/eventline/package.json             # "dev": "vite"; devDependency vite ^8.4.5
 package-lock.json                           # the devDependency line only
-products/eventline/test/dev-server.test.js  # server and queue tests with a stub build script; OUTPUTS unit test
+products/eventline/test/dev-server.test.js  # config, paths, reload and queue tests with a stub build script in a temp folder; OUTPUTS against the writes
 CONTRIBUTING.md                             # one line, through docs-steward
 .documentation/project.json                 # refreshed by docs-steward
 ```
 
-**Structure Decision**: the plugin lives in `scripts/`, beside the build script it drives, so the config stays a few lines and the tests import the plugin directly with a stub `script`.
+**Structure Decision**: the plugin lives in `scripts/`, beside the build script it drives, and the config exports `devConfig` so the tests run the same config with a stub `script` and a temporary `site` and `lib`.
+The plugin reads `OUTPUTS` with `createRequire(import.meta.url)('./build-site.js')` rather than an import, because Vite bundles a config's static imports, which pulls in `lib/` and breaks the kernel require, and with the native loader makes `lib/` files config dependencies, so a `lib/` change restarts the server instead of reaching the plugin.
 `vite.config.mjs` sits at the product root, where `vite` finds it without flags, and is outside the package's `files`.
 
 ## Complexity Tracking

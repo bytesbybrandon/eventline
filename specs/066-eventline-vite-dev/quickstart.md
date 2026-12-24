@@ -5,7 +5,7 @@ Prerequisites: Node 22 and `npm ci` at the repository root.
 1. Run `npm run dev` in `products/eventline`.
    Expected: Vite prints `http://localhost:5173/productline/eventline/`.
 2. Open that address, then `app/` below it.
-   Expected: the landing page, then the modeling app; `app` without the slash redirects to `app/`.
+   Expected: the landing page, then the modeling app; the base and `app` without the slash redirect to the slash form.
 3. Edit the `<title>` in `site/index.html` with the landing page open.
    Expected: the page reloads with the new title.
 4. With the app open, add an export to `lib/index.js`.

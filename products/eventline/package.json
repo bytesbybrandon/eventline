@@ -45,7 +45,6 @@
     "test": "node --test \"test/**/*.test.js\"",
     "build": "node -e \"console.log('No build step required for this static documentation repo.');\"",
     "axi": "node bin/eventline-axi",
-    "dev": "vite",
     "measure": "node ../../scripts/measure.js ."
   },
   "dependencies": {
@@ -53,8 +52,7 @@
     "commander": "^15.0.0"
   },
   "devDependencies": {
-    "terser": "5.51.4",
-    "vite": "^8.4.5"
+    "terser": "5.51.4"
   },
   "measure": {
     "paths": [
