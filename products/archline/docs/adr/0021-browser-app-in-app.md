@@ -1,6 +1,6 @@
 # ADR-0021: archline's browser app lives in app/, on Dyad's stack
 
-Status: accepted (2026-12-23), done 2026-12-24 (spec 010 phase 5 removed `site/` with its vendored bundles)
+Status: accepted (2026-12-23), done 2026-12-24 (spec 010 phase 5 removed `site/` with its vendored bundles; phase 6 published the app at https://bytesbybrandon.github.io/productline/archline/)
 
 Spec: [specs/010-archline-ui](../../specs/010-archline-ui/spec.md)
 

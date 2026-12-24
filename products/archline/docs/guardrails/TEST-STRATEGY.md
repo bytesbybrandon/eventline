@@ -15,5 +15,6 @@
 - Every adapter failure has a test asserting its `ServiceError` code, and every caught stray throw a test asserting `UnexpectedError`; the CLI tests assert the exit code of each kind (1, 74, 70) and that no stack trace is printed.
 - The app pins `eventline-axi` exactly as the engine does (`test/dependencies.test.js`).
 - Import treats eventline text as untrusted input; no eval.
+- Pixel checks allow 0 differing pixels outside the masks listed under Pixel check masks in [spec 010](../../specs/010-archline-ui/spec.md), each with its reason; masked drawings are compared with archline's own references (spec 010 decision 10).
 - Add a regression test for every defect.
 - Fixtures and recordings are LF on every platform (`.gitattributes`).
