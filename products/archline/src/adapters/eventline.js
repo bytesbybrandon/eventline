@@ -87,7 +87,8 @@ function scopes(list) {
 
 // The draft being built, with its helpers: one node per key, refs merged, and edges in the order they are drawn.
 function draftBuilder(model) {
-  const draft = { nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [] };
+  // edges holds what each actor sends and the store writes; the rest are facts the domain draws edges from (edgesOf).
+  const draft = { nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [], policies: [], commandReads: [] };
   const services = new Set((model.services || []).map((s) => String(s.name).toLowerCase()));
   const isService = (name) => services.has(String(name).toLowerCase());
   // A name that works for a policy is that worker wherever it appears, also as a command's issuer (spec 002 F3).
@@ -121,10 +122,7 @@ function addParticipants(b, model) {
     const name = commands.shown(c);
     draft.apiRefs.push(name);
     // The read models it reads with from [...], read by the command's owner (spec 002 Q6), looked up in its context.
-    for (const f of c.from || []) {
-      const v = views.find(f.name, c.context);
-      draft.edges.push({ from: '@api', to: v ? viewKey(v) : key('read-model', f.name), rel: 'read', label: 'read', command: name });
-    }
+    if (c.from?.length) draft.commandReads.push({ command: name, reads: c.from.map((f) => f.name), keys: c.from.map((f) => { const v = views.find(f.name, c.context); return v ? viewKey(v) : key('read-model', f.name); }) });
     if (!c.actor) continue;
     const k = participant(c.actor);
     sends.set(k, [...(sends.get(k) || []), name]);
@@ -135,18 +133,15 @@ function addParticipants(b, model) {
 
 // Events, read models and the workers of policies, with the store edges they need.
 function addReadsAndPolicies(b, model) {
-  const { draft, node, edge, views, viewKey } = b;
+  const { draft, node, views, viewKey } = b;
   const events = [...(model.events?.values?.() || [])].map((e) => e.name);
   if (events.length) { b.usesStore = true; draft.storeRefs.push(...events); }
   for (const v of model.views || []) {
-    const k = node('read-model', 'read-model', views.shown(v), [v.name], viewKey(v));
+    node('read-model', 'read-model', views.shown(v), [v.name], viewKey(v));
     b.usesStore = true;
-    // The events it reads, so a microservice split can project it from the stores that record them.
-    draft.edges.push({ from: '@store', to: k, rel: 'project', label: 'project', events: (v.sources || []).map((s) => s.name) });
-    edge('@api', k, 'query', 'query');
   }
   addPolicies(b, model);
-  if (b.usesStore) edge('@api', '@store', 'append');
+  if (b.usesStore) b.edge('@api', '@store', 'append');
 }
 
 // Who runs a policy: each of its workers, or one automation when it has none (spec 002 F5), labelled with the
@@ -164,7 +159,7 @@ function runnersOf(b, p, trigger) {
 // The runner of each policy, triggered from the store, the commands it calls and the events it records, which it
 // writes to its owner's store (spec 002 F6).
 function addPolicies(b, model) {
-  const { draft, edge } = b;
+  const { draft } = b;
   for (const p of model.policies || []) {
     const trigger = p.trigger?.event;
     if (trigger) { b.usesStore = true; draft.storeRefs.push(trigger); }
@@ -172,10 +167,9 @@ function addPolicies(b, model) {
       // The commands it sends, so a service that is also the worker can be triggered at the right function.
       // Looked up in the policy's own context first (spec 009 B8).
       const calls = rules.filter((r) => r.command?.name).map((r) => b.commands.named(r.command.name, p.context));
-      draft.edges.push({ from: '@store', to: k, rel: 'trigger', label: trigger || 'schedule', ...(calls.length ? { calls } : {}) });
-      if (calls.length) edge(k, '@api', 'call', calls[0]);
       const emits = [...new Set(rules.flatMap((r) => (r.emits || []).map((em) => em.event)))];
-      if (emits.length) { b.usesStore = true; draft.edges.push({ from: k, to: '@store', rel: 'append', label: 'append', events: emits, ...(trigger ? { trigger } : {}) }); }
+      if (emits.length) b.usesStore = true;
+      draft.policies.push({ runner: k, trigger: trigger || null, calls, emits });
     }
   }
 }
@@ -267,7 +261,9 @@ export function translateEventlineModel(model) {
   draft.services = servicesFrom(model, owned, shardOf);
   draft.ids = idsFrom(model, draft.services, b);
   draft.shards = [...new Set((model.boundaries || []).map(shardOf).filter(Boolean))];
-  draft.readModels = (model.views || []).map((v) => ({ key: b.viewKey(v), label: b.views.shown(v), name: v.name, params: (v.params || []).map(plainName), cache: caches.get(v) ?? null, update: v.update ?? null, context: v.context ?? null }));
+  draft.readModels = (model.views || []).map((v) => ({ key: b.viewKey(v), label: b.views.shown(v), name: v.name, params: (v.params || []).map(plainName), cache: caches.get(v) ?? null, update: v.update ?? null, context: v.context ?? null,
+    // The events it reads, so a microservice split can project it from the stores that record them.
+    events: (v.sources || []).map((s) => s.name) }));
   // The operations a load can be written for, with what the model already says about repeats.
   const deduped = new Set((model.commands || []).filter((c) => Object.hasOwn(c.annotations || {}, 'dedupe')).map(shown));
   const firsts = new Map();

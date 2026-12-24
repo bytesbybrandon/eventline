@@ -3,6 +3,7 @@
 // command takes back a step.
 import { addNode, addEdge, byRole, dropEdges, dropNode, isMicro, one } from './graph.js';
 import { commandsOf } from './load.js';
+import { edgesOf } from './draft.js';
 
 // Choreographed: services react to each other's events. Orchestrated: one component keeps track and sends the commands.
 export const WORKFLOW_STYLES = ['choreographed', 'orchestrated'];
@@ -17,7 +18,7 @@ export function reactionsOf(draft) {
   // The commands that record each event, in the order of commandEvents, so each trigger finds them by name (spec 005).
   const recorders = new Map();
   for (const [from, events] of recorded) for (const ev of new Set(events)) recorders.set(ev, [...(recorders.get(ev) ?? []), from]);
-  return (draft?.edges || []).filter((e) => e.rel === 'trigger' && e.label !== 'schedule').flatMap((e) => (recorders.get(e.label) ?? [])
+  return edgesOf(draft).filter((e) => e.rel === 'trigger' && e.label !== 'schedule').flatMap((e) => (recorders.get(e.label) ?? [])
     .flatMap((from) => (e.calls || []).map((to) => ({ event: e.label, by: labels.get(e.to) ?? e.to, worker: e.to, from, to }))));
 }
 

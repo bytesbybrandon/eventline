@@ -320,7 +320,7 @@ function splitServices(g, draft, groupings, scaling) {
   // The Core Service stays for the commands outside every service, and for a command a worker calls that no service
   // declares (spec 002 Conventions, F7).
   const declared = new Set([...services.flatMap((s) => s.commands), ...(draft.unboundCommands || [])]);
-  const fallsBack = draft.unboundCommands?.length || draft.edges.some((e) => e.rel === 'call' && !declared.has(e.label));
+  const fallsBack = draft.unboundCommands?.length || edgesOf(draft).some((e) => e.rel === 'call' && !declared.has(e.label));
   if (fallsBack) {
     one(g, 'microservice').sourceRefs.push(...loose);
     // The gateway routes to the Core Service only the commands outside every service (spec 002 N3).
@@ -406,7 +406,7 @@ function drawMicroEdge(g, e, m) {
 // The owner of each read model (spec 002 Conventions, Q5): the service of its context, else the one that records the most
 // of its events, the first listed winning a tie, else the Core Service; none without either.
 function readModelOwners(draft, split, services) {
-  const events = new Map(draft.edges.filter((e) => e.rel === 'project').map((e) => [e.to, e.events || []]));
+  const events = new Map(edgesOf(draft).filter((e) => e.rel === 'project').map((e) => [e.to, e.events || []]));
   const core = services.filter((s) => s === 'b:svc-core');
   // Only the services that record one of its events are compared, by their place in the model (spec 005).
   const place = new Map(services.map((s, i) => [s, i]));
@@ -465,7 +465,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const services = backends(g).map((b) => b.id);
   // An event no command records is recorded by the owners of the policies that record it (spec 002 N2).
   const byPolicy = new Map();
-  for (const e of draft.edges) if (e.rel === 'append' && e.from !== '@api') for (const ev of e.events || []) if (!commanded.recordedBy(ev).length) byPolicy.set(ev, policyOwners(e, { split: commanded, services }));
+  for (const e of edgesOf(draft)) if (e.rel === 'append' && e.from !== '@api') for (const ev of e.events || []) if (!commanded.recordedBy(ev).length) byPolicy.set(ev, policyOwners(e, { split: commanded, services }));
   const split = { ...commanded, recordedBy: (ev) => { const by = commanded.recordedBy(ev); return by.length ? by : byPolicy.get(ev) ?? []; } };
   // The first store a service owns, looked up once per service (spec 005).
   const storeOf = new Map();
@@ -489,7 +489,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   // The services that write their store for the gateway's commands: the Core Service only when it records something (N3).
   const writers = services.filter((s) => s !== 'b:svc-core' || split.coreRecords);
   const m = { api, bus, split, services, storeId, standsFor, at, writers, readOwner: readModelOwners(draft, split, services) };
-  for (const e of draft.edges) drawMicroEdge(g, e, m);
+  for (const e of edgesOf(draft)) drawMicroEdge(g, e, m);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));
   if (standsFor.size && !g.edges.some((e) => e.to === api && callers.has(e.from))) {
@@ -515,7 +515,7 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
   for (const grp of draft.groups) g.groups.push({ id: grp.key, kind: 'boundary', label: grp.label, sourceRefs: [grp.label] });
   // In eda, events reach subscribers from the event log (event-sourced) or the bus (state).
   const eventSource = g.mode === 'eda' ? (bus || store) : null;
-  for (const e of draft.edges) {
+  for (const e of edgesOf(draft)) {
     if (e.rel === 'trigger') {
       const subscribed = eventSource && e.label !== 'schedule';
       addEdge(g, subscribed ? eventSource : api, at(e.to), e.label, undefined, subscribed);
@@ -528,3 +528,4 @@ export function applyDraft(g, draft, { groupings = [], scaling = {} } = {}) {
     }
   }
 }
+import { edgesOf } from './draft.js';

@@ -56,7 +56,7 @@ test('B8: adding a second Order keeps the first one\'s id and position, and Sale
 test('B8: a policy\'s command is looked up in its own context first', () => {
   const withVoider = text.replace('  readmodel Order(orderId: id) = [invoice-raised', '  invoice-raised { orderId }\n    -> voider -> cancel(orderId)\n\n  readmodel Order(orderId: id) = [invoice-raised');
   const { draft } = micro(withVoider);
-  assert.deepEqual(draft.edges.filter((e) => e.rel === 'trigger' && e.to === 'el:worker:voider').map((e) => e.calls), [['Billing.cancel']]);
+  assert.deepEqual(draft.policies.filter((p) => p.runner === 'el:worker:voider').map((p) => p.calls), [['Billing.cancel']]);
 });
 
 test('B8: a boundary\'s shard key is looked up in the command\'s context', () => {
