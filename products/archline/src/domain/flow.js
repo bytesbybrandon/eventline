@@ -28,7 +28,7 @@ export function reactionsOf(draft) {
 export function workflowsOf({ services, commands, reactions }, groupings, undos) {
   const places = new Map(commands.map((c) => [c.name, { key: 'core', label: 'Core' }]));
   for (const s of services) {
-    const gr = groupings.find((x) => x.services.includes(s.key));
+    const gr = groupings.find((x) => x.share === 'store' && x.services.includes(s.key));
     for (const c of s.commands) places.set(c, { key: gr ? `og:${gr.id}` : s.key, label: s.label });
   }
   const undoes = (command) => undos.some((u) => u.by && same(u.by, command));

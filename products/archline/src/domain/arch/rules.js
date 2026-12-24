@@ -39,9 +39,15 @@ export const RULES = {
   },
   'event-unrecorded': {
     severity: 'warn', category: 'data',
-    title: 'A read model is fed by an event that nothing records',
-    why: 'Request-response services have no bus, so an event no command or policy records reaches the read model from no store.',
+    title: 'A read model or worker hears an event that nothing records',
+    why: 'Request-response services have no bus, so an event no command or policy records reaches the read model or worker from nowhere.',
     fix: 'Record the event in a command or policy of the model, or make the design event-driven.',
+  },
+  'read-model-unfed': {
+    severity: 'warn', category: 'data',
+    title: 'A read model lists no events',
+    why: 'Request-response services have no bus, so a read model whose model names no events is fed from no store.',
+    fix: 'List the events the read model is built from in the eventline model, or make the design event-driven.',
   },
   'tenant-shard': {
     severity: 'warn', category: 'tenancy',

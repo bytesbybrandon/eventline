@@ -12,7 +12,6 @@ const monolith = (a, name = 'twitter-pure') => a.importInto(a.baseline(), fixtur
 
 const TINDER = fixture('tinder');
 const PHASE3_B1 = todo('phase 2; B1 and B2 change the bus and relays in phase 3');
-const PHASE3_B3 = todo('phase 2; B3 keeps each member\'s box and store in phase 3');
 const has = (doc, re) => labels(doc).some((l) => re.test(l));
 const nodeOf = (doc, re) => engine.project(doc).nodes.find((x) => re.test(x.label));
 const edgesOf = (doc) => engine.project(doc).edges;
@@ -94,7 +93,7 @@ test('what happens on failure is chosen per operation and marked on the diagram'
 });
 
 // B1 and B2: an event-driven split design has a bus, and its event stores publish to it with no relay.
-test('microservices split a model into a gateway and services that own their stores', { skip: archlineOnly('B1') }, () => {
+test('microservices split a model into a gateway and services that own their stores', { skip: archlineOnly('B1, B2 and B6') }, () => {
   const a = api();
   const base = a.setTopology(a.baseline(), 'microservices');
   for (const re of [/^API Gateway/, /^Core Service/, /^Core Event Store/]) assert.ok(has(base, re), String(re));
@@ -107,9 +106,10 @@ test('microservices split a model into a gateway and services that own their sto
   assert.ok(has(back, /^API Server 1/) && has(back, /^Event Store/) && !has(back, /TweetFeed Service/));
   const state = micro(a, 'twitter-pure');
   const relays = a.importInto(a.style(a.baseline(), 'eda', 'state', 'microservices'), fixture('twitter-pure'), 'twitter-pure');
-  assert.equal(count(relays, /Outbox Relay/), 3);
+  assert.equal(count(relays, /Outbox Relay/), 4);
   for (const name of ['TweetFeed', 'UserTimeline', 'UserFollows']) assert.ok(has(relays, new RegExp(`^${name} Outbox Relay`)), name);
-  assert.ok(!has(relays, /^Core Outbox Relay/) && has(state, /Event Bus/) && !has(state, /Outbox Relay/));
+  // B6 (spec 002 F7): the Core Service runs sendLikeNotification, which notification-worker calls and no service declares.
+  assert.ok(has(relays, /^Core Outbox Relay/) && has(state, /Event Bus/) && !has(state, /Outbox Relay/));
 });
 
 test('each service is sized from the load of its own operations', { todo: PHASE2 }, () => {
@@ -175,7 +175,8 @@ test('serverless runs one function per command, with containers as an exception'
   assert.match(zoned.arch, /run TweetFeed on containers/);
 });
 
-test('services can share a store or be deployed together', { todo: PHASE3_B3 }, () => {
+// B3: a unit keeps each member's box and store, inside a unit group.
+test('services can share a store or be deployed together', { skip: archlineOnly('B3') }, () => {
   const a = api();
   const doc = micro(a);
   const shared = a.group(doc, 'Social', ['TweetFeed', 'UserTimeline'], 'store');
@@ -184,8 +185,9 @@ test('services can share a store or be deployed together', { todo: PHASE3_B3 }, 
   const ungrouped = a.ungroup(shared, 'social');
   assert.ok(has(ungrouped, /^TweetFeed Event Store/));
   const unit = a.group(ungrouped, 'Social', ['TweetFeed', 'UserTimeline'], 'deployment');
-  for (const re of [/^Social Service/, /^Social Event Store/, /^UserFollows Service/]) assert.ok(has(unit, re), String(re));
-  assert.ok(!has(unit, /^TweetFeed Service/));
+  for (const re of [/^TweetFeed Service/, /^TweetFeed Event Store/, /^UserTimeline Service/, /^UserTimeline Event Store/, /^UserFollows Service/]) assert.ok(has(unit, re), String(re));
+  assert.ok(!has(unit, /^Social Service|^Social Event Store/));
+  assert.deepEqual(engine.project(unit).groups.filter((g) => g.kind === 'unit').map((g) => g.label), ['Social']);
 });
 
 test('a fixed instance count is kept when the load grows, and reset follows the load', { todo: PHASE2 }, () => {
@@ -199,24 +201,26 @@ test('a fixed instance count is kept when the load grows, and reset follows the 
   assert.match(nodeOf(reset, /^TweetFeed Service/).detail, /4\.2k rps/);
 });
 
-test('switching style after an import keeps the model in place of the baseline', { todo: PHASE2 }, () => {
+// B6 (spec 002 F7): split designs of twitter-pure keep the Core Service for the command notification-worker calls.
+test('switching style after an import keeps the model in place of the baseline', { skip: archlineOnly('B6') }, () => {
   const a = api();
   let doc = monolith(a);
   const steps = [['setMode', 'request-response'], ['setPersistence', 'state'], ['setTopology', 'microservices'], ['setMode', 'eda'], ['setPersistence', 'event-sourced'], ['setTopology', 'monolith']];
   for (const [step, value] of steps) {
     doc = a[step](doc, value);
-    assert.ok(labels(doc).includes('User') && !has(doc, /^Client|^Core /), value);
+    assert.ok(labels(doc).includes('User') && !has(doc, /^Client/) && has(doc, /^Core /) === (doc.topology !== 'monolith'), value);
   }
 });
 
-test('style axes are separate: request-response keeps the event store, state adds a relay to a bus', { todo: PHASE3_B1 }, () => {
+// B6 (spec 002 Q13): the entry is API Server in both modes.
+test('style axes are separate: request-response keeps the event store, state adds a relay to a bus', { skip: archlineOnly('B6') }, () => {
   const a = api();
   const base = a.baseline();
   assert.equal(labels(base).length, 3);
   const t = a.setTarget(base, '99.99');
   assert.ok(has(t, /API Server 2/));
   const rr = a.setMode(t, 'request-response');
-  assert.ok(has(rr, /Service API 1/) && has(rr, /Event Store/));
+  assert.ok(has(rr, /API Server 1/) && has(rr, /Event Store/));
   const state = a.setPersistence(rr, 'state');
   assert.ok(has(state, /^Database/) && !has(state, /Event Bus/));
   const eda = a.setMode(state, 'eda');

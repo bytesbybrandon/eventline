@@ -15,7 +15,8 @@ const runnable = (g) => [...(isMicro(g) ? byRole(g, 'microservice') : apis(g).sl
 // Marks what runs on functions, before anything is sized, so scaling rules leave those nodes alone.
 export function applyCompute(g, compute) {
   for (const n of runnable(g)) {
-    const run = compute[computeKey(n.id)];
+    // A unit's run line applies to each member without one of its own (spec 009 B3).
+    const run = compute[computeKey(n.id)] ?? (n.unit && compute[n.unit]);
     n.compute = run?.on ?? defaultRuntime(g.topology);
     if (n.compute !== 'functions') continue;
     n.max = run?.max ?? null;

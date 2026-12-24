@@ -18,14 +18,18 @@ const RELAY_SHAPES = {
 const CACHE_LABELS = { redis: 'Redis', memcache: 'Memcache', bergcache: 'Bergcache', cache: 'Read Cache' };
 const CORE = 'b:svc-core';
 
-// The events feeding a read model that nothing in a split model records, as { event, readModel } (spec 009 B12): no
-// service's commands or policies record them, nor the commands outside every service, which the Core Service runs.
-// Without a bus nothing carries them, so they feed the read model from no store.
+// The events feeding a read model or triggering a worker that nothing in a split model records, as { event, readModel }
+// or { event, worker } (spec 009 B12): no service's commands record them, nor the commands outside every service, which
+// the Core Service runs, nor a policy. Without a bus nothing carries them, so they reach it from nowhere. A read model
+// whose model lists no events is { readModel }.
 export function unrecordedFeeds(draft) {
   if (!draft?.services?.length) return [];
-  const recorded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || [])]);
+  const byPolicy = draft.edges.filter((e) => e.rel === 'append' && e.from !== '@api').flatMap((e) => e.events || []);
+  const recorded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || []), ...byPolicy]);
   const label = new Map(draft.nodes.map((n) => [n.key, n.label]));
-  return draft.edges.filter((e) => e.rel === 'project').flatMap((e) => (e.events || []).filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })));
+  const fed = draft.edges.filter((e) => e.rel === 'project').flatMap((e) => (e.events.length ? e.events.filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })) : [{ readModel: label.get(e.to) }]));
+  const triggered = draft.edges.filter((e) => e.rel === 'trigger' && e.label !== 'schedule' && !recorded.has(e.label)).map((e) => ({ event: e.label, worker: label.get(e.to) }));
+  return [...fed, ...triggered];
 }
 
 // Drafts imported before read models were listed still have their nodes, without annotations.
@@ -55,16 +59,16 @@ function shapeRelay(g, store) {
   edge.id = `${edge.from}>${edge.to}:${edge.label}`;
 }
 
-function applyPrimaries(g, { draft, groupings, primaries, tenancy }) {
+function applyPrimaries(g, { draft, primaries, tenancy }) {
   const services = draft?.services || [];
   // A store's owning services in model order, found by key rather than by a scan per store (spec 005).
   const position = new Map();
   services.forEach((s, i) => { if (!position.has(s.key)) position.set(s.key, i); });
   for (const store of stores(g)) {
     store.primary = primaryKey(g, store);
-    const set = primaries[store.primary] || {};
-    const members = (store.owners || []).flatMap((id) => (id.startsWith('og:') ? groupings.find((gr) => `og:${gr.id}` === id)?.services ?? [] : [id]));
-    const owners = [...new Set(members)].filter((k) => position.has(k)).sort((a, b) => position.get(a) - position.get(b)).map((k) => services[position.get(k)]);
+    // A unit's primary line applies to each member's store without one of its own (spec 009 B3).
+    const set = primaries[store.primary] ?? primaries[store.unit] ?? {};
+    const owners = [...new Set(store.owners || [])].filter((k) => position.has(k)).sort((a, b) => position.get(a) - position.get(b)).map((k) => services[position.get(k)]);
     const annotated = unique(isMicro(g) ? owners.flatMap((s) => s.shards || []) : draft?.shards || []).join(', ') || null;
     const hint = annotated ?? tenantShard(tenancy);
     store.storeKind = set.kind ?? null;
@@ -100,17 +104,19 @@ function applyReadStores(g, { stores: placed, tenancy }) {
 
 // One node per cache engine. Queries for a cached read model are answered from it instead of from the read model.
 function applyCaches(g, { draft, caches }) {
-  const api = apis(g)[0].id;
-  // The API's queries of cached read models go, in one pass over the edges (spec 005).
+  // The queries of cached read models, by the gateway or the read model's owner, go to the cache, in one pass over the
+  // edges (spec 005).
   const cached = new Set(readModelsOf(draft).filter((rm) => cacheOf(rm, caches)).map((rm) => rm.key));
-  dropEdges(g, (e) => e.from === api && cached.has(e.to) && e.label === 'query');
+  const askers = new Map();
+  for (const e of g.edges) if (cached.has(e.to) && e.label === 'query') askers.set(e.to, [...(askers.get(e.to) ?? []), e.from]);
+  dropEdges(g, (e) => cached.has(e.to) && e.label === 'query');
   for (const rm of readModelsOf(draft)) {
     const cache = cacheOf(rm, caches);
     if (!cache) continue;
     const id = `dc:${cache.engine}`;
     addNode(g, { id, role: 'read-cache', kind: 'cache', label: CACHE_LABELS[cache.engine], sourceRefs: [rm.label] });
     addEdge(g, rm.key, id, cache.ttl ? `fill, ttl ${cache.ttl}` : 'fill');
-    addEdge(g, api, id, 'query');
+    for (const from of askers.get(rm.key) ?? [apis(g)[0].id]) addEdge(g, from, id, 'query');
   }
 }
 

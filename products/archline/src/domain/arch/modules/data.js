@@ -5,10 +5,12 @@ import { defaultRuntime } from '../../compute.js';
 import { elementKey } from '../../keys.js';
 import { isName } from '../lexer.js';
 import { GROUP_LABEL_MAX, slug, serviceKey } from '../groupings.js';
-import { runKey, repeated } from './deploy.js';
+import { runFor, repeated } from './deploy.js';
 
 export const readModelKey = (name) => elementKey('read-model', name);
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+// Request-response split designs have no bus, so what nothing records reaches nothing (spec 009 B12).
+const noBus = (required) => { const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {}; return mode !== 'eda' && topology !== 'monolith'; };
 
 // What a primary line sets up: the store of a group or unit before that of a service; '' is a monolith's one store.
 export const primaryTarget = (groupings, name) => {
@@ -168,11 +170,11 @@ export default {
     },
     {
       id: 'event-unrecorded',
-      check: ({ required, unfed }) => {
-        const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {};
-        if (mode === 'eda' || topology === 'monolith') return [];
-        return (unfed || []).map(({ event, readModel }) => ({ message: 'Nothing in the model records ' + event + ', so it feeds ' + readModel + ' from no store: request-response services have no bus to hear it from' }));
-      },
+      check: ({ required, unfed }) => (noBus(required) ? (unfed || []).filter((u) => u.event).map(({ event, readModel, worker }) => ({ message: 'Nothing in the model records ' + event + (readModel ? ', so it feeds ' + readModel + ' from no store' : ', so it triggers ' + worker + ' from no service') + ': request-response services have no bus to hear it from' })) : []),
+    },
+    {
+      id: 'read-model-unfed',
+      check: ({ required, unfed }) => (noBus(required) ? (unfed || []).filter((u) => !u.event).map(({ readModel }) => ({ message: readModel + ' lists no events, so it projects from no store: request-response services have no bus to hear them from' })) : []),
     },
     {
       id: 'relay-unused',
@@ -187,7 +189,7 @@ export default {
       check: ({ own, required }) => {
         const topology = required.style.style?.topology;
         const { units, runs } = required.deploy;
-        const onFunctions = (name) => (runs.find((r) => runKey(units, r.target) === runKey(units, name))?.on ?? defaultRuntime(topology)) === 'functions';
+        const onFunctions = (name) => (runFor(units, runs, name)?.on ?? defaultRuntime(topology)) === 'functions';
         const membersOf = (name) => required.style.groups.find((g) => same(g.label, name))?.services ?? [name];
         return own.primaries
           .filter((p) => p.kind === 'relational' && (p.target === null) === (!topology || topology === 'monolith') && membersOf(p.target ?? 'api').some(onFunctions))

@@ -3,7 +3,7 @@
 import { defaultRuntime } from '../../compute.js';
 import { failureOf } from '../../failure.js';
 import { CONSISTENCIES, DEFAULT_LOAD, INSTANCE_RPS, INSTANCE_CONNECTIONS, READ_NODE_RPS, SCALE_HINT, TIMEOUT_HINT, LIMIT_HINT, RESPONSE_TIME_HINT, parseScale, parseTimeout, parseLimit, parseResponseTime, afterCdn, sumLoad, nodesFor, formatLoad, hasLoad, isStrict, mayLag, isQueued, hasOption } from '../../load.js';
-import { runKey, targetKey, repeated } from './deploy.js';
+import { runFor, targetKey, repeated } from './deploy.js';
 import { serviceKey } from '../groupings.js';
 
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -235,7 +235,7 @@ export default {
         const lines = linesOf(own, 'C');
         return scales.flatMap((s) => {
           const key = targetKey(units, s.target);
-          if ((runs.find((r) => runKey(units, r.target) === runKey(units, s.target))?.on ?? defaultRuntime(topology)) === 'functions') return [];
+          if ((runFor(units, runs, s.target)?.on ?? defaultRuntime(topology)) === 'functions') return [];
           const members = units.find((u) => `og:${u.id}` === key)?.services.map(serviceKey) ?? [key];
           const handled = services.filter((x) => members.includes(x.key)).flatMap((x) => x.commands);
           if (!handled.length) return [];
