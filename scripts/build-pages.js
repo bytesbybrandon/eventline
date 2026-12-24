@@ -58,9 +58,9 @@ function copy(sources, out, from = repo) {
  * # Performance & Risk Budget
  * - Tier: P2 (deploy script, run once per deploy)
  * - Complexity: O(S + F) where S, F = sources and files in them
- * - Cyclomatic Complexity (CC): 8 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 10 counted by hand (the two default parameters count, as in ESLint); target <= 15
  * - Branch Coverage: 100% (3 of 3 in its lines) from node --test --experimental-test-coverage --test-reporter=lcov, through child processes on a temporary tree; target >= 70%
- * - CRAP Score: 8.0 from those; threshold <= 25
+ * - CRAP Score: 10.0 from those; threshold <= 25
  * - Caching: none
  */
 function main(argv = process.argv.slice(2), from = repo) {
