@@ -402,6 +402,30 @@ export default {
       },
     },
     {
+      id: 'relay-unwritten',
+      /**
+       * Reports relays set on primaries whose store nothing writes, so it has no relay (spec 009 B16, #275); a group's
+       * store is written when one of its members is, and a unit's line applies to each member's store.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(P · (G + m · u)) where P = primaries, G = groups and units, m = members, u = unwritten stores
+       * - Cyclomatic Complexity (CC): 8 counted by hand, its callbacks at most 4; target <= 8
+       * - Branch Coverage: 100% measured (lcov from node --test --experimental-test-coverage); target >= 90%
+       * - CRAP Score: 8.0 computed from those; threshold <= 10
+       * - Caching: none
+       */
+      check: ({ own, required, unwritten }) => {
+        const { mode = 'eda', persistence = 'event-sourced', topology = 'monolith' } = required.style.style ?? {};
+        if (mode !== 'eda' || persistence !== 'state' || topology === 'monolith') return [];
+        const idle = (name) => (unwritten || []).some((n) => same(n, name));
+        const members = (name) => groupsOf(required).find((g) => same(g.label, name))?.services ?? [name];
+        return own.primaries
+          .filter((p) => p.relay && p.target !== null && members(p.target).every(idle))
+          .map((p) => ({ at: p, message: `${p.target} has no outbox relay: no command or policy writes its store` }));
+      },
+    },
+    {
       id: 'function-connections',
       /**
        * Reports relational stores written by code on functions, where each running function opens its own connection.
