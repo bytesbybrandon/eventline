@@ -343,6 +343,7 @@ Each item has a test that fails on the adopted engine, and is the only reason a 
 | B13 | 3 | Spec 002 N3: the gateway routes to the Core Service only the commands outside every service (Dyad: `route` whenever it exists), and the Core Service writes its store only when it records something | coordinator, 2026-12-23, reversible; the owner is told |
 | B14 | 3 | Without a bus, a read model whose model lists no events projects from no store, and the `read-model-unfed` warning names it (no recording change: no scenario has such a read model) | coordinator, 2026-12-23, reversible; the owner is told |
 | B15 | 4 | Draft facts (spec 002 T002): the draft keeps policies, command reads and each read model's events instead of the edges drawn from them, which the domain derives; only the draft in the recordings changes | coordinator, 2026-12-23, reversible; the owner is told |
+| B16 | 3 | In an imported event-driven state-stored split design, a store that no command or policy writes gets no outbox relay (Dyad: every state store gets one, so in twitter-pure the Core Database, which only takes the worker's call and is never written, relays events that do not exist); the baseline keeps its relay, since it has no model to say what writes (#273) | owner, #273 |
 
 ## Appendix C: Scenarios
 
