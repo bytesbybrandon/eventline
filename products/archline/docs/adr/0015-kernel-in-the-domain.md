@@ -1,6 +1,8 @@
 # ADR-0015: The productline kernel in the domain
 
-Status: accepted (2026-12-23); number assigned at merge; supersedes ADR-0010
+Status: accepted (2026-12-23); supersedes ADR-0010
+
+Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
 
 ## Context
 

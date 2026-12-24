@@ -1,6 +1,8 @@
 # ADR-0019: The timeline is saved as facts, in format 7
 
-Status: accepted (2026-12-23); number assigned at merge
+Status: accepted (2026-12-23)
+
+Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
 
 ## Context
 

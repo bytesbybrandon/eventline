@@ -57,6 +57,7 @@ Events follow `architecture-<what>-<verb>`, past tense, one concept per segment 
 - `docs/adr/0008-arch-text-and-document-format.md` (its format part superseded by ADR-0020)
 - `docs/adr/0009-style-axes-and-topology.md`
 - `docs/adr/0010-local-kernel.md` (superseded by ADR-0015)
+- `docs/adr/0011-productline-monorepo-home.md`
 - `docs/adr/0012-typed-errors.md`
 - `docs/adr/0013-document-store-and-port-contracts.md`
 - `docs/adr/0014-one-slice-per-command.md`

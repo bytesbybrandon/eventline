@@ -2,6 +2,8 @@
 
 Status: accepted (2026-12-23); supersedes the format part of ADR-0008
 
+Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
+
 ## Context
 
 Format 7 saved the translated draft, which is derived from the eventline source text, so a change to the translation could make a saved document disagree with its own model (#229).

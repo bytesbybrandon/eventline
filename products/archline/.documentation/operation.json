@@ -1,51 +1,93 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "7dc4052b46b3f17d7e13ee6dcbc6b51e1b8ece0791f4b9dbedfbe17f5672c899",
-  "source_fingerprint": "a99e22fd04cb0e2ba6d5a5170474c0d4181e6b8677fd5641dd475510c53a2c4d",
-  "checkpoint_hash": "18f56f7d98f654a6b5860ae2e293529b0b6b0fa5c176872a8741f40c0c87f863",
+  "plan_hash": "deae6f12b77c961846da19a6ba6d87b44904c8265c67648816ff6c842f872f07",
+  "source_fingerprint": "32568c8551cd2b0422eacc9bb02cf3cd78911d09b1eea95d3c0ee31b22bda30a",
+  "checkpoint_hash": "0f09a6ddbbc608a8dff9dc437d60534e551051ef0c5089be07d93558d233b0d6",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "README.md",
+      "path": "docs/adr/0012-typed-errors.md",
       "status": "completed",
-      "output_hash": "a1bd47a816ca4f6f787dda5c1b63e85aa2e0c1ea61316ca6f15f85a0faf3dfe4"
+      "output_hash": "0797d1923ba14579a1a89b3c27f5fd69c30cb2dc01f661ec1740720ea4c314ef"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "docs/guardrails/TEST-STRATEGY.md",
+      "path": "docs/adr/0013-document-store-and-port-contracts.md",
       "status": "completed",
-      "output_hash": "b37240c0c5a704550162d68ba894a6c6b46886dd0963f941b419baac88dc2f69"
+      "output_hash": "fc8739ab5397659f41f711edbe3ab64e8decfee3825a76157365d840aba3d4f9"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "docs/guardrails/FRONTEND.md",
+      "path": "docs/adr/0014-one-slice-per-command.md",
       "status": "completed",
-      "output_hash": "9f88dc0a8eec2ab73869a32e1c8e604e3c250ce1a10197fae2273167c8232740"
+      "output_hash": "94dfd1a0d6f9c7fc1a920c8e0814f11becc563352701522504277368c4ce7280"
     },
     {
       "id": "OP-004",
       "type": "edit",
-      "path": "docs/design/DESIGN.md",
+      "path": "docs/adr/0015-kernel-in-the-domain.md",
       "status": "completed",
-      "output_hash": "99cb1260e4ca73b2fd17154d8729ae3a1d81a4e01c86456592a19b9b83f593e5"
+      "output_hash": "590cab29780bb4dd95a390ad849849bc7c6bf137d4edd25cf89f9dbccad2d56f"
     },
     {
       "id": "OP-005",
       "type": "edit",
-      "path": "docs/spec/REQUIREMENTS.md",
+      "path": "docs/adr/0016-requirements-removed.md",
       "status": "completed",
-      "output_hash": "8514334f405b27ac1f01d79f3090b59e18217faf7baf49a49235a286080a710d"
+      "output_hash": "66366db047e3491792515a05409ce7b1cb27d74b711c7eb8b10ea5bb729f65db"
     },
     {
       "id": "OP-006",
       "type": "edit",
-      "path": "docs/spec/VERIFICATION.md",
+      "path": "docs/adr/0017-data-ops-and-flow-modules.md",
       "status": "completed",
-      "output_hash": "5902c5f279a2386f87d36be8b281b4afe14603c26f642189fec46ba2f621ddec"
+      "output_hash": "e1b43ea3414a5670dab1cc9d7a4c29fd1d340608ffe3291bca0b620c8bf00f5c"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "docs/adr/0018-serverless-and-run.md",
+      "status": "completed",
+      "output_hash": "0de1ec301472b9b044ab6925c5db9731efa82c0a6992f5bf4a23df574c04162e"
+    },
+    {
+      "id": "OP-008",
+      "type": "edit",
+      "path": "docs/adr/0019-timeline-saved-as-facts.md",
+      "status": "completed",
+      "output_hash": "7df3db800a8a555685a61bf542986a5269e20f16f2e874a946a4d480e8d5e157"
+    },
+    {
+      "id": "OP-009",
+      "type": "edit",
+      "path": "docs/adr/0020-source-only-documents-and-id-keys.md",
+      "status": "completed",
+      "output_hash": "342303430ddae3d269ffb41e2f5f089e7dd38ff22be5a900e9f1b661082f5838"
+    },
+    {
+      "id": "OP-010",
+      "type": "edit",
+      "path": "docs/adr/0021-browser-app-in-app.md",
+      "status": "completed",
+      "output_hash": "8d1938c8d261fb5305d23bf7a7e204318398c224ac24cc5ca75c2f250ff0287f"
+    },
+    {
+      "id": "OP-011",
+      "type": "edit",
+      "path": "docs/adr/README.md",
+      "status": "completed",
+      "output_hash": "c386131604e872f36f0e174859336d0feb80e20c8d0ae494091cb8718616ba62"
+    },
+    {
+      "id": "OP-012",
+      "type": "edit",
+      "path": "docs/architecture/README.md",
+      "status": "completed",
+      "output_hash": "a331fd4843732024bd036feb9a8d08fec3cb2e0a3278ae7c82053e1179a900ca"
     }
   ]
 }

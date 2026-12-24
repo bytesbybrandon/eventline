@@ -1,6 +1,8 @@
 # ADR-0012: Three error kinds and CLI exit codes by kind
 
-Status: accepted (2026-12-22); number assigned at merge
+Status: accepted (2026-12-22)
+
+Spec: [specs/006-typed-errors](../../specs/006-typed-errors/spec.md)
 
 ## Context
 
