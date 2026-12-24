@@ -5,13 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ArchDocument, ReadModel, Result, StoreInput, StoreSettings } from "@/lib/archline";
+import { commonFields } from "./common-fields";
 import { StoreFields } from "./StoreFields";
 
 const EMPTY: StoreSettings = { kind: null, shard: null, replicas: 0 };
-
-/** Fields that every one of these read models is looked up by, so a store holding them all can be sharded by one. */
-export const commonFields = (readModels: ReadModel[]) =>
-  readModels.length ? readModels[0].params.filter((p) => readModels.every((r) => r.params.includes(p))) : [];
 
 interface Props {
   /** Read models that are not in a store yet. */
