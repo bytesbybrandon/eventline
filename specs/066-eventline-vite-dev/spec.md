@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved 2026-12-24
 
 **Input**: User description: "Give the eventline site (`products/eventline/site`: the landing page and `app/`) a Vite dev server with live reload, started by `npm run dev` in `products/eventline`, so working on the site in a terminal or in an editor's preview gives the same live reload experience archline's Vite app already gives. A change in `site/` reloads the page; a change in `lib/` reruns `scripts/build-site.js` and then reloads. `build-site.js` stays the only bundler of the parser; the production build, the Pages workflow and the npm package do not change."
 
@@ -63,6 +63,7 @@ The server reruns `scripts/build-site.js`, which rewrites `site/eventline.js`, `
 - Q: Which port and host does the server use? → A: Port 5173 on `localhost`, with strict port so a busy port fails with a clear message and never moves; `--port` and `--host` override them.
 - Q: How do builds, failures and contributor edits during a build combine? → A: Builds queue with at most one pending; when the queue drains the page reloads once if the last build succeeded, and not if it failed; a contributor's edit to a `site/` file the build does not write still reloads once when the queue drains, whatever the result.
 - Q: How do tests drive the reload behavior without running the real build? → A: The plugin takes the build script path, `scripts/build-site.js` by default, so tests pass a small stub script that succeeds or fails on demand.
+- Q: Where does the list of files the build script writes live? → A: Once, in `scripts/build-site.js`, which exports it; the reload plugin imports it, so nothing can drift, and a unit test checks the export without running the build.
 - Q: Does the server serve the docs site or the rest of the Pages tree? → A: No; only `products/eventline/site`, as scoped.
 
 ## Requirements *(mandatory)*
@@ -75,13 +76,15 @@ The server reruns `scripts/build-site.js`, which rewrites `site/eventline.js`, `
 - **FR-003**: With no build running, a change, addition or removal of any file in `site/` MUST make every open page reload.
 - **FR-004**: A change, addition or removal of a file in `lib/` MUST run the build script, `scripts/build-site.js`.
   Builds queue: while one runs, further `lib/` changes leave at most one build pending.
-  While the queue is not empty, changes to the files the build script writes (`twitter-pure.dsl`, `assets/eventmodel.svg`, `examples/*.dsl`, `eventline.js`, `format.js`, `diagrams.js` and `playground.js`) MUST NOT reload the page.
+  While the queue is not empty, changes to the files the build script writes (`twitter-pure.dsl`, `assets/eventmodel.svg`, `examples/*.dsl`, `eventline.js`, `format.js`, `diagrams.js` and `playground.js`, as `scripts/build-site.js` exports them) MUST NOT reload the page.
   When the queue drains, the page MUST reload once if the last build succeeded, or if any other `site/` file changed while the queue was busy.
 - **FR-005**: When the last build fails, the server MUST print its output and keep running, and MUST NOT reload unless a contributor's `site/` edit made during the builds requires it under FR-004.
-- **FR-006**: `scripts/build-site.js` MUST remain the only bundler of `lib/` for the browser and MUST NOT change; the production site, `scripts/build-pages.js` and the Pages workflow MUST NOT change.
+- **FR-006**: `scripts/build-site.js` MUST remain the only bundler of `lib/` for the browser, and its output MUST NOT change; its only change is to export the list of files it writes in `site/`, which its own writes use and the reload plugin imports.
+  The production site, `scripts/build-pages.js` and the Pages workflow MUST NOT change.
 - **FR-007**: Vite MUST be a devDependency of `products/eventline` only, and the file list of `npm pack --dry-run` in `products/eventline` MUST stay the same.
 - **FR-008**: The root `CONTRIBUTING.md` MUST gain one line saying how to start the dev server and what reloads, with no em dashes, made through the docs-steward skill in maintain mode, which also refreshes `.documentation/project.json`.
 - **FR-009**: The reload plugin MUST take the build script path as an option, defaulting to `scripts/build-site.js`, so tests can replace it with a stub that succeeds or fails on demand.
+- Q: Where does the list of files the build script writes live? → A: Once, in `scripts/build-site.js`, which exports it; the reload plugin imports it, so nothing can drift, and a unit test checks the export without running the build.
 
 ### Key Entities
 
