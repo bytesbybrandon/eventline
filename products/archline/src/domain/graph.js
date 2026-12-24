@@ -425,7 +425,8 @@ export const scoped = (g, store, id, lbl) => (isMicro(g) ? { id: `${store.scope}
 
 /**
  * Transactional outbox: with a bus, writers to a state store never publish directly (a dual write). The change and an
- * outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them. The label
+ * outbox row are written in one transaction, and a relay per store pulls the outbox rows and publishes them (an imported
+ * design drops the relay of a store nothing writes, see dropUnwrittenRelays). The label
  * names no mechanism, since the relay may poll the table or tail the transaction log (CDC). An event store's log is
  * already the record of what happened, so it publishes to the bus directly (spec 009 FR-010).
  *
@@ -445,6 +446,27 @@ function addOutboxRelay(g, store) {
   addNode(g, { id: relay.id, role: 'outbox-relay', kind: 'relay', label: relay.label });
   addEdge(g, store.id, relay.id, 'outbox events', undefined, PULL);
   addEdge(g, relay.id, bus.id, 'publish');
+}
+
+/**
+ * A relay relays what is written: drops the outbox relay of each store no command or policy writes (spec 009 B16, #273).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N + E), one pass over the edges for the written stores and one filter of nodes and edges
+ * - Cyclomatic Complexity (CC): 2 counted by hand, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured (lcov from node --test --experimental-test-coverage); target >= 90%
+ * - CRAP Score: 2.0 computed from those; threshold <= 10
+ * - Caching: none
+ */
+function dropUnwrittenRelays(g) {
+  const written = new Set(g.edges.filter((e) => e.label === RELATIONS[g.persistence].append).map((e) => e.to));
+  const idle = new Set(g.edges.filter((e) => e.label === 'outbox events' && !written.has(e.from)).map((e) => e.to));
+  if (!idle.size) return;
+  const ix = index(g);
+  g.nodes = g.nodes.filter((n) => !idle.has(n.id));
+  Object.assign(ix, { nodes: g.nodes, nodeCount: g.nodes.length, nodeById: byId(g.nodes) });
+  dropEdges(g, (e) => idle.has(e.from) || idle.has(e.to));
 }
 
 // The most instances a service can be given by hand.
@@ -859,6 +881,7 @@ function applyMicroDraft(g, draft, groupings, scaling) {
   const writers = services.filter((s) => s !== 'b:svc-core' || split.coreRecords);
   const m = { api, bus, split, services, storeId, standsFor, at, writers, readOwner: readModelOwners(draft, split, services) };
   for (const e of edgesOf(draft)) drawMicroEdge(g, e, m);
+  dropUnwrittenRelays(g);
   // When every sender turned out to be the owner, nobody in the model calls the gateway: the stand-in Client does.
   const callers = new Set(g.nodes.filter((n) => n.role === 'actor' || n.role === 'service').map((n) => n.id));
   if (standsFor.size && !g.edges.some((e) => e.to === api && callers.has(e.from))) {

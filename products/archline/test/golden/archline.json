@@ -2410,7 +2410,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 23,
+      "components": 22,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -2423,7 +2423,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "database:TweetFeed Database -[outbox events]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
@@ -2441,7 +2440,6 @@
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
@@ -2481,7 +2479,6 @@
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserTimeline\",\"role\":\"read-model\"}",
-        "{\"kind\":\"relay\",\"label\":\"Core Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"TweetFeed Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserFollows Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserTimeline Outbox Relay\",\"role\":\"outbox-relay\"}",
@@ -16381,7 +16378,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 23,
+      "components": 22,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -16426,7 +16423,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "database:TweetFeed Database -[poll outbox]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
@@ -16444,7 +16440,6 @@
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
@@ -16485,7 +16480,6 @@
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserTimeline\",\"role\":\"read-model\"}",
-        "{\"kind\":\"relay\",\"label\":\"Core Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserFollows Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserTimeline Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
@@ -16839,7 +16833,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 23,
+      "components": 22,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -16884,7 +16878,6 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "database:Core Database -[outbox events]~> relay:Core Outbox Relay",
         "database:TweetFeed Database -[tail log]~> relay:TweetFeed Outbox Relay",
         "database:UserFollows Database -[outbox events]~> relay:UserFollows Outbox Relay",
         "database:UserTimeline Database -[outbox events]~> relay:UserTimeline Outbox Relay",
@@ -16902,7 +16895,6 @@
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
-        "relay:Core Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:TweetFeed Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserFollows Outbox Relay -[publish]-> event-bus:Event Bus",
         "relay:UserTimeline Outbox Relay -[publish]-> event-bus:Event Bus",
@@ -16943,7 +16935,6 @@
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserTimeline\",\"role\":\"read-model\"}",
-        "{\"kind\":\"relay\",\"label\":\"Core Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserFollows Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"relay\",\"label\":\"UserTimeline Outbox Relay\",\"role\":\"outbox-relay\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",

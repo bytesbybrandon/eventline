@@ -93,7 +93,7 @@ test('what happens on failure is chosen per operation and marked on the diagram'
 });
 
 // B1 and B2: an event-driven split design has a bus, and its event stores publish to it with no relay.
-test('microservices split a model into a gateway and services that own their stores', { skip: archlineOnly('B1, B2 and B6') }, () => {
+test('microservices split a model into a gateway and services that own their stores', { skip: archlineOnly('B1, B2, B6 and B16') }, () => {
   const a = api();
   const base = a.setTopology(a.baseline(), 'microservices');
   for (const re of [/^API Gateway/, /^Core Service/, /^Core Event Store/]) assert.ok(has(base, re), String(re));
@@ -106,10 +106,11 @@ test('microservices split a model into a gateway and services that own their sto
   assert.ok(has(back, /^API Server 1/) && has(back, /^Event Store/) && !has(back, /TweetFeed Service/));
   const state = micro(a, 'twitter-pure');
   const relays = a.importInto(a.style(a.baseline(), 'eda', 'state', 'microservices'), fixture('twitter-pure'), 'twitter-pure');
-  assert.equal(count(relays, /Outbox Relay/), 4);
+  assert.equal(count(relays, /Outbox Relay/), 3);
   for (const name of ['TweetFeed', 'UserTimeline', 'UserFollows']) assert.ok(has(relays, new RegExp(`^${name} Outbox Relay`)), name);
   // B6 (spec 002 F7): the Core Service runs sendLikeNotification, which notification-worker calls and no service declares.
-  assert.ok(has(relays, /^Core Outbox Relay/) && has(state, /Event Bus/) && !has(state, /Outbox Relay/));
+  // B16 (#273): it records nothing, so nothing writes its store and the store gets no relay.
+  assert.ok(has(relays, /^Core Service/) && !has(relays, /^Core Outbox Relay/) && has(state, /Event Bus/) && !has(state, /Outbox Relay/));
 });
 
 test('each service is sized from the load of its own operations', { todo: PHASE2 }, () => {
