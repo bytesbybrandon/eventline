@@ -1,0 +1,42 @@
+import { defineConfig, type Plugin } from "vite";
+import react from "@vitejs/plugin-react-swc";
+import fs from "node:fs";
+import path from "node:path";
+import { ROUTES } from "./src/routes.ts";
+
+// The archline address below the Pages site, written only in pages.json (spec 010 FR-009).
+const { archline: base } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../pages.json"), "utf8"));
+
+// GitHub Pages has no fallback to index.html, so the build writes a copy for every known route (spec 010 FR-010).
+function routeCopies(): Plugin {
+  let outDir = "";
+  return {
+    name: "archline-route-copies",
+    apply: "build",
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    writeBundle() {
+      const index = path.join(outDir, "index.html");
+      for (const route of ROUTES) {
+        const dir = path.join(outDir, route);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.copyFileSync(index, path.join(dir, "index.html"));
+      }
+    },
+  };
+}
+
+export default defineConfig(() => ({
+  base,
+  server: {
+    host: "::",
+    port: 8080,
+  },
+  plugins: [react(), routeCopies()],
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "./src"),
+    },
+  },
+}));
