@@ -45,8 +45,8 @@ Each test task for new behavior is committed failing before the task that makes 
 
 ## Phase 6: Publish (PR 6)
 
-- [ ] T024 Extend `test/build-pages.test.js` for the archline layout and the products page's two entries; commit it failing
-- [ ] T025 Extend `scripts/build-pages.js`, build the app in `pages.yml` and `ci.yml`, open pages with reduced motion in `scripts/a11y.js`, and list archline on `pages/index.html`
-- [ ] T026 Update `AGENTS.md` and `docs/guardrails/RELEASE.md`
-- [ ] T027 Request every listed route (including `/docs`) from the assembled tree and expect 200; run `scripts/a11y.js` on the assembled tree, `open-source-readiness` and the disclosure review; attach the results to PR 6
+- [x] T024 Extend `test/build-pages.test.js` for the archline layout and the products page's two entries; commit it failing
+- [x] T025 Extend `scripts/build-pages.js`, build the app in `pages.yml` and `ci.yml`, open pages with reduced motion in `scripts/a11y.js`, and list archline on `pages/index.html`
+- [x] T026 Update `AGENTS.md` and `docs/guardrails/RELEASE.md`
+- [x] T027 Request every listed route (including `/docs`) from the assembled tree and expect 200; run `scripts/a11y.js` on the assembled tree, `open-source-readiness` and the disclosure review; attach the results to PR 6
 - [ ] T028 Cite the owner's go-live approval of 2026-12-22 in PR 6, merge on green, and check every route at https://bytesbybrandon.github.io/productline/archline/ after the Pages deploy

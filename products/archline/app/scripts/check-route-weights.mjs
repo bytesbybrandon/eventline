@@ -1,17 +1,18 @@
 // Spec 010 SC-007: the compressed JavaScript each route loads, read from the production build (#276).
-// It runs after `vite build` and fails when the landing page or a docs page is over the shared frontend guide's ceiling.
+// It runs after `vite build` and fails when a route is over its ceiling: the shared frontend guide's for a public page, its own for /app.
 import fs from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const dist = new URL("../dist/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL(".vite/manifest.json", dist), "utf8"));
 
-// 200 kB for a public page; spec 010 sets no ceiling for /app, so its figure is reported only.
+// 200 kB for a public page; /app, the workspace, has its own 285 kB, about 10% over what it loads today (260 kB).
 const CEILING = 200_000;
+const APP_CEILING = 285_000;
 const ROUTES = [
   { route: "/", pages: [], ceiling: CEILING },
   { route: "/docs/<slug>", pages: ["src/pages/Docs.tsx"], ceiling: CEILING },
-  { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: Infinity },
+  { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: APP_CEILING },
 ];
 const entry = Object.keys(manifest).find((key) => manifest[key].isEntry);
 
@@ -44,10 +45,9 @@ for (const { route, pages, ceiling } of ROUTES) {
   const bytes = [...chunksOf([entry, ...pages])].reduce((sum, key) => sum + gzipped(key), 0);
   const fits = bytes <= ceiling;
   over ||= !fits;
-  const limit = ceiling === Infinity ? "no ceiling" : `ceiling ${ceiling / 1000} kB`;
-  console.log(`${route}: ${(bytes / 1000).toFixed(2)} kB of compressed JavaScript (${limit})${fits ? "" : " OVER"}`);
+  console.log(`${route}: ${(bytes / 1000).toFixed(2)} kB of compressed JavaScript (ceiling ${ceiling / 1000} kB)${fits ? "" : " OVER"}`);
 }
 if (over) {
-  console.error("A public page loads more compressed JavaScript than the 200 kB ceiling (spec 010 SC-007).");
+  console.error("A route loads more compressed JavaScript than its ceiling (spec 010 SC-007).");
   process.exit(1);
 }

@@ -37,8 +37,8 @@ There is no description of the components and tokens for agents.
 ## Remaining checks
 
 - **Visual drift:** no screenshot comparison yet; spec 010 phase 4 adds one against the Dyad design.
-- **Page size of the workspace** (spec 010 SC-007): `/app` loads 259.2 kB of compressed JavaScript, and spec 010 sets no ceiling for it.
-  `npm run build` reports every route and fails when `/` or a docs page is over the 200 kB ceiling for a public page.
+- **Page size of the workspace** (spec 010 SC-007): `/app` loads 259.6 kB of compressed JavaScript, over the 200 kB ceiling for a public page, so it has its own ceiling of 285 kB.
+  `npm run build` reports every route and fails when `/` or a docs page is over 200 kB, or `/app` is over 285 kB.
 - **Performance:** [PERFORMANCE-STANDARDS.md](../../PERFORMANCE-STANDARDS.md) sets budgets for the engine only; the app has none of its own (FE-30).
 
 ## Brand record

@@ -611,6 +611,9 @@
     model.removeAttribute('data-sc-span');
     rail.removeAttribute('data-sc-pan');
     $('.pf-board', model).classList.add('pf-board--flat');
+  } else if (reduced.matches) {
+    // With reduced motion frontstage hands the pan back as a scroll region, so the keyboard needs to reach it too.
+    $('.pf-board', model).tabIndex = 0;
   }
 
   if (window.Frontstage) window.Frontstage.mount(document.body);

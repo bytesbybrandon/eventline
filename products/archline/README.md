@@ -4,7 +4,9 @@ Turns an eventline event model and an `.arch` text of architecture choices into 
 
 ## Fastest way to use it
 
-Tell your agent: use `archline`.
+Open the app at https://bytesbybrandon.github.io/productline/archline/.
+
+Or tell your agent: use `archline`.
 
 ```bash
 node products/archline/bin/archline.mjs import-eventline products/archline/test/fixtures/twitter-pure.dsl
