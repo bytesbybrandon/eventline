@@ -1,6 +1,6 @@
 # Feature Specification: A dev server with live reload for the eventline site
 
-**Feature Directory**: `specs/064-eventline-vite-dev`
+**Feature Directory**: `specs/066-eventline-vite-dev`
 
 **Created**: 2026-12-24
 
