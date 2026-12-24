@@ -2,8 +2,9 @@
 
 /* Checks every built page against WCAG 2.2 AA with axe and fails on serious or critical violations.
  * Usage: node scripts/a11y.js <dir>, where <dir> holds what GitHub Pages serves, as scripts/build-pages.js writes it
- * (the products page, eventline's landing page and app, and the docs under eventline/docs/).
+ * (the products page, eventline's landing page and app, the docs under eventline/docs/, and archline's app under archline/).
  * The tree is served at `site` from pages.json, like on GitHub Pages, so root-relative links resolve.
+ * Each page opens with reduced motion, so colours are measured once nothing is fading in (archline spec 010 US3).
  */
 const fs = require('fs');
 const http = require('http');
@@ -49,7 +50,7 @@ const server = http.createServer((req, res) => {
   let failures = 0;
   try {
     for (const page of pages) {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ reducedMotion: 'reduce' });
       const tab = await context.newPage();
       await tab.goto(origin + page, { waitUntil: 'networkidle' });
       // Scripts finish in idle time, e.g. the docs make wide code blocks focusable after a resize observer fires.
