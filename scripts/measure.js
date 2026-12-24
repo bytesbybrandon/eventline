@@ -190,11 +190,11 @@ function coverageRuns(root) {
  * Branch coverage of each function: of its own V8 range and the V8 blocks whose innermost function it is, the share that ran (as c8 counts them).
  * A block's count in one process is the count of the innermost range around it there, because V8 leaves
  * out a block that ran as often as its parent; across processes the highest count wins.
- * A function that never ran is 0%; one that ran and has no blocks is 100%.
+ * A function that never ran is 0%, as is every function in a file no process loaded; one that ran and has no blocks is 100%.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
- * - Complexity: O(P · R · log R + B · (P · R + F)) per file, where P = processes, R = ranges, B = blocks, F = functions
+ * - Complexity: O(F) plus O(P · R · log R + B · (P · R + F)) per file, where P = processes, R = ranges, B = blocks, F = functions
  * - Cyclomatic Complexity (CC): 15 measured; target <= 15
  * - Branch Coverage: 78.6% measured; target >= 70%
  * - CRAP Score: 17.2 measured; threshold <= 25
@@ -211,7 +211,7 @@ function attribute(fns, runs, fileOf) {
       byFile.get(file).push(ranges);
     }
   }
-  const out = new Map();
+  const out = new Map(fns.map((f) => [f, 0]));
   for (const [file, processes] of byFile) {
     const mine = fns.filter((f) => f.file === file);
     const blocks = new Map();
@@ -304,7 +304,7 @@ function fileOf(url, root) {
 
 /**
  * One row per function with its tier, CC, branch coverage and CRAP, worst CRAP first.
- * A function with no coverage measured is scored as covered and shows "not measured".
+ * A function with no coverage measured, which happens only with --no-coverage, is scored as covered and shows "not measured".
  *
  * # Performance & Risk Budget
  * - Tier: P2 (< 2 s)
