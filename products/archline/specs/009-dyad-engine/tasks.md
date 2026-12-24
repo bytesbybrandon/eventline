@@ -56,6 +56,7 @@ Paths are under `products/archline/`.
 - [x] T038 B7: tests for the two event names (fail), then rename the constants in their slices
 - [x] T039 B11: a test that an identical `UpdateModel` records nothing (fail), then the no-op
 - [x] T039a B12 (coordinator, 2026-12-23): a test that an event nothing records feeds no read model without a bus and is warned about (fail), then the feed and the `event-unrecorded` rule
+- [x] T039b B12 for workers, B13 (spec 002 N3) and B14 (coordinator, 2026-12-23): tests that an event nothing records triggers no worker and is listed on no store without a bus, that the gateway routes to the Core Service only its own commands, and that a read model with no events is warned about (fail), then the changes
 - [x] T040 Re-record; the PR lists each recording change with its B item
 - [x] T041 [P] Update ADR-0009 for the bus middle ground, relays and units
 
@@ -66,6 +67,7 @@ Paths are under `products/archline/`.
 - [ ] T044 B10 and #229: codec tests for the `source`-only document, re-translation, a text-only share link, a source that no longer parses and a missing parser (fail), then `decodeDocument(text, { parse })` and `encodeDocument`
 - [ ] T045 Inject the parser into decoding in `site/app.js`, `bin/archline.mjs` and the document store wiring; `test/ports.test.js` checks it
 - [ ] T046 Re-record; the PR lists each recording change with its B item; confirm SC-003 against `dyad-e073b39.json`
+- [ ] T046a Draft facts (spec 002 T002, coordinator, 2026-12-23): turn on the `draft: facts instead of pre-wired edges` test, then the draft keeps facts and the projection derives the edges
 - [ ] T047 [P] ADR for format 7, source-only saving and id keys (supersedes the format part of ADR-0008)
 
 ## Phase 5: Docs and close (PR 6)

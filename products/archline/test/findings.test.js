@@ -19,7 +19,8 @@ for (const mode of ['eda', 'request-response']) for (const persistence of ['even
 
 // Draft facts (T002)
 // Spec 002 T002, not a finding Appendix E carries: Dyad's draft keeps its pre-wired edges, which the projection reads.
-test('draft: facts instead of pre-wired edges', { todo: 'not carried by spec 009 Appendix E; an owner question' }, () => {
+// The coordinator carried it into spec 009 phase 4 (T046a, 2026-12-23).
+test('draft: facts instead of pre-wired edges', { todo: 'spec 009 phase 4 (T046a)' }, () => {
   const d = importEventlineDsl(dsl('rate-limiter.dsl'), { parse, name: 'r' }).value.draft;
   assert.deepEqual(d.edges.filter((e) => ['invoke', 'call', 'trigger', 'project', 'query'].includes(e.rel)), []);
   assert(Array.isArray(d.policies) && d.policies.length > 0);
