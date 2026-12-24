@@ -39,3 +39,13 @@ test('only lib/rules/extensions.js and the Node-only lib/folder.js require the k
   assert.deepEqual(users.sort(), ['folder.js', path.join('rules', 'extensions.js')]);
   assert.match(fs.readFileSync(path.join(lib, 'rules', 'index.js'), 'utf8'), /opts\.extensions && opts\.extensions\.length \? require\('\.\/extensions'\)/);
 });
+
+test('the parser entry exposes parse only and loads neither the rules nor the diagram, so a parse-only bundle stays small (#282)', () => {
+  const lib = path.join(__dirname, '..', 'lib');
+  for (const key of Object.keys(require.cache)) if (key.startsWith(lib)) delete require.cache[key];
+  const parser = require('eventline-axi/parser');
+  assert.deepEqual(Object.keys(parser), ['parse']);
+  assert.equal(parser.parse('user -> go()\n  --[default]--> [a-b]\n').commands[0].name, 'go');
+  const loaded = Object.keys(require.cache).filter((k) => k.startsWith(lib)).map((k) => path.relative(lib, k));
+  assert.deepEqual(loaded.filter((f) => /^(rules|diagram)[\\/]/.test(f)), []);
+});
