@@ -64,7 +64,7 @@ export function documentStoreContract(name, { make, failing, full }) {
       const r = store.load(key(i + 1));
       assert.equal(r.ok, false);
       assert.equal(r.error.kind, 'BusinessError');
-      assert.equal(r.error.code, decodeDocument(text).error.code);
+      assert.equal(r.error.code, decodeDocument(text, { parse }).error.code);
     });
   });
 

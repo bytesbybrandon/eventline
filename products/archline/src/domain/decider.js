@@ -11,7 +11,7 @@ import { fail } from './result.js';
 import { parseArch, DEFAULT_ARCH } from './arch/index.js';
 import { setStyle, addGrouping, removeGrouping, setScale, removeScale, setRun, setTarget, setZones, setStore, removeStore, setPrimary, setCache, setCdn, setTenancy, setDefaultLoad, setResponseTime, setOperation, setFailure, setWorkflow, setUndo, setDeadLetter, clearDeployment } from './arch/edit.js';
 import { GROUP_LABEL_MAX } from './arch/groupings.js';
-import { idsOf, serviceName, targetName } from './commands/services.js';
+import { refsOf, serviceName, targetName } from './commands/services.js';
 import { decideImportDraft, DRAFT_IMPORTED } from './commands/import-draft.js';
 import { decideUpdateModel, MODEL_UPDATED } from './commands/update-model.js';
 import { decideChangeStyle, STYLE_CHANGED } from './commands/change-style.js';
@@ -56,7 +56,7 @@ export const DOC_VERSION = 7;
  * - CRAP Score: 2.0 from those two; threshold <= 10
  * - Caching: none
  */
-export const withArch = (state, text, parsed = parseArch(text, { ids: state.draft?.ids })) => ({ ...state, arch: text, archOverlay: parsed.overlay, ...parsed.fields });
+export const withArch = (state, text, parsed = parseArch(text, refsOf(state))) => ({ ...state, arch: text, archOverlay: parsed.overlay, ...parsed.fields });
 
 export function initialState() {
   return withArch({ version: DOC_VERSION, draft: null, positions: {}, history: [] }, DEFAULT_ARCH);
@@ -135,26 +135,26 @@ const EVOLUTIONS = new Map([
   [STYLE_CHANGED, restyle('mode')],
   [PERSISTENCE_CHANGED, restyle('persistence')],
   [TOPOLOGY_CHANGED, restyle('topology')],
-  [SERVICES_GROUPED, rewrite((s, e, o) => addGrouping(s.arch, { label: e.label, share: e.share, names: e.services.map((k) => serviceName(s, k)) }, idsOf(s), o))],
+  [SERVICES_GROUPED, rewrite((s, e, o) => addGrouping(s.arch, { label: e.label, share: e.share, names: e.services.map((k) => serviceName(s, k)) }, refsOf(s), o))],
   [SERVICES_UNGROUPED, rewrite((s, e, o) => removeGrouping(s.arch, e.groupId, o))],
-  [SERVICE_SCALED, rewrite((s, e, o) => setScale(s.arch, e.service, targetName(s, e.service), e.instances, idsOf(s), o))],
-  [SERVICE_SCALE_RESET, rewrite((s, e, o) => removeScale(s.arch, e.service, idsOf(s), o))],
-  [RUNTIME_SET, rewrite((s, e, o) => setRun(s.arch, e.target, e.label, e.on, idsOf(s), o))],
-  [STORE_SET, rewrite((s, e, o) => setStore(s.arch, { id: e.storeId, label: e.label, names: e.names, kind: e.kind, shard: e.shard, replicas: e.replicas }, idsOf(s), o))],
+  [SERVICE_SCALED, rewrite((s, e, o) => setScale(s.arch, e.service, targetName(s, e.service), e.instances, refsOf(s), o))],
+  [SERVICE_SCALE_RESET, rewrite((s, e, o) => removeScale(s.arch, e.service, refsOf(s), o))],
+  [RUNTIME_SET, rewrite((s, e, o) => setRun(s.arch, e.target, e.label, e.on, refsOf(s), o))],
+  [STORE_SET, rewrite((s, e, o) => setStore(s.arch, { id: e.storeId, label: e.label, names: e.names, kind: e.kind, shard: e.shard, replicas: e.replicas }, refsOf(s), o))],
   [STORE_REMOVED, rewrite((s, e, o) => removeStore(s.arch, e.storeId, o))],
-  [PRIMARY_SET, rewrite((s, e, o) => setPrimary(s.arch, e.target, e.label, { kind: e.kind, shard: e.shard, replicas: e.replicas, relay: e.relay }, idsOf(s), o))],
-  [CACHE_SET, rewrite((s, e, o) => setCache(s.arch, e.readModel, e.label, e.cache, idsOf(s), o))],
+  [PRIMARY_SET, rewrite((s, e, o) => setPrimary(s.arch, e.target, e.label, { kind: e.kind, shard: e.shard, replicas: e.replicas, relay: e.relay }, refsOf(s), o))],
+  [CACHE_SET, rewrite((s, e, o) => setCache(s.arch, e.readModel, e.label, e.cache, refsOf(s), o))],
   [DEFAULT_LOAD_SET, rewrite((s, e, o) => setDefaultLoad(s.arch, e.scale, o))],
   [TARGET_SET, rewrite((s, e, o) => setTarget(s.arch, e.target, o))],
   [ZONES_SET, rewrite((s, e, o) => setZones(s.arch, e.zones, o))],
   [RESPONSE_TIME_SET, rewrite((s, e, o) => setResponseTime(s.arch, e.slo, o))],
-  [OPERATION_SET, rewrite((s, e, o) => setOperation(s.arch, { kind: e.kind, name: e.operation, scale: e.scale, consistency: e.consistency }, idsOf(s), o))],
-  [CDN_SET, rewrite((s, e, o) => setCdn(s.arch, e.readModel, e.label, e.cdn, idsOf(s), o))],
+  [OPERATION_SET, rewrite((s, e, o) => setOperation(s.arch, { kind: e.kind, name: e.operation, scale: e.scale, consistency: e.consistency }, refsOf(s), o))],
+  [CDN_SET, rewrite((s, e, o) => setCdn(s.arch, e.readModel, e.label, e.cdn, refsOf(s), o))],
   [TENANCY_SET, rewrite((s, e, o) => setTenancy(s.arch, e.tenancy, o))],
-  [FAILURE_SET, rewrite((s, e, o) => setFailure(s.arch, { kind: e.kind, name: e.operation, options: e.options }, idsOf(s), o))],
+  [FAILURE_SET, rewrite((s, e, o) => setFailure(s.arch, { kind: e.kind, name: e.operation, options: e.options }, refsOf(s), o))],
   [DEAD_LETTER_SET, rewrite((s, e, o) => setDeadLetter(s.arch, e.after, o))],
-  [WORKFLOW_SET, rewrite((s, e, o) => setWorkflow(s.arch, e.workflow, e.style, idsOf(s), o))],
-  [UNDO_SET, rewrite((s, e, o) => setUndo(s.arch, e.command, e.by, idsOf(s), o))],
+  [WORKFLOW_SET, rewrite((s, e, o) => setWorkflow(s.arch, e.workflow, e.style, refsOf(s), o))],
+  [UNDO_SET, rewrite((s, e, o) => setUndo(s.arch, e.command, e.by, refsOf(s), o))],
   [ARCH_EDITED, (state, event) => withArch(state, event.text)],
 ]);
 

@@ -17,7 +17,7 @@ test('cli: import, edit-arch and view round-trip through files as format 7 docum
   fs.writeFileSync(arch, `${JSON.parse(fs.readFileSync(doc, 'utf8')).arch}zones 3\n`);
   const next = path.join(dir, 'next.json');
   fs.writeFileSync(next, run('edit-arch', '--state', doc, '--arch', arch));
-  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(next, 'utf8'))), ['version', 'arch', 'draft', 'positions', 'history']);
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(next, 'utf8'))), ['version', 'arch', 'source', 'positions', 'history']);
   const view = JSON.parse(run('view', next));
   assert.equal(view.groups.filter((g) => g.kind === 'zone').length, 3);
   assert.equal(view.timeline.length, 1);

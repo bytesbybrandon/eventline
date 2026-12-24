@@ -23,7 +23,7 @@ const KEYWORDS = ['arch', 'uses', ...OWNERS.keys()];
 
 // The overlay is a flat list of statements, { module, kind, value }. A slice holds one module's, by kind: a list, or the
 // one value where a file has at most one. The header lines (`arch 1` and `uses`) are the core slice.
-const emptySlices = () => ({ core: { arch: null, uses: null }, ...Object.fromEntries(MODULES.map((m) => [m.name, m.init()])) });
+const emptySlices = () => ({ core: { arch: null, uses: null, ambiguous: [] }, ...Object.fromEntries(MODULES.map((m) => [m.name, m.init()])) });
 
 const toStatements = (slices) => Object.entries(slices).flatMap(([module, slice]) => Object.entries(slice)
   .flatMap(([kind, held]) => (Array.isArray(held) ? held : held ? [held] : [])
@@ -73,9 +73,32 @@ function namesOf(ids) {
   return found;
 }
 
-const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
-function withNames(st, names) {
-  const named = (t) => (t.t === 'word' && t.v.startsWith('#') ? names.get(t.v.slice(1)) : null);
+// A read model or command written Context.Name reads as the name the model shows, which is the plain name while only one
+// context has it (spec 009 B8). A plain name that several contexts have stays as written, and name-ambiguous lists them.
+function scopesOf(scoped) {
+  const shown = new Set();
+  const qualified = new Map();
+  const plain = new Map();
+  for (const x of scoped || []) {
+    shown.add(x.shown.toLowerCase());
+    if (x.context) qualified.set(`${x.context}.${x.name}`.toLowerCase(), x.shown);
+    const k = x.name.toLowerCase();
+    plain.set(k, [...new Set([...(plain.get(k) || []), x.shown])]);
+  }
+  return { shown, qualified, plain };
+}
+
+const NAME = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
+function withNames(st, names, scopes, ambiguous) {
+  const scoped = (v) => {
+    const k = v.toLowerCase();
+    if (scopes.shown.has(k)) return null;
+    if (scopes.qualified.has(k)) return scopes.qualified.get(k);
+    const candidates = scopes.plain.get(k);
+    if (candidates?.length > 1) ambiguous.push({ name: v, candidates, line: st.line, endLine: st.endLine });
+    return null;
+  };
+  const named = (t) => (t.t !== 'word' && t.t !== 'str' ? null : t.t === 'word' && t.v.startsWith('#') ? names.get(t.v.slice(1)) : scoped(t.v));
   // The first word is the keyword.
   const tokens = st.tokens.map((t, i) => {
     const name = i > 0 && named(t);
@@ -89,14 +112,15 @@ function parse(text, ctx) {
   const lexed = statements(text);
   for (const e of lexed.errors) fail(e.message, e);
   const names = namesOf(ctx.model.ids);
+  const scopes = scopesOf(ctx.model.scoped);
   const shaped = [];
+  const slices = emptySlices();
   for (const st of lexed.statements) {
-    const s = shape(withNames(st, names));
+    const s = shape(withNames(st, names, scopes, slices.core.ambiguous));
     if (s.ok) shaped.push(s);
     else fail(s.message, s);
   }
 
-  const slices = emptySlices();
   readCore(shaped, slices.core, fail);
   const active = activeModules(slices);
   const on = MODULES.filter((m) => active.has(m.name));
@@ -115,15 +139,23 @@ function parse(text, ctx) {
   return toStatements(slices);
 }
 
+// An ambiguous name is reported once, by name-ambiguous, not also as unknown.
+const ambiguousIn = (slices, { message, at }) => slices.core.ambiguous.some((a) => a.line === at?.line && message.startsWith(`${a.name} `));
 const ruleIds = [...new Set(MODULES.flatMap((m) => m.rules.map((r) => r.id)))];
-const rules = ruleIds.map((id) => ({
+const rules = [...ruleIds.map((id) => ({
   id, tier: 'extension', ...RULES[id],
   check(view) {
     const slices = slicesOf(view.overlay(NAMESPACE));
     return MODULES.flatMap((m) => m.rules.filter((r) => r.id === id).flatMap((r) => r.check(contextOf(m, slices, view.model))))
+      .filter((f) => id !== 'unknown-reference' || !ambiguousIn(slices, f))
       .map(({ message, at }) => ({ message, line: at?.line ?? null, endLine: at?.endLine ?? null }));
   },
-}));
+})), {
+  id: 'name-ambiguous', tier: 'extension', ...RULES['name-ambiguous'],
+  check: (view) => slicesOf(view.overlay(NAMESPACE)).core.ambiguous.map(({ name, candidates, line, endLine }) => ({
+    message: `${name} is the name of ${candidates.join(' and ')}, so this line isn't used. Write one of them`, line, endLine,
+  })),
+}];
 
 // `requires: { eventline }` waits for eventline to load extensions: until then no host definition exists to check the
 // range against, and the kernel refuses a requirement that isn't loaded.

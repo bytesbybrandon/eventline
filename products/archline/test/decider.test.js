@@ -33,7 +33,7 @@ import { MODULES } from '../src/domain/arch/extension.js';
 import { api, readModelKey } from './support/archline.js';
 import { meta, refused, same, key, contexts } from './support/decisions.js';
 
-const rm = readModelKey('OrderStatus');
+const rm = readModelKey('OrderStatus', contexts());
 // Spec 008, US2 AC4: decide dispatches each command type to its slice, with meta built from the command.
 const ROUTES = [
   ['ImportDraft', decideImportDraft, { source: { kind: 'eventline', name: 'm' }, draft: { nodes: [] } }],

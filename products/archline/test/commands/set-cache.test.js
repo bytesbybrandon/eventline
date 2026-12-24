@@ -8,7 +8,7 @@ import { meta, refused, accepted, none, same, key, contexts } from '../support/d
 const ctx = contexts();
 const run = (state, fields) => decideSetCache(state, { type: 'SetCache', ...meta, ...fields }, meta);
 
-const rm = readModelKey('OrderStatus');
+const rm = readModelKey('OrderStatus', ctx);
 const TTL = 'write the time to live like 60s, 5m, 24h or 7d';
 
 test('the event is named architecture-cache-set', () => {

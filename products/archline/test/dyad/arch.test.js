@@ -53,10 +53,10 @@ test('a text without the deploy module still takes a count or a unit (#228)', { 
   const styleOnly = a.editArch(micro(a), 'arch 1\nuses style\n\nstyle eda event-sourced microservices\n');
   const scaled = a.scale(styleOnly, serviceKey('TweetFeed'), 2);
   assert.ok(labels(scaled).some((l) => /^TweetFeed Service ×2/.test(l)));
-  assert.ok(engine.decodeDocument(engine.encodeDocument(scaled)).ok);
+  assert.ok(engine.decodeDocument(engine.encodeDocument(scaled), { parse }).ok);
   const unit = a.group(styleOnly, 'Social', ['TweetFeed', 'UserTimeline'], 'deployment');
   assert.deepEqual(engine.project(unit).groups.filter((g) => g.kind === 'unit').map((g) => g.label), ['Social']);
-  assert.ok(engine.decodeDocument(engine.encodeDocument(unit)).ok);
+  assert.ok(engine.decodeDocument(engine.encodeDocument(unit), { parse }).ok);
 });
 
 test('fixed counts, replicas and timeouts are held against the target, zones and response time', { todo: PHASE2 }, () => {
@@ -78,13 +78,14 @@ const withIds = (text) => text.replace('@arch.cache(bergcache, ttl=24h)', '@arch
 test('a line that names an element by #id keeps working when eventline renames it', { todo: PHASE2 }, () => {
   const a = api();
   const text = withIds(fixture('twitter-pure'));
-  const doc = a.setCdn(a.importInto(a.baseline(), text, 'TwitterAPI'), { readModel: readModelKey('UserProfile'), on: true, ttl: '60s' });
+  const imported = a.importInto(a.baseline(), text, 'TwitterAPI');
+  const doc = a.setCdn(imported, { readModel: readModelKey('UserProfile', imported), on: true, ttl: '60s' });
   assert.match(doc.arch, /cdn #user-profile ttl 60s/);
   assert.ok(labels(doc).some((l) => /^CDN/.test(l)));
   const renamed = a.update(doc, text.replace('readmodel UserProfile(userId)', 'readmodel AccountProfile(userId)'), 'TwitterAPI');
   assert.ok(labels(renamed).some((l) => /^AccountProfile/.test(l)));
   assert.ok(labels(renamed).some((l) => /^CDN/.test(l)));
-  assert.ok(renamed.cdn[readModelKey('AccountProfile')]);
+  assert.ok(renamed.cdn[readModelKey('AccountProfile', renamed)]);
   const unknown = a.lines(renamed, 'cache #no-such-view redis');
   assert.equal(messages(unknown, 'warn').filter((m) => m.includes('#no-such-view is not a read model')).length, 1);
   assert.deepEqual(messages(unknown, 'error'), []);
@@ -95,8 +96,8 @@ test('#id works in each statement kind', { todo: PHASE2 }, () => {
   const text = withIds(fixture('twitter-pure')).replace('boundary TweetFeed(tweetId) @arch.shard(tweetId)', 'boundary TweetFeed(tweetId) @arch.shard(tweetId) @id(feed)');
   const ided = a.lines(a.importInto(a.style(a.baseline(), 'eda', 'event-sourced', 'microservices'), text, 'twitter-pure'), 'Q: #user-profile (1k rps)', 'cdn #user-profile ttl 60s', 'cache #user-profile redis', 'scale #feed fixed 2', 'primary #feed { kind: relational; replicas: 1 }');
   assert.deepEqual(messages(ided, 'warn'), []);
-  assert.ok(ided.cdn[readModelKey('UserProfile')]);
-  assert.equal(ided.caches[readModelKey('UserProfile')].engine, 'redis');
+  assert.ok(ided.cdn[readModelKey('UserProfile', ided)]);
+  assert.equal(ided.caches[readModelKey('UserProfile', ided)].engine, 'redis');
   assert.equal(ided.scaling[serviceKey('TweetFeed')], 2);
   assert.equal(ided.primaries[serviceKey('TweetFeed')].replicas, 1);
 });
@@ -104,7 +105,7 @@ test('#id works in each statement kind', { todo: PHASE2 }, () => {
 test('SetCache on an element with an id writes #id and finds a line written by name', { todo: PHASE2 }, () => {
   const a = api();
   const doc = a.lines(a.importInto(a.baseline(), withIds(fixture('twitter-pure')), 'TwitterAPI'), 'cache UserProfile memcache');
-  const set = a.setCache(doc, { readModel: readModelKey('UserProfile'), engine: 'redis', ttl: '5m' });
+  const set = a.setCache(doc, { readModel: readModelKey('UserProfile', doc), engine: 'redis', ttl: '5m' });
   assert.match(set.arch, /cache #user-profile redis ttl 5m/);
   assert.doesNotMatch(set.arch, /cache UserProfile/);
 });

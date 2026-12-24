@@ -2,6 +2,7 @@
 // caches. The document's .arch text decides; what it leaves out comes from the eventline model's @arch annotations.
 import { addNode, addEdge, dropEdges, apis, stores, scoped, isMicro } from './graph.js';
 import { tenantShard } from './tenancy.js';
+import { edgesOf } from './draft.js';
 
 export const STORE_KINDS = ['relational', 'document', 'key-value', 'wide-column', 'search', 'in-memory', 'object'];
 export const MAX_REPLICAS = 10;
@@ -24,11 +25,11 @@ const CORE = 'b:svc-core';
 // whose model lists no events is { readModel }.
 export function unrecordedFeeds(draft) {
   if (!draft?.services?.length) return [];
-  const byPolicy = draft.edges.filter((e) => e.rel === 'append' && e.from !== '@api').flatMap((e) => e.events || []);
+  const byPolicy = edgesOf(draft).filter((e) => e.rel === 'append' && e.from !== '@api').flatMap((e) => e.events || []);
   const recorded = new Set([...draft.services.flatMap((s) => s.events), ...(draft.unboundCommands || []).flatMap((c) => draft.commandEvents?.[c] || []), ...byPolicy]);
   const label = new Map(draft.nodes.map((n) => [n.key, n.label]));
-  const fed = draft.edges.filter((e) => e.rel === 'project').flatMap((e) => (e.events.length ? e.events.filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })) : [{ readModel: label.get(e.to) }]));
-  const triggered = draft.edges.filter((e) => e.rel === 'trigger' && e.label !== 'schedule' && !recorded.has(e.label)).map((e) => ({ event: e.label, worker: label.get(e.to) }));
+  const fed = edgesOf(draft).filter((e) => e.rel === 'project').flatMap((e) => (e.events.length ? e.events.filter((ev) => !recorded.has(ev)).map((event) => ({ event, readModel: label.get(e.to) })) : [{ readModel: label.get(e.to) }]));
+  const triggered = edgesOf(draft).filter((e) => e.rel === 'trigger' && e.label !== 'schedule' && !recorded.has(e.label)).map((e) => ({ event: e.label, worker: label.get(e.to) }));
   return [...fed, ...triggered];
 }
 
