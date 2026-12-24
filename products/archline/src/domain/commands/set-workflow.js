@@ -9,7 +9,7 @@ export const WORKFLOW_SET = 'architecture-workflow-set';
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(model + R²) where R = reactions, or worse on deep chains: workflowsOf scans the reactions per member and step
+ * - Complexity: O(model + workflowsOf), linear in the model and its links for each workflow found
  * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 3.0 measured; threshold <= 10

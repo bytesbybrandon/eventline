@@ -1,5 +1,5 @@
 // A CDN in front of the entry tier answers cached queries at the edge, so only its misses reach the design.
-import { addNode, addEdge, dropEdges, apis, byRole } from './graph.js';
+import { addNode, addEdge, dropEdges, apis, byRole, nodeOf } from './graph.js';
 import { operationsOf, isStrict } from './load.js';
 
 /**
@@ -23,20 +23,20 @@ export function cdnFor(doc) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(model · l + k · N + E + F · N) where l = operation lines, k = CDN choices, F = edges into the front, a find over nodes for each
- * - Cyclomatic Complexity (CC): 6 measured, its callbacks at most 2; target <= 8
- * - Branch Coverage: 75% measured; target >= 90%, below target
- * - CRAP Score: 6.6 measured; threshold <= 10
- * - Caching: none
+ * - Complexity: O(model · l + k + N + E) where l = operation lines, k = CDN choices, each node found by id through the graph index
+ * - Cyclomatic Complexity (CC): 6 counted by hand, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 83.3% measured (lcov, 15 of 18 branches); target >= 90%, below target
+ * - CRAP Score: 6.2 from these; threshold <= 10
+ * - Caching: nodeOf reads the graph's node index
  */
 export function applyCdn(g, doc) {
   const chosen = Object.entries(cdnFor(doc)).flatMap(([key, { ttl }]) => {
-    const node = g.nodes.find((n) => n.id === key);
+    const node = nodeOf(g, key);
     return node ? [{ label: node.label, ttl }] : [];
   });
   if (!chosen.length) return;
   const front = new Set([...byRole(g, 'lb'), ...apis(g)].map((n) => n.id));
-  const from = (pred) => g.edges.filter((e) => front.has(e.to) && pred(g.nodes.find((n) => n.id === e.from)));
+  const from = (pred) => g.edges.filter((e) => front.has(e.to) && pred(nodeOf(g, e.from)));
   const clients = from((n) => n.kind === 'client');
   // A model whose only callers are other services still has them come in from outside.
   const entering = clients.length ? clients : from((n) => n.role === 'service');
