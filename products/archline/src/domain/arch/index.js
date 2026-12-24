@@ -8,7 +8,17 @@ import { reactionsOf } from '../flow.js';
 export const STYLE_DEFAULTS = { mode: 'eda', persistence: 'event-sourced', topology: 'monolith' };
 export const DEFAULT_ARCH = `arch 1\nuses ${MODULE_NAMES.join(', ')}\n\nstyle ${STYLE_DEFAULTS.mode} ${STYLE_DEFAULTS.persistence} ${STYLE_DEFAULTS.topology}\n`;
 
-// The names .arch text can refer to, from the imported model (none without one).
+/**
+ * The names .arch text can refer to, from the imported model (none without one).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(model), edgesOf(draft) cached per draft
+ * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 11.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export const archReferences = (draft) => ({
   services: draft?.services || [],
   readModels: readModelsOf(draft),
@@ -22,20 +32,48 @@ export const archReferences = (draft) => ({
   scoped: scopedOf(draft),
 });
 
-// The names .arch text can qualify with a context (spec 009 B8): read models and commands, as { kind, key, shown, name,
-// context }, where shown is the name the model shows.
+/**
+ * The names .arch text can qualify with a context (spec 009 B8): read models and commands, as { kind, key, shown, name,
+ * context }, where shown is the name the model shows.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(r + c) where r = read models, c = commands
+ * - Cyclomatic Complexity (CC): 3 measured, its callbacks at most 3; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const scopedOf = (draft) => [
   ...readModelsOf(draft).map((r) => ({ kind: 'read-model', key: r.key, shown: r.label, name: r.name ?? r.label, context: r.context ?? null })),
   ...(draft?.commands || []).map((c) => ({ kind: 'command', shown: c.name, name: c.bare ?? c.name, context: c.context ?? null })),
 ];
 
-// The parser gives a finding its source; a rule gives it lines only.
+/**
+ * The parser gives a finding its source; a rule gives it lines only.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const toDiagnostic = ({ line = null, endLine = null, source, ...f }) => ({ ...f, source: source ?? { file: null, line, endLine } });
 
 /**
  * Parses .arch text. The names of the imported model (see archReferences) enable reference checks; without them, only
  * the text itself is checked. `ids` alone is enough to read #id references as names. The result is usable only when `ok`
  * is true.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(L + f log f) where f = findings, plus the module rules over the model names
+ * - Cyclomatic Complexity (CC): 14 measured, its callbacks at most 3; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 14.0 measured; threshold <= 10, over threshold
+ * - Caching: none
  */
 export function parseArch(text, { services = null, readModels = null, workers = null, commands = null, events = null, shards = null, reactions = null, ids = null, unfed = null, scoped = null } = {}) {
   const { overlay: found, findings } = runArch(text, { services, readModels, workers, commands, events, shards, reactions, ids, unfed, scoped });

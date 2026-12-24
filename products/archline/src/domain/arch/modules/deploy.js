@@ -6,21 +6,62 @@ import { RUNTIMES, MAX_CONCURRENCY, defaultRuntime } from '../../compute.js';
 import { isName } from '../lexer.js';
 import { parseGrouping, groupingConflicts, unknownServices, toGrouping, serviceKey, knownServices, servicesHint } from '../groupings.js';
 
+/**
+ * The unit with this name, ignoring case, or undefined.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(U) where U = units
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const unitNamed = (units, name) => units.find((u) => u.label.toLowerCase() === String(name).toLowerCase());
 
-// What a scale line sizes: a unit (by its name) before a service.
+/**
+ * What a scale line sizes: a unit (by its name) before a service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(U) where U = units
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const targetKey = (units, name) => {
   const unit = unitNamed(units, name);
   return unit ? `og:${unit.id}` : serviceKey(name);
 };
 
-// What a run line is about: a unit before a service, a worker, or the reserved names API and Core (see computeKey).
+/**
+ * What a run line is about: a unit before a service, a worker, or the reserved names API and Core (see computeKey).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(U) where U = units
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const runKey = (units, name) => {
   const unit = unitNamed(units, name);
   return unit ? `og:${unit.id}` : String(name).toLowerCase();
 };
 
-// Each later item whose key was already used, reported against the first.
+/**
+ * Each later item whose key was already used, reported against the first.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(n · k) where n = items in the list, k = the cost of keyOf
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const repeated = (list, keyOf, message) => {
   const seen = new Map();
   return list.flatMap((x) => {
@@ -30,20 +71,74 @@ export const repeated = (list, keyOf, message) => {
   });
 };
 
-// The run line of a service, unit or worker: its own, else that of the unit it is deployed in (spec 009 B3).
+/**
+ * The run line of a service, unit or worker: its own, else that of the unit it is deployed in (spec 009 B3).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(g + Q · U) where g = services across units, Q = run lines, U = units, a runKey per run line
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const runFor = (units, runs, name) => {
   const unit = units.find((u) => u.services.some((s) => s.toLowerCase() === String(name).toLowerCase()));
   return runs.find((r) => runKey(units, r.target) === runKey(units, name)) ?? (unit && runs.find((r) => runKey(units, r.target) === `og:${unit.id}`));
 };
 
+/**
+ * Whether a service, unit or worker runs on functions, by its run line or the topology's default.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(g + Q · U) where g = services across units, Q = run lines, U = units
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const onFunctions = (own, required, name) => (runFor(own.units, own.runs, name)?.on ?? defaultRuntime(required.style.style?.topology)) === 'functions';
 
 export default {
   name: 'deploy',
   requires: ['style'],
+  /**
+   * The empty state of the deploy module.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop < 50 ms at 10x)
+   * - Complexity: O(1)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
   init: () => ({ units: [], scales: [], runs: [], target: null, zones: null }),
   statements: {
+    /**
+     * Reads a unit line: services shipped as one deployable.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(k + s) where k = keys in the block, s = services listed
+     * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Caching: none
+     */
     unit: (st, ctx) => parseGrouping(st, ctx, 'deployment', ctx.own.units),
+    /**
+     * Reads the target line: the availability target of the whole system.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(1)
+     * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+     * - Branch Coverage: 25% measured; target >= 90%, below target
+     * - CRAP Score: 15.5 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     target(st, ctx) {
       const prev = ctx.own.target;
       if (prev) return ctx.fail(`target is already set on line ${prev.line}`);
@@ -51,6 +146,17 @@ export default {
       if (percent === null) return ctx.fail(TARGET_HINT);
       ctx.own.target = { percent, line: st.line, endLine: st.endLine };
     },
+    /**
+     * Reads the zones line: how many zones the system runs in.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(1)
+     * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+     * - Branch Coverage: 25% measured; target >= 90%, below target
+     * - CRAP Score: 21.2 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     zones(st, ctx) {
       const prev = ctx.own.zones;
       if (prev) return ctx.fail(`zones is already set on line ${prev.line}`);
@@ -58,6 +164,17 @@ export default {
       if (!isZones(count)) return ctx.fail(ZONES_HINT);
       ctx.own.zones = { count, line: st.line, endLine: st.endLine };
     },
+    /**
+     * Reads a scale line: a fixed instance count for a service or unit.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(1)
+     * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over target
+     * - Branch Coverage: 83.3% measured; target >= 90%, below target
+     * - CRAP Score: 12.7 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     scale(st, ctx) {
       const [target, how, count, ...rest] = st.args;
       if (!isName(target) || how?.t !== 'word') return ctx.fail('scale needs a service or unit and a count, such as scale TweetFeed fixed 3');
@@ -66,6 +183,17 @@ export default {
       if (rest.length || !Number.isInteger(n) || n < 1 || n > MAX_INSTANCES) return ctx.fail(`scale ${target.v} fixed takes a whole number from 1 to ${MAX_INSTANCES}`);
       ctx.own.scales.push({ target: target.v, instances: n, line: st.line, endLine: st.endLine });
     },
+    /**
+     * Reads a run line: whether a service, unit or worker runs on containers or functions.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(k) where k = keys in the block
+     * - Cyclomatic Complexity (CC): 19 measured; target <= 8, over target
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 19.0 measured; threshold <= 10, over threshold
+     * - Caching: none
+     */
     run(st, ctx) {
       const [target, on, runtime, ...rest] = st.args;
       if (!isName(target) || on?.v !== 'on' || !RUNTIMES.includes(runtime?.v) || rest.length) return ctx.fail('run needs a service, unit or worker and what it runs on, such as run TweetFeed on containers or run notification-worker on functions { max: 100 }');
@@ -78,9 +206,30 @@ export default {
     },
   },
   checks: [
-    // Conflicts between two groups are style's to report.
+    /**
+     * Conflicts between two groups are style's to report.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O(G log G + m) where G = groups and units, m = their members
+     * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 2; target <= 8
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Caching: none
+     */
     ({ own, required }) => groupingConflicts([...required.style.groups, ...own.units])
       .filter((c) => c.at.share === 'deployment' || c.other.share === 'deployment'),
+    /**
+     * A second scale or run line for one target.
+     *
+     * # Performance & Risk Budget
+     * - Tier: P0 (edit loop < 50 ms at 10x)
+     * - Complexity: O((s + r) · U) where s, r = scale and run lines, U = units, a find over units per line
+     * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+     * - Branch Coverage: 100% measured; target >= 90%
+     * - CRAP Score: 1.0 measured; threshold <= 10
+     * - Caching: none
+     */
     ({ own }) => [
       ...repeated(own.scales, (s) => targetKey(own.units, s.target), (s, prev) => `${s.target} is already scaled on line ${prev.line}`),
       ...repeated(own.runs, (r) => runKey(own.units, r.target), (r, prev) => `${r.target} already has a run line on line ${prev.line}`),
@@ -89,12 +238,34 @@ export default {
   rules: [
     {
       id: 'scale-ignored',
+      /**
+       * Reports scale lines for code on functions, which scale on their own.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(F · (g + Q · U)) where F = scale lines, g = services across units, Q = run lines, U = units
+       * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 1.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, required }) => own.scales
         .filter((s) => onFunctions(own, required, s.target))
         .map((s) => ({ at: s, message: `${s.target} runs on functions, which scale on their own, so this count isn't used` })),
     },
     {
       id: 'scale-below-target',
+      /**
+       * Reports fixed counts below what the availability target or zones need, in a split design.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(S + F · (g + Q · U)) where S = services, F = scale lines, g = unit services, Q = run lines, U = units
+       * - Cyclomatic Complexity (CC): 13 measured, its callbacks at most 4; target <= 8, over target
+       * - Branch Coverage: 94.1% measured; target >= 90%
+       * - CRAP Score: 13.0 measured; threshold <= 10, over threshold
+       * - Caching: none
+       */
       check: ({ own, required, services }) => {
         // A monolith has no fixed counts, and a count for something the model lacks isn't used.
         if (!services || (required.style.style?.topology ?? 'monolith') === 'monolith') return [];
@@ -109,6 +280,17 @@ export default {
     },
     {
       id: 'unknown-reference',
+      /**
+       * Reports unit members, scale lines and run lines that name nothing in the imported model.
+       *
+       * # Performance & Risk Budget
+       * - Tier: P0 (edit loop < 50 ms at 10x)
+       * - Complexity: O(S + W + g + (F + Q) · U) where S = services, W = workers, g = unit services, F = scale lines, Q = run lines, U = units
+       * - Cyclomatic Complexity (CC): 3 measured, its callbacks at most 2; target <= 8
+       * - Branch Coverage: 100% measured; target >= 90%
+       * - CRAP Score: 3.0 measured; threshold <= 10
+       * - Caching: none
+       */
       check: ({ own, services, workers }) => {
         if (!services) return [];
         const known = knownServices(services);
@@ -123,6 +305,17 @@ export default {
       },
     },
   ],
+  /**
+   * Writes the units, scaling, compute, target and zones into the resolved fields.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop < 50 ms at 10x)
+   * - Complexity: O(g + (F + Q) · U) where g = unit services, F = scale lines, Q = run lines, U = units
+   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 7.0 measured; threshold <= 10
+   * - Caching: none
+   */
   resolve(own, fields) {
     fields.groupings.push(...own.units.map(toGrouping));
     for (const s of own.scales) fields.scaling[targetKey(own.units, s.target)] = s.instances;

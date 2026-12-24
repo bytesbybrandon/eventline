@@ -4,15 +4,57 @@ import { apis, byRole, isMicro, replaceGraph } from './graph.js';
 
 export const RUNTIMES = ['containers', 'functions'];
 export const MAX_CONCURRENCY = 10000;
+/**
+ * The runtime a topology implies: functions for serverless, containers otherwise.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const defaultRuntime = (topology) => (topology === 'serverless' ? 'functions' : 'containers');
 
 const CORE = 'b:svc-core';
-// How `run` lines name a node: the API, the Core Service, a unit (og:<id>), or a service or worker by name.
+/**
+ * How `run` lines name a node: the API, the Core Service, a unit (og:<id>), or a service or worker by name.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const computeKey = (id) => (id === CORE ? 'core' : id.startsWith('b:api') ? 'api' : id.replace(/^el:(microservice|worker):/, ''));
 
+/**
+ * The nodes whose runtime can be chosen: each microservice or the first API, then the workers.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N), filters over the nodes and a sort of the API replicas
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const runnable = (g) => [...(isMicro(g) ? byRole(g, 'microservice') : apis(g).slice(0, 1)), ...byRole(g, 'worker')];
 
-// Marks what runs on functions, before anything is sized, so scaling rules leave those nodes alone.
+/**
+ * Marks what runs on functions, before anything is sized, so scaling rules leave those nodes alone.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N), one pass over runnable(g)
+ * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 10.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export function applyCompute(g, compute) {
   for (const n of runnable(g)) {
     // A unit's run line applies to each member without one of its own (spec 009 B3).
@@ -24,7 +66,17 @@ export function applyCompute(g, compute) {
   }
 }
 
-// Everything whose runtime can be chosen, for the Services tab.
+/**
+ * Everything whose runtime can be chosen, for the Services tab.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N), one pass over runnable(g)
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 10; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
 export const computeList = (g) => runnable(g).map((n) => ({
   id: n.id,
   key: computeKey(n.id),
@@ -39,11 +91,43 @@ export const computeList = (g) => runnable(g).map((n) => ({
   load: n.load ?? null,
 }));
 
+/**
+ * The concurrency ceiling of a function as label text, empty without one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 50% measured; target >= 90%, below target
+ * - CRAP Score: 2.5 measured; threshold <= 10
+ * - Caching: none
+ */
 const limit = (n) => (n.max ? ` ≤${n.max}` : '');
+/**
+ * A load as label text after a separator, empty without one.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
 const loadOf = (text) => (text ? ` · ${text}` : '');
 
-// Draws functions: a service becomes one function per command; a worker, the API or a service without commands
-// becomes a single function. Last step, so every rule before it still sees one node per service.
+/**
+ * Draws functions: a service becomes one function per command; a worker, the API or a service without commands
+ * becomes a single function. Last step, so every rule before it still sees one node per service.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(N · r · c + E · f²) where r = refs per node, c = commands per service, f = functions per split service
+ * - Cyclomatic Complexity (CC): 17 measured, its callbacks at most 8; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 17.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function expandFunctions(g, commandEvents = {}) {
   const split = new Map();
   const nodes = g.nodes.flatMap((n) => {

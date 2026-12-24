@@ -6,8 +6,18 @@ import { servicesOf } from './services.js';
 
 export const SERVICES_GROUPED = 'architecture-services-grouped';
 
-// A grouping is a deployment choice made in archline, not a fact of the eventline model: services (by draft service
-// key) that share one store, or that are deployed together as one service. Its id comes from its name.
+/**
+ * A grouping is a deployment choice made in archline, not a fact of the eventline model: services (by draft service
+ * key) that share one store, or that are deployed together as one service. Its id comes from its name.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(S + G + k · g) where S = services, G = groupings, k = services named, g = services across all groupings
+ * - Cyclomatic Complexity (CC): 11 measured; target <= 8, over target
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 11.0 measured; threshold <= 10, over threshold
+ * - Caching: none
+ */
 export function decideGroupServices(state, command, meta) {
   const known = new Set(servicesOf(state).map((s) => s.key));
   const services = Array.isArray(command.services) ? [...new Set(command.services)] : [];
