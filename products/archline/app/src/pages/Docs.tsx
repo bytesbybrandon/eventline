@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, NavLink, useParams } from "react-router-dom";
+import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SkipLink } from "@/components/SkipLink";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -41,6 +41,17 @@ function DocsNav() {
   );
 }
 
+/**
+ * One docs page by its slug; /docs goes to the first page and an unknown slug is not found.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(P) per render where P = docs pages
+ * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e site.spec.ts and smoke.spec.ts open /docs and every docs page; target >= 70%
+ * - CRAP Score: 5.0 if every branch runs, 30.0 if none do; threshold <= 25
+ * - Caching: none
+ */
 const Docs = () => {
   const { slug } = useParams();
   const index = DOC_PAGES.findIndex((p) => p.slug === slug);
@@ -52,6 +63,7 @@ const Docs = () => {
     if (!window.location.hash) window.scrollTo(0, 0);
   }, [page]);
 
+  if (!slug) return <Navigate to={`/docs/${DOC_PAGES[0].slug}`} replace />;
   if (!page) return <NotFound />;
   const prev = DOC_PAGES[index - 1];
   const next = DOC_PAGES[index + 1];

@@ -21,9 +21,9 @@ const entry = Object.keys(manifest).find((key) => manifest[key].isEntry);
  * # Performance & Risk Budget
  * - Tier: P2 (build check, run once per build)
  * - Complexity: O(C + I) where C, I = chunks and static imports in the manifest
- * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
- * - Branch Coverage: 100% measured; target >= 70%
- * - CRAP Score: 3.0 measured; threshold <= 25
+ * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
+ * - Branch Coverage: 85.7% measured (6 of 7, the missing-chunk throw never runs on a good build); target >= 70%
+ * - CRAP Score: 5.1 measured; threshold <= 25
  * - Caching: none
  */
 function chunksOf(keys, seen = new Set()) {

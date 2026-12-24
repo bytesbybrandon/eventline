@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { ROUTES } from "./src/routes.ts";
 
@@ -37,8 +38,11 @@ export default defineConfig(() => ({
   build: { manifest: true },
   plugins: [react(), routeCopies()],
   resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+      // The app calls only eventline's parse, and its index also requires the rules and the diagram, about 55 kB compressed (#276).
+      // shortcut: reaches past the package's exports to lib/parser.js; switch to a parse subpath once eventline-axi exports one.
+      { find: /^eventline-axi$/, replacement: path.join(path.dirname(createRequire(import.meta.url).resolve("eventline-axi/package.json")), "lib/parser.js") },
+    ],
   },
 }));
