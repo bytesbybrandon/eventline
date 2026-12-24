@@ -8,7 +8,7 @@ import { meta, refused, accepted, none, same, key, contexts } from '../support/d
 const ctx = contexts();
 const run = (state, fields) => decideSetCdn(state, { type: 'SetCdn', ...meta, ...fields }, meta);
 
-const rm = readModelKey('OrderStatus');
+const rm = readModelKey('OrderStatus', ctx);
 
 test('the event is named architecture-cdn-set', () => {
   assert.equal(CDN_SET, 'architecture-cdn-set');

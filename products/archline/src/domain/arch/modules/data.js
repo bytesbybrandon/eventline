@@ -197,11 +197,13 @@ export default {
       },
     },
   ],
-  resolve(own, fields) {
-    fields.stores = own.stores.map(({ id, label, readModels, kind, shard, replicas }) => ({ id, label, readModels: readModels.map(readModelKey), kind, shard, replicas }));
+  resolve(own, fields, { scoped }) {
+    // A read model's key comes from the model, since a name alone can't say its context (spec 009 B8).
+    const keyOf = (name) => (scoped || []).find((x) => x.kind === 'read-model' && same(x.shown, name))?.key ?? readModelKey(name);
+    fields.stores = own.stores.map(({ id, label, readModels, kind, shard, replicas }) => ({ id, label, readModels: readModels.map(keyOf), kind, shard, replicas }));
     for (const { target, kind, shard, replicas, relay } of own.primaries) fields.primaries[primaryTarget(fields.groupings, target)] = { kind, shard, replicas, relay };
-    for (const { target, engine, ttl } of own.caches) fields.caches[readModelKey(target)] = { engine, ttl };
-    for (const { target, ttl, hit } of own.cdns) fields.cdn[readModelKey(target)] = { ttl, hit };
+    for (const { target, engine, ttl } of own.caches) fields.caches[keyOf(target)] = { engine, ttl };
+    for (const { target, ttl, hit } of own.cdns) fields.cdn[keyOf(target)] = { ttl, hit };
     fields.tenancy = own.tenancy && { model: own.tenancy.model, field: own.tenancy.field, dedicated: [...own.tenancy.dedicated] };
   },
 };

@@ -1,7 +1,8 @@
 // Scenario API over documents for the Dyad recording (spec 009 Appendix A): every command, from the engine entry passed in.
 export const must = (r) => { if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`); return r.value; };
 export const serviceKey = (name) => `el:microservice:${name.toLowerCase()}`;
-export const readModelKey = (name) => `el:read-model:${name.toLowerCase()}`;
+// A read model's key, from the document's draft when it has the read model, since its context is part of it (spec 009 B8).
+export const readModelKey = (name, doc) => doc?.draft?.readModels?.find((r) => r.label === name || r.name === name)?.key ?? `el:read-model:${name.toLowerCase()}`;
 
 export function dyadApi(engine, parse) {
   let n = 0;

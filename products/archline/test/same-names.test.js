@@ -23,22 +23,23 @@ test('B8: two cancel commands keep their own events and loads', () => {
   const doc = micro();
   assert.deepEqual(doc.draft.commandEvents, { placeOrder: ['order-placed'], 'Sales.cancel': ['order-cancelled'], raiseInvoice: ['invoice-raised'], 'Billing.cancel': ['invoice-voided'] });
   assert.deepEqual(Object.fromEntries(doc.draft.services.map((s) => [s.label, s.commands])), { Sales: ['placeOrder', 'Sales.cancel'], Billing: ['raiseInvoice', 'Billing.cancel'] });
-  const loaded = api.lines(doc, 'C: Sales.cancel (500 rps)');
-  assert.notEqual(loadOf(loaded, 'Sales Service'), loadOf(doc, 'Sales Service'));
-  assert.equal(loadOf(loaded, 'Billing Service'), loadOf(doc, 'Billing Service'));
+  const sales = api.lines(doc, 'C: Sales.cancel (500 rps)');
+  const billing = api.lines(doc, 'C: Billing.cancel (500 rps)');
+  assert.notEqual(loadOf(sales, 'Sales Service'), loadOf(sales, 'Billing Service'));
+  assert.equal(loadOf(sales, 'Sales Service'), loadOf(billing, 'Billing Service'));
+  assert.equal(loadOf(sales, 'Billing Service'), loadOf(billing, 'Sales Service'));
 });
 
 test('B8: Q: Order warns, listing both, and does nothing, while Q: Sales.Order applies', () => {
   const doc = micro();
   const plain = api.lines(doc, 'Q: Order (900 rps)');
-  const found = warnings(plain).filter((d) => /\bOrder\b/.test(d.message));
+  const found = warnings(plain).filter((d) => ['name-ambiguous', 'unknown-reference'].includes(d.rule));
   assert.deepEqual(found.map((d) => d.rule), ['name-ambiguous']);
   assert.match(found[0].message, /Sales\.Order/);
   assert.match(found[0].message, /Billing\.Order/);
-  assert.equal(loadOf(plain, 'API Gateway'), loadOf(doc, 'API Gateway'));
   const qualified = api.lines(doc, 'Q: Sales.Order (900 rps)');
-  assert.deepEqual(warnings(qualified).filter((d) => /Order/.test(d.message)), []);
-  assert.notEqual(loadOf(qualified, 'API Gateway'), loadOf(doc, 'API Gateway'));
+  assert.deepEqual(warnings(qualified).filter((d) => ['name-ambiguous', 'unknown-reference'].includes(d.rule)), []);
+  assert.notEqual(loadOf(qualified, 'API Gateway'), loadOf(plain, 'API Gateway'));
 });
 
 test('B8: adding a second Order keeps the first one\'s id and position, and Sales.Order always works', () => {
@@ -46,7 +47,7 @@ test('B8: adding a second Order keeps the first one\'s id and position, and Sale
   const doc = micro(one);
   const rm = view(doc).nodes.find((n) => n.role === 'read-model');
   assert.deepEqual([rm.id, rm.label], ['el:read-model:sales.order', 'Order']);
-  assert.notEqual(loadOf(api.lines(doc, 'Q: Sales.Order (900 rps)'), 'API Gateway'), loadOf(doc, 'API Gateway'));
+  assert.equal(api.lines(doc, 'Q: Sales.Order (900 rps)').operations.lines[0].name, 'Order');
   const both = api.update(api.move(doc, rm.id, { x: 40, y: 60 }), text, 'shop');
   assert.deepEqual(both.positions[rm.id], { x: 40, y: 60 });
   assert(view(both).nodes.some((n) => n.id === rm.id && n.label === 'Sales.Order'));

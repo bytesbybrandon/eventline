@@ -4,7 +4,7 @@ import { ok, fail, unexpectedError } from '../domain/result.js';
 import { DOC_VERSION, withArch } from '../domain/decider.js';
 import { project } from '../domain/projection.js';
 import { HISTORY_LIMIT, isEntry } from '../domain/history.js';
-import { parseArch } from '../domain/arch/index.js';
+import { parseArch, scopedOf } from '../domain/arch/index.js';
 
 // What a document saves: facts only (constitution II). The timeline is a fact: its changes were computed from the
 // views before and after each change, so it cannot be derived later. Everything else is derived from the .arch text on load.
@@ -131,7 +131,7 @@ function checkDraft(doc) {
  * - Caching: none
  */
 function checkArch(doc, opened) {
-  opened.arch = parseArch(doc.arch, { ids: doc.draft?.ids });
+  opened.arch = parseArch(doc.arch, { ids: doc.draft?.ids, scoped: Array.isArray(doc.draft?.readModels) ? scopedOf(doc.draft) : null });
   const first = opened.arch.diagnostics.find((d) => d.severity === 'error');
   if (first) return fail('document-invalid', `the architecture text has an error${first.source.line ? ` on line ${first.source.line}` : ''}: ${first.message}`);
 }

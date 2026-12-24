@@ -9,8 +9,8 @@ import { meta, refused, accepted, none, same, key, contexts } from '../support/d
 const ctx = contexts();
 const run = (state, fields) => decideSetStore(state, { type: 'SetStore', ...meta, ...fields }, meta);
 
-const stored = api.setStore(ctx, { label: 'Reads', readModels: [readModelKey('OrderStatus')], kind: 'document', shard: null, replicas: 0 });
-const store = (state, over = {}) => run(state, { label: 'Reads', readModels: [readModelKey('OrderStatus')], kind: 'document', shard: null, replicas: 0, ...over });
+const stored = api.setStore(ctx, { label: 'Reads', readModels: [readModelKey('OrderStatus', ctx)], kind: 'document', shard: null, replicas: 0 });
+const store = (state, over = {}) => run(state, { label: 'Reads', readModels: [readModelKey('OrderStatus', ctx)], kind: 'document', shard: null, replicas: 0, ...over });
 const LABEL = 'a store needs a name of 1 to 40 characters, with at least one letter or digit';
 
 test('the event is named architecture-store-set', () => {
@@ -46,7 +46,7 @@ test('Given the contexts model When an unknown read model is named Then read-mod
 });
 
 test('Given OrderStatus on Reads When another store takes it Then read-model-placed', () => {
-  same(store(stored, { label: 'More' }), refused('read-model-placed', 'OrderStatus is already in another store', { readModel: readModelKey('OrderStatus') }));
+  same(store(stored, { label: 'More' }), refused('read-model-placed', 'OrderStatus is already in another store', { readModel: readModelKey('OrderStatus', ctx) }));
 });
 
 test('Given a store When its kind, shard key or replicas are not valid Then the settings codes', () => {

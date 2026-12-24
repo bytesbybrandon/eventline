@@ -8,7 +8,7 @@ import { meta, refused, accepted, none, same, key, contexts } from '../support/d
 const ctx = contexts();
 const run = (state, fields) => decideRemoveStore(state, { type: 'RemoveStore', ...meta, ...fields }, meta);
 
-const stored = api.setStore(ctx, { label: 'Reads', readModels: [readModelKey('OrderStatus')], kind: null, shard: null, replicas: 0 });
+const stored = api.setStore(ctx, { label: 'Reads', readModels: [readModelKey('OrderStatus', ctx)], kind: null, shard: null, replicas: 0 });
 
 test('the event is named architecture-store-removed', () => {
   assert.equal(STORE_REMOVED, 'architecture-store-removed');

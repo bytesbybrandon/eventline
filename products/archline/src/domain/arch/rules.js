@@ -49,6 +49,12 @@ export const RULES = {
     why: 'Request-response services have no bus, so a read model whose model names no events is fed from no store.',
     fix: 'List the events the read model is built from in the eventline model, or make the design event-driven.',
   },
+  'name-ambiguous': {
+    severity: 'warn', category: 'references',
+    title: 'A plain name that several contexts have',
+    why: 'Read models and commands of different contexts stay apart, so a plain name could mean either, and the line is not used.',
+    fix: 'Write the name with its context, such as Sales.Order.',
+  },
   'tenant-shard': {
     severity: 'warn', category: 'tenancy',
     title: 'Tenants share a store that is sharded by something else',

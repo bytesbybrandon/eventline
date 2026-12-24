@@ -28,7 +28,7 @@ function documents() {
   const a = api();
   const ctx = micro(a, 'contexts');
   const grouped = a.group(ctx, 'Pair', ['Orders', 'Payments'], 'store');
-  const stored = a.setStore(ctx, { label: 'Reads', readModels: [readModelKey('OrderStatus')], kind: 'document', shard: null, replicas: 0 });
+  const stored = a.setStore(ctx, { label: 'Reads', readModels: [readModelKey('OrderStatus', ctx)], kind: 'document', shard: null, replicas: 0 });
   return { a, ctx, grouped, stored, draft: a.draftOf(fixture('contexts'), 'contexts') };
 }
 
@@ -48,11 +48,11 @@ test('each command records its event', { todo: PHASE2 }, () => {
     [ctx, { type: 'ScaleService', service: serviceKey('Orders'), instances: 3 }, 'architecture-service-scaled'],
     [scaled, { type: 'ResetServiceScale', service: serviceKey('Orders') }, 'architecture-service-scale-reset'],
     [ctx, { type: 'SetRuntime', target: 'orders', on: 'functions' }, 'architecture-runtime-set'],
-    [ctx, { type: 'SetStore', label: 'Reads', readModels: [readModelKey('OrderStatus')], kind: 'document', shard: null, replicas: 0 }, 'architecture-store-set'],
+    [ctx, { type: 'SetStore', label: 'Reads', readModels: [readModelKey('OrderStatus', ctx)], kind: 'document', shard: null, replicas: 0 }, 'architecture-store-set'],
     [stored, { type: 'RemoveStore', storeId: 'reads' }, 'architecture-store-removed'],
     [ctx, { type: 'SetPrimary', target: serviceKey('Orders'), kind: 'relational', shard: null, replicas: 1 }, 'architecture-primary-set'],
-    [ctx, { type: 'SetCache', readModel: readModelKey('OrderStatus'), engine: 'redis', ttl: '5m' }, 'architecture-cache-set'],
-    [ctx, { type: 'SetCdn', readModel: readModelKey('OrderStatus'), on: true, ttl: '60s' }, 'architecture-cdn-set'],
+    [ctx, { type: 'SetCache', readModel: readModelKey('OrderStatus', ctx), engine: 'redis', ttl: '5m' }, 'architecture-cache-set'],
+    [ctx, { type: 'SetCdn', readModel: readModelKey('OrderStatus', ctx), on: true, ttl: '60s' }, 'architecture-cdn-set'],
     [ctx, { type: 'SetTenancy', model: 'shared', field: 'orderId' }, 'architecture-tenancy-set'],
     [ctx, { type: 'SetDefaultLoad', scale: '800 rps' }, 'architecture-default-load-set'],
     [ctx, { type: 'SetTarget', target: '99.99%' }, 'architecture-target-set'],
@@ -91,7 +91,7 @@ test('scaling to the count already fixed records nothing', { todo: PHASE2 }, () 
 test('each failure code', { todo: PHASE2 }, () => {
   const { a, ctx, grouped, stored, draft } = documents();
   const svc = serviceKey('Orders');
-  const rm = readModelKey('OrderStatus');
+  const rm = readModelKey('OrderStatus', ctx);
   const store = (over) => ({ type: 'SetStore', label: 'More', readModels: [rm], kind: null, shard: null, replicas: 0, ...over });
   const primary = (over) => ({ type: 'SetPrimary', target: svc, kind: null, shard: null, replicas: 0, ...over });
   const rows = [
