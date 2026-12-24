@@ -3,7 +3,7 @@
 ## Limits file
 
 `products/eventline/bundle-limits.json`: an object whose keys are bundle paths relative to `products/eventline/` and whose values are gzip limits in bytes (positive integers).
-Its keys equal the values of `OUTPUTS` in `scripts/build-site.js`.
+Its keys equal the files the site build writes for the names `bundles()` returns in `scripts/build-site.js`: `main` as `site/eventline.js`, any other name as `site/<name>.js`.
 
 ## Size row
 

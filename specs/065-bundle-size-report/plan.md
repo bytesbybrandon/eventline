@@ -7,7 +7,7 @@
 A new JSON file, `products/eventline/bundle-limits.json`, holds the three gzip limits (62,500, 8,000 and 4,000 bytes).
 A new script, `products/eventline/scripts/bundle-sizes.js`, reads it, measures each committed bundle, and compares it with a base commit.
 That one module is used three ways: `test/site.test.js` asserts the limits with it, `scripts/bench.js` prints sizes with it, and CI runs it as a command that writes the table and fails over a limit.
-`scripts/build-site.js` gains an `OUTPUTS` map from bundle name to file, which its write loop uses and the test compares with the limits file.
+`scripts/build-site.js` does not change: the test derives each bundle's file from the names `bundles()` already returns (`main` is written as `site/eventline.js`, every other name as `site/<name>.js`) and requires the limits file to list exactly those files.
 The build job of `ci.yml` runs the report after `npm test` and uploads the table, and a new comment job, the only one with `pull-requests: write`, keeps one comment on the pull request.
 `PERFORMANCE-STANDARDS.md`, `docs/ARCHITECTURE.md` and the constitution (done in the spec phase) stop stating bundle numbers.
 
@@ -20,7 +20,7 @@ The build job of `ci.yml` runs the report after `npm test` and uploads the table
 **Target Platform**: Node CLI scripts and GitHub-hosted Ubuntu runners.
 **Performance Goals**: the report is P2: three gzips and at most three `git show` calls, well under 2 s.
 **Constraints**: `lib/` stays pure and gains nothing; no new secret; top-level workflow permissions stay `contents: read`; docs one sentence per line, no em dashes.
-**Scale/Scope**: one JSON file, one script, one test file, edits to two scripts, one test, the workflow and two docs.
+**Scale/Scope**: one JSON file, one script, one test file, edits to `bench.js`, one test, the workflow and two docs.
 
 ## Constitution Check
 
@@ -55,9 +55,8 @@ specs/065-bundle-size-report/
 products/eventline/bundle-limits.json          # new: { "site/eventline.js": 62500, "site/diagrams.js": 8000, "site/format.js": 4000 }
 products/eventline/scripts/bundle-sizes.js     # new: limits(), measure(), overLimit(), table(); CLI --base <sha> --out <file>
 products/eventline/test/bundle-sizes.test.js   # new: table and over-limit messages on made-up rows; n/a, new, at-limit, missing file
-products/eventline/scripts/build-site.js       # OUTPUTS map used by the write loop, exported
 products/eventline/scripts/bench.js            # prints every bundle in the limits file through measure()
-products/eventline/test/site.test.js           # three size asserts become one limits test; limits keys equal OUTPUTS
+products/eventline/test/site.test.js           # three size asserts become one limits test; limits keys equal the files of bundles()
 .github/workflows/ci.yml                       # report step and artifact in build; new bundle-sizes-comment job
 products/eventline/PERFORMANCE-STANDARDS.md    # Bundle budget section without numbers; three audit rows and red flag 4 gone
 products/eventline/docs/ARCHITECTURE.md        # two sentences point to the limits file
