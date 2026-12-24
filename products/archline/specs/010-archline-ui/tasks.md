@@ -19,10 +19,10 @@ Each test task for new behavior is committed failing before the task that makes 
 
 ## Phase 2: The workspace (PR 2)
 
-- [ ] T010 Copy the 25 workspace specs, the storage test of `error-screen.spec.ts` and the workspace tests of `accessibility.spec.ts` from Dyad with only the base path changed; commit them failing
-- [ ] T011 Bring `pages/Index.tsx`, `components/archline/*`, the workspace hooks and libraries; add the `/app` route to the route list and `App.tsx`; rewrite eventline links and the plain `href` addresses in `AppHeader.tsx` and `ArchReference.tsx` from the base path; in-memory `doc.draft` readers stay as T001 found them
-- [ ] T012 Make every workspace spec pass; list each assertion changed by a #226 decision, with the decision, in the PR
-- [ ] T013 Report compressed JavaScript for `/app` (SC-007); open PR 2
+- [x] T010 Copy the 25 workspace specs, the storage test of `error-screen.spec.ts` and the workspace tests of `accessibility.spec.ts` from Dyad with only the base path changed; commit them failing
+- [x] T011 Bring `pages/Index.tsx`, `components/archline/*`, the workspace hooks and libraries; add the `/app` route to the route list and `App.tsx`; rewrite eventline links and the plain `href` addresses in `AppHeader.tsx` and `ArchReference.tsx` from the base path; in-memory `doc.draft` readers stay as T001 found them
+- [x] T012 Make every workspace spec pass; list each assertion changed by a #226 decision, with the decision, in the PR
+- [x] T013 Report compressed JavaScript for `/app` (SC-007); open PR 2
 
 ## Phase 3: The landing page and the docs (PR 3)
 

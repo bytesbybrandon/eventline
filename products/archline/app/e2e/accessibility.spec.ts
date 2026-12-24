@@ -1,0 +1,89 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect, type Page } from "@playwright/test";
+
+// WCAG 2.2 A and AA, as far as axe can check it. Everything it finds fails the test.
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+// axe joins the separate SVG texts of a diagram node without a space ("Clientclient"), so it can't match them to the node's
+// name. The nodes are left out of this rule and their names are checked in the workspace test instead.
+const NAME_RULE = "label-content-name-mismatch";
+
+/** What axe finds, a line each, so one run shows every place to fix. */
+async function violations(page: Page, where: string) {
+  const all = await new AxeBuilder({ page }).withTags(TAGS).disableRules([NAME_RULE]).analyze();
+  const names = await new AxeBuilder({ page }).withRules([NAME_RULE]).exclude(".al-node").analyze();
+  return [...all.violations, ...names.violations].flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}: ${n.any[0]?.message ?? v.help}`));
+}
+
+// Colours are measured once nothing is fading in.
+test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
+
+test("the workspace has no accessibility violations in any panel", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./app");
+  await expect(page.getByTestId("node-list")).toBeVisible();
+  const found = await violations(page, "baseline");
+
+  await page.getByRole("button", { name: "Load", exact: true }).click();
+  await page.getByRole("button", { name: "Import model" }).click();
+  await expect(page.getByTestId("source-name")).toHaveText("twitter-pure");
+  await page.getByRole("radio", { name: "Microservices" }).click();
+  await page.getByRole("tab", { name: "Load", exact: true }).click();
+  await page.getByLabel("Availability target").fill("99.99");
+  await page.getByLabel("Availability target").press("Enter");
+
+  for (const tab of ["Import model", "Arch", "Load", "Services", "Data", "Trace", "Timeline", "Metrics"]) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    found.push(...(await violations(page, tab)));
+  }
+
+  await page.getByRole("tab", { name: "Arch", exact: true }).click();
+  await page.getByTestId("arch-reference-open").click();
+  await expect(page.getByTestId("arch-reference")).toBeVisible();
+  found.push(...(await violations(page, "Statements")));
+  await page.keyboard.press("Escape");
+
+  // Voice control finds a node by the text drawn on it, which can wrap anywhere.
+  const names = await page.getByTestId("diagram").locator(".al-node").evaluateAll((nodes) =>
+    nodes.map((n) => ({
+      drawn: [...n.querySelectorAll(".al-node-label")].map((t) => t.textContent).join("").replace(/\s/g, ""),
+      spoken: n.getAttribute("aria-label")!.replace(/\s/g, ""),
+    })),
+  );
+  expect(names.length).toBeGreaterThan(10);
+  for (const { drawn, spoken } of names) expect(spoken.startsWith(drawn), `${spoken} starts with ${drawn}`).toBe(true);
+
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByTestId("node-list").getByRole("button").first().click();
+  found.push(...(await violations(page, "selected node")));
+  expect(found).toEqual([]);
+});
+
+test("the workspace has no accessibility violations on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./app");
+  await expect(page.getByTestId("style-label")).toBeAttached();
+  expect(await violations(page, "diagram")).toEqual([]);
+});
+
+for (const [path, name, target] of [
+  ["./app", "Skip to diagram", "diagram-region"],
+]) {
+  test(`the first stop for the keyboard on ${path} skips the header`, async ({ page }) => {
+    await page.goto(path);
+    const link = page.getByRole("link", { name });
+    await expect(link).toBeAttached();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(`#${target}`)).toBeFocused();
+  });
+}
+
+test("the page declares that it is light only", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("./app");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light");
+});
