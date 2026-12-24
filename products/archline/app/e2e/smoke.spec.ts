@@ -12,8 +12,18 @@ function foreignRequests(page: Page, baseURL: string) {
   return found;
 }
 
+// Requests the server answers with 404, such as a favicon.ico the page never linked (#232).
+function missing(page: Page) {
+  const found: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() === 404) found.push(r.url());
+  });
+  return found;
+}
+
 test("the base path renders the app, with its own fonts and no request to another origin", async ({ page, baseURL }) => {
   const foreign = foreignRequests(page, baseURL!);
+  const notFound = missing(page);
   const response = await page.goto("./");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tickets go on sale at noon.");
@@ -22,7 +32,14 @@ test("the base path renders the app, with its own fonts and no request to anothe
     await page.evaluate((f) => document.fonts.load(`16px "${f}"`), family);
     expect(await page.evaluate((f) => [...document.fonts].some((x) => x.family.replace(/"/g, "") === f && x.status === "loaded"), family)).toBe(true);
   }
+  // Headless Chromium fetches no icon by itself, so the test fetches the one the page links.
+  const link = page.locator('link[rel="icon"]');
+  await expect(link).toHaveCount(1);
+  const icon = new URL((await link.getAttribute("href"))!, page.url());
+  expect(icon.pathname.startsWith(new URL(baseURL!).pathname)).toBe(true);
+  expect((await page.request.get(icon.href)).status()).toBe(200);
   expect(foreign).toEqual([]);
+  expect(notFound).toEqual([]);
 });
 
 for (const route of ROUTES) {
