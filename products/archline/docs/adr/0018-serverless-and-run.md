@@ -1,6 +1,8 @@
 # ADR-0018: The serverless topology and run lines
 
-Status: accepted (2026-12-23); number assigned at merge
+Status: accepted (2026-12-23)
+
+Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
 
 ## Context
 

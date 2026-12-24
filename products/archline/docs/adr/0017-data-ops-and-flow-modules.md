@@ -1,6 +1,8 @@
 # ADR-0017: The arch.data, arch.ops and arch.flow modules
 
-Status: accepted (2026-12-23); number assigned at merge
+Status: accepted (2026-12-23)
+
+Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
 
 ## Context
 

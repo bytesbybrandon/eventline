@@ -15,10 +15,10 @@ import { DEFAULT_LOAD, formatLoad, sumLoad } from './load.js';
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(model + N + E + F · N + P · (N + E)) where F = edges into the front (applyCdn), P = guarded operations (applyFailure)
- * - Cyclomatic Complexity (CC): 4 measured; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Complexity: O(model · l + k + N + E + P · (N + E)) where l = operation lines, k = CDN choices (applyCdn, nodes found through the graph index), P = guarded operations (applyFailure)
+ * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 8
+ * - Branch Coverage: 100% measured (lcov, 5 of 5 branches); target >= 90%
+ * - CRAP Score: 4.0 from these; threshold <= 10
  * - Caching: none
  */
 export function project(doc) {

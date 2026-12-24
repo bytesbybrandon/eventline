@@ -1,6 +1,8 @@
 # ADR-0013: A document store port, and one contract suite per port
 
-Status: accepted (2026-12-22); number assigned at merge
+Status: accepted (2026-12-22)
+
+Spec: [specs/007-port-contracts](../../specs/007-port-contracts/spec.md)
 
 ## Context
 

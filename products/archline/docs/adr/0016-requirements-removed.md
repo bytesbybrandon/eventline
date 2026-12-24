@@ -1,6 +1,8 @@
 # ADR-0016: Requirements are removed; the .arch text holds every choice
 
-Status: accepted (2026-12-23); number assigned at merge
+Status: accepted (2026-12-23)
+
+Spec: [specs/009-dyad-engine](../../specs/009-dyad-engine/spec.md)
 
 ## Context
 

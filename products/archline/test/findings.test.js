@@ -126,6 +126,24 @@ test('Q12, FR-009 (B1): one bus in event-driven split topologies, none in reques
   }
 });
 
+// #273 (spec 009 B16): a relay relays what is written, so a store no command or policy writes gets none.
+test('B16: an imported split design draws an outbox relay only for a store something writes', () => {
+  const FIXTURES = ['twitter-pure', 'payment-webhook', 'rate-limiter', 'contexts', 'service-worker', 'keywords'];
+  for (const fixture of FIXTURES) {
+    for (const topology of SPLIT) {
+      const s = `${fixture} ${topology}`;
+      const v = view(imported(fixture, { mode: 'eda', persistence: 'state', topology }));
+      for (const st of v.nodes.filter((n) => n.role === 'store')) {
+        const written = to(v, st.id).some((e) => e.label.split(', ').includes('write'));
+        const relayed = from(v, st.id).some((e) => roleOf(v, e.to) === 'outbox-relay');
+        assert.equal(relayed, written, `${st.label} ${s}`);
+      }
+    }
+  }
+  const v = micro('twitter-pure', { persistence: 'state' });
+  assert.deepEqual(v.nodes.filter((n) => n.role === 'outbox-relay').map((n) => n.label).sort(), ['TweetFeed Outbox Relay', 'UserFollows Outbox Relay', 'UserTimeline Outbox Relay']);
+});
+
 test('FR-010 (B2): state stores publish through their relay, event stores directly; no relay without a bus; workers hear only the bus', () => {
   for (const mode of ['eda', 'request-response']) {
     for (const persistence of ['event-sourced', 'state']) {
