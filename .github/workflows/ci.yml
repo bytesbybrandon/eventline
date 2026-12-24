@@ -38,6 +38,9 @@ jobs:
         # The same script with archline's tests under V8 coverage; known offenders are on the allow list in products/archline/package.json, each with its issue.
         run: npm run measure
         working-directory: products/archline
+      - name: No function in the root scripts/ above CRAP 30
+        # The same script over the root package, with the root npm test under V8 coverage; the measure field in the root package.json names scripts/.
+        run: npm run measure
       - run: npm ci
         working-directory: docs-site
       - run: npm run build
