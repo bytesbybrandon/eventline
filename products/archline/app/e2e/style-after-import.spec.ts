@@ -15,6 +15,8 @@ test("switching style after an import keeps the imported model in place of the b
     await page.getByRole("radio", { name: style }).click();
     await expect(nodes.getByRole("button", { name: /^User client/ })).toBeVisible();
     await expect(nodes.getByRole("button", { name: /^Client/ })).toHaveCount(0);
-    await expect(nodes.getByRole("button", { name: /^Core / })).toHaveCount(0);
+    // Split topologies give the command no service owns (sendLikeNotification) to a Core Service (spec 009 B13).
+    const split = ["Microservices", "Event-driven", "Event-sourced"].includes(style);
+    await expect(nodes.getByRole("button", { name: /^Core Service/ })).toHaveCount(split ? 1 : 0);
   }
 });

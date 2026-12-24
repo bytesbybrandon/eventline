@@ -51,17 +51,18 @@ test("declared services own the commands they are written with", async ({ page }
     await expect(nodes.getByRole("button", { name: new RegExp(`^${name} Event Store`) })).toBeVisible();
   }
   await expect(nodes.getByRole("button", { name: /^Core / })).toHaveCount(0);
-  await expect(nodes.getByRole("button")).toHaveCount(10);
+  // Event-driven split topologies always have one bus (spec 009 B1).
+  await expect(nodes.getByRole("button")).toHaveCount(11);
 
-  // MatchService reacts to the event itself, with no separate worker in between.
+  // MatchService reacts to the event itself, with no separate worker in between; it reads it from the bus (spec 009 B1, B2).
   await nodes.getByRole("button", { name: /^MatchService service/ }).click();
-  await expect(page.getByTestId("node-details")).toContainText("ProfileService Event Storeprofile-interests-updated");
+  await expect(page.getByTestId("node-details")).toContainText("Event Busprofile-interests-updated");
   await expect(page.getByTestId("node-details")).toContainText("PotentialMatchesNeedsCheck");
 
   // As functions, the event reaches the command the policy names.
   await page.getByRole("radio", { name: "Serverless" }).click();
   await nodes.getByRole("button", { name: /^updatePotentialMatches/ }).click();
-  await expect(page.getByTestId("node-details")).toContainText("ProfileService Event Storeprofile-interests-updated");
+  await expect(page.getByTestId("node-details")).toContainText("Event Busprofile-interests-updated");
 });
 
 test("each service is sized from the load of its own operations", async ({ page }) => {

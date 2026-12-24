@@ -75,8 +75,10 @@ test("units and fixed counts written as text shape the microservices", async ({ 
   const text = page.getByTestId("arch-text");
   await text.fill(`${await text.inputValue()}\nunit Social { services: TweetFeed, UserTimeline }\nscale Social fixed 2\n`);
   await page.getByTestId("arch-apply").click();
-  await expect(nodes.getByRole("button", { name: /^Social Service ×2/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toHaveCount(0);
+  // A unit keeps each member's box and store, and its scale line applies to each member (spec 009 B3).
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Service ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^UserTimeline Service ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^Social Service/ })).toHaveCount(0);
 
   // A name the model doesn't have is a warning in every module, so the text can still be applied.
   const applied = await text.inputValue();
@@ -90,12 +92,13 @@ test("units and fixed counts written as text shape the microservices", async ({ 
 
   // The text is saved with the document.
   await page.reload();
-  await expect(nodes.getByRole("button", { name: /^Social Service ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Service ×2/ })).toBeVisible();
 
   // The Services tab edits the same text: ungrouping removes the unit and its scale line.
   await page.getByRole("tab", { name: "Services" }).click();
   await page.getByRole("button", { name: "Ungroup Social" }).click();
   await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Service ×2/ })).toHaveCount(0);
   await page.getByRole("tab", { name: "Arch" }).click();
   await expect(page.getByTestId("arch-text")).not.toHaveValue(/unit Social|scale Social/);
 });

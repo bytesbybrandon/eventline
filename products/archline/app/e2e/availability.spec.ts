@@ -110,7 +110,10 @@ test("a design whose text leaves out the deploy module still opens after a count
   await page.getByRole("radio", { name: /^Deploy together/ }).click();
   await page.getByLabel("Grouping name").fill("Social");
   await page.getByRole("button", { name: "Group services" }).click();
-  await expect(nodes.getByRole("button", { name: /^Social Service/ })).toBeVisible();
+  // A unit keeps each member's box and store (spec 009 B3), so the unit shows in the text, not as one service.
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toBeVisible();
   await page.reload();
-  await expect(nodes.getByRole("button", { name: /^Social Service/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Arch" }).click();
+  await expect(page.getByTestId("arch-text")).toHaveValue(/unit Social/);
 });

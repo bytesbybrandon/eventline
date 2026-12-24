@@ -52,8 +52,9 @@ test("event-driven state-stored microservices get one outbox relay per store", a
   for (const name of ["TweetFeed", "UserTimeline", "UserFollows"]) {
     await expect(nodes.getByRole("button", { name: new RegExp(`^${name} Outbox Relay`) })).toBeVisible();
   }
-  await expect(nodes.getByRole("button", { name: /Outbox Relay/ })).toHaveCount(3);
-  await expect(nodes.getByRole("button", { name: /^Core Outbox Relay/ })).toHaveCount(0);
+  // The Core Service takes the command no service owns (sendLikeNotification), and its store gets a relay too (spec 009 B13).
+  await expect(nodes.getByRole("button", { name: /Outbox Relay/ })).toHaveCount(4);
+  await expect(nodes.getByRole("button", { name: /^Core Outbox Relay/ })).toHaveCount(1);
 });
 
 test("microservices follow eventline contexts before boundaries", async ({ page }) => {

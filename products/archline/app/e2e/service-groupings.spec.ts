@@ -32,12 +32,14 @@ test("services can share a store or be deployed together, and groupings are save
   await page.getByLabel("Grouping name").fill("Social");
   await page.getByRole("button", { name: "Group services" }).click();
 
-  await expect(nodes.getByRole("button", { name: /^Social Service/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^Social Event Store/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toHaveCount(0);
+  // A unit keeps each member's box and store and only groups deployment (spec 009 B3).
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Service/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^TweetFeed Event Store/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^Social Service/ })).toHaveCount(0);
   await expect(nodes.getByRole("button", { name: /^UserFollows Service/ })).toBeVisible();
 
   // The grouping is part of the saved document.
   await page.reload();
-  await expect(nodes.getByRole("button", { name: /^Social Service/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Services" }).click();
+  await expect(page.getByRole("button", { name: "Ungroup Social" })).toBeVisible();
 });

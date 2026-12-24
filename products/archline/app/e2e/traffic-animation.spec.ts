@@ -6,9 +6,9 @@ test("the diagram's traffic can be switched off, and the choice is remembered", 
   const dots = page.getByTestId("traffic-dot");
   const animate = page.getByRole("switch", { name: "Animate" });
 
-  // One dot on each of the baseline's two lines.
+  // One dot on each of the baseline's three lines: the API Server also draws its append to the store (spec 009 FR-013, B5).
   await expect(animate).toBeChecked();
-  await expect(dots).toHaveCount(2);
+  await expect(dots).toHaveCount(3);
 
   // An imported model without loads is as quiet, and busier once it has them.
   await page.getByRole("button", { name: "Load" }).click();
@@ -37,5 +37,5 @@ test("the diagram starts still when the system asks for reduced motion", async (
 
   // It can still be switched on by choice.
   await animate.click();
-  await expect(page.getByTestId("traffic-dot")).toHaveCount(2);
+  await expect(page.getByTestId("traffic-dot")).toHaveCount(3);
 });

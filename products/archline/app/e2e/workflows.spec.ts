@@ -56,7 +56,8 @@ test("a chain of commands across services is a workflow that can be highlighted,
   await page.getByRole("option", { name: "Orchestrated" }).click();
   await nodes.getByRole("button", { name: /^placeOrder Orchestrator/ }).click();
   const details = page.getByTestId("node-details");
-  await expect(details).toContainText("OrderService Event Storeorder-placed");
+  // Event-driven split topologies always have a bus, and the event store publishes to it (spec 009 B1, B2).
+  await expect(details).toContainText("Event Busorder-placed");
   await expect(details).toContainText("PaymentServicechargeCard");
   await expect(details).toContainText("undo: releaseStock");
 
