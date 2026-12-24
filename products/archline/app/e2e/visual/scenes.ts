@@ -10,36 +10,52 @@ export const VIEWPORTS = [
 
 export type Viewport = (typeof VIEWPORTS)[number];
 
+/**
+ * Content hidden in the Dyad comparison. It is hidden with CSS rather than masked, so what is drawn over it (a drawer, a
+ * dialog, a flyout) is still compared, and only the content itself, never its box, so the layout is compared too.
+ */
 export interface Mask {
   /** A CSS selector, the same in both builds. */
   selector: string;
-  /** Why this region may differ from Dyad, as listed under Pixel check masks in the spec. */
+  /** Why this content may differ from Dyad, as listed under Pixel check masks in the spec. */
   reason: string;
+  /** How it is hidden; display: none for content only archline has, which would move what follows. */
+  css?: string;
 }
 
 export interface Scene {
   name: string;
   /** Brings the page to the state captured. */
   open(page: Page, viewport: Viewport): Promise<void>;
-  /** Regions masked in the Dyad comparison; the archline reference of the scene pins them. */
+  /** Content hidden in the Dyad comparison; the archline reference of the scene pins it. */
   masks: Mask[];
-  /** Why only the first screen is compared with Dyad, when content above the fold moves everything below it. */
-  firstScreenOnly?: string;
 }
 
 // Each mask is listed under Pixel check masks in spec 010, with the spec 009 Appendix B items it shows.
-const CANVAS: Mask = { selector: '[data-testid="diagram-scroll"]', reason: "the diagram canvas, with the legend, minimap and zoom bar drawn on it (decision 10)" };
-const TRACE_NODES: Mask = { selector: 'section[aria-labelledby="nodes-heading"]', reason: "the Trace panel's node count and list, which hold the engine's nodes" };
+const DIAGRAM: Mask[] = [
+  { selector: '[data-testid="diagram"]', reason: "the diagram (decision 10)" },
+  { selector: '[data-testid="minimap"]', reason: "the minimap of the diagram (decision 10)" },
+];
+const TRACE_NODES: Mask[] = [
+  { selector: '[data-testid="node-list"]', reason: "the Trace panel's node list, which holds the engine's nodes" },
+  { selector: "#nodes-heading > span", reason: "the Trace panel's node count" },
+];
 const TIMELINE: Mask = {
-  // The panel body, not the list: a mask must have the same box in both builds, and the list's height follows its entries.
-  selector: "div.overflow-y-auto:has(> [role=tabpanel] [data-testid=timeline])",
-  reason: "the Timeline panel body, whose entries list the nodes each change added and removed",
+  selector: '[data-testid="timeline"], [data-testid="timeline"] *, [data-testid="timeline"] ~ div, [data-testid="timeline"] ~ div *',
+  reason: "the Timeline entries, which list the nodes each change added and removed, and the line under them, which they move",
 };
 const METRICS: Mask = {
   selector: "[data-testid=metrics-panel] dl > div:is(:nth-child(5), :nth-child(7)) dd",
   reason: "the Services and Components counts, which count the engine's nodes",
 };
+const LIVE_DRAWING: Mask = { selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" };
 const DRAWING: Mask = { selector: '[data-testid="doc-drawing"]', reason: "the docs drawings (decision 10)" };
+// Rules archline's engine has and Dyad's lacks (spec 009 B8, B12, B14, B16); without them the page lays out as Dyad's.
+const NEW_RULES: Mask = {
+  selector: "#name-ambiguous, #event-unrecorded, #read-model-unfed, #relay-unwritten",
+  reason: "the rules only archline's engine has",
+  css: "display: none",
+};
 
 const DOCS = ["getting-started", "reading-the-diagram", "loads", "arch-language", "rules"];
 const LEFT_TABS = ["Import model", "Arch", "Load", "Services", "Data"];
@@ -80,7 +96,7 @@ async function twitterPure(page: Page, viewport: Viewport) {
 }
 
 export const SCENES: Scene[] = [
-  { name: "landing", open: landing, masks: [{ selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" }] },
+  { name: "landing", open: landing, masks: [LIVE_DRAWING] },
   {
     name: "landing-zone",
     open: async (page) => {
@@ -88,7 +104,7 @@ export const SCENES: Scene[] = [
       await page.getByRole("button", { name: "survive losing a zone" }).click();
       await expect(page.getByRole("button", { name: "survive losing a zone" })).toHaveAttribute("aria-pressed", "true");
     },
-    masks: [{ selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" }],
+    masks: [LIVE_DRAWING],
   },
   ...DOCS.map((slug) => ({
     name: `docs-${slug}`,
@@ -96,9 +112,7 @@ export const SCENES: Scene[] = [
       await page.goto(`./docs/${slug}`);
       await expect(page.getByTestId("doc-title-block")).toBeVisible();
     },
-    masks: ["reading-the-diagram", "loads"].includes(slug) ? [DRAWING] : [],
-    firstScreenOnly:
-      slug === "rules" ? "the Rules page lists the engine's RULES, and archline's adds rules Dyad lacks, which moves the rest of the page" : undefined,
+    masks: ["reading-the-diagram", "loads"].includes(slug) ? [DRAWING] : slug === "rules" ? [NEW_RULES] : [],
   })),
   {
     name: "not-found",
@@ -112,15 +126,15 @@ export const SCENES: Scene[] = [
     },
     masks: [],
   },
-  { name: "workspace-baseline", open: workspace, masks: [CANVAS] },
-  { name: "workspace-twitter-pure", open: twitterPure, masks: [CANVAS, TRACE_NODES] },
+  { name: "workspace-baseline", open: workspace, masks: DIAGRAM },
+  { name: "workspace-twitter-pure", open: twitterPure, masks: [...DIAGRAM, ...TRACE_NODES] },
   ...[...LEFT_TABS, ...RIGHT_TABS].map((tab) => ({
     name: `workspace-tab-${tab.toLowerCase().replace(/ /g, "-")}`,
     open: async (page: Page, viewport: Viewport) => {
       await twitterPure(page, viewport);
       await openTab(page, viewport, tab);
     },
-    masks: [CANVAS, TRACE_NODES, TIMELINE, METRICS],
+    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS],
   })),
   {
     name: "workspace-statements",
@@ -130,7 +144,7 @@ export const SCENES: Scene[] = [
       await page.getByTestId("arch-reference-open").click();
       await expect(page.getByTestId("arch-reference")).toBeVisible();
     },
-    masks: [CANVAS, TRACE_NODES],
+    masks: [...DIAGRAM, ...TRACE_NODES],
   },
   {
     name: "workspace-share",
@@ -147,8 +161,13 @@ export const SCENES: Scene[] = [
       await expect(page.getByRole("dialog")).toBeVisible();
     },
     masks: [
-      CANVAS,
-      { selector: '[data-testid="share-url"]', reason: "the share link, which holds the format 7 document (spec 009 US5) below the archline address (FR-009)" },
+      ...DIAGRAM,
+      {
+        selector: '[data-testid="share-url"]',
+        reason: "the share link's text, which holds the format 7 document (spec 009 US5) below the archline address (FR-009)",
+        css: "color: transparent; -webkit-text-fill-color: transparent",
+      },
+      { selector: '[data-testid="share-url"]::selection', reason: "the selection behind the share link's text, as long as the text", css: "background: transparent" },
     ],
   },
   {

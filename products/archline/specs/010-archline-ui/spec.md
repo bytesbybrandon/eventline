@@ -188,19 +188,20 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 ## Pixel check masks
 
 Each region masked in the Dyad comparison is listed here with its reason (decision 10).
+A mask hides content with CSS in both builds while the Dyad comparison is taken (`visibility: hidden`, or `display: none` for content only archline has), rather than painting over a box, so drawers, dialogs and flyouts drawn above the content, and the boxes around it, are still compared with Dyad.
 archline's own reference of each scene (a full screenshot in `app/e2e/visual/references/archline/`) pins what the masks hide, at 0 differing pixels.
-The unmasked first capture showed every other pixel equal to Dyad's at both viewports.
+The unmasked first capture showed every pixel outside these regions equal to Dyad's at both viewports.
 
-| Scenes | Region masked | Reason |
+| Scenes | Content masked | Reason |
 |---|---|---|
-| Every workspace scene (baseline, twitter-pure, its eight tabs, the statements flyout and the share dialog) | The diagram canvas (`diagram-scroll`), with the legend, minimap and zoom bar drawn on it | Decision 10; the baseline shows B6 (spec 002 Q13, the API Server's write arrow to its store) and B5, and twitter-pure in Microservices shows B1, B2, B4, B12 and B13 |
-| twitter-pure, its eight tabs and the statements flyout | The Trace panel's Nodes section (count and list) | It lists the engine's nodes, which B1, B2, B12 and B13 change |
-| The eight tab scenes | The Timeline panel body | Its entries list the nodes each change added and removed (same items); the body, not the list, is masked because a mask needs the same box in both builds and the list's height follows its entries |
+| Every workspace scene (baseline, twitter-pure, its eight tabs, the statements flyout and the share dialog) | The diagram and its minimap; the canvas paper, legend and zoom bar are still compared | Decision 10; the baseline shows B6 (spec 002 Q13, the API Server's write arrow to its store) and B5, and twitter-pure in Microservices shows B1, B2, B4, B12 and B13 |
+| twitter-pure, its eight tabs and the statements flyout | The Trace panel's node list and node count | They list the engine's nodes, which B1, B2, B12 and B13 change |
+| The eight tab scenes | The Timeline entries, and the "Started from" line under them | The entries list the nodes each change added and removed (same items), and their height moves the line under them |
 | The eight tab scenes | The Services and Components values in Metrics | They count the engine's nodes (same items) |
-| Share dialog | The share link field | Not Appendix B: the link holds the format 7 document (spec 009 User Story 5) below the archline address (FR-009) |
-| Landing, settled and with the zone demand | The live drawing | The box office's `ticket-mailer` writes the `ticket-mailed` event it records to the Event Store (B6 and B12, spec 002 N2) |
+| Share dialog | The share link's text and its selection; the field is still compared | Not Appendix B: the link holds the format 7 document (spec 009 User Story 5) below the archline address (FR-009) |
+| Landing, settled and with the zone demand | The live drawing; the sheet and its figures are still compared | The box office's `ticket-mailer` writes the `ticket-mailed` event it records to the Event Store (B6 and B12, spec 002 N2) |
 | Docs: Reading the diagram, Loads and promises | Each drawing | The same `ticket-mailer` write as the landing drawing |
-| Docs: Rules and findings | Everything below the first screen (compared at the viewport, not the full page) | The page lists the engine's `RULES`, and archline's adds `name-ambiguous` (B8), `event-unrecorded` (B12) `read-model-unfed` (B14) and `relay-unwritten` (B16, #275), which moves the rest of the page down |
+| Docs: Rules and findings | The rules only archline has, left out (`display: none`) so the page lays out as Dyad's | The page lists the engine's `RULES`, and archline's adds `name-ambiguous` (B8), `event-unrecorded` (B12), `read-model-unfed` (B14) and `relay-unwritten` (B16, #275) |
 
 Paused SVG animations keep the time they paused at, which varies from run to run, so the visual spec sets every paused drawing to time 0 before it compares, in both builds.
 

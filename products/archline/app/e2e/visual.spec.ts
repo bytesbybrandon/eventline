@@ -2,8 +2,8 @@ import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { SCENES, VIEWPORTS, type Scene, type Viewport } from "./visual/scenes";
 
-// Pixel checks (spec 010 FR-018, SC-003). Each scene is compared twice: with Dyad's reference outside its masks, and with
-// archline's own reference as a whole, which pins what the masks hide. References are PNGs under e2e/visual/references:
+// Pixel checks (spec 010 FR-018, SC-003). Each scene is compared twice: with Dyad's reference, with the content that may
+// differ hidden in both builds, and with archline's own reference as a whole, which pins what was hidden. References are PNGs under e2e/visual/references:
 // dyad/ from capture-dyad.mjs, archline/ from `node e2e/visual/run.mjs --update-snapshots=all --grep "^archline"`.
 
 test.skip(process.env.PLAYWRIGHT_BROWSERS_PATH !== "/ms-playwright", "runs only in the pinned Playwright image");
@@ -65,10 +65,11 @@ for (const viewport of VIEWPORTS) {
       const file = `${scene.name}-${viewport[0]}.png`;
       test(`dyad: ${scene.name}`, async ({ page }) => {
         await settle(page, scene, viewport);
-        await expect(page).toHaveScreenshot(["dyad", file], {
-          fullPage: !scene.firstScreenOnly,
-          mask: scene.masks.map((m) => page.locator(m.selector)),
-        });
+        const css = scene.masks
+          .map((m) => `${m.selector} { ${(m.css ?? "visibility: hidden").split(";").map((d) => `${d.trim()} !important`).join("; ")}; }`)
+          .join("\n");
+        if (css) await page.addStyleTag({ content: css });
+        await expect(page).toHaveScreenshot(["dyad", file], { fullPage: true });
       });
       test(`archline: ${scene.name}`, async ({ page }) => {
         test.skip(DYAD, "archline's references are made from archline's build");
