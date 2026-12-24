@@ -25,7 +25,7 @@ const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(workflowsOf), at least O(K · L) where K = linked commands, L = links; its undo search walks every path
+ * - Complexity: O(workflowsOf), linear in the model and its links for each workflow found
  * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 7.0 measured; threshold <= 10

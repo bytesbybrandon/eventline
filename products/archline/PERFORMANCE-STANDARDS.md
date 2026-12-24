@@ -142,11 +142,55 @@ if (!g.edges.some((e) => e.id === id)) g.edges.push(edge);
 
 | Component | Tier | Last audit | Status |
 |---|---|---|---|
-| Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-22 | meets; near-linear from 10x to 50x since spec 005; every ratio at most 1.1 times the model's growth in three runs (see appendix) |
-| Import (parse, translate, project) | P1 | 2026-12-22 | meets |
-| Open document or share link | P1 | 2026-12-22 | meets; under 10 ms at 50x since spec 005 |
-| Budget blocks on domain functions | P0 | 2026-12-22 | on every function spec 005 and #244 touched; `applyDraft` and the slow-read rule split into steps of CC 8 or less (#244); over target, CC before and after spec 005: `ownership` 18 to 18, `placeServices` 11 to 14, `scaleApi` 13 to 13; under 90% branches: `addNode` 71%, `publish` 75%, traffic-burst rule 83%, `placeServices` 86% |
-| CC, coverage and CRAP measured | all | 2026-12-22 | `npm run measure`: 426 functions, 60 over their tier's limits, highest CC 51 (`translateEventlineModel`); over CRAP 30 and allowed: `defineModule` 81.2, the policy callback in `translateEventlineModel` 76.1, `metrics` 56, `translateEventlineModel` 55.6, `tokenize` 30.4, `shape` 30.4 and `decide` 30.0 (CC 30, so one untested branch puts it just over; #249) |
+| Edit loop (decide, evolve, project, metrics) | P0 | 2026-12-23 | meets; 4.9 ms at 10x and 22.6 ms at 50x in microservices; every ratio at most 1.1 times the model's growth in three runs after #268, where before it the microservices project ratio missed in two of three (see the #268 appendix) |
+| Import (parse, translate, project) | P1 | 2026-12-23 | meets; 13.6 ms at 50x |
+| Open document or share link | P1 | 2026-12-23 | meets; 22.1 ms at 50x |
+| Budget blocks on domain functions | P0 | 2026-12-23 | on every function spec 005, #244, #267 and #268 touched; #268 took `workflowsOf` from CC 15 to 8 by moving its places, link indexes, members and undo search into helpers of CC 8 or less; highest CC on P0: `tokenize` 27, `applyPrimaries` 25, `drawMicroEdge` 24; lowest branch coverage: `cache` 60%, `settings` 72.2% |
+| CC, coverage and CRAP measured | all | 2026-12-23 | `npm run measure`: 1128 functions, 206 over their tier's limits, highest CC 27 (`tokenize`), highest CRAP 29.4 (`cache`), none over CRAP 30 and none allowed |
+
+## Appendix: #268, before and after, 2026-12-23
+
+Issue #268 removed the unmemoized workflow walk and three scans in loops: `workflowsOf` now finds the steps that need an undo once, backwards from the links that cross, and the wrong-kind ops check, the repeated scale and run line check and `applyCdn` look names and nodes up through an index built once.
+`node scripts/bench.js` three times before, on commit `2291cee` (main), and three times after, on commit `8563426`, on the owner's Windows machine in one session, with five requirements recorded.
+Each timing cell is the median of the three runs, each run a median of 15.
+
+Before, commit `2291cee`:
+
+| Size | Topology | Nodes | Edges | Parse | Import | Project | Edit loop | Open |
+|---|---|---|---|---|---|---|---|---|
+| 1x, 2.7 kB | monolith | 18 | 19 | 0.59 ms | 0.72 ms | 0.19 ms | 1.51 ms | 1.61 ms |
+| 1x, 2.7 kB | microservices | 29 | 38 | 0.3 ms | 0.45 ms | 0.29 ms | 1.88 ms | 1.28 ms |
+| 10x, 25.5 kB | monolith | 117 | 136 | 2.49 ms | 3.21 ms | 0.39 ms | 3.24 ms | 5.52 ms |
+| 10x, 25.5 kB | microservices | 209 | 317 | 1.98 ms | 3.02 ms | 1.36 ms | 6.19 ms | 6.82 ms |
+| 50x, 131.6 kB | monolith | 557 | 656 | 10.92 ms | 18.93 ms | 1.72 ms | 12.02 ms | 23.99 ms |
+| 50x, 131.6 kB | microservices | 1009 | 1557 | 10.6 ms | 16.61 ms | 6.37 ms | 28.08 ms | 26.38 ms |
+
+After, commit `8563426`:
+
+| Size | Topology | Nodes | Edges | Parse | Import | Project | Edit loop | Open |
+|---|---|---|---|---|---|---|---|---|
+| 1x, 2.7 kB | monolith | 18 | 19 | 0.44 ms | 0.5 ms | 0.16 ms | 1.18 ms | 1.28 ms |
+| 1x, 2.7 kB | microservices | 29 | 38 | 0.18 ms | 0.36 ms | 0.26 ms | 1.43 ms | 1.06 ms |
+| 10x, 25.5 kB | monolith | 117 | 136 | 1.74 ms | 2.57 ms | 0.38 ms | 2.96 ms | 4.78 ms |
+| 10x, 25.5 kB | microservices | 209 | 317 | 1.77 ms | 2.57 ms | 1.11 ms | 4.86 ms | 4.08 ms |
+| 50x, 131.6 kB | monolith | 557 | 656 | 8.67 ms | 12.2 ms | 1.05 ms | 9.39 ms | 19.76 ms |
+| 50x, 131.6 kB | microservices | 1009 | 1557 | 9.43 ms | 13.59 ms | 5.09 ms | 22.63 ms | 22.07 ms |
+
+The model grows 4.98 times from 10x to 50x (draft commands, policies, read models and events, 251 to 1251), so the near-linear target is at most 5.48 times.
+The 50x over 10x ratio of project and of the edit loop, median of 15 rounds with its interquartile range, for each run:
+
+| Run | Monolith | Microservices |
+|---|---|---|
+| Before 1 | project 4.52 (IQR 4.26 to 5.05) PASS, edit loop 3.96 (IQR 3.86 to 3.99) PASS | project 5.50 (IQR 5.12 to 5.80) MISS, edit loop 4.57 (IQR 4.46 to 4.90) PASS |
+| Before 2 | project 4.96 (IQR 4.76 to 5.32) PASS, edit loop 3.96 (IQR 3.82 to 4.12) PASS | project 5.58 (IQR 4.97 to 5.81) MISS, edit loop 4.76 (IQR 4.57 to 4.87) PASS |
+| Before 3 | project 4.78 (IQR 4.02 to 5.23) PASS, edit loop 3.96 (IQR 3.83 to 4.16) PASS | project 5.20 (IQR 5.05 to 5.57) PASS, edit loop 4.80 (IQR 4.66 to 4.97) PASS |
+| After 1 | project 4.85 (IQR 4.69 to 5.27) PASS, edit loop 3.91 (IQR 3.66 to 4.17) PASS | project 4.96 (IQR 4.78 to 5.32) PASS, edit loop 4.65 (IQR 4.52 to 4.81) PASS |
+| After 2 | project 4.78 (IQR 4.72 to 4.89) PASS, edit loop 3.97 (IQR 3.86 to 4.18) PASS | project 5.10 (IQR 4.98 to 5.25) PASS, edit loop 4.64 (IQR 4.37 to 4.81) PASS |
+| After 3 | project 4.58 (IQR 4.46 to 4.87) PASS, edit loop 3.88 (IQR 3.61 to 4.01) PASS | project 5.46 (IQR 5.22 to 5.69) PASS, edit loop 4.57 (IQR 4.47 to 4.91) PASS |
+
+Before, the microservices project ratio missed in two of three runs, by up to 0.10; after, every ratio passes in every run.
+The fixtures and the bench model have few workflows, so the bench moves little; the walk was exponential only on deep chains of commands, which `test/workflows.test.js` covers with a three-way diamond of depth 20 that never finished before and now finishes in under 150 ms, child process start included.
+The twitter-pure fixture changed since the 2026-12-22 appendix (2.7 kB now, and other node and edge counts), so compare these tables with each other, not with that one.
 
 ## Appendix: benchmark, 2026-12-22
 
