@@ -33,6 +33,8 @@ export default defineConfig(() => ({
     host: "::",
     port: 8080,
   },
+  // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
+  build: { manifest: true },
   plugins: [react(), routeCopies()],
   resolve: {
     alias: {
