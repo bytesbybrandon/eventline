@@ -5,25 +5,25 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record `npm test`, the `npm pack --dry-run` file list and the gzip sizes of `site/eventline.js`, `site/diagrams.js` and `site/format.js` before changes
-- [ ] T002 Add `"dev": "vite"` and the devDependency `vite` `^8.4.5` in `products/eventline/package.json`, and the matching line in `package-lock.json`
+- [X] T001 Record `npm test`, the `npm pack --dry-run` file list and the gzip sizes of `site/eventline.js`, `site/diagrams.js` and `site/format.js` before changes
+- [X] T002 Add `"dev": "vite"` and the devDependency `vite` `^8.4.5` in `products/eventline/package.json`, and the matching line in `package-lock.json`
 
 ## Phase 2: Foundational
 
-- [ ] T003 Test: `OUTPUTS` equals the destinations of every `writeFileSync` and `copyFileSync` in `main()` of `products/eventline/scripts/build-site.js`, in `products/eventline/test/dev-server.test.js`
-- [ ] T004 Name each output path as a constant, write through one helper, and export `OUTPUTS` (data-model.md `OUTPUTS`) in `products/eventline/scripts/build-site.js`; check `node scripts/build-site.js` leaves no diff
-- [ ] T005 Test: the real config, loaded with Vite's default loader, has the `pages.json` base, port 5173, host `localhost`, strict port, `appType` `mpa`, and no `configFileDependencies` entry under `lib/`, in `products/eventline/test/dev-server.test.js`
-- [ ] T006 Write `devConfig({ script, site, lib })` and its default export in `products/eventline/vite.config.mjs`, and the plugin shell `liveReload({ script, site, lib })` that loads `OUTPUTS` with `createRequire` in `products/eventline/scripts/live-reload.mjs`
+- [X] T003 Test: `OUTPUTS` equals the destinations of every `writeFileSync` and `copyFileSync` in `main()` of `products/eventline/scripts/build-site.js`, in `products/eventline/test/dev-server.test.js`
+- [X] T004 Name each output path as a constant, write through one helper, and export `OUTPUTS` (data-model.md `OUTPUTS`) in `products/eventline/scripts/build-site.js`; check `node scripts/build-site.js` leaves no diff
+- [X] T005 Test: the real config, loaded with Vite's default loader, has the `pages.json` base, port 5173, host `localhost`, strict port, `appType` `mpa`, and no `configFileDependencies` entry under `lib/`, in `products/eventline/test/dev-server.test.js`
+- [X] T006 Write `devConfig({ script, site, lib })` and its default export in `products/eventline/vite.config.mjs`, and the plugin shell `liveReload({ script, site, lib })` that loads `OUTPUTS` with `createRequire` in `products/eventline/scripts/live-reload.mjs`
 
 ## Phase 3: User Story 1 - Edit the site and see it reload (P1)
 
-- [ ] T007 [US1] Tests, on a temp folder and `server.port` 0 with strict port, servers closed in `after()`: the landing page and `app/` load at the base; `/` redirects to the base; the base and `app` without the slash answer 301 to the slash form with the query kept; a missing file and an encoded `..` path answer 404; a `site/` change, addition and removal, and an `.html` change, each give exactly one reload, in `products/eventline/test/dev-server.test.js`
-- [ ] T008 [US1] Add the slash redirect pre-middleware with the containment check, wrap the client `hot.send` to drop Vite's `full-reload` payloads with a `path`, and reload once per `site/` change with paths compared by `normalizePath(path.relative(site, file))`, in `products/eventline/scripts/live-reload.mjs`
+- [X] T007 [US1] Tests, on a temp folder and `server.port` 0 with strict port, servers closed in `after()`: the landing page and `app/` load at the base; `/` redirects to the base; the base and `app` without the slash answer 301 to the slash form with the query kept; a missing file and an encoded `..` path answer 404; a `site/` change, addition and removal, and an `.html` change, each give exactly one reload, in `products/eventline/test/dev-server.test.js`
+- [X] T008 [US1] Add the slash redirect pre-middleware with the containment check, wrap the client `hot.send` to drop Vite's `full-reload` payloads with a `path`, and reload once per `site/` change with paths compared by `normalizePath(path.relative(site, file))`, in `products/eventline/scripts/live-reload.mjs`
 
 ## Phase 4: User Story 2 - Edit the parser and see the site use it (P1)
 
-- [ ] T009 [US2] Tests with a stub that sleeps, records each run, writes `site/eventline.js` and exits by a flag file: one `lib/` change gives one build and one reload; changes during a build give exactly one more build; a failed build that writes an output gives no reload and the server stays up; a contributor's `site/` edit during a failed build gives one reload; a late event for an output that matches the snapshot gives none, in `products/eventline/test/dev-server.test.js`
-- [ ] T010 [US2] Watch `lib/`, run the build as a child process, and keep data-model.md `Plugin state.building`, `Plugin state.pending`, `Plugin state.edited`, `Plugin state.ok` and `Plugin state.snapshot` with the transitions in data-model.md, in `products/eventline/scripts/live-reload.mjs`
+- [X] T009 [US2] Tests with a stub that sleeps, records each run, writes `site/eventline.js` and exits by a flag file: one `lib/` change gives one build and one reload; changes during a build give exactly one more build; a failed build that writes an output gives no reload and the server stays up; a contributor's `site/` edit during a failed build gives one reload; a late event for an output that matches the snapshot gives none, in `products/eventline/test/dev-server.test.js`
+- [X] T010 [US2] Watch `lib/`, run the build as a child process, and keep data-model.md `Plugin state.building`, `Plugin state.pending`, `Plugin state.edited`, `Plugin state.ok` and `Plugin state.snapshot` with the transitions in data-model.md, in `products/eventline/scripts/live-reload.mjs`
 
 ## Phase 5: Polish
 
