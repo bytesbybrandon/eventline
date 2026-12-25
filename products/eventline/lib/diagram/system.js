@@ -105,9 +105,9 @@ function people(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a + x + c·(a + x)) where a = actors, x = externals, c = commands (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function context(model, opts = {}) {
@@ -134,9 +134,9 @@ function context(model, opts = {}) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c + a·k + x·k) where k = commands per actor or system (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
 function keepIssuers(model, found, context) {
@@ -156,9 +156,9 @@ function keepIssuers(model, found, context) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(mapNodes + mapEdges) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
 function contextMap(model, opts = {}) {
@@ -181,9 +181,9 @@ const inContext = (opts) => (opts.context ? ` · ${opts.context}` : '');
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(k·(k + c + v)) where k = context names, c = commands, v = read models (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
 function mapNodes(model) {
@@ -201,9 +201,9 @@ function mapNodes(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(contextTies + T·(k + P)) where T = ties, P = publishes entries (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
 function mapEdges(model) {
@@ -220,9 +220,9 @@ function mapEdges(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(n + a) where n = boxes, a = arrows (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
 function aroundContext(nodes, edges, context) {

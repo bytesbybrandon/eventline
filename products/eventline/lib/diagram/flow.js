@@ -16,9 +16,9 @@ const KIND = { command: 'command', view: 'read model', policy: 'policy' };
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(m + s·k) where m = model size (the link index), s = steps, k = the facts compared per pair (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 10 measured; target <= 8, over budget
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 derived; threshold <= 10
+ * - CRAP Score: 10.0 measured; threshold <= 10
  * - Caching: none
  */
 function flow(model, opts = {}) {

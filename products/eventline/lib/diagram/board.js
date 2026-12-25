@@ -49,9 +49,9 @@ const { needsImpliedReadModel } = Model;
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c·(β + f + k)) where c = commands, β = branches, f = facts, k = parameters (derived by reading the code)
- * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget (12 on main too)
- * - Branch Coverage: 72.7% measured; target >= 90%, under budget
- * - CRAP Score: 14.9 measured; threshold <= 10, over budget (18.9 on main)
+ * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget
+ * - Branch Coverage: 72.7% measured; target >= 90%, under target
+ * - CRAP Score: 14.9 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function commandGroups(model, part) {
@@ -203,9 +203,9 @@ const placeName = (context) => (context && context !== OUTSIDE ? context : 'outs
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(r) where r = recorders of the event (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 85.7% measured; target >= 90%, under target
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
 function elsewhereOf(model, part, name) {
@@ -514,9 +514,9 @@ const missingView = (h, name) => (h.views.has(name) ? foreignLook('view', h.view
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(s·r) where s = sources, r = recorders per event (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none
  */
 function placeForeignSources(g, h, view) {
@@ -997,9 +997,9 @@ function pruneBoard(board, model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c + v + p + w) with a context, O(k) for the check; O(1) without (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none; buildBoard caches the board it draws
  */
 function selectionOf(model, opts) {

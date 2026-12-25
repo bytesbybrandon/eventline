@@ -99,9 +99,9 @@ const OUTSIDE = '(outside any context)';
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(k) where k = context blocks (derived by reading the code)
- * - Cyclomatic Complexity (CC): 1 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 1.0 derived; threshold <= 10
+ * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
 const contextNames = (model) => [...new Set(model.contexts.map((c) => c.name))];
@@ -113,9 +113,9 @@ const contextNames = (model) => [...new Set(model.contexts.map((c) => c.name))];
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(k + P) where k = context blocks, P = publishes entries (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none
  */
 function contextInfo(model, name) {
@@ -135,9 +135,9 @@ const placeOf = (x) => x.context || OUTSIDE;
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c·β·m + p·r·m) where β = branches, m = events per branch or rule, r = rules per policy (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+ * - Branch Coverage: 83.3% measured; target >= 90%, under target
+ * - CRAP Score: 7.2 measured; threshold <= 10
  * - Caching: none; callers build it once per call
  */
 function recordLines(model) {
@@ -154,9 +154,9 @@ function recordLines(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(1) given recordLines (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, under target
+ * - CRAP Score: 3.1 measured; threshold <= 10
  * - Caching: none
  */
 function eventContext(event, records) {
@@ -171,9 +171,9 @@ function eventContext(event, records) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(w + p·r) where w = workers, p·r = policy rules (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
- * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 75% measured; target >= 90%, under target
+ * - CRAP Score: 3.1 measured; threshold <= 10
  * - Caching: none
  */
 function workerContext(model, name) {
@@ -191,9 +191,9 @@ function workerContext(model, name) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c·β·m + p·r·m + w) for an event or worker; O(k) for an element (derived by reading the code)
- * - Cyclomatic Complexity (CC): 5 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 derived; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function contextOf(model, name) {
@@ -213,9 +213,9 @@ function contextOf(model, name) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(e·u·w) where e = events, u and w = recording and using contexts per event (derived by reading the code)
- * - Cyclomatic Complexity (CC): 4 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 4.0 derived; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function contextTies(model) {
@@ -241,9 +241,9 @@ function contextTies(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(k·(c + v) + e + c·β·m + p·r·m + T·k) where k = context names, T = ties (derived by reading the code)
- * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 5 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 derived; threshold <= 10
+ * - CRAP Score: 5.0 measured; threshold <= 10
  * - Caching: none
  */
 function contexts(model) {
@@ -270,9 +270,9 @@ function contexts(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c + v + e + p·r + w) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 derived; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: none
  */
 function largeModel(model) {
@@ -296,9 +296,9 @@ const failure = (code, message) => Object.assign(new Error(message), { code });
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(k·n²) for nearest over k context names of length n, only when the name is unknown; O(k) otherwise (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 derived by reading the code; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 derived; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
 function checkContext(model, opts = {}) {

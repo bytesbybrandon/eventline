@@ -13,9 +13,9 @@ module.exports = {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(e + v + c·(f + β·m) + p·r) where c = commands, v = read models, f = from reads, β·m = emits, p·r = policy rules (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 15 measured; target <= 12, over budget
-   * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 15.0 measured; threshold <= 15
+   * - Cyclomatic Complexity (CC): 26 measured; target <= 12, over budget
+   * - Branch Coverage: 97.3% measured; target >= 80%
+   * - CRAP Score: 26.0 measured; threshold <= 15, over budget
    * - Caching: none
    */
   run(model, opts, entity) {

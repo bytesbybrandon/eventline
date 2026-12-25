@@ -8,9 +8,9 @@ module.exports = {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(contexts(model)) (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 3 derived by reading the code; target <= 12
-   * - Branch Coverage: 100% measured; target >= 80%
-   * - CRAP Score: 3.0 derived; threshold <= 15
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 12
+   * - Branch Coverage: 33.3% measured; target >= 80%, under target
+   * - CRAP Score: 5.7 measured; threshold <= 15
    * - Caching: none
    */
   run(model, opts) {

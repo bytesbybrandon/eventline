@@ -182,9 +182,9 @@ const ofContext = (board) => (board.context ? ` · ${board.context}` : '');
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(geometry + N + E + G) where N = boxes and note lines, E = arrows, G = boundary groups (derived by reading the code)
- * - Cyclomatic Complexity (CC): 17 measured; target <= 8, over budget
- * - Branch Coverage: 89.5% measured; target >= 90%, under target
- * - CRAP Score: 17.3 measured; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 14 measured; target <= 8, over budget
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 14.1 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function renderBoard(board, opts = {}) {
