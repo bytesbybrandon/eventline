@@ -21,6 +21,7 @@ A short map of the code, for people changing it.
 | Renderers | `lib/diagram/svg.js`, `export.js` | SVG with no dependencies. Mermaid and DOT from the same graph. |
 | Folder models | `lib/folder.js` | Reads a file or a folder of `.dsl` files as one model, with the sidecars of loaded extensions and a source map back to each file. Node only. |
 | Node entry | `lib/node.js` | `eventline-axi/node`: exports `load`, so file reading stays out of the pure entry. |
+| Parser entry | `lib/parse.js` | `eventline-axi/parser`: exports `parse` only, so a parse-only bundle leaves out the rules and the diagram (#282). |
 | Flows | `lib/flows.js` | What each step of a `flow` names, model-wide, and what connects one step to the next; the model, the check, the flow diagram, its links and the playground highlight all read it. |
 | Flow checks | `lib/rules/flows.js` | `flow-step` and `flow-gap`. |
 | Flow diagram | `lib/diagram/flow.js` | Draws each flow as a row of its steps, with an arrow only where two steps connect. |
@@ -109,11 +110,11 @@ node scripts/build-site.js
 ```
 
 The Write one section on the landing page runs `site/eventline.js`, which is `lib/index.js` bundled for the browser, so it uses the same parser, checks and board renderer as the CLI.
-The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over 62.5 kB gzip.
+The build minifies the bundle with terser, a dev dependency, and `test/site.test.js` fails when the bundle is over its gzip limit in `bundle-limits.json`.
 The bundle's rule catalogue leaves out each rule's `why`, `fix` and `example`, which only `docs/RULES.md` and the CLI show, so `window.eventline.RULES` holds every other field (#213); each finding's "why" in the playground links to the rule's section of the docs site.
 Every diagram but the board is in a second file, `site/diagrams.js`, which the page loads the first time it opens another tab, turns links on, or checks a model whose `@link` names another diagram (#196).
 In `site/eventline.js`, `lib/diagram/system.js`, `lib/diagram/graph.js` and `lib/diagram/export.js` are stubs that throw an Error with code `NOT_LOADED` until that file has loaded, and the page then loads it and draws again.
-`site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over 5,000 bytes gzip or draws anything differently from `lib/`.
+`site/diagrams.js` takes the modules it shares with the board from `window.eventline.modules`, so nothing is bundled twice; `test/site.test.js` fails when it is over its gzip limit in `bundle-limits.json` or draws anything differently from `lib/`.
 The board SVG tags every node and edge with `data-id`, `data-from` and `data-to`, which the page uses to light a box's lineage.
 Command, read model and policy nodes also carry `data-lines`, the source lines the parser recorded (`line` to `endLine`), so a click on a box finds its text in the editor and the caret finds its box.
 `test/site.test.js` fails when the page's counts, DSL listing, board, bundle or example copies drift from `examples/`.

@@ -1,15 +1,15 @@
 'use strict';
 
 /* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board and format (P1) at 1x, 10x and 50x
- * the twitter example, plus the size of the browser bundle. Prints a table; never fails.
+ * the twitter example, plus the gzip size of each browser bundle against its limit. Prints a table; never fails.
  * Run: node scripts/bench.js
  * Or:  node scripts/bench.js --write <file>   writes the 50x model to <file> (the input of the P1 diagram timing)
  */
 const fs = require('fs');
 const path = require('path');
-const zlib = require('zlib');
 const { parse, check, render } = require('../lib');
 const { format } = require('../lib/format');
+const { measure } = require('./bundle-sizes');
 
 const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'examples/twitter-pure.dsl'), 'utf8');
@@ -58,7 +58,5 @@ for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], 
   console.log(row.join(' '));
 }
 
-for (const file of ['site/eventline.js', 'site/diagrams.js']) {
-  const bundle = fs.readFileSync(path.join(root, file));
-  console.log(`${file}: ${(bundle.length / 1000).toFixed(1)} kB raw, ${(zlib.gzipSync(bundle).length / 1000).toFixed(1)} kB gzip`);
-}
+// The bundles and their limits come from bundle-limits.json, measured as the tests and the CI report measure them.
+for (const { file, gzip, limit } of measure()) console.log(`${file}: ${gzip} bytes gzip, limit ${limit}`);

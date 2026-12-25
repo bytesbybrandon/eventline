@@ -32,7 +32,7 @@
     "archline": "0.0.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.28.1.tgz",
+    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.29.0.tgz",
     "lucide-react": "^0.462.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

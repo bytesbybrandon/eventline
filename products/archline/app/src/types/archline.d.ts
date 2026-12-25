@@ -425,7 +425,7 @@ declare module "archline" {
   export const RULES: Record<string, Rule>;
 }
 
-declare module "eventline-axi" {
+declare module "eventline-axi/parser" {
   const eventline: { parse(text: string): unknown };
   export default eventline;
 }

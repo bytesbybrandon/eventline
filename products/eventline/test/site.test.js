@@ -104,9 +104,16 @@ test('the browser bundle holds the kernel id form and profile resolution (#160),
   assert.ok(bundle.includes('Extensions are not loaded in the browser'), 'the extensions stub is bundled');
 });
 
-test('the browser bundle stays within the 62.5 kB gzip budget in PERFORMANCE-STANDARDS.md (#196, #51)', () => {
-  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/eventline.js'))).length;
-  assert.ok(gzip <= 62500, `site/eventline.js is ${gzip} bytes gzip, over the 62.5 kB (62,500 bytes) budget in PERFORMANCE-STANDARDS.md`);
+test('every browser bundle is within its gzip limit in bundle-limits.json (spec 065)', () => {
+  const { measure, overLimit } = require('../scripts/bundle-sizes');
+  assert.deepEqual(overLimit(measure()), []);
+});
+
+test('bundle-limits.json lists exactly the bundles the site build writes, so a new bundle needs a limit (spec 065)', () => {
+  const { bundles } = require('../scripts/build-site');
+  // build-site.js writes bundle main as site/eventline.js and every other bundle as site/<name>.js.
+  const files = Object.keys(bundles()).map((name) => `site/${name === 'main' ? 'eventline' : name}.js`).sort();
+  assert.deepEqual(Object.keys(require('../scripts/bundle-sizes').limits()).sort(), files);
 });
 
 /* site/diagrams.js (#196): every diagram but the board, loaded by the page when first needed. */
@@ -151,7 +158,7 @@ test('with site/diagrams.js loaded, every diagram, link and check is what lib/ g
   assert.equal(outcome(() => b.render(b.parse(read('examples/rate-limiter.dsl')), 'flow')), 'throws NO_FLOWS');
 });
 
-test('site/diagrams.js holds its own modules and takes the shared ones from site/eventline.js, within its 5,000-byte gzip budget (#196, lowered in #198 and #203)', () => {
+test('site/diagrams.js holds its own modules and takes the shared ones from site/eventline.js (#196)', () => {
   const { bundles, SHARED } = require('../scripts/build-site');
   const b = bundles();
   const rel = (f) => path.relative(root, f).split(path.sep).join('/');
@@ -165,8 +172,6 @@ test('site/diagrams.js holds its own modules and takes the shared ones from site
   for (const f of split) assert.ok(!b.main.bundled.includes(f), `${f} is not in site/eventline.js`);
   const bundle = read('site/diagrams.js');
   assert.ok(bundle.startsWith('/* eventline diagrams, bundled from lib/diagram/ by scripts/build-site.js; needs eventline.js loaded first. Do not edit. */\n'), 'the build banner is the first line');
-  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/diagrams.js'))).length;
-  assert.ok(gzip <= 5000, `site/diagrams.js is ${gzip} bytes gzip, over its 5,000-byte budget in PERFORMANCE-STANDARDS.md`);
 });
 
 /* The probes of specs/053-dsl-formatter SC-006 and its Edge Cases: raw text the formatter keeps byte for byte. */
@@ -199,12 +204,10 @@ test('the format bundle the app loads formats as lib/format.js does, with the pa
   assert.equal(typeof b.FormatError, 'function');
 });
 
-test('the format bundle holds the formatter alone, not a second parser, and stays within its 4,000-byte gzip budget (#30)', () => {
+test('the format bundle holds the formatter alone, not a second parser (#30)', () => {
   const bundle = read('site/format.js');
   assert.ok(bundle.startsWith('/* eventline format, bundled from lib/format.js'), 'the build banner is the first line');
   assert.ok(!bundle.includes('Expected a statement') && !bundle.includes('Unclosed "/*"'), 'no parser or comment scanner text');
-  const gzip = require('node:zlib').gzipSync(fs.readFileSync(path.join(root, 'site/format.js'))).length;
-  assert.ok(gzip <= 4000, `site/format.js is ${gzip} bytes gzip, over its 4,000-byte budget in PERFORMANCE-STANDARDS.md`);
 });
 
 test('the site build stops before writing anything when terser is not installed', () => {

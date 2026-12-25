@@ -31,6 +31,20 @@ jobs:
             docs-site/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Bundle sizes against their limits
+        # specs/065: every bundle's gzip size, its limit in products/eventline/bundle-limits.json and its change against the base commit,
+        # in the job summary; fails only over a limit. It runs even when npm test failed, so an over-limit pull request still shows its table.
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          case "$BASE" in ''|0000000000000000000000000000000000000000) ;; *) git fetch -q --no-tags --depth=1 origin "$BASE" || echo "::warning::Could not fetch $BASE; the bundle size changes read n/a." ;; esac
+          node products/eventline/scripts/bundle-sizes.js --base "$BASE" --out bundle-sizes.md
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        with:
+          name: bundle-sizes
+          path: bundle-sizes.md
       - name: No function in lib/ above CC 30
         # ESLint 9's complexity rule through npx, so there is no dependency; PERFORMANCE-STANDARDS.md sets CC 30 as the hard ceiling.
         run: node scripts/measure.js products/eventline lib --max-cc 30 --no-coverage
@@ -38,6 +52,9 @@ jobs:
         # The same script with archline's tests under V8 coverage; known offenders are on the allow list in products/archline/package.json, each with its issue.
         run: npm run measure
         working-directory: products/archline
+      - name: No function in the root scripts/ above CRAP 30
+        # The same script over the root package, with the root npm test under V8 coverage; the measure field in the root package.json names scripts/.
+        run: npm run measure
       - run: npm ci
         working-directory: docs-site
       - run: npm run build
@@ -52,6 +69,29 @@ jobs:
           name: pages-output
           path: disclosure
           if-no-files-found: error
+
+  bundle-sizes-comment:
+    name: Bundle size comment
+    # One pull request comment with the build job's size table, edited on each run. The only job that may write to the pull request;
+    # it runs no repository code, skips forks (their token is read-only) and never fails CI.
+    needs: build
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundle-sizes
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- bundle-sizes -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@bundle-sizes.md > /dev/null
+          else gh api "repos/$REPO/issues/$PR/comments" -F body=@bundle-sizes.md > /dev/null; fi
 
   archline-app:
     name: archline app
