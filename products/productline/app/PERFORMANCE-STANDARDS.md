@@ -33,7 +33,7 @@ A budget is the pause before the work plus the work, written as both, so a longe
 | archline, productline | the second tab's text and diagram | 2 s store burst | < 500 ms | < 2.5 s | `e2e-productline/tabs.spec.ts` (spec 071) | not recorded |
 | productline | the editor's text and highlighting | none | < 50 ms | < 50 ms | spec 074 SC-002 adds the mark and the spec | not built |
 | productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | spec 074 SC-003 adds the mark and the spec | not built |
-| frontline | the report and the wireframe | 300 ms | < 200 ms | < 500 ms | spec 075 adds the mark and the spec | not built |
+| frontline | the report and the wireframe | 300 ms | < 200 ms | < 500 ms | `e2e-frontline/budget.spec.ts` (spec 075) | 303.5 to 321.2 ms on `twitter-ui.dsl` |
 
 Each timing spec runs on the largest example, `twitter-pure.dsl`, and spec 074 adds a committed model of at least 30 kB.
 Marks are named `pl:<what>`, set only in the build that needs them, as `pl:key` and `pl:drawn` are today.
