@@ -114,12 +114,12 @@ function moduleGraphCheck(mode: string): Plugin {
   };
 }
 
-// frontline's build starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
+// frontline's build starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004), and has its own title.
 // "pre", so the swap happens before Vite reads the entry from the page.
 function frontlineEntry(): Plugin {
   return {
     name: "frontline-entry",
-    transformIndexHtml: { order: "pre", handler: (html) => html.replace("/src/main.tsx", "/src/frontline-main.tsx") },
+    transformIndexHtml: { order: "pre", handler: (html) => html.replace("/src/main.tsx", "/src/frontline-main.tsx").replace("<title>archline</title>", "<title>frontline</title>") },
   };
 }
 

@@ -10,6 +10,7 @@ const model = (page: Page) => page.locator("#model-text");
 test("billing loads with its screens, tabs and coverage", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("radio", { name: "billing.dsl" })).toBeChecked();
+  await expect(page).toHaveTitle("billing.dsl - frontline");
   await expect(tabs(page).getByRole("button")).toHaveText(["All screens", "InvoicesPage3 gaps", "InvoiceStatusScreen1 gaps", "OverdueInvoicesScreen3 gaps", "Wireframe page"]);
   await expect(page.locator(".thumb")).toHaveCount(3);
   await expect(page.locator(".thumb.is-suggested")).toHaveCount(2);
@@ -21,6 +22,7 @@ test("picking twitter-pure shows its suggested screens and the lines to copy", a
   await page.goto("./");
   await page.getByRole("radio", { name: "twitter-pure.dsl" }).check();
   await expect(page).toHaveURL(/\?model=twitter-pure$/);
+  await expect(page).toHaveTitle("twitter-pure.dsl - frontline");
   await expect(page.locator(".thumb.is-suggested")).toHaveCount(5);
   await page.locator(".thumb .open").first().click();
   await expect(page.locator(".copy li").first()).toContainText("@trigger(type=ui");
