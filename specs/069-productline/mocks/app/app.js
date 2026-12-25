@@ -185,17 +185,42 @@ $('reset').addEventListener('click', () => {
   if (!example) return;
   clearTimeout(timer);
   ui = fresh();
+  $('project').textContent = 'billing';
+  $('file').textContent = 'billing.dsl';
+  $('reset').textContent = 'Start the example again';
   $('text').value = example;
   follow();
   choose(ui.chosen);
 });
 $('stage').addEventListener('scroll', () => line(), true);
 
+/* The model in a #play= link, in eventline's own form: the base64url of the text. */
+function linked() {
+  const code = /^#play=([\w-]+)/.exec(location.hash)?.[1];
+  if (!code) return '';
+  return new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+}
+
+function openLinked() {
+  const text = linked();
+  if (!text) return false;
+  r = read(text);
+  $('text').value = text;
+  $('project').textContent = r.model.system?.name || 'Untitled';
+  $('file').textContent = 'Not saved';
+  $('reset').textContent = 'Open the billing example';
+  ui.chosen = [...r.els.keys()][0] || null;
+  return true;
+}
+
 start().then((text) => {
   example = text;
-  $('text').value = text;
-  r = read(text);
-  choose(ui.chosen);
+  if (!openLinked()) {
+    $('text').value = text;
+    r = read(text);
+  }
+  if (ui.chosen) choose(ui.chosen);
+  else draw();
   new ResizeObserver(() => line()).observe($('stage'));
   document.fonts.ready.then(() => line());
 }).catch((err) => {

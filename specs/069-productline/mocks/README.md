@@ -23,9 +23,27 @@ Three things hold them together:
 
 The mark is the same idea: one line through three stops.
 
+## The home page
+
+The page is one room with one object in it.
+Each block has a front, a side and a top, and each wall shows the drawing you get from facing it.
+
+| Stand | You see | Across and down |
+|---|---|---|
+| In front | Model | Time and tier |
+| To the side | Architecture | Where it runs and tier |
+| Above | Screens | Time and where it runs |
+
+- Nothing moves between the views; only the camera does, and it has no perspective, so the blocks cover their own drawing exactly.
+- Scrolling moves between six stops, the buttons go straight to one, and dragging turns the room until you let go.
+- With reduced motion on, the camera cuts from stop to stop.
+- `room.js` holds the blocks and walls, and `home.js` the camera and the first sentence.
+- The last section turns a sentence into a model and opens it in the app through eventline's `#play=` link.
+
 ## What is real and what is not
 
-- The model is parsed, and its board drawn, by eventline's own browser bundle.
+- The blocks on the home page are placed by hand for `billing.dsl`; laying out any model this way is not solved.
+- In the app, the model is parsed, and its board drawn, by eventline's own browser bundle.
 - Architecture is worked out by a few rules in `shared.js`, not by archline's engine.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
 - The rows on the screens are invented.

@@ -12,63 +12,93 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body>
-<a class="skip" href="#top">Skip to content</a>
-<header class="head">
-  <a class="mark" href="./"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
-  <nav aria-label="Site"><a href="docs/">Docs</a><a href="../eventline/">eventline</a><a href="../archline/">archline</a></nav>
-  <a class="btn btn--ink" href="app/">Open the app</a>
-</header>
+<a class="skip" href="#start">Skip to your first sentence</a>
 
 <main id="top">
-  <section class="hero" aria-labelledby="hero-h">
-    <div class="hero__say">
-      <h1 id="hero-h">Describe your system once.</h1>
-      <p>See how it behaves, how it runs and what people see. Press an underlined name in the model and follow the line.</p>
-    </div>
-    <div class="stage panes" id="stage">
-      <section class="pane pane--model" aria-labelledby="p-model">
-        <header class="pane__head"><h2 id="p-model">Model</h2><p>What does it do?</p></header>
-        <div class="scroll" id="model" tabindex="0" role="region" aria-label="Part of billing.dsl"><p class="wait">Loading billing.dsl.</p></div>
-      </section>
-      <section class="pane pane--arch pane--sheet" id="pane-architecture" aria-labelledby="p-arch">
-        <header class="pane__head"><h2 id="p-arch">Architecture</h2><p>How does it run?</p></header>
-        <div class="scroll" id="architecture"></div>
-      </section>
-      <section class="pane pane--screens" id="pane-screens" aria-labelledby="p-screens">
-        <header class="pane__head"><h2 id="p-screens">Screens</h2><p>What do people see?</p></header>
-        <div class="scroll" id="screens"></div>
-      </section>
-      <svg class="line" id="line" aria-hidden="true"></svg>
-    </div>
-    <p class="hero__told" id="told" role="status"></p>
-  </section>
+  <!-- One sticky room. Scrolling moves the camera between six places to stand; home.js holds them. -->
+  <div class="walk" id="walk">
+    <div class="view" id="view">
+      <div class="room" id="room"></div>
 
-  <section class="use" aria-labelledby="use-h">
-    <div>
-      <h2 id="use-h">Use one part, or all three.</h2>
-      <p>Every project starts as a model and nothing else. A part you haven't added puts no tab, warning or file in your way. Hide one later and its file stays.</p>
-      <p><a href="docs/">How the parts fit</a></p>
+      <header class="head">
+        <a class="mark" href="./"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
+        <nav class="bar" aria-label="Site"><a href="docs/">Docs</a><a class="bar__more" href="../eventline/">eventline</a><a class="bar__more" href="../archline/">archline</a><a href="app/">Open the app</a></nav>
+      </header>
+
+      <section class="cap is-now">
+        <h1>Describe your system once.</h1>
+        <p>What it does, how it runs and what people see are three sides of one object. Scroll to walk around it, or drag it.</p>
+        <p><a class="go" href="#start">Write your first sentence</a></p>
+      </section>
+
+      <section class="cap">
+        <h2>Stand here and it's an event model.</h2>
+        <p>Read it from left to right. A customer opens an invoice, that fact is recorded, and everything after it follows.</p>
+      </section>
+
+      <section class="cap">
+        <h2>Step to the side. It's the architecture.</h2>
+        <p>These are the same blocks at the same height. One service takes both commands, and two workers run behind it.</p>
+      </section>
+
+      <section class="cap cap--ink">
+        <h2>Look down. These are the screens.</h2>
+        <p>Four of the blocks have a top that people use. Events and workers are on no screen, so they step out of the way.</p>
+      </section>
+
+      <section class="cap">
+        <h2>Rename it once.</h2>
+        <p><label for="rename">Change this command and watch every side of its block.</label></p>
+        <input class="rename" id="rename" value="openInvoice" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="off">
+      </section>
+
+      <section class="cap">
+        <h2>Leave a wall blank.</h2>
+        <p>Every project starts as a model. Add the other two when you want them. If you hide one later, its file stays.</p>
+        <div class="walls" id="walls">
+          <label><input type="checkbox" value="arch" checked>Architecture</label>
+          <label><input type="checkbox" value="screens" checked>Screens</label>
+        </div>
+        <p><a href="docs/">How the parts fit</a></p>
+      </section>
+
+      <div class="dock">
+        <p class="told" id="told" role="status"></p>
+        <div class="bar" id="stops" role="group" aria-label="Where to stand">
+          <button type="button" data-stop="0">Corner</button><button type="button" data-stop="1">Model</button><button type="button" data-stop="2">Architecture</button><button type="button" data-stop="3">Screens</button>
+        </div>
+      </div>
     </div>
-    <ul class="parts">
-      <li><span class="parts__name">Model</span><code>billing.dsl</code><span>Always on</span></li>
-      <li><label><input type="checkbox" value="architecture" checked><span class="parts__name">Architecture</span><code>billing.arch</code><span class="parts__say"></span></label></li>
-      <li><label><input type="checkbox" value="screens" checked><span class="parts__name">Screens</span><code>billing.front</code><span class="parts__say"></span></label></li>
-    </ul>
-  </section>
+  </div>
 
   <section class="keep" aria-labelledby="keep-h">
-    <h2 id="keep-h">Change the model. Keep your decisions.</h2>
+    <div class="keep__say">
+      <h2 id="keep-h">You leave with plain text.</h2>
+      <p>Everything stays in your browser, with no account. Download the files and they still work without us.</p>
+    </div>
     <dl>
-      <div><dt>As you type</dt><dd>The architecture and the screens follow after a short pause. There is nothing to import or refresh.</dd></div>
-      <div><dt>Halfway through a line</dt><dd>They hold the last version that could be read, and tell you they are behind.</dd></div>
-      <div><dt>When a name goes away</dt><dd>A choice you made about it is kept and flagged. It is never deleted for you.</dd></div>
+      <div><dt>billing<b>.dsl</b></dt><dd>The event model, and the only copy of it. The <a href="../eventline/">eventline</a> command-line tool reads the same file.</dd></div>
+      <div><dt>billing<b>.arch</b></dt><dd>Your architecture choices. If the model loses a name, a choice about it is flagged and never deleted for you.</dd></div>
+      <div><dt>billing<b>.front</b></dt><dd>Your layouts, and what each screen says when a request is refused.</dd></div>
     </dl>
   </section>
 
-  <section class="end" aria-labelledby="end-h">
-    <h2 id="end-h">Your files work without us.</h2>
-    <p>A project is plain text. The model is written in <a href="../eventline/">eventline</a>, and its command-line tool reads the same files. Everything stays in your browser, with no account.</p>
-    <p><a class="btn btn--ink" href="app/">Open the billing example</a></p>
+  <section class="start" id="start" aria-labelledby="start-h">
+    <h2 id="start-h">Fill in the blanks. That's a model.</h2>
+    <form id="line" autocomplete="off">
+      <p class="mad">
+        The <input id="who" value="customer" maxlength="24" aria-label="Who" spellcheck="false">
+        can <input id="does" value="open an invoice" maxlength="32" aria-label="What they can do" spellcheck="false">.
+        The record says <input id="fact" value="invoice opened" maxlength="32" aria-label="What the record says" spellcheck="false">.
+      </p>
+      <div class="start__out">
+        <pre tabindex="0" aria-label="Your model in eventline"><code id="dsl"></code></pre>
+        <div>
+          <button class="go go--ink" type="submit">Open this in the app</button>
+          <p id="wrong" role="status">You can change every word later.</p>
+        </div>
+      </div>
+    </form>
   </section>
 </main>
 
