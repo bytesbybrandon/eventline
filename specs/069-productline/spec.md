@@ -228,6 +228,8 @@ Fixes made in this session, each with its reason:
   Reason: the owner answered all three on 2026-12-25.
 - D3, FR-004, FR-019, FR-023, FR-025, FR-028, FR-030, FR-033, FR-036 to FR-038, FR-040, Key Entities, the engine table and two paper test rows are made exact, and "Lane C1: the store contract" says the rest.
   Reason: the independent review of 2026-12-25 found them open to more than one reading; the team lead's calls are recorded below.
+- The paper test's "Bring it in" row names the project the design goes to.
+  Reason: run as a test, the project above already has Architecture by then, and FR-040 adds a design only to a project without it.
 - "Lane C1" below says which requirements the project store builds and tests, and which wait for the app.
   Reason: SC-008 asks for a test of every scenario, and most need the app shell, which is lane C2.
 
@@ -483,7 +485,7 @@ It has the same model, the line `cache OverdueInvoices redis ttl 5m`, and `Overd
 
 | Step | What happens | Holds? |
 |---|---|---|
-| Bring it in | The model text matches, so Architecture is added to the project above | Yes |
+| Bring it in | The model text matches, so Architecture is added to a saved project with that text; the project above already has Architecture, so under FR-040 it goes to eventline's copy from the row before | Yes |
 | Type half a line | The text does not parse; `drawn` keeps the last good text | Yes, but only because of FR-004 |
 | Reload then | `decodeDocument` would refuse the half-typed text; it gets `drawn` instead | Yes |
 | Retype `OverdueInvoices` as `LateInvoices` | The box gets a new key and a new place; the cache line is flagged as naming nothing | Works as D7 says, but the user has to act |

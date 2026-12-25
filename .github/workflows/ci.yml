@@ -58,6 +58,10 @@ jobs:
         # specs/070: the same script with frontline's tests under V8 coverage; src/ and bin/ are P1, and there is no allow list.
         run: npm run measure
         working-directory: products/frontline
+      - name: No productline function over CC 12 or its tier's CRAP limit
+        # specs/069 lane C1: the same script with the project store's tests under V8 coverage; src/ is P1, and there is no allow list.
+        run: npm run measure
+        working-directory: products/productline
       - name: No function in the root scripts/ above CRAP 30
         # The same script over the root package, with the root npm test under V8 coverage; the measure field in the root package.json names scripts/.
         run: npm run measure
@@ -167,4 +171,5 @@ jobs:
         products/archline
         products/archline/app
         products/frontline
+        products/productline
         packages/kernel

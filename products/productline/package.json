@@ -1,0 +1,44 @@
+{
+  "name": "productline-project",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "description": "The productline project store: one eventline model and its aspects, saved, merged, linked and exported in the browser.",
+  "license": "AGPL-3.0-only",
+  "author": "Brandon D. Phillips",
+  "homepage": "https://github.com/bytesbybrandon/productline/tree/main/products/productline#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytesbybrandon/productline.git",
+    "directory": "products/productline"
+  },
+  "bugs": {
+    "url": "https://github.com/bytesbybrandon/productline/issues"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "measure": "node ../../scripts/measure.js . --max-cc 12 --max-crap tier"
+  },
+  "dependencies": {
+    "archline": "0.0.1"
+  },
+  "devDependencies": {
+    "eventline-axi": "^1.29.0"
+  },
+  "measure": {
+    "paths": [
+      "src"
+    ],
+    "tiers": {
+      "src/": "P1"
+    }
+  }
+}
