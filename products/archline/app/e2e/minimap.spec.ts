@@ -9,6 +9,7 @@ test("the minimap appears for a large diagram and moves the canvas", async ({ pa
   const scrollLeft = () => canvas.evaluate((el) => el.scrollLeft);
   const maxScroll = () => canvas.evaluate((el) => el.scrollWidth - el.clientWidth);
   const frameX = async () => (await frame.boundingBox())!.x;
+  const frameRight = async () => { const f = (await frame.boundingBox())!; return f.x + f.width; };
 
   // Nothing to navigate while everything is on screen.
   await fit.click();
@@ -20,18 +21,19 @@ test("the minimap appears for a large diagram and moves the canvas", async ({ pa
   }).toPass();
   await expect(minimap).toBeVisible();
 
-  // The frame follows the canvas.
+  // The frame follows the canvas. It moves on the scroll and resize events, a rendering step after the scroll,
+  // so wait for it to reach the edge of the map instead of reading it straight after scrolling.
+  const map = (await page.getByTestId("minimap-drawing").boundingBox())!;
   await canvas.evaluate((el) => el.scrollTo({ left: 0 }));
-  await expect.poll(scrollLeft).toBe(0);
-  const leftmost = await frameX();
+  await expect.poll(frameX).toBeLessThan(map.x + 1);
   await canvas.evaluate((el) => el.scrollTo({ left: 200 }));
-  await expect.poll(frameX).toBeGreaterThan(leftmost + 5);
+  await expect.poll(frameX).toBeGreaterThan(map.x + 5);
 
   // Clicking the map goes there.
-  const map = (await page.getByTestId("minimap-drawing").boundingBox())!;
   const y = map.y + map.height / 2;
   await page.mouse.click(map.x + map.width - 3, y);
   await expect.poll(async () => (await maxScroll()) - (await scrollLeft())).toBeLessThan(2);
+  await expect.poll(frameRight).toBeGreaterThan(map.x + map.width - 1);
 
   // Dragging the frame moves the canvas with it.
   const held = (await frame.boundingBox())!;
