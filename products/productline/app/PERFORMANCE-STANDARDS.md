@@ -1,0 +1,85 @@
+# productline app performance standards
+
+> The page a person opens loads fast, and every key they type shows its effect before they look for it.
+
+`products/productline/app` is one React app built three ways: archline's build, productline's build and, from spec 075, frontline's.
+Stack: React 19, TypeScript and Vite 8, served as static files from GitHub Pages; no server; storage is the browser's `localStorage`.
+The engines run in the page: archline's, the project store's and frontline's, each held to its own `PERFORMANCE-STANDARDS.md`.
+This document covers what the app adds: what each route loads, how fast a key shows its effect, and how complex the app's own code may be.
+
+## Route weights
+
+The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after both builds in `npm run build`, which CI runs on every pull request.
+
+| Build | Route | Kind | Ceiling | Measured 2026-12-25 |
+|---|---|---|---|---|
+| archline | `/` | public page | 200 kB | 160.14 kB |
+| archline | `/docs/<slug>` | public page | 200 kB | 173.45 kB |
+| archline | `/app` | tool page | 285 kB | 260.25 kB |
+| productline | `/` | tool page | 285 kB | 254.60 kB |
+
+A public page is one a visitor lands on; a tool page is one that runs an engine.
+A new build or route is added to `BUILDS` in that script with one of these two ceilings, so frontline's build joins it when spec 075 lands.
+A pull request that changes a route's weight reports each route before and after.
+
+## Interaction budgets
+
+Each budget runs from the key event to the change on screen, measured with the page's own clock: `performance.mark` in the app and the marks read back in a Playwright spec, in CI's pinned Playwright image.
+A budget is the pause before the work plus the work, written as both, so a longer pause cannot hide slower work.
+
+| Build | From a key to | Pause | Work | Total | Checked by | Measured 2026-12-25 |
+|---|---|---|---|---|---|---|
+| archline, productline | the redrawn architecture diagram | 140 ms | < 160 ms | < 300 ms | `e2e-productline/follow.spec.ts` (spec 071 SC-001) | 146 to 155 ms on `billing.dsl` and `twitter-pure.dsl` |
+| archline, productline | the second tab's text and diagram | 2 s store burst | < 500 ms | < 2.5 s | `e2e-productline/tabs.spec.ts` (spec 071) | not recorded |
+| productline | the editor's text and highlighting | none | < 50 ms | < 50 ms | spec 074 SC-002 adds the mark and the spec | not built |
+| productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | spec 074 SC-003 adds the mark and the spec | not built |
+| frontline | the report and the wireframe | 300 ms | < 200 ms | < 500 ms | spec 075 adds the mark and the spec | not built |
+
+Each timing spec runs on the largest example, `twitter-pure.dsl`, and spec 074 adds a committed model of at least 30 kB.
+Marks are named `pl:<what>`, set only in the build that needs them, as `pl:key` and `pl:drawn` are today.
+
+## Code tiers
+
+The app's TypeScript is held to a cyclomatic complexity limit per folder by ESLint's `complexity` rule in `eslint.config.js`, which `npm run lint` runs in CI.
+
+| Tier | Folders | Max CC |
+|---|---|---|
+| P1 | `src/lib/`, `src/hooks/` | 12 |
+| P2 | every other folder in `src/`: `components/`, `pages/`, `docs/`, `route-tables/` | 15 |
+
+Logic that a view needs goes in `src/lib/` or a hook, under the tighter limit, so a component stays a render.
+The hard ceiling is CC 30 everywhere, as in the other products.
+
+Six files are over their folder's limit today, each held at its highest CC so it cannot grow: `Workspace.tsx` 27, `layout.ts` 22, `DiagramCanvas.tsx` 18, `use-canvas-gestures.ts` 18, `use-project.ts` 17 and `TracePanel.tsx` 16.
+The rule applies per file, so any function in a listed file may reach that file's value; this is weaker than `measure.js`'s allow list, which names one function.
+A change that splits a listed function lowers or removes its entry in the same pull request.
+
+### Why ESLint and not `scripts/measure.js`
+
+`scripts/measure.js` reads only `.js`, `.mjs` and `.cjs` files: run on this package's `src`, it measured seven `.mjs` and `.js` files under `e2e/` and `scripts/` and no `.ts` or `.tsx` function.
+It also takes branch coverage from `npm test` under V8, and the app has no unit tests, only Playwright specs against the built bundles, so it could give no CRAP for the app.
+Teaching it TypeScript would need the TypeScript parser in its `npx` ESLint run and a coverage source for the browser, while the app's ESLint already parses TypeScript.
+So the app is checked for CC only, with no new dependency, and has no coverage or CRAP limit until it has unit tests.
+
+## Before writing code
+
+```
+[ ] Which build and route does this change, and what does it add to that route's weight?
+[ ] Does a key now do more work before the screen changes? Which budget row covers it?
+[ ] Is the logic in src/lib/ or a hook, under CC 12, rather than in the component?
+```
+
+## After writing code
+
+```
+[ ] npm run build passes check-route-weights; the PR lists each changed route before and after
+[ ] A new interaction has a pl: mark, a Playwright spec with its budget, and its measured times in the PR
+[ ] npm run lint passes; an entry for a split function is lowered or removed
+```
+
+## Code review red flags
+
+1. A route over its ceiling, or a change in weight the pull request does not report.
+2. An engine call in a render, rather than in a hook after the pause.
+3. A raised CC entry in `eslint.config.js`, or a new file added to the list.
+4. A new interaction on a key with no mark and no budget.
