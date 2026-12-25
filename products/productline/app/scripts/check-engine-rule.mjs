@@ -1,0 +1,40 @@
+// Spec 013 FR-004 and spec 071 FR-011: lint fails when a file imports a package it must reach through an adapter.
+// One sample per group of files in eslint.config.js, each with the reports it must give, line by line.
+import { ESLint } from "eslint";
+
+const SAMPLES = [
+  {
+    filePath: "src/components/EngineRuleCheck.tsx",
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { projectStore } from "@/lib/project-store";\nexport const A = () => String([project, turnOn, projectStore]);\n',
+    expected: ["1 archline-axi", "2 productline-project", "3 @/lib/project-store"],
+  },
+  {
+    filePath: "src/hooks/engine-rule-check.ts",
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nexport const a = [project, turnOn];\n',
+    expected: ["1 archline-axi", "2 productline-project"],
+  },
+  {
+    filePath: "src/lib/archline.ts",
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nexport const a = [project, turnOn];\n',
+    expected: ["2 productline-project"],
+  },
+  {
+    filePath: "src/lib/project.ts",
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nexport const a = [project, turnOn];\n',
+    expected: ["1 archline-axi"],
+  },
+];
+
+const eslint = new ESLint();
+let failed = false;
+for (const { filePath, text, expected } of SAMPLES) {
+  const [result] = await eslint.lintText(text, { filePath });
+  const got = result.messages
+    .filter((m) => m.ruleId === "no-restricted-imports")
+    .map((m) => `${m.line} ${["archline-axi", "productline-project", "@/lib/project-store"].find((name) => m.message.includes(name)) ?? m.message}`);
+  if (got.join() !== expected.join()) {
+    console.error(`The import rules reported [${got}] for ${filePath}; expected [${expected}]. See eslint.config.js.`);
+    failed = true;
+  }
+}
+if (failed) process.exit(1);

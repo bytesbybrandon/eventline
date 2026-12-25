@@ -21,4 +21,4 @@ MIT. See [LICENSE](./LICENSE).
 
 Exception: the modeling app served at `/productline/eventline/app/` ([`products/eventline/site/app/`](./products/eventline/site/app/)) is AGPL-3.0-only. See [its LICENSE](./products/eventline/site/app/LICENSE).
 
-Exception: archline's app served at `/productline/archline/` ([`products/archline/app/`](./products/archline/app/)) is AGPL-3.0-only. See [its LICENSE](./products/archline/app/LICENSE).
+Exception: archline's app served at `/productline/archline/` ([`products/productline/app/`](./products/productline/app/)) is AGPL-3.0-only. See [its LICENSE](./products/productline/app/LICENSE).

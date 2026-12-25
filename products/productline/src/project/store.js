@@ -37,8 +37,10 @@ function keepShape(a, s) {
   return a;
 }
 
-function mergeArchitecture(b = {}, n, s) {
-  if (!n) return s;
+function mergeArchitecture(b, n, s) {
+  // Absent in next: removed by this tab when the base had it (undo of the first Add), else never touched here.
+  if (!n) return b ? undefined : s;
+  b ??= {};
   if (!s) return n;
   const a = { ...s, on: n.on !== b.on ? n.on : s.on, positions: mergePositions(b.positions, n.positions, s.positions), timeline: mergeTimeline(b.timeline, n.timeline, s.timeline) };
   if (n.text !== b.text && n.text !== s.text) Object.assign(a, { text: n.text, rev: s.rev + 1 });

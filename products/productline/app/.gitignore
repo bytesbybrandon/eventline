@@ -1,0 +1,5 @@
+test-results/
+playwright-report/
+dist-productline/
+test-results-productline/
+playwright-report-productline/
