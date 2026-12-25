@@ -52,13 +52,13 @@ All paths are under `products/frontline/` unless they start at the repository ro
 
 ## Phase 8: Docs
 
-- [ ] T024 `README.md` (this package): install and run with `npx -y frontline-axi`, working once the first manual publish is done; each command and its output; the exit codes; the contributor line names `bin/` (FR-026)
-- [ ] T025 Root `README.md`: the frontline row names the CLI as the npm package `frontline-axi` (FR-004)
-- [ ] T026 docs-steward in maintain mode: send its plan hash and exact edits to the team lead for the owner, wait for approval, apply, set `.documentation/project.json`'s root back to `.`
+- [X] T024 `README.md` (this package): install and run with `npx -y frontline-axi`, working once the first manual publish is done; each command and its output; the exit codes; the contributor line names `bin/` (FR-026)
+- [X] T025 Root `README.md`: the frontline row names the CLI as the npm package `frontline-axi` (FR-004)
+- [X] T026 docs-steward in maintain mode: send its plan hash and exact edits to the team lead for the owner, wait for approval, apply, set `.documentation/project.json`'s root back to `.`
 
 ## Phase 9: Verify and deliver
 
-- [ ] T027 Root `npm test`; `npm run measure` here, with each function's measured CC against the plan's estimates; `npm pack` from an empty folder
+- [X] T027 Root `npm test`; `npm run measure` here, with each function's measured CC against the plan's estimates; `npm pack` from an empty folder
 - [ ] T028 Merge `main`, resolve conflicts, rerun T027; open the PR to `main` with the goldens explained, the strict decode run, the publish step runs, the owner's release steps and the C5 follow-up; watch CI to green
 
 ## Dependencies
