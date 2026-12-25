@@ -89,6 +89,7 @@ body { background: var(--navy); }
 .tabs button { min-height: 2.4rem; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed="true"] { border-color: currentColor; }
 .nothing { padding: 1rem 1.6rem; }
+#drawing > .sheet { margin-inline: max(1.6rem, (100% - 72rem) / 2); } /* a page in the middle, never wider than 72rem */
 #drawing > svg { display: block; max-width: none; }
 #drawing.is-fit { overflow: hidden; }
 #drawing.is-fit > svg { width: 100%; height: 100%; }

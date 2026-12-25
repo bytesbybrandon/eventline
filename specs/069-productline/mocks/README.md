@@ -66,6 +66,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - Drag the edge of the text to resize it, or focus it and use the arrow keys; double-clicking resets it.
 - **Hide DSL**, beside the file name, gives the whole width to the drawing, and **Show DSL** brings the text back at the same width, on the lines of what is selected.
 - **Fit** shows all of the Model drawing at once, and pressing it again goes back to full size.
+- A page in Screens stays in the middle at a normal page width, however wide the window is.
 - The arrow beside the three sides folds them down to their headings, and a heading then says how many warnings it is hiding.
 
 `app/layout.js` finds a place for every block with three rules:
