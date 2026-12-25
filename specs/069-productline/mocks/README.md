@@ -12,7 +12,7 @@ Each aspect keeps the look of the tool it came from, and productline is the plai
 |---|---|---|
 | Frame | Ink on white, Archivo, no color of its own | New |
 | Model | Night navy, bright events, Bricolage Grotesque | eventline |
-| Architecture | White on blueprint blue | archline |
+| Architecture | Ink on paper in the app, white on blueprint blue in the room | archline |
 | Screens | Gray paste-up board, red for what nothing covers | frontline |
 
 Three things hold them together:
@@ -73,13 +73,16 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - A block that is still in the model glides to its new place, and one whose name was retyped stays the same block.
 - A large model starts zoomed in on the selected block, so its names stay readable.
 - **Full drawing** is the working drawing of one side, which holds more than a block can.
+- `app/arch.js` draws Architecture with archline's engine, layout and theme, loaded from the archline address on the same port.
+- A part of that drawing can stand for several names, so pressing it again selects the next one.
 - `app/live.js` draws the blocks and walls, with the helpers in `room.js`.
 
 ## What is real and what is not
 
 - The blocks on the home page and in the docs are placed by hand for `billing.dsl`; in the app they are placed by rules, which have not been tried on a large model.
 - In the app, the model is parsed, and its full drawing made, by eventline's own browser bundle.
-- Architecture is worked out by a few rules in `shared.js`, not by archline's engine.
+- Architecture in the full drawing is archline's own, always in its default style; moving parts, zooming and the other choices are left out.
+- Architecture in the room is a simpler drawing made for the blocks, not archline's.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
 - The rows on the screens are invented.
 - Nothing is saved, and there is no project list, sharing or undo.
@@ -94,7 +97,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 
 ## Questions it raises
 
-1. Is blueprint blue comfortable for long sessions, or should the full drawing go back to paper?
+1. Is it clear that the blue wall in the room and archline's paper drawing are the same architecture?
 2. How large can a model get before the room stops helping, and should it then open one context at a time?
 3. Red marks a gap in Screens, and is also that aspect's color in the mark; is that one meaning too many?
 4. Should productline have its own docs that link to eventline's, or one docs site for everything?

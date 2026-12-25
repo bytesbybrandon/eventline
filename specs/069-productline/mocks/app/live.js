@@ -33,12 +33,7 @@ function archPlate({ blocks, hz, hy }, r) {
   const edge = hz - 160; // the outside of the first and last slots
   const group = (kind, name, from, to) => `<rect class="group" x="${from}" y="${TIER[kind] - 86}" width="${to - from}" height="148"/>${text(from + 20, TIER[kind] - 64, cut(name, Math.floor((to - from - 30) / 10.4)), 'small')}`;
   const commands = all.filter((b) => b.kind === 'command').sort((a, b) => a.z - b.z);
-  const services = [];
-  for (const c of commands) {
-    const now = services.at(-1);
-    if (now && now.context === c.context) now.to = c.z;
-    else services.push({ context: c.context, from: c.z, to: c.z });
-  }
+  const services = commands.length ? [{ from: commands[0].z, to: commands.at(-1).z }] : []; // one, as in archline's default style
   const has = (kind) => all.some((b) => b.kind === kind);
   const down = (from, to) => `M0 ${TIER[from] + 62}V${TIER[to] - 88}`;
   const links = commands.filter((c) => c.actor).map((c) => `M${c.z} -362V-328`);
@@ -47,7 +42,7 @@ function archPlate({ blocks, hz, hy }, r) {
   if (r.model.policies.some((p) => p.from.length) && has('view')) links.push(down('view', 'worker'));
   if (r.model.policies.some((p) => p.trigger.event && p.rules.some((rule) => rule.worker))) links.push(`M${-edge} -60H${-edge - 56}V300H${-edge - 2}`);
   return plate('arch', 'Architecture', 'How does it run?', `
-    ${services.map((s) => group('command', `${s.context || r.model.system?.name || 'Main'} service`, s.from - 135, s.to + 135)).join('')}
+    ${services.map((s) => group('command', 'API Server', s.from - 135, s.to + 135)).join('')}
     ${has('event') ? group('event', 'event store', -edge, edge) : ''}${has('view') ? group('view', 'read models', -edge, edge) : ''}${has('worker') ? group('worker', 'workers', -edge, edge) : ''}
     ${commands.filter((c) => c.actor).map((c) => `<text x="${c.z}" y="-370" class="small" text-anchor="middle">${esc(cut(c.actor, 24))}</text>`).join('')}
     ${all.map((b) => print(b, b.z, b.y, D, H)).join('')}${arrows('arch', links)}`, hz, hy);

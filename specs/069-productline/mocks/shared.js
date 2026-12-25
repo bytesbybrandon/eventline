@@ -1,6 +1,5 @@
 // What the home page and the app share: reading the model, drawing each aspect, and marking what is selected.
 // The model is parsed and its board drawn by eventline itself. Screens are drawn by the frontline mock.
-// The architecture is worked out here with a few plain rules, not by archline's engine.
 
 const at = (path) => new URL(path, import.meta.url).href;
 const ENTITY = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -44,7 +43,7 @@ export function read(text) {
   for (const c of model.commands) els.set(c.name, { kind: 'command', line: c.line, endLine: c.endLine, context: c.context });
   for (const v of model.views) els.set(v.name, { kind: 'read model', line: v.line, endLine: v.endLine, context: v.context });
   const workers = new Set(model.policies.flatMap((p) => p.rules.map((rule) => rule.worker)).filter(Boolean));
-  return { model, board, els, workers, events: new Set(model.events.keys()), screens: screensOf(model) };
+  return { text, model, board, els, workers, events: new Set(model.events.keys()), screens: screensOf(model) };
 }
 
 /* ---------- the model's text ---------- */
@@ -69,80 +68,6 @@ export function paint(line, r, button = false) {
     else out += WORDS.has(word) ? `<b>${word}</b>` : word;
   }
   return out + esc(line.slice(from));
-}
-
-/* ---------- architecture ---------- */
-
-const unique = (list) => [...new Set(list)];
-const ROW = 25;
-const HEAD = 46;
-const GAP = 44;
-const SIDE = 34;
-const box = (kind, title, rows = [], w = 204) => ({ kind, title, rows, w, h: HEAD + (rows.length ? rows.length * ROW + 9 : 0) });
-const short = (s) => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
-
-/* Top to bottom, the way data moves: people, services, the event store, read models, workers. */
-function architectureOf({ model, els, events }, cached) {
-  const edges = [];
-  const actors = new Map(unique(model.commands.map((c) => c.actor).filter(Boolean)).map((a) => [a, box('client', a, [], 128)]));
-  const services = unique(model.commands.map((c) => c.context)).map((ctx) => {
-    const own = model.commands.filter((c) => c.context === ctx);
-    const b = box('service', ctx || model.system?.name || 'service', own.map((c) => ({ el: c.name, text: c.name })));
-    for (const a of unique(own.map((c) => c.actor).filter(Boolean))) edges.push({ from: actors.get(a), to: b });
-    return b;
-  });
-  const store = events.size ? box('event store', 'events', [...events].map((name) => ({ text: name, event: true }))) : null;
-  if (store) for (const s of services) edges.push({ from: s, to: store });
-  const views = model.views.length ? box('database', 'read models', model.views.map((v) => ({ el: v.name, text: v.name }))) : null;
-  if (store && views) edges.push({ from: store, to: views });
-  const hot = [...cached].filter((name) => els.has(name));
-  const cache = hot.length && views ? box('cache', 'redis, 5m', hot.map((name) => ({ el: name, text: name }))) : null;
-  if (cache) edges.push({ from: views, to: cache, across: true, pull: true });
-  const workers = new Map();
-  for (const p of model.policies) {
-    for (const rule of p.rules) {
-      if (!rule.worker || workers.has(rule.worker)) continue;
-      const b = box('worker', rule.worker, rule.command ? [{ text: rule.command.name }] : [], 188);
-      workers.set(rule.worker, b);
-      if (p.trigger?.event && store) edges.push({ from: store, to: b, around: true });
-      if (p.from?.length && views) edges.push({ from: views, to: b, pull: true });
-    }
-  }
-  const tiers = [[...actors.values()], services, [store], [views, cache], [...workers.values()]].map((t) => t.filter(Boolean)).filter((t) => t.length);
-  return { tiers, edges };
-}
-
-function edgePath(e, lane) {
-  const { from: a, to: b } = e;
-  if (e.across) return `M${a.x + a.w} ${a.y + a.h / 2}H${b.x - 3}`;
-  const bx = b.x + b.w / 2;
-  if (e.around) return `M${a.x + a.w} ${a.y + a.h / 2}H${lane}V${b.y - 20}H${bx + 14}V${b.y - 3}`;
-  const ax = a.x + a.w / 2;
-  const mid = (a.y + a.h + b.y) / 2;
-  return `M${ax} ${a.y + a.h}C${ax} ${mid} ${bx} ${mid} ${bx} ${b.y - 3}`;
-}
-
-export function architectureSvg(r, cached = new Set()) {
-  const { tiers, edges } = architectureOf(r, cached);
-  const wide = (t) => t.reduce((sum, b) => sum + b.w, 0) + (t.length - 1) * 30;
-  const width = Math.max(300, ...tiers.map(wide)) + SIDE * 2;
-  let y = 12;
-  for (const t of tiers) {
-    let x = (width - wide(t)) / 2;
-    for (const b of t) {
-      Object.assign(b, { x, y });
-      x += b.w + 30;
-    }
-    y += Math.max(...t.map((b) => b.h)) + GAP;
-  }
-  const lines = edges.map((e) => `<path class="a-edge${e.pull ? ' is-pull' : ''}" d="${edgePath(e, width - 12)}" marker-end="url(#a-arrow)"/>`).join('');
-  const boxes = tiers.flat().map((b) => `<g transform="translate(${b.x} ${b.y})">
-    <rect class="a-box" width="${b.w}" height="${b.h}" rx="8"/>
-    <text class="a-title" x="12" y="20">${esc(short(b.title))}</text><text class="a-kind" x="12" y="36">${b.kind}</text>
-    ${b.rows.map((row, i) => `<g class="a-row${row.event ? ' is-event' : ''}"${row.el ? ` data-el="${esc(row.el)}" tabindex="0" role="button" aria-label="${esc(row.el)}, in ${esc(b.title)}"` : ''} transform="translate(8 ${HEAD + i * ROW})"><rect width="${b.w - 16}" height="${ROW - 4}" rx="4"/><text x="6" y="15">${esc(short(row.text))}</text></g>`).join('')}
-  </g>`).join('');
-  return `<svg class="arch" viewBox="0 0 ${width} ${y - GAP + 14}" width="${width}" height="${y - GAP + 14}" role="group" aria-label="Architecture worked out from the model">
-    <defs><marker id="a-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="a-head" d="M0 0L10 5L0 10z"/></marker></defs>${lines}${boxes}</svg>`;
 }
 
 /* ---------- screens ---------- */

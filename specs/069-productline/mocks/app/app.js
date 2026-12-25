@@ -1,6 +1,7 @@
 // The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp } from '../camera.js';
-import { architectureSvg, esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
+import { esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
+import { archSvg, fitArch, loadArchline } from './arch.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
 
@@ -11,7 +12,7 @@ const narrow = matchMedia('(max-width: 899px)'); // the room is above the text, 
 
 const SIDES = {
   model: { name: 'Model', asks: 'What does it do?', look: 'pane--model', turn: 0, tilt: 0 },
-  arch: { name: 'Architecture', asks: 'How does it run?', look: 'pane--arch pane--sheet', turn: 90, tilt: 0 },
+  arch: { name: 'Architecture', asks: 'How does it run?', look: 'pane--arch', turn: 90, tilt: 0 },
   screens: { name: 'Screens', asks: 'What do people see?', look: 'pane--screens', turn: 0, tilt: -90 },
 };
 const CORNER = { turn: 45, tilt: -32 };
@@ -83,10 +84,10 @@ function modelSays(b) {
 }
 
 function archSays(b) {
-  if (b.kind === 'command') return `Runs in the ${esc(b.context || r.model.system?.name || 'main')} service.`;
+  if (b.kind === 'command') return 'Handled by the API Server.';
   if (b.kind === 'event') return 'Kept in the event store.';
   if (b.kind === 'worker') return 'Runs in the background as a worker.';
-  return ui.cached.has(b.id) ? 'A table in the read model store, with a copy in redis for 5 minutes.' : 'A table in the read model store.';
+  return ui.cached.has(b.id) ? 'A read model filled from the event store, with a copy in Redis for 5 minutes.' : 'A read model filled from the event store.';
 }
 
 function screensSay(b) {
@@ -128,6 +129,7 @@ function drawFull() {
   $('full-h').textContent = s.name;
   $('full-say').textContent = s.asks;
   $('tabs').hidden = ui.stand !== 'screens';
+  $('legend').hidden = ui.stand !== 'arch';
   if (ui.stand === 'model') {
     $('drawing').innerHTML = r.board;
     for (const box of $('drawing').querySelectorAll('.nd[data-id]')) {
@@ -135,7 +137,12 @@ function drawFull() {
       if ((kind === 'cmd' || kind === 'view') && r.els.has(name)) box.dataset.el = name;
     }
   } else if (ui.stand === 'arch') {
-    $('drawing').innerHTML = architectureSvg(r, ui.cached);
+    try {
+      $('drawing').innerHTML = archSvg(r.text, ui.cached, ui.chosen, (name) => plan.blocks.has(name));
+      fitArch($('drawing'));
+    } catch (err) {
+      $('drawing').innerHTML = `<p class="nothing">archline can't draw this model. ${esc(err.message)}</p>`;
+    }
   } else {
     const all = r.screens.screens;
     if (!all.some((x) => x.id === ui.screen)) ui.screen = (screenWith(r, ui.chosen) || all[0])?.id;
@@ -307,7 +314,17 @@ $('tabs').addEventListener('click', (ev) => {
   draw();
   $('tabs').querySelector('[aria-pressed="true"]')?.focus();
 });
+/* A part of the architecture can stand for several names, so pressing it again goes on to the next one. */
+function press(part) {
+  const all = part.dataset.names.split(' ');
+  choose(all[(all.indexOf(ui.chosen) + 1) % all.length]);
+}
 $('drawing').addEventListener('click', (ev) => {
+  const part = ev.target.closest('.al-node');
+  if (part) {
+    if (part.dataset.names) press(part);
+    return;
+  }
   const to = ev.target.closest('[data-go]')?.dataset.go;
   if (to) {
     ui.screen = to;
@@ -318,13 +335,14 @@ $('drawing').addEventListener('click', (ev) => {
   if (name && name !== ui.chosen) choose(name);
 });
 $('drawing').addEventListener('keydown', (ev) => {
-  const name = ev.target.closest('.a-row[data-el]')?.dataset.el;
-  if (!name || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+  const part = ev.target.closest('.al-node[data-names]');
+  if (!part || (ev.key !== 'Enter' && ev.key !== ' ')) return;
   ev.preventDefault();
-  choose(name);
-  $('drawing').querySelector(`.a-row[data-el="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
+  press(part);
+  $('drawing').querySelector(`[data-node="${CSS.escape(part.dataset.node)}"]`)?.focus({ preventScroll: true });
 });
 $('drawing').addEventListener('submit', (ev) => ev.preventDefault());
+new ResizeObserver(() => fitArch($('drawing'))).observe($('drawing'));
 
 $('reset').addEventListener('click', () => {
   if (!example) return;
@@ -347,7 +365,7 @@ function linked() {
   return new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 }
 
-start().then((text) => {
+Promise.all([start(), loadArchline()]).then(([text]) => {
   example = text;
   const own = linked();
   r = read(own || text);

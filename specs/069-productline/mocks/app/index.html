@@ -6,6 +6,7 @@
 <title>billing · productline (mock)</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../archline/src/styles/theme.css">
 <link rel="stylesheet" href="../../frontline/gen.css">
 <link rel="stylesheet" href="../shared.css">
 <link rel="stylesheet" href="../room.css">
@@ -49,6 +50,11 @@
     <header class="pane__head"><h2 id="full-h"></h2><p id="full-say"></p></header>
     <div id="tabs" class="tabs" hidden></div>
     <div class="scroll" id="drawing"></div>
+    <div class="legend" id="legend" hidden>
+      <p><strong>Arrows follow the data</strong></p>
+      <p><svg class="al-edge" width="34" height="10" aria-hidden="true"><path d="M1,5 L27,5" class="al-edge-line"/><path d="M25,1 L33,5 L25,9 z" class="al-arrow"/></svg> pushed by the sender</p>
+      <p><svg class="al-edge is-pull" width="34" height="10" aria-hidden="true"><path d="M1,5 L27,5" class="al-edge-line"/><path d="M25,1 L33,5 L25,9 z" class="al-arrow"/></svg> pulled by the receiver</p>
+    </div>
   </section>
   <p class="behind" id="state" role="status" hidden></p>
 
