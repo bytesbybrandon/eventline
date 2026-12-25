@@ -266,13 +266,18 @@ const model = parse(text); // the same parse as the main entry, and it throws th
 
 ## Output Formats
 
-- `toon` (default) - Token-efficient structured output
+- `toon` (default) - Token-efficient structured output that a TOON decoder reads
 - `json` - Full JSON
 - `text` - Human-readable text
 
 ```bash
 npx eventline-axi actors examples/twitter-pure.dsl -f json
 ```
+
+In `toon` output a string is quoted when TOON would read it as something else: when it is empty, starts or ends with a space, reads as `true`, `false`, `null` or a number, starts with `-`, or holds `,`, `:`, `"`, `\`, `[`, `]`, `{`, `}` or a control character.
+Inside the quotes `\\`, `\"`, `\n`, `\r` and `\t` are escapes, as in `"Command \"Customer -> openInvoice\" lists no facts it needs"`.
+An empty table cell is left blank, and a decoder reads it as an empty string.
+`counts` and `system` are objects, `help` and a system's `constraints` are lists with one `- ` item per line, and the `deps` lists are inline lists such as `dependsOn[2]: "event:item-added","view:CartSummary"`.
 
 `actors` lists every actor, then every declared service, one row each.
 `kind` is `actor` or `service`.

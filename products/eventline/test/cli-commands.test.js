@@ -70,7 +70,7 @@ test('actors lists every actor, then every service with its team and other attri
   const toon = run('actors', file);
   assert.equal(toon.status, 0, toon.stderr);
   assert.ok(toon.stdout.includes('actors[4]{kind,name,auth,tier,mfa,scope,team,component,attributes}:'), toon.stdout);
-  assert.ok(toon.stdout.includes('service,Billing,,,,,payments,,critical: true'), toon.stdout);
+  assert.ok(toon.stdout.includes('service,Billing,,,,,payments,,"critical: true"'), toon.stdout);
   assert.match(run('actors', file, '-f', 'text').stdout, /Billing/);
 });
 
@@ -89,7 +89,7 @@ test('a bare or empty team counts as no team and never shows in attributes', () 
   const f = path.join(dir, 'bare-team.dsl');
   fs.writeFileSync(f, 'service Billing { team, critical }\nservice Mailer { team: }\n');
   assert.deepEqual(json('actors', f).map((r) => [r.name, r.team, r.attributes]), [['Billing', '', 'critical: true'], ['Mailer', '', '']]);
-  assert.ok(run('parse', f).stdout.includes('services[2]{name,team,component,attributes}:\n  Billing,,,critical: true\n  Mailer,,,\n'));
+  assert.ok(run('parse', f).stdout.includes('services[2]{name,team,component,attributes}:\n  Billing,,,"critical: true"\n  Mailer,,,\n'));
 });
 
 test('service kind: actors and parse show the kind as written in component, valid or not, and never in attributes', () => {
@@ -108,9 +108,9 @@ test('service kind: actors and parse show the kind as written in component, vali
   ]);
   const toon = run('actors', f).stdout;
   assert.ok(toon.includes('actors[6]{kind,name,auth,tier,mfa,scope,team,component,attributes}:'), toon);
-  assert.ok(toon.includes('service,Old,,,,,,internal,critical: true'), toon);
+  assert.ok(toon.includes('service,Old,,,,,,internal,"critical: true"'), toon);
   assert.match(run('actors', f, '-f', 'text').stdout, /component/);
-  assert.ok(run('parse', f).stdout.includes('services[6]{name,team,component,attributes}:\n  Billing,payments,api,\n  Mailer,,worker,\n  Ledger,finance,,\n  Old,,internal,critical: true\n  Bare,,,\n  Empty,,,\n'));
+  assert.ok(run('parse', f).stdout.includes('services[6]{name,team,component,attributes}:\n  Billing,payments,api,\n  Mailer,,worker,\n  Ledger,finance,,\n  Old,,internal,"critical: true"\n  Bare,,,\n  Empty,,,\n'));
   assert.match(run('parse', f, '-f', 'text').stdout, /component/);
   assert.equal(json('parse', f).services[3].attributes.kind, 'internal', 'parse -f json keeps the parsed model');
 });
@@ -139,15 +139,15 @@ test('parse prints the system, counts and a table per kind of statement', () => 
   const r = run('parse', file);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, new RegExp(`^file: ${file.replace(/[\\.]/g, '\\$&')}\n`));
-  for (const t of ['counts[7]:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,team,component,attributes}:\n  Billing,payments,,critical: true\n  Mailer,,,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
-  assert.match(r.stdout, /system:\n  name: Shop\n  external: stripe \(payments\), mailer\n  data-classification: pii\n  constraint: carts expire after 30 days\n/);
+  for (const t of ['counts:\n  actors: 2\n  services: 2\n', 'actors[2]{name,auth,tier}:', 'services[2]{name,team,component,attributes}:\n  Billing,payments,,"critical: true"\n  Mailer,,,\n', 'commands[2]{actor,name,params}:', 'views[2]{name,params}:', 'boundaries[1]{name,params}:', 'policies[3]{event,rules,name}:']) assert.ok(r.stdout.includes(t), t);
+  assert.match(r.stdout, /system:\n  name: Shop\n  external: "stripe \(payments\), mailer"\n  data-classification: pii\n  constraints\[1\]:\n    - carts expire after 30 days\n/);
   assert.match(r.stdout, /Guest,checkout,cartId/);
   const bare = path.join(dir, 'bare.dsl');
   fs.writeFileSync(bare, 'event thing-happened { id }\n');
   const b = run('parse', bare);
   assert.equal(b.status, 0, b.stderr);
   assert.doesNotMatch(b.stdout, /actors\[|services\[|commands\[|views\[|boundaries\[|policies\[/);
-  assert.match(b.stdout, /counts\[7\]:\n  actors: 0\n  services: 0\n/);
+  assert.match(b.stdout, /counts:\n  actors: 0\n  services: 0\n/);
   assert.ok(r.stdout.indexOf('services[2]') > r.stdout.indexOf('actors[2]') && r.stdout.indexOf('services[2]') < r.stdout.indexOf('commands[2]'), 'services after actors, before commands');
 });
 

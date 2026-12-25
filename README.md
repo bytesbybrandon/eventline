@@ -5,7 +5,7 @@ This repository holds eventline and the products built on it, as one npm workspa
 | Folder | What it holds |
 | :--- | :--- |
 | [products/eventline](./products/eventline/) | The eventline notation, the `eventline-axi` CLI, its site and its docs. Start with its [README](./products/eventline/README.md). |
-| [products/archline](./products/archline/) | archline turns an eventline model and its non-functional requirements into an architecture you can trace. Its app is at https://bytesbybrandon.github.io/productline/archline/; the npm package is not published yet. Start with its [README](./products/archline/README.md). |
+| [products/archline](./products/archline/) | archline turns an eventline model and its non-functional requirements into an architecture you can trace. Its app is at https://bytesbybrandon.github.io/productline/archline/ and its CLI is the npm package `archline-axi`. Start with its [README](./products/archline/README.md). |
 | [products/frontline](./products/frontline/) | frontline draws the screens an eventline model states as a wireframe and reports what the model leaves unsaid about them. Its first slice is a CLI; the npm package is not published yet. Start with its [README](./products/frontline/README.md). |
 | [products/productline](./products/productline/) | productline is one app for an event model and its aspects. Its first part is the project store, which saves projects as eventline's model records; the app and the npm package are not published yet. Start with its [README](./products/productline/README.md). |
 | [packages/kernel](./packages/kernel/) | `@productline/kernel`, code the products share. Published to npm from 0.1.0, and pure so it can run in the browser. |
