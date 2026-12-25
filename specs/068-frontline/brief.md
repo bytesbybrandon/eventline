@@ -3,6 +3,9 @@
 Status: draft for owner review, 2026-12-24.
 Points marked (decided) are the owner's; everything else is a proposal.
 
+frontline is the engine behind the Screens aspect of [productline](../069-productline/brief.md), not an app of its own.
+The mocks were made before that and show it as a separate app with its own landing page.
+
 ## Problem
 
 An eventline model already says what people can do, what they can see and how a request can be refused.
@@ -21,6 +24,9 @@ It has two levels of detail over the same screens:
 2. **Full design:** the same screens with a visual identity applied, as a clickable prototype (decided).
 
 React code is a possible later output, considered only after the prototype proves useful (decided).
+
+The output is an agreed starting point for the UI, not the finished UI.
+Scroll effects, 3D scenes and similar work need choices the model does not hold, so frontline has no language for them.
 
 ## What it reads from the model
 
@@ -48,6 +54,10 @@ The first checks are:
 - A list with no empty state.
 - A screen element that names something the model no longer has.
 
+A later step adds checks from archline, only when the project also uses Architecture.
+For example, a command with a `timeout` needs a screen that says what happens when it times out.
+Screens works from the eventline model alone, and never assumes an architecture choice nobody wrote down.
+
 ## Visual identity
 
 frontline imports an identity and never creates one (decided).
@@ -56,10 +66,12 @@ Values come from `tokens.json`; `DESIGN.md` is shown as guidance and is not pars
 
 ## How it fits productline
 
-- It would live in `products/frontline/` and share code only through package names.
+- It appears as Screens in the productline app, off until a project adds it.
+- It is built after the Model and Architecture aspects share one project.
+- The engine and CLI would live in `products/frontline/` and share code only through package names.
 - It uses `@productline/kernel` and parses models with `eventline-axi` (kernel use decided).
 - Its own facts, such as layout choices and refusal messages, go in a namespace (`front` is the working name), as annotations, an extension block or a sidecar file.
-- MIT for the engine and CLI, AGPL-3.0-only for the browser app (decided).
+- MIT for the engine and CLI, AGPL-3.0-only for the browser app (decided), which is now productline's.
 - Browser first and deterministic, with no hosted storage, sign-in or AI provider in the first version.
 
 ## Success
@@ -92,6 +104,10 @@ If only the coverage checks prove useful, ship those alone.
    Settle it with a sample export before building the full design level.
 3. **The browser app may need more from eventline.**
    A browser-safe export of its host definition and overlays is still open, so check this before app work starts.
+4. **The two levels may not both be needed.**
+   The wireframe costs nothing extra to make, so people may go straight to the full design.
+   One option is to open on the full design, call it Prototype, and keep the wireframe as an optional view of the model's own names.
+   When scoring the mocks, note whether anyone switches to the wireframe, and why.
 
 ## First step
 
