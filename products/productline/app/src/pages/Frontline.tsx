@@ -206,6 +206,7 @@ const Frontline = () => {
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
   useEffect(() => history.replaceState(history.state, "", writeAddress(ui)), [ui]);
+  useEffect(() => { document.title = `${ui.model}.dsl - frontline`; }, [ui.model]);
   const open = shown?.drawn.find((s) => s.name === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal") => { setPage(false); setUi((u) => ({ ...u, screen, state })); };
   const pick = (model: string) => { setText(EXAMPLES[model]); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
