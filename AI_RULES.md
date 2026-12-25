@@ -5,10 +5,10 @@ This repository is an npm workspace monorepo, not a single React app.
 
 ## Tech stack
 
-- **Monorepo**: npm workspaces covering `products/*`, `products/archline/app` and `packages/*`.
+- **Monorepo**: npm workspaces covering `products/*`, `products/productline/app` and `packages/*`.
 - **eventline** (`products/eventline`): a plain JavaScript (CommonJS) parser, diagram renderer and `eventline-axi` CLI, plus a static site in `site/`.
 - **archline engine** (`products/archline`): plain JavaScript ES modules on Node 22 or later, with a pure domain core.
-- **archline app** (`products/archline/app`): React 19 and TypeScript, built with Vite.
+- **archline app** (`products/productline/app`): React 19 and TypeScript, built with Vite.
 - **App UI**: Tailwind CSS 3, shadcn/ui on Radix UI primitives, and lucide-react icons.
 - **App routing**: React Router 6, served below a base path on GitHub Pages.
 - **Shared kernel** (`packages/kernel`): `@productline/kernel`, pure CommonJS code that also runs in the browser.
@@ -37,7 +37,7 @@ This repository is an npm workspace monorepo, not a single React app.
 
 ## App rules
 
-These paths are inside `products/archline/app/`.
+These paths are inside `products/productline/app/`.
 
 - Keep the router in `src/App.tsx`, and add every new route to `src/routes.ts` too.
 - Put pages in `src/pages/`, components in `src/components/`, hooks in `src/hooks/` and helpers in `src/lib/`.
@@ -62,6 +62,6 @@ These paths are inside `products/archline/app/`.
 ## Before finishing
 
 - Run `npm test` from the root.
-- For app changes, also run `lint`, `typecheck` and `e2e` in `products/archline/app`.
+- For app changes, also run `lint`, `typecheck` and `e2e` in `products/productline/app`.
 - After changing `products/eventline/lib/` or its examples, run `node products/eventline/scripts/build-site.js`.
 - Write docs with one sentence per line and no em dashes.

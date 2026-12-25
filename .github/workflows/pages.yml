@@ -34,7 +34,7 @@ jobs:
         working-directory: docs-site
       # archline's app, built at the archline address from pages.json, with a copy of index.html per route (spec 010 FR-010).
       - run: npm run build
-        working-directory: products/archline/app
+        working-directory: products/productline/app
       - name: Assemble the products page, eventline under eventline/ with its docs under eventline/docs/, and archline under archline/
         run: node scripts/build-pages.js out
       - uses: actions/upload-pages-artifact@v3

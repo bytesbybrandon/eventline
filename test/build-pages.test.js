@@ -14,7 +14,7 @@ test('the artifact puts the products page on top, eventline and archline below s
     ['pages', '.'],
     ['products/eventline/site', 'eventline'],
     ['docs-site/dist', 'eventline/docs'],
-    ['products/archline/app/dist', 'archline'],
+    ['products/productline/app/dist', 'archline'],
   ]);
 });
 
@@ -58,7 +58,7 @@ const script = path.join(__dirname, '..', 'scripts', 'build-pages.js');
 function tree(json = pages) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-main-'));
   fs.writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify(json));
-  for (const src of ['pages', 'products/eventline/site', 'docs-site/dist', 'products/archline/app/dist']) {
+  for (const src of ['pages', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist']) {
     fs.mkdirSync(path.join(tmp, src), { recursive: true });
     fs.writeFileSync(path.join(tmp, src, 'index.html'), src);
   }
@@ -74,7 +74,7 @@ test('main writes every source to its folder under <out> and says so', () => {
     const r = run(tmp, 'out');
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, 'build-pages: wrote out\n');
-    for (const [src, to] of [['pages', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/archline/app/dist', 'archline']]) {
+    for (const [src, to] of [['pages', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/productline/app/dist', 'archline']]) {
       assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), src);
     }
   } finally {

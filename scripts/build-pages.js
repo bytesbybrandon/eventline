@@ -3,7 +3,7 @@
 /* Assembles what GitHub Pages serves at `site` from pages.json: the products page on top,
  * products/eventline/site/ in the folder `root` names below `site`, the built docs site under its docs/,
  * and archline's built app in the folder `archline` names below `site`.
- * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/ and products/archline/app/.
+ * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/ and products/productline/app/.
  * pages.yml deploys the tree and ci.yml stages the same tree for the disclosure and accessibility checks.
  * It fails when <out> already exists or when two sources would write the same file, so nothing is silently replaced.
  * It uses only Node built-ins, because pages.yml does not install the root dependencies.
@@ -28,7 +28,7 @@ function layout({ site, root, archline }) {
     ['pages', '.'],
     ['products/eventline/site', dir],
     ['docs-site/dist', `${dir}/docs`],
-    ['products/archline/app/dist', app],
+    ['products/productline/app/dist', app],
   ];
 }
 
@@ -85,7 +85,7 @@ function main(argv = process.argv.slice(2), from = repo) {
 
   for (const [src] of sources) {
     if (!fs.existsSync(path.join(from, src))) {
-      console.error(`build-pages: ${src} is missing. Run npm ci && npm run build in docs-site/, and npm run build in products/archline/app/, first.`);
+      console.error(`build-pages: ${src} is missing. Run npm ci && npm run build in docs-site/, and npm run build in products/productline/app/, first.`);
       process.exit(1);
     }
   }

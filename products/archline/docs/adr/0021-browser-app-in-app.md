@@ -2,6 +2,9 @@
 
 Status: accepted (2026-12-23), done 2026-12-24 (spec 010 phase 5 removed `site/` with its vendored bundles; phase 6 published the app at https://bytesbybrandon.github.io/productline/archline/); amended 2026-12-25 (spec 013, ADR-0024: the engine package is renamed `archline-axi`, which the app imports instead of `archline`)
 
+Moved 2026-12-25 ([spec 071](../../../../specs/071-productline-app-shell/spec.md)): the app is now the package `productline-app` in `products/productline/app/`, where it grows into productline's app and still builds archline's app at the same address.
+The decision below is unchanged.
+
 Spec: [specs/010-archline-ui](../../specs/010-archline-ui/spec.md)
 
 ## Context

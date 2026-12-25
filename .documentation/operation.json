@@ -1,23 +1,51 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "f16eafc5c0216d2f9b7473219282247d0f36f72be31b5717cd158fcd7f847e6f",
-  "source_fingerprint": "3f866db4acd5e90a4d0ee0270914b9eb9443fe3c22f98fd715f910d840906640",
-  "checkpoint_hash": "a6819cd0c98f31049050d25aaa2331eba3b294094ec89137115fd207f87d9f41",
+  "plan_hash": "05fd190b4192b72175a1bd25f8c77ec7ee3e417d93d481f1249a80e8b30812eb",
+  "source_fingerprint": "3a7f3605784f648ee6bc450ef6bf579c2d045b9a61f9a30c1e54a7a0a4fdaa18",
+  "checkpoint_hash": "e0b9c187a0e23290e555ef455038a0e8955b648979b49c1322bb77d99a0b12e8",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
-      "type": "create",
-      "path": "products/productline/README.md",
+      "type": "edit",
+      "path": "README.md",
       "status": "completed",
-      "output_hash": "289caeb6fc655e9e117f150b18888fd5ad0ab94c289a180ad80c94f893aca5c2"
+      "output_hash": "e5c62c8da00a13ff850d3fbbd0e18b342f3c3c0742f5bda4a911cee66382cbab"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "README.md",
+      "path": "AGENTS.md",
       "status": "completed",
-      "output_hash": "5ae7d1f019b6ec6a70d6236b30e44186b4c5fbd5815d6841569f9523f9c893af"
+      "output_hash": "fb86a9a11e4f349139390722f95a1fbd32fcbd9c63f33ccd48bdb04f34980e25"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "AI_RULES.md",
+      "status": "completed",
+      "output_hash": "d355934cc96795ffed440f405c76317b181f15cc2d79d9c3da843edd28f34754"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/archline/README.md",
+      "status": "completed",
+      "output_hash": "3efc32fd550a1ba00cc8713aa2599ace713ab1c5e26692e4b40d910d3a64b2d6"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "products/archline/docs/adr/0021-browser-app-in-app.md",
+      "status": "completed",
+      "output_hash": "ce451a5461bebbdf85001f53c23f91ce4e07dba540fd6b99909a7ab3c42a69fe"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "db0c92aada6279358c9fe84e40fe6177abcc7330e0df364565b3c794ffb625f4"
     }
   ]
 }

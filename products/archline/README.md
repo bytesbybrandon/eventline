@@ -38,7 +38,7 @@ node bin/archline-axi.mjs export test/fixtures/cli/billing.dsl -o billing.json
 node --test
 
 # run the browser app (Vite prints its address)
-npm run dev -w archline-app
+npm run dev -w productline-app
 ```
 
 Every choice is an `.arch` line: style, groupings, units, counts, loads, stores, caches, workflows and the rest.

@@ -152,7 +152,7 @@ Nothing it writes is committed.
 The build fails on a broken link between pages.
 `.github/workflows/pages.yml` runs `scripts/build-pages.js`, which puts the products page at `/productline/`, the landing page and app under `eventline/`, the docs under `eventline/docs/` and archline's app under `archline/`, and deploys them as one Pages artifact.
 
-To preview locally, run `npm ci && npm run build` in `docs-site/` and `npm run build` in `products/archline/app/`, then `node scripts/build-pages.js <dir>/productline` at the repository root, and serve `<dir>` so the artifact appears at `/productline/`.
+To preview locally, run `npm ci && npm run build` in `docs-site/` and `npm run build` in `products/productline/app/`, then `node scripts/build-pages.js <dir>/productline` at the repository root, and serve `<dir>` so the artifact appears at `/productline/`.
 A new file in `docs/` needs an entry in `PAGES` in the sync script and in the sidebar in `docs-site/astro.config.mjs`.
 `test/docs-site.test.js` fails if either is missing.
 

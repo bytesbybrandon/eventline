@@ -75,7 +75,7 @@ jobs:
       - run: npm run build
         working-directory: docs-site
       - run: npm run build
-        working-directory: products/archline/app
+        working-directory: products/productline/app
       - name: Stage what GitHub Pages serves for the disclosure scan
         # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, its docs under eventline/docs/, and archline's app under archline/.
         run: node scripts/build-pages.js disclosure/pages
@@ -110,7 +110,7 @@ jobs:
 
   archline-app:
     name: archline app
-    # Lint, types, build and the Playwright suite of products/archline/app against its production build (spec 010 FR-015),
+    # Lint, types, build and the Playwright suite of products/productline/app against its production build (spec 010 FR-015),
     # in the pinned Playwright image the pixel references were captured in (FR-018); its tag is the lockfile's @playwright/test.
     runs-on: ubuntu-latest
     container:
@@ -127,13 +127,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-        working-directory: products/archline/app
+        working-directory: products/productline/app
       - run: npm run typecheck
-        working-directory: products/archline/app
+        working-directory: products/productline/app
       - run: npm run build
-        working-directory: products/archline/app
+        working-directory: products/productline/app
       - run: npm run e2e
-        working-directory: products/archline/app
+        working-directory: products/productline/app
         env:
           CI: true
       - uses: actions/upload-artifact@v4
@@ -141,8 +141,8 @@ jobs:
         with:
           name: archline-app-playwright-report
           path: |
-            products/archline/app/playwright-report
-            products/archline/app/test-results
+            products/productline/app/playwright-report
+            products/productline/app/test-results
 
   accessibility:
     name: WCAG 2.2 AA check of the published pages
@@ -174,7 +174,7 @@ jobs:
       packages: |
         products/eventline
         products/archline
-        products/archline/app
+        products/productline/app
         products/frontline
         products/productline
         packages/kernel

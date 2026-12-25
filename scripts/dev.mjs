@@ -11,7 +11,7 @@ const repo = path.join(import.meta.dirname, '..');
 const { site, root, archline } = JSON.parse(fs.readFileSync(path.join(repo, 'pages.json'), 'utf8'));
 const { values } = parseArgs({ options: { port: { type: 'string', default: '8080' } } });
 const port = Number(values.port);
-const app = path.join(repo, 'products/archline/app');
+const app = path.join(repo, 'products/productline/app');
 
 // Tailwind finds its config and its content globs from the working directory, and only archline's app uses it.
 process.chdir(app);

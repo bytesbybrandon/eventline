@@ -15,7 +15,7 @@ if (!dyad) throw new Error("usage: node e2e/visual/capture-dyad.mjs <path of the
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "archline-dyad-"));
 execFileSync("git", ["-C", dyad, "archive", "-o", path.join(tmp, "dyad.tar"), COMMIT]);
-const out = path.join(REPO, "products/archline/app/e2e/visual/references/dyad");
+const out = path.join(REPO, "products/productline/app/e2e/visual/references/dyad");
 fs.mkdirSync(out, { recursive: true });
 
 inImage(
@@ -25,7 +25,7 @@ cd /dyad && pnpm install --frozen-lockfile && pnpm build
 (pnpm preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
 ${COPY_REPO}
 until node -e "fetch('http://localhost:4173/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; do sleep 1; done
-cd /work/products/archline/app
+cd /work/products/productline/app
 VISUAL_TARGET=dyad DYAD_URL=http://localhost:4173/ npx playwright test e2e/visual.spec.ts --grep "^.+ dyad: " --update-snapshots=all
 rm -f /out/*.png && cp e2e/visual/references/dyad/*.png /out/`,
   [[tmp, "/in", "ro"], [out, "/out", "rw"]],
