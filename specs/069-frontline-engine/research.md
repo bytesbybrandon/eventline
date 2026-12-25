@@ -2,16 +2,17 @@
 
 ## R1: How the engine gets eventline
 
-**Decision**: the engine takes `parse` and `check` as arguments; `bin/frontline.mjs` loads them with `createRequire(import.meta.url)('eventline-axi/parser')` and `('eventline-axi')`, as `products/archline/bin/archline.mjs` loads `parse`.
+**Decision**: the engine takes `parse` and `check` as arguments and imports the kernel with the default import `import kernel from '@productline/kernel'`, as archline does; a test asserts no file in `src/` imports `eventline-axi` or a `node:` module; `bin/frontline.mjs` loads them with `createRequire(import.meta.url)('eventline-axi/parser')` and `('eventline-axi')`, as `products/archline/bin/archline.mjs` loads `parse`.
 **Rationale**: contract 2.1 and 2.2: the engine never imports eventline, so the browser app can inject the bundled parser.
 **Alternatives considered**: importing `eventline-axi` in `src/`: couples the engine to the Node entry and breaks the shared-engine rule.
 
 ## R2: Reading the front overlay through the kernel path check() uses
 
-**Decision**: `readFront(model)` builds a registry of `[FRONT]` with `createRegistry`, an element index with `ids.createIndex` over the model's commands (kind `command`) and read models (kind `view`), runs `runCarrier(registry, 'front', 'annotation', { name, raw, element, kind }, { model, index, line })` for each `front` entry of an element's `namespaced`, and merges the entries with `buildOverlay`.
-**Rationale**: this is the sequence `lib/rules/extensions.js` runs inside `check()`, with the same extension definition, so the wireframe and `check()` read one syntax through one parser (FR-003a).
+**Decision**: the one reader is `check()` itself. The engine calls `check(model, { extensions: [ext] })` once, where `ext = frontExtension(capture)` is defined for that call; the coverage rule's check function stores `view.overlay('front')` in the call's closure, so the engine gets the identical overlay `check()` built, with no module-level state.
+`FRONT`, exported for `validate` and other hosts, is `frontExtension()` with no capture.
+**Rationale**: eventline groups elements (contexts, repeated declarations) inside `check()`; reusing its overlay avoids a second implementation of that grouping (FR-003a). A test compares the captured overlay with what `view.overlay('front')` gives on the four fixtures and on a fixture with a command declared twice and a `@front` annotation on a read model.
 A spike on the pinned 1.29.0 confirmed that with `FRONT` loaded a rule receives `{"command:openInvoice":{"message":...}}` from `billing-front.dsl` and the `unchecked-namespace` finding is gone.
-**Alternatives considered**: reading `namespaced[].raw` with a regex in the renderer: a second parser, rejected by the spec; taking the overlay from `check()`: it returns findings only.
+**Alternatives considered**: frontline's own `createRegistry`, `ids.createIndex` and `buildOverlay` over `namespaced`: reimplements eventline's element grouping and can disagree with it; reading `namespaced[].raw` with a regex: a second parser.
 
 ## R3: The annotation syntax
 
@@ -22,10 +23,13 @@ Anything else calls `ctx.report` with the expected form and returns `undefined`,
 
 ## R4: Where the coverage checks run
 
-**Decision**: `coverage(model, overlay, { text })` in `src/coverage.js` returns the five items as data; each of the five `FRONT` rules calls it and maps its item to findings.
-The engine calls `coverage` directly for the report and the wireframe.
+**Decision**: `coverage(model, overlay, { file, text })` in `src/coverage.js` returns the five items as data.
+The first `FRONT` rule's check function calls it without text and reports the findings of all five rule ids (the kernel allows one check to report several rules of its namespace); the other four rules have an empty check, and every rule has its title, why and fix.
+The engine calls `coverage` again with the text for the report and the wireframe, and prints `check()`'s findings except those five rule ids, so every kernel and malformed-annotation finding prints once.
 **Rationale**: the report prints contract 1.5's sentences, which join several elements in one sentence ("cannot tell for InvoiceStatus and OverdueInvoices, since neither has..."); kernel findings are one message each.
-Contract 1.5 cites the timer policy's `from` clause at `:34`, a line `parse` does not record (`policies[].from` has no line), so the engine finds it in the model text within the policy's lines; the rules, which get no text, cite the policy's first line instead.
+Contract 1.5 cites the timer policy's `from` clause at `:34`, a line `parse` does not record (`policies[].from` has no line), so the report finds it in the model text within the policy's lines, skipping comment lines, marked as a `shortcut:` in the code and pinned by a test.
+The rule finding, which has no text, cites the read model's line and says "also read by a timer policy (billing.dsl:33-35)".
+A line for a policy's `from` in eventline's parse result would remove the search; that is an eventline change and goes to the owner (plan, Owner items).
 **Alternatives considered**: formatting the report from rule findings: would need the sentence parts smuggled through messages.
 
 ## R5: Determinism and self-containment of the HTML
@@ -36,7 +40,7 @@ Contract 1.5 cites the timer policy's `from` clause at `:34`, a line `parse` doe
 
 ## R6: Coverage of the CLI and the tier limits
 
-**Decision**: `measure` tiers `src/` and `bin/` at P1 (CC 12, CRAP 15); `npm run measure` is `node ../../scripts/measure.js . --max-cc 30 --max-crap tier`; CLI tests spawn the CLI, and `measure.js` collects their coverage because it sets `NODE_V8_COVERAGE` for the whole `npm test`, child processes included.
+**Decision**: `measure.paths` is `["src", "bin"]`, both tiered P1 (CC 12, CRAP 15); `npm run measure` is `node ../../scripts/measure.js . --max-cc 12 --max-crap tier`; CLI tests spawn the CLI, and `measure.js` collects their coverage because it sets `NODE_V8_COVERAGE` for the whole `npm test`, child processes included.
 **Rationale**: the team lead's gate: new code under its tier limits, no allow list; P1 matches archline's `src/` and `bin/`.
 The app slice can move `src/` to P0 when it joins an edit loop.
 **Alternatives considered**: `--max-crap 30` as archline: looser than the tier limits the team lead asked for.

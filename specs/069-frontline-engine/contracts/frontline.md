@@ -13,7 +13,8 @@ const out = frontline(text, { parse, check, file: 'billing.dsl' });
 - `parse` is `eventline-axi/parser`'s `parse`; it throws eventline's `ParseError` for a model that does not parse, and `frontline` lets it through.
 - `check` is `eventline-axi`'s `check`, called once as `check(model, { extensions: [FRONT] })`.
 - `file` is the name citations use; the CLI passes the model's basename.
-- `FRONT` is the frozen `kernel.defineExtension` result, namespace `front`, version `0.0.1`.
+- `FRONT` is `frontExtension()`, a frozen `kernel.defineExtension` result, namespace `front`, version `0.0.1`; the engine defines its own instance per call, whose rule captures the overlay `check()` built.
+- `src/` imports the kernel as `import kernel from '@productline/kernel'`, as archline does, and never imports `eventline-axi`.
 
 ## front annotations
 
@@ -26,7 +27,8 @@ A value of any other form gives the `front` finding `Expected @front.message(COD
 
 ## front rules
 
-`unoffered-command`, `unshown-read-model`, `unmessaged-refusal`, `list-without-empty`, `stale-front-fact`: tier `extension`, severity `info`, category `coverage`; each reports one finding per entry of its coverage item, with the entry's line.
+`unoffered-command`, `unshown-read-model`, `unmessaged-refusal`, `list-without-empty`, `stale-front-fact`: tier `extension`, severity `info`, category `coverage`, each with a title, why and fix.
+The first rule's check reports the findings of all five ids, one per entry of its coverage item, with the entry's line; check 2's timer-policy clause cites the policy's lines, such as `also read by a timer policy (billing.dsl:33-35)`, because the rule has no model text.
 
 ## CLI
 
@@ -62,6 +64,6 @@ eventline findings
 - policy-guard: Policy on "invoice-opened" has an unguarded rule (billing.dsl:44)
 ```
 
-The `wireframe:` line names the path written; the eventline lines are `check`'s findings outside the `front` namespace, in `check`'s order, with each finding's own line.
+The `wireframe:` line names the path written; the eventline lines are `check`'s findings except the five coverage rule ids (so a malformed `@front` annotation or a kernel finding prints there once), in `check`'s order, with each finding's own line.
 On `billing-front.dsl` item 3 reads `none` followed by the same `ALREADY_REFUNDED` note.
 With line 22's code renamed to `AMOUNT_NOT_POSITIVE`, item 3 reads `AMOUNT_NOT_POSITIVE on InvoicesPage (billing-front.dsl:22).` and item 5 reads `the message on openInvoice names AMOUNT_INVALID, which the model no longer has (billing-front.dsl:21).`
