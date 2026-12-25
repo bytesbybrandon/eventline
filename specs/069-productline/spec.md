@@ -209,6 +209,14 @@ Team lead calls, 2026-12-25:
 - Q: Does every change from another tab clear the undo list (FR-023)? → A: Only changes to the model's text or an aspect's text; a positions-only change does not.
 - Q: Where do the shared contract tests (FR-008) live? → A: In `products/productline`; they load `products/eventline/site/app/store.js` unchanged and check the stored record.
 - Q: Does the 1 MB limit (FR-037) apply to records in storage? → A: No; only to files and links coming in.
+- Q: Which licence does `products/productline` take? → A: AGPL-3.0-only, because the store is app code and the brief puts the app under that licence.
+
+Plan review, 2026-12-25 (team lead):
+
+- Q: How is a timeline checked, when archline does not export `isEntry`? → A: Through `decodeDocument` on a baseline document holding only that timeline; the store uses archline's exported functions only and never imports a file inside archline.
+- Q: Which text counts as an empty model? → A: Text with no statements (empty, whitespace or comments only); it maps to `source: null`, archline's baseline.
+- Q: Does a `drawn` that is present while the text draws make the record damaged? → A: No; opening never writes, and `drawn` is dropped at the next write.
+- Q: What link does an empty project with only the Model get? → A: None; the result's reason is `empty`.
 
 Fixes made in this session, each with its reason:
 
@@ -257,7 +265,7 @@ The name follows eventline's rule: while `name` equals the name of the text's `s
 | `architecture.rev` | integer, 1 when created | not allowed |
 | `architecture.text` | string, `DEFAULT_ARCH` when created | not allowed |
 | `architecture.positions` | `{ [node key]: { x, y } }`, numbers | `{}` |
-| `architecture.timeline` | archline's entries, at most 100, each passing archline's `isEntry`, with `at` as archline writes it (an ISO time string) | `[]` |
+| `architecture.timeline` | archline's entries, at most 100, with `at` as archline writes it (an ISO time string); the list is valid when `decodeDocument` accepts a baseline document (`source: null`, `DEFAULT_ARCH`, no positions) holding it | `[]` |
 | `screens` | left for frontline's spec | kept untouched, as any unknown field is |
 
 Unknown fields of `project` and of the record are kept on every write.
@@ -274,8 +282,8 @@ On write the store reads the stored record and, part by part, compares the store
 | `architecture.text` | it differs from the base; `architecture.rev` is the check | conflict when both tabs changed it |
 | `architecture.on` | it differs from the base | this tab wins |
 | `architecture.positions` | per box: a key whose value differs from the base | each box this tab moved wins; every other box is the stored one |
-| `architecture.timeline` | this tab appended entries | appended to the stored timeline, then the oldest past 100 dropped |
-| `drawn` | never compared | recomputed from the merged text |
+| `architecture.timeline` | this tab appended or removed entries, by `id`, against the base | entries this tab removed (as undo does) are removed from the stored timeline, entries it appended are appended, every other entry is kept, then the oldest past 100 are dropped |
+| `drawn` | never compared | recomputed from the merged text; a `drawn` left while the text draws is not damage, opening never writes, and the next write drops it |
 
 So D3 holds as "its own revision or rule": the two texts have revisions, and positions, the `on` flag and the timeline merge by the rules above without one.
 
@@ -283,7 +291,7 @@ So D3 holds as "its own revision or rule": the two texts have revisions, and pos
 "Can be drawn" (FR-004) is `importEventlineDsl(text, { parse }).ok` with the injected eventline parser.
 It is checked only while an aspect is on; a project with only the Model never gets `drawn`.
 Opening Architecture runs, in this order:
-1. Translate the current text; when it fails, translate `drawn`; when there is neither, there is no draft (an empty model draws archline's baseline).
+1. Translate the current text; when it fails, translate `drawn`; text with no statements (empty, whitespace or comments only) has no draft and maps to `source: null`, archline's baseline.
 2. The gate: `parseArch(architecture.text, archReferences(draft))`, with the draft from step 1, so `drawn` feeds the references when it is in use.
    An error stops here: the result carries the text and the gate's diagnostics, and the Model still opens.
 3. `decodeDocument` on a format 7 document built from the same source, `architecture.text`, positions and timeline.
@@ -294,6 +302,8 @@ The result is `{ ok, from: 'text' | 'drawn' | null, diagnostics, unplaced, doc? 
 **Bursts and undo.**
 A burst starts with a model edit and ends when the injected scheduler fires 2 seconds after the last edit, or at once on `flush()`, a change to any other part, undo or redo, a change from another tab, opening another project, or closing (C2 calls `flush()` on `pagehide` and on blur).
 Ending a burst writes one record and, when Architecture is on, one timeline entry from archline's `updateModel` on the document as it was before the burst.
+When that document has `source: null` (the burst started from an empty model) or could not be opened, the burst writes no entry, and the document is built again from the current text; nothing throws.
+A change from another tab reaches the undo list through `external(record, changedParts)`: it ends the burst, and clears the list only when `changedParts` holds the model's text or an aspect's text (FR-023).
 Undo holds up to 100 steps per tab in memory; each step restores every part the step changed, and is written as an ordinary change.
 
 **Conflicts.**
@@ -307,6 +317,8 @@ Every write returns `{ ok: true, record }` or `{ ok: false, reason }`, with `rea
 
 **Links.**
 `#share=` is unpadded base64url of the UTF-8 JSON `{ v: 1, name, text, architecture?: { text, positions } }`, the encoding eventline uses for `#play=` (plan research R6); `architecture` is present only when it is on, and there is no timeline, `id`, `rev` or `drawn`.
+A project with only the Model and no statements in its text gets no link; the result's reason is `empty`.
+Reading a `#play=` link ignores eventline's view parameters after it (`&d=`, `&n=`, `&links=`).
 A link is the same as a saved project (FR-030) when its name, text and each shared part are equal after line endings are normalised to `\n`.
 
 **Project file.**

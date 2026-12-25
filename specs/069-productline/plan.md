@@ -13,7 +13,7 @@ There is no UI, no app shell, no `pages.json` change and no site or docs-site ch
 ## Technical Context
 
 **Language/Version**: JavaScript (ES modules), Node 22; browser-safe, no Node built-ins in `src/`.
-**Primary Dependencies**: `archline` 0.0.1 (workspace) at run time; `eventline-axi` 1.29.0 for the tests only, its parser injected.
+**Primary Dependencies**: `archline` 0.0.1 (workspace) at run time, through its package exports only; `eventline-axi` 1.29.0 for the tests only, its parser injected.
 **Storage**: an injected object with `getItem`, `setItem`, `removeItem`, `key` and `length` (localStorage in the browser, a Map-backed fake in tests).
 **Testing**: `node --test` in `products/productline`, run by the root `npm test`.
 **Target Platform**: the productline app (lane C2) in the browser; Node for tests.
@@ -28,7 +28,7 @@ There is no UI, no app shell, no `pages.json` change and no site or docs-site ch
 |---|---|---|
 | I. Pure Library Core | `src/` takes storage, clock, scheduler, ids and the parser as arguments; no I/O | pass |
 | II. The Model Is the Only Source of Truth | the model's text is saved once, in `text`; `drawn` is a hint for drawing only (FR-003, FR-004) | pass |
-| III. One Implementation | archline's own `importEventlineDsl`, `parseArch`, `archReferences`, `decodeDocument`, `updateModel` and `isEntry`-checked entries; eventline's store is tested against, not copied | pass |
+| III. One Implementation | archline's exported `importEventlineDsl`, `parseArch`, `archReferences`, `decodeDocument`, `DEFAULT_ARCH` and `createArchline` (`updateModel`), timelines checked through `decodeDocument`; eventline's store is tested against, not copied | pass |
 | IV. Performance | P1, linear in the record; no bundle changes | pass |
 | V. Generated docs | no rules or `docs/` changes | pass |
 | VI. Verified changes | `npm test`, `npm run measure` with `--max-cc 12 --max-crap tier`, CI | pass |
@@ -54,7 +54,7 @@ specs/069-productline/
 ### Source Code (repository root)
 
 ```text
-products/productline/package.json     # name productline, private, AGPL-3.0-only, type module, measure field (src/ P1)
+products/productline/package.json     # name productline-project (not the root's productline), private, AGPL-3.0-only, type module, measure field (src/ P1)
 products/productline/LICENSE          # AGPL-3.0, as products/archline/app
 products/productline/README.md        # what the store is and how to test it (docs-steward)
 products/productline/.gitignore       # as products/frontline
@@ -62,7 +62,7 @@ products/productline/src/index.js     # public exports
 products/productline/src/project/record.js        # shape checks, defaults, sameText, fnv1a, modelName rule
 products/productline/src/project/store.js         # createProjectStore: list, open, create, turnOn, hide, write and merge, keepMine, loadTheirs, duplicate, remove, discardProject, meta
 products/productline/src/project/architecture.js  # drawable, openArchitecture (translate, gate, decode), burstEntry (updateModel)
-products/productline/src/project/history.js       # createHistory: bursts on an injected scheduler, undo and redo, 100 steps
+products/productline/src/project/history.js       # createHistory: bursts on an injected scheduler, undo and redo, 100 steps, external(record, changedParts)
 products/productline/src/project/links.js         # #play=, #share=, #project=, archline #m=
 products/productline/src/project/files.js         # project file, .dsl and .arch files, pairing, archline JSON, bring-in offer
 products/productline/test/*.test.js               # one per source file, plus contract.test.js and paper.test.js

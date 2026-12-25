@@ -22,10 +22,15 @@ Decision: open Architecture in the spec's order (translate, gate, decode), and t
 
 ## R4: Timeline entries
 
-archline's `record` writes an entry only through a decider event, with `at` from its clock as an ISO string, and `isEntry` checks `id`, `at` and `name` are strings.
+archline's `record` writes an entry only through a decider event, with `at` from its clock as an ISO string; `isEntry` is not exported, so a timeline from a file or storage is checked with `decodeDocument` on a baseline document holding it (`at` as a number is refused, probed).
 Decision: at the end of a burst the store calls `createArchline({ clock, ids }).updateModel(before, translated)` on the document opened at the start of the burst, and keeps only the new entry, appended to the stored timeline.
 The clock is `{ now: () => new Date(deps.now()).toISOString() }` and ids come from `deps.uuid`.
-When the document could not be opened before the burst, or the new text does not draw, no entry is written.
+When the document before the burst has `source: null`, could not be opened, or the new text does not draw, no entry is written; `updateModel` refuses a document with no model (probed), so the document is built again instead.
+
+## R4b: Empty text
+
+`importEventlineDsl` accepts empty and comment-only text, but archline's baseline is a document with `source: null`.
+Decision: text whose parse has no `system` and empty lists is an empty model and maps to `source: null`.
 
 ## R5: Timers
 
@@ -48,6 +53,7 @@ It needs no crypto API and is only a "changed since" check, so collisions cost a
 ## R8: Workspace and dependencies
 
 `products/*` is already a root workspace, so the new folder is picked up by `npm install`.
+The package is named `productline-project`, so it does not share the root package's name `productline`.
 `archline` is private and unpublished, so it is depended on as `"archline": "0.0.1"`, as `products/archline/app` does; a later lane renames it to `archline-axi` 0.1.0 and updates this entry.
 `eventline-axi` is a dev dependency in the registry tarball form its siblings use.
 `npm install` regenerates the lockfile; its diff is checked to hold only this workspace, and bin file modes changed by the install are restored.
