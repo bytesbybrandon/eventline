@@ -52,7 +52,7 @@
 - [X] T021 The paper test, one step per row, in `test/paper.test.js`
 - [X] T022 CI: the `products/productline` measure step and its disclosure packages entry in `.github/workflows/ci.yml`
 - [X] T023 Run `npm run measure` in `products/productline` (`--max-cc 12 --max-crap tier`, no allow list) and fix any function over its limit
-- [ ] T024 Write `products/productline/README.md` through docs-steward in maintain mode, after the owner approves its plan
+- [X] T024 Write `products/productline/README.md` through docs-steward in maintain mode, after the owner approves its plan
 - [X] T025 Run `npm test` at the root and the quickstart
 
 ## Scenario map

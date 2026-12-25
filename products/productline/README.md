@@ -1,0 +1,59 @@
+# productline
+
+productline is one app for an event model and the aspects built on it: the Model (eventline), Architecture (archline) and, later, Screens (frontline).
+This folder holds its first part, the project store; the app itself comes in a later change.
+
+## The project store
+
+The store saves a project the way eventline's app saves a model, at `eventline.app.v1.model.<id>`, with one added field, `project`, for everything else.
+A project with only the Model has no `project` field, so every model saved in eventline is already a project and eventline's app keeps working on the same records.
+[Spec 069](../../specs/069-productline/spec.md) gives the record field by field, in its "Lane C1: the store contract" section.
+
+It covers:
+
+- Turning Architecture on and off, keeping its text, positions and timeline while it is hidden.
+- Keeping `drawn`, the last model text that could be drawn, while the current text is half typed.
+- Merging two tabs part by part: a conflict only when both changed the same text, and each box's last move winning.
+- Undo for the whole project, with a burst of typing as one step and one timeline entry.
+- Share links (`#play=`, `#share=`, `#project=`, and archline's `#m=`), the project file, and the `.dsl` and `.arch` files the command-line tools read.
+- Bringing in the document archline's app saved, which is left as it was.
+
+Architecture opens through archline's exported functions only.
+The `.arch` text first goes through `parseArch(text, archReferences(draft))`, because `decodeDocument` alone accepts some text that check rejects.
+A project opens whatever state its parts are in: a problem in Architecture never keeps the Model from opening.
+
+## Using it
+
+The store is a plain ES module with no file system or network access, so the app can bundle it for the browser.
+It takes everything it touches as arguments: the storage, a clock, a scheduler for the 2-second burst timer, an id source and eventline's parser.
+
+```js
+import { createProjectStore, createHistory, writeBurst, turnOn } from 'productline-project';
+import { parse } from 'eventline-axi/parser';
+
+const deps = { parse, now: Date.now, uuid: () => crypto.randomUUID(), schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } };
+const store = createProjectStore(localStorage, deps);
+const history = createHistory({ schedule: deps.schedule, onEnd: writeBurst(store, deps) });
+
+const model = store.create({ text: 'system Shop {}' }).record;
+const project = store.write(model, turnOn(model)).record;
+```
+
+Every write returns `{ ok: true, record }` or `{ ok: false, reason }`, where the reason is `storage`, `deleted`, `conflict`, `practice`, `newer` or `damaged`.
+
+## Tests
+
+From the repository root, after `npm install`:
+
+```bash
+npm test --workspace products/productline
+node --test --test-reporter=spec products/productline/test/paper.test.js
+```
+
+The second command runs the spec's paper test, one step per row.
+`test/contract.test.js` runs eventline's own store, unchanged, on the same storage as this one.
+In this folder, `npm run measure` holds every function to CC 12 and the P1 CRAP limit, with no allow list.
+
+## License
+
+AGPL-3.0-only, as the productline app will be; see [LICENSE](./LICENSE).
