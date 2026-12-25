@@ -49,7 +49,7 @@ test("a written message clears the gap by the engine, and opens on its own scree
   await expect(page.locator(".easel .g-error")).toHaveText(`LOAN_LIMIT ${words}`);
   await expect(mark(page)).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText(`${GAPS - 1} gaps left.`);
-  await expect(page.locator(".ask__kept")).toContainText('LOAN_LIMIT="No more than \\"three\\" (or C:\\\\) // $& please")');
+  await expect(page.locator(".ask__kept")).toContainText('LOAN_LIMIT="No more than \\"three\\" (or C:\\\\) // $& please"');
   await expect(page.locator(".scrap")).toHaveCount(0);
 
   await said(page).fill("");
@@ -65,6 +65,18 @@ test("a written message clears the gap by the engine, and opens on its own scree
     await expect(page.locator(".board .cap b")).toHaveText("ToolPage");
     await expect(page.locator(".one .g-error")).toHaveText(`LOAN_LIMIT ${words}`);
     await expect(page.locator("#cover-h")).toHaveText(`${GAPS - 1} gaps`);
+  }
+});
+
+test("the question stays where it is while the answer is written", async ({ page }) => {
+  await page.goto("./");
+  await peel(page);
+  const top = async () => (await said(page).boundingBox())!.y;
+  const before = await top();
+  for (const words of ["a", "A longer answer that takes the model's line over one more row, and then some more of it to be sure."]) {
+    await said(page).fill(words);
+    await expect(page.locator(".ask__kept")).toContainText(words);
+    expect(await top()).toBeCloseTo(before, 0);
   }
 });
 
@@ -90,11 +102,15 @@ test("scrolling through the page settles every gap, one after another", async ({
   await expect(page.locator("#cover-h")).toHaveText("Everything is covered");
   await expect(page.locator(".f-film")).toHaveCount(0);
   // Each page keeps its own layout on the one document they share (spec 076 plan, Risks).
-  const body = () => page.evaluate(() => getComputedStyle(document.body).display);
-  expect(await body()).toBe("flex");
+  const layout = () => page.evaluate(() => [getComputedStyle(document.body).display, document.documentElement.scrollHeight]);
+  const arrived = await layout();
+  expect(arrived[0]).toBe("flex");
+  await page.reload();
+  await expect(page.locator("#cover-h")).toHaveText("Everything is covered");
+  expect(await layout()).toEqual(arrived);
   await page.locator(".top .mark").click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await body()).toBe("block");
+  expect((await layout())[0]).toBe("block");
   await expect(page.getByRole("status")).toBeEmpty();
 });
 

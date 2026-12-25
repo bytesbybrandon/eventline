@@ -28,8 +28,9 @@ export function partOf(drawn: Screen[], kind: Kind, name: string): Part | undefi
   return all.find((p) => p.kind === kind && p.name === name);
 }
 
-const refuser = (drawn: Screen[], code: string, line: number) =>
-  drawn.flatMap((s) => s.parts).find((p) => p.kind === "command" && p.refusals.some((r) => r.code === code && r.line === line))?.name ?? "";
+// The command a refusal or a message line belongs to: the engine gives the page the line, as the CLI's JSON does, and not the command.
+const commandAt = (drawn: Screen[], line: number) =>
+  drawn.flatMap((s) => s.parts).find((p) => p.kind === "command" && p.line <= line && line <= p.endLine)?.name ?? "";
 
 /**
  * The coverage findings of one engine result as gaps, in the engine's order.
@@ -37,16 +38,16 @@ const refuser = (drawn: Screen[], code: string, line: number) =>
  * # Performance & Risk Budget
  * - Tier: P1 (runs on every key in the landing page's message box, on one model of about 100 lines)
  * - Complexity: O(g * p) where g, p = gaps and parts
- * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: from test/frontline-gaps.test.js; target >= 80%
- * - CRAP Score: 7.0 at full coverage; threshold <= 15
+ * - CRAP Score: 5.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function openGaps({ drawn, coverage }: Seen): Gap[] {
   return coverage.flatMap((item) => item.entries.map((e) => {
     const rule = item.id as Rule;
     const line = e.line ?? 0;
-    const element = e.name ?? e.command ?? refuser(drawn, e.code ?? "", line);
+    const element = e.name ?? commandAt(drawn, line);
     const name = e.code ?? element;
     return { key: `${rule}:${name}`, rule, name, element, kind: KIND[rule], actor: e.actor ?? "", line };
   }));

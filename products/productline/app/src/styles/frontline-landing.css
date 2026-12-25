@@ -122,10 +122,14 @@
     .tile .g-table tbody tr:first-child { padding-top: 0; border-top: 0; }
   }
   /* With room for the whole bench, the stage stays put and scrolling peels the film. use-peeling.ts uses the same query. */
-  @media (min-width: 60rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
+  @media (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
     .act { height: 300svh; }
     .peel { position: sticky; top: 0; height: 100svh; }
     .bench { height: 100%; padding-block: 3rem; }
+    .ask { padding-bottom: 6rem; } /* room for .ask__kept */
+    .ask h2 { font-size: min(clamp(2.3rem, 3.9vw, 4.2rem), 6.3vh); }
+    .ask form { position: relative; }
+    .ask__kept { position: absolute; top: 100%; } /* below the form, so the question does not move as the line grows */
     .easel__screen { position: absolute; inset: 0; width: 58rem; height: fit-content; margin: auto; }
     .easel__screen .gen { min-height: 43rem; }
     /* The wall stays put too, and scrolling pulls its sheets off one by one. */
@@ -149,7 +153,7 @@
 
   /* ---------- this page's own parts, in the mock's values ---------- */
   .is-off > :is(.film, .cast, .flap) { visibility: hidden; } /* a sheet that is all the way off is not over anything */
-  .ask__kept { font-size: 0.9375rem; }
+  .ask__kept { margin-top: 0.7rem; font-size: 0.9375rem; }
   .ask__kept code { display: block; margin-top: 0.3rem; padding-left: 0.8rem; border-left: 5px solid var(--guide); overflow-wrap: anywhere; }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; padding: 2rem var(--pad); border-top: 1px solid var(--ink); font-size: 0.9375rem; }
   .foot p { max-width: 44rem; }

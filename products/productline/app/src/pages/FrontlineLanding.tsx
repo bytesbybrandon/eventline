@@ -6,7 +6,7 @@ import { Wall } from "@/components/frontline/landing/Wall";
 import { useAnswers } from "@/hooks/use-answers";
 import { useMessage } from "@/hooks/use-message";
 import { bring, usePeeling } from "@/hooks/use-peeling";
-import { EXAMPLE_ANSWERS, leftWords, type Gap } from "@/lib/frontline-gaps";
+import { EXAMPLE_ANSWERS, fixText, leftWords, type Gap } from "@/lib/frontline-gaps";
 import "@/styles/frontline-landing.css";
 
 // frontline's front door (spec 076): the real version of the design mock's landing page. The engine says which gaps are open.
@@ -32,9 +32,9 @@ const Links = ({ className }: { className?: string }) => (
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(g * p) per render where g, p = gaps and parts
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule, its callbacks 4; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule, its callbacks 4; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const FrontlineLanding = () => {
@@ -97,7 +97,7 @@ const FrontlineLanding = () => {
         <Link className="btn is-on-film" to="/app/?model=tool-library">Open the app</Link>
       </header>
       <main id="content">
-        <Hero gap={unsaid} result={now.result} text={now.text} message={message} onPeel={peel} />
+        <Hero gap={unsaid} result={now.result} written={fixText(now.text, unsaid, now.answers[unsaid.key] ?? "")} message={message} onPeel={peel} />
         <Wall gaps={others} model={model} open={keys} onClose={close} />
         <Last gaps={model.gaps} left={left} onAll={all} />
       </main>

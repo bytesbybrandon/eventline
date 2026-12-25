@@ -22,9 +22,8 @@ export type Run = Shown | { ok: false; message: string };
 
 export const FILE = "model.dsl";
 // Engine objects carry the parsed model's elements; the page keeps only the screen and part fields, as the CLI's JSON does.
-// A leftover message names its command as a string under the same key, which stays.
 const MODEL_KEYS = new Set(["command", "view", "element", "policy"]);
-const plain = <T>(data: T): T => JSON.parse(JSON.stringify(data, (k, v) => (MODEL_KEYS.has(k) && typeof v === "object" ? undefined : v)));
+const plain = <T>(data: T): T => JSON.parse(JSON.stringify(data, (k, v) => (MODEL_KEYS.has(k) ? undefined : v)));
 
 /**
  * Runs frontline on the text and returns what the page shows, or the error worded as frontline-axi words it.

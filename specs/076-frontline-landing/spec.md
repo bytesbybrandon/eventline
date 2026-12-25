@@ -49,7 +49,7 @@ A visitor lands on a screen under red film, peels it back by scrolling or by pre
 
 The visitor types what the screen should say, and the red mark goes.
 
-**Independent Test**: Type a message with quotes, a backslash and brackets; the screen shows the same words, the count drops by one, and the model line shown under the box is the line the engine read.
+**Independent Test**: Type a message with quotes, a backslash and brackets; the screen shows the same words, the count drops by one, and what it wrote in the model is shown under the box with the line the engine read it on.
 
 **Acceptance Scenarios**:
 
@@ -133,7 +133,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 - **FR-012**: The page MUST match the mock's layout, type, colours and film, as the map below says, with the exceptions it lists.
 - **FR-013**: The film's geometry (the fold, the part still stuck, the part turned over) and how far scrolling has pulled each sheet MUST be pure functions in `src/lib/frontline-film.ts`; a hook moves them each frame and sets custom properties on the element.
 - **FR-014**: With reduced motion, nothing MUST move by scrolling: film comes off only by pressing, at once.
-  On a screen under 60rem wide or 36rem high the stage and the wall MUST NOT be sticky.
+  On a screen under 60rem wide or 42rem high the stage and the wall MUST NOT be sticky.
   The page MUST NOT cancel or move a wheel, touch or key scroll.
 - **FR-015**: Every action MUST work with the keyboard: a skip link, buttons for each sheet, focus that follows what a press revealed, and a polite status message with the number of gaps left.
   Drawn screens under film are `inert`.
@@ -158,7 +158,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 | Header: mark, Docs, eventline, archline, Open the app | Changed | The same bar. "Docs" opens frontline's README until the docs page exists (the next pull request). |
 | Hero: headline on film over a screen, loose corner, "Peel it back" | Changed | The same film and motion. The screen is `ToolPage` drawn by the engine's data at the wireframe level, because nothing gives frontline a full design. |
 | The question: line, heading, message box, "Write one for me", "Open this screen in the app" | Built | The line and code come from the engine. |
-| (none) | Added | The model line the page wrote is shown under the box, so the visitor sees that the answer is in the model. |
+| (none) | Added | What the page wrote in the model, and on which line, is shown under the box, so the visitor sees that the answer is in the model. |
 | Scrolling past without typing fills the example | Built | Not with reduced motion, as in the mock. |
 | The scrap of film that peels off when the message is written | Built | It peels when the engine clears the gap. |
 | The wall: "It caught four more", four sheets | Changed | The same wall. The count and the size of the model are counted. The words are rewritten to say what each check finds. |

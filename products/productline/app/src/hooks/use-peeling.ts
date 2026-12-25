@@ -6,7 +6,7 @@ import { clamp, easeInOut, fold, foldAt, heroGoal, passed, sheetPull, towards, t
 // elements, outside React, so no screen is drawn again for a frame. frontline-film.ts holds the numbers.
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-const tall = matchMedia("(min-width: 60rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference)"); // the same query as in the CSS
+const tall = matchMedia("(min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference)"); // the same query as in the CSS
 const roomNow = (): Room => (still.matches ? "still" : tall.matches ? "tall" : "small");
 const smooth = (): ScrollBehavior => (still.matches ? "auto" : "smooth");
 

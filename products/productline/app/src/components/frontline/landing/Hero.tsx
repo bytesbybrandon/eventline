@@ -13,7 +13,7 @@ const Shout = () => (
   </>
 );
 
-interface Props { gap: Gap; result: Shown; text: string; message: ReturnType<typeof useMessage>; onPeel: () => void }
+interface Props { gap: Gap; result: Shown; written: string; message: ReturnType<typeof useMessage>; onPeel: () => void }
 
 /**
  * The first screen (spec 076 US1, US2): the headline on film over the screen with the refusal nobody wrote words for, and the question.
@@ -26,7 +26,7 @@ interface Props { gap: Gap; result: Shown; text: string; message: ReturnType<typ
  * - CRAP Score: 2.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Hero({ gap, result, text, message, onPeel }: Props) {
+export function Hero({ gap, result, written, message, onPeel }: Props) {
   const screen = result.drawn.find((s) => s.stated && s.parts.some((p) => p.name === gap.element))!;
   const state = `reject:${gap.name}`;
   const refusal = screen.parts.flatMap((p) => (p.kind === "command" ? p.refusals : [])).find((r) => r.code === gap.name)!;
@@ -34,7 +34,7 @@ export function Hero({ gap, result, text, message, onPeel }: Props) {
     <section className="act" aria-labelledby="shout">
       <div className="peel">
         <div className="bench">
-          <Question refusal={refusal} text={text} message={message}>
+          <Question refusal={refusal} written={written} message={message}>
             <Link className="btn btn--ink" to={`/app/?model=tool-library&screen=${screen.name}&state=${encodeURIComponent(state)}`}>Open this screen in the app</Link>
           </Question>
           <div className="easel">
