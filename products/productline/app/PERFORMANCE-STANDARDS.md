@@ -9,17 +9,20 @@ This document covers what the app adds: what each route loads, how fast a key sh
 
 ## Route weights
 
-The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after both builds in `npm run build`, which CI runs on every pull request.
+The compressed JavaScript each route loads, counted by `scripts/check-route-weights.mjs` after the three builds in `npm run build`, which CI runs on every pull request.
 
 | Build | Route | Kind | Ceiling | Measured 2026-12-25 |
 |---|---|---|---|---|
 | archline | `/` | public page | 200 kB | 160.14 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 173.45 kB |
-| archline | `/app` | tool page | 285 kB | 260.25 kB |
-| productline | `/` | tool page | 285 kB | 254.60 kB |
+| archline | `/app` | tool page | 285 kB | 260.27 kB |
+| productline | `/` | tool page | 285 kB | 265.93 kB |
+| frontline | `/` | public page | 200 kB | 182.97 kB |
+| frontline | `/app` | tool page | 285 kB | 188.89 kB |
 
-A public page is one a visitor lands on; a tool page is one that runs an engine.
-A new build or route is added to `BUILDS` in that script with one of these two ceilings, so frontline's build joins it when spec 075 lands.
+A public page is one a visitor lands on; a tool page is one they work in.
+frontline's `/` is a public page that also carries the engine, because it shows what the engine finds.
+A new build or route is added to `BUILDS` in that script with one of these two ceilings.
 A pull request that changes a route's weight reports each route before and after.
 
 ## Interaction budgets
@@ -34,9 +37,10 @@ A budget is the pause before the work plus the work, written as both, so a longe
 | productline | the editor's text and highlighting | none | < 50 ms | < 50 ms | spec 074 SC-002 adds the mark and the spec | not built |
 | productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | spec 074 SC-003 adds the mark and the spec | not built |
 | frontline | the report and the wireframe | 300 ms | < 200 ms | < 500 ms | `e2e-frontline/budget.spec.ts` (spec 075) | 303.5 to 321.2 ms on `twitter-ui.dsl` |
+| frontline | the message on the landing page's screen | none | < 100 ms | < 100 ms | `e2e-frontline/landing.spec.ts` (spec 076 FR-020) | 13.8 to 26.4 ms on `tool-library.dsl` |
 
-Each timing spec runs on the largest example, `twitter-pure.dsl`, and spec 074 adds a committed model of at least 30 kB.
-Marks are named `pl:<what>`, set only in the build that needs them, as `pl:key` and `pl:drawn` are today.
+Each timing spec runs on the largest example, `twitter-pure.dsl`, except frontline's, which run on the models in their rows; spec 074 adds a committed model of at least 30 kB.
+Marks are named `pl:<what>`, set only in the build that needs them, as `pl:key`, `pl:drawn` and `pl:painted` are today.
 
 ## Code tiers
 

@@ -159,6 +159,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 |---|---|---|
 | Header: mark, Docs, eventline, archline, Open the app | Changed | The same bar. "Docs" opens frontline's README until the docs page exists (the next pull request). |
 | Hero: headline on film over a screen, loose corner, "Peel it back" | Changed | The same film and motion. The screen is `ToolPage` drawn by the engine's data at the wireframe level, because nothing gives frontline a full design. |
+| The stage that stays put while the film peels, from 36rem of window height | Changed | From 42rem, because a shorter window cuts off the button under the message box. Below that the page scrolls as it does on a small screen. |
 | The question: line, heading, message box, "Write one for me", "Open this screen in the app" | Built | The line and code come from the engine. |
 | (none) | Added | What the page wrote in the model, and on which line, is shown under the box, so the visitor sees that the answer is in the model. |
 | Scrolling past without typing fills the example | Built | Not with reduced motion, as in the mock. |
