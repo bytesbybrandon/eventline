@@ -442,7 +442,7 @@ export function useProject() {
     unreadable: t.unreadable,
     projects,
     // A burst under way is a step too: undo ends it first.
-    canUndo: !t.readOnly && (t.history.size() > 0 || (saved(t.record) && t.record !== t.base)),
+    canUndo: !t.readOnly && (t.history.size() > 0 || (saved(t.record) && t.record.text !== t.base?.text)),
     canRedo: t.redoable > 0,
     doc,
     view,

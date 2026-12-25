@@ -32,11 +32,24 @@ test("Ctrl+Z inside the text box is the browser's undo; outside it is the projec
   await expect(box).toHaveValue(billing);
   await expect(page.getByTestId("style-label")).toContainText("microservices");
 
-  // Leaving the box ends that burst, a step of its own though its text is back where it was (FR-041);
-  // outside a text field Ctrl+Z is the project's undo: that step, then the style choice.
+  // Leaving the box ends that burst; its text is back where it started, so it records no step.
+  // Outside a text field Ctrl+Z is the project's undo, and its one press takes back the style choice.
   await page.getByTestId("diagram").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("Control+z");
-  await expect(box).toHaveValue(billing);
-  await page.keyboard.press("Control+z");
   await expect(page.getByTestId("style-label")).toContainText("monolith");
+});
+
+test("typing and deleting back to the same text records no step: one undo takes back Add Architecture", async ({ page }) => {
+  const id = await withArchitecture(page);
+  const box = modelText(page);
+  await box.focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("xy");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(box).toHaveValue(billing);
+  await page.getByTestId("diagram").click({ position: { x: 5, y: 5 } });
+  expect((await stored(page, id)).text).toBe(billing);
+  await undoButton(page).click();
+  await expect(page.getByRole("button", { name: "Add Architecture" })).toBeVisible();
 });
