@@ -64,7 +64,8 @@ Pure functions decide which gaps are open, what an answer does to the model text
 | `src/styles/frontline.css` | scope the app's page rules |
 | `src/types/frontline.d.ts` | name the entry fields the gaps use |
 | `src/route-tables/frontline.tsx`, `src/routes.ts` | `/` and `/app` |
-| `vite.config.ts` | the frontline-only list, the meta description |
+| `vite.config.ts` | the frontline-only list, frontline's meta description, productline's title |
+| `e2e-productline/` | a test that the served HTML's title is `productline` |
 | `scripts/check-route-weights.mjs` | `/` at 200 kB, `/app` at 285 kB |
 | root `scripts/app-suites.js` | the new paths |
 | `test/frontline-gaps.test.js`, `test/frontline-film.test.js` | new |
@@ -101,5 +102,6 @@ The film's frame does one layout read pass and then writes, for six sheets at mo
 
 ## Risks
 
+- `vite.config.ts` is shared, so archline's and productline's `dist` folders are compared with `origin/main`'s build before the pull request.
 - The page's own code must fit in about 25 kB; the mock's script is 14 kB before compression, so it should.
 - Two pages share one document, so a CSS rule can leak; an e2e test moves from the landing page to the app and back.

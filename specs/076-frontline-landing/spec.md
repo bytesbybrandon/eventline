@@ -101,11 +101,14 @@ The visitor presses "Open the app" and finds their own model there, with their w
 **The model and its gaps**
 
 - **FR-005**: The page MUST use `src/examples/frontline/tool-library.dsl`, a new example that leaves exactly one gap for each of the five checks.
-  A test MUST show 5 coverage findings, one per check, 0 other gaps, and 0 errors and warnings, and 0 coverage findings, 0 other gaps and no gap on any screen after the five example answers.
+  A test MUST run the real engine on the file and pin the five findings by check, name and line, with 0 other gaps, errors and warnings.
+  It then applies the five example answers and pins 0 coverage findings, 0 other gaps and no gap on any screen, so the page cannot drift from the engine.
 - **FR-006**: The gaps, their number, their lines, the element names, the size of the model and the screens on the page MUST come from `runFrontline`'s result.
-  No count and no line number is written in the page.
+  No count and no line number is typed into the page's text.
 - **FR-007**: A gap's film MUST come off only when the engine's latest result no longer reports that gap, matched by rule and name.
   No component decides that a gap is closed.
+
+- **FR-023**: The page MUST say plainly that the tool library is an example model written for this page, and link to the model's text in the repository.
 
 **What an answer does**
 
@@ -136,12 +139,14 @@ The visitor presses "Open the app" and finds their own model there, with their w
 - **FR-017**: The landing page MUST keep the edited text in `sessionStorage` through a hook, and the app MUST open `tool-library` with that text when there is one.
   Opening the landing page again starts from the model as it ships.
 - **FR-018**: frontline's build MUST replace archline's meta description in `index.html` with its own, as it replaces the title.
+- **FR-024**: productline's build MUST publish `<title>productline</title>`, set where `vite.config.ts` sets frontline's title; today its HTML says `archline` until the app's code runs.
+  A test in `e2e-productline/` MUST read the served HTML, before any script, and find that title.
 
 **Checks**
 
 - **FR-019**: The landing page is a public page, so `/` MUST be held to 200 kB and `/app` to 285 kB in `scripts/check-route-weights.mjs`.
 - **FR-020**: A key in the message box MUST show on the drawn screen within 100 ms, with no pause, checked by a Playwright test with `pl:` marks, and listed in the app's `PERFORMANCE-STANDARDS.md`.
-- **FR-021**: The new files MUST be listed as frontline's only in `vite.config.ts` and `scripts/app-suites.js`, and archline's and productline's builds MUST stay byte for byte the same.
+- **FR-021**: The new files MUST be listed as frontline's only in `vite.config.ts` and `scripts/app-suites.js`, archline's build MUST stay byte for byte the same, and productline's MUST change only in the title of FR-024.
 - **FR-022**: The e2e suite `e2e-frontline/` MUST cover the four stories, reduced motion, a phone width with no sideways scroll, a direct load and a reload of each address, and axe on the page before and after the gaps are closed.
 
 ### Mock to page map
@@ -162,7 +167,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 | "Peel off the rest", "Open the app", the sentence with the number left | Built | |
 | Facts: Made for, Also does, Leaves alone | Changed | "Plays a flow as a clickable prototype" goes, because nothing plays a flow. |
 | The floating "N gaps left" button | Built | |
-| Footer: "This is a design mock, and the sample data is invented" | Changed | The footer keeps the links and drops the mock's notice; there is no sample data. |
+| Footer: "This is a design mock, and the sample data is invented" | Changed | The footer keeps the links. It says instead that the tool library is an example model written for this page, and links to its text. |
 | `noindex` | Left out | The page is public. |
 
 ### Gaps in the engine that the mock shows
@@ -181,9 +186,10 @@ These stay out until something can feed them.
 - **SC-002**: `/` loads at most 200 kB of compressed JavaScript; the prototype, without the page's own code, is 175.03 kB with the engine in it.
 - **SC-003**: From a key in the message box to the drawn screen takes under 100 ms.
 - **SC-004**: axe finds no violation at desktop and phone width, before and after the gaps are closed.
-- **SC-005**: archline's and productline's built files do not change.
+- **SC-005**: archline's built files do not change, and productline's change only in the `<title>` of its `index.html`.
 
 ## Clarifications
 
-- **Q1** (2026-12-25, to the team lead): which model the page uses.
-  Drafted on the recommendation, a new tool library example with one gap per check.
+- **Q1** (2026-12-25): which model the page uses.
+  Answer, decided by the team lead: the new tool library example with one gap per check, on the conditions of FR-005, FR-006, FR-016 and FR-023.
+- **Added by the team lead** (2026-12-25): productline's published title, FR-024.
