@@ -43,7 +43,7 @@ export function read(text) {
   const els = new Map();
   for (const c of model.commands) els.set(c.name, { kind: 'command', line: c.line, endLine: c.endLine, context: c.context });
   for (const v of model.views) els.set(v.name, { kind: 'read model', line: v.line, endLine: v.endLine, context: v.context });
-  return { model, board, els, events: new Set(model.events.map((e) => e.name)), screens: screensOf(model) };
+  return { model, board, els, events: new Set(model.events.keys()), screens: screensOf(model) };
 }
 
 /* ---------- the model's text ---------- */
@@ -80,7 +80,7 @@ const box = (kind, title, rows = [], w = 204) => ({ kind, title, rows, w, h: HEA
 const short = (s) => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
 
 /* Top to bottom, the way data moves: people, services, the event store, read models, workers. */
-function architectureOf({ model, els }, cached) {
+function architectureOf({ model, els, events }, cached) {
   const edges = [];
   const actors = new Map(unique(model.commands.map((c) => c.actor).filter(Boolean)).map((a) => [a, box('client', a, [], 128)]));
   const services = unique(model.commands.map((c) => c.context)).map((ctx) => {
@@ -89,7 +89,7 @@ function architectureOf({ model, els }, cached) {
     for (const a of unique(own.map((c) => c.actor).filter(Boolean))) edges.push({ from: actors.get(a), to: b });
     return b;
   });
-  const store = model.events.length ? box('event store', 'events', model.events.map((e) => ({ text: e.name, event: true }))) : null;
+  const store = events.size ? box('event store', 'events', [...events].map((name) => ({ text: name, event: true }))) : null;
   if (store) for (const s of services) edges.push({ from: s, to: store });
   const views = model.views.length ? box('database', 'read models', model.views.map((v) => ({ el: v.name, text: v.name }))) : null;
   if (store && views) edges.push({ from: store, to: views });
