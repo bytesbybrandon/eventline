@@ -38,7 +38,7 @@ Tests pass a fake scheduler and fire it by hand, so nothing waits on real time.
 eventline's `#play=` is unpadded base64url of the UTF-8 text, decoded with `\r\n` turned into `\n` (`site/app/session.js`).
 archline's `#m=` is padded base64 of the document JSON, opened with `decodeShare`.
 Decision: `#play=` is written exactly as eventline writes it, so eventline's `parseAddress` reads it (a contract test checks this); `#share=` uses the same base64url as `#play=`, since it shares the address bar with it.
-This refines the store contract's "as archline encodes `#m=`" to the URL-safe alphabet; the JSON inside is unchanged.
+The spec's store contract was corrected to say so on 2026-12-25; it first said "as archline encodes `#m=`", whose padded alphabet has `+`, `/` and `=`.
 
 ## R7: Fingerprint
 

@@ -306,7 +306,7 @@ Nothing is written.
 Every write returns `{ ok: true, record }` or `{ ok: false, reason }`, with `reason` one of `storage` (full or blocked; the caller keeps working in memory and offers a download), `deleted` (gone in another tab; the caller can `create` from what it holds, `project` included), `conflict`, `practice` (FR-007), `newer` or `damaged`.
 
 **Links.**
-`#share=` is base64 of the UTF-8 JSON `{ v: 1, name, text, architecture?: { text, positions } }`, as archline encodes `#m=`; `architecture` is present only when it is on, and there is no timeline, `id`, `rev` or `drawn`.
+`#share=` is unpadded base64url of the UTF-8 JSON `{ v: 1, name, text, architecture?: { text, positions } }`, the encoding eventline uses for `#play=` (plan research R6); `architecture` is present only when it is on, and there is no timeline, `id`, `rev` or `drawn`.
 A link is the same as a saved project (FR-030) when its name, text and each shared part are equal after line endings are normalised to `\n`.
 
 **Project file.**
