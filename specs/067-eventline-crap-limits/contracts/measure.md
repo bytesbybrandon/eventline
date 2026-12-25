@@ -23,9 +23,11 @@ Note lines:
 
 - `<file>:<line> <name> has CRAP <x>, over <limit>, allowed: <why>`
 - `<file>:<line> <name> measured <x>, recorded <y>: lower the entry`
-- `<key> is allowed but no longer over its limit: remove it from the allow list`
+- `<file>:<line> <name> is allowed but no longer over <limit>: remove it from the allow list`
+- `<key> is allowed but matches no function: remove it from the allow list`
 
 `<limit>` is the number given, or `the P0 limit 10` style text in tier mode.
+`<key>: allow ...` errors are raised when the package is read, before measuring: `allow` must be a plain object, each entry a non-null, non-array object with a finite `crap` and a non-empty string `why`.
 
 ## Callers
 

@@ -92,16 +92,17 @@ The check still recognizes the callback and passes.
 
 - **FR-001**: `scripts/measure.js` MUST accept `--max-crap tier`, which holds each function to the CRAP limit of its own tier from the "Change risk (CRAP)" table (P0 10, P1 15, P2 25) instead of one number.
   Tier mode compares the score rounded to one decimal, as the table shows it; a number after `--max-crap` keeps today's exact comparison.
-- **FR-002**: An allow entry MUST be `{ "crap": <value>, "why": <text> }`; any other form is an error.
-  An entry allows its function only while the function's one-decimal CRAP is at or below `crap`; above it, the check MUST fail with an error naming the recorded value.
+- **FR-002**: `measure.allow` MUST be a plain object, and each entry `{ "crap": <finite number>, "why": <non-empty text> }`; the whole list is validated when the package is read, and any other form is an error naming the key.
+  An entry allows its function only while the function's one-decimal CRAP, in either mode, is at or below `crap`; above it, the check MUST fail with an error naming the recorded value.
 - **FR-003**: Every error and note MUST name the limit that applied to that function: the tier's limit under `--max-crap tier`, or the number given.
-- **FR-004**: The check MUST print a note, without failing, for an entry whose function is no longer over its limit (remove the entry) and for one whose function measures below the recorded value (`measured X, recorded Y: lower the entry`).
+- **FR-004**: The check MUST print a note, without failing, for an entry whose function is no longer over its limit (remove the entry) and for one whose function measures below the recorded value (`measured X, recorded Y: lower the entry`), and a separate note for a key that matches no function.
+  In tier mode the table and the gate agree without a change: the table's "over" rows need no change, because a function at or under its tier's CC and coverage targets cannot pass its CRAP limit (P0: 8² × 0.1³ + 8 = 8.06; P1: 12² × 0.2³ + 12 = 13.15; P2: 15² × 0.3³ + 15 = 21.1), so every row over its CRAP limit is already over on CC or coverage, at any rounding.
 - **FR-005**: In every package, an anonymous function nested inside a named function MUST be reported as `(anonymous in <name>)`, where `<name>` is the nearest enclosing function with a name; one with no named function around it keeps `(anonymous, line N)`.
   A name that occurs more than once in a file MUST get ` #n` in source order on every occurrence, starting at 1.
 - **FR-006**: `products/eventline/package.json` MUST run `npm run measure` as `node ../../scripts/measure.js . --max-cc 30 --max-crap tier`, with coverage, over its default paths `lib` and `scripts`.
   Its `measure.allow` MUST list exactly the 51 functions in the batch list below, each with its CRAP from the authoritative run as `crap` and its batch as `why`.
 - **FR-007**: The CI build job MUST replace the step `No function in lib/ above CC 30` with a step that runs `npm run measure` in `products/eventline`, so the CC 30 ceiling (over `lib` and `scripts`, a superset of today's `lib`) and the tier CRAP limits are checked together, and the job fails on either.
-- **FR-008**: The CI build job MUST pin the full Node version (major, minor and patch) it uses, so V8 coverage does not drift between runs; the gate pull request MUST take the allow values from its first CI run where they differ from the local run.
+- **FR-008**: The CI build job MUST pin the full Node version it uses today, 22.24.0, so V8 coverage does not drift between runs; the gate pull request MUST take the allow values from its first CI run where they differ from the local run.
 - **FR-009**: The gate pull request MUST NOT change any file under `products/eventline/lib/`, `products/eventline/site/` or `products/archline/`.
 - **FR-010**: `products/eventline/PERFORMANCE-STANDARDS.md` MUST say what CI enforces (CC 30 and each tier's CRAP limit, with the allow list) and MUST carry today's measurement in its status table.
 - **FR-011**: Every batch pull request MUST delete or lower every allow entry it touches and MUST carry this evidence: `npm test` from the root passing with the guarantee goldens and the render text goldens unchanged; `node products/eventline/scripts/bundle-sizes.js --base origin/main` showing every bundle within `bundle-limits.json`; and, when it changes a P0 function, `node products/eventline/scripts/bench.js` tables from before and after.
@@ -110,20 +111,20 @@ The check still recognizes the callback and passes.
 
 Measured on main at 9b64ab6 with `node scripts/measure.js products/eventline`: 1,400 functions, 51 over their tier's CRAP limit (49 P0, 2 P1), none over 30.
 The cause of each function is **complexity** when its CC is above its tier's CRAP limit, because at full coverage CRAP equals CC and only a split brings it down; otherwise it is **coverage**, and tests alone fix it.
-Names are as the check reports them after FR-005; the ordinal of a same-named function is confirmed by the implementation.
+Names are as the check reports them after FR-005, confirmed by a run of the new naming.
 
 | Batch | File(s) | Functions (cause: complexity unless marked) | Count |
 |---|---|---|---|
 | B0 | tests only | Render text goldens: SVG, Mermaid and DOT text of every example, so the renderer batches can show unchanged output; no allow entry | 0 |
-| B1 | `lib/rules/profile.js` | `check` (in `scenarioStepIssues`), `unsourcedEventFields`, `(anonymous in dependencyCycles)`, `hotspotProblem`, `acceptIssues` | 5 |
+| B1 | `lib/rules/profile.js` | `check #1`, `unsourcedEventFields`, `(anonymous in dependencyCycles) #2`, `hotspotProblem`, `acceptIssues` | 5 |
 | B2 | `lib/rules/index.js` | `ruleFinding` (coverage), `accepted`, `check` | 3 |
 | B3 | `lib/rules/annotations.js`, `core.js`, `flows.js`, `ids.js` | `uncheckedNamespaces`, `(anonymous in branchOrderIssues)`, `flowIssues`, `idIssues`, `idCoverage` | 5 |
-| B4 | `lib/parser.js` | `balanced`, `splitTop`, `parseFact`, `parseCommand`, `parsePolicy`, `parseFlow`, `(anonymous in parseSteps)`, `parseScenario`, `repeats` | 9 |
+| B4 | `lib/parser.js` | `balanced`, `splitTop`, `parseFact`, `parseCommand`, `parsePolicy`, `parseFlow`, `(anonymous in parseSteps) #2`, `parseScenario`, `repeats` | 9 |
 | B5 | `lib/diagram/svg.js`, `graph.js`, `index.js` | `shape`, `renderBoard`, `renderGraph`, `render` | 4 |
 | B6 | `lib/diagram/export.js` | `toMermaid`, `toDot` | 2 |
-| B7 | `lib/diagram/geometry.js`, `layout.js` | `candidates`, `runOptions` (coverage), `lay` (the CC 11 one), `toPixels`, `placeLabels`, `growFor` (coverage), `layering` (coverage) | 7 |
+| B7 | `lib/diagram/geometry.js`, `layout.js` | `candidates`, `runOptions` (coverage), `lay #1`, `toPixels`, `placeLabels`, `growFor` (coverage), `layering` (coverage) | 7 |
 | B8 | `lib/diagram/board.js`, `links.js`, `system.js` | `commandGroups`, `placeViews`, `unusedIds`, `resolve`, `people` | 5 |
-| B9 | `lib/scopes.js`, `format.js`, `model.js`, `flows.js`, `comments.js` | `indexOf`, `resolve`, `at`, `closeParen` (coverage), `place`, `format`, `finalize`, `connect`, `scenarioOpens` (coverage) | 9 |
+| B9 | `lib/scopes.js`, `format.js`, `model.js`, `flows.js`, `comments.js` | `indexOf`, `resolve`, `at #2`, `closeParen` (coverage), `place`, `format`, `finalize`, `connect`, `scenarioOpens` (coverage) | 9 |
 | B10 | `lib/commands/deps.js`, `validate.js` (P1) | `run` in `deps.js`, `run` in `validate.js` (coverage) | 2 |
 
 Seven functions are coverage (tests only) and 44 are complexity (split).

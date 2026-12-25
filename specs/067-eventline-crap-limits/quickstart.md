@@ -1,6 +1,7 @@
 # Quickstart: eventline CRAP limits in CI
 
-Prerequisites: Node 22.23.3 and `npm ci` at the repository root.
+Prerequisites: Node 22 (CI pins 22.24.0) and `npm ci` at the repository root.
+Measuring a subset of paths, such as `npm run measure -- lib/parser.js`, prints a "matches no function" note for every allow entry in the other files; that is expected and does not fail.
 
 1. Run `npm run measure` in `products/eventline`.
    Expected: the table, 51 `allowed: specs/067 batch ...` notes, no errors, exit 0.
