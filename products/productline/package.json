@@ -28,7 +28,7 @@
     "measure": "node ../../scripts/measure.js . --max-cc 12 --max-crap tier"
   },
   "dependencies": {
-    "archline": "0.0.1"
+    "archline-axi": "0.1.0"
   },
   "devDependencies": {
     "eventline-axi": "^1.29.0"

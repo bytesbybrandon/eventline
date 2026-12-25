@@ -1,0 +1,35 @@
+nodes[14]{id,role,label,detail}:
+  "b:api-1",api,API Gateway,API gateway · 2.2k rps
+  "b:bus",bus,Event Bus,
+  "b:svc-core",microservice,Core Service,service · 0 rps
+  "b:svc-core/store",store,Core Event Store,
+  "el:microservice:billing",microservice,Billing Service,service · 220 rps
+  "el:microservice:billing/store",store,Billing Event Store,
+  "el:actor:customer",actor,Customer,
+  "el:actor:admin",actor,Admin,
+  "el:read-model:billing.invoicestatus",read-model,InvoiceStatus,read model · 2k rps
+  "el:read-model:billing.overdueinvoices",read-model,OverdueInvoices,read model · 20 rps
+  "el:worker:reminder-sender",worker,reminder-sender,
+  "el:worker:mailer",worker,mailer,
+  "dc:redis",read-cache,Redis,
+  "r:health",health,Health Checks / Failover,target 99.95%
+
+edges[18]{from,to,label}:
+  "b:svc-core","b:svc-core/store",query
+  "b:svc-core/store","b:bus",publish
+  "b:api-1","el:microservice:billing","openInvoice, refundInvoice"
+  "el:microservice:billing","el:microservice:billing/store",query
+  "el:microservice:billing/store","b:bus",publish
+  "el:actor:customer","b:api-1",openInvoice
+  "el:actor:admin","b:api-1",refundInvoice
+  "el:microservice:billing/store","el:read-model:billing.invoicestatus",project
+  "b:api-1","el:microservice:billing",query
+  "el:microservice:billing","el:read-model:billing.invoicestatus",query
+  "el:microservice:billing/store","el:read-model:billing.overdueinvoices",project
+  "b:api-1","el:worker:reminder-sender",schedule
+  "el:worker:reminder-sender","b:svc-core",sendReminder
+  "b:bus","el:worker:mailer",invoice-opened
+  "el:worker:mailer","b:svc-core",sendInvoiceEmail
+  "el:microservice:billing","el:microservice:billing/store",append
+  "el:read-model:billing.overdueinvoices","dc:redis","fill, ttl 5m"
+  "el:microservice:billing","dc:redis",query

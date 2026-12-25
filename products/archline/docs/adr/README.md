@@ -30,3 +30,4 @@ Maintain new/changed durable decisions here as individual ADR files.
 - [ADR-0021 archline's browser app lives in app/, on Dyad's stack](0021-browser-app-in-app.md) (accepted)
 - [ADR-0022 Services, workers and actors are keyed by @id](0022-service-worker-actor-id-keys.md) (accepted)
 - [ADR-0023 One replica convention for every scaled tier](0023-one-replica-convention.md) (accepted)
+- [ADR-0024 The archline-axi CLI reads models and sidecars, and builds documents itself](0024-archline-axi-cli-boundary.md) (proposed)

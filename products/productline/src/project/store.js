@@ -2,7 +2,7 @@
 // eventline's own store (products/eventline/site/app/store.js) cannot write `project`, so this store reads, merges and
 // writes the record itself and keeps every field it does not own; test/contract.test.js runs both on one storage.
 import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn, equal } from './record.js';
-import { DEFAULT_ARCH } from 'archline';
+import { DEFAULT_ARCH } from 'archline-axi';
 import { drawable } from './architecture.js';
 
 const FAIL = { ok: false, reason: 'storage' };

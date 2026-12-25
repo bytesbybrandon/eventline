@@ -1,8 +1,9 @@
 <!--
 Sync Impact Report
-Version change: 2.1.0 -> 2.2.0 (spec 010 phase 5: principles III and VI and Additional Constraints drop the retired site/ and its vendored bundles; the app pins eventline-axi exactly as the engine does)
-Previous change: 2.0.0 -> 2.1.0 (spec 010 phase 1: principle III adds the browser app in app/ beside site/ as a composition root; Additional Constraints say the app's UI packages are not engine runtime dependencies and the disclosure check scans app/)
-Earlier change: 1.2.0 -> 2.0.0 (spec 009: principle II redefined, the facts are the .arch text, the imported eventline model, positions and the timeline, with requirements gone; principle III allows @productline/kernel in the domain; principle VI traces components to the model or a .arch statement; the runtime dependencies are eventline-axi and @productline/kernel)
+Version change: 2.2.0 -> 2.3.0 (spec 013: principle III widens bin/, the archline-axi CLI, to import its own bin/ files and eventline-axi/node, read a model and its .arch sidecar, write the export -o file and build documents with decodeDocument; the package the app imports is named archline-axi)
+Previous change: 2.1.0 -> 2.2.0 (spec 010 phase 5: principles III and VI and Additional Constraints drop the retired site/ and its vendored bundles; the app pins eventline-axi exactly as the engine does)
+Earlier change: 2.0.0 -> 2.1.0 (spec 010 phase 1: principle III adds the browser app in app/ beside site/ as a composition root; Additional Constraints say the app's UI packages are not engine runtime dependencies and the disclosure check scans app/)
+Before that: 1.2.0 -> 2.0.0 (spec 009: principle II redefined, the facts are the .arch text, the imported eventline model, positions and the timeline, with requirements gone; principle III allows @productline/kernel in the domain; principle VI traces components to the model or a .arch statement; the runtime dependencies are eventline-axi and @productline/kernel)
 Renamed principles: none
 Added sections: none
 Removed sections: none
@@ -26,7 +27,8 @@ Rationale: a stored graph drifts from the facts that produced it, and a derived 
 
 ### III. Dependencies Point Inward
 `src/domain/` MUST NOT import from `src/features/`, `src/adapters/`, `app/` or `bin/`, and MAY import no package but `@productline/kernel`, which is pure.
-`src/features/` MAY import the domain only; adapters MAY import the domain and features; `app/` and `bin/` are composition roots that import `src/index.js` and the adapters they inject, such as the eventline parser; `app/` reaches it only through the package name `archline` (ADR-0021).
+`src/features/` MAY import the domain only; adapters MAY import the domain and features; `app/` and `bin/` are composition roots that import `src/index.js` and the adapters they inject, such as the eventline parser; `app/` reaches it only through the package name `archline-axi` (ADR-0021).
+`bin/`, the archline-axi CLI, MAY also import its own `bin/` files and `eventline-axi/node`, read a model and its `.arch` sidecar, write the file `export -o` names, and build documents with `decodeDocument` from them (ADR-0024).
 No two modules MAY import each other.
 Rationale: the inward direction keeps business decisions free of transport and storage details and lets each layer be tested alone.
 
@@ -74,4 +76,4 @@ The version follows semantic versioning: MAJOR for a removed or redefined princi
 Compliance is reviewed at pull request time; a deviation MUST be justified in the pull request and approved by the owner.
 Runtime guidance lives in `docs/guardrails/ARCHITECTURE.md` and `docs/architecture/README.md`.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-24
+**Version**: 2.3.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-25

@@ -12,7 +12,7 @@ import {
   type TenancyModel,
   type Fallback,
   type WorkflowStyle,
-} from "archline";
+} from "archline-axi";
 import eventline from "eventline-axi/parser";
 import twitterPure from "@/examples/twitter-pure.dsl?raw";
 import rateLimiter from "@/examples/rate-limiter.dsl?raw";
@@ -51,7 +51,7 @@ export {
   project,
   readModelsOf,
   webDocumentStore,
-} from "archline";
+} from "archline-axi";
 export type {
   ArchDocument,
   ArchEdge,
@@ -91,7 +91,7 @@ export type {
   View,
   Workflow,
   WorkflowStyle,
-} from "archline";
+} from "archline-axi";
 /**
  * The eventline parser, injected wherever the engine translates eventline text (spec 010 FR-006).
  *

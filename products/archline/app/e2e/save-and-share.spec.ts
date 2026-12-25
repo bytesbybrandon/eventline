@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { DOC_VERSION } from "archline";
+import { DOC_VERSION } from "archline-axi";
 
 const hashOf = (doc: object) => Buffer.from(JSON.stringify(doc), "utf8").toString("base64");
 

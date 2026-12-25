@@ -24,10 +24,10 @@ function layerOf(file) {
 }
 const ALLOWED = {
   domain: ['domain'], features: ['features', 'domain'], adapters: ['adapters', 'features', 'domain'],
-  entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry'],
+  entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry', 'bin'],
 };
 // The kernel package is pure (its own purity test), so the domain may use it (spec 009, ADR for the kernel in the domain).
-const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi\/parser$/] };
+const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi\/parser$/, /^eventline-axi\/node$/] };
 
 const specsOf = (text) => [
   ...text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'";]*?from\s*['"]([^'"]+)['"]/g),
@@ -106,13 +106,13 @@ function appTarget(file, spec) {
 }
 function appProblems(file, specs) {
   return specs.flatMap((spec) => {
-    if (/^archline\//.test(spec)) return [`${rel(file)} imports ${spec}: import the package name archline only`];
+    if (/^archline-axi\//.test(spec)) return [`${rel(file)} imports ${spec}: import the package name archline-axi only`];
     const target = appTarget(file, spec);
     return target && path.relative(appRoot, target).startsWith('..') ? [`${rel(file)} imports ${spec}, outside app/`] : [];
   });
 }
 
-test('spec 010 FR-003: no app file imports an engine file by path or an archline subpath', () => {
+test('spec 010 FR-003 and spec 013 FR-004: no app file imports an engine file by path or an archline-axi subpath', () => {
   const appFiles = walkApp(appSrc);
   assert.ok(appFiles.length > 0, 'no .ts or .tsx file under app/src');
   // The app also loads screens with import(), as React's lazy does.
@@ -120,10 +120,10 @@ test('spec 010 FR-003: no app file imports an engine file by path or an archline
   assert.deepEqual(appFiles.flatMap((f) => appProblems(f, appSpecs(fs.readFileSync(f, 'utf8')))), []);
 });
 
-test('spec 010 SC-005: the app check catches a path out of app/, an archline subpath and an alias out of src/', () => {
+test('spec 010 SC-005: the app check catches a path out of app/, an archline-axi subpath and an alias out of src/', () => {
   const f = path.join(appSrc, 'lib', 'x.ts');
-  assert.equal(appProblems(f, ['../../../src/index.js', 'archline/src/index.js', '@/../../src/index.js']).length, 3);
-  assert.deepEqual(appProblems(f, ['archline', '@/lib/utils', './y', '@/examples/a.dsl?raw', 'react']), []);
+  assert.equal(appProblems(f, ['../../../src/index.js', 'archline-axi/src/index.js', '@/../../src/index.js']).length, 3);
+  assert.deepEqual(appProblems(f, ['archline-axi', '@/lib/utils', './y', '@/examples/a.dsl?raw', 'react']), []);
 });
 
 test('spec 010 FR-006: the app pins eventline-axi exactly as archline does', () => {
@@ -132,8 +132,8 @@ test('spec 010 FR-006: the app pins eventline-axi exactly as archline does', () 
   assert.equal(pin(appRoot), pin(root));
 });
 
-// #282: eventline-axi exports its parser alone, so the app and the CLI load it without the rules and the diagram.
-test('#282: the app and the CLI import eventline only through eventline-axi/parser', () => {
+// #282: eventline-axi exports its parser alone, so the app loads it without the rules and the diagram; the CLI also reads files through eventline-axi/node (spec 013).
+test('#282: the app imports eventline only through eventline-axi/parser, the CLI through /parser and /node, and neither imports the bare package', () => {
   assert.equal(typeof createRequire(path.join(appRoot, 'package.json'))('eventline-axi/parser').parse, 'function');
   const bare = [...walkApp(appSrc), ...files].filter((f) => specsOf(fs.readFileSync(f, 'utf8')).includes('eventline-axi'));
   assert.deepEqual(bare.map(rel), []);
