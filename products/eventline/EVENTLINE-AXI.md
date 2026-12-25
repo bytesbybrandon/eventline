@@ -27,10 +27,12 @@ npx eventline-axi events <file>      # declared events say "not used" or "not re
 npx eventline-axi readmodels <file>   # `views` still works
 npx eventline-axi boundaries <file>
 npx eventline-axi policies <file>    # a named policy shows its name in the name column
+npx eventline-axi contexts <file>    # one row per context: name,role,description,commands,readmodels,events,uses,usedBy
 
 # Trace dependencies (an entity is a command, read model, boundary, event, or a named policy's name)
 # Context.Name picks one of several elements of one name, such as Navigation.ShortUrls; a bare name that
 # several contexts define is an error listing each, and labels name a repeated element as command:Navigation.navigateTo
+# Its context follows its kind: where it is defined, or for an event where it is first recorded; blank with no contexts
 npx eventline-axi deps <file> <entity>
 
 # Validate against checklist (core), or the Event Modeling guidelines, or the stricter set
@@ -56,9 +58,11 @@ npx eventline-axi scenarios <file>
 # Derive diagrams (eventmodel | context | contextmap | flow)
 npx eventline-axi diagram eventmodel <file> -o board.svg
 npx eventline-axi diagram context <file> -f mermaid
+npx eventline-axi diagram eventmodel <file> --context Stock -o stock.svg   # one context; see "One context at a time"
 
 # Every diagram, as svg + mermaid + dot, into a folder
 npx eventline-axi diagrams <file> -o diagrams
+npx eventline-axi diagrams <file> --context Stock   # into diagrams/Stock/ unless -o names a folder
 
 # Lay a model out again (two-space indentation, one blank line at most); see "Formatting a model"
 npx eventline-axi format <file|folder>
@@ -203,10 +207,38 @@ The flow diagram needs a `flow` block; `diagrams` skips it, as it skips the cont
 With `--links`, each flow step opens its box on the board, and a board box that is a step opens the first flow row that holds it.
 `parse` lists flows last, as `flows{name,steps,description}` with the steps joined by ` → `, and `parse -f json` gives each step its `kind` and `context`.
 
+## One context at a time
+
+A large model's board is too wide to read whole, so `--context <name>` draws one context of it.
+
+```bash
+npx eventline-axi contexts shop.dsl
+npx eventline-axi diagram eventmodel shop.dsl --context Stock -o stock.svg
+npx eventline-axi diagrams shop.dsl --context Stock
+```
+
+`contexts` lists one row per context, in the order the model first writes each: its `role` and `description`, how many commands, read models and events it holds, the contexts it `uses` events from, and the contexts `usedBy` it.
+A context written in several blocks is one row, with the first block's description, the first role other than `core`, and every block's statements.
+Statements outside any context make a last row, `(outside any context)`.
+An event belongs to the context that first records it, or, while nothing records it, to the one that declares it.
+With no contexts `contexts` prints no rows, `[]` with `-f json`, and a hint on stderr.
+
+With `--context`, the board draws that context's commands, read models, policies and workers, and only what they reference from elsewhere.
+An event another context records is drawn dashed with `recorded in Catalog` under it, and a read model or command of another context with `in Catalog`, or `outside any context`.
+None of them is drawn as assumed, not declared or not modeled, because the model states them; the legend names them `stated in another context`.
+The title names the context, as `Shop · event model · Stock`.
+The context map keeps the context and the contexts an arrow joins to it, the system context keeps the actors, services and outside systems that issue its commands, and the flow diagram keeps the flows with a step in it.
+`diagrams --context Stock` writes into `diagrams/Stock/` unless `-o` names a folder, and skips a diagram with nothing to draw.
+A name the model lacks is an error that suggests the nearest one and lists the contexts, as `error: Stok is not a context of this model; did you mean Stock? Its contexts are Catalog, Stock`, and names match exactly.
+`--context` does not work with `--links` yet.
+
+A model of two contexts or more and more than 60 named elements is large.
+Its home view lists the contexts after the counts, with a hint to draw one, and `diagram eventmodel` or `diagrams` without `--context` prints `note: this model has 20 contexts; --context <name> draws one` on stderr and still draws the whole model.
+
 ## Use as a library
 
 ```js
-import { parse, check, render, linkMap, flowPaths, ParseError, KINDS } from 'eventline-axi';
+import { parse, check, render, linkMap, flowPaths, contexts, ParseError, KINDS } from 'eventline-axi';
 
 const model = parse(text);              // throws ParseError with .line on bad input
 const issues = check(model);            // same rules as `validate`; check(model, { profile: 'eventmodeling' }) adds the guidelines
@@ -215,6 +247,8 @@ const svg = render(model, 'contextmap'); // kinds: KINDS; formats: svg (default)
 const linked = render(model, 'context', 'svg', 'dark', { links: true }); // linkBase, href(target) tune the addresses
 const map = linkMap(model); // { diagram: { boxId: [{ diagram, node, label, url }] } }
 const lit = flowPaths(model); // { flowName: [board box ids] }: each flow's steps and what connects them, as the playground highlights them
+const one = render(model, 'eventmodel', 'svg', 'light', { context: 'Stock' }); // one context, as --context draws it
+const rows = contexts(model); // the rows `contexts` prints; contextOf(model, name) and contextTies(model) answer the parts
 ```
 
 Each finding from `check` has `severity`, `rule`, `category`, `profile`, `message`, `line`, `endLine`, `subject` (the command, read model, policy or boundary it is about, with its own `line` and `endLine`), `slice` (its `@slice` name), `docs`, `namespace` and `tier`.
@@ -242,6 +276,7 @@ sources.locate('ops.arch', 4);    // the same for a sidecar's own lines
 `check()` reads sidecars only for a model `load()` returned, and only for the namespaces `load()` was given.
 A model from `parse()` has no files, so `check()` on it reads no sidecar and names no file, and the same text can check differently from the same model loaded with `load()`; use `load()` for file and folder models.
 `render` throws an error with `code` `NO_REGIONS` or `NO_CONTEXTS` when there is nothing to draw.
+With `context`, it throws `UNKNOWN_CONTEXT` for a name the model lacks, `NO_CONTEXTS` for a model without contexts, `CONTEXT_LINKS` with `links`, and `NO_FLOWS` for a flow diagram with no step in the context.
 
 The formatter is its own pure entry, so the browser bundle of the main entry does not grow:
 
@@ -285,6 +320,9 @@ A service leaves `auth`, `tier`, `mfa` and `scope` blank, shows its team in `tea
 When the model declares a worker, a `workers` table with `name`, `attributes` and `notes` follows the actors table, one row per worker in written order; `attributes` is `key: value` pairs joined by `, `, and `notes` its `@note` texts joined by `; `.
 With `-f json`, `actors` then prints `{"actors": [...], "workers": [...]}` instead of the plain array it prints for a model with no worker.
 `parse` counts services after actors and prints a `services` table with `name`, `team`, `component` and `attributes` after the actors table.
+`counts` has `contexts`, the number of context names, after `actors`, in the home view and in `parse`.
+In `contexts` the `uses` and `usedBy` cells join names with `, `, and `-f json` gives them as arrays.
+The home view's `-f json` adds `contexts`, the same rows, for a large model.
 
 ## Design Principles
 

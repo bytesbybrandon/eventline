@@ -257,3 +257,21 @@ test('the playground and app mount with fit-height zoom by default and keep Fit 
   assert.match(playground, /deltaMode/);
   assert.match(playground, /document\.activeElement !== pgEl\.board/);
 });
+
+test('the contexts of a model are in site/eventline.js alone, and one context of every diagram draws once site/diagrams.js loads (#072)', () => {
+  const text = read('test/fixtures/context-view/shop.dsl');
+  const lib = require('../lib');
+  const alone = browser(false).eventline;
+  assert.equal(JSON.stringify(alone.contexts(alone.parse(text))), JSON.stringify(lib.contexts(lib.parse(text))));
+  assert.equal(alone.contextOf(alone.parse(text), 'countStock'), 'Stock');
+  assert.equal(alone.render(alone.parse(text), 'eventmodel', 'svg', 'dark', { context: 'Stock' }), render(parse(text), 'eventmodel', 'svg', 'dark', { context: 'Stock' }));
+  const b = browser(true).eventline;
+  for (const kind of ['context', 'contextmap']) {
+    const got = b.render(b.parse(text), kind, 'svg', 'dark', { context: 'Stock' });
+    assert.equal(got, render(parse(text), kind, 'svg', 'dark', { context: 'Stock' }), `${kind}: run node scripts/build-site.js`);
+    assert.match(got, / · Stock/);
+  }
+  const flows = `${text}\nflow Counting { Stock.countStock }\n`;
+  assert.equal(b.render(b.parse(flows), 'flow', 'svg', 'dark', { context: 'Stock' }), render(parse(flows), 'flow', 'svg', 'dark', { context: 'Stock' }));
+  assert.equal(outcome(() => b.render(b.parse(flows), 'flow', 'svg', 'dark', { context: 'Catalog' })), 'throws NO_FLOWS');
+});

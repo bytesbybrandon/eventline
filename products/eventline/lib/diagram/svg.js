@@ -18,10 +18,13 @@ const MONO = "ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, m
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n1 = (n) => Math.round(n * 10) / 10;
+/* A dashed outline: a box this board does not show as recorded or written in full (not declared, declared only, assumed, planned, implied, or stated in another context). */
+const isDashed = (n) => n.declared === false || (n.kind === 'event' && n.declared) || n.assumed || n.planned || n.implied || n.elsewhere;
+
 /* One shape per kind. Shape and outline carry the meaning, colour only reinforces it. */
 function shape(n, g, t) {
   const { x, y, w, h } = g;
-  const dashed = n.declared === false || (n.kind === 'event' && n.declared) || n.assumed || n.planned || n.implied ? ' stroke-dasharray="5 3"' : '';
+  const dashed = isDashed(n) ? ' stroke-dasharray="5 3"' : '';
   const onAccent = n.kind === 'system' || (n.kind === 'event' && !n.assumed);
   const label = `<text x="${n1(x + w / 2)}" y="${n1(y + (n.sub ? h / 2 - 4 : h / 2 + 4))}" text-anchor="middle" font-family="${MONO}" font-size="12" font-weight="${n.kind === 'event' ? 600 : 500}" fill="${onAccent ? t.accentInk : t.ink}">${esc(n.label)}</text>`;
   const sub = n.sub ? `<text x="${n1(x + w / 2)}" y="${n1(y + h / 2 + 12)}" text-anchor="middle" font-family="${SANS}" font-size="10" fill="${onAccent ? t.accentInk : t.soft}">${esc(n.sub)}</text>` : '';
@@ -155,6 +158,7 @@ function legendItems(board) {
   const legend = [
     ['command', 'command'], ['event', 'event'], ['view', 'read model'], ...(has((n) => n.implied) ? [['implied', 'implied read model']] : []), ['policy', 'processor'], ['assumed', 'assumed event (nothing records it)'],
     ...(has((n) => n.kind === 'event' && n.declared) ? [['declared', 'declared event (nothing records it yet)']] : []),
+    ...(has((n) => n.elsewhere) ? [['elsewhere', 'stated in another context']] : []),
   ];
   const arrows = [
     'dashed arrow = read model read',
@@ -165,15 +169,22 @@ function legendItems(board) {
   return { legend, arrows };
 }
 
+/* The sample box of each conditional legend item; any other kind is drawn plain. */
+const SAMPLES = { assumed: { kind: 'event', assumed: true }, implied: { kind: 'view', implied: true }, declared: { kind: 'event', declared: true }, elsewhere: { kind: 'event', elsewhere: true } };
+const legendShape = (kind) => ({ kind, ...SAMPLES[kind], label: '' });
+
+/* What the board's heading adds for a board of one context (#072). */
+const ofContext = (board) => (board.context ? ` · ${board.context}` : '');
+
 /**
  * Draws the board as SVG, from the geometry boardGeometry works out (lib/diagram/geometry.js).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(geometry + N + E + G) where N = boxes and note lines, E = arrows, G = boundary groups (derived by reading the code)
- * - Cyclomatic Complexity (CC): 17 measured; target <= 8, over budget
- * - Branch Coverage: 89.5% measured; target >= 90%, under target
- * - CRAP Score: 17.3 measured; threshold <= 10, over budget
+ * - Cyclomatic Complexity (CC): 14 measured; target <= 8, over budget
+ * - Branch Coverage: 92.9% measured; target >= 90%
+ * - CRAP Score: 14.1 measured; threshold <= 10, over budget
  * - Caching: none
  */
 function renderBoard(board, opts = {}) {
@@ -185,7 +196,7 @@ function renderBoard(board, opts = {}) {
   const height = geo.height;
 
   let inner = '';
-  inner += `<text x="${M}" y="30" font-family="${SANS}" font-size="16" font-weight="700" fill="${t.ink}">${esc(board.title)} · event model</text>`;
+  inner += `<text x="${M}" y="30" font-family="${SANS}" font-size="16" font-weight="700" fill="${t.ink}">${esc(board.title)} · event model${esc(ofContext(board))}</text>`;
   geo.lanes.forEach(({ lane, y, h }, i) => {
     if (i % 2 === 0) inner += `<rect x="${M}" y="${n1(y)}" width="${n1(width - 2 * M)}" height="${n1(h)}" fill="${t.band}"/>`;
     inner += `<text x="${M + 10}" y="${n1(y + h / 2 + 4)}" font-family="${MONO}" font-size="9" letter-spacing="0.5" fill="${t.soft}">${esc(LANE_LABELS[lane])}</text>`;
@@ -206,8 +217,7 @@ function renderBoard(board, opts = {}) {
   const { legend, arrows } = legendItems(board);
   let lx = M;
   for (const [kind, text] of legend) {
-    const n = kind === 'assumed' ? { kind: 'event', assumed: true, label: '' } : kind === 'implied' ? { kind: 'view', implied: true, label: '' } : kind === 'declared' ? { kind: 'event', declared: true, label: '' } : { kind, label: '' };
-    inner += shape(n, { x: lx, y: ly - 9, w: 26, h: 16 }, t);
+    inner += shape(legendShape(kind), { x: lx, y: ly - 9, w: 26, h: 16 }, t);
     inner += `<text x="${lx + 34}" y="${ly + 3}" font-family="${SANS}" font-size="11" fill="${t.soft}">${esc(text)}</text>`;
     lx += 34 + textW(text, 11) * 0.88 + 26;
   }
@@ -219,8 +229,8 @@ function renderBoard(board, opts = {}) {
   const plural = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const count = (f, one) => plural(board.nodes.filter((n) => !n.repeatOf && f(n)).length, one); // a repeat is not a new element
   const counts = [count((n) => n.kind === 'command', 'command'), count((n) => n.kind === 'event', 'event'), count((n) => n.kind === 'view', 'read model'), count((n) => n.kind === 'policy', 'processor')].join(', ');
-  return wrap(Math.max(width, lx + 330), height, `${board.title} event model`, `Event Modeling board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
+  return wrap(Math.max(width, lx + 330), height, `${board.title} event model${ofContext(board)}`, `Event Modeling board with rows for actor, command and read model, and event. ${counts}; ${plural(board.edges.length, 'link')}, ${plural(board.groups.length, 'consistency boundary', 'consistency boundaries')}.`, t, inner);
 }
 
 /* graph.js draws the system diagrams with these; it is split from this file so the site can load it on demand (#196). */
-module.exports = { renderBoard, THEMES, shape, edgePath, edgeSvg, wrap, idAttr, rangesAttr, anchored, badges, esc, n1, SANS };
+module.exports = { ofContext, renderBoard, THEMES, shape, edgePath, edgeSvg, wrap, idAttr, rangesAttr, anchored, badges, esc, n1, SANS };

@@ -689,6 +689,14 @@ A reference that is ambiguous draws no arrow; one that names nothing draws the "
 `eventline-axi validate` warns when a context reads an event that another context emits but does not list in `publishes`.
 `eventline-axi diagram contextmap` draws the contexts and the events that cross between them.
 
+A context written in several blocks, in one file or across a folder's files, is one context.
+It takes its description from the first block that writes one and its role from the first block whose role is not `core`, and `publishes` holds every block's events.
+
+`eventline-axi diagram eventmodel <file> --context Stock` draws one context: its own statements, and only what they reference from other contexts.
+An event recorded only in another context is drawn dashed, marked `recorded in Catalog`, and a read model or command of another context is marked `in Catalog`, or `outside any context`.
+Those are stated in the model, so they are never drawn as assumed or not declared.
+`eventline-axi contexts <file>` lists every context with what it holds and which contexts it uses events from.
+
 ### Refusals
 
 ```text
