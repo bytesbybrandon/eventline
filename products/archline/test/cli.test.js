@@ -40,9 +40,9 @@ function golden(name, text) {
   assert.equal(text, fs.readFileSync(file, 'utf8'), name);
 }
 
-test('FR-001 to FR-003: one package, archline-axi 0.1.0, publishable (roadmap A3), with the CLI and the library', () => {
+test('FR-001 to FR-003: one package, archline-axi 0.1.1, publishable (roadmap A3), with the CLI and the library', () => {
   assert.equal(pkg.name, 'archline-axi');
-  assert.equal(pkg.version, '0.1.0');
+  assert.equal(pkg.version, '0.1.1');
   assert.equal(pkg.private, undefined);
   assert.equal(pkg.main, 'src/index.js');
   assert.equal(pkg.exports['.'], './src/index.js');
