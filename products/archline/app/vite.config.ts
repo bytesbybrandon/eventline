@@ -1,7 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { ROUTES } from "./src/routes.ts";
 
@@ -28,6 +27,17 @@ function routeCopies(): Plugin {
   };
 }
 
+/**
+ * The Vite config: the Pages base, the dev server, the manifest, the route copies and the @ alias.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (build config, run once per build or dev start)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
+ * - Branch Coverage: no branches, so 100%; build config is not in the node --test lcov, every app build runs it; target >= 70%
+ * - CRAP Score: 1.0 computed; threshold <= 25
+ * - Caching: none
+ */
 export default defineConfig(() => ({
   base,
   server: {
@@ -40,9 +50,6 @@ export default defineConfig(() => ({
   resolve: {
     alias: [
       { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
-      // The app calls only eventline's parse, and its index also requires the rules and the diagram, about 55 kB compressed (#276).
-      // shortcut: reaches past the package's exports to lib/parser.js; switch to a parse subpath once eventline-axi exports one.
-      { find: /^eventline-axi$/, replacement: path.join(path.dirname(createRequire(import.meta.url).resolve("eventline-axi/package.json")), "lib/parser.js") },
     ],
   },
 }));

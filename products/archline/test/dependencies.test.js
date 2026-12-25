@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rel = (p) => path.relative(root, p).split(path.sep).join('/');
@@ -26,7 +27,7 @@ const ALLOWED = {
   entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry'],
 };
 // The kernel package is pure (its own purity test), so the domain may use it (spec 009, ADR for the kernel in the domain).
-const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi$/] };
+const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi\/parser$/] };
 
 const specsOf = (text) => [
   ...text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'";]*?from\s*['"]([^'"]+)['"]/g),
@@ -129,6 +130,13 @@ test('spec 010 FR-006: the app pins eventline-axi exactly as archline does', () 
   const pin = (p) => JSON.parse(fs.readFileSync(path.join(p, 'package.json'), 'utf8')).dependencies?.['eventline-axi'];
   assert.ok(pin(root));
   assert.equal(pin(appRoot), pin(root));
+});
+
+// #282: eventline-axi exports its parser alone, so the app and the CLI load it without the rules and the diagram.
+test('#282: the app and the CLI import eventline only through eventline-axi/parser', () => {
+  assert.equal(typeof createRequire(path.join(appRoot, 'package.json'))('eventline-axi/parser').parse, 'function');
+  const bare = [...walkApp(appSrc), ...files].filter((f) => specsOf(fs.readFileSync(f, 'utf8')).includes('eventline-axi'));
+  assert.deepEqual(bare.map(rel), []);
 });
 
 test('spec 010 FR-018: the app job runs in the Playwright image of the lockfile', () => {
