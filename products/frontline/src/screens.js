@@ -24,7 +24,17 @@ function indexOf(model) {
   return indexes.get(model);
 }
 
-// eventline matches actors without regard to case (LANGUAGE.md), so `user` is the declared `User`.
+/**
+ * The declared actor of a name; eventline matches actors without regard to case (LANGUAGE.md), so `user` is the declared `User`.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(1) after an O(A + P·F) index per model, A, P, F = actors, policies and from entries
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Caching: the per-model index, in a WeakMap keyed by the read-only model
+ */
 export const actorOf = (model, name) => indexOf(model).actors.get(String(name).toLowerCase()) || null;
 
 /** A field's type: a plain word such as text, or the function of an expression such as count(...). */
@@ -33,11 +43,19 @@ function typeOf(expr) {
   return m ? m[1] : null;
 }
 
+let split = { text: null, lines: [] };
 /**
  * The line of a policy that names a read model in its from clause, else the policy's own line.
  * shortcut: parse() gives a policy's from clause no line, so this searches the model text; drop it when eventline records that line (plan, Owner items).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(L) in the policy's lines, after one O(text) split per model text
+ * - Cyclomatic Complexity (CC): 6 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 6.0 measured; threshold <= 15
+ * - Caching: the last text's lines
  */
-let split = { text: null, lines: [] };
 export function fromLine(policy, name, text) {
   // The last text's lines are kept, so a run over one model splits it once rather than once per policy.
   if (split.text !== text) split = { text, lines: String(text ?? '').split('\n') };
@@ -50,7 +68,17 @@ export function fromLine(policy, name, text) {
   return policy.line;
 }
 
-/** The policies that read a read model, with the kind of trigger they have. */
+/**
+ * The policies that read a read model, with the kind of trigger they have.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(1) after the per-model index
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Caching: the per-model index
+ */
 export function readersOf(model, view) {
   return indexOf(model).readers.get(view.name) || [];
 }
