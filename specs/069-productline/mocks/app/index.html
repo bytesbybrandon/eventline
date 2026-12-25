@@ -51,11 +51,14 @@
   <section class="pane sheetover" id="full" aria-labelledby="full-h" hidden>
     <header class="pane__head"><h2 id="full-h"></h2><p id="full-say"></p></header>
     <div id="tabs" class="tabs" hidden></div>
+    <div id="tune" class="tune" role="group" aria-label="Controls of this drawing" hidden></div>
+    <div class="canvas">
     <div class="scroll" id="drawing"></div>
     <div class="legend" id="legend" hidden>
       <p><strong>Arrows follow the data</strong></p>
       <p><svg class="al-edge" width="34" height="10" aria-hidden="true"><path d="M1,5 L27,5" class="al-edge-line"/><path d="M25,1 L33,5 L25,9 z" class="al-arrow"/></svg> pushed by the sender</p>
       <p><svg class="al-edge is-pull" width="34" height="10" aria-hidden="true"><path d="M1,5 L27,5" class="al-edge-line"/><path d="M25,1 L33,5 L25,9 z" class="al-arrow"/></svg> pulled by the receiver</p>
+    </div>
     </div>
   </section>
   <p class="behind" id="state" role="status" hidden></p>

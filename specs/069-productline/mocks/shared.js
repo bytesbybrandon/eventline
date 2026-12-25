@@ -112,14 +112,16 @@ function screensOf(model) {
     const suggest = screen || homeOf(actor);
     const fields = v.shape.map((f) => [f.name, typeOf(f.expr)]);
     const returns = v.query?.returns === 'list' || (!v.query && /[^su]s$/.test(v.name)) ? 'list' : 'one';
-    els[v.name] = { kind: 'readmodel', screen, suggest, returns, fields, rows: [0, 1, 2].map((i) => Object.fromEntries(fields.map(([n, t]) => [n, sample(n, t, i)]))) };
+    els[v.name] = { kind: 'readmodel', screen, suggest, returns, async: v.update === 'async', fields, rows: [0, 1, 2].map((i) => Object.fromEntries(fields.map(([n, t]) => [n, sample(n, t, i)]))) };
     put(suggest, v.name, actor);
   }
   return { system: model.system?.name || 'System', els, screens: [...screens.values()], front: { messages: {}, empty: {}, stale: [] } };
 }
 
 export const screenWith = (r, name) => r.screens.screens.find((s) => s.parts.includes(name));
-export const screenHtml = (r, id) => frontline.screenHtml({ ...r.screens, tokens }, id, { level: 'design', theme: true });
+export const screenHtml = (r, id, look) => frontline.screenHtml({ ...r.screens, tokens }, id, { level: 'design', theme: true, ...look });
+/* The states a screen can be in. Two commands on it can refuse with the same code, which is one state. */
+export const statesOf = (r, id) => frontline.statesOf(r.screens, r.screens.screens.find((s) => s.id === id)).filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i);
 
 /* ---------- what is selected ---------- */
 

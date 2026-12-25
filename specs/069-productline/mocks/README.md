@@ -67,6 +67,8 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - **Hide DSL**, beside the file name, gives the whole width to the drawing, and **Show DSL** brings the text back at the same width, on the lines of what is selected.
 - **Fit** shows all of the Model drawing at once, and pressing it again goes back to full size.
 - A page in Screens stays in the middle at a normal page width, however wide the window is.
+- Architecture has archline's own controls: communication, persistence, topology, and **Animate** for the traffic.
+- Screens has frontline's: all screens at once, wireframe or full design, identity, phone width, and every state a screen can be in.
 - The arrow beside the three sides folds them down to their headings, and a heading then says how many warnings it is hiding.
 
 `app/layout.js` finds a place for every block with three rules:
@@ -88,8 +90,9 @@ Under that, the selected block is unfolded into its three sides, which are also 
 
 - The blocks on the home page and in the docs are placed by hand for `billing.dsl`; in the app they are placed by rules, which have not been tried on a large model.
 - In the app, the model is parsed, and its full drawing made, by eventline's own browser bundle.
-- Architecture in the full drawing is archline's own, always in its default style; moving parts and the other choices are left out.
-- Architecture in the room is a simpler drawing made for the blocks, not archline's.
+- Architecture in the full drawing is archline's own; its Load, Services, Data and Arch tabs, moving parts, the timeline and the metrics are left out, apart from the cache on a read model.
+- Architecture in the room is a simpler drawing made for the blocks, not archline's, and always shows the default style.
+- Frontline's coverage list, its fixes and playing a flow are left out; a state with no message written for it says so in red.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
 - The rows on the screens are invented.
 - Nothing is saved, and there is no project list, sharing or undo.

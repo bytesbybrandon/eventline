@@ -80,15 +80,34 @@ body { background: var(--navy); }
 .al-diagram .al-node[data-names] { cursor: pointer; }
 .pane--arch #drawing.is-held, #drawing.is-held .al-node { cursor: grabbing; }
 .al-diagram .al-node:focus-visible { outline: none; } /* archline dashes the box instead */
-.legend { position: absolute; top: 4.8rem; right: 0.8rem; padding: 0.5rem 0.75rem; border: 1px solid #d3dae3; border-radius: 12px; background: rgb(255 255 255 / 0.95); color: var(--al-ink-soft); font-size: 0.75rem; line-height: 1.5; pointer-events: none; }
+.legend { position: absolute; top: 0.8rem; right: 0.8rem; padding: 0.5rem 0.75rem; border: 1px solid #d3dae3; border-radius: 12px; background: rgb(255 255 255 / 0.95); color: var(--al-ink-soft); font-size: 0.75rem; line-height: 1.5; pointer-events: none; }
 .legend strong { color: var(--al-ink); }
 .legend p { display: flex; align-items: center; gap: 0.5rem; }
 .sheetover.pane--screens { background: var(--floor); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0 1.3rem; padding: 0 1.6rem 0.8rem; }
 .tabs button { min-height: 2.4rem; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed="true"] { border-color: currentColor; }
+/* What each tool lets you change about its own drawing. */
+.tune { display: flex; flex: none; flex-wrap: wrap; gap: 0.5rem 0.8rem; padding: 1px 1.6rem 0.9rem; }
+.pick { display: flex; flex-wrap: wrap; }
+.pick, .tune > button { background: #fff; box-shadow: 0 0 0 1px var(--ink); }
+.tune button { min-height: 2.2rem; padding: 0 0.75rem; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tune button:hover { background: #e4e8ee; }
+.tune button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.canvas { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .nothing { padding: 1rem 1.6rem; }
 #drawing > .sheet { margin-inline: max(1.6rem, (100% - 72rem) / 2); } /* a page in the middle, never wider than 72rem */
+#drawing > .sheet.is-phone { width: 24.5rem; max-width: calc(100% - 3.2rem); margin-inline: auto; }
+.all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 2rem; padding: 0.4rem 1.6rem 2rem; }
+.thumb { position: relative; margin: 0; }
+.thumb figcaption { margin-bottom: 0.5rem; font-size: 0.875rem; }
+.thumb button { padding: 0; border: 0; background: none; font: 600 0.9375rem/1.4 var(--mono); cursor: pointer; }
+.thumb button::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.thumb:hover button { text-decoration: underline; text-underline-offset: 0.25em; }
+.thumb em { color: #a30f25; font-style: normal; font-weight: 600; }
+.thumb .sheet { height: 17rem; margin: 0; overflow: hidden; }
+.thumb .sheet > .gen { zoom: 0.46; min-height: 38rem; }
+.thumb.is-suggested .sheet { border: 2px dashed var(--film); }
 #drawing > svg { display: block; max-width: none; }
 #drawing.is-fit { overflow: hidden; }
 #drawing.is-fit > svg { width: 100%; height: 100%; }
@@ -143,6 +162,8 @@ body { background: var(--navy); }
   .sheetover #drawing { padding-bottom: 1rem; }
   .pane--arch #drawing { padding-bottom: 0; scroll-padding-bottom: 1rem; }
   .legend { display: none; }
+  .tune { flex-wrap: nowrap; overflow-x: auto; }
+  .tune > *, .pick { flex: none; flex-wrap: nowrap; }
   .behind { position: sticky; top: 0.8rem; margin-top: 0.8rem; }
   .dock { left: 0.8rem; right: 0.8rem; bottom: 0.8rem; gap: 0.5rem; }
   .dock .bar button { padding: 0 0.8rem; }

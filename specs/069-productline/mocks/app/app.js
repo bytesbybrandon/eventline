@@ -1,7 +1,7 @@
 // The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp, still } from '../camera.js';
-import { esc, light, linesOf, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
-import { archSvg, loadArchline } from './arch.js';
+import { esc, light, linesOf, paint, read, reveal, screenHtml, screenWith, start, statesOf } from '../shared.js';
+import { archSvg, loadArchline, partsFor, styles } from './arch.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
 import { panArch } from './pan.js';
@@ -24,7 +24,9 @@ const FADE = 200; // how long .sheetover takes to fade in app.css
 // open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
 // also is the other names that the pressed part of the architecture stands for.
 // fit shrinks the drawing of the model until all of it is on screen.
-const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, cached: new Set() });
+// style and animate are archline's controls; level, identity, state and phone are frontline's. A screen of '' is all of them.
+const PLAIN = { mode: 'eda', persistence: 'event-sourced', topology: 'monolith' }; // archline's default style
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, cached: new Set(), style: { ...PLAIN }, animate: !still.matches, level: 'design', identity: 'tokens', state: 'normal', phone: false });
 
 let example = '';
 let ui = fresh();
@@ -115,6 +117,14 @@ function modelSays(b) {
 }
 
 function archSays(b) {
+  if (Object.keys(PLAIN).some((key) => ui.style[key] !== PLAIN[key])) {
+    try {
+      const parts = partsFor(r.text, ui, b.id);
+      return parts.length ? `In this style it is part of: ${parts.map(esc).join(', ')}.` : 'This style draws no part for it.';
+    } catch {
+      return "archline can't draw this model."; // the drawing says why
+    }
+  }
   if (b.kind === 'command') return 'Handled by the API Server.';
   if (b.kind === 'event') return 'Kept in the event store.';
   if (b.kind === 'worker') return 'Runs in the background as a worker.';
@@ -192,6 +202,45 @@ function nameOf(box) {
   return r.model.policies.find((p) => p.name === name)?.rules.find((rule) => rule.worker)?.worker || name;
 }
 
+/* ---------- the controls of each drawing ---------- */
+
+const pick = (key, label, options, now) => `<div class="pick" role="group" aria-label="${label}">${options.map(([value, words]) => `<button type="button" data-tune="${key}" data-value="${esc(value)}" aria-pressed="${value === now}">${esc(words)}</button>`).join('')}</div>`;
+const toggle = (key, words) => `<button type="button" data-tune="${key}" aria-pressed="${ui[key]}">${words}</button>`;
+
+const archControls = () => styles().map(([key, label, options]) => pick(key, label, options, ui.style[key])).join('') + toggle('animate', 'Animate');
+
+function screenControls() {
+  const level = pick('level', 'Level of detail', [['wire', 'Wireframe'], ['design', 'Full design']], ui.level);
+  const identity = ui.level === 'design' ? pick('identity', 'Identity', [['tokens', 'tokens.json'], ['plain', 'Plain default']], ui.identity) : '';
+  if (!ui.screen) return level + identity;
+  return level + identity + toggle('phone', 'Phone width') + pick('state', 'State of the screen', statesOf(r, ui.screen).map((s) => [s.id, s.label]), ui.state);
+}
+
+/* Draws the controls again, and keeps the focus on the one that was pressed. */
+function putControls(html) {
+  const at = $('tune').contains(document.activeElement) ? document.activeElement.dataset : null;
+  $('tune').innerHTML = html;
+  if (at) [...$('tune').querySelectorAll('button')].find((b) => b.dataset.tune === at.tune && b.dataset.value === at.value)?.focus();
+}
+
+$('tune').addEventListener('click', (ev) => {
+  const { tune, value } = ev.target.closest('button')?.dataset || {};
+  if (!tune) return;
+  if (tune in ui.style) {
+    ui.style[tune] = value;
+    arch.reset(); // another style is another drawing
+  } else ui[tune] = value ?? !ui[tune];
+  drawView();
+});
+
+/* Every screen, small. */
+function allScreens(look) {
+  return `<div class="all">${r.screens.screens.map((s) => {
+    const suggested = s.parts.every((id) => !r.screens.els[id].screen);
+    return `<figure class="thumb${suggested ? ' is-suggested' : ''}"><figcaption><button type="button" data-screen="${esc(s.id)}">${esc(s.id)}</button> <span>${esc(s.actor)}</span>${suggested ? ' <em>Suggested</em>' : ''}</figcaption><div class="sheet" inert>${screenHtml(r, s.id, look)}</div></figure>`;
+  }).join('')}</div>`;
+}
+
 /* The working drawing of the side you face, from each part's own renderer. */
 function drawFull() {
   $('full').hidden = false;
@@ -204,6 +253,7 @@ function drawFull() {
   $('full-say').textContent = s.asks;
   $('tabs').hidden = ui.stand !== 'screens';
   $('legend').hidden = ui.stand !== 'arch';
+  $('tune').hidden = ui.stand === 'model';
   $('drawing').classList.toggle('is-fit', ui.fit && ui.stand === 'model');
   if (ui.stand === 'model') {
     $('drawing').innerHTML = r.board;
@@ -214,17 +264,22 @@ function drawFull() {
       if (known(name)) box.dataset.el = name;
     }
   } else if (ui.stand === 'arch') {
+    putControls(archControls());
     try {
-      $('drawing').innerHTML = archSvg(r.text, ui.cached, ui.chosen, known);
+      $('drawing').innerHTML = archSvg(r.text, ui, ui.chosen, known);
       arch.place();
     } catch (err) {
       $('drawing').innerHTML = `<p class="nothing">archline can't draw this model. ${esc(err.message)}</p>`;
     }
   } else {
     const all = r.screens.screens;
-    if (!all.some((x) => x.id === ui.screen)) ui.screen = (screenWith(r, ui.chosen) || all[0])?.id;
-    $('tabs').innerHTML = all.map((x) => `<button type="button" data-screen="${esc(x.id)}" aria-pressed="${x.id === ui.screen}">${esc(x.id)}</button>`).join('');
-    $('drawing').innerHTML = ui.screen ? `<div class="sheet">${screenHtml(r, ui.screen)}</div>` : '<p class="nothing">The model names nothing for people to see yet.</p>';
+    if (!all.length || (ui.screen !== '' && !all.some((x) => x.id === ui.screen))) ui.screen = (screenWith(r, ui.chosen) || all[0])?.id;
+    if (!ui.screen || !statesOf(r, ui.screen).some((s) => s.id === ui.state)) ui.state = 'normal';
+    putControls(all.length ? screenControls() : '');
+    const look = { level: ui.level, theme: ui.identity === 'tokens', state: ui.state };
+    $('tabs').innerHTML = (all.length ? `<button type="button" data-screen="" aria-pressed="${ui.screen === ''}">All screens</button>` : '') + all.map((x) => `<button type="button" data-screen="${esc(x.id)}" aria-pressed="${x.id === ui.screen}">${esc(x.id)}</button>`).join('');
+    if (ui.screen) $('drawing').innerHTML = `<div class="sheet${ui.phone ? ' is-phone' : ''}">${screenHtml(r, ui.screen, look)}</div>`;
+    else $('drawing').innerHTML = all.length ? allScreens(look) : '<p class="nothing">The model names nothing for people to see yet.</p>';
   }
   light($('drawing'), ui.chosen);
 }
@@ -443,7 +498,7 @@ view.addEventListener('wheel', (ev) => {
 
 $('tabs').addEventListener('click', (ev) => {
   const id = ev.target.closest('[data-screen]')?.dataset.screen;
-  if (!id) return;
+  if (id === undefined) return;
   ui.screen = id;
   draw();
   $('tabs').querySelector('[aria-pressed="true"]')?.focus();
@@ -461,10 +516,12 @@ $('drawing').addEventListener('click', (ev) => {
     if (part.dataset.names) press(part);
     return;
   }
-  const to = ev.target.closest('[data-go]')?.dataset.go;
+  const small = ev.target.closest('[data-screen]')?.dataset.screen;
+  const to = small || ev.target.closest('[data-go]')?.dataset.go;
   if (to) {
     ui.screen = to;
     draw();
+    if (small) $('tabs').querySelector('[aria-pressed="true"]')?.focus();
     return;
   }
   const name = ev.target.closest('[data-el]')?.dataset.el;
