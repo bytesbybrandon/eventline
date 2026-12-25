@@ -35,7 +35,7 @@
 - [X] T013 Run docs-steward in maintain mode for `products/eventline/PERFORMANCE-STANDARDS.md` and `products/eventline/docs/ARCHITECTURE.md`; send the plan hash and exact edits to the team lead and wait for the owner's OK (FR-008, FR-009, FR-010)
 - [X] T014 Apply the approved doc edits: Bundle budget section without numbers, line 35 reworded, three Bundle audit rows and red flag 4 gone with the flags renumbered, a Bundles row in the measurement table, the two ARCHITECTURE.md sentences; refresh `.documentation/project.json` with its root set back to `.`
 - [X] T015 Run the SC-001 grep and read every hit
-- [ ] T016 Run `npm test` from the root and the quickstart; open the PR and check the job summary table and the single comment across two pushes (SC-002, SC-004)
+- [X] T016 Run `npm test` from the root and the quickstart; open the PR and check the job summary table and the single comment across two pushes (SC-002, SC-004)
 
 ## Dependencies
 
