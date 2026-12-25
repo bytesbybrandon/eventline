@@ -27,6 +27,17 @@ function routeCopies(): Plugin {
   };
 }
 
+/**
+ * The Vite config: the Pages base, the dev server, the manifest, the route copies and the @ alias.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (build config, run once per build or dev start)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
+ * - Branch Coverage: no branches, so 100%; build config is not in the node --test lcov, every app build runs it; target >= 70%
+ * - CRAP Score: 1.0 computed; threshold <= 25
+ * - Caching: none
+ */
 export default defineConfig(() => ({
   base,
   server: {
