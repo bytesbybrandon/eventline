@@ -26,7 +26,7 @@ test('docs: the durable docs name nothing the engine removed', () => {
 test('docs: every CLI command the README and ARCHLINE-AXI.md show exists', () => {
   const help = spawnSync(process.execPath, [fileURLToPath(new URL('bin/archline-axi.mjs', root)), 'help'], { encoding: 'utf8' }).stdout;
   const known = new Set([...help.matchAll(/^ {2}archline-axi ([a-z-]+)/gm)].map((m) => m[1]));
-  const shown = ['README.md', 'ARCHLINE-AXI.md'].flatMap((p) => [...read(p).matchAll(/archline-axi (?!<)([a-z]+)\b(?![./])/g)].map((m) => m[1]));
+  const shown = ['README.md', 'ARCHLINE-AXI.md'].flatMap((p) => [...read(p).matchAll(/(?:npx |bin\/)archline-axi(?:\.mjs)? (?!<)([a-z]+)\b(?![./])/g)].map((m) => m[1]));
   assert.ok(shown.length > 0);
   assert.deepEqual(shown.filter((c) => !known.has(c)), []);
 });
