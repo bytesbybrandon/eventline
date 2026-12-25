@@ -12,7 +12,7 @@ Each decision names what was checked and what was rejected.
 
 ## R2: The TOON encoder is a copy (C5)
 
-- Decision: `bin/output.mjs` is a byte copy of archline-axi's, with its tests copied as `test/output.test.js`.
+- Decision: `bin/output.mjs` is a byte copy of archline-axi's, header included, with its tests copied as `test/output.test.js`, which also reads both files and checks their bytes are equal; the C5 pointer is in that test's header, not in the copy.
 - Checked: eventline-axi 1.29.0 does not export `lib/output.js`; archline-axi is not a dependency of frontline and should not become one.
 - Rejected: moving the encoder into `@productline/kernel` now, which needs a kernel release before frontline-axi can publish; it is the follow-up.
 
@@ -43,7 +43,8 @@ Each decision names what was checked and what was rejected.
 ## R7: The publish smoke runs `check` on a real model
 
 - Decision: the smoke copies `products/frontline/test/fixtures/billing.dsl` from the checkout into its temp folder and runs `npx --no-install frontline-axi check billing.dsl`.
-- Rationale: `rules` and `--version` load no eventline code, so only a model command proves the installed `eventline-axi` pin loads and parses.
+- Rationale: `--version` loads no eventline code, and `rules` loads it, since `cli.mjs` imports `eventline-axi` at its top, but parses nothing; only a model command proves the installed pin parses and checks a model.
+- How: after `cd "$dir"`, copy `"$GITHUB_WORKSPACE/products/frontline/test/fixtures/billing.dsl"` there; a local rerun needs a temp folder with no `node_modules` above it.
 - Rejected: a model written inline in the workflow, which can drift from the language; billing is the contract's first-slice model.
 
 ## R8: TOON validity without a TOON dependency (SC-007)
@@ -51,7 +52,12 @@ Each decision names what was checked and what was rejected.
 - Decision: in the repository, a structural checker in the pattern of `products/eventline/test/toon-output.test.js` over every command's output on the five fixtures; outside it, `@toon-format/toon` 4.4.0 in strict mode in scratch, with the run in the PR.
 - Probed: mock home, `screens` and `check` outputs for `billing.dsl` and `twitter-ui.dsl`, built with archline-axi's encoder, all decode in strict mode, including the quoted `@trigger(...)` lines and eventline messages with quotes.
 
-## R9: Version and private (C4, C6)
+## R9: Accepted findings read as eventline-axi validate shows them
+
+- Decision: severity `accepted` and ` (accepted: <reason>)` on the message, in `check`'s TOON, JSON and text, and the same marker in the report and HTML lines (FR-005).
+- Checked: `products/eventline/lib/commands/validate.js` line 61 shows rows that way; its JSON keeps `check()`'s objects as they are, where frontline-axi's JSON carries the marker too, so all three formats agree.
+
+## R10: Version and private (C4, C6)
 
 - Decision: `0.1.0` and no `private`, as archline-axi went to `0.1.0` at its rename and dropped `private` in PR 315.
 - Checked: `npm view frontline-axi` is a 404; `npm view frontline` is someone else's package at 0.0.11.

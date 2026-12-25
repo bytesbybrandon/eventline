@@ -15,10 +15,11 @@ The spec's FR-006 to FR-023 are the contract; this page lists each invocation's 
 | `draw <model> -o <file.html>` | `-f`, `-o` | `draw:` object with `wrote` and `screens` | `{ wrote, screens }` | 0, 2 without `-o` or with `-o` naming the model, or FR-013 |
 | `rules` | `-f` | `rules[5]{id,severity,category,title}:` | `[{ id, severity, category, title, why, fix }]` | 0 |
 | `--version`, `-v` | | the version | | 0 |
-| `--help`, `-h`, `help` | | `description`, `commands[N]{usage,does}:`, `flags[3]:` | | 0 |
+| `--help`, `-h`, `help` | | `description`, `commands[N]{usage,does}:` with one `frontline-axi [<model>]` row for the listing and the home view, `flags[3]:` | | 0 |
 | `help <command>`, `<command> --help` | | `usage`, `does`, `flags[N]:` | | 0 |
 
 Text output, except `check -f text`, prints the same blocks through the encoder's text form.
+An accepted finding has severity `accepted` and ` (accepted: <reason>)` after its message in every format.
 
 stderr carries only `error: <message>`, optionally followed by `help[N]:` and its lines; FR-013 gives every message and exit code.
 

@@ -24,10 +24,10 @@ Order: every `typed-input` (stated screens in order, then their command parts, t
 | Column | From |
 |---|---|
 | `kind` | `coverage`, `gap` or `finding` |
-| `severity` | `info` for coverage and gap rows; the finding's own for `finding` rows |
+| `severity` | `info` for coverage and gap rows; the finding's own for `finding` rows, or `accepted` when `check()` marked it accepted |
 | `rule` | the coverage item's id, the gap's id, or the finding's rule |
-| `message` | the coverage finding's message, the gap's message, or the finding's message |
-| `line` | the line, or blank when there is none |
+| `message` | the coverage finding's message, the gap's message, or the finding's message, with ` (accepted: <reason>)` when accepted |
+| `line` | `typeof line === 'number' ? line : null`, printed blank when `null` |
 
 ## Counts (home view)
 

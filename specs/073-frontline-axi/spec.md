@@ -15,7 +15,7 @@ The model is archline-axi: `products/archline/bin/` and its spec 013 (`products/
 
 `frontline-axi` replaces `bin/frontline.mjs` with an AXI that reads one eventline `.dsl` file and prints frontline's view of it as TOON, JSON or text.
 Like archline-axi, one package carries both the CLI and the library: the package entry stays `src/index.js`.
-Every command is a thin wrapper over what `frontline()` in `src/index.js` already returns, plus one additive field (FR-005).
+Every command is a thin wrapper over what `frontline()` in `src/index.js` already returns, plus one additive field and the accepted-finding marker (FR-005).
 The engine stays pure, and the locked build contract (`specs/068-frontline/contract.md`) keeps every screen, rule and report sentence it fixes.
 Only `draw` writes a file.
 
@@ -133,7 +133,8 @@ An agent points frontline-axi at a model and learns how many screens it states a
 - **A folder as `<model>`**: `error: <path> is a folder; frontline-axi reads one .dsl file`, exit 2, with a `help` line pointing at the no-argument listing.
 - **A malformed `@front` annotation**: `check()` reports it as rule `parse`, namespace `front`, severity `error` (probed on `billing-front.dsl` with `@front.message(nope)`), so it is a `finding` row in `check`, as today's report lists it under eventline findings; it counts in `errors`, `check` exits 1 (C3), and it is never a thrown error.
 - **An error finding**: a `finding` row of severity `error` that is not accepted (eventline's `accepted`, set by `@accept`, the test of `eventline-axi validate`, `validate.js` line 57) is counted in `errors` and makes `check` exit 1 in every format (C3).
-  An accepted error finding is still printed, with severity `error`, and counts in neither `errors` nor the exit code.
+  An accepted finding is shown as eventline-axi `validate` shows one: severity `accepted` in its row and ` (accepted: <reason>)` after its message, in TOON, JSON and text; in `check -f text` it reads `- <rule>: <message> (accepted: <reason>) (<file>:<line>)` among the eventline findings (FR-005), and the rest of the 1.5 report is unchanged.
+  It counts in neither `errors` nor the exit code.
   Only a finding whose tier is not `invariant` can be accepted (the kernel's `canAccept`), so a core error rule such as `unknown-return` can be, and a `front` parse error, tier `invariant`, never can.
   Every other command still exits 0, since the model parsed.
 - **A model with no screens, gaps or findings**: `screens: 0 results`, `copy: 0 results`, `findings: 0 results`.
@@ -161,26 +162,32 @@ An agent points frontline-axi at a model and learns how many screens it states a
 - **FR-001**: `products/frontline` MUST stay one package, renamed from `frontline` to `frontline-axi`, carrying the CLI and the library: `main` and `exports["."]` stay `src/index.js`.
 - **FR-002**: The bin MUST be `"bin": { "frontline-axi": "bin/frontline-axi.mjs" }`, and `bin/frontline.mjs` MUST be removed, with no alias.
 - **FR-003**: The version MUST be `0.1.0` (C4), `private` MUST be removed (C6), and `files`, `homepage`, `repository`, `bugs` and the two dependency pins stay as they are.
-- **FR-004**: The rename MUST reach every reference in the same change: the root `README.md` row, the root `package-lock.json` (only the hunks the rename makes), `products/frontline/README.md`, and `.documentation/project.json` through the docs-steward refresh.
+- **FR-004**: The rename MUST reach every reference in the same change:
+  - the root `README.md` row, whose "Its first slice is a CLI; the npm package is not published yet." becomes a sentence naming the CLI as the npm package `frontline-axi`;
+  - the root `package-lock.json`, only these hunks: the key `node_modules/frontline` becomes `node_modules/frontline-axi`, and the `products/frontline` entry gains `"name": "frontline-axi"`, takes `"version": "0.1.0"` and its `bin` becomes `{ "frontline-axi": "bin/frontline-axi.mjs" }`, as `products/archline`'s entry reads;
+  - `products/frontline/README.md`, and `.documentation/project.json` through the docs-steward refresh.
 
 **Engine**
 
 - **FR-005**: `frontline()` MUST also return `otherGaps`, an array of `{ id, message, line }` for the other gaps, with ids `typed-input`, `actor-without-screen` and `no-flow` (line `null`), and the message without its citation.
   The name avoids `screens[].gaps`, which holds the gaps drawn on a screen.
   Both callers of `otherGaps()` in `src/report.js`, `reportText` and `wireframeHtml` (`src/html.js` line 107), MUST build their "Other gaps" lines from them, so `report` and `html` stay byte-identical for every fixture (SC-004).
-  This is the only engine change; the engine stays pure, and no other field of `frontline()`'s result changes.
+  The second and last engine change: a finding `check()` marked `accepted` prints, in the report's "eventline findings" and the HTML's findings list, as `<rule>: <message> (accepted: <reason>) (<file>:<line>)`, the marker eventline-axi `validate` adds to the message.
+  No fixture has an accepted finding, so neither change moves a byte of the goldens; the engine stays pure, and no other field of `frontline()`'s result changes.
 
 **Invocation**
 
 - **FR-006**: Every command MUST take `-f, --format toon|json|text`, TOON by default; any other value MUST exit 2 with `error: unknown format '<value>'` and a `help[1]` line listing the three.
 - **FR-007**: `--version` and `-v` MUST print the version from `package.json` and exit 0 without importing `src/` or `eventline-axi`.
 - **FR-008**: `--help` and `help` MUST print, as archline-axi does, `description: Agent-ergonomic CLI for frontline`, a blank line, the `commands[N]{usage,does}` table with one row per command of the Commands table (the home view first), a blank line, and `flags[3]:` listing `-f, --format <toon|json|text>`, `-h, --help` and `-v, --version`, then exit 0.
+  As in archline-axi, the listing and the home view share one row, `frontline-axi [<model>]`, "list the models here, or show one model's screens".
   `help <command>` and `<command> --help` print `usage` and `does` as `key: value` lines and that command's `flags[N]:` list; `draw`'s includes `-o, --out <file.html>`.
+  `--help` wins over every missing-argument check, so `draw --help` exits 0 without `-o`.
 - **FR-009**: Flags MUST be checked before the model is read, so a bad invocation exits 2 even when the model is also broken.
 - **FR-010**: Each of these MUST exit 2, print `error: <what was wrong>` on stderr and a `help[1]` line with the valid values:
   - an unknown flag, or a flag the command does not take (only `draw` takes `-o`);
   - a flag with no value, such as `-f` last;
-  - a missing required argument, `draw` without `-o` included;
+  - a missing required argument, `draw` without `-o` included, unless `--help` is given;
   - an extra positional, such as `check a.dsl b.dsl`;
   - an `-o` whose `path.resolve` equals the model's `path.resolve`, compared before any file is read, as archline-axi's `guardOut` does; symlinks and case-insensitive spellings are not caught, and any other existing file is overwritten.
 - **FR-011**: A first argument that is not a command, is not an existing path, contains no path separator and does not end in `.dsl` MUST be an unknown command: exit 2 listing the commands.
@@ -218,18 +225,19 @@ An agent points frontline-axi at a model and learns how many screens it states a
 - **FR-019**: `check` MUST print, in TOON, `check: N finding(s) in <file>`, a blank line, then the `findings` table with columns `kind,severity,rule,message,line`:
   - `coverage` rows: each coverage item's findings, items in contract 1.5 order, `severity` `info` (the `front` rules' severity), `rule` the item's id;
   - `gap` rows: `otherGaps` in order, `severity` `info`, `rule` the gap's id;
-  - `finding` rows: `findings` in `check()`'s order, `severity` the finding's, `rule` the finding's rule; these are eventline's findings plus any `front` parse error, the report's "eventline findings".
-  `line` is the finding's line or blank.
-  `-f json` prints `{ coverage, otherGaps, findings }`, with `coverage` as `[{ id, findings }]` and `findings` as `check()` returns them, `accepted` included.
+  - `finding` rows: `findings` in `check()`'s order, `severity` the finding's or `accepted` when `check()` marked it accepted, `rule` the finding's rule, `message` the finding's with ` (accepted: <reason>)` added when accepted; these are eventline's findings plus any `front` parse error, the report's "eventline findings".
+  `line` is the line when it is a number and blank otherwise; the row builder normalises it to `typeof line === 'number' ? line : null` before printing, since `check()` can give an empty string (`boundaries` on `dup.dsl`).
+  `-f json` prints `{ coverage, otherGaps, findings }`, with `coverage` as `[{ id, findings }]` and `findings` as `check()` returns them, `accepted` included, except that an accepted finding's `severity` is `accepted` and its `message` carries the marker, as in TOON.
   It MUST exit 1 when any `finding` row has severity `error` and is not accepted, in every format (C3), and 0 otherwise.
-- **FR-020**: `check -f text` MUST print `report` as the engine builds it with no `out`, which is contract 1.5's text without the `wireframe:` line (C2).
+- **FR-020**: `check -f text` MUST print `report` as the engine builds it with no `out`, which is contract 1.5's text without the `wireframe:` line (C2), with an accepted finding read as FR-005 says.
 - **FR-021**: `draw` MUST write `html` to the `-o` file and print the object `draw` with `wrote` (the path as given) and `screens` (the number of screens drawn), in the chosen format; it MUST write nothing when the model does not parse.
 - **FR-022**: `rules` MUST print one row per rule of `FRONT.rules`, in its order, as the `rules` table with columns `id,severity,category,title`; `-f json` prints an array of `{ id, severity, category, title, why, fix }`.
-- **FR-023**: Given the same model text and arguments, every command MUST print the same output and `draw` MUST write the same bytes.
+- **FR-023**: Given the same model text and arguments, every command MUST print the same output, exit with the same code and `draw` MUST write the same bytes; `check` on `dup.dsl` exits 1 every run, from its `annotation-kind` error at line 11.
 
 **Release prep** (C6)
 
-- **FR-024**: `.github/workflows/publish.yml` MUST run its pin guard and its pack-and-install smoke for a `frontline-axi@<version>` tag as it does for `archline-axi`: each step's condition widens to both names and uses `$PKG` instead of the written name, the smoke runs `frontline-axi rules`, checks `frontline-axi --version` equals the tag's version, and runs `frontline-axi check` on a small model it writes in the temp folder (one actor, one command with a ui trigger), so the installed `eventline-axi` pin is proven to load and parse.
+- **FR-024**: `.github/workflows/publish.yml` MUST run its pin guard and its pack-and-install smoke for a `frontline-axi@<version>` tag as it does for `archline-axi`: each step's condition widens to both names and uses `$PKG` instead of the written name, the smoke runs `frontline-axi rules`, checks `frontline-axi --version` equals the tag's version, and, after `cd "$dir"`, copies the checkout's `"$GITHUB_WORKSPACE/products/frontline/test/fixtures/billing.dsl"` into the temp folder and runs `frontline-axi check billing.dsl` there, so the installed `eventline-axi` pin is proven to parse and check a model.
+  A local rerun of the step needs a temp folder with no `node_modules` in any folder above it, or the install resolves against that one.
   The archline-axi behaviour of both steps MUST stay the same.
 - **FR-025**: `.github/workflows/ci.yml` MUST gain a step `frontline-axi --version under 50 ms`, a copy of archline-axi's.
 - **FR-026**: `products/frontline/README.md` MUST describe installing and running with `npx -y frontline-axi`, and say the `npx` lines work once the first manual publish is done.
@@ -257,19 +265,20 @@ Everything else matches archline-axi: `-f` on every command, the encoder, `next_
 - **SC-002**: A `node --test` case hooks module resolution with `module.registerHooks` and shows `frontline-axi --version` and `-v` resolve neither `src/` nor `eventline-axi`; the CI step of FR-025 times the median of 5 runs and fails at 50 ms or more.
 - **SC-003**: A `node --test` case runs the home view on `billing.dsl` and checks that each `next_step` command runs and exits as FR-013 says.
 - **SC-003a**: A `node --test` case runs `check` on a model whose only error finding is accepted (exit 0, `errors: 0`) and on `billing-front.dsl` with a malformed `@front.message(nope)` (exit 1, `errors: 1`), in all three formats.
-- **SC-004**: Before FR-005 changes any engine file, the `report` and `html` of every fixture (`billing.dsl`, `billing-front.dsl`, `twitter-pure.dsl`, `twitter-ui.dsl` and `dup.dsl`) are recorded from `bin/frontline.mjs` as goldens in `products/frontline/test/golden/engine/`.
+- **SC-004**: Before FR-005 changes any engine file, the `report` and `html` of every fixture (`billing.dsl`, `billing-front.dsl`, `twitter-pure.dsl`, `twitter-ui.dsl` and `dup.dsl`) are recorded as goldens in `products/frontline/test/golden/engine/` by running the old `bin/frontline.mjs` from a temporary working folder with `--out`: the written HTML as `<fixture>.html`, and stdout without its `wireframe:` line as `<fixture>.report.txt`.
+  The goldens have no update path, and the commit that makes FR-005's change shows no diff under `test/golden/engine/`.
   A `node --test` case compares `frontline()`'s `report` and `html` with them after the change, and `draw` on each fixture writes the recorded `html` bytes; the existing tests also pass unchanged.
 - **SC-005**: The axi-creator rubric passes, with archline-axi's two exceptions: skill freshness, since frontline-axi ships no skill, and the 10 ms fast path, replaced by SC-002.
   Each other item is a `node --test` case: `--version` and `-v`, the content-first no-argument view, TOON output, empty states, exit 2 with the valid flags, `next_step` on the home view, and running from a folder with nothing installed (SC-006).
 - **SC-006**: A `node --test` case runs `npm pack`, checks the tarball holds `bin/frontline-axi.mjs`, `bin/cli.mjs`, `bin/output.mjs` and `src/`, unpacks it beside linked dependencies, and runs `rules` from another empty folder.
-- **SC-007**: Every TOON output of every command on the five fixtures decodes with `@toon-format/toon` in strict mode, installed only in scratch; the pull request records the run.
+- **SC-007**: Every TOON output of every command on the five fixtures, `check` on `dup.dsl` (exit 1) included, decodes with `@toon-format/toon` in strict mode, installed only in scratch; the pull request records the run.
   In the repository, a `node --test` case checks the same outputs with the structural checker pattern of `products/eventline/test/toon-output.test.js`, so no TOON dependency is added.
 
 ## Out of Scope
 
 - The `.front` sidecar, folder models and reading a model through `eventline-axi/node`.
 - Writing to the model file; `screens` prints the lines to copy.
-- Any change to what the engine draws or reports, beyond FR-005.
+- Any change to what the engine draws or reports, beyond FR-005's two.
 - An AXI skill file.
 - Running `npm publish`, `npm login` or pushing a tag; the owner's release steps go in the pull request.
 - Sharing one TOON encoder between archline-axi and frontline-axi (a follow-up, C5).
