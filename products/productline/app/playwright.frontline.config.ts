@@ -4,7 +4,7 @@ import fs from "node:fs";
 // frontline's production build (spec 075 FR-018), served at its address from pages.json by the same server as archline's suite,
 // which also serves archline's build on the same origin (spec 071 research R9).
 const { frontline } = JSON.parse(fs.readFileSync(new URL("../../../pages.json", import.meta.url), "utf8"));
-const PORT = 4234;
+const PORT = 4235;
 const url = `http://localhost:${PORT}${frontline}`;
 
 export default defineConfig({

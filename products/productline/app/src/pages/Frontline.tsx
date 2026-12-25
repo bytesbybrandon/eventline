@@ -29,11 +29,12 @@ const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: s
 
 /**
  * Runs the engine on the text, at once for an example and 300 ms after typing stops, and keeps the last result that parsed.
+ * Marks pl:status and pl:painted after each run, for the keypress budget (e2e-frontline/budget.spec.ts).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per run in the model's size
- * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its timer 3; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its run effect 2, its timer 3 and its mark effect 2; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -41,15 +42,25 @@ const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: s
 function useRun(text: string, typed: React.MutableRefObject<boolean>) {
   const [shown, setShown] = useState<Result | null>(null);
   const [error, setError] = useState("");
+  const [runs, setRuns] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => {
       const r = runFrontline(text);
       if (r.ok) setShown(r);
       setError(r.ok ? "" : r.message);
+      setRuns((n) => n + 1);
     }, typed.current ? 300 : 0);
     typed.current = false;
     return () => clearTimeout(timer);
   }, [text, typed]);
+  // PERFORMANCE-STANDARDS.md: pl:status once the result is in the page, pl:painted after the next frame is drawn.
+  useEffect(() => {
+    if (!runs) return;
+    performance.mark("pl:status");
+    let timer = 0;
+    const frame = requestAnimationFrame(() => { timer = window.setTimeout(() => performance.mark("pl:painted")); });
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [runs]);
   return { shown, error };
 }
 
@@ -219,7 +230,7 @@ const Frontline = () => {
         <section className="model" id="model-pane" aria-labelledby="model-h" inert={full}>
           <h2 id="model-h">Model</h2>
           <label className="note" htmlFor="model-text">Paste or edit an eventline model; frontline reads it as you type.</label>
-          <textarea id="model-text" spellCheck={false} value={text} onChange={(e) => { typed.current = true; setText(e.target.value); }} />
+          <textarea id="model-text" spellCheck={false} value={text} onChange={(e) => { performance.mark("pl:key"); typed.current = true; setText(e.target.value); }} />
         </section>
         {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} onFind={show} /></div>}
       </main>
