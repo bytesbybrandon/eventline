@@ -1,16 +1,37 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "b22d6ef50d5f8d0f59819d32d0590118c69f6414942624bb981ae9fa8af19532",
-  "source_fingerprint": "034e4059fba9a7d1ffec6e17473a45853e7079ad1656bc94823a4d3ce5970ab4",
-  "checkpoint_hash": "fd09f4bd9751958e518a3e9f9eb0e088be833d5a8b08709f7f7c3fe31829714c",
+  "plan_hash": "acbcb8beffc59e56512afaec1fbb2f0bdf536a99ff847a407df6c945fdc8e6ab",
+  "source_fingerprint": "4d65a6d5483727af6725a9b5ad11f25b924924d823f620fbe84ccfd6276ea72b",
+  "checkpoint_hash": "18c02d8628245c1be110aee2ca5131459be9f68028ca0b9c6ef7e85265a43fc7",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/archline/README.md",
+      "path": "AGENTS.md",
       "status": "completed",
-      "output_hash": "751bc284e64f3e7fa258e72c5c84772abf2c680fc942699cc0916cda10a19a67"
+      "output_hash": "cefdad925886cea70361ee6c1655fb935e0a245a202befffe994b46e336de0dd"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "AI_RULES.md",
+      "status": "completed",
+      "output_hash": "34e8e38139ac8effdf08c6e42ff18db3388b209539904c16eccf1c2dffb9cd11"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "products/eventline/docs/ARCHITECTURE.md",
+      "status": "completed",
+      "output_hash": "b78740e6c6d8a069880ab2299af80655dedd3847a6bd0a3873a1c5809b2c06e0"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "products/productline/README.md",
+      "status": "completed",
+      "output_hash": "002a7515f7a73796fbe0e617683b2e4e199317f0336fa00a4dce2612007239c4"
     }
   ]
 }

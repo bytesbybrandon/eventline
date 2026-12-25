@@ -62,14 +62,14 @@ Paths below are inside `products/productline/app/` unless they start at the repo
 ## Phase 7: User Story 4 - archline's app stays as it is (P1)
 
 - [X] T035 [P] [US4] `e2e-productline/archline-keys.spec.ts`: seed archline's five keys, use productline (Add Architecture, type, move, style, panel width, animation), compare every key byte for byte (contract addresses-and-keys.md)
-- [ ] T036 [US4] Run archline's suite against the final archline build (its `save-and-share.spec.ts` and `persistence` paths cover US4 scenario 2, a document saved before the move) and the pixel checks in CI; record the file list and route weight comparison with T005 in the pull request
+- [X] T036 [US4] Run archline's suite against the final archline build (its `save-and-share.spec.ts` and `persistence` paths cover US4 scenario 2, a document saved before the move) and the pixel checks in CI; record the file list and route weight comparison with T005 in the pull request
 
 ## Phase 8: Polish
 
 - [X] T037 [P] `e2e-productline/accessibility.spec.ts`: axe on the Model alone and the workspace; `node /scripts/build-pages.js` into a scratch folder and `node /scripts/a11y.js` on it (SC-005)
-- [ ] T038 Run docs-steward in maintain mode for `/products/productline/README.md` (the app, its two builds, its tests), with the owner's word through the team lead before applying
-- [ ] T039 Full verification: `git diff origin/main -- /pages/index.html` empty (FR-009); root `npm test`, `npm run measure` in `/products/productline`, the app's lint, typecheck, build, `e2e` and `e2e:productline`; Chromium screenshots of each acceptance demo step
-- [ ] T040 Push commit 2 after T006's job finished; take the pull request out of draft once CI is green; report the address, screenshots, timings and the live demo plan to the team lead
+- [X] T038 Run docs-steward in maintain mode for `/products/productline/README.md` (the app, its two builds, its tests), with the owner's word through the team lead before applying
+- [X] T039 Full verification: `git diff origin/main -- /pages/index.html` empty (FR-009); root `npm test`, `npm run measure` in `/products/productline`, the app's lint, typecheck, build, `e2e` and `e2e:productline`; Chromium screenshots of each acceptance demo step
+- [X] T040 Push commit 2 after T006's job finished; take the pull request out of draft once CI is green; report the address, screenshots, timings and the live demo plan to the team lead
 
 ## Dependencies
 
