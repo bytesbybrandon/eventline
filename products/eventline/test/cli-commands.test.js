@@ -125,7 +125,7 @@ test('triggers lists command and read model triggers, with blanks for a bare @tr
 });
 
 test('deps traces what an event, read model, command, worker or policy reads and what reads it', () => {
-  const deps = (entity) => { const d = json('deps', file, entity); delete d.entity; return d; };
+  const deps = (entity) => { const d = json('deps', file, entity); delete d.entity; assert.equal(d.context, '', 'no contexts, no context (#072)'); delete d.context; return d; };
   assert.deepEqual(deps('item-added'), { kind: 'event', dependsOn: ['command:addItem'], dependedBy: ['command:checkout', 'view:CartSummary', 'view:OpenCarts'] });
   assert.deepEqual(deps('CartSummary'), { kind: 'view', dependsOn: ['event:item-added'], dependedBy: ['command:checkout'] });
   assert.deepEqual(deps('checkout'), { kind: 'command', dependsOn: ['event:item-added', 'view:CartSummary'], dependedBy: ['event:order-placed'] });

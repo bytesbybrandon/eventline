@@ -50,3 +50,15 @@ test('--context given twice draws the last, and only diagram and diagrams take i
     assert.match(r.stderr, /unknown option '--context'/);
   }
 });
+
+test('deps names the context of what it traces, after its kind', () => {
+  const context = (entity) => JSON.parse(run('deps', SHOP, entity, '-f', 'json').stdout).context;
+  assert.equal(context('countStock'), 'Stock');
+  assert.equal(context('product-added'), 'Catalog');
+  assert.equal(context('stock-alerted'), 'Stock');
+  assert.equal(context('audited'), '(outside any context)');
+  assert.equal(context('stock-worker'), 'Stock');
+  assert.equal(context('nothing'), '');
+  assert.match(run('deps', SHOP, 'product-added').stdout, /^deps:\n  entity: product-added\n  kind: event\n  context: Catalog\n/);
+  assert.match(run('deps', SHOP, 'audited').stdout, /\n  context: \(outside any context\)\n/);
+});

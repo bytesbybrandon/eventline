@@ -170,8 +170,39 @@ test('the views print TOON objects and lists: counts, system, help, deps', () =>
   assert.match(home, /\ncounts:\n  actors: 1\n  services: 1\n/);
   assert.match(home, /\nsystem:\n  name: Shop\n  external: "stripe \(payments\), mailer"\n  data-classification: "pii, pci"\n  constraints\[2\]:\n    - carts expire after 30 days\n    - prices are in cents\n/);
   assert.match(home, /\nhelp\[6\]:\n  - Run `eventline-axi parse <file>` to inspect structure\n/);
-  assert.match(run('deps', shop, 'checkout').stdout, /^deps:\n  entity: checkout\n  kind: command\n  dependsOn\[1\]: "view:CartSummary"\n  dependedBy\[1\]: "event:order-placed"\n/);
+  assert.match(run('deps', shop, 'checkout').stdout, /^deps:\n  entity: checkout\n  kind: command\n  context: \"\"\n  dependsOn\[1\]: "view:CartSummary"\n  dependedBy\[1\]: "event:order-placed"\n/);
   assert.match(run('deps', shop, 'nothing').stdout, /dependsOn\[0\]:\n  dependedBy\[0\]:\n/);
   assert.ok(run('actors', shop).stdout.includes('service,Billing,,,,,payments,,"critical: true, region: eu"\n'));
   assert.match(run('validate', folder).stdout, /,"a\.dsl:\d+"\n/);
+});
+
+test('the contexts table is valid TOON: the outside row, a description with a comma and a quote, several uses and an empty cell (#072)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'el-contexts-'));
+  const file = path.join(dir, 'm.dsl');
+  fs.writeFileSync(file, `context Catalog {
+  description: What the shop sells
+  u -> add(x)
+    --[default]--> [added { x }]
+}
+context Prices {
+  description: Say "how much", per item
+  u -> price(x)
+    --[default]--> [priced { x }]
+}
+context Stock {
+  readmodel R(x) = [added*(x), priced*(x)] => { x }
+}
+u -> audit(x)
+  --[default]--> [audited { x }]
+`);
+  const r = run('contexts', file);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, `contexts[4]{name,role,description,commands,readmodels,events,uses,usedBy}:
+  Catalog,core,What the shop sells,1,0,1,,Stock
+  Prices,core,"Say \\"how much\\", per item",1,0,1,,Stock
+  Stock,core,,0,1,0,"Catalog, Prices",
+  (outside any context),,,1,0,1,,
+
+`);
+  assert.deepEqual(faults(r.stdout), []);
 });

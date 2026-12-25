@@ -5,7 +5,7 @@ const { find } = require('../scopes');
 
 const KIND = { view: 'read model', command: 'command', boundary: 'boundary', policy: 'policy' };
 
-/* What does this thing read, and what reads it? Works for an event, read model, command, boundary, named policy, or worker. */
+/* What does this thing read, and what reads it, and which context is it in? Works for an event, read model, command, boundary, named policy, or worker. */
 module.exports = {
   /**
    * Prints what one entity reads and what reads it.
@@ -21,6 +21,7 @@ module.exports = {
   run(model, opts, entity) {
     const Formatter = require('../output');
     const fmt = new Formatter(opts.format);
+    const context = require('../summary').contextOf(model, entity); // #072: blank with no contexts
     const dependsOn = new Set();
     const dependedBy = new Set();
     const label = (kind, name) => `${kind}:${name}`;
@@ -85,6 +86,7 @@ module.exports = {
     console.log(fmt.formatObject('deps', {
       entity,
       kind: kind || 'unknown',
+      context,
       dependsOn: [...dependsOn],
       dependedBy: [...dependedBy]
     }));

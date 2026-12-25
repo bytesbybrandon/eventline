@@ -62,3 +62,14 @@ test('#214 US2: a policy named like a command, read model or event in another fi
   assert.deepEqual(twoFiles('event order-placed { id }\n' + PLACE, policy('order-placed')), msg('order-placed', 'an event declared', 1));
   assert.deepEqual(twoFiles(PLACE, policy('order-placed')), msg('order-placed', 'an event', 4));
 });
+
+test('a context written in two files is one context: one overview row and one map box, role and description by file order', () => {
+  const { contexts } = require('../lib');
+  const { BUILDERS } = require('../lib/diagram/system');
+  const { model } = load(tmp({
+    'a.dsl': 'context Cart {\n  description: The basket\n' + CMD.replace(/^/gm, '  ') + '}\n',
+    'b.dsl': 'context Cart {\n  role: adapter\n  description: Ignored, the first file says it\n' + VIEW.replace(/^/gm, '  ') + '}\n',
+  }));
+  assert.deepEqual(contexts(model), [{ name: 'Cart', role: 'adapter', description: 'The basket', commands: 1, readmodels: 1, events: 1, uses: [], usedBy: [] }]);
+  assert.deepEqual(BUILDERS.contextmap(model).nodes.map((n) => n.id), ['ctx:Cart']);
+});

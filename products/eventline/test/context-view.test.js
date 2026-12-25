@@ -194,3 +194,57 @@ test('SC-001: one context of the large model draws in a fifth of the whole board
     assert.ok(one.width <= whole.width / 10, `${context}: ${one.width} px against ${whole.width} px`);
   }
 });
+
+test('the overview has one row per context in first-block order, with the outside of contexts last', () => {
+  assert.deepEqual(lib.contexts(shop()), [
+    { name: 'Catalog', role: 'adapter', description: 'What the shop sells', commands: 2, readmodels: 1, events: 2, uses: [], usedBy: ['Stock'] },
+    { name: 'Stock', role: 'core', description: 'How many there are, and where', commands: 2, readmodels: 1, events: 3, uses: ['Catalog'], usedBy: [] },
+    { name: OUT, role: '', description: '', commands: 1, readmodels: 0, events: 1, uses: [], usedBy: [] },
+  ]);
+  assert.deepEqual(lib.contexts(lib.parse('u -> a(x)\n  --[default]--> [a-done { x }]')), []);
+});
+
+test('the outside of contexts is in other rows\' lists only through an event, and the map has the rows\' pairs', () => {
+  const m = lib.parse(`u -> a(x)
+  --[default]--> [a-done { x }]
+context B {
+  readmodel Seen(x) = [a-done*(x)] => { x }
+  u -> b(x)
+    --[default]--> [b-done { x }]
+}
+context C {
+  readmodel Saw(x) = [b-done*(x)] => { x }
+}
+readmodel Loose(x) = [b-done*(x)] => { x }`);
+  const rows = lib.contexts(m);
+  assert.deepEqual(rows.map((r) => [r.name, r.uses, r.usedBy]), [['B', [OUT], ['C', OUT]], ['C', ['B'], []], [OUT, ['B'], ['B']]]);
+  const pairs = rows.filter((r) => r.name !== OUT).flatMap((r) => r.usedBy.filter((n) => n !== OUT).map((n) => `ctx:${r.name}>ctx:${n}`));
+  const map = require('../lib/diagram/system').BUILDERS.contextmap(m);
+  assert.deepEqual(map.edges.map((e) => `${e.from}>${e.to}`), pairs);
+});
+
+test('the context map draws a context written twice once, with every block\'s statements and publishes', () => {
+  const text = `context A {
+  publishes: one-done
+  u -> one(x)
+    --[default]--> [one-done { x }]
+}
+context B {
+  readmodel R(x) = [one-done*(x), two-done*(x)] => { x }
+  readmodel S(x) = [three-done*(x)] => { x }
+}
+context A {
+  role: adapter
+  publishes: two-done
+  u -> two(x)
+    --[default]--> [two-done { x }]
+  u -> three(x)
+    --[default]--> [three-done { x }]
+}`;
+  const m = lib.parse(text);
+  const map = require('../lib/diagram/system').BUILDERS.contextmap(m);
+  assert.deepEqual(map.nodes.map((n) => [n.id, n.sub, n.kind]), [['ctx:A', 'adapter · 3 commands, 0 read models', 'external'], ['ctx:B', 'core · 0 commands, 2 read models', 'process']]);
+  assert.deepEqual(map.edges.map((e) => [e.from, e.to, e.label, e.style]), [['ctx:A', 'ctx:B', 'one-done, two-done, three-done', 'dashed']]);
+  const solid = lib.parse(text.replace('u -> three(x)\n    --[default]--> [three-done { x }]', '').replace('three-done*(x)', 'two-done*(x)'));
+  assert.equal(require('../lib/diagram/system').BUILDERS.contextmap(solid).edges[0].style, 'solid');
+});
