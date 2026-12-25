@@ -45,11 +45,13 @@
   "measure": {
     "paths": [
       "src",
-      "bin"
+      "bin",
+      "scripts"
     ],
     "tiers": {
       "src/": "P1",
-      "bin/": "P1"
+      "bin/": "P1",
+      "scripts/": "P2"
     }
   }
 }

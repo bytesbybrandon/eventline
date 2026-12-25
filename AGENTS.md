@@ -29,6 +29,7 @@ Follow the owner's global agent instructions; this file adds only what is specif
 | Change the language or the parser | [LANGUAGE.md](products/eventline/docs/LANGUAGE.md), [ARCHITECTURE.md](products/eventline/docs/ARCHITECTURE.md) |
 | Add or change a validation rule | `products/eventline/lib/rules/catalogue.js`, then run `node products/eventline/scripts/build-rules-doc.js` |
 | Change a function in `lib/parser.js`, `lib/rules/` or `lib/diagram/` of `products/eventline/` | [PERFORMANCE-STANDARDS.md](products/eventline/PERFORMANCE-STANDARDS.md) |
+| Change code in `products/frontline/` or `products/productline/` | its PERFORMANCE-STANDARDS.md: [frontline](products/frontline/PERFORMANCE-STANDARDS.md), [the app](products/productline/app/PERFORMANCE-STANDARDS.md) or [the project store](products/productline/PERFORMANCE-STANDARDS.md) |
 | Change a CLI command | [EVENTLINE-AXI.md](products/eventline/EVENTLINE-AXI.md) |
 | Add a file to `products/eventline/docs/` | [ARCHITECTURE.md](products/eventline/docs/ARCHITECTURE.md) (it needs a docs site page entry) |
 | Anything else | [CONTRIBUTING.md](CONTRIBUTING.md) |
