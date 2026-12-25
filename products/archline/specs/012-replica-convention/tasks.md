@@ -13,6 +13,6 @@ Paths are under `products/archline/`.
 - [x] T006 `src/domain/projection.js`: `metrics().replicas` from `instances`
 - [x] T007 `node --test` green; re-record `archline.json` and `projection-pin.json`; `DIFFERENCES` items 012-R1 to 012-R4; ported Dyad tests
 - [x] T008 App: `stackCopies`, the e2e specs of FR-008 (`tenancy.spec.ts` and the `operation-load.spec.ts` absence check included), typecheck and lint; pixel references re-recorded in Podman: no archline reference changed (the docs paragraph edit was reverted so the Dyad docs comparison holds)
-- [x] T009 Docs: ADR-0023, ADR index, `docs/design/archline-extension.md`, app docs pages
+- [x] T009 Docs: ADR-0023, ADR index, `docs/design/archline-extension.md` (the app's docs pages stay, FR-010)
 - [ ] T010 Bench after, three times; root `npm test`, `npm run measure`
 - [ ] T011 Push, open the PR "Closes #231" with the bench tables and the item list, wait for CI and fix failures

@@ -50,7 +50,7 @@ One pull request, test-first, closing #231.
 | `app/src/components/site/design.ts` | `stackCopies` maps each node to its label, `instances` and `ceiling`; `Figure.tsx` and the landing read it unchanged |
 | `app/src/types/archline.d.ts` | comments only, if they name `count` or copies |
 | tests | `test/replicas.test.js` (new), `test/dyad/projection.test.js`, `test/dyad/arch.test.js`, the e2e specs FR-008 names, `tenancy.spec.ts` included |
-| docs | ADR-0023, ADR index, `docs/design/archline-extension.md`, app docs pages that name replica labels |
+| docs | ADR-0023, ADR index, `docs/design/archline-extension.md`; the app's docs pages name no replica label and stay (FR-010) |
 
 The `scaleApi` merge: without loads every service has 1 instance and no ceiling above it, so raising to the count with `Math.max(count, ceiling)` gives what the unsized path gave; with loads it is today's `raiseTo`.
 The entry node's `instances` defaults to 1 when absent.
@@ -67,5 +67,5 @@ The entry node's `instances` defaults to 1 when absent.
 
 ## Risks
 
-- The landing's demands add only single replica parts, so its drawing should not change; the workspace scenes with a target or zones change, and the pixel references take that change.
+- The landing's demands add only single replica parts, and no pixel scene sets a target or zones, so no pixel reference should change; the re-record checks it.
 - An e2e test outside FR-008 may read an API copy by number; the CI run finds it.

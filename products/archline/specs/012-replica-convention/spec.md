@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft for independent review (owner delegated approval to the reviewer)
+**Status**: Accepted by the independent reviewer in round 3 (owner delegated approval to the reviewer)
 
 **Input**: Issue #231 (https://github.com/bytesbybrandon/productline/issues/231): "Size services and replicas per operation".
 After spec 009 each service is sized from the loads of its own `C:` lines; the issue's open part is one replica convention, since the entry tier is still drawn as separate replica nodes when it is not sized from loads, while services show `×n`.
@@ -16,7 +16,7 @@ The entry tier, services, the stream fan-out, store replicas, read store replica
 The entry tier stops being copied into `API Server 1`, `API Server 2` and so on when a target or zones raise it without loads.
 The four replica label forms become one.
 The diagram, the minimap, the Trace panel's node list, the timeline and the metrics then show one node per tier.
-This diverges from Dyad, which is frozen as the target (spec 009); the divergence is deliberate and listed as items 012-R1 to 012-R4.
+This diverges from Dyad, which is frozen as the target (spec 009); the divergence is deliberate and listed as items 012-R1 to 012-R5.
 
 ## What exists today
 
@@ -113,7 +113,7 @@ The node list, the minimap and the metrics show one entry node; the landing draw
   The ported Dyad tests in `test/dyad/` that read the old labels MUST read the new ones, each change citing its item, and absence checks move from `/Replicas/` to `/Replica/` (`test/dyad/projection.test.js` "consistency decides where queues, caches and replicas go").
 - **FR-008**: The app's e2e tests that read the old labels (`availability.spec.ts`, `microservices.spec.ts`, `style-and-reset.spec.ts`, `data-stores.spec.ts`, `operation-load.spec.ts` including its `/Replicas|Cache/` absence check, `read-latency.spec.ts`, `tenancy.spec.ts`, and `site.spec.ts` if its names change) MUST read the new ones; `minimap.spec.ts` is not touched.
 - **FR-009**: The app's archline pixel references, the docs scenes included, MUST be re-recorded in the pinned Playwright image only if the drawn output changes.
-- **FR-010**: ADR-0023 MUST record D1 to D10; `docs/adr/README.md`, `docs/design/archline-extension.md` (deploy section and projection table), and `README.md` where it shows counts MUST follow D1 and D3; the app's docs pages name no replica label, so they stay as they are and keep matching Dyad's pixels.
+- **FR-010**: ADR-0023 MUST record D1 to D11; `docs/adr/README.md`, `docs/design/archline-extension.md` (deploy section and projection table), and `README.md` where it shows counts MUST follow D1 and D3; the app's docs pages name no replica label, so they stay as they are and keep matching Dyad's pixels.
 - **FR-011**: Every new or changed function MUST keep its Performance & Risk Budget block, and `npm run measure` MUST pass (`--max-crap 30`).
 - **FR-012**: No migration or fallback for positions saved under `b:api-2` and later (greenfield).
 
@@ -146,7 +146,7 @@ The paths are P0 (edit loop under 50 ms at 10x).
 | Item | Scenarios | Difference |
 |---|---|---|
 | 012-R1 | `target.99.99.baseline`, `target.99.999.baseline`, `zones.3.baseline`, `target.99.99.twitter-pure`, `target.99.999.twitter-pure`, `zones.3.twitter-pure`, `target.99.99.twitter-pure.replicas` | one entry node `API Server ×n` or `API Gateway ×n` with `instances` and `ceiling` instead of numbered copies; their copied edges and timeline entries go; `components` falls by the copies |
-| 012-R2 | the scenarios with a replica node: `primary` or `store` replicas (`group.twitter-pure.unit.scale-primary`, `target.99.99.twitter-pure.replicas`, `data.store`, `ids.each-kind`, `ids.renamed`, `commands.all`) and zones (`target.99.999.*`, `zones.3.*`) | labels per D3 and `instances`/`ceiling` on replica nodes |
+| 012-R2 | the scenarios with a replica node: `primary` or `store` replicas (`group.twitter-pure.unit.scale-primary`, `target.99.99.twitter-pure.replicas`, `data.store`, `ids.each-kind`, `ids.renamed`, `commands.all`) and zones (`target.99.999.*`, `zones.3.*`) | labels per D3 and `instances`/`ceiling` on replica nodes, and their labels in timeline entries |
 | 012-R3 | `load.stream` | the fan-out has `instances` and `ceiling` (D5) |
 | 012-R4 | `data.tenancy.hybrid` | dedicated copies have `instances` and `ceiling`, labelled per D6 |
 | 012-R5 | every scenario and bench document in `projection-pin.json` only | the entry node no longer has `replica`; `archline.json` does not record it |
