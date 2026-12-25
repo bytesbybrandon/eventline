@@ -3,7 +3,8 @@
 Draws the screens an eventline event model states as a plain wireframe, and reports what the model leaves unsaid about them.
 It is for engineers who have an event model and no designer.
 
-This is the first slice: a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings and writes one self-contained HTML wireframe.
+It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings and writes one self-contained HTML wireframe.
+It also has a live page at https://bytesbybrandon.github.io/productline/frontline/ that runs the same engine on a model as you type.
 In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
 
 ## Fastest way to use it
@@ -18,6 +19,14 @@ npx -y frontline-axi draw billing.dsl -o billing.frontline.html
 
 The `npx` lines work once the first release of `frontline-axi` is on npm.
 In a clone of the productline repository, run `npm install` at the repository root; `node products/frontline/bin/frontline-axi.mjs` is then the same CLI, and the tasks below run from `products/frontline/`.
+
+## The live page
+
+Pick an example or paste a model, and the page shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
+The address keeps the example, the screen size, the open screen and its state, so a link opens the same view.
+The page is a build of the productline app in [products/productline/app/](../productline/app/), so it is FSL-1.1-MIT while the engine here stays MIT.
+It calls the engine through one file, `src/lib/frontline.ts`, with the eventline-axi the CLI uses, and the app's tests check that it shows what `frontline-axi` prints.
+What the page cannot show yet, because no model states it, is listed in [specs/075-frontline-web/spec.md](../../specs/075-frontline-web/spec.md).
 
 ## Commands
 
@@ -101,7 +110,7 @@ The `.front` sidecar file beside the model, the documented home of these facts, 
 - The engine in `src/` is pure: it takes eventline's `parse` and `check` as arguments and touches no file, so the productline app can share it; only `bin/` reads and writes files.
 - `npm test` here runs the tests; `npm run measure` holds every function to its tier's CC and CRAP limits.
 - The owner's build contract is [specs/068-frontline/contract.md](../../specs/068-frontline/contract.md), with its worked examples in [specs/068-frontline/examples/](../../specs/068-frontline/examples/).
-- The CLI's spec is [specs/073-frontline-axi/spec.md](../../specs/073-frontline-axi/spec.md).
+- The CLI's spec is [specs/073-frontline-axi/spec.md](../../specs/073-frontline-axi/spec.md), and the live page's is [specs/075-frontline-web/spec.md](../../specs/075-frontline-web/spec.md).
 
 ## License
 

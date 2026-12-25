@@ -1,93 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "fc1a35e5f839f6b7effc40509a16903eb21c5bab13b312b302f14d4efb7ca003",
-  "source_fingerprint": "d3bdc3253f6a64d96ff6de7179083cc25700b94029b5d3ca2247db1c4ccebf52",
-  "checkpoint_hash": "d8b5519fd24abe0794d8d3827b4c2e3fd36d236c9acaf2ec56f8dd19f15735b6",
+  "plan_hash": "cf84ad3a50a4d5cfd1fda8be568f150a71f9b2d254fb834945b19f260dce002e",
+  "source_fingerprint": "22be4026e5990a237eaf314c6ab70d0d312ddff75eca26cf6f4d48472ce66569",
+  "checkpoint_hash": "f4e427b74de77691223d1ff9271297a4bfe9e7f24f28b91617f105589a5e773d",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "README.md",
+      "path": "products/frontline/README.md",
       "status": "completed",
-      "output_hash": "b8d09f8460fbb1efd734028c74ec3db1807c843bfe486a173b78b3f2fc439128"
+      "output_hash": "0393cf91ff478c1782a8c0d7ed58ac2b3c1bbdecbf277a6a12e0b88127f48c0f"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/README.md",
+      "path": "README.md",
       "status": "completed",
-      "output_hash": "1e8cf88bcd798ca37fd2ec5f575ddfafd0aed3001f50b1100cd50a8c4aa075a7"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/archline/README.md",
-      "status": "completed",
-      "output_hash": "955ed6dd785ceed1df8e03872b68004415ddd84a347556f4bd6e3b6a8221cd8e"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "products/productline/README.md",
-      "status": "completed",
-      "output_hash": "fa527a70ab3aa2a85b524e17045bf279286acd8e29b612906b8a85939c9c1a36"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/archline/docs/guardrails/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "21dcc74f9964ee231c51de11df56aa0525ceddaf950269c8bcfc082e434ddcaf"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/archline/docs/adr/0021-browser-app-in-app.md",
-      "status": "completed",
-      "output_hash": "499dac71f6af775bac5e07bf3bd8370785071fbbe4d14e6d8a13b2432a7e8840"
-    },
-    {
-      "id": "OP-007",
-      "type": "edit",
-      "path": "specs/069-productline/brief.md",
-      "status": "completed",
-      "output_hash": "dab8e00963c60af26059b30f6cd9650b8d7e77b285ebad3f1a33847d6cb03999"
-    },
-    {
-      "id": "OP-008",
-      "type": "edit",
-      "path": "specs/069-productline/spec.md",
-      "status": "completed",
-      "output_hash": "00ed22f7c1d1ba68e470b1ba44cb42128ca57bab6a1de9d941bbf91c0208e309"
-    },
-    {
-      "id": "OP-009",
-      "type": "edit",
-      "path": "specs/071-productline-app-shell/spec.md",
-      "status": "completed",
-      "output_hash": "5a8d123e39e5466e76d922c4c006acab4f7c6c1dcbc6b7273d5872c5e8e3c9ee"
-    },
-    {
-      "id": "OP-010",
-      "type": "edit",
-      "path": "products/archline/specs/010-archline-ui/spec.md",
-      "status": "completed",
-      "output_hash": "40e52e7dd75a9a3263c3fecdd3a1086ef3bc677cfe8f912af785ba84dd191e03"
-    },
-    {
-      "id": "OP-011",
-      "type": "edit",
-      "path": "specs/068-frontline/brief.md",
-      "status": "completed",
-      "output_hash": "2c3950a33422cb2991e45155871d48f1ad0412e39aef4e9c1772bbeac2ed88a2"
-    },
-    {
-      "id": "OP-012",
-      "type": "edit",
-      "path": "specs/068-frontline/contract.md",
-      "status": "completed",
-      "output_hash": "b3bf88b885be55d8305aaeb39f43af246abe9245cfe5e4e331550e7bf76e9863"
+      "output_hash": "369310129d53278ccc5c748802762d5c2d948df191bcc638eef0135265562c08"
     }
   ]
 }
