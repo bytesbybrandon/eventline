@@ -95,7 +95,8 @@ const Project = () => {
     redo: p.redo,
     canUndo: p.canUndo,
     canRedo: p.canRedo,
-    storageOk: p.storageOk,
+    // The project bar says when storage fails, so the header's own badge stays away (spec 074 FR-008).
+    storageOk: true,
   };
   return (
     <Workspace
