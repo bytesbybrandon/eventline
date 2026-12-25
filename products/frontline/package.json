@@ -1,0 +1,56 @@
+{
+  "name": "frontline",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "description": "Draws the screens an eventline event model states as a wireframe, and reports what the model leaves unsaid about them.",
+  "keywords": [
+    "wireframe",
+    "event-modeling",
+    "eventline",
+    "coverage",
+    "deterministic",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "Brandon D. Phillips",
+  "homepage": "https://github.com/bytesbybrandon/productline/tree/main/products/frontline#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytesbybrandon/productline.git",
+    "directory": "products/frontline"
+  },
+  "bugs": {
+    "url": "https://github.com/bytesbybrandon/productline/issues"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "bin": {
+    "frontline": "bin/frontline.mjs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "measure": "node ../../scripts/measure.js . --max-cc 12 --max-crap tier"
+  },
+  "dependencies": {
+    "@productline/kernel": "https://registry.npmjs.org/@productline/kernel/-/kernel-0.1.2.tgz",
+    "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.29.0.tgz"
+  },
+  "measure": {
+    "paths": [
+      "src",
+      "bin"
+    ],
+    "tiers": {
+      "src/": "P1",
+      "bin/": "P1"
+    }
+  }
+}

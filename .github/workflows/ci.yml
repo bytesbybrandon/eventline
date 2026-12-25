@@ -24,7 +24,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # specs/067: a full version, so V8 coverage, and with it the recorded CRAP values, cannot drift between runs.
+          node-version: 22.24.0
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -45,13 +46,18 @@ jobs:
         with:
           name: bundle-sizes
           path: bundle-sizes.md
-      - name: No function in lib/ above CC 30
-        # ESLint 9's complexity rule through npx, so there is no dependency; PERFORMANCE-STANDARDS.md sets CC 30 as the hard ceiling.
-        run: node scripts/measure.js products/eventline lib --max-cc 30 --no-coverage
+      - name: No eventline function over CC 30 or its tier's CRAP limit
+        # specs/067: ESLint 9 through npx and eventline's tests under V8 coverage; known offenders are on the allow list in products/eventline/package.json, each with its recorded CRAP and its batch.
+        run: npm run measure
+        working-directory: products/eventline
       - name: No function in archline above CRAP 30
         # The same script with archline's tests under V8 coverage; known offenders are on the allow list in products/archline/package.json, each with its issue.
         run: npm run measure
         working-directory: products/archline
+      - name: No frontline function over CC 12 or its tier's CRAP limit
+        # specs/070: the same script with frontline's tests under V8 coverage; src/ and bin/ are P1, and there is no allow list.
+        run: npm run measure
+        working-directory: products/frontline
       - name: No function in the root scripts/ above CRAP 30
         # The same script over the root package, with the root npm test under V8 coverage; the measure field in the root package.json names scripts/.
         run: npm run measure
@@ -160,4 +166,5 @@ jobs:
         products/eventline
         products/archline
         products/archline/app
+        products/frontline
         packages/kernel

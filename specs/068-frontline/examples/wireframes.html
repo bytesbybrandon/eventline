@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>frontline worked examples: wireframes</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; color: #333; background: #f4f4f4; margin: 0; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 4px; border-bottom: 2px solid #999; padding-bottom: 4px; }
+  p.lead { margin: 4px 0 12px; color: #555; max-width: 980px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 16px; }
+  .legend span { padding: 2px 8px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .screen { background: #fff; border: 2px solid #888; width: 300px; }
+  .screen.wide { width: 420px; }
+  .screen > .title { background: #ddd; border-bottom: 2px solid #888; padding: 6px 8px; font-weight: 600; display: flex; justify-content: space-between; }
+  .screen > .title small { font-weight: 400; color: #555; }
+  .body { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .part { border: 1px solid #aaa; padding: 6px; }
+  .part > .pname { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #666; margin-bottom: 4px; }
+  .field { display: flex; justify-content: space-between; border-bottom: 1px dotted #bbb; padding: 2px 0; }
+  .field i { color: #888; font-style: normal; }
+  .input { border: 1px solid #999; background: #fafafa; padding: 4px 6px; margin: 3px 0; color: #777; }
+  .btn { display: inline-block; border: 1px solid #666; background: #e6e6e6; padding: 3px 10px; margin: 3px 4px 3px 0; font-family: ui-monospace, monospace; font-size: 12px; }
+  .rowbox { border: 1px solid #bbb; padding: 4px; margin: 3px 0; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .states { display: flex; gap: 6px; flex-wrap: wrap; }
+  .state { border: 1px solid #aaa; flex: 1 1 120px; min-width: 120px; padding: 4px; font-size: 12px; background: #fbfbfb; }
+  .state b { display: block; font-size: 11px; color: #555; }
+  .cite { font-family: ui-monospace, monospace; font-size: 11px; color: #666; }
+  .caption { padding: 6px 8px; border-top: 1px solid #ccc; background: #f7f7f7; font-family: ui-monospace, monospace; font-size: 11px; color: #555; }
+  .gap { border: 2px dashed #b00 !important; background: repeating-linear-gradient(45deg, #fff4f4, #fff4f4 6px, #fde6e6 6px, #fde6e6 12px) !important; color: #700; }
+  .gap::before { content: "GAP: "; font-weight: 700; }
+  .suggested { border-style: dotted !important; border-color: #555 !important; }
+  .tag { font-size: 10px; border: 1px solid #777; padding: 0 4px; margin-left: 4px; color: #444; background: #fff; text-transform: uppercase; }
+  .conv { border-style: dashed; }
+  .noscreen { border: 1px dashed #999; padding: 8px; width: 260px; background: #eee; color: #555; }
+  ol.report { background: #fff; border: 2px solid #888; padding: 8px 8px 8px 28px; width: 640px; margin: 0; }
+  ol.report li { margin: 4px 0; }
+  .arrow { align-self: center; font-size: 22px; color: #666; padding: 0 4px; }
+</style>
+</head>
+<body>
+<h1>frontline worked examples, wireframes</h1>
+<p class="lead">Every element is taken from <code>eventline-axi</code> 1.29.0 output (<code>parse -f json</code>, <code>triggers</code>, <code>validate</code>) and captioned with the model line it comes from. Plain grey wireframes only; no visual identity.</p>
+<div class="legend">
+  <span style="border:2px solid #888;background:#fff">stated by the model</span>
+  <span style="border:2px dotted #555;background:#fff">suggested, not yet in the model</span>
+  <span class="gap">unsaid by the model, flagged not invented</span>
+  <span style="border:1px dashed #aaa;background:#fbfbfb">CONVENTION: frontline state, not a model fact</span>
+</div>
+
+<!-- ============ A. twitter-pure ============ -->
+<h2>A. twitter-pure.dsl as it is: no ui trigger, so five suggested screens</h2>
+<p class="lead"><code>eventline-axi triggers twitter-pure.dsl</code> returns 0 results. Suggestion rule (contract 1.2): one screen per read model; a command goes on the screen whose read-model key names are all among its parameters; otherwise it gets its own form screen.</p>
+<div class="row" id="pure">
+  <div class="screen suggested">
+    <div class="title">UserTimelineScreen <small>suggested</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">UserTimeline(userId)</div>
+        <div class="field">tweetId</div><div class="field">userId</div><div class="field">content</div><div class="field">media</div><div class="field">createdAt</div><div class="field">likes <i>count</i></div><div class="field">retweets <i>count</i></div>
+      </div>
+      <div class="part gap">one, list or page not stated (no @query)</div>
+      <div class="part gap">who reads it not stated</div>
+      <div class="cite">copy: @trigger(type=ui, name="UserTimelineScreen", part="UserTimeline")</div>
+    </div>
+    <div class="caption">twitter-pure.dsl:14-22</div>
+  </div>
+  <div class="screen suggested">
+    <div class="title">TweetDetailsScreen <small>suggested, actor user</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">TweetDetails(tweetId)</div>
+        <div class="field">content</div><div class="field">media</div><div class="field">createdAt</div><div class="field">likes</div><div class="field">retweets</div>
+      </div>
+      <div class="part"><span class="btn">likeTweet</span><span class="btn">retweet</span><span class="btn">deleteTweet</span><div class="cite">each keyed by tweetId</div></div>
+      <div class="part gap">one, list or page not stated</div>
+      <div class="part gap">like-rejected, retweet-rejected, delete-rejected are events, not reject CODE; no error state drawn</div>
+      <div class="cite">copy: 4 @trigger lines (read model + 3 commands)</div>
+    </div>
+    <div class="caption">:24-26, :46, :53, :60; rejects :48 :55 :62</div>
+  </div>
+  <div class="screen suggested">
+    <div class="title">UserProfileScreen <small>suggested</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">UserProfile(userId)</div>
+        <div class="field">name</div><div class="field">handle</div><div class="field">bio</div><div class="field">followers</div><div class="field">following</div>
+      </div>
+      <div class="part gap">one, list or page not stated</div>
+    </div>
+    <div class="caption">twitter-pure.dsl:28-30</div>
+  </div>
+  <div class="screen suggested">
+    <div class="title">PostTweetScreen <small>suggested, actor user</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">form</div>
+        <div class="input">content <i>(type not stated)</i></div>
+        <div class="input">media <i>optional, type not stated</i></div>
+        <span class="btn">postTweet</span>
+      </div>
+      <div class="part gap">tweet-rejected when content.length &gt; 280 is an event; no error state drawn</div>
+    </div>
+    <div class="caption">twitter-pure.dsl:32, :34</div>
+  </div>
+  <div class="screen suggested">
+    <div class="title">FollowUserScreen <small>suggested, actor user</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">form</div>
+        <div class="input">targetUserId <i>(type not stated)</i></div>
+        <span class="btn">followUser</span>
+      </div>
+      <div class="part gap">targetUserId matches no read model key; not placed on UserProfileScreen</div>
+      <div class="part gap">follow-rejected is an event; no error state drawn</div>
+    </div>
+    <div class="caption">twitter-pure.dsl:39, :41</div>
+  </div>
+  <div class="noscreen"><b>No screen</b><br>sendLikeNotification (notification-worker, :73)<br>trending policy (trending-analyzer, :68)
+    <div class="gap" style="margin-top:6px;padding:4px">Admin (:7) and Visitor (:8) start nothing</div>
+    <div class="gap" style="margin-top:6px;padding:4px">no flow: movement between screens not stated</div>
+  </div>
+</div>
+
+<!-- ============ B. twitter-ui ============ -->
+<h2>B. twitter-ui.dsl: the same model after the author answers the gaps</h2>
+<p class="lead">Only annotation lines were added, each marked <code>// frontline variant</code>. <code>triggers</code> lists nine triggers; <code>validate</code> adds no finding; flow PostATweet has no flow-gap.</p>
+<div class="row" id="ui">
+  <div class="screen wide">
+    <div class="title">HomeScreen <small>actor user</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">Compose box</div>
+        <div class="input">content <i>(type not stated)</i></div>
+        <div class="input">media <i>optional</i></div>
+        <span class="btn">postTweet</span><span class="cite">twitter-ui.dsl:42-43</span>
+        <div class="gap" style="padding:4px;margin-top:4px">tweet-rejected (:45) is an event, not reject CODE</div>
+      </div>
+      <div class="part"><div class="pname">Timeline: UserTimeline, returns=page, update async</div>
+        <div class="states">
+          <div class="state conv"><b>CONVENTION loading</b>&#9646;&#9646;&#9646; &#9646;&#9646;</div>
+          <div class="state"><b>empty page</b><div class="gap" style="padding:2px">empty text not written (check 4)</div></div>
+          <div class="state"><b>not caught up yet</b>new writes may not show yet <span class="cite">:27</span></div>
+        </div>
+        <div class="state" style="margin-top:6px"><b>page of rows</b>
+          <div class="rowbox"><span>tweetId · userId · content · media · createdAt · likes · retweets</span><span class="btn">likeTweet</span></div>
+          <div class="rowbox"><span>tweetId · userId · content · media · createdAt · likes · retweets</span><span class="btn">likeTweet</span></div>
+          <div><span class="btn">previous page</span><span class="btn">next page</span></div>
+        </div>
+        <div class="gap" style="padding:4px;margin-top:4px">row to TweetScreen or ProfileScreen: in no flow</div>
+      </div>
+    </div>
+    <div class="caption">UserTimeline :18-28 (query :27, trigger :28); likeTweet :58-59</div>
+  </div>
+  <div class="arrow" title="flow PostATweet">&#8594;<br><span class="cite">flow PostATweet :91</span></div>
+  <div class="screen">
+    <div class="title">TweetScreen <small>actor user</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">Tweet: TweetDetails, returns=one</div>
+        <div class="states">
+          <div class="state conv"><b>CONVENTION loading</b>&#9646;&#9646;&#9646;</div>
+          <div class="state conv"><b>CONVENTION not found</b>no tweet for this tweetId</div>
+        </div>
+        <div class="state" style="margin-top:6px"><b>record</b>
+          <div class="field">content</div><div class="field">media</div><div class="field">createdAt</div><div class="field">likes</div><div class="field">retweets</div>
+        </div>
+      </div>
+      <div class="part"><span class="btn">likeTweet</span><span class="btn">retweet</span><span class="btn">deleteTweet</span>
+        <div class="gap" style="padding:4px;margin-top:4px">like-, retweet-, delete-rejected are events (:62 :70 :78)</div>
+        <div class="gap" style="padding:4px;margin-top:4px">whether non-owners see deleteTweet not stated</div>
+      </div>
+      <div class="gap" style="padding:4px">arriving from postTweet: which tweetId not stated (no @returns, event has no tweetId :47)</div>
+    </div>
+    <div class="caption">TweetDetails :30-34; buttons :60, :68, :76</div>
+  </div>
+  <div class="screen">
+    <div class="title">ProfileScreen <small>actor user</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">Profile header: UserProfile, returns=one</div>
+        <div class="states">
+          <div class="state conv"><b>CONVENTION loading</b>&#9646;&#9646;&#9646;</div>
+          <div class="state conv"><b>CONVENTION not found</b>no profile</div>
+        </div>
+        <div class="state" style="margin-top:6px"><b>record</b>
+          <div class="field">name</div><div class="field">handle</div><div class="field">bio</div><div class="field">followers</div><div class="field">following</div>
+        </div>
+      </div>
+      <div class="part"><div class="pname">Follow button</div>
+        <div class="input">targetUserId</div><span class="btn">followUser</span>
+        <div class="gap" style="padding:4px;margin-top:4px">screen keyed by userId, command takes targetUserId: same person? not stated</div>
+      </div>
+    </div>
+    <div class="caption">UserProfile :36-40; followUser :50-51</div>
+  </div>
+</div>
+
+<!-- ============ C. billing ============ -->
+<h2>C. billing.dsl as it is: one stated screen, two suggested, coverage report</h2>
+<p class="lead"><code>eventline-axi triggers billing.dsl</code>: <code>InvoicesPage, Open button, ui, POST /invoices, Customer, openInvoice()</code>.</p>
+<div class="row" id="billing">
+  <div class="screen">
+    <div class="title">InvoicesPage <small>actor Customer</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">Open button · POST /invoices</div>
+        <div class="input">accountId <i>id</i></div>
+        <div class="input">amount <i>number</i></div>
+        <span class="btn">openInvoice</span>
+        <div class="gap" style="padding:4px;margin-top:4px">accountId typed by the person: nothing on screen supplies it</div>
+      </div>
+      <div class="states">
+        <div class="state"><b>refused AMOUNT_INVALID</b>reason: the amount is not positive<div class="gap" style="padding:2px">no message written (check 3)</div><span class="cite">:21</span></div>
+        <div class="state"><b>succeeded</b><div class="gap" style="padding:2px">nothing shown: no @returns, no read model here</div><span class="cite">:22</span></div>
+      </div>
+    </div>
+    <div class="caption">billing.dsl:9, :19-22</div>
+  </div>
+  <div class="screen suggested">
+    <div class="title">InvoiceStatusScreen <small>suggested, actor Admin</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">InvoiceStatus(invoiceId)</div><div class="field">state <i>text</i></div></div>
+      <div class="part gap">one, list or page not stated</div>
+      <div class="part"><div class="pname">refundInvoice <span class="tag">planned</span></div>
+        <div class="input">amount <i>number</i></div><span class="btn">refundInvoice</span><div class="cite">keyed by invoiceId</div>
+        <div class="state"><b>refused ALREADY_REFUNDED</b>reason: the invoice was refunded before<div class="gap" style="padding:2px">no message written</div></div>
+      </div>
+    </div>
+    <div class="caption">billing.dsl:29; :24-26</div>
+  </div>
+  <div class="screen suggested">
+    <div class="title">OverdueInvoicesScreen <small>suggested</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">OverdueInvoices(accountId)</div><div class="field">invoiceId <i>id</i></div><div class="field">daysLate <i>number</i></div></div>
+      <div class="part gap">one, list or page not stated; also read by a timer policy (:34): meant for people?</div>
+      <div class="part gap">who reads it not stated</div>
+    </div>
+    <div class="caption">billing.dsl:31</div>
+  </div>
+  <div class="noscreen"><b>No screen</b><br>sendReminder (reminder-sender, every 1 hours, :33-35)<br>sendInvoiceEmail (mailer, :43-44)
+    <div class="gap" style="margin-top:6px;padding:4px">no flow: the prototype has no path</div>
+  </div>
+</div>
+<h2 style="font-size:15px">Coverage report for billing.dsl</h2>
+<ol class="report" id="report">
+  <li>Command a person starts that no screen offers: <b>refundInvoice</b> (Admin, planned) <span class="cite">billing.dsl:24</span></li>
+  <li>Read model meant for people that no screen shows: cannot tell for <b>InvoiceStatus</b> <span class="cite">:29</span> and <b>OverdueInvoices</b> <span class="cite">:31</span> (no trigger, @query or @projection)</li>
+  <li>Refusal code with no message: <b>AMOUNT_INVALID</b> on InvoicesPage <span class="cite">:21</span></li>
+  <li>List with no empty state: nothing to check (no returns=list or page)</li>
+  <li>Screen element naming something the model no longer has: none</li>
+</ol>
+
+<!-- ============ D. billing-front ============ -->
+<h2>D. billing-front.dsl: the refusal message written</h2>
+<p class="lead">Line 21 adds <code>@front.message(AMOUNT_INVALID="Enter an amount above zero")</code>; <code>parse -f json</code> lists it under <code>namespaced</code>. Coverage item 3 clears.</p>
+<div class="row" id="front">
+  <div class="screen">
+    <div class="title">InvoicesPage <small>actor Customer</small></div>
+    <div class="body">
+      <div class="part"><div class="pname">Open button · POST /invoices</div>
+        <div class="input">accountId <i>id</i></div><div class="input">amount <i>number</i></div><span class="btn">openInvoice</span>
+      </div>
+      <div class="state"><b>refused AMOUNT_INVALID</b>"Enter an amount above zero"<br><span class="cite">message :21, code :22</span></div>
+    </div>
+    <div class="caption">billing-front.dsl:19-23</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,1196 @@
+{
+  "system": {
+    "name": "TwitterAPI",
+    "externals": [
+      {
+        "name": "stripe",
+        "role": "payments"
+      },
+      {
+        "name": "sentry",
+        "role": "monitoring"
+      },
+      {
+        "name": "cloudfront",
+        "role": "cdn"
+      }
+    ],
+    "dataClassification": [
+      "public",
+      "pii"
+    ],
+    "constraints": [],
+    "attrs": {},
+    "line": 5
+  },
+  "contexts": [],
+  "actors": [
+    {
+      "name": "User",
+      "attributes": {
+        "auth": "session",
+        "tier": "free|pro|enterprise"
+      },
+      "line": 10
+    },
+    {
+      "name": "Admin",
+      "attributes": {
+        "auth": "oauth",
+        "mfa": "required"
+      },
+      "line": 11
+    },
+    {
+      "name": "Visitor",
+      "attributes": {
+        "auth": "none"
+      },
+      "line": 12
+    }
+  ],
+  "services": [],
+  "boundaries": [
+    {
+      "name": "TweetFeed",
+      "params": [
+        "tweetId"
+      ],
+      "annotations": {},
+      "line": 14
+    },
+    {
+      "name": "UserTimeline",
+      "params": [
+        "userId"
+      ],
+      "annotations": {},
+      "line": 15
+    },
+    {
+      "name": "UserFollows",
+      "params": [
+        "userId"
+      ],
+      "annotations": {},
+      "line": 16
+    }
+  ],
+  "views": [
+    {
+      "name": "UserTimeline",
+      "params": [
+        "userId"
+      ],
+      "paramDefs": [
+        {
+          "name": "userId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "user-followed",
+          "wildcard": true,
+          "args": "userId, targetUserId"
+        },
+        {
+          "name": "tweet-created",
+          "wildcard": true,
+          "args": "targetUserId"
+        },
+        {
+          "name": "tweet-retweeted",
+          "wildcard": true,
+          "args": "targetUserId"
+        }
+      ],
+      "shape": [
+        {
+          "name": "tweetId"
+        },
+        {
+          "name": "userId"
+        },
+        {
+          "name": "content"
+        },
+        {
+          "name": "media"
+        },
+        {
+          "name": "createdAt"
+        },
+        {
+          "name": "likes",
+          "expr": "count(tweet-liked*(tweetId))"
+        },
+        {
+          "name": "retweets",
+          "expr": "count(tweet-retweeted*(tweetId))"
+        }
+      ],
+      "annotations": {
+        "query": {
+          "returns": "page"
+        },
+        "trigger": {
+          "type": "ui",
+          "name": "HomeScreen",
+          "part": "Timeline"
+        }
+      },
+      "notes": [],
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "HomeScreen",
+          "part": "Timeline",
+          "route": null
+        }
+      ],
+      "query": {
+        "returns": "page",
+        "spec": null
+      },
+      "scenarios": [],
+      "line": 18,
+      "endLine": 28,
+      "update": "async"
+    },
+    {
+      "name": "TweetDetails",
+      "params": [
+        "tweetId"
+      ],
+      "paramDefs": [
+        {
+          "name": "tweetId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "tweet-created",
+          "wildcard": false,
+          "args": "tweetId"
+        }
+      ],
+      "shape": [
+        {
+          "name": "content"
+        },
+        {
+          "name": "media"
+        },
+        {
+          "name": "createdAt"
+        },
+        {
+          "name": "likes"
+        },
+        {
+          "name": "retweets"
+        }
+      ],
+      "annotations": {
+        "query": {
+          "returns": "one"
+        },
+        "trigger": {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Tweet"
+        }
+      },
+      "notes": [],
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Tweet",
+          "route": null
+        }
+      ],
+      "query": {
+        "returns": "one",
+        "spec": null
+      },
+      "scenarios": [],
+      "line": 30,
+      "endLine": 34
+    },
+    {
+      "name": "UserProfile",
+      "params": [
+        "userId"
+      ],
+      "paramDefs": [
+        {
+          "name": "userId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "sources": [
+        {
+          "name": "user-created",
+          "wildcard": false,
+          "args": "userId"
+        },
+        {
+          "name": "user-updated",
+          "wildcard": true,
+          "args": "userId"
+        }
+      ],
+      "shape": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "handle"
+        },
+        {
+          "name": "bio"
+        },
+        {
+          "name": "followers"
+        },
+        {
+          "name": "following"
+        }
+      ],
+      "annotations": {
+        "query": {
+          "returns": "one"
+        },
+        "trigger": {
+          "type": "ui",
+          "name": "ProfileScreen",
+          "part": "Profile header"
+        }
+      },
+      "notes": [],
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "ProfileScreen",
+          "part": "Profile header",
+          "route": null
+        }
+      ],
+      "query": {
+        "returns": "one",
+        "spec": null
+      },
+      "scenarios": [],
+      "line": 36,
+      "endLine": 40
+    }
+  ],
+  "commands": [
+    {
+      "actor": "user",
+      "name": "postTweet",
+      "params": [
+        "content",
+        "media?"
+      ],
+      "paramDefs": [
+        {
+          "name": "content",
+          "optional": false,
+          "type": null
+        },
+        {
+          "name": "media",
+          "optional": true,
+          "type": null
+        }
+      ],
+      "boundary": {
+        "name": "UserTimeline",
+        "args": "userId"
+      },
+      "on": [
+        {
+          "name": "user-authenticated",
+          "wildcard": false,
+          "args": "userId"
+        }
+      ],
+      "from": [],
+      "branches": [
+        {
+          "guard": "content.length > 280",
+          "default": false,
+          "emits": [
+            {
+              "event": "tweet-rejected",
+              "fields": []
+            }
+          ],
+          "reject": null,
+          "line": 45
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "tweet-created",
+              "fields": [
+                {
+                  "name": "userId"
+                },
+                {
+                  "name": "content"
+                },
+                {
+                  "name": "media"
+                },
+                {
+                  "name": "createdAt",
+                  "expr": "clock.wall()"
+                }
+              ],
+              "payload": "userId, content, media, createdAt: clock.wall()"
+            }
+          ],
+          "reject": null,
+          "line": 46
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "trigger": {
+          "type": "ui",
+          "name": "HomeScreen",
+          "part": "Compose box"
+        }
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 42,
+      "endLine": 48,
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "HomeScreen",
+          "part": "Compose box",
+          "route": null
+        }
+      ],
+      "source": null
+    },
+    {
+      "actor": "user",
+      "name": "followUser",
+      "params": [
+        "targetUserId"
+      ],
+      "paramDefs": [
+        {
+          "name": "targetUserId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "boundary": {
+        "name": "UserFollows",
+        "args": "userId"
+      },
+      "on": [
+        {
+          "name": "user-authenticated",
+          "wildcard": false,
+          "args": "userId"
+        },
+        {
+          "name": "user-exists",
+          "wildcard": false,
+          "args": "targetUserId"
+        }
+      ],
+      "from": [],
+      "branches": [
+        {
+          "guard": "alreadyFollowing",
+          "default": false,
+          "emits": [
+            {
+              "event": "follow-rejected",
+              "fields": []
+            }
+          ],
+          "reject": null,
+          "line": 53
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "user-followed",
+              "fields": [
+                {
+                  "name": "userId"
+                },
+                {
+                  "name": "targetUserId"
+                },
+                {
+                  "name": "followedAt",
+                  "expr": "clock.wall()"
+                }
+              ],
+              "payload": "userId, targetUserId, followedAt: clock.wall()"
+            }
+          ],
+          "reject": null,
+          "line": 54
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "trigger": {
+          "type": "ui",
+          "name": "ProfileScreen",
+          "part": "Follow button"
+        }
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 50,
+      "endLine": 56,
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "ProfileScreen",
+          "part": "Follow button",
+          "route": null
+        }
+      ],
+      "source": null
+    },
+    {
+      "actor": "user",
+      "name": "likeTweet",
+      "params": [
+        "tweetId"
+      ],
+      "paramDefs": [
+        {
+          "name": "tweetId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "boundary": {
+        "name": "TweetFeed",
+        "args": "tweetId"
+      },
+      "on": [
+        {
+          "name": "user-authenticated",
+          "wildcard": false,
+          "args": "userId"
+        },
+        {
+          "name": "tweet-exists",
+          "wildcard": false,
+          "args": "tweetId"
+        }
+      ],
+      "from": [],
+      "branches": [
+        {
+          "guard": "alreadyLiked",
+          "default": false,
+          "emits": [
+            {
+              "event": "like-rejected",
+              "fields": []
+            }
+          ],
+          "reject": null,
+          "line": 62
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "tweet-liked",
+              "fields": [
+                {
+                  "name": "userId"
+                },
+                {
+                  "name": "tweetId"
+                },
+                {
+                  "name": "likedAt",
+                  "expr": "clock.wall()"
+                }
+              ],
+              "payload": "userId, tweetId, likedAt: clock.wall()"
+            }
+          ],
+          "reject": null,
+          "line": 63
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "trigger": [
+          {
+            "type": "ui",
+            "name": "HomeScreen",
+            "part": "Like on a timeline row"
+          },
+          {
+            "type": "ui",
+            "name": "TweetScreen",
+            "part": "Like button"
+          }
+        ]
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 58,
+      "endLine": 65,
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "HomeScreen",
+          "part": "Like on a timeline row",
+          "route": null
+        },
+        {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Like button",
+          "route": null
+        }
+      ],
+      "source": null
+    },
+    {
+      "actor": "user",
+      "name": "retweet",
+      "params": [
+        "tweetId"
+      ],
+      "paramDefs": [
+        {
+          "name": "tweetId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "boundary": {
+        "name": "TweetFeed",
+        "args": "tweetId"
+      },
+      "on": [
+        {
+          "name": "user-authenticated",
+          "wildcard": false,
+          "args": "userId"
+        },
+        {
+          "name": "tweet-exists",
+          "wildcard": false,
+          "args": "tweetId"
+        }
+      ],
+      "from": [],
+      "branches": [
+        {
+          "guard": "alreadyRetweeted",
+          "default": false,
+          "emits": [
+            {
+              "event": "retweet-rejected",
+              "fields": []
+            }
+          ],
+          "reject": null,
+          "line": 70
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "tweet-retweeted",
+              "fields": [
+                {
+                  "name": "userId"
+                },
+                {
+                  "name": "tweetId"
+                },
+                {
+                  "name": "retweetedAt",
+                  "expr": "clock.wall()"
+                }
+              ],
+              "payload": "userId, tweetId, retweetedAt: clock.wall()"
+            }
+          ],
+          "reject": null,
+          "line": 71
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "trigger": {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Retweet button"
+        }
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 67,
+      "endLine": 73,
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Retweet button",
+          "route": null
+        }
+      ],
+      "source": null
+    },
+    {
+      "actor": "user",
+      "name": "deleteTweet",
+      "params": [
+        "tweetId"
+      ],
+      "paramDefs": [
+        {
+          "name": "tweetId",
+          "optional": false,
+          "type": null
+        }
+      ],
+      "boundary": {
+        "name": "TweetFeed",
+        "args": "tweetId"
+      },
+      "on": [
+        {
+          "name": "user-authenticated",
+          "wildcard": false,
+          "args": "userId"
+        },
+        {
+          "name": "tweet-created",
+          "wildcard": false,
+          "args": "tweetId, userId"
+        }
+      ],
+      "from": [],
+      "branches": [
+        {
+          "guard": "!isOwner",
+          "default": false,
+          "emits": [
+            {
+              "event": "delete-rejected",
+              "fields": []
+            }
+          ],
+          "reject": null,
+          "line": 78
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "tweet-deleted",
+              "fields": [
+                {
+                  "name": "tweetId"
+                },
+                {
+                  "name": "deletedAt",
+                  "expr": "clock.wall()"
+                }
+              ],
+              "payload": "tweetId, deletedAt: clock.wall()"
+            }
+          ],
+          "reject": null,
+          "line": 79
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "trigger": {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Delete button"
+        }
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 75,
+      "endLine": 81,
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "TweetScreen",
+          "part": "Delete button",
+          "route": null
+        }
+      ],
+      "source": null
+    }
+  ],
+  "policies": [
+    {
+      "name": null,
+      "trigger": {
+        "event": "tweet-created",
+        "readModels": false,
+        "fields": [
+          {
+            "name": "content"
+          },
+          {
+            "name": "hashtags"
+          }
+        ],
+        "payload": "content, hashtags"
+      },
+      "annotations": {},
+      "notes": [],
+      "from": [],
+      "rules": [
+        {
+          "guard": "count(tweet-created*(hashtag, window: 1h)) > 10000",
+          "worker": "trending-analyzer",
+          "command": null,
+          "emits": [
+            {
+              "event": "trend-detected",
+              "fields": [
+                {
+                  "name": "hashtag"
+                },
+                {
+                  "name": "volume"
+                },
+                {
+                  "name": "window",
+                  "expr": "\"1h\""
+                },
+                {
+                  "name": "detectedAt",
+                  "expr": "clock.wall()"
+                }
+              ],
+              "payload": "hashtag, volume, window: \"1h\", detectedAt: clock.wall()"
+            }
+          ],
+          "line": 84
+        }
+      ],
+      "line": 83,
+      "endLine": 86
+    },
+    {
+      "name": null,
+      "trigger": {
+        "event": "tweet-liked",
+        "readModels": false,
+        "fields": [
+          {
+            "name": "userId"
+          },
+          {
+            "name": "tweetId"
+          }
+        ],
+        "payload": "userId, tweetId"
+      },
+      "annotations": {},
+      "notes": [],
+      "from": [],
+      "rules": [
+        {
+          "guard": null,
+          "worker": "notification-worker",
+          "command": {
+            "name": "sendLikeNotification",
+            "args": "tweetId, userId"
+          },
+          "emits": [],
+          "line": 89
+        }
+      ],
+      "line": 88,
+      "endLine": 89
+    }
+  ],
+  "flows": [
+    {
+      "name": "PostATweet",
+      "description": "A user posts a tweet and opens it",
+      "steps": [
+        {
+          "name": "postTweet",
+          "kind": "command",
+          "context": null,
+          "line": 91
+        },
+        {
+          "name": "TweetDetails",
+          "kind": "view",
+          "context": null,
+          "line": 91
+        }
+      ],
+      "line": 91,
+      "endLine": 91
+    }
+  ],
+  "events": [
+    {
+      "name": "user-authenticated",
+      "emittedBy": [],
+      "consumedBy": [
+        {
+          "kind": "command",
+          "name": "postTweet"
+        },
+        {
+          "kind": "command",
+          "name": "followUser"
+        },
+        {
+          "kind": "command",
+          "name": "likeTweet"
+        },
+        {
+          "kind": "command",
+          "name": "retweet"
+        },
+        {
+          "kind": "command",
+          "name": "deleteTweet"
+        }
+      ],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "tweet-rejected",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "postTweet",
+          "branch": "content.length > 280"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "tweet-created",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "postTweet",
+          "branch": "default"
+        }
+      ],
+      "consumedBy": [
+        {
+          "kind": "command",
+          "name": "deleteTweet"
+        },
+        {
+          "kind": "view",
+          "name": "UserTimeline"
+        },
+        {
+          "kind": "view",
+          "name": "TweetDetails"
+        },
+        {
+          "kind": "policy",
+          "name": "tweet-created"
+        }
+      ],
+      "fields": [
+        {
+          "name": "userId"
+        },
+        {
+          "name": "content"
+        },
+        {
+          "name": "media"
+        },
+        {
+          "name": "createdAt",
+          "expr": "clock.wall()"
+        }
+      ],
+      "declared": null
+    },
+    {
+      "name": "user-exists",
+      "emittedBy": [],
+      "consumedBy": [
+        {
+          "kind": "command",
+          "name": "followUser"
+        }
+      ],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "follow-rejected",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "followUser",
+          "branch": "alreadyFollowing"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "user-followed",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "followUser",
+          "branch": "default"
+        }
+      ],
+      "consumedBy": [
+        {
+          "kind": "view",
+          "name": "UserTimeline"
+        }
+      ],
+      "fields": [
+        {
+          "name": "userId"
+        },
+        {
+          "name": "targetUserId"
+        },
+        {
+          "name": "followedAt",
+          "expr": "clock.wall()"
+        }
+      ],
+      "declared": null
+    },
+    {
+      "name": "tweet-exists",
+      "emittedBy": [],
+      "consumedBy": [
+        {
+          "kind": "command",
+          "name": "likeTweet"
+        },
+        {
+          "kind": "command",
+          "name": "retweet"
+        }
+      ],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "like-rejected",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "likeTweet",
+          "branch": "alreadyLiked"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "tweet-liked",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "likeTweet",
+          "branch": "default"
+        }
+      ],
+      "consumedBy": [
+        {
+          "kind": "policy",
+          "name": "tweet-liked"
+        }
+      ],
+      "fields": [
+        {
+          "name": "userId"
+        },
+        {
+          "name": "tweetId"
+        },
+        {
+          "name": "likedAt",
+          "expr": "clock.wall()"
+        }
+      ],
+      "declared": null
+    },
+    {
+      "name": "retweet-rejected",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "retweet",
+          "branch": "alreadyRetweeted"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "tweet-retweeted",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "retweet",
+          "branch": "default"
+        }
+      ],
+      "consumedBy": [
+        {
+          "kind": "view",
+          "name": "UserTimeline"
+        }
+      ],
+      "fields": [
+        {
+          "name": "userId"
+        },
+        {
+          "name": "tweetId"
+        },
+        {
+          "name": "retweetedAt",
+          "expr": "clock.wall()"
+        }
+      ],
+      "declared": null
+    },
+    {
+      "name": "delete-rejected",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "deleteTweet",
+          "branch": "!isOwner"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "tweet-deleted",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "deleteTweet",
+          "branch": "default"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [
+        {
+          "name": "tweetId"
+        },
+        {
+          "name": "deletedAt",
+          "expr": "clock.wall()"
+        }
+      ],
+      "declared": null
+    },
+    {
+      "name": "user-created",
+      "emittedBy": [],
+      "consumedBy": [
+        {
+          "kind": "view",
+          "name": "UserProfile"
+        }
+      ],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "user-updated",
+      "emittedBy": [],
+      "consumedBy": [
+        {
+          "kind": "view",
+          "name": "UserProfile"
+        }
+      ],
+      "fields": [],
+      "declared": null
+    },
+    {
+      "name": "trend-detected",
+      "emittedBy": [
+        {
+          "kind": "policy",
+          "name": "tweet-created",
+          "worker": "trending-analyzer"
+        }
+      ],
+      "consumedBy": [],
+      "fields": [
+        {
+          "name": "hashtag"
+        },
+        {
+          "name": "volume"
+        },
+        {
+          "name": "window",
+          "expr": "\"1h\""
+        },
+        {
+          "name": "detectedAt",
+          "expr": "clock.wall()"
+        }
+      ],
+      "declared": null
+    }
+  ]
+}
+
