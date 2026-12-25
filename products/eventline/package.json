@@ -46,7 +46,7 @@
     "build": "node -e \"console.log('No build step required for this static documentation repo.');\"",
     "axi": "node bin/eventline-axi",
     "dev": "vite",
-    "measure": "node ../../scripts/measure.js . --max-crap 30"
+    "measure": "node ../../scripts/measure.js . --max-cc 30 --max-crap tier"
   },
   "dependencies": {
     "@productline/kernel": "0.1.2",
@@ -67,6 +67,212 @@
       "lib/commands/": "P1",
       "bin/": "P1",
       "lib/": "P0"
+    },
+    "allow": {
+      "lib/rules/profile.js check #1": {
+        "crap": 17,
+        "why": "specs/067 batch B1 (lib/rules/profile.js)"
+      },
+      "lib/rules/profile.js unsourcedEventFields": {
+        "crap": 28.3,
+        "why": "specs/067 batch B1 (lib/rules/profile.js)"
+      },
+      "lib/rules/profile.js (anonymous in dependencyCycles) #2": {
+        "crap": 11,
+        "why": "specs/067 batch B1 (lib/rules/profile.js)"
+      },
+      "lib/rules/profile.js hotspotProblem": {
+        "crap": 14.3,
+        "why": "specs/067 batch B1 (lib/rules/profile.js)"
+      },
+      "lib/rules/profile.js acceptIssues": {
+        "crap": 11,
+        "why": "specs/067 batch B1 (lib/rules/profile.js)"
+      },
+      "lib/rules/index.js ruleFinding": {
+        "crap": 24.4,
+        "why": "specs/067 batch B2 (lib/rules/index.js)"
+      },
+      "lib/rules/index.js accepted": {
+        "crap": 27.5,
+        "why": "specs/067 batch B2 (lib/rules/index.js)"
+      },
+      "lib/rules/index.js check": {
+        "crap": 13,
+        "why": "specs/067 batch B2 (lib/rules/index.js)"
+      },
+      "lib/rules/annotations.js uncheckedNamespaces": {
+        "crap": 16,
+        "why": "specs/067 batch B3 (lib/rules/annotations.js)"
+      },
+      "lib/rules/core.js (anonymous in branchOrderIssues)": {
+        "crap": 11,
+        "why": "specs/067 batch B3 (lib/rules/core.js)"
+      },
+      "lib/rules/flows.js flowIssues": {
+        "crap": 15,
+        "why": "specs/067 batch B3 (lib/rules/flows.js)"
+      },
+      "lib/rules/ids.js idIssues": {
+        "crap": 13,
+        "why": "specs/067 batch B3 (lib/rules/ids.js)"
+      },
+      "lib/rules/ids.js idCoverage": {
+        "crap": 13,
+        "why": "specs/067 batch B3 (lib/rules/ids.js)"
+      },
+      "lib/parser.js balanced": {
+        "crap": 24,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js splitTop": {
+        "crap": 18,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js parseFact": {
+        "crap": 15,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js parseCommand": {
+        "crap": 13,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js parsePolicy": {
+        "crap": 22,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js parseFlow": {
+        "crap": 12.2,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js (anonymous in parseSteps) #2": {
+        "crap": 11.6,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js parseScenario": {
+        "crap": 11.1,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/parser.js repeats": {
+        "crap": 14,
+        "why": "specs/067 batch B4 (lib/parser.js)"
+      },
+      "lib/diagram/graph.js renderGraph": {
+        "crap": 20.1,
+        "why": "specs/067 batch B5 (lib/diagram/graph.js)"
+      },
+      "lib/diagram/index.js render": {
+        "crap": 13,
+        "why": "specs/067 batch B5 (lib/diagram/index.js)"
+      },
+      "lib/diagram/svg.js shape": {
+        "crap": 26,
+        "why": "specs/067 batch B5 (lib/diagram/svg.js)"
+      },
+      "lib/diagram/svg.js renderBoard": {
+        "crap": 17,
+        "why": "specs/067 batch B5 (lib/diagram/svg.js)"
+      },
+      "lib/diagram/export.js toMermaid": {
+        "crap": 24.2,
+        "why": "specs/067 batch B6 (lib/diagram/export.js)"
+      },
+      "lib/diagram/export.js toDot": {
+        "crap": 16.2,
+        "why": "specs/067 batch B6 (lib/diagram/export.js)"
+      },
+      "lib/diagram/geometry.js candidates": {
+        "crap": 13,
+        "why": "specs/067 batch B7 (lib/diagram/geometry.js)"
+      },
+      "lib/diagram/geometry.js runOptions": {
+        "crap": 10.1,
+        "why": "specs/067 batch B7 (lib/diagram/geometry.js)"
+      },
+      "lib/diagram/geometry.js lay #1": {
+        "crap": 11,
+        "why": "specs/067 batch B7 (lib/diagram/geometry.js)"
+      },
+      "lib/diagram/geometry.js toPixels": {
+        "crap": 12,
+        "why": "specs/067 batch B7 (lib/diagram/geometry.js)"
+      },
+      "lib/diagram/geometry.js placeLabels": {
+        "crap": 11.4,
+        "why": "specs/067 batch B7 (lib/diagram/geometry.js)"
+      },
+      "lib/diagram/geometry.js growFor": {
+        "crap": 11.4,
+        "why": "specs/067 batch B7 (lib/diagram/geometry.js)"
+      },
+      "lib/diagram/layout.js layering": {
+        "crap": 10.1,
+        "why": "specs/067 batch B7 (lib/diagram/layout.js)"
+      },
+      "lib/diagram/board.js commandGroups": {
+        "crap": 14.9,
+        "why": "specs/067 batch B8 (lib/diagram/board.js)"
+      },
+      "lib/diagram/board.js placeViews": {
+        "crap": 11.1,
+        "why": "specs/067 batch B8 (lib/diagram/board.js)"
+      },
+      "lib/diagram/board.js unusedIds": {
+        "crap": 11.1,
+        "why": "specs/067 batch B8 (lib/diagram/board.js)"
+      },
+      "lib/diagram/links.js resolve": {
+        "crap": 11,
+        "why": "specs/067 batch B8 (lib/diagram/links.js)"
+      },
+      "lib/diagram/system.js people": {
+        "crap": 12.3,
+        "why": "specs/067 batch B8 (lib/diagram/system.js)"
+      },
+      "lib/comments.js scenarioOpens": {
+        "crap": 17.8,
+        "why": "specs/067 batch B9 (lib/comments.js)"
+      },
+      "lib/flows.js connect": {
+        "crap": 18,
+        "why": "specs/067 batch B9 (lib/flows.js)"
+      },
+      "lib/format.js closeParen": {
+        "crap": 10.9,
+        "why": "specs/067 batch B9 (lib/format.js)"
+      },
+      "lib/format.js place": {
+        "crap": 11,
+        "why": "specs/067 batch B9 (lib/format.js)"
+      },
+      "lib/format.js format": {
+        "crap": 11,
+        "why": "specs/067 batch B9 (lib/format.js)"
+      },
+      "lib/model.js finalize": {
+        "crap": 20,
+        "why": "specs/067 batch B9 (lib/model.js)"
+      },
+      "lib/scopes.js indexOf": {
+        "crap": 11,
+        "why": "specs/067 batch B9 (lib/scopes.js)"
+      },
+      "lib/scopes.js resolve": {
+        "crap": 16,
+        "why": "specs/067 batch B9 (lib/scopes.js)"
+      },
+      "lib/scopes.js at #2": {
+        "crap": 11,
+        "why": "specs/067 batch B9 (lib/scopes.js)"
+      },
+      "lib/commands/deps.js run": {
+        "crap": 26,
+        "why": "specs/067 batch B10 (lib/commands/deps.js)"
+      },
+      "lib/commands/validate.js run": {
+        "crap": 16,
+        "why": "specs/067 batch B10 (lib/commands/validate.js)"
+      }
     }
   }
 }

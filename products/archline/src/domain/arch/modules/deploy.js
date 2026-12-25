@@ -2,7 +2,8 @@
 // the availability target and zones of the whole system. Reads style's groups so names stay unique.
 import { MAX_INSTANCES } from '../../graph.js';
 import { TARGET_HINT, ZONES_HINT, isZones, minimumFor, parseTarget } from '../../availability.js';
-import { RUNTIMES, MAX_CONCURRENCY, defaultRuntime } from '../../compute.js';
+import { RUNTIMES, MAX_CONCURRENCY, defaultRuntime, computeKey } from '../../compute.js';
+import { namedKey } from '../../keys.js';
 import { isName } from '../lexer.js';
 import { parseGrouping, groupingConflicts, unknownServices, toGrouping, serviceKey, knownServices, servicesHint } from '../groupings.js';
 
@@ -37,36 +38,38 @@ const unitIndex = (units) => {
 };
 
 /**
- * What a scale line sizes: a unit (by its name) before a service. A caller with many lines passes a unitIndex built once.
+ * What a scale line sizes: a unit (by its name) before a service, keyed by its @id when the draft's ids give one. A caller
+ * with many lines passes a unitIndex built once.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(1) with an index, O(U) without, U = units
+ * - Complexity: O(i) with an index, O(U + i) without, U = units, i = ids
  * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 8
  * - Branch Coverage: 100% measured (lcov, 3 of 3 branches); target >= 90%
  * - CRAP Score: 3.0 from these; threshold <= 10
  * - Caching: none
  */
-export const targetKey = (units, name, index = unitIndex(units)) => {
+export const targetKey = (units, name, ids, index = unitIndex(units)) => {
   const unit = index.get(String(name).toLowerCase());
-  return unit ? `og:${unit.id}` : serviceKey(name);
+  return unit ? `og:${unit.id}` : serviceKey(name, ids);
 };
 
 /**
- * What a run line is about: a unit before a service, a worker, or the reserved names API and Core (see computeKey).
- * A caller with many lines passes a unitIndex built once.
+ * What a run line is about: a unit before a service, a worker, or the reserved names API and Core, as computeKey names
+ * the node: #id for a service or worker the draft's ids give one (spec 011 D7). A caller with many lines passes a
+ * unitIndex built once.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(1) with an index, O(U) without, U = units
+ * - Complexity: O(i) with an index, O(U + i) without, U = units, i = ids
  * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 8
  * - Branch Coverage: 100% measured (lcov, 3 of 3 branches); target >= 90%
  * - CRAP Score: 3.0 from these; threshold <= 10
  * - Caching: none
  */
-export const runKey = (units, name, index = unitIndex(units)) => {
+export const runKey = (units, name, ids, index = unitIndex(units)) => {
   const unit = index.get(String(name).toLowerCase());
-  return unit ? `og:${unit.id}` : String(name).toLowerCase();
+  return unit ? `og:${unit.id}` : computeKey(namedKey('worker', ['service', 'worker'], name, ids));
 };
 
 /**
@@ -251,8 +254,8 @@ export default {
     ({ own }) => {
       const index = unitIndex(own.units);
       return [
-        ...repeated(own.scales, (s) => targetKey(own.units, s.target, index), (s, prev) => `${s.target} is already scaled on line ${prev.line}`),
-        ...repeated(own.runs, (r) => runKey(own.units, r.target, index), (r, prev) => `${r.target} already has a run line on line ${prev.line}`),
+        ...repeated(own.scales, (s) => targetKey(own.units, s.target, null, index), (s, prev) => `${s.target} is already scaled on line ${prev.line}`),
+        ...repeated(own.runs, (r) => runKey(own.units, r.target, null, index), (r, prev) => `${r.target} already has a run line on line ${prev.line}`),
       ];
     },
   ],
@@ -331,16 +334,16 @@ export default {
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop < 50 ms at 10x)
-   * - Complexity: O(g + (F + Q) · U) where g = unit services, F = scale lines, Q = run lines, U = units
+   * - Complexity: O((g + F + Q) · i + (F + Q) · U) where g = unit services, F = scale lines, Q = run lines, U = units, i = ids
    * - Cyclomatic Complexity (CC): 7 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 7.0 measured; threshold <= 10
    * - Caching: none
    */
-  resolve(own, fields) {
-    fields.groupings.push(...own.units.map(toGrouping));
-    for (const s of own.scales) fields.scaling[targetKey(own.units, s.target)] = s.instances;
-    for (const r of own.runs) fields.compute[runKey(own.units, r.target)] = { on: r.on, max: r.max };
+  resolve(own, fields, { ids } = {}) {
+    fields.groupings.push(...own.units.map((u) => toGrouping(u, ids)));
+    for (const s of own.scales) fields.scaling[targetKey(own.units, s.target, ids)] = s.instances;
+    for (const r of own.runs) fields.compute[runKey(own.units, r.target, ids)] = { on: r.on, max: r.max };
     fields.target = own.target?.percent ?? null;
     fields.zones = own.zones?.count ?? null;
   },

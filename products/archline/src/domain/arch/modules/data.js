@@ -45,20 +45,21 @@ const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const noBus = (required) => { const { mode = 'eda', topology = 'monolith' } = required.style.style ?? {}; return mode !== 'eda' && topology !== 'monolith'; };
 
 /**
- * What a primary line sets up: the store of a group or unit before that of a service; '' is a monolith's one store.
+ * What a primary line sets up: the store of a group or unit before that of a service, keyed by its @id when the draft's
+ * ids give one; '' is a monolith's one store.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(G) where G = groups and units, a find over them
+ * - Complexity: O(G + i) where G = groups and units, a find over them, i = ids
  * - Cyclomatic Complexity (CC): 3 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none
  */
-export const primaryTarget = (groupings, name) => {
+export const primaryTarget = (groupings, name, ids) => {
   if (name === null) return '';
   const gr = groupings.find((g) => same(g.label, name));
-  return gr ? `og:${gr.id}` : serviceKey(name);
+  return gr ? `og:${gr.id}` : serviceKey(name, ids);
 };
 
 /**
@@ -314,7 +315,7 @@ export default {
        * - CRAP Score: 9.5 measured; threshold <= 10
        * - Caching: none
        */
-      check: ({ own, required, services, shards }) => {
+      check: ({ own, required, services, shards, ids }) => {
         const t = own.tenancy;
         if (!t || t.model === 'per-tenant') return [];
         const groups = groupsOf(required);
@@ -324,7 +325,7 @@ export default {
         const written = [...primaries, ...own.stores].filter((s) => elsewhere(s.shard))
           .map((s) => ({ at: s, message: `${s.label ?? s.target ?? 'The store'} is sharded by ${s.shard}, so the data of one tenant is spread over every shard. Shard it by ${t.field}` }));
         // Stores without a line of their own are sharded the way the model says.
-        const chosen = new Set(primaries.filter((p) => p.shard).map((p) => primaryTarget(groups, p.target)));
+        const chosen = new Set(primaries.filter((p) => p.shard).map((p) => primaryTarget(groups, p.target, ids)));
         const annotated = monolith ? [{ name: 'the store', key: '', shards }] : (services || []).map((s) => {
           const gr = groups.find((g) => g.services.some((n) => same(n, s.label)));
           return { name: gr?.label ?? s.label, key: gr ? `og:${gr.id}` : s.key, shards: s.shards };
@@ -460,11 +461,11 @@ export default {
    * - CRAP Score: 5.0 measured; threshold <= 10
    * - Caching: none
    */
-  resolve(own, fields, { scoped }) {
+  resolve(own, fields, { scoped, ids }) {
     // A read model's key comes from the model, since a name alone can't say its context (spec 009 B8).
     const keyOf = (name) => (scoped || []).find((x) => x.kind === 'read-model' && same(x.shown, name))?.key ?? readModelKey(name);
     fields.stores = own.stores.map(({ id, label, readModels, kind, shard, replicas }) => ({ id, label, readModels: readModels.map(keyOf), kind, shard, replicas }));
-    for (const { target, kind, shard, replicas, relay } of own.primaries) fields.primaries[primaryTarget(fields.groupings, target)] = { kind, shard, replicas, relay };
+    for (const { target, kind, shard, replicas, relay } of own.primaries) fields.primaries[primaryTarget(fields.groupings, target, ids)] = { kind, shard, replicas, relay };
     for (const { target, engine, ttl } of own.caches) fields.caches[keyOf(target)] = { engine, ttl };
     for (const { target, ttl, hit } of own.cdns) fields.cdn[keyOf(target)] = { ttl, hit };
     fields.tenancy = own.tenancy && { model: own.tenancy.model, field: own.tenancy.field, dedicated: [...own.tenancy.dedicated] };
