@@ -1,0 +1,76 @@
+// The printed text: contract 1.5's coverage sentences, the other gaps and check()'s findings.
+import { fromLine } from './screens.js';
+
+const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const named = (list) => (list.length ? ` (${list.map((s) => s.name).join(', ')})` : '');
+
+function itemText(item, at, text) {
+  const { id, entries } = item;
+  if (id === 'unoffered-command') return entries.map((e) => `${e.name} (${e.actor}${e.planned ? ', planned' : ''}), ${at(e.line)}`).join('; ');
+  if (id === 'unshown-read-model') return unshownText(entries, at, text);
+  if (id === 'unmessaged-refusal') return entries.map((e) => `${e.code} on ${e.screen} (${at(e.line)})`).join('; ');
+  if (id === 'list-without-empty') return entries.map((e) => `${e.name} on ${e.screen} (${at(e.line)})`).join('; ');
+  return entries.map((e) => `the message on ${e.command} names ${e.code}, which the model no longer has (${at(e.line)})`).join('; ');
+}
+
+function unshownText(entries, at, text) {
+  const ref = (e) => `${e.name} (${at(e.line)})`;
+  const meant = entries.filter((e) => e.meant);
+  const unknown = entries.filter((e) => !e.meant);
+  const since = ['', 'since it has no', 'since neither has'][unknown.length] || 'since none has';
+  const parts = [];
+  if (meant.length) parts.push(and(meant.map(ref)));
+  if (unknown.length) parts.push(`cannot tell for ${and(unknown.map(ref))}, ${since} a trigger, @query or @projection`);
+  for (const e of entries) for (const p of e.timers) parts.push(`${e.name} is also read by a timer policy (${at(fromLine(p, e.name, text))})`);
+  return parts.join('; ');
+}
+
+const TITLES = [
+  'A command a person starts that no screen offers',
+  'A read model meant for people that no screen shows',
+  'A refusal code with no message',
+  'A list with no empty state',
+  'A screen element that names something the model no longer has',
+];
+
+/** Each coverage item's sentence, followed by its note when it has one. */
+export function coverageItems(items, at, text) {
+  return items.map((item, i) => {
+    const none = item.id === 'list-without-empty' && !item.lists ? 'nothing to check, since no read model says returns=list or page' : 'none';
+    const out = [`${TITLES[i]}: ${item.entries.length ? itemText(item, at, text) : none}.`];
+    const later = item.later || [];
+    if (later.length) out.push(`${and(later.map((l) => `${l.code} (${at(l.line)})`))} ${later.length === 1 ? 'is' : 'are'} reported under item 1, since no screen can cause ${later.length === 1 ? 'it' : 'them'} yet.`);
+    return out;
+  });
+}
+
+/** The coverage items as numbered lines, each note indented under its item. */
+export const coverageLines = (items, at, text) => coverageItems(items, at, text).flatMap(([main, ...notes], i) => [`${i + 1}. ${main}`, ...notes.map((n) => `   ${n}`)]);
+
+/** Model-level gaps: id inputs a person types on a stated screen, actors with no stated screen, and a model with no flow. */
+export function otherGaps(model, screens, at) {
+  const out = [];
+  const stated = screens.filter((s) => s.stated);
+  for (const s of stated) {
+    for (const p of s.parts.filter((x) => x.kind === 'command')) for (const g of p.gaps) out.push(`${g.input} is typed in by the person, since nothing on the screen supplies it (${at(g.line)}).`);
+  }
+  const seen = new Set(stated.flatMap((s) => s.actors.map((a) => a.name)));
+  for (const a of (model.actors || []).filter((x) => !seen.has(x.name))) out.push(`${a.name} has no screen (${at(a.line)}).`);
+  if (!(model.flows || []).length) out.push('The model has no flow, so the prototype has no path.');
+  return out;
+}
+
+/** The whole printed text. */
+export function reportText({ file, out, model, screens, items, findings, text }) {
+  const at = (line) => `${file}:${line}`;
+  const stated = screens.filter((s) => s.stated);
+  const suggested = screens.filter((s) => !s.stated);
+  const lines = [`frontline ${file}: ${plural(stated.length, 'stated screen')}${named(stated)}, ${suggested.length} suggested${named(suggested)}`];
+  if (out) lines.push(`wireframe: ${out}`);
+  lines.push('', 'Coverage', ...coverageLines(items, at, text), '', 'Other gaps');
+  const gaps = otherGaps(model, screens, at);
+  lines.push(...(gaps.length ? gaps.map((g) => `- ${g}`) : ['- none']), '', 'eventline findings');
+  lines.push(...(findings.length ? findings.map((f) => `- ${f.rule}: ${f.message}${f.line ? ` (${at(f.line)})` : ''}`) : ['- none']));
+  return `${lines.join('\n')}\n`;
+}
