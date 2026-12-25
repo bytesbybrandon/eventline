@@ -45,9 +45,10 @@ jobs:
         with:
           name: bundle-sizes
           path: bundle-sizes.md
-      - name: No function in lib/ above CC 30
-        # ESLint 9's complexity rule through npx, so there is no dependency; PERFORMANCE-STANDARDS.md sets CC 30 as the hard ceiling.
-        run: node scripts/measure.js products/eventline lib --max-cc 30 --no-coverage
+      - name: No function in eventline above CRAP 30
+        # The same script with eventline's tests under V8 coverage; the measure field in products/eventline/package.json names lib/ and scripts/.
+        run: npm run measure
+        working-directory: products/eventline
       - name: No function in archline above CRAP 30
         # The same script with archline's tests under V8 coverage; known offenders are on the allow list in products/archline/package.json, each with its issue.
         run: npm run measure

@@ -46,7 +46,7 @@
     "build": "node -e \"console.log('No build step required for this static documentation repo.');\"",
     "axi": "node bin/eventline-axi",
     "dev": "vite",
-    "measure": "node ../../scripts/measure.js ."
+    "measure": "node ../../scripts/measure.js . --max-crap 30"
   },
   "dependencies": {
     "@productline/kernel": "0.1.2",
