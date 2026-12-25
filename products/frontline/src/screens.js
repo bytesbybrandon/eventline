@@ -1,0 +1,140 @@
+// Screens from a parsed model and its front overlay: stated ones from ui triggers (contract 1.1), suggested ones from read models (contract 1.2).
+import kernel from '@productline/kernel';
+
+const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
+export const keyOf = (kind, el) => kernel.ids.elementKey({ kind, name: el.name, id: el.id });
+const factOf = (overlay, kind, el, name) => overlay.elements[keyOf(kind, el)]?.[name] ?? null;
+const lineOf = (el, ns, name) => (el.namespaced || []).find((a) => a.namespace === ns && a.name === name)?.line ?? null;
+// eventline matches actors without regard to case (LANGUAGE.md), so `user` is the declared `User`.
+export const actorOf = (model, name) => (model.actors || []).find((a) => a.name.toLowerCase() === String(name).toLowerCase()) || null;
+
+/** A field's type: a plain word such as text, or the function of an expression such as count(...). */
+function typeOf(expr) {
+  const m = /^(\w+)(\(|$)/.exec(String(expr ?? ''));
+  return m ? m[1] : null;
+}
+
+/**
+ * The line of a policy that names a read model in its from clause, else the policy's own line.
+ * shortcut: parse() gives a policy's from clause no line, so this searches the model text; drop it when eventline records that line (plan, Owner items).
+ */
+export function fromLine(policy, name, text) {
+  const lines = String(text ?? '').split('\n');
+  const word = new RegExp(`\\b${name}\\b`);
+  for (let n = policy.line; n <= policy.endLine; n++) {
+    const line = (lines[n - 1] || '').replace(/\/\/.*$/, '');
+    if (word.test(line)) return n;
+  }
+  return policy.line;
+}
+
+/** The policies that read a read model, with the kind of trigger they have. */
+export function readersOf(model, view) {
+  return (model.policies || []).filter((p) => (p.from || []).some((f) => f.name === view.name))
+    .map((p) => ({ policy: p, timer: Boolean(p.trigger && p.trigger.schedule) }));
+}
+
+function viewPart(model, overlay, view, trigger, text) {
+  const returns = view.query ? view.query.returns : null;
+  const gaps = returns ? [] : [{ text: 'one, list or page not stated', line: view.line }];
+  for (const { policy, timer } of readersOf(model, view)) {
+    const line = fromLine(policy, view.name, text);
+    gaps.push({ text: `also read by a ${timer ? 'timer ' : ''}policy (:${line}): meant for people?`, line });
+  }
+  return {
+    kind: 'view', name: view.name, label: trigger ? trigger.part : null, key: view.params || [],
+    fields: (view.shape || []).map((f) => ({ name: f.name, type: typeOf(f.expr) })),
+    returns, async: view.update === 'async', empty: factOf(overlay, 'view', view, 'empty'),
+    gaps, line: view.line, endLine: view.endLine,
+  };
+}
+
+function refusalsOf(overlay, command) {
+  const messages = factOf(overlay, 'command', command, 'message') || {};
+  const messageLine = lineOf(command, 'front', 'message');
+  return command.branches.filter((b) => b.reject).map((b) => ({
+    code: b.reject, reason: b.guard, line: b.line,
+    message: Object.hasOwn(messages, b.reject) ? messages[b.reject] : null, messageLine,
+  }));
+}
+
+function commandPart(model, overlay, command, trigger) {
+  // A command's success state is its default branch, or its last branch when none is marked default.
+  const success = command.branches.find((b) => b.default) || command.branches[command.branches.length - 1];
+  return {
+    kind: 'command', name: command.name, actor: actorOf(model, command.actor)?.name ?? command.actor,
+    label: trigger && [trigger.part, trigger.route].filter(Boolean).join(' · '),
+    planned: command.annotations.planned === true, returns: Boolean(command.returns),
+    params: command.paramDefs.map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
+    refusals: refusalsOf(overlay, command), successLine: success.line,
+    line: command.line, endLine: command.endLine,
+  };
+}
+
+/** What the read models on a screen supply a command: their keys. Row actions on a list (contract 1.4) come in a later slice. */
+const supplied = (parts) => new Set(parts.filter((x) => x.kind === 'view').flatMap((p) => p.key));
+
+/** Inputs, keys and gaps of each command once its screen's parts are known. */
+function finish(screen, model) {
+  const given = supplied(screen.parts);
+  const hasView = screen.parts.some((p) => p.kind === 'view');
+  for (const p of screen.parts.filter((x) => x.kind === 'command')) {
+    p.keyedBy = p.params.filter((x) => given.has(x.name)).map((x) => x.name);
+    p.inputs = p.params.filter((x) => !given.has(x.name));
+    p.gaps = p.inputs.filter((x) => x.type === 'id').map((x) => ({ text: `${x.name} typed by the person: nothing on screen supplies it`, line: p.line, input: x.name }));
+    p.success = p.returns || hasView ? null : { text: 'nothing shown: no @returns, no read model here', line: p.successLine };
+  }
+  const actors = [...new Set(screen.parts.filter((p) => p.kind === 'command').map((p) => p.actor))];
+  screen.actors = actors.map((name) => ({ name, line: actorOf(model, name)?.line ?? null }));
+  screen.gaps = !actors.length && hasView ? [{ text: 'who reads it not stated', line: null }] : [];
+  if (!screen.stated) screen.copy = screen.parts.map((p) => `@trigger(type=ui, name="${screen.name}", part="${p.name}")`);
+  return screen;
+}
+
+function stated(model, overlay, text) {
+  const screens = new Map();
+  const add = (name, part) => {
+    if (!screens.has(name)) screens.set(name, { name, stated: true, parts: [] });
+    screens.get(name).parts.push(part);
+  };
+  const elements = [...model.views.map((v) => ['view', v]), ...model.commands.map((c) => ['command', c])].sort((a, b) => a[1].line - b[1].line);
+  for (const [kind, el] of elements) {
+    for (const t of ui(el)) add(t.name, kind === 'view' ? viewPart(model, overlay, el, t, text) : commandPart(model, overlay, el, t));
+  }
+  return [...screens.values()];
+}
+
+function suggested(model, overlay, text) {
+  const views = model.views.filter((v) => !ui(v).length && !v.annotations?.projection);
+  const screens = views.map((v) => ({ name: `${v.name}Screen`, stated: false, parts: [viewPart(model, overlay, v, null, text)], key: v.params || [] }));
+  const forms = [];
+  for (const c of model.commands.filter((x) => x.actor && !(x.triggers || []).length)) {
+    const params = new Set(c.params || []);
+    const homes = screens.filter((s) => s.key.every((k) => params.has(k)));
+    for (const s of homes) s.parts.push(commandPart(model, overlay, c, null));
+    if (!homes.length) forms.push({ name: `${c.name[0].toUpperCase()}${c.name.slice(1)}Screen`, stated: false, parts: [commandPart(model, overlay, c, null)], line: c.line });
+  }
+  return [...screens, ...forms].map(({ key, line, ...s }) => s);
+}
+
+/** Commands that get no screen: those a worker or policy runs, and those reached only by an endpoint, cli or agent trigger (contract 1.1 rule 12). */
+function noScreen(model) {
+  const out = [];
+  for (const p of model.policies || []) {
+    for (const r of p.rules || []) {
+      if (r.command) out.push({ name: r.command.name, by: [r.worker, p.trigger && p.trigger.schedule].filter(Boolean).join(', '), line: p.line, endLine: p.endLine });
+    }
+  }
+  for (const c of model.commands.filter((x) => (x.triggers || []).length && !ui(x).length)) {
+    out.push({ name: c.name, by: [...new Set(c.triggers.map((t) => t.type))].join(', '), line: c.line, endLine: c.endLine });
+  }
+  return out.sort((a, b) => a.line - b.line);
+}
+
+/** Every screen of the model, stated first in the order of their first trigger, then suggested ones; and the commands with no screen. */
+export function screensOf(model, overlay, text) {
+  return {
+    screens: [...stated(model, overlay, text), ...suggested(model, overlay, text)].map((s) => finish(s, model)),
+    noScreen: noScreen(model),
+  };
+}

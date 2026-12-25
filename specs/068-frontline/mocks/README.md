@@ -1,0 +1,42 @@
+# frontline mocks
+
+Static mocks for the [frontline brief](../brief.md): a landing page, the app and one docs page.
+Run `npm run dev` at the root and open the frontline address it prints.
+The mocks are not part of the published site.
+
+## What is real and what is not
+
+- The coverage list, the states and the line numbers are worked out from `models.js` and the text of each `.dsl` file.
+- `models.js` was written by hand from the models; nothing is parsed with `eventline-axi`.
+- Both levels are drawn from the same definition by `render.js`, and the full design takes its values from a `tokens.json`.
+- The rows on the screens are invented, and changes are lost on reload.
+- `models/tool-library.dsl` was written for the mock; eventline's parser reads it, and its default checks report only info notes.
+
+## Screens
+
+| Model | Screen | Who | In the model |
+|---|---|---|---|
+| billing | `InvoicesPage` | Customer | Named |
+| billing | `BillingAdminPage` | Admin | Suggested |
+| tool-library | `CataloguePage`, `ToolPage`, `MyLoansPage` | Member | Named |
+| tool-library | `FrontDeskPage`, `RepairsPage` | Librarian | Named |
+
+## What the mapping leaves open
+
+Writing the screens out by hand raised these questions.
+
+1. **A read model does not say who reads it.**
+   `actor` is on commands only, so a screen that only shows data, such as `CataloguePage`, has no stated audience.
+2. **Not every parameter is an input.**
+   `accountId` in `openInvoice` should come from the session, and `toolId` in a list comes from the row.
+   The mock assumes this, but the model does not say it.
+3. **Some ids have no source.**
+   `refundInvoice(invoiceId)` needs a way to find the invoice, and the only read model that lists invoices lists overdue ones.
+4. **A list is only known from `@query(returns=list)`.**
+   `OverdueInvoices` has no `@query`, so the mock guesses, and adds the annotation when you accept the screen.
+5. **`billing.dsl` has no `flow`.**
+   There is no order to play its screens in, so the Play button is off for that model.
+6. **Fields have no units or names for people.**
+   `deposit: number` shows as `40` with no currency, and labels are made from the field name.
+7. **A model holds no example data.**
+   The full design needs some; the steps in a `scenario` could supply it.

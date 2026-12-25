@@ -1,0 +1,61 @@
+// The whole site on one port, at the addresses in pages.json: the products page, eventline and archline's app, with live reload.
+// Usage: npm run dev [-- --port 8080]. Each part keeps its own Vite config; this file only sends a request to the part that owns it.
+// The docs site is not here: it needs its own install and build in docs-site/.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { createServer } from 'vite';
+
+const repo = path.join(import.meta.dirname, '..');
+const { site, root, archline } = JSON.parse(fs.readFileSync(path.join(repo, 'pages.json'), 'utf8'));
+const { values } = parseArgs({ options: { port: { type: 'string', default: '8080' } } });
+const port = Number(values.port);
+const app = path.join(repo, 'products/archline/app');
+
+// Tailwind finds its config and its content globs from the working directory, and only archline's app uses it.
+process.chdir(app);
+
+// The frontline mocks (specs/068-frontline) are only served here, never published.
+const frontline = `${site}frontline/`;
+
+// `site` holds the others, so it comes last.
+const parts = [
+  { base: frontline, config: { configFile: false, root: path.join(repo, 'specs/068-frontline/mocks'), base: frontline, appType: 'mpa', cacheDir: path.join(repo, 'node_modules/.vite-frontline') } },
+  { base: root, config: { configFile: path.join(repo, 'products/eventline/vite.config.mjs') } },
+  { base: archline, config: { configFile: path.join(app, 'vite.config.ts'), root: app } },
+  { base: site, config: { configFile: false, root: path.join(repo, 'pages'), base: site, appType: 'mpa' } },
+];
+
+const server = http.createServer((req, res) => {
+  const [pathname] = req.url.split('?');
+  const query = req.url.slice(pathname.length);
+  const bare = pathname === '/' ? site : parts.find((p) => `${pathname}/` === p.base)?.base;
+  if (bare) {
+    res.writeHead(302, { Location: bare + query });
+    return res.end();
+  }
+  const part = parts.find((p) => pathname.startsWith(p.base));
+  const notFound = () => {
+    res.statusCode = 404;
+    res.end('Not found');
+  };
+  if (!part) return notFound();
+  part.vite.middlewares(req, res, notFound);
+});
+
+// The reload sockets share the port too: each Vite server answers only the one at its own base.
+for (const part of parts) {
+  part.vite = await createServer({ ...part.config, server: { port, middlewareMode: true, ws: { server } } });
+}
+
+server.on('error', (err) => {
+  console.error(`dev: ${err.message}`);
+  process.exit(1);
+});
+server.listen(port, () => {
+  console.log(`productline  http://localhost:${port}${site}`);
+  console.log(`eventline    http://localhost:${port}${root}`);
+  console.log(`archline     http://localhost:${port}${archline}`);
+  console.log(`frontline    http://localhost:${port}${frontline} (mock)`);
+});

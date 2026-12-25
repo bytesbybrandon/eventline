@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coverage checks · frontline docs (mock)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../gen.css">
+<link rel="stylesheet" href="../front.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="head">
+  <a class="mark" href="../"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 2h9v16h-9z" fill="#c8152f"/></svg>frontline</a>
+  <span>Docs</span>
+  <a class="btn btn--ink" href="../app/">Open the app</a>
+</header>
+
+<div class="page">
+  <nav class="side" aria-label="Docs">
+    <h2>Start</h2>
+    <ul><li>Your first screens</li><li>From model to screen</li></ul>
+    <h2>Use</h2>
+    <ul><li><a href="./" aria-current="page">Coverage checks</a></li><li>Suggested screens</li><li>Add your identity</li><li>Play a flow</li></ul>
+    <h2>Reference</h2>
+    <ul><li>The front file</li><li>Command line</li></ul>
+    <p>Only this page is mocked.</p>
+  </nav>
+
+  <main id="content">
+    <h1>Coverage checks</h1>
+    <p class="lede">frontline compares the screens with the model and lists what is missing. There are five checks, and each gap links to the line it comes from.</p>
+
+    <table class="sum">
+      <caption class="sr">The five checks</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">Reads</th><th scope="col">Clears when</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="#command">Command with no screen</a></th><td>A command an <code>actor</code> starts</td><td>It has a <code>type=ui</code> trigger</td></tr>
+        <tr><th scope="row"><a href="#readmodel">Read model with no screen</a></th><td><code>readmodel</code></td><td>It has a trigger, or is a <code>@projection</code></td></tr>
+        <tr><th scope="row"><a href="#message">Refusal with no message</a></th><td><code>reject CODE</code></td><td>The code has a message</td></tr>
+        <tr><th scope="row"><a href="#empty">List with no empty state</a></th><td><code>@query(returns=list)</code></td><td>The list has empty text</td></tr>
+        <tr><th scope="row"><a href="#stale">Element the model lost</a></th><td>Your saved layout</td><td>You remove or rename it</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="command">Command with no screen</h2>
+    <p>A person starts this command, but no screen offers it:</p>
+    <pre class="code" tabindex="0" aria-label="A command with no trigger"><span class="gap">Librarian -&gt; reportDamage(toolId: id, note: text) in Tool(toolId)</span>
+  --[default]--&gt; [damage-reported { toolId, note }]</pre>
+    <p>frontline suggests a screen for the same actor. Accept it, and this line is added to your model:</p>
+    <pre class="code" tabindex="0" aria-label="The trigger frontline writes"><span class="new">@trigger(type=ui, name="RepairsPage", part="Report form")</span></pre>
+    <p>Commands reached only by an endpoint, a command line tool, an agent or a worker need no screen, so they are never reported.</p>
+
+    <h2 id="readmodel">Read model with no screen</h2>
+    <p>A read model may be meant for people, or only for other parts of the system. The model can say which. If no person reads it, mark it <code>@projection</code> and the gap clears:</p>
+    <pre class="code" tabindex="0" aria-label="A read model marked as a projection">readmodel OverdueInvoices(accountId: id) = [invoice-opened*(accountId)] =&gt; { invoiceId: id, daysLate: number }
+  <span class="new">@projection</span></pre>
+
+    <h2 id="message">Refusal with no message</h2>
+    <p>Each <code>reject</code> on a screen's command is a state people can see. Until you write its message, the screen shows red film where the message goes:</p>
+    <figure class="shot"><div class="sheet" id="shot-gap" inert></div><figcaption>LOAN_LIMIT before it has a message.</figcaption></figure>
+    <figure class="shot"><div class="sheet" id="shot-ok" inert></div><figcaption>The same refusal with one.</figcaption></figure>
+    <p>Say what happened and what to do next. The code itself never appears in the full design.</p>
+
+    <h2 id="empty">List with no empty state</h2>
+    <p>A list with no rows looks broken unless it says why. Add one sentence that tells people what would fill it, or where to go instead.</p>
+
+    <h2 id="stale">Element the model lost</h2>
+    <p>You rename <code>renewLoan</code> to <code>extendLoan</code>, and a saved layout still has the old button. frontline keeps the rest of your layout and marks only that button.</p>
+
+    <h2 id="saved">Where your answers are saved</h2>
+    <p>Triggers belong to the model, so they go in the <code>.dsl</code> file. Messages, empty states and layout choices are about the screens, so they go in a file beside it:</p>
+    <pre class="code" tabindex="0" aria-label="tool-library.front.json">{
+  "messages": {
+    "TOOL_TAKEN": "Someone has this tool on those days. Try other dates."
+  },
+  "empty": {
+    "MyLoans": "You have no loans. Find a tool in the catalogue."
+  },
+  "layout": {
+    "ToolCatalogue": "cards"
+  }
+}</pre>
+    <p class="open">This file is a proposal. The brief also allows annotations or an extension block in the model.</p>
+
+    <p class="next"><a class="btn" href="../app/?model=tool-library&amp;screen=ToolPage&amp;state=reject:LOAN_LIMIT">See the LOAN_LIMIT gap in the app</a></p>
+  </main>
+
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ul><li><a href="#command">Command with no screen</a></li><li><a href="#readmodel">Read model with no screen</a></li><li><a href="#message">Refusal with no message</a></li><li><a href="#empty">List with no empty state</a></li><li><a href="#stale">Element the model lost</a></li><li><a href="#saved">Where answers are saved</a></li></ul>
+  </nav>
+</div>
+
+<footer class="foot"><p>This is a design mock. frontline is not built yet.</p><p><a href="../">frontline</a> &nbsp; <a href="../app/">App</a></p></footer>
+<script type="module">
+  import { load, screenHtml } from '../render.js';
+  const m = await load('tool-library');
+  const shot = (id) => {
+    const host = document.getElementById(id);
+    host.innerHTML = screenHtml(m, 'ToolPage', { level: 'design', theme: true, state: 'reject:LOAN_LIMIT' });
+    // Only the form matters here, so the rest of the screen is left out.
+    host.querySelector('.g-body').replaceChildren(host.querySelector('[data-el="reserveTool"]'));
+    host.querySelector('.g-nav').remove();
+  };
+  shot('shot-gap');
+  m.front.messages.LOAN_LIMIT = 'You already have three tools. Bring one back to reserve another.';
+  shot('shot-ok');
+</script>
+</body>
+</html>
