@@ -203,6 +203,8 @@ Owner decisions:
 Team lead calls, 2026-12-25:
 
 - Q: Which saved projects can an archline design be added to (FR-040)? → A: Never one with `practice`; when several match, the most recently updated wins; a project whose Architecture is hidden counts as having it.
+- Q: Does a project whose Architecture was turned on and never changed count as having Architecture (FR-040)? → A: No: an untouched default Architecture (on, the default text, no positions, no timeline) counts as none, and the design replaces it; a hidden Architecture still counts as one.
+- Q: Which match wins when several projects qualify? → A: One with an untouched Architecture over one with none, since its owner turned Architecture on for it; then the most recently updated (lane decision, 2026-12-25).
 - Q: Can Architecture be turned on for a practice attempt? → A: No; the store refuses with `practice`, and the copy offered then is C2's UI, made with the store's `duplicate`.
 - Q: What is `drawn`? → A: A hint used only while the current text does not draw, dropped once it does; when `drawn` with the `.arch` text still fails, the project opens without the diagram and says why (FR-016).
 - Q: How are bursts timed? → A: The store takes an injected scheduler as well as a clock; `flush()` ends the burst and writes its entry, and C2 calls it on `pagehide`; tests drive the scheduler, so nothing depends on real time.
@@ -228,8 +230,8 @@ Fixes made in this session, each with its reason:
   Reason: the owner answered all three on 2026-12-25.
 - D3, FR-004, FR-019, FR-023, FR-025, FR-028, FR-030, FR-033, FR-036 to FR-038, FR-040, Key Entities, the engine table and two paper test rows are made exact, and "Lane C1: the store contract" says the rest.
   Reason: the independent review of 2026-12-25 found them open to more than one reading; the team lead's calls are recorded below.
-- The paper test's "Bring it in" row names the project the design goes to.
-  Reason: run as a test, the project above already has Architecture by then, and FR-040 adds a design only to a project without it.
+- FR-040 counts an untouched default Architecture as none, so the paper test's "Bring it in" row holds as the owner wrote it.
+  Reason: run as a test, the project above has had Architecture turned on with nothing changed, and the strict rule sent the design elsewhere (team lead, 2026-12-25).
 - "Lane C1" below says which requirements the project store builds and tests, and which wait for the app.
   Reason: SC-008 asks for a test of every scenario, and most need the app shell, which is lane C2.
 
@@ -410,7 +412,7 @@ Edge cases: all but "Storage full" on screen, which is tested as the `storage` r
 
 - **FR-038**: The document at `archline.document` MUST be offered in the project list, unless it is untouched (no model and no timeline) or its fingerprint equals the one last brought in.
 - **FR-039**: Its parts MUST map as the table below says, and `archline.document` MUST NOT be changed or removed.
-- **FR-040**: A design whose model text is the same (line endings normalised) as that of a saved project without Architecture, and without `practice`, MUST be added to that project, the most recently updated when several match; a project with hidden Architecture has Architecture; any other design becomes a new project.
+- **FR-040**: A design whose model text is the same (line endings normalised) as that of a saved project without Architecture, and without `practice`, MUST be added to that project, one with an untouched default Architecture first and then the most recently updated when several match; an untouched default Architecture that is on counts as none, and a project with hidden Architecture has Architecture; any other design becomes a new project.
 
 | In archline's document | In the project |
 |---|---|
@@ -485,7 +487,7 @@ It has the same model, the line `cache OverdueInvoices redis ttl 5m`, and `Overd
 
 | Step | What happens | Holds? |
 |---|---|---|
-| Bring it in | The model text matches, so Architecture is added to a saved project with that text; the project above already has Architecture, so under FR-040 it goes to eventline's copy from the row before | Yes |
+| Bring it in | The model text matches, so Architecture is added to the project above | Yes |
 | Type half a line | The text does not parse; `drawn` keeps the last good text | Yes, but only because of FR-004 |
 | Reload then | `decodeDocument` would refuse the half-typed text; it gets `drawn` instead | Yes |
 | Retype `OverdueInvoices` as `LateInvoices` | The box gets a new key and a new place; the cache line is flagged as naming nothing | Works as D7 says, but the user has to act |

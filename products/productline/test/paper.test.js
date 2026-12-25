@@ -16,6 +16,7 @@ const pl = createProjectStore(storage, deps);
 const history = createHistory({ schedule: deps.schedule, onEnd: writeBurst(pl, deps) });
 const edited = `${billing}\n// edited in eventline's app\n`;
 const archOf = (r) => r.project.architecture;
+let firstId;
 const unknownRefs = (opened) => opened.diagnostics.filter((d) => d.rule === 'unknown-reference').map((d) => d.message);
 
 // archline's saved document: the same model, the cache line, and OverdueInvoices moved by hand.
@@ -29,6 +30,7 @@ function open(text, positions) {
 
 test('paper test: a model saved in eventline', async (t) => {
   const saved = ev.create({ text: billing }).model;
+  firstId = saved.id;
   let project;
 
   await t.test('open it in productline: the record is read as it is, with no project field', () => {
@@ -63,8 +65,8 @@ test('paper test: a document saved in archline', async (t) => {
     assert.equal(archlineOffer(pl).name, 'BillingPlatform');
     const r = bringIn(pl, { parse });
     assert.equal(r.added, true);
-    // The project above already has Architecture (FR-040), so the design goes to eventline's copy, which has the same text.
-    assert.equal(r.record.name, 'BillingPlatform copy');
+    // The project above had Architecture turned on with nothing changed, which FR-040 counts as none.
+    assert.equal(r.record.id, firstId);
     assert.deepStrictEqual(archOf(r.record).positions, { [BY_NAME]: MOVED });
     assert.equal(archOf(r.record).text, CACHE);
     assert.equal(archlineOffer(pl), null);

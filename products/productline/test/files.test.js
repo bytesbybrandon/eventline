@@ -139,3 +139,22 @@ test('a document that opens in archline but fails the gate is brought in with th
   assert.equal(r.architecture.ok, false);
   assert.match(r.architecture.diagnostics.find((d) => d.severity === 'error').message, /InvoiceStatus is a read model/);
 });
+
+test('FR-040: an untouched default Architecture counts as none and wins over a project without one; a changed one counts', () => {
+  const { storage, store } = setup();
+  storage.setItem('archline.document', archlineDoc());
+  const plain = store.create({ text: billing }).record;
+  const fresh = store.create({ text: billing }).record;
+  const on = store.write(fresh, turnOn(fresh)).record;
+  store.write(plain, { ...plain, name: 'touched last' });
+  const r = bringIn(store, { parse });
+  assert.equal(r.added, true);
+  assert.equal(r.record.id, on.id);
+  assert.equal(r.record.project.architecture.text, CACHE);
+  const changed = store.create({ text: billing + '\n// c' }).record;
+  const moved = store.write(changed, { ...turnOn(changed), project: { v: 1, architecture: { on: true, rev: 1, text: DEFAULT_ARCH, positions: { a: { x: 1, y: 1 } } } } }).record;
+  storage.setItem('archline.document', archlineDoc(billing + '\n// c', DEFAULT_ARCH));
+  const again = bringIn(store, { parse });
+  assert.equal(again.added, false);
+  assert.notEqual(again.record.id, moved.id);
+});

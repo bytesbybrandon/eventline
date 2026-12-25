@@ -2,6 +2,7 @@
 // eventline's own store (products/eventline/site/app/store.js) cannot write `project`, so this store reads, merges and
 // writes the record itself and keeps every field it does not own; test/contract.test.js runs both on one storage.
 import { MODEL, INDEX, META, ARCHLINE_DOCUMENT, TIMELINE_LIMIT, modelName, sameText, checkProject, architectureOn, equal } from './record.js';
+import { DEFAULT_ARCH } from 'archline';
 import { drawable } from './architecture.js';
 
 const FAIL = { ok: false, reason: 'storage' };
@@ -61,6 +62,9 @@ function nameOf(b, n, s, text) {
   if (typed) return n.name;
   return s.name === modelName(s.text) ? modelName(text) : s.name;
 }
+
+// Turned on and never changed: the default text, no positions and no timeline.
+const untouched = (a) => a.on === true && a.text === DEFAULT_ARCH && !Object.keys(a.positions ?? {}).length && !(a.timeline ?? []).length;
 
 function sameArchitecture(m, a) {
   if (!a) return true;
@@ -211,8 +215,12 @@ export function createProjectStore(storage, deps) {
     findSame(candidate) {
       return records().find((m) => !m.practice && m.name === candidate.name && sameText(m.text, candidate.text) && sameArchitecture(m, candidate.project?.architecture)) ?? null;
     },
-    // FR-040: never a practice record; a hidden Architecture counts as one; the most recently updated wins.
-    matchForArchline: (text) => records().find((m) => !m.practice && !m.project?.architecture && sameText(m.text, text)) ?? null,
+    // FR-040: never a practice record; a hidden Architecture counts as one, an untouched default one that is on does not;
+    // a project with an untouched Architecture wins over one with none, then the most recently updated.
+    matchForArchline(text) {
+      const open = records().filter((m) => !m.practice && sameText(m.text, text) && (!m.project?.architecture || untouched(m.project.architecture)));
+      return open.find((m) => m.project?.architecture) ?? open[0] ?? null;
+    },
     archlineDocument() {
       try { return storage.getItem(ARCHLINE_DOCUMENT); } catch { return null; }
     },
