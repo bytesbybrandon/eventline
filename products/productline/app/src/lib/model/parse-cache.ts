@@ -7,7 +7,7 @@ type Entry = { text: string; model: unknown; error?: undefined } | { text: strin
  * # Performance & Risk Budget
  * - Tier: P1 (runs on every redraw and status update)
  * - Complexity: O(1) on a hit, one parse on a miss
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 10
+ * - Cyclomatic Complexity (CC): 4 measured with ESLint's complexity rule; target <= 10
  * - Branch Coverage: every branch in test/parse-cache.test.ts; target >= 80%
  * - CRAP Score: 4.0 at full coverage; threshold <= 15
  * - Caching: the two most recent texts

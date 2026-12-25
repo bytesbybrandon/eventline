@@ -23,9 +23,9 @@ const plural = (n: number, w: string) => n + " " + (n === 1 ? w : w.endsWith("y"
  * # Performance & Risk Budget
  * - Tier: P1 (once per 140 ms pause)
  * - Complexity: O(1) beyond the parse, which the cache shares (FR-053)
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 10
+ * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 10
  * - Branch Coverage: every branch in test/status.test.ts; target >= 80%
- * - CRAP Score: 4.0 at full coverage; threshold <= 15
+ * - CRAP Score: 6.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function statusOf(text: string, parse: (text: string) => unknown): Status {

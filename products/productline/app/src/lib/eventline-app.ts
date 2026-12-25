@@ -1,0 +1,19 @@
+// The only file that imports eventline's kept app logic (spec 074 FR-002), as src/lib/archline.ts is for the engine.
+import complete from "eventline-app/complete";
+import editing from "eventline-app/editing";
+import comments from "eventline-app/comments";
+import { format } from "eventline-axi/format";
+import { planFormat } from "@/lib/model/format-edit";
+
+export type { Item, Name, Suggestion } from "eventline-app/complete";
+export type { Edit } from "eventline-app/editing";
+
+export const { namesFrom, suggest } = complete;
+export const { onEnter, onTab, onType, onBackspace, matchBracket, replaceAll } = editing;
+export const blockSpans = (text: string) => comments.blockComments(text).spans;
+
+// eventline's app, for a practice attempt under way, which productline does not open (spec 074 FR-012).
+export const eventlineAppHref = (id: string) => `${__EVENTLINE_BASE__}app/#m=${encodeURIComponent(id)}`;
+
+// Format with eventline's formatter and editing.js's whole-text edit (spec 074 FR-050).
+export const formatEdit = (text: string, selection: [number, number]) => planFormat(text, selection, { format, replaceAll: editing.replaceAll });

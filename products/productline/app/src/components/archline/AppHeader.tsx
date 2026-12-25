@@ -67,6 +67,8 @@ interface Props {
   onToggleLeft: () => void;
   onToggleRight: () => void;
   storageOk: boolean;
+  /** Given, it follows the logo and says the saved state, so the "Not saved" badge is left out (spec 074 FR-008). */
+  projectBar?: ReactNode;
 }
 
 /**
@@ -76,7 +78,7 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(S) per render where S = style options (7)
- * - Cyclomatic Complexity (CC): 13 counted by hand (1, plus the two panel-label ternaries, the storage warning, the label default and the eight optional items and separators); target <= 15
+ * - Cyclomatic Complexity (CC): 15 measured with ESLint's complexity rule, 14 before the projectBar test (1, plus the two panel-label ternaries, the storage warning and its projectBar test, the label default and the eight optional items and separators); target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts (320 to 1024 px), accessibility.spec.ts and style-and-reset.spec.ts reach every branch; target >= 70%
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -129,7 +131,8 @@ export function AppHeader(p: Props) {
       <Link to="/" aria-label={p.homeLabel ?? "archline home"} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Logo name={p.wordmark} />
       </Link>
-      {!p.storageOk && (
+      {p.projectBar}
+      {!p.projectBar && !p.storageOk && (
         <Tooltip>
           <TooltipTrigger asChild>
             <span

@@ -117,7 +117,7 @@ export default defineConfig(({ mode }) => {
       port: 8080,
     },
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
-    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline) },
+    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir: productline ? "dist-productline" : "dist" },
     plugins: [react(), routeCopies(productline ? PRODUCTLINE_ROUTES : ROUTES), moduleGraphCheck(build)],

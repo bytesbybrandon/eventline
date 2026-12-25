@@ -14,6 +14,17 @@ export const modelText = (page: Page) => page.getByTestId("model-text");
 export const addArchitecture = (page: Page) => page.getByRole("button", { name: "Add Architecture" });
 export const hideArchitecture = (page: Page) => page.getByRole("button", { name: "Hide Architecture" });
 export const undoButton = (page: Page) => page.getByRole("button", { name: "Undo (Ctrl+Z)" });
+// The header's projects menu and saved state (spec 074 FR-010, FR-017).
+export const savedState = (page: Page) => page.getByTestId("saved-state");
+export async function openProjects(page: Page) {
+  // A menu that just closed must be gone first, or the click lands on its way out.
+  await expect(page.getByTestId("projects-list")).toHaveCount(0);
+  await page.getByTestId("projects-menu").click();
+  const list = page.getByTestId("projects-list");
+  await expect(list).toBeVisible();
+  return list;
+}
+export const rowNames = (page: Page) => page.getByTestId("project-row").evaluateAll((rows) => rows.map((r) => r.getAttribute("aria-label")));
 export const nodes = (page: Page) => page.locator("[data-node-id]");
 export const nodeNamed = (page: Page, name: string) => nodes(page).filter({ hasText: name }).first();
 

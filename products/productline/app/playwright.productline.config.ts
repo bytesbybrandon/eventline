@@ -6,6 +6,9 @@ import fs from "node:fs";
 const { productline } = JSON.parse(fs.readFileSync(new URL("../../../pages.json", import.meta.url), "utf8"));
 const PORT = 4233;
 const url = `http://localhost:${PORT}${productline}`;
+// The dev server, for spec 074 FR-003: the kept files must work there as in the build.
+const DEV_PORT = 4234;
+const devUrl = `http://localhost:${DEV_PORT}${productline}`;
 
 export default defineConfig({
   testDir: "./e2e-productline",
@@ -19,8 +22,12 @@ export default defineConfig({
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: `node e2e/serve.mjs ${PORT}`,
-    url,
-  },
+  projects: [
+    { name: "build", testIgnore: /dev-server\.spec\.ts/ },
+    { name: "dev", testMatch: /dev-server\.spec\.ts/, use: { baseURL: devUrl } },
+  ],
+  webServer: [
+    { command: `node e2e/serve.mjs ${PORT}`, url },
+    { command: `npx vite --mode productline --port ${DEV_PORT} --strictPort`, url: devUrl, timeout: 120_000 },
+  ],
 });

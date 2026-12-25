@@ -1,0 +1,9 @@
+/* On a narrow screen the productline header gives the wordmark's room to the project's name and saved state (spec 074
+   FR-054): the logo link right before the project bar keeps its mark and its name for assistive technology.
+   Only the productline build imports this file. */
+@media (max-width: 359.98px) {
+  a:has(+ .project-bar) svg + span { display: none; }
+}
+@media (max-width: 639.98px) {
+  a:has(+ .project-bar[data-tight="sm"]) svg + span { display: none; }
+}

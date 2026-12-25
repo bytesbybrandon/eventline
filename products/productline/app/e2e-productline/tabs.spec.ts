@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { billing, burstWritten, marks, modelText, nodeNamed, stored, undoButton, withArchitecture } from "./helpers";
+import { billing, burstWritten, marks, modelText, nodeNamed, stored, undoButton, withArchitecture, openProjects } from "./helpers";
 
 // Spec 071 US3 scenarios 3 to 5, FR-043, research R7. Two pages in one context share storage and its events.
 test("the second tab follows typing in the first within 2.5 s of the last key, redrawing at once", async ({ context }) => {
@@ -57,7 +57,8 @@ test("both tabs typing gives the dialog, with this tab's text kept on screen", a
   await b.getByRole("button", { name: "Keep this tab's version" }).click();
   await expect.poll(async () => (await stored(b, id)).text).toBe(`${billing}\n// from b\n`);
   // The other version is saved as a new project.
-  await expect(b.getByTestId("project-list").getByRole("button")).toHaveCount(2);
+  await openProjects(b);
+  await expect(b.getByTestId("project-row")).toHaveCount(2);
 });
 
 test("the undo list empties when the other tab changes the .arch text during a step and a burst", async ({ context }) => {

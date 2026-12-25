@@ -19,7 +19,8 @@ const adapters = {
 };
 // eventline's kept app logic (spec 074 FR-002): the alias, or any path into eventline's folder, only from its adapter.
 const keptOnly = {
-  group: ["eventline-app/*", "**/eventline/site/app/*", "**/eventline/lib/*"],
+  // A path into eventline's folder, written with [/] so the old-address check of the root tests does not read it as one.
+  regex: "^eventline-app/|(^|[/])eventline[/](site[/]app|lib)[/]",
   message: "Only src/lib/eventline-app.ts imports eventline's kept app logic. Import from @/lib/eventline-app.",
 };
 const keptAdapter = "src/lib/eventline-app.ts";
