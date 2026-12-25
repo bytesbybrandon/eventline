@@ -27,7 +27,7 @@
     <p id="saved" hidden>Not saved</p>
     <button type="button" class="hide" id="hide" aria-controls="editor arch-editor">Hide DSL</button>
   </header>
-  <nav class="bar site" aria-label="Project"><button type="button" id="reset">Start again</button><a href="../docs/">Docs</a></nav>
+  <nav class="bar site" aria-label="Project"><button type="button" id="big" title="Open an example with 240 commands">Large model</button><button type="button" id="reset">Start again</button><a href="../docs/">Docs</a></nav>
 
   <main class="text scroll" id="editor">
     <div class="edit">
@@ -71,6 +71,12 @@
 
   <section class="pane sheetover" id="full" aria-labelledby="full-h" hidden>
     <header class="pane__head"><h2 id="full-h"></h2><p id="full-say"></p></header>
+    <form class="where" id="where">
+      <label id="areas">Context <select id="area"></select></label>
+      <input type="search" id="find" list="names" placeholder="Find a name" aria-label="Find a name" autocomplete="off">
+      <datalist id="names"></datalist>
+      <div class="near" id="near"></div>
+    </form>
     <div id="tabs" class="tabs" hidden></div>
     <div id="tune" class="tune" role="group" aria-label="Controls of this drawing" hidden></div>
     <div class="canvas">

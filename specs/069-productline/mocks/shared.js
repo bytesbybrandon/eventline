@@ -36,15 +36,40 @@ export async function start() {
   return text.trimEnd().replace(/\r\n/g, '\n');
 }
 
-/* Parses the text. Throws when it does not parse, so the caller can keep its last good version. */
-export function read(text) {
+export const OUTSIDE = '-'; // the area of what is in no context; a context can't have this name
+
+/* Leaves only one context in a model that was just parsed. Its line numbers stay those of the whole text,
+   and an event it uses from elsewhere stays, as one that nothing here records. */
+function narrow(model, area) {
+  const here = (x) => (x.context || OUTSIDE) === area;
+  for (const key of ['boundaries', 'views', 'commands', 'policies', 'declarations', 'workers']) model[key] = model[key].filter(here);
+  const acting = new Set(model.commands.map((c) => c.actor?.toLowerCase()));
+  model.actors = model.actors.filter((a) => acting.has(a.name.toLowerCase()));
+  model.contexts = model.contexts.filter((c) => c.name === area);
+  model.flows = []; // a flow can cross contexts
+  model.finalize();
+}
+
+/* Parses the text, and with an area, keeps only that context of it.
+   Throws when it does not parse, so the caller can keep its last good version. */
+export function read(text, area = '') {
   const model = window.eventline.parse(text);
-  const board = window.eventline.render(model, 'eventmodel', 'svg', 'dark');
+  if (area) narrow(model, area);
+  let board;
   const els = new Map();
   for (const c of model.commands) els.set(c.name, { kind: 'command', line: c.line, endLine: c.endLine, context: c.context });
   for (const v of model.views) els.set(v.name, { kind: 'read model', line: v.line, endLine: v.endLine, context: v.context });
   const workers = new Set(model.policies.flatMap((p) => p.rules.map((rule) => rule.worker)).filter(Boolean));
-  return { text, model, board, els, workers, events: new Set(model.events.keys()), screens: screensOf(model) };
+  const events = new Set(model.events.keys());
+  const names = new Set([...els.keys(), ...events, ...workers, ...model.workers.map((w) => w.name), ...model.policies.flatMap((p) => [p.name, p.trigger.schedule])]);
+  const people = new Set([...model.actors.map((a) => a.name), ...model.commands.map((c) => c.actor)].filter(Boolean).map((name) => name.toLowerCase()));
+  return {
+    text, model, els, workers, events, screens: screensOf(model),
+    names: [...names].filter(Boolean),
+    knows: (name) => Boolean(name) && (names.has(name) || people.has(name.toLowerCase())),
+    // Drawn when it is first asked for, because the board of a large model takes the longest and is seldom shown.
+    get board() { return (board ??= window.eventline.render(model, 'eventmodel', 'svg', 'dark')); },
+  };
 }
 
 /* ---------- the model's text ---------- */

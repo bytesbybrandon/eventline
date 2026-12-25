@@ -43,10 +43,27 @@ function nodeSvg(n, p, chosen, names) {
   </g>`;
 }
 
-/* `known(name)` says whether a name can be selected. A part that stands for such names is something to press. */
-export function archSvg(animate, chosen, known) {
+/* The parts that stand for a name of one context, and the parts for no name at all, such as a load balancer, that are joined to those. */
+function partOfView(view, { here, elsewhere }) {
+  const own = new Set(view.nodes.filter((n) => n.sourceRefs.some(here)).map((n) => n.id));
+  const plain = new Set(view.nodes.filter((n) => !own.has(n.id) && !n.sourceRefs.some(elsewhere)).map((n) => n.id));
+  const keep = new Set(own);
+  for (const { from, to } of view.edges) {
+    if (own.has(from) && plain.has(to)) keep.add(to);
+    if (own.has(to) && plain.has(from)) keep.add(from);
+  }
+  return {
+    nodes: view.nodes.filter((n) => keep.has(n.id)).map((n) => ({ ...n, sourceRefs: n.sourceRefs.filter((name) => !elsewhere(name)) })),
+    edges: view.edges.filter((e) => keep.has(e.from) && keep.has(e.to)),
+  };
+}
+
+/* `known(name)` says whether a name can be selected. A part that stands for such names is something to press.
+   `area` says which names are here and which are elsewhere, and without it everything is drawn. */
+export function archSvg(animate, chosen, known, area) {
   if (trouble) throw new Error(trouble);
-  const { view, traffic: load } = design();
+  const { view: whole, traffic: load } = design();
+  const view = area ? partOfView(whole, area) : whole;
   const partAt = new Map(view.nodes.map((n) => [n.id, traffic.partOf(n)]));
   const dots = (edge, d) => {
     const count = animate ? traffic.dotsBetween(partAt.get(edge.from), partAt.get(edge.to), edge.pull, load) : 0;

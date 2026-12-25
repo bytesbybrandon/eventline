@@ -3,6 +3,8 @@ import { camera, clamp, still } from '../camera.js';
 import { esc, light, linesOf, paint, read, reveal, screenHtml, screenWith, start, statesOf } from '../shared.js';
 import { archSvg } from './arch.js';
 import { archText, caches, examples, followModel, loadArchline, newDocument, partsFor, problems, restyle, styleNow, styles, toggleCache, writeArch } from './archdoc.js';
+import { areaName, areasOf, firstArea, homeOf, mapHtml, tiesOf } from './areas.js';
+import { largeText } from './large.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
 import { panArch } from './pan.js';
@@ -25,15 +27,18 @@ const FADE = 200; // how long .sheetover takes to fade in app.css
 // open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
 // also is the other names that the pressed part of the architecture stands for.
 // fit shrinks the drawing of the model until all of it is on screen.
+// area is the one context that is drawn: '' is the whole model, null the overview, and undefined whichever suits its size.
 // animate is archline's; level, identity, state and phone are frontline's. A screen of '' is all of them.
 // What is chosen about the architecture is not here but in its text, which archdoc.js keeps.
 const PLAIN = { mode: 'eda', persistence: 'event-sourced', topology: 'monolith' }; // archline's default style
-const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, animate: !still.matches, level: 'design', identity: 'tokens', state: 'normal', phone: false });
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, area: undefined, chosen: 'refundInvoice', also: [], screen: null, animate: !still.matches, level: 'design', identity: 'tokens', state: 'normal', phone: false });
 
 let example = '';
 let ui = fresh();
 let r; // the last version of the model that could be read
-let plan; // where its blocks are
+let part; // the part of it that is drawn: one context, or all of r
+let plan; // where the blocks of that part are
+let stale = true; // the room is out of sight and hasn't followed the last change
 let behind = '';
 let timer;
 let archTimer;
@@ -116,7 +121,12 @@ function modelSays(b) {
     return `Line ${c.line}.${records.length ? ` Records ${names(records)}.` : ''}${refuses.length ? ` Refuses with ${names(refuses)}.` : ''}`;
   }
   if (b.kind === 'view') return `Line ${r.els.get(b.id).line}. Built from ${names(b.after)}.${then}`;
-  if (b.kind === 'event') return `${b.after.length ? `Recorded by ${names(b.after)}.` : 'Nothing in the model records it.'}${then}`;
+  if (b.kind === 'event') { // it can be recorded in one context and used in others, so this looks at the whole model
+    const { emittedBy, consumedBy } = r.model.events.get(b.id);
+    const makers = emittedBy.map((by) => (by.kind === 'command' ? by.name : by.worker)).filter(Boolean);
+    const users = [...consumedBy.filter((by) => by.kind !== 'policy').map((by) => by.name), ...r.model.policies.filter((p) => p.trigger.event === b.id).flatMap((p) => p.rules.map((rule) => rule.worker)).filter(Boolean)];
+    return `${makers.length ? `Recorded by ${names(makers)}.` : 'Nothing in the model records it.'}${users.length ? ` Followed by ${names(users)}.` : ''}`;
+  }
   const sends = r.model.policies.flatMap((p) => p.rules).filter((rule) => rule.worker === b.id && rule.command).map((rule) => rule.command.name);
   return `${b.after.length ? `Runs after ${names(b.after)}.` : 'Runs on a timer.'}${sends.length ? ` Sends ${names(sends)}.` : ''}`;
 }
@@ -144,7 +154,7 @@ function archSays(b) {
 
 function screensSay(b) {
   if (!b.page) return '<p>It is on no screen, and it needs none.</p>';
-  const said = r.screens.els[b.id].screen ? `<p>On ${code(b.page)}.</p>` : `<p class="warn">On no screen yet. Suggested for ${code(b.page)}.</p>`;
+  const said = part.screens.els[b.id].screen ? `<p>On ${code(b.page)}.</p>` : `<p class="warn">On no screen yet. Suggested for ${code(b.page)}.</p>`;
   // A check that needs two sides runs only when both are on.
   const copy = ui.on.arch && caches().get(b.id);
   return said + (copy ? `<p class="warn">It can be ${copy.ttl ? `${span(copy.ttl)} old` : 'out of date'}, and no screen says so.</p>` : '');
@@ -177,13 +187,15 @@ function sideHtml(id) {
 
 /* ---------- drawing ---------- */
 
-const known = (name) => linesOf(r, name).length > 0;
+const known = (name) => r.knows(name);
+const owns = (x, name) => x.els.has(name) || x.events.has(name) || x.workers.has(name);
 
 /* What a name is. An actor, a timer and a policy are in the drawings but have no block in the room. */
 function kindOf(name) {
-  const block = plan.blocks.get(name);
-  if (block) return block.kind;
-  if (r.model.workers.some((w) => w.name === name)) return 'worker'; // declared, but run by nothing
+  const el = r.els.get(name);
+  if (el) return el.kind === 'command' ? 'command' : 'view';
+  if (r.events.has(name)) return 'event';
+  if (r.workers.has(name) || r.model.workers.some((w) => w.name === name)) return 'worker'; // some are declared, but run by nothing
   if (r.model.policies.some((p) => p.trigger.schedule === name)) return 'timer';
   return r.model.policies.some((p) => p.name === name) ? 'policy' : 'actor';
 }
@@ -201,17 +213,45 @@ function lineBefore(now, was) {
   };
 }
 
+let painted = []; // each line of the text as the HTML that is on the page
+let inks = new Map(); // the same, by line, for as long as the names of the model are the same
+let inksOf;
+
+/* Replaces only the lines between the first and the last that changed. */
+function paintText(now) {
+  if (inksOf !== r) {
+    inks = new Map();
+    inksOf = r;
+  }
+  const rows = now.map((line) => {
+    if (!inks.has(line)) inks.set(line, paint(line, r));
+    return inks.get(line);
+  });
+  const most = Math.min(rows.length, painted.length);
+  let top = 0;
+  while (top < most && rows[top] === painted[top]) top++;
+  let end = 0;
+  while (end < most - top && rows[rows.length - 1 - end] === painted[painted.length - 1 - end]) end++;
+  const old = [...$('mirror').children];
+  const fresh = document.createElement('template');
+  fresh.innerHTML = rows.slice(top, rows.length - end).map((html) => `<span class="row">${html}\n</span>`).join('');
+  $('mirror').insertBefore(fresh.content, old[painted.length - end] || null);
+  for (const row of old.slice(top, painted.length - end)) row.remove();
+  painted = rows;
+}
+
 function drawText() {
   const now = $('text').value.split('\n');
+  paintText(now);
   const before = lineBefore(now, r.text.split('\n'));
   const within = (ranges, n) => ranges.some(([from, to]) => from <= n && n <= to);
   const lit = linesOf(r, ui.chosen);
   const also = ui.also.flatMap((name) => linesOf(r, name));
-  $('mirror').innerHTML = now.map((line, i) => {
+  [...$('mirror').children].forEach((row, i) => {
     const n = before(i);
-    const look = within(lit, n) ? ' is-lit' : within(also, n) ? ' is-also' : '';
-    return `<span class="row${look}">${paint(line, r)}\n</span>`;
-  }).join('');
+    const look = within(lit, n) ? 'row is-lit' : within(also, n) ? 'row is-also' : 'row';
+    if (row.className !== look) row.className = look;
+  });
   light($('editor'), ui.chosen);
 }
 
@@ -259,7 +299,7 @@ function drawArchText() {
 function followArch() {
   clearTimeout(archTimer);
   writeArch($('arch-text').value);
-  drawRoom();
+  stale = true;
   draw();
 }
 
@@ -270,7 +310,7 @@ function change(edit) {
     edit();
     $('arch-text').value = archText();
   }
-  drawRoom();
+  stale = true;
   draw();
 }
 
@@ -349,7 +389,7 @@ function screenControls() {
   const level = pick('level', 'Level of detail', [['wire', 'Wireframe'], ['design', 'Full design']], ui.level);
   const identity = ui.level === 'design' ? pick('identity', 'Identity', [['tokens', 'tokens.json'], ['plain', 'Plain default']], ui.identity) : '';
   if (!ui.screen) return level + identity;
-  return level + identity + toggle('phone', 'Phone width') + pick('state', 'State of the screen', statesOf(r, ui.screen).map((s) => [s.id, s.label]), ui.state);
+  return level + identity + toggle('phone', 'Phone width') + pick('state', 'State of the screen', statesOf(part, ui.screen).map((s) => [s.id, s.label]), ui.state);
 }
 
 /* Draws the controls again, and keeps the focus on the one that was pressed. */
@@ -373,9 +413,9 @@ $('tune').addEventListener('click', (ev) => {
 
 /* Every screen, small. */
 function allScreens(look) {
-  return `<div class="all">${r.screens.screens.map((s) => {
-    const suggested = s.parts.every((id) => !r.screens.els[id].screen);
-    return `<figure class="thumb${suggested ? ' is-suggested' : ''}"><figcaption><button type="button" data-screen="${esc(s.id)}">${esc(s.id)}</button> <span>${esc(s.actor)}</span>${suggested ? ' <em>Suggested</em>' : ''}</figcaption><div class="sheet" inert>${screenHtml(r, s.id, look)}</div></figure>`;
+  return `<div class="all">${part.screens.screens.map((s) => {
+    const suggested = s.parts.every((id) => !part.screens.els[id].screen);
+    return `<figure class="thumb${suggested ? ' is-suggested' : ''}"><figcaption><button type="button" data-screen="${esc(s.id)}">${esc(s.id)}</button> <span>${esc(s.actor)}</span>${suggested ? ' <em>Suggested</em>' : ''}</figcaption><div class="sheet" inert>${screenHtml(part, s.id, look)}</div></figure>`;
   }).join('')}</div>`;
 }
 
@@ -389,12 +429,16 @@ function drawFull() {
   $('full').className = `pane sheetover ${s.look}${away ? ' is-away' : ''}`;
   $('full-h').textContent = s.name;
   $('full-say').textContent = s.asks;
-  $('tabs').hidden = ui.stand !== 'screens';
-  $('legend').hidden = ui.stand !== 'arch';
-  $('tune').hidden = ui.stand === 'model';
-  $('drawing').classList.toggle('is-fit', ui.fit && ui.stand === 'model');
-  if (ui.stand === 'model') {
-    $('drawing').innerHTML = r.board;
+  const map = ui.area === null;
+  putWhere();
+  $('tabs').hidden = map || ui.stand !== 'screens';
+  $('legend').hidden = map || ui.stand !== 'arch';
+  $('tune').hidden = map || ui.stand === 'model';
+  $('drawing').classList.toggle('is-map', map);
+  $('drawing').classList.toggle('is-fit', ui.fit && ui.stand === 'model' && !map);
+  if (map) $('drawing').innerHTML = mapHtml(r);
+  else if (ui.stand === 'model') {
+    $('drawing').innerHTML = part.board;
     const svg = $('drawing').querySelector('svg');
     svg.style.maxHeight = `${svg.viewBox.baseVal.height * 1.25}px`; // fitting never blows up a small model
     for (const box of $('drawing').querySelectorAll('.nd[data-id]')) {
@@ -404,19 +448,19 @@ function drawFull() {
   } else if (ui.stand === 'arch') {
     putControls(archControls());
     try {
-      $('drawing').innerHTML = archSvg(ui.animate, ui.chosen, known);
+      $('drawing').innerHTML = archSvg(ui.animate, ui.chosen, known, ui.area ? { here: (name) => owns(part, name), elsewhere: (name) => owns(r, name) && !owns(part, name) } : null);
       arch.place();
     } catch (err) {
       $('drawing').innerHTML = `<p class="nothing">archline can't draw this model. ${esc(err.message)}</p>`;
     }
   } else {
-    const all = r.screens.screens;
-    if (!all.length || (ui.screen !== '' && !all.some((x) => x.id === ui.screen))) ui.screen = (screenWith(r, ui.chosen) || all[0])?.id;
-    if (!ui.screen || !statesOf(r, ui.screen).some((s) => s.id === ui.state)) ui.state = 'normal';
+    const all = part.screens.screens;
+    if (!all.length || (ui.screen !== '' && !all.some((x) => x.id === ui.screen))) ui.screen = (screenWith(part, ui.chosen) || all[0])?.id;
+    if (!ui.screen || !statesOf(part, ui.screen).some((s) => s.id === ui.state)) ui.state = 'normal';
     putControls(all.length ? screenControls() : '');
     const look = { level: ui.level, theme: ui.identity === 'tokens', state: ui.state };
     $('tabs').innerHTML = (all.length ? `<button type="button" data-screen="" aria-pressed="${ui.screen === ''}">All screens</button>` : '') + all.map((x) => `<button type="button" data-screen="${esc(x.id)}" aria-pressed="${x.id === ui.screen}">${esc(x.id)}</button>`).join('');
-    if (ui.screen) $('drawing').innerHTML = `<div class="sheet${ui.phone ? ' is-phone' : ''}">${screenHtml(r, ui.screen, look)}</div>`;
+    if (ui.screen) $('drawing').innerHTML = `<div class="sheet${ui.phone ? ' is-phone' : ''}">${screenHtml(part, ui.screen, look)}</div>`;
     else $('drawing').innerHTML = all.length ? allScreens(look) : '<p class="nothing">The model names nothing for people to see yet.</p>';
   }
   light($('drawing'), ui.chosen);
@@ -425,13 +469,17 @@ function drawFull() {
 function drawAround() {
   view.classList.toggle('no-arch', !ui.on.arch);
   view.classList.toggle('no-screens', !ui.on.screens);
-  mark(room, plan, ui.chosen);
-  $('told').innerHTML = ui.chosen ? `<b>${esc(ui.chosen)}</b><span>${KINDS[kindOf(ui.chosen)]}</span>` : 'Select a name to see its three sides.';
+  if (!ui.open && stale) {
+    lay(room, plan, part, caches());
+    stale = false;
+  }
+  if (!stale) mark(room, plan, ui.chosen);
+  $('told').innerHTML = ui.chosen ? `<b>${esc(ui.chosen)}</b><span>${KINDS[kindOf(ui.chosen)]}</span>` : ui.area === null ? `${areasOf(r).length} contexts. Open one, or find a name.` : 'Select a name to see its three sides.';
   $('sides').innerHTML = Object.keys(SIDES).map(sideHtml).join('');
   $('ways').hidden = false;
   for (const w of $('ways').querySelectorAll('[data-way]')) w.setAttribute('aria-pressed', String((w.dataset.way === 'drawing') === ui.open));
-  for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open && ui.stand !== 'arch';
-  $('fit').hidden = !ui.open || ui.stand === 'screens';
+  for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open && (ui.stand !== 'arch' || ui.area === null);
+  $('fit').hidden = !ui.open || ui.stand === 'screens' || ui.area === null;
   // On the model it stays on until it is pressed again; the architecture has zoom buttons to get back with.
   if (ui.stand === 'model') $('fit').setAttribute('aria-pressed', String(ui.fit));
   else $('fit').removeAttribute('aria-pressed');
@@ -455,11 +503,109 @@ function draw() {
   drawView();
 }
 
-function drawRoom() {
-  plan = layout(r);
-  const renamed = lay(room, plan, r, caches());
-  if (!plan.blocks.has(ui.chosen) && !known(ui.chosen)) ui.chosen = renamed.get(ui.chosen) || null;
+/* ---------- one context at a time ---------- */
+
+const NOWHERE = { blocks: new Map(), pages: [], hx: 460, hy: 460, hz: 460 }; // the overview has no blocks
+
+/* The name that took the place of one that is gone, when one was only retyped. */
+function retyped(was, name) {
+  const kind = was?.blocks.get(name)?.kind;
+  if (!kind) return null;
+  const missing = (a, b) => [...a.blocks.values()].filter((x) => x.kind === kind && !b.blocks.has(x.id)).map((x) => x.id);
+  return missing(plan, was)[missing(was, plan).indexOf(name)] || null;
 }
+
+/* Works out which part of the model to draw. `was` is the version before this one, to follow a context whose name was retyped. */
+function narrowDown(was) {
+  const areas = areasOf(r);
+  if (ui.area && !areas.includes(ui.area)) {
+    const before = was ? areasOf(was) : [];
+    ui.area = before.length === areas.length ? areas[before.indexOf(ui.area)] : undefined;
+  }
+  if (ui.area === undefined || (ui.area === null && areas.length < 2)) ui.area = firstArea(r);
+  const old = plan;
+  part = ui.area ? read(r.text, ui.area) : r;
+  plan = ui.area === null ? NOWHERE : layout(part);
+  stale = true;
+  if (ui.area === null) ui.chosen = null;
+  else if (ui.chosen && !known(ui.chosen)) ui.chosen = retyped(old, ui.chosen);
+}
+
+/* Goes to a context, to the overview (null) or to the whole model (''). What was selected stays selected if it is there. */
+function enter(area) {
+  ui.area = area;
+  ui.also = [];
+  ui.screen = null;
+  ui.zoom = 1;
+  if (ui.chosen && area !== null && !(area === '' ? r : read(r.text, area)).knows(ui.chosen)) ui.chosen = null;
+  narrowDown();
+  arch.reset();
+  $('drawing').scrollTo(0, 0);
+}
+
+/* The same, asked for by its name, so the text goes to it too. */
+function openArea(area) {
+  enter(area);
+  draw();
+  if (ui.chosen) {
+    if (ui.open) showChosen();
+    return;
+  }
+  const line = area && r.model.contexts.find((c) => c.name === area)?.line;
+  const row = line && $('mirror').children[line - 1];
+  if (row) $('editor').scrollTop += row.getBoundingClientRect().top - $('editor').getBoundingClientRect().top - 16;
+}
+
+/* The row above the drawing: which context, a name to find, and the contexts beside this one. */
+function putWhere() {
+  const put = (el, html) => { // the same again would close an open list
+    if (el.dataset.html === html) return;
+    el.innerHTML = html;
+    el.dataset.html = html;
+  };
+  const areas = areasOf(r);
+  $('areas').hidden = areas.length < 2;
+  put($('area'), `<option value="overview">Overview</option>${areas.map((a) => `<option value="in:${esc(a)}">${esc(areaName(a))}</option>`).join('')}<option value="in:">Everything</option>`);
+  $('area').value = ui.area === null ? 'overview' : `in:${ui.area}`;
+  put($('names'), r.names.map((name) => `<option value="${esc(name)}"></option>`).join(''));
+  const ties = ui.area ? tiesOf(r).get(ui.area) : null;
+  const list = (words, set) => (set?.size ? `<span>${words}</span>${[...set].map((a) => `<button type="button" data-area="${esc(a)}">${esc(areaName(a))}</button>`).join('')}` : '');
+  put($('near'), list('Uses events from', ties?.from) + list('Used by', ties?.to));
+}
+
+$('area').addEventListener('change', () => {
+  const { value } = $('area');
+  openArea(value === 'overview' ? null : value.slice(3));
+});
+$('near').addEventListener('click', (ev) => {
+  const area = ev.target.closest('[data-area]')?.dataset.area;
+  if (!area) return;
+  openArea(area);
+  $('area').focus();
+});
+
+/* Selects the name that was asked for, or else the first that has those letters in it. */
+function find() {
+  const asked = $('find').value.trim();
+  if (!asked || !r) return;
+  const small = asked.toLowerCase();
+  const name = known(asked) ? asked : r.names.find((n) => n.toLowerCase().startsWith(small)) || r.names.find((n) => n.toLowerCase().includes(small));
+  if (!name) {
+    $('told').textContent = `No name has “${asked}” in it.`;
+    return;
+  }
+  choose(name);
+  $('find').value = name;
+  $('find').select();
+}
+$('where').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  find();
+});
+// Picking from the list is an input event too, but not one that types letters.
+$('find').addEventListener('input', (ev) => {
+  if ((!ev.inputType || ev.inputType === 'insertReplacementText') && r?.names.includes($('find').value)) find();
+});
 
 /* ---------- moving around ---------- */
 
@@ -486,7 +632,10 @@ function choose(id, from, also = []) {
   if (!known(id)) return;
   ui.chosen = id;
   ui.also = also;
-  if (ui.stand === 'screens') ui.screen = screenWith(r, id)?.id || ui.screen;
+  // A name that isn't drawn here is shown in its own context.
+  const home = ui.area === '' || (ui.area && part.knows(id)) ? undefined : homeOf(r, id);
+  if (home !== undefined) enter(home);
+  if (ui.stand === 'screens') ui.screen = screenWith(part, id)?.id || ui.screen;
   draw();
   if (from !== 'editor') showLines();
   if (from !== 'arch') rowIntoView($('arch-mirror').querySelector('.is-lit'));
@@ -518,10 +667,11 @@ function follow() {
     behind = `Behind: showing the last version that could be read. ${err.message}`;
   }
   if (next) {
+    const was = r;
     r = next;
     followModel(r.text);
     writeArch($('arch-text').value); // a line that was wrong can be right with this model
-    drawRoom();
+    narrowDown(was);
   }
   const { scrollTop, scrollLeft } = $('drawing');
   draw();
@@ -573,6 +723,7 @@ $('sides').addEventListener('click', (ev) => {
 $('ways').addEventListener('click', (ev) => {
   const way = ev.target.closest('[data-way]')?.dataset.way;
   if (!way) return;
+  if (way === 'room' && ui.area === null) enter(areasOf(r)[0]); // the overview has no room
   if (way === 'room' && ui.open) leave(ui.stand);
   ui.open = way === 'drawing';
   stand(ui.open ? (ui.on[ui.last] ? ui.last : 'model') : null);
@@ -667,15 +818,21 @@ $('tabs').addEventListener('click', (ev) => {
 });
 /* A part of the architecture can stand for several names. Pressing it lights the lines of all of one kind,
    and pressing it again goes on to the next name. */
-function press(part) {
-  const all = part.dataset.names.split('\n');
+function press(box) {
+  const all = box.dataset.names.split('\n');
   const id = all[(all.indexOf(ui.chosen) + 1) % all.length];
   choose(id, 'drawing', all.filter((name) => name !== id && kindOf(name) === kindOf(id)));
 }
 $('drawing').addEventListener('click', (ev) => {
-  const part = ev.target.closest('.al-node');
-  if (part) {
-    if (part.dataset.names) press(part);
+  const area = ev.target.closest('[data-area]')?.dataset.area;
+  if (area) {
+    openArea(area);
+    $('area').focus();
+    return;
+  }
+  const box = ev.target.closest('.al-node');
+  if (box) {
+    if (box.dataset.names) press(box);
     return;
   }
   const small = ev.target.closest('[data-screen]')?.dataset.screen;
@@ -692,29 +849,41 @@ $('drawing').addEventListener('click', (ev) => {
   else showLines(); // drawing it again would take the focus from a field on a screen
 });
 $('drawing').addEventListener('keydown', (ev) => {
-  const part = ev.target.closest('.al-node[data-names]');
-  if (!part || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+  const box = ev.target.closest('.al-node[data-names]');
+  if (!box || (ev.key !== 'Enter' && ev.key !== ' ')) return;
   ev.preventDefault();
-  press(part);
-  $('drawing').querySelector(`[data-node="${CSS.escape(part.dataset.node)}"]`)?.focus({ preventScroll: true });
+  press(box);
+  $('drawing').querySelector(`[data-node="${CSS.escape(box.dataset.node)}"]`)?.focus({ preventScroll: true });
 });
 $('drawing').addEventListener('submit', (ev) => ev.preventDefault());
 
-$('reset').addEventListener('click', () => {
-  if (!example) return;
+function openExample(name, text, chosen) {
   clearTimeout(timer);
   clearTimeout(archTimer);
-  ui = fresh();
-  base = 'billing';
+  ui = { ...fresh(), chosen };
+  base = name;
   newDocument();
-  $('project').textContent = 'billing';
+  $('project').textContent = name;
   $('saved').hidden = true;
-  $('reset').textContent = 'Start again';
-  $('text').value = example;
+  $('reset').textContent = chosen ? 'Start again' : 'Back to billing';
+  $('big').hidden = !chosen;
+  $('find').value = '';
+  $('text').value = text;
   $('arch-text').value = archText();
   showText(!$('work').classList.contains('is-textless'), 'dsl');
+  $('editor').scrollTo(0, 0);
+  $('drawing').scrollTo(0, 0);
+  arch.reset();
   follow();
-  choose('refundInvoice');
+  if (chosen) choose(chosen);
+}
+$('reset').addEventListener('click', () => {
+  if (example) openExample('billing', example, 'refundInvoice');
+});
+$('big').addEventListener('click', () => {
+  if (!example) return;
+  openExample('shop', largeText(), null);
+  $('reset').focus();
 });
 
 /* ---------- starting ---------- */
@@ -737,11 +906,11 @@ Promise.all([start(), loadArchline()]).then(([text]) => {
     base = 'model';
     $('project').textContent = r.model.system?.name || 'Untitled';
     $('saved').hidden = false;
-    $('reset').textContent = 'Open the billing example';
+    $('reset').textContent = 'Back to billing';
     ui.chosen = [...r.els.keys()][0] || null;
   }
   build(room);
-  drawRoom();
+  narrowDown();
   draw();
   kick = camera(view, room, place, { after: arrive, press: choose, pace: 10 });
   if (ui.chosen) {

@@ -22,7 +22,9 @@ body { background: var(--navy); }
 /* Without the text, its heading is one line across the top, and the rest takes the whole width. */
 .work.is-textless { grid-template: "top" auto "view" minmax(0, 1fr) "sides" auto / minmax(0, 1fr); }
 @media (min-width: 900px) {
-  .is-textless .top { flex-wrap: nowrap; gap: 1.2rem; padding: 1.2rem 22rem 1.2rem 1.6rem; } /* clear of the buttons on the right */
+  .sheetover .pane__head { padding-right: 24rem; } /* clear of the buttons on the right */
+  .is-textless .sheetover .pane__head { padding-right: 1.6rem; }
+  .is-textless .top { flex-wrap: nowrap; gap: 1.2rem; padding: 1.2rem 24rem 1.2rem 1.6rem; } /* here they are beside the name */
   .is-textless .top :is(.mark, .files, .hide) { flex: none; }
   .is-textless .top :is(h1, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .is-textless .top h1 { font-size: 2rem; line-height: 1.2; }
@@ -121,6 +123,22 @@ body { background: var(--navy); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0 1.3rem; padding: 0 1.6rem 0.8rem; }
 .tabs button { min-height: 2.4rem; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed="true"] { border-color: currentColor; }
+/* Which context is drawn, a name to find, and the contexts beside it. */
+.where { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0 1.6rem 0.9rem; font-size: 0.9375rem; }
+.where label { font-weight: 600; white-space: nowrap; }
+.where :is(select, input) { min-height: 2.4rem; padding: 0 0.6rem; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 400 0.9375rem/1.2 var(--sans); }
+.where select { max-width: 14rem; margin-left: 0.4rem; }
+.where input { width: 13rem; }
+.where input::placeholder { color: var(--soft); opacity: 1; }
+.near { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; }
+.near button { min-height: 2.4rem; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.near button:hover { text-decoration-thickness: 2px; }
+/* The overview: every context, to open one. */
+.sheetover #drawing.is-map { padding-bottom: 5rem; scrollbar-width: auto; touch-action: auto; cursor: auto; }
+.map { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.8rem; padding: 0.2rem 1.6rem 1.6rem; }
+.card { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.9rem 1rem 1rem; border: 1px solid currentColor; background: none; font-size: 0.9375rem; line-height: 1.4; text-align: left; cursor: pointer; }
+.card b { font-size: 1.3rem; line-height: 1.2; }
+.card:hover { box-shadow: inset 0 0 0 2px currentColor; }
 /* What each tool lets you change about its own drawing. */
 .tune { display: flex; flex: none; flex-wrap: wrap; gap: 0.5rem 0.8rem; padding: 1px 1.6rem 0.9rem; }
 .pick { display: flex; flex-wrap: wrap; }
@@ -150,7 +168,7 @@ body { background: var(--navy); }
 #drawing .nd[data-el] { cursor: pointer; }
 #drawing .nd.is-on > rect { stroke: #fff; stroke-width: 3.5; }
 
-.behind { grid-area: view; position: relative; z-index: 6; align-self: start; justify-self: start; max-width: min(34rem, calc(100% - 3.2rem)); margin: 5.4rem 1.6rem 0; padding: 0.8rem 1.1rem; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--ink); font-size: 0.9375rem; line-height: 1.45; }
+.behind { grid-area: view; position: relative; z-index: 6; align-self: start; justify-self: start; max-width: min(34rem, calc(100% - 3.2rem)); margin: 8.8rem 1.6rem 0; padding: 0.8rem 1.1rem; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--ink); font-size: 0.9375rem; line-height: 1.45; }
 
 /* ---------- the three sides ---------- */
 .under { grid-area: sides; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
@@ -199,6 +217,9 @@ body { background: var(--navy); }
   .sheetover #drawing { padding-bottom: 1rem; }
   .pane--arch #drawing { padding-bottom: 0; scroll-padding-bottom: 1rem; }
   .legend { display: none; }
+  .where { flex-wrap: nowrap; }
+  .where :is(select, input) { min-width: 0; width: 100%; max-width: 9rem; font-size: 1rem; }
+  .near, #big { display: none; } /* there is no room for them */
   .tune { flex-wrap: nowrap; overflow-x: auto; }
   .tune > *, .pick { flex: none; flex-wrap: nowrap; }
   .behind { position: sticky; top: 0.8rem; margin-top: 0.8rem; }

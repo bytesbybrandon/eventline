@@ -77,6 +77,21 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - Screens has frontline's: all screens at once, wireframe or full design, identity, phone width, and every state a screen can be in.
 - The three sides start folded down to their headings, and a heading then says how many warnings it is hiding; the arrow beside them opens and folds them.
 
+### Large models
+
+A model of hundreds of commands is drawn one context at a time, on all three sides and in the room.
+**Large model** opens an example with 20 contexts and 240 commands, which `app/large.js` writes.
+
+- A model with several contexts and more than 60 names opens on an overview: every context, what is in it, and whose events it uses.
+- The **Context** list goes to one context, back to the overview, or to everything in one drawing.
+- **Find a name** selects it wherever it is, and so does clicking it in the text; the drawing then goes to its context.
+- The contexts whose events this one uses, and the ones that use its events, are beside the list.
+- The text, the names and the `.arch` choices always cover the whole model; only the drawing is narrowed.
+- An event from another context is drawn, but not what records it.
+- Architecture keeps the parts that stand for a name of the context, and the parts without names that are joined to them.
+- While you type, only the lines that changed are written again, and the room waits until it is in sight.
+- `app/areas.js` works out the contexts and draws the overview.
+
 `app/layout.js` finds a place for every block with three rules:
 
 1. **Front:** blocks on one tier never share a place in time, and what follows an event stands to its right.
@@ -100,6 +115,12 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - Architecture in the room is a simpler drawing made for the blocks, not archline's, and always shows the default style.
 - Frontline's coverage list, its fixes and playing a flow are left out; a state with no message written for it says so in red.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
+- A model without contexts can't be split, so a large one still opens as one drawing.
+- **Everything** on a large model is hard to read, and the room with everything in it has not been tried.
+- One context of the large example is still about 5,450 px wide at full size, and the Model drawing has only scrolling and **Fit**, no zoom.
+- On a phone, the **Large model** button and the neighboring contexts are left out.
+- On the large example, one run in the preview on 2026-12-25 took 29 ms to open a context, 26 ms to select a name, 34 ms for a keystroke, 59 ms to follow it after the pause, and 211 ms to draw everything.
+  That is scripts and layout, without painting.
 - The rows on the screens are invented.
 - Nothing is saved, and there is no project list, sharing or undo.
 - The docs page describes the planned product, so parts of it are not in the app mock; its one live example uses the same parser and drawing as the app.
@@ -112,10 +133,11 @@ Under that, the selected block is unfolded into its three sides, which are also 
 4. With that cache in place, add Screens and select the read model: a check appears that needs both aspects.
 5. Open `billing.arch`, change `monolith` to `microservices` and watch the drawing and its controls follow, then press **Monolith** and watch the text change back.
 6. Add `zones 3` from **Add a line**, then misspell it: the drawing stays, and the line is marked with the reason.
+7. Press **Large model**, open Orders, look at its Architecture, then find `addShipment` and watch the drawing go to Shipping.
 
 ## Questions it raises
 
 1. Is it clear that the blue wall in the room and archline's paper drawing are the same architecture?
-2. How large can a model get before the room stops helping, and should it then open one context at a time?
+2. Is one context at a time enough for a large model, or do people need to see two side by side?
 3. Red marks a gap in Screens, and is also that aspect's color in the mark; is that one meaning too many?
 4. Should productline have its own docs that link to eventline's, or one docs site for everything?
