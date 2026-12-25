@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const { layout, copy } = require('../scripts/build-pages.js');
 const pages = require('../pages.json');
 
@@ -48,5 +49,62 @@ test('the copy leaves out the .vite folder, so the Vite manifest stays in the bu
     assert.deepEqual(fs.readdirSync(path.join(tmp, 'out', 'archline')), ['index.html']);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+const script = path.join(__dirname, '..', 'scripts', 'build-pages.js');
+
+// A repository tree with pages.json and one file in each source, so main runs without the real builds.
+function tree(json = pages) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-main-'));
+  fs.writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify(json));
+  for (const src of ['pages', 'products/eventline/site', 'docs-site/dist', 'products/archline/app/dist']) {
+    fs.mkdirSync(path.join(tmp, src), { recursive: true });
+    fs.writeFileSync(path.join(tmp, src, 'index.html'), src);
+  }
+  return tmp;
+}
+
+// Runs main in its own process on the tree, so its exit codes and messages are what the command line gives.
+const run = (tmp, ...args) => spawnSync(process.execPath, ['-e', `require(${JSON.stringify(script)}).main(process.argv.slice(1), process.cwd())`, ...args], { cwd: tmp, encoding: 'utf8' });
+
+test('main writes every source to its folder under <out> and says so', () => {
+  const tmp = tree();
+  try {
+    const r = run(tmp, 'out');
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'build-pages: wrote out\n');
+    for (const [src, to] of [['pages', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/archline/app/dist', 'archline']]) {
+      assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), src);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('main from the command line without <out> prints the usage and exits 2', () => {
+  const r = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /^usage: node scripts\/build-pages\.js <out>/);
+});
+
+test('main exits 1 with a message for a bad pages.json, an existing <out>, a missing build, two sources on one file and a failed copy', () => {
+  const cases = [
+    ['a bad pages.json', (tmp) => fs.writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify({ ...pages, archline: pages.root })), 'out', /^build-pages: pages\.json archline .* same folder/],
+    ['an existing <out>', (tmp) => fs.mkdirSync(path.join(tmp, 'out')), 'out', /^build-pages: out already exists/],
+    ['a missing build', (tmp) => fs.rmSync(path.join(tmp, 'docs-site', 'dist'), { recursive: true }), 'out', /^build-pages: docs-site\/dist is missing/],
+    ['two sources on one file', (tmp) => fs.cpSync(path.join(tmp, 'products', 'eventline', 'site'), path.join(tmp, 'pages', 'eventline'), { recursive: true }), 'out', /^build-pages: two sources write the same file/],
+    ['a failed copy', () => {}, 'pages.json/out', /^build-pages: copy failed/],
+  ];
+  for (const [what, spoil, out, message] of cases) {
+    const tmp = tree();
+    try {
+      spoil(tmp);
+      const r = run(tmp, out);
+      assert.equal(r.status, 1, what);
+      assert.match(r.stderr, message, what);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   }
 });

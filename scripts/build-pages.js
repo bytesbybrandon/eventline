@@ -53,26 +53,26 @@ function copy(sources, out, from = repo) {
 }
 
 /**
- * Writes the Pages tree to the folder the command line names, or exits with a message.
+ * Writes the Pages tree of the repository at `from` to the folder argv names, or exits with a message.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (deploy script, run once per deploy)
  * - Complexity: O(S + F) where S, F = sources and files in them
- * - Cyclomatic Complexity (CC): 8 counted by hand; target <= 15
- * - Branch Coverage: 0% measured (it runs only from the command line, in ci.yml and pages.yml); target >= 70%
- * - CRAP Score: 72 measured; threshold <= 25
+ * - Cyclomatic Complexity (CC): 10 counted by hand (the two default parameters count, as in ESLint); target <= 15
+ * - Branch Coverage: 100% (3 of 3 in its lines) from node --test --experimental-test-coverage --test-reporter=lcov, through child processes on a temporary tree; target >= 70%
+ * - CRAP Score: 10.0 from those; threshold <= 25
  * - Caching: none
  */
-function main() {
+function main(argv = process.argv.slice(2), from = repo) {
   let sources;
   try {
-    sources = layout(require('../pages.json'));
+    sources = layout(JSON.parse(fs.readFileSync(path.join(from, 'pages.json'), 'utf8')));
   } catch (err) {
     console.error(`build-pages: ${err.message}`);
     process.exit(1);
   }
 
-  const arg = process.argv[2];
+  const arg = argv[0];
   if (!arg) {
     console.error('usage: node scripts/build-pages.js <out>');
     process.exit(2);
@@ -83,15 +83,15 @@ function main() {
     process.exit(1);
   }
 
-  for (const [from] of sources) {
-    if (!fs.existsSync(path.join(repo, from))) {
-      console.error(`build-pages: ${from} is missing. Run npm ci && npm run build in docs-site/, and npm run build in products/archline/app/, first.`);
+  for (const [src] of sources) {
+    if (!fs.existsSync(path.join(from, src))) {
+      console.error(`build-pages: ${src} is missing. Run npm ci && npm run build in docs-site/, and npm run build in products/archline/app/, first.`);
       process.exit(1);
     }
   }
 
   try {
-    copy(sources, out);
+    copy(sources, out, from);
   } catch (err) {
     console.error(`build-pages: ${err.code === 'ERR_FS_CP_EEXIST' ? 'two sources write the same file' : 'copy failed'}: ${err.message}`);
     process.exit(1);
@@ -100,4 +100,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { layout, copy };
+module.exports = { layout, copy, main };
