@@ -1,0 +1,27 @@
+{
+  "color": {
+    "$type": "color",
+    "canvas": { "$value": "#e8ebfa" },
+    "surface": { "$value": "#ffffff" },
+    "text": { "$value": "#191a3d" },
+    "muted": { "$value": "#54567d" },
+    "border": { "$value": "#c3c8e8" },
+    "accent": { "$value": "#ff7a45" },
+    "on-accent": { "$value": "#191a3d" },
+    "nav": { "$value": "#2a2d7c" },
+    "on-nav": { "$value": "#f1f2ff" },
+    "danger": { "$value": "#9c1f45" },
+    "danger-soft": { "$value": "#fde8ee" }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["Bricolage Grotesque", "system-ui", "sans-serif"] },
+    "heading": { "$type": "fontFamily", "$value": ["Bricolage Grotesque", "system-ui", "sans-serif"] },
+    "heading-weight": { "$type": "fontWeight", "$value": 750 },
+    "title-size": { "$type": "dimension", "$value": "2.6rem" }
+  },
+  "radius": {
+    "control": { "$type": "dimension", "$value": "10px" },
+    "card": { "$type": "dimension", "$value": "18px" }
+  },
+  "space": { "unit": { "$type": "dimension", "$value": "1.1rem" } }
+}

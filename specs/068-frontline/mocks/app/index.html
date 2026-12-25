@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frontline app (mock)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../gen.css">
+<link rel="stylesheet" href="../front.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the screens</a>
+<header class="top">
+  <a class="mark" href="../"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 2h9v16h-9z" fill="#c8152f"/></svg>frontline</a>
+  <h1 class="sr">frontline app, a design mock</h1>
+  <fieldset class="pick" id="model"><legend class="sr">Model</legend>
+    <label><input type="radio" name="model" value="billing">billing.dsl</label>
+    <label><input type="radio" name="model" value="tool-library">tool-library.dsl</label>
+  </fieldset>
+  <fieldset class="pick" id="level"><legend class="sr">Level of detail</legend>
+    <label><input type="radio" name="level" value="wire">Wireframe</label>
+    <label><input type="radio" name="level" value="design">Full design</label>
+  </fieldset>
+  <label class="identity" id="identity-field">Identity
+    <select id="identity"><option value="tokens">tokens.json</option><option value="plain">Plain default</option></select>
+  </label>
+  <button type="button" class="btn btn--ink" id="play">Play the flow</button>
+  <a class="docs" href="../docs/">Docs</a>
+</header>
+
+<main class="work" id="work">
+  <section class="stage" id="stage" tabindex="-1" aria-label="Screens">
+    <div id="tabs" class="tabs"></div>
+    <div id="bar" class="bar"></div>
+    <div id="board" class="board"><p>Loading the model.</p></div>
+    <p id="say" class="say" role="status"></p>
+  </section>
+  <section class="model" aria-labelledby="model-h">
+    <h2 id="model-h">Model</h2>
+    <p class="key"><span class="k k--ok"></span>on a screen <span class="k k--gap"></span>not covered</p>
+    <ol class="src" id="source"></ol>
+  </section>
+  <section class="cover" id="cover" aria-label="Coverage"></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
