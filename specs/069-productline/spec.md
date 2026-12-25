@@ -203,7 +203,7 @@ Owner decisions:
 Team lead calls, 2026-12-25:
 
 - Q: Which saved projects can an archline design be added to (FR-040)? → A: Never one with `practice`; when several match, the most recently updated wins; a project whose Architecture is hidden counts as having it.
-- Q: Can Architecture be turned on for a practice attempt? → A: No; the store refuses with `practice`, and the app offers to make a copy.
+- Q: Can Architecture be turned on for a practice attempt? → A: No; the store refuses with `practice`, and the copy offered then is C2's UI, made with the store's `duplicate`.
 - Q: What is `drawn`? → A: A hint used only while the current text does not draw, dropped once it does; when `drawn` with the `.arch` text still fails, the project opens without the diagram and says why (FR-016).
 - Q: How are bursts timed? → A: The store takes an injected scheduler as well as a clock; `flush()` ends the burst and writes its entry, and C2 calls it on `pagehide`; tests drive the scheduler, so nothing depends on real time.
 - Q: Does every change from another tab clear the undo list (FR-023)? → A: Only changes to the model's text or an aspect's text; a positions-only change does not.
