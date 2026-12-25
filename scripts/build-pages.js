@@ -2,8 +2,8 @@
 
 /* Assembles what GitHub Pages serves at `site` from pages.json: the products page on top,
  * products/eventline/site/ in the folder `root` names below `site`, the built docs site under its docs/,
- * and archline's built app in the folder `archline` names below `site`.
- * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/ and products/archline/app/.
+ * archline's built app in the folder `archline` names below `site`, and productline's in the folder `productline` names.
+ * Usage: node scripts/build-pages.js <out>, after `npm run build` in docs-site/ and products/productline/app/.
  * pages.yml deploys the tree and ci.yml stages the same tree for the disclosure and accessibility checks.
  * It fails when <out> already exists or when two sources would write the same file, so nothing is silently replaced.
  * It uses only Node built-ins, because pages.yml does not install the root dependencies.
@@ -13,10 +13,11 @@ const path = require('path');
 
 const repo = path.join(__dirname, '..');
 
-// [source, path under <out>], copied in order. Throws when `root` or `archline` is not a folder below `site`.
-function layout({ site, root, archline }) {
+// [source, path under <out>], copied in order. Throws when `root`, `archline` or `productline` is not a folder below `site`,
+// or when two of them are the same folder.
+function layout({ site, root, archline, productline }) {
   const folder = (key, p) => {
-    if (!site.endsWith('/') || !p.endsWith('/') || !p.startsWith(site) || p === site) {
+    if (!site.endsWith('/') || typeof p !== 'string' || !p.endsWith('/') || !p.startsWith(site) || p === site) {
       throw new Error(`pages.json ${key} ${p} must be a folder below site ${site}`);
     }
     return p.slice(site.length, -1);
@@ -24,11 +25,14 @@ function layout({ site, root, archline }) {
   const dir = folder('root', root);
   const app = folder('archline', archline);
   if (app === dir) throw new Error(`pages.json archline ${archline} must not be the same folder as root`);
+  const pl = folder('productline', productline);
+  if (pl === dir || pl === app) throw new Error(`pages.json productline ${productline} must not be the same folder as root or archline`);
   return [
     ['pages', '.'],
     ['products/eventline/site', dir],
     ['docs-site/dist', `${dir}/docs`],
-    ['products/archline/app/dist', app],
+    ['products/productline/app/dist', app],
+    ['products/productline/app/dist-productline', pl],
   ];
 }
 
@@ -85,7 +89,7 @@ function main(argv = process.argv.slice(2), from = repo) {
 
   for (const [src] of sources) {
     if (!fs.existsSync(path.join(from, src))) {
-      console.error(`build-pages: ${src} is missing. Run npm ci && npm run build in docs-site/, and npm run build in products/archline/app/, first.`);
+      console.error(`build-pages: ${src} is missing. Run npm ci && npm run build in docs-site/, and npm run build in products/productline/app/, first.`);
       process.exit(1);
     }
   }

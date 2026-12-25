@@ -25,6 +25,8 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
     const { start, latest, cancel } = burst;
     burst = null;
     cancel();
+    // A burst whose text ends where it started changed nothing: no write, no step (spec 071 owner call).
+    if (latest.text === start.text) return null;
     const result = onEnd({ before: start, after: latest });
     // The step keeps this tab's own version, so undo reverts only what this tab changed, never another tab's merged-in work.
     if (result.ok) push({ before: start, after: result.mine ?? result.record });

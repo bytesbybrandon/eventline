@@ -32,10 +32,10 @@ jobs:
       # The build fails on a broken link between pages.
       - run: npm run build
         working-directory: docs-site
-      # archline's app, built at the archline address from pages.json, with a copy of index.html per route (spec 010 FR-010).
+      # archline's app and productline's, built at their addresses from pages.json, with a copy of index.html per route (spec 010 FR-010, spec 071).
       - run: npm run build
-        working-directory: products/archline/app
-      - name: Assemble the products page, eventline under eventline/ with its docs under eventline/docs/, and archline under archline/
+        working-directory: products/productline/app
+      - name: Assemble the products page, eventline under eventline/ with its docs under eventline/docs/, archline under archline/ and productline's app under app/
         run: node scripts/build-pages.js out
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -3,7 +3,9 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const require = createRequire(import.meta.url);
+// From the repository root, so eventline-axi is the workspace package with its site/app/ files, not the npm tarball
+// the app in app/ pins, which npm installs in this folder's node_modules.
+const require = createRequire(new URL('../../../package.json', import.meta.url));
 export const { parse } = require('eventline-axi/parser');
 // eventline's app files are loaded unchanged, through the package's location; they are not in its exports.
 const eventlineDir = path.dirname(require.resolve('eventline-axi/package.json'));
