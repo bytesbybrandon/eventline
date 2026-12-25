@@ -19,6 +19,8 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
 
 MIT. See [LICENSE](./LICENSE).
 
-Exception: the modeling app served at `/productline/eventline/app/` ([`products/eventline/site/app/`](./products/eventline/site/app/)) is AGPL-3.0-only. See [its LICENSE](./products/eventline/site/app/LICENSE).
+Exception: the modeling app served at `/productline/eventline/app/` ([`products/eventline/site/app/`](./products/eventline/site/app/)) is FSL-1.1-MIT. See [its LICENSE](./products/eventline/site/app/LICENSE).
 
-Exception: archline's app served at `/productline/archline/` ([`products/productline/app/`](./products/productline/app/)) is AGPL-3.0-only. See [its LICENSE](./products/productline/app/LICENSE).
+Exception: archline's app served at `/productline/archline/` ([`products/productline/app/`](./products/productline/app/)) is FSL-1.1-MIT. See [its LICENSE](./products/productline/app/LICENSE).
+
+FSL-1.1-MIT lets anyone read, use and change the code for any purpose except a competing commercial product or service, and each version also becomes MIT two years after it is made available.

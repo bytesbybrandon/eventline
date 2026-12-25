@@ -212,6 +212,7 @@ Team lead calls, 2026-12-25:
 - Q: Where do the shared contract tests (FR-008) live? → A: In `products/productline`; they load `products/eventline/site/app/store.js` unchanged and check the stored record.
 - Q: Does the 1 MB limit (FR-037) apply to records in storage? → A: No; only to files and links coming in.
 - Q: Which licence does `products/productline` take? → A: AGPL-3.0-only, because the store is app code and the brief puts the app under that licence.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 
 Plan review, 2026-12-25 (team lead):
 

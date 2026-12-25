@@ -232,6 +232,7 @@ Decided on 2026-12-25 (decisions 8 and 9), following archline:
 
 - Engine and CLI: `products/frontline/` (MIT), `src/` and `bin/frontline.mjs`.
 - Site, app and docs: one Vite app in `products/frontline/app/` (AGPL-3.0-only), with routes `/` for the landing page, `/app` for the app and `/docs/...` for the docs.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 - Served at a new `pages.json` key, `frontline: /productline/frontline/`, so the three are at `/productline/frontline/`, `/productline/frontline/app` and `/productline/frontline/docs/`.
 
 Wiring that has to change, each a line or two:
@@ -280,6 +281,7 @@ Fixed, decided by the owner in the brief:
 - frontline imports an identity and never creates one.
 - It uses `@productline/kernel` and parses models with `eventline-axi`.
 - MIT for the engine and CLI, AGPL-3.0-only for the browser app.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 - frontline has a site (landing page), an app and docs, like eventline and archline.
 - frontline builds on top of eventline, like archline.
 
