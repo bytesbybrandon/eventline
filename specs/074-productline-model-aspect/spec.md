@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft for spec review
+**Status**: Clarified 2026-12-25; for the independent recheck
 
 **Input**: Lane C3 of the productline plan, the Model aspect: eventline's editor, playground view and model list rebuilt in React on the kept logic, split into separate pull requests (model list, editor and completion, diagrams, share and files).
 This spec settles the first pull request and lists the later ones.
@@ -81,10 +81,10 @@ An engineer opens the projects menu, sees every saved project with its date, and
 2. **Given** the menu open, **When** the engineer picks a project, **Then** the open project's burst ends, the picked one opens in the editor, and the editor has focus; **Given** that burst ends in a conflict, **Then** the conflict dialog of spec 071 FR-044 shows and the picked project does not open.
 3. **Given** the menu open, **When** the engineer presses "New project", **Then** an empty project opens, as spec 071 FR-020 says, and the editor has focus.
 4. **Given** a project, **When** the engineer renames it to "Billing v2", **Then** the menu and the header show "Billing v2", eventline's app lists it as "Billing v2", and later edits keep that name; **Given** the write fails, **Then** a message says the project could not be renamed and why (storage full, deleted in another tab, or changed in another tab), and the old name stays.
-5. **Given** a project, **When** the engineer duplicates it, **Then** a project named "*name* copy" with the same text is listed, and the open project stays open; **Given** storage is full, **Then** a message says the copy could not be made and nothing changes. [NEEDS CLARIFICATION: Does a duplicate keep the project's Architecture? Today productline's store, like eventline's, copies only the name and text.]
+5. **Given** a project, **When** the engineer duplicates it, **Then** a project named "*name* copy" with the same text and every other part, Architecture with its text, positions and timeline included, is listed, and the open project stays open; **Given** storage is full, **Then** a message says the copy could not be made and nothing changes.
 6. **Given** a project, **When** the engineer deletes it and confirms, **Then** it leaves the list, a message offers "Undo" for 10 seconds, and pressing it brings the project back with every part; when the deleted project was open, an empty project opens, and undo reopens the deleted one, with focus in the editor, if nothing was typed since.
 7. **Given** a project open, **Then** the header shows its name, whether it is saved ("Draft", "Saving", "Saved" or "Not saved"), and the browser tab's title is "*name* - productline".
-8. **Given** practice attempts saved by eventline's app, **When** the menu opens, **Then** they are handled as the answer to this question says. [NEEDS CLARIFICATION: Does the menu list practice attempts? Spec 071 leaves them out; eventline's list shows them, and spec 069 User Story 2 says a finished one opens read-only and a running one links to eventline's app.]
+8. **Given** practice attempts saved by eventline's app, **When** the menu opens, **Then** they are listed among the projects and marked as practice; picking a finished one opens it read-only, a running or paused one offers a link to eventline's app instead of opening, and each offers Duplicate, which makes an ordinary project with the model only, and no Rename or Delete.
 
 ---
 
@@ -191,13 +191,19 @@ Owner decisions given with the lane, applied here:
 - Q: Licensing? → A: The app keeps the app's license, set in its own lane, and this lane does not touch licensing.
 - Q: A context picker for large models? → A: Yes, with `eventline-axi` 1.30.0's `contexts`, `contextOf` and `render` with a context (spec 072); this spec places it in slice 2 (D7), for the team lead to confirm in question 1.
 
-Open for the team lead at spec review: questions 1 to 4 below.
+Owner answers at spec review, accepting each recommendation:
+
+- Q: Which pieces form the first pull request? → A: The shared logic seam, the projects menu and the editor with completion; the context picker goes to slice 2.
+- Q: How does the app reach the kept logic? → A: A Vite alias to `products/eventline/site/app/` with `optimizeDeps.include`, behind one adapter file (FR-001, FR-002).
+- Q: Does a duplicate keep the project's Architecture? → A: Yes, every part, Architecture and its timeline included; this changes spec 069's `duplicate` contract and its contract test (FR-015, FR-019).
+- Q: Does the projects menu list practice attempts? → A: Yes, marked as practice, with Open (read-only when finished, a link to eventline's app when running or paused) and Duplicate (model only), and no Rename or Delete (FR-012).
 
 ## Requirements *(mandatory)*
 
 ### The shared logic seam
 
-- **FR-001**: productline's app MUST use eventline's `complete.js` and `editing.js` unchanged, so eventline's app and productline's run the same completion and editing logic until eventline's app retires. [NEEDS CLARIFICATION: How does the app reach them: a build alias to `products/eventline/site/app/` with dev prebundling (the roadmap's plan), a private workspace package name for that folder, or a copy in the app with the same tests?]
+- **FR-001**: productline's app MUST use eventline's `complete.js` and `editing.js` unchanged, so eventline's app and productline's run the same completion and editing logic until eventline's app retires.
+  The app MUST reach them through a Vite alias to `products/eventline/site/app/`, listed in `optimizeDeps.include` so the dev server prebundles them as the build does (owner decision).
 - **FR-002**: Only one adapter file in the app MAY import the kept logic, as only `src/lib/archline.ts` and `src/lib/engine.ts` may import the engine; a lint rule like `engineOnly` MUST fail any other file that imports it, and a sample view that does MUST make the check fail.
 - **FR-003**: The kept logic MUST behave the same in the dev server and in the build; an e2e spec on the built app and one on the dev server MUST each get a suggestion from `complete.js`.
 - **FR-004**: eventline's tests of the kept files and of the files they need (`app-complete.test.js`, `app-editing.test.js`, `block-comments.test.js`, `keywords.test.js`) MUST pass unchanged, and eventline's app MUST load them as it does today.
@@ -211,9 +217,11 @@ Open for the team lead at spec review: questions 1 to 4 below.
 - **FR-010**: The productline build's header MUST have a projects menu, with the Model alone and with Architecture on (through FR-008's `projectBar`), made of archline's current components; it MUST hold "New project" and the saved projects, by name and date of last change, most recent first, with the open one marked.
 - **FR-011**: The list MUST be in the page only while the menu is open.
 - **FR-012**: Each listed project MUST offer Open, Rename, Duplicate and Delete, each named with the project's name for assistive technology.
+  A practice attempt MUST be marked as practice and MUST offer only Open, which opens a finished attempt read-only and, for a running or paused one, links to eventline's app instead, and Duplicate, which makes an ordinary project with the model only; productline MUST NOT rename or delete an attempt (spec 069 FR-007).
 - **FR-013**: Opening, creating or deleting MUST end the open project's burst first, as spec 071 FR-041 says, and MUST NOT go ahead when that ends in a conflict, `storage` or `deleted`, showing that outcome as spec 071 FR-044 says; after opening or creating, focus MUST be in the editor.
 - **FR-014**: Rename MUST ask for the name in a dialog that refuses an empty name and allows at most 120 characters, and MUST save it through the store as a name set by the user, so it no longer follows the `system` line; the open project's rename is its own change after the burst ends, and a failed write (`storage`, `deleted`, `conflict`, `practice`) MUST show a message with the reason and keep the old name.
-- **FR-015**: Duplicate MUST create a project named "*name* copy" through the store, and MUST leave the open project open; a failed insert (`storage`, `deleted`) MUST show a message with the reason.
+- **FR-015**: Duplicate MUST create a project named "*name* copy" through the store with every part of the project, `project` as stored included (Architecture with its text, positions and timeline, hidden or not), except a practice record's copy, which has the model only and no `practice`; it MUST leave the open project open; a failed insert (`storage`, `deleted`) MUST show a message with the reason.
+- **FR-019**: This changes spec 069's store contract for `duplicate`, which copied only the name and text: productline's store `duplicate` MUST copy `project`, and `products/productline/test/contract.test.js` (the assertion at line 64 that a duplicate has no `project`) MUST assert the new rule; eventline's own duplicate keeps copying the model only, and that record still opens in productline as a project with only the Model.
 - **FR-016**: Delete MUST ask to confirm, then remove the project through the store, and show a message with "Undo" for 10 seconds that restores the record as it was; when the deleted project was open, an empty project MUST open, and Undo MUST reopen the restored project with focus in the editor while the empty project is still untyped.
   A failed remove (`storage`, `deleted`) MUST show a message with the reason and leave the list as storage holds it; a failed restore MUST say that browser storage is full or blocked.
 - **FR-017**: The header MUST show the open project's name and its saved state in words, the document title MUST be "*name* - productline", and the state MUST be exactly one of:
@@ -283,7 +291,7 @@ Open for the team lead at spec review: questions 1 to 4 below.
 ## Assumptions
 
 - archline's current look and components are the placeholder; this slice invents no new look, and the owner's design tool replaces it later.
-- Practice attempts stay in eventline's app until after the first release (owner decision).
+- Practice attempts stay in eventline's app until after the first release (owner decision); productline lists them, opens finished ones read-only and links running ones to eventline's app, and never changes them.
 - The kept logic's dependencies come from eventline's source at the commit being built, as they do for eventline's own app.
 - The kept files' dependencies (`lib/keywords.js`, `lib/comments.js`) come from eventline's source while the parser and formatter come from the pinned tarball; they are byte-identical today and can differ only while `main` has eventline changes not yet released.
 - Typing is saved as spec 071 does it, one record per burst of 2 seconds, not eventline's 500 ms autosave; the parity checklist marks this as different on purpose.
@@ -300,6 +308,9 @@ Open for the team lead at spec review: questions 1 to 4 below.
 - Any change to archline's app other than FR-008's one optional `Workspace.tsx` prop, which leaves archline's `/app` as it is, with its e2e and pixel checks green.
 
 ## Questions for the team lead
+
+All four were answered by the owner on 2026-12-25 with the recommended option; see Clarifications.
+
 
 1. **First pull request (D1):** seam, projects menu and editor with completion, as proposed; or the seam and the projects menu alone, with the editor next; or everything up to diagrams in one pull request?
    Recommended: as proposed, because it replaces both of spec 071's placeholders and fits the route weight.

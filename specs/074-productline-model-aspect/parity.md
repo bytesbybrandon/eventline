@@ -13,13 +13,13 @@ The walk columns are filled in when both apps are walked on the same saved model
 | P05 | "Continue with *name*" reopens the last opened model | `app.js` `renderMenu` | different: productline opens the last project at start (spec 071 FR-020), and the menu marks the open one | | |
 | P06 | Rename asks in a dialog, refuses an empty name, allows 120 characters | `index.html` `#ap-rename`, `app.js` `renameModel` | same | | |
 | P07 | A renamed model keeps its name while its text changes | `store.js` `textChange` | same | | |
-| P08 | Duplicate makes "*name* copy" with the same text | `store.js` `duplicate` | same, or with Architecture, per question 3 | | |
+| P08 | Duplicate makes "*name* copy" with the same text | `store.js` `duplicate` | different: the copy keeps every part, Architecture and its timeline included (owner decision, spec 074 FR-015) | | |
 | P09 | Delete asks to confirm, then offers Undo for 10 seconds | `app.js` `deleteModel`, `UNDO_MS` | same | | |
 | P10 | Deleting the open model opens an empty one; Undo reopens it if nothing was typed | `app.js` `deleteModel` | same | | |
 | P11 | Each row's buttons are named with the model's name for screen readers | `app.js` `ariaLabel` | same | | |
 | P12 | The header shows the model's name and Draft, Saving, Saved or Not saved | `app.js` `LABELS`, `paint` | same | | |
 | P13 | The tab title is "*name* - eventline" | `app.js` `paint` | different: "*name* - productline" | | |
-| P14 | Practice attempts are listed with the other models; a finished one opens read-only, a running one opens editable, and the practice screens list them too | `app.js` `renderMenu` (`store.list()`), `session.js` `isReadOnly`, `practice-ui.js` | different, per question 4: practice stays in eventline's app (owner decision) | | |
+| P14 | Practice attempts are listed with the other models; a finished one opens read-only, a running one opens editable, and the practice screens list them too | `app.js` `renderMenu` (`store.list()`), `session.js` `isReadOnly`, `practice-ui.js` | different: listed and marked as practice; Open is read-only for a finished attempt and a link to eventline's app for a running one, Duplicate makes an ordinary project, and there is no Rename or Delete (owner decision, spec 074 FR-012) | | |
 | P15 | Typing is saved 500 ms after the last key | `session.js` `AUTOSAVE_MS` | different: one save per 2-second burst (spec 069 FR-019) | | |
 | P16 | Open and Export all in the menu, with the last export date | `app.js` `importFiles`, `exportAll` | later: slice 3 | | |
 | P17 | Two letters of a word open completion; one letter does not | `complete.js` `suggest` | same | | |
