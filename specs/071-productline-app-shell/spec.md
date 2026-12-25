@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Clarified 2026-12-25
 
 **Input**: Lane C2 of the productline plan: "productline's app, grown from archline's, with a plain model text box beside archline's canvas, following typing live", on a project saved by the project store of [spec 069](../069-productline/spec.md) (`products/productline/src/project/`).
 It is the test the [brief](../069-productline/brief.md) asks for under "Stop or narrow": live sync tried with a plain text box before eventline's editor is rebuilt.
@@ -102,8 +102,6 @@ Someone who uses archline's app at `/productline/archline/` sees no change.
 
 ### User Story 5 - Pick another saved project (Priority: P2)
 
-[NEEDS CLARIFICATION: Q1 below, whether this lane has a project list at all.]
-
 The engineer picks one of the models already saved in this browser, or starts a new project, from a list in the Model panel.
 
 **Why this priority**: the people the gate tests are people with a model, and their models are already saved by eventline's app.
@@ -134,7 +132,12 @@ The engineer picks one of the models already saved in this browser, or starts a 
 
 ### Session 2026-12-25
 
-None yet.
+Team lead calls:
+
+- Q: Does this lane have a project list (User Story 5)? → A: Yes: a plain list of the saved projects in the Model panel, practice attempts left out, with "New project"; lane C3 replaces it with eventline's model list.
+- Q: Are share links in this lane? → A: No: lane C3's "share and files" builds them, and `#project=<id>` is the only address this lane writes.
+- Q: Does this lane offer to point a retyped name's choices at another element (spec 069 FR-017, first sentence)? → A: No: this lane names what a retyped name left behind (FR-033), and the offer waits for the rename work in the Model spec.
+- Q: Move the app or make a new one that imports archline's components? → A: Move it and build it twice (D1), with the pure move as the first commit, opened as a draft pull request so CI's pinned image runs the pixel checks before the shell is built on it; if they fail, the work stops and is reported (FR-003).
 
 ## Requirements *(mandatory)*
 
@@ -160,9 +163,10 @@ None yet.
 
 - **FR-020**: The app MUST open the project named by `#project=<id>`, else the last project opened in this browser (`productline.v1.meta`), else a new project, which is saved at its first change.
   Once a project is saved, the address MUST show its `#project=<id>`.
-- **FR-021**: With Architecture off, the app MUST show the project's name, the text box and an "Add Architecture" button, and nothing else of Architecture (spec 069 FR-011).
+- **FR-021**: With Architecture off, the app MUST show the project list (FR-024), the project's name, the text box and an "Add Architecture" button, and nothing else of Architecture (spec 069 FR-011).
 - **FR-022**: "Add Architecture" MUST turn Architecture on in one click and show archline's workspace, with the text box in the left panel's first tab, "Model", open beside the canvas wherever archline's left panel opens by default today.
 - **FR-023**: "Hide Architecture" in the Model tab MUST change only `architecture.on` (spec 069 FR-010).
+- **FR-024**: The Model panel MUST list the projects saved in this browser by name, most recently changed first, with no practice attempt, and offer "New project"; picking one ends the burst and opens it.
 
 ### Following the model
 
@@ -210,19 +214,11 @@ None yet.
 
 - The landing page at `/productline/`, the app's docs, and a new look.
 - eventline's editor, completion, model list, share links and files as the Model aspect (lane C3).
-- `#share=`, `#play=` and archline's `#m=` links, the project file and the command-line files (spec 069 FR-027 to FR-035), unless Q2 says otherwise.
+- `#share=`, `#play=` and archline's `#m=` links, the project file and the command-line files (spec 069 FR-027 to FR-035).
 - Bringing in archline's saved document (spec 069 FR-038 to FR-040).
-- The offer to point a retyped name's choices at another element (the first sentence of spec 069 FR-017), unless Q3 says otherwise.
+- The offer to point a retyped name's choices at another element (the first sentence of spec 069 FR-017).
 - Forwarding the old addresses (lane C5).
 
 ## Questions for the team lead
 
-1. **Q1 (User Story 5): a project list in this lane?**
-   A (recommended): a plain list of the saved projects in the Model panel, with "New project", which lane C3 replaces with eventline's model list; the people the gate tests already have models saved.
-   B: no list; the app opens the last project or a new one, and another project opens only by `#project=<id>`.
-2. **Q2: share links in this lane?**
-   A (recommended): none; lane C3's "share and files" builds them, and `#project=<id>` is the only address this lane writes.
-   B: the Share button copies the store's `#share=` or `#play=` link, and opening one shows the project.
-3. **Q3: the retyped-name offer (spec 069 FR-017, first sentence)?**
-   A (recommended): this lane names what a retyped name left behind (FR-033); the offer to point it at another element waits for the rename work in the Model spec.
-   B: this lane also offers to point each one at an element of the current model.
+All three were answered on 2026-12-25 with the recommended option; see Clarifications.
