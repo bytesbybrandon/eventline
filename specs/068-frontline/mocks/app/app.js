@@ -2,6 +2,13 @@ import { checks, commandsOn, esc, human, isSuggested, load, partsOn, screenHtml,
 import { sourceHtml } from '../source.js';
 
 const $ = (id) => document.getElementById(id);
+// The devices a screen can be judged on, in CSS pixels, and how wide its thumbnail is.
+const SIZES = {
+  desktop: { w: 1280, h: 800, thumb: 432 },
+  tablet: { w: 820, h: 1180, thumb: 272 },
+  phone: { w: 390, h: 844, thumb: 208 },
+};
+const stacked = matchMedia('(max-width: 1150px)'); // app.css stacks the panels here, and the page scrolls instead of the stage
 const asked = new URLSearchParams(location.search);
 const ui = {
   model: asked.get('model') === 'billing' ? 'billing' : 'tool-library',
@@ -9,7 +16,8 @@ const ui = {
   level: asked.get('level') === 'design' ? 'design' : 'wire',
   identity: 'tokens',
   state: asked.get('state') || 'normal',
-  phone: false,
+  size: Object.hasOwn(SIZES, asked.get('size') || '') ? asked.get('size') : 'desktop',
+  full: false,
   play: -1,
   lit: null,
 };
@@ -55,7 +63,7 @@ function drawBar() {
     const gap = gaps.some((g) => (kind === 'reject' && g.code === name) || (kind === 'empty' && g.kind === 'empty' && g.el === name));
     return `<button type="button" class="state${gap ? ' is-gap' : ''}" data-state="${s.id}" data-key="st-${s.id}" aria-pressed="${ui.state === s.id}">${s.label}</button>`;
   }).join('');
-  put($('bar'), `<span>State</span>${states}<button type="button" class="width" data-width data-key="width">${ui.phone ? 'Show at full width' : 'Show at phone width'}</button>`);
+  put($('bar'), `<span>State</span>${states}`);
 }
 
 function playBar() {
@@ -70,20 +78,49 @@ function playBar() {
     <button type="button" class="btn" data-play="0" data-key="restart">Restart</button><button type="button" class="btn" data-play="-1" data-key="exit">Exit</button>`;
 }
 
+/* Draws every screen at its device's size, then scales it down to the room there is. It is never scaled up. */
+function fit() {
+  const { w, h, thumb } = SIZES[ui.size];
+  const board = $('board');
+  const set = (name, value) => board.style.setProperty(name, value);
+  set('--w', `${w}px`);
+  set('--h', `${h}px`);
+  const one = board.querySelector('.one');
+  if (!one) {
+    const width = Math.min(thumb, board.clientWidth);
+    set('--thumb', `${width}px`);
+    set('--s', (width - 2) / w);
+    return;
+  }
+  if (ui.full) return;
+  const stage = $('stage');
+  const above = one.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
+  const tall = stacked.matches ? innerHeight - 100 : stage.clientHeight - above - 40;
+  const s = Math.min(1, (board.clientWidth - 42) / w, Math.max(0.5, tall / h)); // 42: the guides and the border
+  set('--s', s);
+  const view = one.querySelector('.view');
+  $('scale').textContent = `${w} × ${h}${s < 1 ? ` at ${Math.round(s * 100)}%` : ''}${view.scrollHeight > view.clientHeight + 1 ? ', scroll it to see the rest' : ''}`;
+}
+
+let drawn = '';
 function drawBoard() {
   if (!ui.screen) {
     const gaps = gapsNow();
     return put($('board'), `<div class="all">${m.screens.filter((s) => partsOn(m, s).length).map((s) => {
       const count = gaps.filter((g) => g.screen === s.id).length;
       return `<figure class="thumb${isSuggested(m, s) ? ' is-suggested' : ''}"><figcaption class="cap"><button type="button" class="open" data-screen="${s.id}" data-key="open-${s.id}">${s.id}</button><span>${s.actor}</span>${isSuggested(m, s) ? '<em>Suggested</em>' : count ? `<em>${count} ${count === 1 ? 'gap' : 'gaps'}</em>` : ''}</figcaption>
-        <div class="sheet" inert>${screenHtml(m, s.id, look())}</div></figure>`;
+        <div class="sheet" inert><div class="view">${screenHtml(m, s.id, look())}</div></div></figure>`;
     }).join('')}</div>`);
   }
   const s = screenOf(ui.screen);
   const stop = ui.play >= 0 && m.flow.stops[ui.play];
   const o = look({ state: ui.state, stage: ui.play < 0 ? 1 : ui.play, press: stop?.press });
-  put($('board'), `<div class="cap"><b>${s.id}</b><span>${s.actor} sees this</span>${isSuggested(m, s) ? '<em>Suggested: no line in the model names this screen yet</em>' : ''}</div>
-    <div class="one guides${ui.phone ? ' is-phone' : ''}"><div class="sheet">${screenHtml(m, s.id, o)}</div></div>`);
+  const now = `${ui.model} ${s.id} ${ui.size} ${ui.full}`;
+  const scrolled = now === drawn ? $('board').querySelector('.view')?.scrollTop : 0;
+  drawn = now;
+  put($('board'), `<div class="cap"><b>${s.id}</b><span>${s.actor} sees this</span><span id="scale"></span>${isSuggested(m, s) ? '<em>Suggested: no line in the model names this screen yet</em>' : ''}</div>
+    <div class="one guides"><div class="sheet"><div class="view" tabindex="0" role="region" aria-label="${s.id}" data-key="view">${screenHtml(m, s.id, o)}</div></div>${ui.full ? '<button type="button" class="btn btn--ink leave" data-leave data-key="leave">Exit full screen</button>' : ''}</div>`);
+  $('board').querySelector('.view').scrollTop = scrolled || 0;
 }
 
 const WORDS = {
@@ -118,19 +155,24 @@ function drawCover() {
 function draw() {
   const playing = ui.play >= 0;
   $('work').classList.toggle('is-playing', playing);
+  $('work').classList.toggle('is-full', ui.full);
+  for (const el of document.querySelectorAll('.top, .stage__top, #bar, #model-pane, #model-resize, #cover')) el.inert = ui.full;
+  $('full').hidden = !ui.screen;
   $('identity-field').hidden = ui.level === 'wire';
   $('play').disabled = !m.flow;
   $('play').textContent = m.flow ? `Play ${m.flow.name}` : 'No flow to play';
   $('play').title = m.flow ? '' : `${m.file} declares no flow, so there is no order to play the screens in`;
   $('play').hidden = playing;
-  for (const [id, value] of [['model', ui.model], ['level', ui.level]]) document.querySelector(`#${id} [value="${value}"]`).checked = true;
+  for (const [id, value] of [['model', ui.model], ['level', ui.level], ['size', ui.size]]) document.querySelector(`#${id} [value="${value}"]`).checked = true;
   drawTabs();
   drawBar();
   drawBoard();
+  fit();
   drawCover();
   put($('source'), sourceHtml(m, { added }));
   light(ui.lit);
   const q = new URLSearchParams({ model: ui.model, level: ui.level });
+  if (ui.size !== 'desktop') q.set('size', ui.size);
   if (ui.screen) q.set('screen', ui.screen);
   if (ui.state !== 'normal') q.set('state', ui.state);
   history.replaceState(null, '', `?${q}`);
@@ -138,11 +180,35 @@ function draw() {
 
 /* ---------- moving around ---------- */
 
+/* A device shows only so much at once, so this scrolls to what the chosen state changed. */
+function seekState() {
+  if (!ui.screen || ui.state === 'normal') return;
+  const el = statesOf(m, screenOf(ui.screen)).find((s) => s.id === ui.state)?.el;
+  const part = $('board').querySelector(`[data-el="${el}"]`)?.closest('.g-part');
+  part?.querySelector('.g-error, .g-lag, .g-empty, .f-film')?.scrollIntoView({ block: 'nearest' });
+}
+
 function show(screen, state = 'normal', lit = null) {
   Object.assign(ui, { screen: screen || null, state, lit });
   say('');
   draw();
   if (!lit) $('stage').scrollTop = 0;
+  seekState();
+}
+
+/* The screen alone at its real size: over the whole display, or over the window where the browser refuses that. */
+function setFull(on) {
+  if (ui.full === on) return;
+  ui.full = on;
+  draw();
+  seekState();
+  if (on) {
+    $('board').querySelector('.leave').focus();
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    if (document.fullscreenElement) document.exitFullscreen();
+    $('full').focus();
+  }
 }
 
 function find(id, state) {
@@ -150,6 +216,7 @@ function find(id, state) {
   show(e.screen || e.suggest, state, id);
   $('source').querySelector('.is-lit')?.scrollIntoView({ block: 'nearest' });
   $('board').querySelector('.is-lit')?.scrollIntoView({ block: 'nearest' });
+  seekState();
 }
 
 async function open(id) {
@@ -170,6 +237,7 @@ function playTo(stop) {
   if (stop === 0) ui.level = 'design';
   const at = m.flow.stops[stop];
   show(at ? at.screen : ui.screen);
+  if (ui.full && !at) say(`${m.flow.name} is complete.`); // the bar that says so is out of sight
   if (stop >= 0) $('stage').focus({ preventScroll: true });
 }
 
@@ -231,7 +299,13 @@ function fix(kind, id) {
 $('model').addEventListener('change', (ev) => { ui.screen = null; ui.state = 'normal'; open(ev.target.value); });
 $('level').addEventListener('change', (ev) => { ui.level = ev.target.value; draw(); });
 $('identity').addEventListener('change', (ev) => { ui.identity = ev.target.value; draw(); });
+$('size').addEventListener('change', (ev) => { ui.size = ev.target.value; draw(); seekState(); });
+$('full').addEventListener('click', () => setFull(true));
 $('play').addEventListener('click', () => playTo(0));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') setFull(false); });
+new ResizeObserver(() => { if (m) fit(); }).observe($('stage'));
+addEventListener('resize', () => { if (m) fit(); });
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('button');
@@ -239,7 +313,7 @@ document.addEventListener('click', (ev) => {
   const d = el.dataset;
   if (d.screen !== undefined) show(d.screen);
   else if (d.state) show(ui.screen, d.state);
-  else if (d.width !== undefined) { ui.phone = !ui.phone; draw(); }
+  else if (d.leave !== undefined) setFull(false);
   else if (d.play) playTo(Number(d.play));
   else if (d.find) {
     const c = checks(m)[Number(d.find)];

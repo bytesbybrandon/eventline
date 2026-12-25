@@ -33,7 +33,17 @@
 
 <main class="work" id="work">
   <section class="stage" id="stage" tabindex="-1" aria-label="Screens">
-    <div id="tabs" class="tabs"></div>
+    <div class="stage__top">
+      <div id="tabs" class="tabs"></div>
+      <div class="sizes">
+        <fieldset class="pick" id="size"><legend class="sr">Screen size</legend>
+          <label><input type="radio" name="size" value="desktop">Desktop</label>
+          <label><input type="radio" name="size" value="tablet">Tablet</label>
+          <label><input type="radio" name="size" value="phone">Phone</label>
+        </fieldset>
+        <button type="button" class="btn" id="full" hidden>Full screen</button>
+      </div>
+    </div>
     <div id="bar" class="bar"></div>
     <div id="board" class="board"><p>Loading the model.</p></div>
     <p id="say" class="say" role="status"></p>

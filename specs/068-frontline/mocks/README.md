@@ -26,6 +26,13 @@ Red film covers whatever is not settled yet, and the visitor takes it off.
 - On a small screen, or with reduced motion, the first sheet comes off as soon as the visitor scrolls, and the page never holds the scroll.
 - `peel.js` works out the fold and sets it as custom properties, and `landing.css` draws it.
 
+## Screen sizes in the app
+
+- Every screen is laid out at a device's size and scaled down to fit, never up: desktop 1280 × 800, tablet 820 × 1180 and phone 390 × 844.
+- A screen longer than its device scrolls inside it, and choosing a state scrolls to what changed.
+- The size applies to the thumbnails and to a playing flow too, and is kept in the address as `size`.
+- Full screen shows one screen with no frame at the display's own size, and Esc leaves it.
+
 ## Screens
 
 | Model | Screen | Who | In the model |
