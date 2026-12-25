@@ -193,7 +193,7 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
   | a bad invocation (FR-006, FR-010, FR-011) | 2 | `error: ...` and `help[1]` |
   | anything else, including an `ERR_*` code with no `errno` or `syscall`, and `decodeDocument` or `project` failing after the gate passed | 70 | `error: archline hit an unexpected error: <message>` |
 
-- **FR-013**: The arguments MUST be parsed with Node's `util.parseArgs`, so archline-axi adds no dependency beyond its two pins: once the command word is known, with `strict: true` and that command's own options, every `ERR_PARSE_ARGS_*` error mapped to exit 2 with archline-axi's own one-line message.
+- **FR-013**: The arguments MUST be parsed with Node's `util.parseArgs`, so archline-axi adds no dependency beyond its two pins: once the command word is known, with `strict: true` and that command's own options, every `ERR_PARSE_ARGS_*` error mapped to exit 2 with archline-axi's own one-line message (`unknown option`, `needs a value`, `takes no value`); with positionals allowed, `ERR_PARSE_ARGS_UNKNOWN_OPTION` and `ERR_PARSE_ARGS_INVALID_OPTION_VALUE` are the only two it throws.
 
 **Output**
 
@@ -201,7 +201,7 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
   - TOON tables: `name[N]{col,col}:`, then one line per row indented two spaces, cells CSV-quoted when they hold a comma, a quote or a line break, and `name: 0 results` for an empty table;
   - TOON objects: `name:`, then one `  key: value` line per key;
   - text tables: `name:`, then one `col: value, col: value` line per row with no indent, and `name: (empty)` for an empty table;
-  - one change from `lib/output.js`: an absent cell (`null` or `undefined`) prints as nothing in text as it does in TOON, where `lib/output.js` prints `undefined` in text;
+  - one change from `lib/output.js`: in text, a `null` or `undefined` value prints as nothing, as TOON tables print it, where `lib/output.js` prints `null` or `undefined`; TOON objects keep printing `null`, as `lib/output.js` does;
   - text objects: `name:`, then one `key: value, key: value` line;
   - JSON: two-space indented, with a final line break.
 - **FR-015**: The home view and the folder listing MUST write their hint block the way eventline-axi writes its `help` block: a blank line, `next_step[N]:`, then one line per hint indented two spaces, each starting `Run \`archline-axi ...\``.

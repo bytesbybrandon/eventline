@@ -44,9 +44,9 @@ const bad = (message, help) => new Exit(2, message, [help]);
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(a) where a = arguments
- * - Cyclomatic Complexity (CC): 8 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 8; threshold <= 15
  * - Caching: none
  */
 export function commandOf(argv) {
@@ -66,9 +66,9 @@ export function commandOf(argv) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(a) where a = arguments
- * - Cyclomatic Complexity (CC): 9 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 11 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 11; threshold <= 15
  * - Caching: none
  */
 export function invocation({ name, spec, args }) {
@@ -88,12 +88,13 @@ export function invocation({ name, spec, args }) {
   return { name, spec, values, target: positionals[0] ?? null };
 }
 
-// parseArgs' own messages name the option in quotes; archline-axi says it in one line of its own.
+// parseArgs' own messages name the option in quotes; archline-axi says it in one line of its own (FR-013).
+// With strict: true and positionals allowed, these two codes are every ERR_PARSE_ARGS_* error parseArgs throws.
 function parseArgsMessage(e) {
-  const option = /'([^']+)'/.exec(e.message)?.[1] ?? '';
+  const option = /'([^']+)'/.exec(e.message)?.[1];
   if (e.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') return `unknown option '${option}'`;
-  if (e.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') return `option '${option}' needs a value`;
-  throw e;
+  if (e.code !== 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') throw e;
+  return /does not take an argument/.test(e.message) ? `option '${option}' takes no value` : `option '${option}' needs a value`;
 }
 
 /**
@@ -102,9 +103,9 @@ function parseArgsMessage(e) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(F) where F = folder entries
- * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 8; threshold <= 15
  * - Caching: none
  */
 export function filesOf(target) {
@@ -125,10 +126,13 @@ function statOf(target) {
   try { return fs.statSync(target); } catch (e) { throw readError(e, target); }
 }
 
+// FR-012: a Node system error carries errno or syscall; another ERR_* code is a bug (exit 70).
+const systemError = (e) => e?.errno !== undefined || Boolean(e?.syscall);
+
 // FR-012: what a throw while reading the model or the sidecar means.
 function readError(e, file) {
   if (typeof e?.line === 'number') return new Exit(1, `parse failed: ${e.message}`);
-  if (e && (e.errno !== undefined || e.syscall)) return new Exit(74, `cannot read ${e.path ?? file}: ${e.code}`);
+  if (systemError(e)) return new Exit(74, `cannot read ${e.path ?? file}: ${e.code}`);
   if (/^No \.dsl files in /.test(e?.message)) return new Exit(1, e.message);
   return e;
 }
@@ -142,9 +146,9 @@ const prepare = (text) => text.replace(/\r\n/g, '\n').replace(/\n*$/, '\n');
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(model + text): one load, one translation, one parseArch
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 6 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 90% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 6; threshold <= 15
  * - Caching: none
  */
 export function open(target) {
@@ -167,9 +171,9 @@ export function open(target) {
  * # Performance & Risk Budget
  * - Tier: P1 (open a document < 300 ms)
  * - Complexity: O(model): one decodeDocument, which projects
- * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 2 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 2; threshold <= 15
  * - Caching: none
  */
 export function documentOf(opened) {
@@ -178,11 +182,11 @@ export function documentOf(opened) {
     throw new Exit(1, `line ${first.source.line}: ${first.message}`, [`Run \`archline-axi check ${opened.target}\` to see every finding`]);
   }
   const facts = { version: DOC_VERSION, arch: opened.arch, source: opened.imported.source, positions: {}, history: [] };
-  const r = decodeDocument(JSON.stringify(facts), { parse });
-  if (!r.ok) throw new Error(r.error.message);
-  return r.value;
+  return valueOf(decodeDocument(JSON.stringify(facts), { parse }));
 }
 
+// A result the gate or the validated flags should have made ok; a failed one is a bug (exit 70).
+const valueOf = (r) => { if (r.ok) return r.value; throw new Error(r.error.message); };
 const count = (ds, severity) => ds.filter((d) => d.severity === severity).length;
 const stem = (o) => o.name.replace(/\.dsl$/, '');
 const archName = (o) => (o.files.sidecar ? path.basename(o.files.sidecar) : null);
@@ -194,9 +198,9 @@ const block = (name, lines) => [`${name}[${lines.length}]:`, ...lines.map((l) =>
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(model + text), plus one projection when the gate passes
- * - Cyclomatic Complexity (CC): 9 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 10 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 10; threshold <= 15
  * - Caching: none
  */
 export function home(o, fmt) {
@@ -227,9 +231,9 @@ export function home(o, fmt) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(F log F) where F = folder entries
- * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 5 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 5; threshold <= 15
  * - Caching: none
  */
 export function listing(fmt) {
@@ -248,9 +252,9 @@ export function listing(fmt) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(f) where f = findings
- * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 3 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 3; threshold <= 15
  * - Caching: none
  */
 export function check(o, fmt) {
@@ -266,9 +270,9 @@ export function check(o, fmt) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(N + E) after one projection
- * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 2 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 2; threshold <= 15
  * - Caching: none
  */
 export function graph(o, fmt) {
@@ -288,9 +292,8 @@ function rules(fmt) {
 // draft: archline's starting text in the mode asked for (FR-018); the model only has to translate.
 function draft(o, fmt, mode) {
   const archline = createArchline({ clock: systemClock, ids: uuidv7Ids });
-  const r = archline.changeStyle(archline.initialState(), mode);
-  if (!r.ok) throw new Error(r.error.message);
-  return fmt.format === 'json' ? fmt.json({ arch: r.value.arch }) : r.value.arch;
+  const { arch } = valueOf(archline.changeStyle(archline.initialState(), mode));
+  return fmt.format === 'json' ? fmt.json({ arch }) : arch;
 }
 
 /**
@@ -299,17 +302,16 @@ function draft(o, fmt, mode) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: O(model): one decode and one encode
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 4 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 4; threshold <= 15
  * - Caching: none
  */
 export function exportDoc(o, fmt, out) {
   const text = `${encodeDocument(documentOf(o))}\n`;
   if (!out) return text;
   try { fs.writeFileSync(out, text); } catch (e) {
-    if (e?.errno === undefined && !e?.syscall) throw e;
-    throw new Exit(74, `cannot write ${out}: ${e.code}`);
+    throw systemError(e) ? new Exit(74, `cannot write ${out}: ${e.code}`) : e;
   }
   return fmt.formatObject('export', { wrote: out, format: DOC_VERSION });
 }
@@ -337,9 +339,9 @@ function helpText(name) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: the command's own
- * - Cyclomatic Complexity (CC): 11 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 9 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 9; threshold <= 15
  * - Caching: none
  */
 export function runCommand(argv) {
@@ -363,9 +365,9 @@ export function runCommand(argv) {
  * # Performance & Risk Budget
  * - Tier: P1 (one CLI command end to end < 300 ms)
  * - Complexity: the command's own
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 12
- * - Branch Coverage: measured by npm run measure; target >= 80%
- * - CRAP Score: from those; threshold <= 15
+ * - Cyclomatic Complexity (CC): 4 measured by scripts/measure.js; target <= 12
+ * - Branch Coverage: 100% from test/cli.test.js and test/output.test.js; target >= 80%
+ * - CRAP Score: 4; threshold <= 15
  * - Caching: none
  */
 export function main(argv) {

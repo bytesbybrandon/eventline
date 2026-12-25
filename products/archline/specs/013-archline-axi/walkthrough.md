@@ -1,16 +1,13 @@
 # archline-axi walkthrough on the billing model
 
-This walks the commands of [spec.md](spec.md) through the contract's billing model, `specs/068-frontline/examples/billing.dsl` on productline `origin/main` at `9f70982` (archline and eventline-axi code unchanged since `a91de08`).
-The goldens A2 records come from its real run, since PR 307 may change replica numbers first; this file fixes the shapes.
+This walks the commands of [spec.md](spec.md) through the billing model, `test/fixtures/cli/billing.dsl`, a copy of `specs/068-frontline/examples/billing.dsl`.
 
 ## Which outputs are real
 
-- **Real**: every block marked "real" was printed by a scratch prototype that calls only `src/index.js` exports, `eventline-axi/node`'s `load`, `eventline-axi/parser` and eventline-axi's `lib/output.js` encoder, exactly as the spec's command table says.
-  The data in those blocks (rows, counts, messages, exit codes) comes from archline's engine; the framing lines (`description`, `model`, `arch`, `style`, `next_step`) are the spec's proposed wording, printed by the prototype.
-- **Hand-written**: blocks marked "hand-written" (`--version`, unknown flags, commands and formats, a missing file, a parse failure's wording) show what the spec requires; the prototype does not implement general argument parsing.
-- The repository has no `billing.arch`.
-  Part 1 uses none, so every command runs on `DEFAULT_ARCH`.
-  Part 2 uses a `billing.arch` written for this walkthrough, with one deliberate mistake.
+- Every block was printed by `bin/archline-axi.mjs` on branch `feat/archline-axi`, with the fixtures in `test/fixtures/cli/`, and is re-recorded after `main` is merged in.
+- `test/fixtures/cli/golden/` holds the same outputs for Parts 1 and 2, which `test/cli.test.js` compares byte for byte (SC-001).
+- Part 1 uses no sidecar, so every command runs on `DEFAULT_ARCH`.
+- Part 2 uses `test/fixtures/cli/billing.arch`, written for this walkthrough, with one deliberate mistake.
 
 ## Part 1: no sidecar
 
@@ -203,7 +200,19 @@ $ archline-axi check billing.dsl -f json
       "endLine": null
     }
   },
-  ...
+  {
+    "severity": "warn",
+    "rule": "unknown-reference",
+    "namespace": "arch",
+    "tier": "extension",
+    "message": "Invoices is not a read model of the imported model. The imported model's read models: InvoiceStatus, OverdueInvoices",
+    "category": "references",
+    "source": {
+      "file": null,
+      "line": 9,
+      "endLine": 9
+    }
+  }
 ]
 ```
 
@@ -458,7 +467,7 @@ error: . has 2 .arch files (billing.arch, ops.arch); keep one
 ```
 
 Exit 1.
-A folder with no `.dsl` file prints `load`'s own `error: No .dsl files in <folder>` and exits 1 (the message is real; the prototype let it throw).
+A folder with no `.dsl` file prints `load`'s own `error: No .dsl files in <folder>` and exits 1.
 
 ### No argument (real)
 
@@ -521,7 +530,7 @@ error: Write @arch.cache, @arch.cache(redis), @arch.cache(ttl=5m) or @arch.cache
 
 Exit 1, a `BusinessError` from `importEventlineDsl`.
 
-### Bad invocations (hand-written)
+### Bad invocations (real)
 
 ```
 $ archline-axi --version
@@ -552,13 +561,13 @@ error: cannot read missing.dsl: ENOENT
 Exit codes: 0, 0, 2, 2, 2, 74.
 `grpah` is not a path and has no separator or `.dsl`, so it is an unknown command; `missing.dsl` ends in `.dsl`, so it is a path that cannot be read.
 
-### A model that does not parse (hand-written message, real error)
+### A model that does not parse (real)
 
 `load` throws the parser's `ParseError` with a numeric `line`; archline-axi prints it as eventline-axi does:
 
 ```
 $ archline-axi broken.dsl
-error: parse failed: Unexpected "oops". A statement starts with system, context, ... (line 2)
+error: parse failed: Unexpected "oops". A statement starts with system, context, actor, service, worker, boundary, view or readmodel, "actor -> command(...)", "event { ... }", "from [ReadModel] -> worker -> command()", "every 5 minutes", "policy Name = ...", "event name { fields }", or "flow Name { step, step }" (line 2)
 ```
 
 Exit 1.

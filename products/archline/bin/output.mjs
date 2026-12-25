@@ -19,9 +19,9 @@ export default class Formatter {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(R·F) where R = rows, F = fields
-   * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 12
-   * - Branch Coverage: 100% from test/output.test.js; target >= 80%
-   * - CRAP Score: 3.0; threshold <= 15
+   * - Cyclomatic Complexity (CC): 5 measured by scripts/measure.js; target <= 12
+   * - Branch Coverage: 100% from test/output.test.js and test/cli.test.js; target >= 80%
+   * - CRAP Score: 5; threshold <= 15
    * - Caching: none
    */
   toon(header, rows, fields) {
@@ -38,9 +38,9 @@ export default class Formatter {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(z) where z = size of the data
-   * - Cyclomatic Complexity (CC): 1; target <= 12
-   * - Branch Coverage: 100%; target >= 80%
-   * - CRAP Score: 1.0; threshold <= 15
+   * - Cyclomatic Complexity (CC): 1 measured by scripts/measure.js; target <= 12
+   * - Branch Coverage: 100% from test/output.test.js and test/cli.test.js; target >= 80%
+   * - CRAP Score: 1; threshold <= 15
    * - Caching: none
    */
   json(data) {
@@ -53,9 +53,9 @@ export default class Formatter {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(R·F) where R = rows, F = fields
-   * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 12
-   * - Branch Coverage: 100% from test/output.test.js; target >= 80%
-   * - CRAP Score: 3.0; threshold <= 15
+   * - Cyclomatic Complexity (CC): 5 measured by scripts/measure.js; target <= 12
+   * - Branch Coverage: 100% from test/output.test.js and test/cli.test.js; target >= 80%
+   * - CRAP Score: 5; threshold <= 15
    * - Caching: none
    */
   text(header, rows, fields) {
@@ -72,9 +72,9 @@ export default class Formatter {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(R·F)
-   * - Cyclomatic Complexity (CC): 3; target <= 12
-   * - Branch Coverage: 100%; target >= 80%
-   * - CRAP Score: 3.0; threshold <= 15
+   * - Cyclomatic Complexity (CC): 3 measured by scripts/measure.js; target <= 12
+   * - Branch Coverage: 100% from test/output.test.js and test/cli.test.js; target >= 80%
+   * - CRAP Score: 3; threshold <= 15
    * - Caching: none
    */
   formatOutput(header, rows, fields) {
@@ -91,9 +91,9 @@ export default class Formatter {
    * # Performance & Risk Budget
    * - Tier: P1 (< 300 ms)
    * - Complexity: O(K) where K = keys
-   * - Cyclomatic Complexity (CC): 3; target <= 12
-   * - Branch Coverage: 100%; target >= 80%
-   * - CRAP Score: 3.0; threshold <= 15
+   * - Cyclomatic Complexity (CC): 3 measured by scripts/measure.js; target <= 12
+   * - Branch Coverage: 100% from test/output.test.js and test/cli.test.js; target >= 80%
+   * - CRAP Score: 3; threshold <= 15
    * - Caching: none
    */
   formatObject(header, data) {

@@ -114,6 +114,7 @@ test('FR-010: every bad invocation exits 2 with what was wrong and the valid val
   failed(run(['check', 'billing.dsl', '--bogus']), 2, `error: unknown option '--bogus'\n${flags}`);
   failed(run(['check', 'billing.dsl', '--mode', 'eda']), 2, `error: unknown option '--mode'\n${flags}`);
   failed(run(['check', 'billing.dsl', '-f']), 2, `error: option '-f, --format <value>' needs a value\n${flags}`);
+  failed(run(['check', 'billing.dsl', '--help=1']), 2, `error: option '-h, --help' takes no value\n${flags}`);
   failed(run(['check']), 2, 'error: check needs a model\nhelp[1]:\n  Usage: archline-axi check <model>\n');
   failed(run(['graph', 'billing.dsl', 'other.dsl']), 2, "error: unexpected argument 'other.dsl'\nhelp[1]:\n  Usage: archline-axi graph <model>\n");
   failed(run(['rules', 'billing.dsl']), 2, "error: unexpected argument 'billing.dsl'\nhelp[1]:\n  Usage: archline-axi rules\n");
@@ -157,6 +158,11 @@ test('FR-012: every error maps to its exit code and message', () => {
   failed(run(['export', 'billing.dsl', '-o', ro]), 74, `error: cannot write ${ro}: ENOENT\n`);
   const sideErr = "data:text/javascript,import fs from 'node:fs';const r=fs.readFileSync;fs.readFileSync=(p,...a)=>{if(String(p).endsWith('.arch')){const e=new Error('nope');e.code='ERR_NOPE';throw e}return r(p,...a)}";
   failed(run(['billing.dsl'], { nodeArgs: ['--import', sideErr] }), 70, 'error: archline hit an unexpected error: nope\n');
+  // decodeDocument refusing a document the gate passed is a bug in archline, not the user's input.
+  const refuse = "data:text/javascript,import{registerHooks}from'node:module';registerHooks({load(u,c,n){const r=n(u,c);if(u.endsWith('/src/adapters/document-codec.js'))r.source=String(r.source).replace('export function decodeDocument(','export function decodeDocument(){return{ok:false,error:{message:\\'refused\\'}}}\\nfunction original(');return r}})";
+  failed(run(['graph', 'billing.dsl'], { nodeArgs: ['--import', refuse] }), 70, 'error: archline hit an unexpected error: refused\n');
+  const writeErr = "data:text/javascript,import fs from 'node:fs';fs.writeFileSync=()=>{const e=new Error('odd');e.code='ERR_ODD';throw e}";
+  failed(run(['export', 'billing.dsl', '-o', path.join(tmp(), 'x.json')], { nodeArgs: ['--import', writeErr] }), 70, 'error: archline hit an unexpected error: odd\n');
   const boom = 'data:text/javascript,process.stdout.write=()=>{throw new TypeError("boom")}';
   failed(run(['rules'], { nodeArgs: ['--import', boom] }), 70, 'error: archline hit an unexpected error: boom\n');
 });

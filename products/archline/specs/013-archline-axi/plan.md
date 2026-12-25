@@ -103,15 +103,15 @@ The CLI fixtures sit in `test/fixtures/cli/`, because `test/workflows.test.js` r
 | FR-001 | `test/cli.test.js` "FR-001: one package carries the CLI and the library": `name` is `archline-axi`, `main` and `exports["."]` are `src/index.js` |
 | FR-002 | the same file, "FR-002": `bin` is `{ "archline-axi": "bin/archline-axi.mjs" }` and `bin/archline.mjs` is gone |
 | FR-003 | "FR-003": version `0.1.0` and `private: true` |
-| FR-004 | `test/dependencies.test.js`: no app file imports `archline`, every engine import is `archline-axi`, `appProblems` refuses `archline-axi/...`; a lint case that a view importing `archline-axi` is refused; productline's tests import `archline-axi` and pass |
+| FR-004 | `test/dependencies.test.js`: no app file imports `archline`, every engine import is `archline-axi`, `appProblems` refuses `archline-axi/...`; `app/scripts/check-engine-rule.mjs`, run by the app's `npm run lint`, shows a view importing `archline-axi` is refused; productline's tests import `archline-axi` and pass |
 | FR-005 | `test/ports.test.js` has no AC8 case; `test/document-store.test.js` has no `fileDocumentStore`; `src/index.js` does not export it ("FR-005" in `test/cli.test.js`) |
 | FR-006 | "FR-006": `-f yaml` exits 2 with the three formats |
 | FR-007 | "SC-002": `--version` and `-v` resolve only the entry |
 | FR-008 | "FR-008": `--help`, `-h`, `help` and `help draft` exit 0 and list the commands or the command's flags |
 | FR-009 | "FR-009": a bad flag on a model that does not parse exits 2, not 1 |
-| FR-010 | "FR-010": one case per row: unknown flag, flag not taken by the command, flag with no value, missing argument, extra positional, unknown mode, `-o` naming the model, the sidecar, and a folder model's file |
+| FR-010 | "FR-010": one case per row: unknown flag, flag not taken by the command, flag with no value, a value on a flag that takes none, missing argument, extra positional, unknown mode, `-o` naming the model, the sidecar, and a folder model's file |
 | FR-011 | "FR-011": one case per condition: a known command, an existing path without `.dsl`, a path with a separator, a `.dsl` name that does not exist (74), and an unknown word (2) |
-| FR-012 | "FR-012": one case per row, the 70 row through a hook that makes `decodeDocument`'s output unreadable and through an `ERR_*` error with no `errno` |
+| FR-012 | "FR-012": one case per row; the 70 row through a load hook that makes `decodeDocument` refuse a document the gate passed, an `ERR_*` error with no `errno` while reading and while writing, and a throw from stdout |
 | FR-013 | covered by FR-010's cases; `test/dependencies.test.js` refuses any new package |
 | FR-014 | `test/output.test.js`: every TOON and text shape, quoting, empty tables and the absent text cell |
 | FR-015, FR-016 | the home view goldens and "FR-016": `-` counts when the gate fails |
