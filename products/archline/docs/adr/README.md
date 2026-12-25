@@ -26,5 +26,6 @@ Maintain new/changed durable decisions here as individual ADR files.
 - [ADR-0017 The arch.data, arch.ops and arch.flow modules](0017-data-ops-and-flow-modules.md) (accepted)
 - [ADR-0018 The serverless topology and run lines](0018-serverless-and-run.md) (accepted)
 - [ADR-0019 The timeline is saved as facts, in format 7](0019-timeline-saved-as-facts.md) (accepted)
-- [ADR-0020 Documents save the model's source, and draft keys come from ids and contexts](0020-source-only-documents-and-id-keys.md) (accepted)
+- [ADR-0020 Documents save the model's source, and draft keys come from ids and contexts](0020-source-only-documents-and-id-keys.md) (accepted; its draft keys extended by ADR-0022)
 - [ADR-0021 archline's browser app lives in app/, on Dyad's stack](0021-browser-app-in-app.md) (accepted)
+- [ADR-0022 Services, workers and actors are keyed by @id](0022-service-worker-actor-id-keys.md) (accepted)

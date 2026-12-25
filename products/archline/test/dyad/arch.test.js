@@ -98,8 +98,10 @@ test('#id works in each statement kind', { todo: PHASE2 }, () => {
   assert.deepEqual(messages(ided, 'warn'), []);
   assert.ok(ided.cdn[readModelKey('UserProfile', ided)]);
   assert.equal(ided.caches[readModelKey('UserProfile', ided)].engine, 'redis');
-  assert.equal(ided.scaling[serviceKey('TweetFeed')], 2);
-  assert.equal(ided.primaries[serviceKey('TweetFeed')].replicas, 1);
+  // Spec 011: the service is keyed by the boundary's @id.
+  const feed = 'el:microservice:#feed';
+  assert.equal(ided.scaling[feed], 2);
+  assert.equal(ided.primaries[feed].replicas, 1);
 });
 
 test('SetCache on an element with an id writes #id and finds a line written by name', { todo: PHASE2 }, () => {

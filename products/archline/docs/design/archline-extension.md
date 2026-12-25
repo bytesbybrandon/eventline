@@ -72,6 +72,10 @@ store FeedReads { readmodels: #home-timeline; shard: userId; replicas: 2 }
 - Braces hold `key: value` pairs separated by `;` or newlines.
   Lists are comma separated.
 - A reference is `#id` (recommended) or an eventline name.
+  A command, read model, service, worker or actor with an eventline `@id` is keyed by it, so renaming it in eventline keeps its node and its position (spec 011, ADR-0022).
+  A line that names it by `#id` keeps applying after the rename; a line that names it by its old name names nothing and gets `arch.unknown-reference`.
+  The panels write `#id` whenever the element has one.
+  An `@id` written on two different elements keys none of them, and a line by it names nothing.
   A plain name that several contexts have is ambiguous: write it qualified, as `Context.Name`, or by `#id` (`arch.name-ambiguous`).
 - Kinds are checked: `C:` must name a command, `Q:` a read model, `unit` lists services, and `store` lists read models.
 - Numbers take `k` and `m` suffixes.
@@ -133,6 +137,8 @@ Today `auto` and `to-zero` are refused with a message that they aren't available
 - Both set a minimum that later rules keep; `arch.scale-below-target` warns about fixed counts under it.
   Zones become a `region` property once `arch.geo` exists.
 - With no `unit`, every service is its own unit.
+- `unit`, `group`, `scale`, `run` and `primary` name a service or worker by `#id` or by its current name, ignoring case; both reach the same node.
+  A service takes the `@id` of its eventline context, else its boundary, else its declared service.
 - A unit deploys its services together, and each member keeps its own box and store (spec 009 B3).
   `scale`, `run` and `primary` lines naming a unit apply to each member without a line of its own, and ungrouping removes them.
 - Load balancing is derived, not declared.
@@ -357,7 +363,7 @@ Modules are archline's own: to the kernel, `arch` is one extension.
    The Data tab writes `store`, `primary` and `cache` lines, and the Services tab writes `run` lines.
    Still planned: a separate deployment view.
 4. **Planned:** `arch.geo`.
-5. **Done:** `@productline/kernel` runs the parser and the rules; `#id` references in the text; `@arch.cache` and `@arch.shard`, read by the importer; node keys by `@id` and context (spec 009 phase 4, ADR-0020).
+5. **Done:** `@productline/kernel` runs the parser and the rules; `#id` references in the text; `@arch.cache` and `@arch.shard`, read by the importer; node keys by `@id` and context (spec 009 phase 4, ADR-0020), extended to services, workers and actors (spec 011, ADR-0022).
    Still planned: the other `@arch.*` annotations, checking them as a kernel extension, and `extension arch` blocks.
    `parse()` returns the annotations and blocks as raw text, which the kernel can run in the browser.
    The kernel's conformance suite loads CommonJS files, so it can't run on these ES modules as they are.

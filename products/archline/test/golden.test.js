@@ -1,5 +1,6 @@
 // SC-002 and SC-003 (spec 009): archline's recording of spec Appendix C is pinned in golden/archline.json, and differs from
-// the scenarios field of Dyad's at e073b39 only in the scenarios DIFFERENCES lists, each with its Appendix B items.
+// the scenarios field of Dyad's at e073b39 only in the scenarios DIFFERENCES lists, each with its Appendix B items
+// (spec 011's items prefixed 011-).
 // The recording is compared as JSON text, so key order counts. Re-record archline's with UPDATE_GOLDEN=1, and the
 // reference with scripts/record-reference.js.
 import test from 'node:test';
@@ -97,8 +98,8 @@ const DIFFERENCES = {
   'flow.dead-letter': ['B1', 'B2', 'B6', 'B7', 'B8', 'B15'],
   'flow.failure': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'annotations.lines-win': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'ids.each-kind': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15'],
-  'ids.renamed': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15'],
+  'ids.each-kind': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15', '011-K1'],
+  'ids.renamed': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15', '011-K1'],
   'update.same': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'update.keeps-work': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'update.orphan': ['B1', 'B2', 'B6', 'B8', 'B15'],
