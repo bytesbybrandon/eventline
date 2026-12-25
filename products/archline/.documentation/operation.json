@@ -1,44 +1,79 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "d5e63bbe98bfc61c6057db5f9527a4ae615393504fd979e2a7e3093985a8b0da",
-  "source_fingerprint": "d59dbbdfc470e86b2cf92bf0035ffd6a0fbff0316c46e373dfaeef1cdac26ab4",
-  "checkpoint_hash": "7023748bb002a359561661e9a77ea8a931db44f424ef6eb72e246328a455e496",
+  "plan_hash": "016035fae030ccf2c4e9105fdb47573e682d7bb336aeaf48fab1852997bb5b1f",
+  "source_fingerprint": "8f9c7ed9b19c6748dc6c6dd04b4e9844a526ac849885df41c30909963884b651",
+  "checkpoint_hash": "84e606b869f28829da9a2609188d72000906fa4e400b79b858ea52f34201628d",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "docs/architecture/README.md",
+      "path": "README.md",
       "status": "completed",
-      "output_hash": "8181caf90bf818c1d2f584563f20750809e1968aede82a8b7c6abc79fab80de0"
+      "output_hash": "59aad6e637fdec44aaa35045bf2bb9adb86fdbebf313ca7d81b2b3fba98277a3"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "docs/adr/0021-browser-app-in-app.md",
+      "path": "ARCHLINE-AXI.md",
       "status": "completed",
-      "output_hash": "b185cad38f324a99f86068c9e3bbb87b24dca1f072da4b6183cdc54724042840"
+      "output_hash": "a860c580085da2a5803b0e0c8689315a07280a2ff8cc6536bf34417778f33ed6"
     },
     {
       "id": "OP-003",
       "type": "edit",
-      "path": "docs/guardrails/FRONTEND.md",
+      "path": "docs/architecture/README.md",
       "status": "completed",
-      "output_hash": "53cfcbb502f2e9264d21c5d5cad5a200b14e3fc365956615d00913339a5216ba"
+      "output_hash": "62d3c6909c1f4fd66a2b08c3f4cc470246aeb08d45ca121b98a0a4e30bc1a884"
     },
     {
       "id": "OP-004",
       "type": "edit",
-      "path": "docs/guardrails/TEST-STRATEGY.md",
+      "path": "docs/guardrails/ARCHITECTURE.md",
       "status": "completed",
-      "output_hash": "a37460323a29db97e6c018e5e782af76a6de6691c33855dcea595b06ef3d87ff"
+      "output_hash": "29d4ac0e2142f7d7241c09152110028e1d8731e46e21fafe2c70442bf57639e0"
     },
     {
       "id": "OP-005",
       "type": "edit",
-      "path": "app/docs/design-gaps.md",
+      "path": "docs/guardrails/TEST-STRATEGY.md",
       "status": "completed",
-      "output_hash": "a1a1d19836bc5e409e907d4417c03bb11c44104ca7bcbe18560c676f2e3abb6d"
+      "output_hash": "cf2db31d62f600c2336545bd0c3399f44cfc94ec9bd70e91acd7f3f9ac1ef853"
+    },
+    {
+      "id": "OP-006",
+      "type": "edit",
+      "path": "docs/adr/README.md",
+      "status": "completed",
+      "output_hash": "00884f7a95bf40d54d8d49abd708462b5724fe5dcc041764cae9be1afe3b2b4b"
+    },
+    {
+      "id": "OP-007",
+      "type": "edit",
+      "path": "docs/adr/0013-document-store-and-port-contracts.md",
+      "status": "completed",
+      "output_hash": "f79d6d9b987f9eec58660d0f33769a755e2d56ac41e80bb13aed067819daf4dd"
+    },
+    {
+      "id": "OP-008",
+      "type": "edit",
+      "path": "docs/adr/0021-browser-app-in-app.md",
+      "status": "completed",
+      "output_hash": "0effc037eece9e034864cf896fd1e35792e3b1082e05f90cea5b5f2a3b586fff"
+    },
+    {
+      "id": "OP-009",
+      "type": "edit",
+      "path": "specs/constitution.md",
+      "status": "completed",
+      "output_hash": "16da35d6e26c217e156542bd4cc2c0a10a6503e48acee14c578103157bbe6fec"
+    },
+    {
+      "id": "OP-010",
+      "type": "create",
+      "path": "docs/adr/0024-archline-axi-cli-boundary.md",
+      "status": "completed",
+      "output_hash": "2e7e855a77d019b29b46f3069867fc7d7b63c4fcdf1c802428fce5809509cd79"
     }
   ]
 }

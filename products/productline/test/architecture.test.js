@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, importEventlineDsl } from 'archline';
+import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, importEventlineDsl } from 'archline-axi';
 import { openArchitecture, burstEntry, drawable, translate } from '../src/project/architecture.js';
 import { billing, fakeDeps, parse } from './helpers.js';
 

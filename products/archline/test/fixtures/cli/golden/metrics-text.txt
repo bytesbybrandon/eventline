@@ -1,0 +1,2 @@
+metrics:
+burst: up to 3x, availability: 99.95, responseTime: , traffic: 2.2k rps, zones: 0, services: 2, replicas: 0, hasCache: true, hasQueue: false, components: 14

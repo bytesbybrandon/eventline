@@ -1,5 +1,5 @@
 // The project record (spec 069, "Lane C1: the store contract"): eventline's model record plus an optional `project` field.
-import { decodeDocument, DEFAULT_ARCH, DOC_VERSION } from 'archline';
+import { decodeDocument, DEFAULT_ARCH, DOC_VERSION } from 'archline-axi';
 
 export const MODEL = 'eventline.app.v1.model.';
 export const INDEX = 'eventline.app.v1.index';

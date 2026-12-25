@@ -1,0 +1,4 @@
+arch 1
+uses style, deploy, data, ops, flow
+
+style eda event-sourced monolith

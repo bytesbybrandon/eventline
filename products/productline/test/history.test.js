@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_ARCH } from 'archline';
+import { DEFAULT_ARCH } from 'archline-axi';
 import { createProjectStore, createHistory, writeBurst, turnOn, openArchitecture } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage, parse } from './helpers.js';
 

@@ -2,7 +2,7 @@
 // through eventline's own store, productline's store and archline's engine. Both use billing.dsl.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline';
+import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline-axi';
 import { createProjectStore, createHistory, writeBurst, turnOn, openArchitecture, archlineOffer, bringIn } from '../src/index.js';
 import { billing, eventlineStore, fakeDeps, fakeStorage, parse } from './helpers.js';
 

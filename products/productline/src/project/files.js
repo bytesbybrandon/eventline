@@ -1,5 +1,5 @@
 // Files and archline's saved document (spec 069 FR-033 to FR-040). Reading never saves; bringIn does, through the store.
-import { decodeDocument, encodeDocument } from 'archline';
+import { decodeDocument, encodeDocument } from 'archline-axi';
 import { MAX_INPUT, architectureOn, checkProject, fnv1a, fromArchline, modelName, normalize } from './record.js';
 import { openArchitecture } from './architecture.js';
 

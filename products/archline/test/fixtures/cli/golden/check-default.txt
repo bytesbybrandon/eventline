@@ -1,0 +1,3 @@
+check: 0 finding(s) in (none, using the default)
+
+findings: 0 results

@@ -1,6 +1,6 @@
 {
-  "name": "archline",
-  "version": "0.0.1",
+  "name": "archline-axi",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "src/index.js",
@@ -34,7 +34,7 @@
     "src"
   ],
   "bin": {
-    "archline": "bin/archline.mjs"
+    "archline-axi": "bin/archline-axi.mjs"
   },
   "scripts": {
     "test": "node --test",

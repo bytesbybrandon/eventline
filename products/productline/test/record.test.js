@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_ARCH } from 'archline';
+import { DEFAULT_ARCH } from 'archline-axi';
 import { checkProject, modelName, sameText, fnv1a, isEmptyModel, validTimeline, turnOn, hide, freshArchitecture, fromArchline } from '../src/project/record.js';
 import { parse } from './helpers.js';
 

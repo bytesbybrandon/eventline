@@ -7,9 +7,9 @@
 - `src/features/`: application handlers.
   Stamp commands from the clock and id ports, run the injected decider, fold its events.
   Viewer preferences (positions) live here, outside the decider.
-- `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), document store (web storage and files, backends injected), default clock and UUIDv7 id adapters.
-- `bin/` (CLI) is a composition root: it calls `src/index.js` and wires the adapters it injects, such as the eventline parser.
-- `app/` (the browser app, AGPL-3.0-only, ADR-0021) is a composition root too: it reaches the engine only through the package name `archline`, from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`, and may import its own UI packages (React, Vite, Tailwind CSS, shadcn/ui).
+- `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), document store (web storage, backend injected), default clock and UUIDv7 id adapters.
+- `bin/` (the archline-axi CLI, ADR-0024) is a composition root: it calls `src/index.js`, reads the model through `eventline-axi/node` and its `.arch` sidecar, injects the eventline parser, and writes only the `export -o` file.
+- `app/` (the browser app, AGPL-3.0-only, ADR-0021) is a composition root too: it reaches the engine only through the package name `archline-axi`, from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`, and may import its own UI packages (React, Vite, Tailwind CSS, shadcn/ui).
 
 ## Patterns
 
@@ -20,10 +20,11 @@
   Ids are deterministic keys, so the same facts give the same ids and saved positions survive replay.
 - Business rejections are `{ ok: false, error: { kind: 'BusinessError', code, message, details } }`, never exceptions.
 - A failing port or adapter returns a `ServiceError` (`service`, `operation`, `retryable`, `cause`); a throw no adapter expected becomes an `UnexpectedError` (`code: 'unexpected'`) only where a `try` already is or at a composition root, and the caller fails closed (ADR-0012).
-- The CLI exits 1 for `BusinessError`, 74 for `ServiceError` and 70 for `UnexpectedError`.
+- The CLI exits 1 for `BusinessError` and a model or `.arch` text with an error, 2 for a bad command line, 74 for a file it cannot read or write and 70 for `UnexpectedError` (spec 013 FR-012).
 - Events are named `architecture-<what>-<verb>`, one concept per segment (`architecture-store-set`, `architecture-deadletter-set`, `architecture-responsetime-set`; spec 009 B7).
 - Documents from storage, share links or files pass `decodeDocument` (shape, version, `.arch` text, timeline entries, and the model's source translated again by the injected eventline parser) before use, and are written with `encodeDocument`.
-- Saved documents are loaded and saved only through the document store (`webDocumentStore` in the app, `fileDocumentStore` in the CLI); `test/ports.test.js` checks the wiring.
+- The app loads and saves documents only through `webDocumentStore`; `test/ports.test.js` checks the wiring.
+  The CLI never reads a saved document: it builds one with `decodeDocument` from the model and its `.arch` text after `parseArch` accepts the text with the model's names (ADR-0024).
 - Every port has one contract suite in `test/contracts/` (safety layer for every adapter and double, opt-in capability layer); a new adapter or double runs through it (ADR-0013).
 
 ## Forbidden
@@ -36,7 +37,7 @@
 
 ## Layer rules
 
-`test/dependencies.test.js` enforces them: domain imports domain and the `@productline/kernel` package only (ADR-0015); features import features and domain; adapters import adapters, features and domain; `src/index.js` imports any layer; `bin/` imports `src/index.js` only, plus the eventline parser it injects and Node built-ins; no `app/src` file imports an engine file by path or an `archline/<subpath>`, and none leaves `app/`.
+`test/dependencies.test.js` enforces them: domain imports domain and the `@productline/kernel` package only (ADR-0015); features import features and domain; adapters import adapters, features and domain; `src/index.js` imports any layer; `bin/` imports `src/index.js` and its own files, plus `eventline-axi/parser`, `eventline-axi/node` and Node built-ins; no `app/src` file imports an engine file by path or an `archline-axi/<subpath>`, and none leaves `app/`.
 No import cycle between files or between folders under `src/`.
 
 ## Waivers

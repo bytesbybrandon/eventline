@@ -19,7 +19,7 @@ test('measure: each file is held to the tier its package gives it, and CRAP foll
   assert.equal(tierOf('scripts/bench.js', eventline.tiers), 'P2');
   assert.equal(tierOf('src/domain/graph.js', archline.tiers), 'P0');
   assert.equal(tierOf('src/adapters/eventline.js', archline.tiers), 'P1');
-  assert.equal(tierOf('bin/archline.mjs', archline.tiers), 'P1');
+  assert.equal(tierOf('bin/cli.mjs', archline.tiers), 'P1');
   assert.equal(tierOf('scripts/bench.js', archline.tiers), 'P2');
   assert.equal(crap(8, 1), 8);
   assert.equal(crap(10, 0.5), 22.5);

@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 // The bare package name only: a pattern would also match @/lib/archline and @/components/archline/* (spec 010 FR-003).
 const engineOnly = {
-  name: "archline",
+  name: "archline-axi",
   message: "Only src/lib/archline.ts and src/lib/engine.ts import the engine. Import from @/lib/archline.",
 };
 const adapters = {

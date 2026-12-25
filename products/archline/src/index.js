@@ -5,7 +5,7 @@ export { project, metrics } from './domain/projection.js';
 export { MODES, PERSISTENCES, TOPOLOGIES, SHARES, MAX_INSTANCES } from './domain/graph.js';
 export { importEventlineDsl, translateEventlineModel } from './adapters/eventline.js';
 export { systemClock, uuidv7Ids } from './adapters/ports.js';
-export { documentStore, webDocumentStore, fileDocumentStore } from './adapters/document-store.js';
+export { documentStore, webDocumentStore } from './adapters/document-store.js';
 export { encodeDocument, encodeShare, decodeShare, decodeDocument } from './adapters/document-codec.js';
 export { parseArch, archReferences, DEFAULT_ARCH } from './domain/arch/index.js';
 export { RULES } from './domain/arch/rules.js';

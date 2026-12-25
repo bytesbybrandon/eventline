@@ -1,0 +1,5 @@
+check: 2 finding(s) in billing.arch
+
+findings[2]{severity,rule,message,line}:
+  info,unprofiled,"Sized from the default (20 rps): refundInvoice, OverdueInvoices",
+  warn,unknown-reference,"Invoices is not a read model of the imported model. The imported model's read models: InvoiceStatus, OverdueInvoices",9

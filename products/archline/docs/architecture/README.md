@@ -9,10 +9,10 @@ An imported eventline model and the `.arch` text of architecture choices are fol
 - `src/domain/arch/` - the `.arch` text language: lexer, the `arch` extension on `@productline/kernel` (ADR-0015), the modules `style`, `deploy`, `data`, `ops` and `flow` (ADR-0017), the rules and the line edits commands make (ADR-0008, ADR-0016).
 - `src/domain/commands/` - one slice per command, 26 in all, each deciding one command, with its scenarios in `test/commands/` under the same name; `decide` dispatches to them through a `Map` (ADR-0014).
 - `src/features/archline.js` - `createArchline`: handlers that stamp commands from the clock and id ports, fold decider events and record the timeline.
-- `src/adapters/` - eventline translation (with `@arch.cache` and `@arch.shard`), the document codec for storage, share links and files, the document store over web storage and files, and the default clock and UUIDv7 ids.
-- `app/` - the browser app (composition root, ADR-0021); it reaches the engine only through the package name `archline`.
+- `src/adapters/` - eventline translation (with `@arch.cache` and `@arch.shard`), the document codec for storage, share links and files, the document store over web storage, and the default clock and UUIDv7 ids.
+- `app/` - the browser app (composition root, ADR-0021); it reaches the engine only through the package name `archline-axi`.
   It is published on GitHub Pages at https://bytesbybrandon.github.io/productline/archline/ (spec 010 phase 6, `docs/guardrails/RELEASE.md`).
-- `bin/archline.mjs` - the CLI (composition root): `baseline`, `import-eventline`, `edit-arch` and `view`.
+- `bin/archline-axi.mjs` - the CLI, archline-axi (composition root, ADR-0024): `draft`, `check`, `graph`, `metrics`, `rules` and `export` over an eventline model and its `.arch` sidecar; `bin/cli.mjs` holds the commands and `bin/output.mjs` the TOON output ([ARCHLINE-AXI.md](../../ARCHLINE-AXI.md)).
 
 Ports (clock, ids, document store) each have one contract suite in `test/contracts/` that every adapter and test double passes (ADR-0013).
 

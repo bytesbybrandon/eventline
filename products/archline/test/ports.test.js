@@ -14,12 +14,6 @@ idsContract('counterIds', () => counterIds('e'));
 
 const source = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('spec 007 US2 AC8: the CLI reads documents only through the file store', () => {
-  const bin = source('bin/archline.mjs');
-  assert.doesNotMatch(bin, /decodeDocument/);
-  assert.match(bin, /fileDocumentStore\(fs, \{ parse \}\)/);
-});
-
 test('spec 010 FR-007: the app reaches localStorage only by handing it to the web store', () => {
   const app = source('app/src/lib/persistence.ts');
   assert.deepEqual(app.match(/localStorage/g), ['localStorage']);

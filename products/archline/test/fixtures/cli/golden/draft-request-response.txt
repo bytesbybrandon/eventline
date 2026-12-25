@@ -1,0 +1,4 @@
+arch 1
+uses style, deploy, data, ops, flow
+
+style request-response event-sourced monolith

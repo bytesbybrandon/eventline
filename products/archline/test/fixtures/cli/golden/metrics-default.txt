@@ -1,0 +1,11 @@
+metrics:
+  burst: null
+  availability: 99.9
+  responseTime: null
+  traffic: 20 rps
+  zones: 0
+  services: 1
+  replicas: 0
+  hasCache: false
+  hasQueue: false
+  components: 8
