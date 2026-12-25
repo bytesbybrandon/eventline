@@ -25,3 +25,4 @@ coverage/
 /.reactive/
 /.lavish/
 .playwright-mcp/
+.dyad/
