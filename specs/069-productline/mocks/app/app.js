@@ -1,4 +1,4 @@
-// The app: the text, the room built from it, and the selected block unfolded into its three sides.
+// The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp } from '../camera.js';
 import { architectureSvg, esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
 import { layout } from './layout.js';
@@ -17,7 +17,8 @@ const SIDES = {
 const CORNER = { turn: 45, tilt: -32 };
 const KINDS = { command: 'a command', event: 'an event', view: 'a read model', worker: 'an automation' };
 const PAUSE = 140; // eventline's own pause before it redraws
-const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: null, open: false, zoom: 1, chosen: 'refundInvoice', screen: null, cached: new Set() });
+// open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, zoom: 1, chosen: 'refundInvoice', screen: null, cached: new Set() });
 
 let example = '';
 let ui = fresh();
@@ -103,9 +104,11 @@ function sideHtml(id) {
   if (b) body = id === 'model' ? `<p>${modelSays(b)}</p>` : id === 'arch' ? `<p>${archSays(b)}</p>` : screensSay(b);
   const lost = id === 'arch' ? [...ui.cached].filter((name) => !r.els.has(name)) : [];
   body += lost.map((name) => `<p class="lost"><code>cache ${esc(name)}</code> names nothing in the model now. It is kept until you <button type="button" data-forget="${esc(name)}">remove it</button>.</p>`).join('');
+  const checks = (body.match(/class="(warn|lost)"/g) || []).length;
+  const flag = checks ? ` <span class="flag">${checks} to check</span>` : '';
   const cache = id === 'arch' && b?.kind === 'view' ? `<button type="button" class="main" data-cache>${ui.cached.has(b.id) ? 'Remove the cache' : 'Cache it for 5 minutes'}</button>` : '';
   const hide = id === 'model' ? '' : `<button type="button" data-hide="${id}">Hide from project</button>`;
-  return `<section class="side side--${id}"><h2><button type="button" data-side="${id}" aria-pressed="${ui.stand === id}">${s.name}</button></h2>${body}<div class="do">${cache}${hide}</div></section>`;
+  return `<section class="side side--${id}"><h2><button type="button" data-side="${id}" aria-pressed="${ui.stand === id}">${s.name}${flag}</button></h2>${body}<div class="do">${cache}${hide}</div></section>`;
 }
 
 /* ---------- drawing ---------- */
@@ -147,11 +150,10 @@ function drawAround() {
   view.classList.toggle('no-arch', !ui.on.arch);
   view.classList.toggle('no-screens', !ui.on.screens);
   mark(room, plan, ui.chosen);
-  $('told').innerHTML = b ? `<b>${esc(b.id)}</b><span>${KINDS[b.kind]}</span>` : 'Select a block to see its three sides.';
+  $('told').innerHTML = b ? `<b>${esc(b.id)}</b><span>${KINDS[b.kind]}</span>` : 'Select a name to see its three sides.';
   $('sides').innerHTML = Object.keys(SIDES).map(sideHtml).join('');
-  $('corner').hidden = !ui.stand;
-  $('open').hidden = !ui.stand;
-  $('open').setAttribute('aria-pressed', String(ui.open));
+  $('ways').hidden = false;
+  for (const w of $('ways').querySelectorAll('[data-way]')) w.setAttribute('aria-pressed', String((w.dataset.way === 'drawing') === ui.open));
   for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open;
   $('state').hidden = !behind;
   $('state').textContent = behind;
@@ -181,25 +183,27 @@ function choose(id, from) {
   if (ui.open) reveal($('drawing'), id);
 }
 
-/* Turns the room to face a side, or back to the corner. A blank side is added first. */
+/* Shows a side, or in the room, goes back to the corner. A blank side is added first. */
 function stand(side) {
-  if (side) ui.on[side] = true;
+  if (side) {
+    ui.on[side] = true;
+    ui.last = side;
+  }
   ui.stand = side;
-  ui.open = ui.open && Boolean(side);
   ui.zoom = 1;
   ui.screen = null;
   draw();
   if (ui.open) reveal($('drawing'), ui.chosen);
 }
 
-/* Reads the text again. When it can't be read, the room keeps what it had and says so. */
+/* Reads the text again. When it can't be read, everything keeps what it had and says so. */
 function follow() {
   let next;
   try {
     next = read($('text').value);
     behind = '';
   } catch (err) {
-    behind = `The room is behind. It shows the last version that could be read. ${err.message}`;
+    behind = `Behind: showing the last version that could be read. ${err.message}`;
   }
   if (next) {
     r = next;
@@ -234,7 +238,7 @@ $('sides').addEventListener('click', (ev) => {
     $('sides').querySelector(`[data-side="${side}"]`).focus();
   } else if (hide) {
     ui.on[hide] = false;
-    if (ui.stand === hide) stand(null);
+    if (ui.stand === hide) stand(ui.open ? 'model' : null);
     else draw();
     $('sides').querySelector(`[data-side="${hide}"]`).focus();
   } else if (forget !== undefined || cache !== undefined) {
@@ -245,16 +249,47 @@ $('sides').addEventListener('click', (ev) => {
     $('sides').querySelector(forget === undefined ? '[data-cache]' : '[data-side="arch"]')?.focus();
   }
 });
-$('corner').addEventListener('click', () => {
-  const side = ui.stand;
-  stand(null);
-  $('sides').querySelector(`[data-side="${side}"]`).focus();
+$('ways').addEventListener('click', (ev) => {
+  const way = ev.target.closest('[data-way]')?.dataset.way;
+  if (!way) return;
+  ui.open = way === 'drawing';
+  stand(ui.open ? (ui.on[ui.last] ? ui.last : 'model') : null);
 });
-$('open').addEventListener('click', () => {
-  ui.open = !ui.open;
-  draw();
-  if (ui.open) reveal($('drawing'), ui.chosen);
+$('fold').addEventListener('click', () => {
+  const folded = $('under').classList.toggle('is-folded');
+  $('fold').setAttribute('aria-expanded', String(!folded));
 });
+
+/* ---------- the width of the text ---------- */
+
+/* Asks for a share of the window, then keeps what the limits in app.css allowed. */
+function split(percent) {
+  const share = () => ($('editor').offsetWidth / $('work').offsetWidth) * 100;
+  if (percent === null) $('work').style.removeProperty('--split');
+  else {
+    $('work').style.setProperty('--split', `${clamp(percent, 0, 100)}%`);
+    $('work').style.setProperty('--split', `${share()}%`);
+  }
+  $('split').setAttribute('aria-valuenow', String(Math.round(share())));
+}
+$('split').addEventListener('pointerdown', (ev) => {
+  if (ev.button) return;
+  $('split').setPointerCapture(ev.pointerId);
+  $('split').classList.add('is-held');
+});
+$('split').addEventListener('pointermove', (ev) => {
+  if ($('split').hasPointerCapture(ev.pointerId)) split((ev.clientX / $('work').offsetWidth) * 100);
+});
+$('split').addEventListener('lostpointercapture', () => $('split').classList.remove('is-held'));
+$('split').addEventListener('dblclick', () => split(null));
+$('split').addEventListener('keydown', (ev) => {
+  const at = Number($('split').getAttribute('aria-valuenow'));
+  const to = { ArrowLeft: at - 2, ArrowRight: at + 2, Home: 0, End: 100 }[ev.key];
+  if (to === undefined) return;
+  ev.preventDefault();
+  split(to);
+});
+
 view.addEventListener('click', (ev) => {
   const by = ev.target.closest('[data-zoom]')?.dataset.zoom;
   if (by) zoomBy(Number(by));
@@ -327,6 +362,9 @@ start().then((text) => {
   drawRoom();
   draw();
   kick = camera(view, room, place, { press: choose, ease: 0.13 });
-  if (ui.chosen) reveal($('editor'), ui.chosen);
+  if (ui.chosen) {
+    reveal($('editor'), ui.chosen);
+    reveal($('drawing'), ui.chosen);
+  }
   setTimeout(() => view.classList.add('is-live'), 1700); // once the first blocks have dropped in
 }).catch((err) => { $('told').textContent = `The mock could not start (${err.message}).`; });

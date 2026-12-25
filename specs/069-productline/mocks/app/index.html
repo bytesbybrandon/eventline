@@ -15,7 +15,7 @@
 <a class="skip" href="#text">Skip to the model</a>
 
 <!-- The text, the room it makes, and the selected block unfolded into its three sides. -->
-<div class="work">
+<div class="work" id="work">
   <header class="top">
     <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
     <h1 id="project">billing</h1>
@@ -26,17 +26,19 @@
   <main class="text scroll" id="editor">
     <div class="edit">
       <pre id="mirror" aria-hidden="true"></pre>
-      <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="The model. The room follows as you type." aria-describedby="state"></textarea>
+      <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="The model. The drawing follows as you type." aria-describedby="state"></textarea>
     </div>
   </main>
+
+  <div class="split" id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editor" aria-valuenow="38" aria-label="Width of the text" title="Drag to resize. Double-click to reset."></div>
 
   <section class="view" id="view" aria-label="The model as a room">
     <div class="room" id="room"></div>
     <div class="dock">
       <p class="told" id="told" role="status">Loading billing.dsl.</p>
-      <div class="bar">
-        <button type="button" id="corner" hidden>Back to the corner</button>
-        <button type="button" id="open" aria-pressed="false" hidden>Full drawing</button>
+      <div class="bar" id="ways" role="group" aria-label="How to see it" hidden>
+        <button type="button" data-way="drawing" aria-pressed="true">Full drawing</button>
+        <button type="button" data-way="room" aria-pressed="false">Room</button>
         <button type="button" class="zoom" data-zoom="0.8" aria-label="Further away">&minus;</button>
         <button type="button" class="zoom" data-zoom="1.25" aria-label="Closer">+</button>
       </div>
@@ -50,7 +52,10 @@
   </section>
   <p class="behind" id="state" role="status" hidden></p>
 
-  <section class="sides" id="sides" aria-label="The three sides of what is selected"></section>
+  <section class="under" id="under" aria-label="The three sides of what is selected">
+    <div class="sides" id="sides"></div>
+    <button type="button" class="fold" id="fold" aria-expanded="true" aria-controls="sides" aria-label="Details of the three sides" title="Show or hide the details"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+  </section>
 </div>
 <script type="module" src="app.js"></script>
 </body>

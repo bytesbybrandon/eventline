@@ -57,8 +57,12 @@ On a phone it is a band above the text.
 
 ## The app
 
-The text is on the left, and the room on the right is built from it as you type.
-Under the room, the selected block is unfolded into its three sides, which are also how you turn the room and add or hide a part.
+The text is on the left, and what is on the right is built from it as you type.
+It opens on the full drawing of the model, and **Room** switches to the blocks.
+Under that, the selected block is unfolded into its three sides, which are also how you change side and add or hide a part.
+
+- Drag the edge of the text to resize it, or focus it and use the arrow keys; double-clicking resets it.
+- The arrow beside the three sides folds them down to their headings, and a heading then says how many warnings it is hiding.
 
 `app/layout.js` finds a place for every block with three rules:
 
@@ -68,7 +72,7 @@ Under the room, the selected block is unfolded into its three sides, which are a
 
 - A block that is still in the model glides to its new place, and one whose name was retyped stays the same block.
 - A large model starts zoomed in on the selected block, so its names stay readable.
-- **Full drawing** opens the working drawing of the side you face, which holds more than a block can.
+- **Full drawing** is the working drawing of one side, which holds more than a block can.
 - `app/live.js` draws the blocks and walls, with the helpers in `room.js`.
 
 ## What is real and what is not
@@ -83,8 +87,8 @@ Under the room, the selected block is unfolded into its three sides, which are a
 
 ## Try this in the app
 
-1. Rename `refundInvoice` in the text and watch its block follow.
-2. Delete a closing bracket: the room keeps its last good version and says it is behind.
+1. Rename `refundInvoice` in the text and watch the drawing follow, then do it again in the room.
+2. Delete a closing bracket: the drawing keeps its last good version and says it is behind.
 3. Select `OverdueInvoices`, cache it, then rename it in the text: the choice is kept and flagged.
 4. With that cache in place, add Screens and select the read model: a check appears that needs both aspects.
 
