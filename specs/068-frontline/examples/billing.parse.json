@@ -1,0 +1,452 @@
+{
+  "system": {
+    "name": "BillingPlatform",
+    "externals": [
+      {
+        "name": "stripe",
+        "role": "payments"
+      }
+    ],
+    "dataClassification": [],
+    "constraints": [],
+    "attrs": {
+      "event-naming": "kebab"
+    },
+    "line": 4
+  },
+  "contexts": [
+    {
+      "name": "Billing",
+      "description": "Invoices, refunds and reminders",
+      "role": "core",
+      "publishes": [
+        "invoice-opened",
+        "invoice-refunded"
+      ],
+      "attrs": {},
+      "line": 12
+    },
+    {
+      "name": "Notifications",
+      "description": "Messages to customers",
+      "role": "adapter",
+      "publishes": [],
+      "attrs": {
+        "infrastructure": "Email provider"
+      },
+      "line": 38
+    }
+  ],
+  "actors": [
+    {
+      "name": "Customer",
+      "attributes": {
+        "auth": "session"
+      },
+      "line": 9
+    },
+    {
+      "name": "Admin",
+      "attributes": {
+        "auth": "oauth"
+      },
+      "line": 10
+    }
+  ],
+  "services": [],
+  "boundaries": [
+    {
+      "name": "Invoice",
+      "params": [
+        "invoiceId"
+      ],
+      "annotations": {},
+      "line": 17,
+      "context": "Billing"
+    }
+  ],
+  "views": [
+    {
+      "name": "InvoiceStatus",
+      "params": [
+        "invoiceId"
+      ],
+      "paramDefs": [
+        {
+          "name": "invoiceId",
+          "optional": false,
+          "type": "id"
+        }
+      ],
+      "sources": [
+        {
+          "name": "invoice-opened",
+          "wildcard": false,
+          "args": "invoiceId"
+        },
+        {
+          "name": "invoice-refunded",
+          "wildcard": true,
+          "args": "invoiceId"
+        }
+      ],
+      "shape": [
+        {
+          "name": "state",
+          "expr": "text"
+        }
+      ],
+      "annotations": {},
+      "notes": [],
+      "triggers": [],
+      "query": null,
+      "scenarios": [],
+      "line": 29,
+      "endLine": 29,
+      "context": "Billing"
+    },
+    {
+      "name": "OverdueInvoices",
+      "params": [
+        "accountId"
+      ],
+      "paramDefs": [
+        {
+          "name": "accountId",
+          "optional": false,
+          "type": "id"
+        }
+      ],
+      "sources": [
+        {
+          "name": "invoice-opened",
+          "wildcard": true,
+          "args": "accountId"
+        }
+      ],
+      "shape": [
+        {
+          "name": "invoiceId",
+          "expr": "id"
+        },
+        {
+          "name": "daysLate",
+          "expr": "number"
+        }
+      ],
+      "annotations": {},
+      "notes": [],
+      "triggers": [],
+      "query": null,
+      "scenarios": [],
+      "line": 31,
+      "endLine": 31,
+      "context": "Billing"
+    }
+  ],
+  "commands": [
+    {
+      "actor": "Customer",
+      "name": "openInvoice",
+      "params": [
+        "accountId",
+        "amount"
+      ],
+      "paramDefs": [
+        {
+          "name": "accountId",
+          "optional": false,
+          "type": "id"
+        },
+        {
+          "name": "amount",
+          "optional": false,
+          "type": "number"
+        }
+      ],
+      "boundary": {
+        "name": "Invoice",
+        "args": "invoiceId"
+      },
+      "on": [],
+      "from": [],
+      "branches": [
+        {
+          "guard": "the amount is not positive",
+          "default": false,
+          "emits": [],
+          "reject": "AMOUNT_INVALID",
+          "line": 21
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "invoice-opened",
+              "fields": [
+                {
+                  "name": "invoiceId"
+                },
+                {
+                  "name": "accountId"
+                },
+                {
+                  "name": "amount"
+                }
+              ],
+              "payload": "invoiceId, accountId, amount"
+            }
+          ],
+          "reject": null,
+          "line": 22
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "trigger": {
+          "type": "ui",
+          "name": "InvoicesPage",
+          "part": "Open button",
+          "route": "POST /invoices"
+        }
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 19,
+      "endLine": 22,
+      "triggers": [
+        {
+          "type": "ui",
+          "name": "InvoicesPage",
+          "part": "Open button",
+          "route": "POST /invoices"
+        }
+      ],
+      "source": null,
+      "context": "Billing"
+    },
+    {
+      "actor": "Admin",
+      "name": "refundInvoice",
+      "params": [
+        "invoiceId",
+        "amount"
+      ],
+      "paramDefs": [
+        {
+          "name": "invoiceId",
+          "optional": false,
+          "type": "id"
+        },
+        {
+          "name": "amount",
+          "optional": false,
+          "type": "number"
+        }
+      ],
+      "boundary": {
+        "name": "Invoice",
+        "args": "invoiceId"
+      },
+      "on": [
+        {
+          "name": "invoice-opened",
+          "wildcard": false,
+          "args": "invoiceId"
+        }
+      ],
+      "from": [],
+      "branches": [
+        {
+          "guard": "the invoice was refunded before",
+          "default": false,
+          "emits": [],
+          "reject": "ALREADY_REFUNDED",
+          "line": 26
+        },
+        {
+          "guard": null,
+          "default": true,
+          "emits": [
+            {
+              "event": "invoice-refunded",
+              "fields": [
+                {
+                  "name": "invoiceId"
+                },
+                {
+                  "name": "amount"
+                }
+              ],
+              "payload": "invoiceId, amount"
+            }
+          ],
+          "reject": null,
+          "line": 27
+        }
+      ],
+      "always": null,
+      "annotations": {
+        "slice": {
+          "_": [
+            "Refund an invoice"
+          ]
+        },
+        "planned": true
+      },
+      "notes": [],
+      "scenarios": [],
+      "line": 24,
+      "endLine": 27,
+      "triggers": [],
+      "source": null,
+      "context": "Billing"
+    }
+  ],
+  "policies": [
+    {
+      "name": null,
+      "trigger": {
+        "event": null,
+        "schedule": "every 1 hours",
+        "readModels": false,
+        "fields": []
+      },
+      "annotations": {},
+      "notes": [],
+      "from": [
+        {
+          "name": "OverdueInvoices",
+          "wildcard": false,
+          "args": "accountId",
+          "freshness": "5m"
+        }
+      ],
+      "rules": [
+        {
+          "guard": null,
+          "worker": "reminder-sender",
+          "command": {
+            "name": "sendReminder",
+            "args": "accountId"
+          },
+          "emits": [],
+          "line": 35
+        }
+      ],
+      "line": 33,
+      "endLine": 35,
+      "context": "Billing"
+    },
+    {
+      "name": null,
+      "trigger": {
+        "event": "invoice-opened",
+        "readModels": false,
+        "fields": [
+          {
+            "name": "invoiceId"
+          },
+          {
+            "name": "accountId"
+          }
+        ],
+        "payload": "invoiceId, accountId"
+      },
+      "annotations": {},
+      "notes": [],
+      "from": [],
+      "rules": [
+        {
+          "guard": null,
+          "worker": "mailer",
+          "command": {
+            "name": "sendInvoiceEmail",
+            "args": "invoiceId"
+          },
+          "emits": [],
+          "line": 44
+        }
+      ],
+      "line": 43,
+      "endLine": 44,
+      "context": "Notifications"
+    }
+  ],
+  "events": [
+    {
+      "name": "invoice-opened",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "openInvoice",
+          "branch": "default",
+          "context": "Billing"
+        }
+      ],
+      "consumedBy": [
+        {
+          "kind": "command",
+          "name": "refundInvoice",
+          "context": "Billing"
+        },
+        {
+          "kind": "view",
+          "name": "InvoiceStatus",
+          "context": "Billing"
+        },
+        {
+          "kind": "view",
+          "name": "OverdueInvoices",
+          "context": "Billing"
+        },
+        {
+          "kind": "policy",
+          "name": "invoice-opened",
+          "context": "Notifications"
+        }
+      ],
+      "fields": [
+        {
+          "name": "invoiceId"
+        },
+        {
+          "name": "accountId"
+        },
+        {
+          "name": "amount"
+        }
+      ],
+      "declared": null
+    },
+    {
+      "name": "invoice-refunded",
+      "emittedBy": [
+        {
+          "kind": "command",
+          "name": "refundInvoice",
+          "branch": "default",
+          "context": "Billing"
+        }
+      ],
+      "consumedBy": [
+        {
+          "kind": "view",
+          "name": "InvoiceStatus",
+          "context": "Billing"
+        }
+      ],
+      "fields": [
+        {
+          "name": "invoiceId"
+        },
+        {
+          "name": "amount"
+        }
+      ],
+      "declared": null
+    }
+  ]
+}
+
