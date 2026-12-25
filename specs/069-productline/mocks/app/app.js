@@ -1,6 +1,6 @@
 // The app: the text, the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp } from '../camera.js';
-import { architectureSvg, drawLine, esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
+import { architectureSvg, esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
 
@@ -60,24 +60,6 @@ function zoomBy(by) {
   ui.zoom = clamp(ui.zoom * by, whole / first, 1.8 / first);
   kick();
 }
-
-/* Keeps the end of the line on the side of the block that faces out. */
-function follows(now) {
-  const above = now.tilt < -58;
-  const side = above ? 'top' : now.turn > 20 ? 'left' : 'front';
-  const face = room.querySelector(`.block.is-on .face--${side}`);
-  const pin = $('pin');
-  if (face && !(above && !plan.blocks.get(ui.chosen)?.page)) {
-    const f = face.getBoundingClientRect();
-    const v = view.getBoundingClientRect();
-    pin.dataset.el = ui.chosen;
-    pin.style.left = `${f.left - v.left + f.width * 0.04}px`;
-    pin.style.top = `${f.top - v.top + f.height * 0.45}px`;
-  } else delete pin.dataset.el;
-  line();
-}
-
-const line = (animate) => drawLine($('line'), [$('editor'), ui.open ? $('drawing') : view], ui.chosen, animate);
 
 /* ---------- the three sides of what is selected ---------- */
 
@@ -175,11 +157,10 @@ function drawAround() {
   $('state').textContent = behind;
 }
 
-function draw(animate) {
+function draw() {
   drawText();
   drawAround();
   drawFull();
-  line(animate);
   kick();
 }
 
@@ -195,10 +176,9 @@ function choose(id, from) {
   if (!plan.blocks.has(id)) return;
   ui.chosen = id;
   if (ui.stand === 'screens') ui.screen = screenWith(r, id)?.id || ui.screen;
-  draw(true);
+  draw();
   if (from !== 'editor') reveal($('editor'), id);
   if (ui.open) reveal($('drawing'), id);
-  line(true);
 }
 
 /* Turns the room to face a side, or back to the corner. A blank side is added first. */
@@ -208,7 +188,7 @@ function stand(side) {
   ui.open = ui.open && Boolean(side);
   ui.zoom = 1;
   ui.screen = null;
-  draw(true);
+  draw();
   if (ui.open) reveal($('drawing'), ui.chosen);
 }
 
@@ -233,7 +213,6 @@ function follow() {
 $('text').addEventListener('input', () => {
   if (!r) return;
   drawText();
-  line();
   clearTimeout(timer);
   timer = setTimeout(follow, PAUSE);
 });
@@ -247,8 +226,6 @@ function atCaret() {
 }
 $('text').addEventListener('click', atCaret);
 $('text').addEventListener('keyup', (ev) => { if (/^(Arrow|Page|Home|End)/.test(ev.key)) atCaret(); });
-$('editor').addEventListener('scroll', () => line());
-$('drawing').addEventListener('scroll', () => line());
 
 $('sides').addEventListener('click', (ev) => {
   const { side, hide, forget, cache } = ev.target.closest('button')?.dataset || {};
@@ -275,9 +252,8 @@ $('corner').addEventListener('click', () => {
 });
 $('open').addEventListener('click', () => {
   ui.open = !ui.open;
-  draw(true);
+  draw();
   if (ui.open) reveal($('drawing'), ui.chosen);
-  line(true);
 });
 view.addEventListener('click', (ev) => {
   const by = ev.target.closest('[data-zoom]')?.dataset.zoom;
@@ -349,10 +325,8 @@ start().then((text) => {
   }
   build(room);
   drawRoom();
-  draw(true);
-  kick = camera(view, room, place, { after: follows, press: choose, ease: 0.13 });
+  draw();
+  kick = camera(view, room, place, { press: choose, ease: 0.13 });
   if (ui.chosen) reveal($('editor'), ui.chosen);
-  room.addEventListener('transitionend', () => kick());
   setTimeout(() => view.classList.add('is-live'), 1700); // once the first blocks have dropped in
-  document.fonts.ready.then(() => kick());
 }).catch((err) => { $('told').textContent = `The mock could not start (${err.message}).`; });

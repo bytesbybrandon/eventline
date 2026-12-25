@@ -45,7 +45,7 @@
 .plate--screens .print { fill: rgb(21 23 28 / 0.12); }
 .print.is-on { stroke: var(--word); }
 
-/* The black line with a white case is productline's own, as in the app. */
+/* From the selected block to its place on each wall. */
 .thread { background: var(--ink); border: 2px solid #fff; }
 .is-above .thread { visibility: hidden; }
 

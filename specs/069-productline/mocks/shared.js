@@ -1,4 +1,4 @@
-// What the home page and the app share: reading the model, drawing each aspect, and the line that joins them.
+// What the home page and the app share: reading the model, drawing each aspect, and marking what is selected.
 // The model is parsed and its board drawn by eventline itself. Screens are drawn by the frontline mock.
 // The architecture is worked out here with a few plain rules, not by archline's engine.
 
@@ -195,7 +195,7 @@ function screensOf(model) {
 export const screenWith = (r, name) => r.screens.screens.find((s) => s.parts.includes(name));
 export const screenHtml = (r, id) => frontline.screenHtml({ ...r.screens, tokens }, id, { level: 'design', theme: true });
 
-/* ---------- the line ---------- */
+/* ---------- what is selected ---------- */
 
 export function light(host, name) {
   for (const el of host.querySelectorAll('.is-on')) el.classList.remove('is-on');
@@ -219,42 +219,4 @@ export function reveal(pane, name) {
   const p = pane.getBoundingClientRect();
   if (r.top < p.top + 20 || r.bottom > p.bottom - 20) pane.scrollTop += r.top - p.top - p.height / 3;
   if (r.left < p.left || r.right > p.right) pane.scrollLeft += r.left - p.left - p.width / 3;
-}
-
-/* Along, a rounded turn in the gutter, and along again. */
-function turn(from, to, x) {
-  const dy = to.y - from.y;
-  if (Math.abs(dy) < 2) return `H${to.l}`;
-  const k = Math.min(9, Math.abs(dy) / 2);
-  const s = Math.sign(dy) * k;
-  return `H${x - k}Q${x} ${from.y} ${x} ${from.y + s}V${to.y - s}Q${x} ${to.y} ${x + k} ${to.y}H${to.l}`;
-}
-
-/* One line that underlines the name in each pane and runs on to the next. Side by side only. */
-export function drawLine(svg, panes, name, fresh = false) {
-  const base = svg.getBoundingClientRect();
-  const stops = name ? panes.map((pane) => {
-    const el = anchor(pane, name);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const p = pane.getBoundingClientRect();
-    const y = Math.min(Math.max(r.bottom + 2, p.top + 8), p.bottom - 8);
-    const l = Math.min(Math.max(r.left, p.left + 26), p.right - 10);
-    return { y: y - base.top, l: l - base.left, r: Math.min(Math.max(r.right, l + 4), p.right - 6) - base.left, edge: p.left - base.left };
-  }).filter(Boolean) : [];
-  const beside = stops.every((s, i) => !i || s.edge > stops[i - 1].edge + 40);
-  if (stops.length < 2 || !beside) {
-    svg.innerHTML = '';
-    return;
-  }
-  const d = stops.map((s, i) => `${i ? turn(stops[i - 1], s, s.edge + 13) : `M${s.l} ${s.y}`}H${s.r}`).join('');
-  const end = stops.at(-1);
-  // Following a scroll moves the line that is there, so it doesn't cut the animation short.
-  if (!fresh && svg.firstChild) {
-    for (const path of svg.querySelectorAll('path')) path.setAttribute('d', d);
-    svg.querySelector('circle').setAttribute('cx', end.r);
-    svg.querySelector('circle').setAttribute('cy', end.y);
-    return;
-  }
-  svg.innerHTML = `<g class="${fresh ? 'is-fresh' : ''}"><path class="l-case" pathLength="1" d="${d}"/><path class="l-line" pathLength="1" d="${d}"/></g><circle class="l-dot" cx="${end.r}" cy="${end.y}" r="5"/>`;
 }

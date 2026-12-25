@@ -2,7 +2,7 @@
    and under the room the selected block unfolded into its three sides. The room itself is in ../room.css. */
 
 body { background: var(--navy); }
-.work { display: grid; grid-template: "top view" auto "text view" minmax(0, 1fr) "text sides" auto / minmax(20rem, 5fr) minmax(0, 8fr); height: 100vh; height: 100dvh; isolation: isolate; }
+.work { position: relative; display: grid; grid-template: "top view" auto "text view" minmax(0, 1fr) "text sides" auto / minmax(20rem, 5fr) minmax(0, 8fr); height: 100vh; height: 100dvh; isolation: isolate; }
 
 /* ---------- the text ---------- */
 .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; padding: 1.2rem 1.6rem 0.9rem; background: var(--navy); color: #fff; }
@@ -18,7 +18,7 @@ body { background: var(--navy); }
 .edit textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--event); outline: none; }
 .edit textarea::selection { background: rgb(120 150 230 / 0.4); }
 .edit b, .edit .c-name { font-weight: 400; color: #fff; } /* one weight, so the two layers never drift apart */
-#mirror .is-on { background: #2c4391; }
+#mirror .is-on { background: #fff; color: var(--ink); box-shadow: 0 0 0 3px #fff; }
 #editor:has(textarea:focus-visible) { box-shadow: inset 0 0 0 2px #86b3ff; }
 
 /* ---------- the room ---------- */
@@ -32,7 +32,6 @@ body { background: var(--navy); }
 .told b { margin-right: 0.6rem; font: 600 1rem/1.3 var(--mono); overflow-wrap: anywhere; }
 .dock .bar { flex: none; }
 .zoom { font-size: 1.25rem !important; }
-.pin { position: absolute; width: 0; height: 0; }
 
 /* A block that is added later drops in, and one that is already there glides. */
 .is-set .block.is-new { transform: translate3d(var(--x), calc(var(--y) - 1500px), var(--z)); transition: none; }

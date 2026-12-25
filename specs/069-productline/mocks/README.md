@@ -17,11 +17,11 @@ Each aspect keeps the look of the tool it came from, and productline is the plai
 
 Three things hold them together:
 
-1. **One line:** selecting a name underlines it in the model, and the same line runs to its block in the room.
+1. **One selection:** selecting a name highlights it in the model, and marks its block and its place on each wall.
 2. **One event color:** an event is `#ffd400` in every aspect that draws one.
 3. **One code font:** names are in IBM Plex Mono everywhere except eventline's own board, which sets its own font.
 
-The mark is the same idea: one line through three stops.
+The mark is the same idea, drawn as one line through three stops.
 
 ## The home page
 
