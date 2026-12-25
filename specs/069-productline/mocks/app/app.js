@@ -1,14 +1,16 @@
 // The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp } from '../camera.js';
 import { esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
-import { archSvg, fitArch, loadArchline } from './arch.js';
+import { archSvg, loadArchline } from './arch.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
+import { panArch } from './pan.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
 const room = $('room');
 const narrow = matchMedia('(max-width: 899px)'); // the room is above the text, not beside it
+const arch = panArch($('drawing'), () => narrow.matches);
 
 const SIDES = {
   model: { name: 'Model', asks: 'What does it do?', look: 'pane--model', turn: 0, tilt: 0 },
@@ -139,7 +141,7 @@ function drawFull() {
   } else if (ui.stand === 'arch') {
     try {
       $('drawing').innerHTML = archSvg(r.text, ui.cached, ui.chosen, (name) => plan.blocks.has(name));
-      fitArch($('drawing'));
+      arch.place();
     } catch (err) {
       $('drawing').innerHTML = `<p class="nothing">archline can't draw this model. ${esc(err.message)}</p>`;
     }
@@ -161,7 +163,8 @@ function drawAround() {
   $('sides').innerHTML = Object.keys(SIDES).map(sideHtml).join('');
   $('ways').hidden = false;
   for (const w of $('ways').querySelectorAll('[data-way]')) w.setAttribute('aria-pressed', String((w.dataset.way === 'drawing') === ui.open));
-  for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open;
+  for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open && ui.stand !== 'arch';
+  $('fit').hidden = !ui.open || ui.stand !== 'arch';
   $('state').hidden = !behind;
   $('state').textContent = behind;
 }
@@ -181,13 +184,18 @@ function drawRoom() {
 
 /* ---------- moving around ---------- */
 
+function showChosen() {
+  if (ui.stand === 'arch') arch.show();
+  else if (ui.chosen) reveal($('drawing'), ui.chosen);
+}
+
 function choose(id, from) {
   if (!plan.blocks.has(id)) return;
   ui.chosen = id;
   if (ui.stand === 'screens') ui.screen = screenWith(r, id)?.id || ui.screen;
   draw();
   if (from !== 'editor') reveal($('editor'), id);
-  if (ui.open) reveal($('drawing'), id);
+  if (ui.open) showChosen();
 }
 
 /* Shows a side, or in the room, goes back to the corner. A blank side is added first. */
@@ -199,8 +207,10 @@ function stand(side) {
   ui.stand = side;
   ui.zoom = 1;
   ui.screen = null;
+  arch.reset();
+  $('drawing').scrollTo(0, 0);
   draw();
-  if (ui.open) reveal($('drawing'), ui.chosen);
+  if (ui.open) showChosen();
 }
 
 /* Reads the text again. When it can't be read, everything keeps what it had and says so. */
@@ -218,7 +228,7 @@ function follow() {
   }
   const { scrollTop, scrollLeft } = $('drawing');
   draw();
-  $('drawing').scrollTo(scrollLeft, scrollTop);
+  if (ui.stand !== 'arch') $('drawing').scrollTo(scrollLeft, scrollTop);
 }
 
 $('text').addEventListener('input', () => {
@@ -299,8 +309,11 @@ $('split').addEventListener('keydown', (ev) => {
 
 view.addEventListener('click', (ev) => {
   const by = ev.target.closest('[data-zoom]')?.dataset.zoom;
-  if (by) zoomBy(Number(by));
+  if (!by) return;
+  if (ui.open) arch.zoomBy(Number(by));
+  else zoomBy(Number(by));
 });
+$('fit').addEventListener('click', () => arch.fit());
 view.addEventListener('wheel', (ev) => {
   if (narrow.matches && !ev.ctrlKey) return; // there, the wheel scrolls the page
   ev.preventDefault();
@@ -342,7 +355,6 @@ $('drawing').addEventListener('keydown', (ev) => {
   $('drawing').querySelector(`[data-node="${CSS.escape(part.dataset.node)}"]`)?.focus({ preventScroll: true });
 });
 $('drawing').addEventListener('submit', (ev) => ev.preventDefault());
-new ResizeObserver(() => fitArch($('drawing'))).observe($('drawing'));
 
 $('reset').addEventListener('click', () => {
   if (!example) return;

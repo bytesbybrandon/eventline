@@ -75,13 +75,14 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - **Full drawing** is the working drawing of one side, which holds more than a block can.
 - `app/arch.js` draws Architecture with archline's engine, layout and theme, loaded from the archline address on the same port.
 - A part of that drawing can stand for several names, so pressing it again selects the next one.
+- `app/pan.js` lets you drag that drawing from anywhere, and zoom it with the wheel, a pinch or the buttons; **Fit** shows all of it.
 - `app/live.js` draws the blocks and walls, with the helpers in `room.js`.
 
 ## What is real and what is not
 
 - The blocks on the home page and in the docs are placed by hand for `billing.dsl`; in the app they are placed by rules, which have not been tried on a large model.
 - In the app, the model is parsed, and its full drawing made, by eventline's own browser bundle.
-- Architecture in the full drawing is archline's own, always in its default style; moving parts, zooming and the other choices are left out.
+- Architecture in the full drawing is archline's own, always in its default style; moving parts and the other choices are left out.
 - Architecture in the room is a simpler drawing made for the blocks, not archline's.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
 - The rows on the screens are invented.

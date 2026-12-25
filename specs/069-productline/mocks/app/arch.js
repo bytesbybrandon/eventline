@@ -1,7 +1,6 @@
 // Architecture as archline draws it: its engine works out the parts, and its own layout places and joins them.
 // Both come from archline's dev server, which `npm run dev` runs on the same port, and the look is its theme.css.
 // Only the SVG is written here, after DiagramCanvas.tsx, because this page has no React.
-import { clamp } from '../camera.js';
 import { esc } from '../shared.js';
 
 const from = (path) => import(/* @vite-ignore */ new URL(`../../archline/src/lib/${path}`, import.meta.url).href);
@@ -79,7 +78,7 @@ export function archSvg(text, cached, chosen, known) {
   const routed = routeEdges(view.edges, at);
   const lines = routed.map(({ edge, d }) => `<g class="al-edge${edge.pull ? ' is-pull' : ''}"><path d="${d}" class="al-edge-hit"><title>${esc(`${edge.label} (${edge.pull ? 'pulled by the receiver' : 'pushed by the sender'})`)}</title></path><path d="${d}" class="al-edge-line" marker-end="url(#al-arrow)"/></g>`).join('');
   const labels = routed.filter((e) => e.label).map(({ label: { rect, text: words, full } }) => `<g class="al-edge al-edge-label"><title>${esc(full)}</title><rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" rx="8"/><text x="${rect.x + rect.w / 2}" y="${rect.y + 11.5}" text-anchor="middle">${esc(words)}</text></g>`).join('');
-  return `<svg class="al-diagram" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" data-w="${box.w}" data-h="${box.h}" role="group" aria-label="Architecture diagram with ${view.nodes.length} components">
+  return `<div class="al-space"><svg class="al-diagram" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" data-w="${box.w}" data-h="${box.h}" role="group" aria-label="Architecture diagram with ${view.nodes.length} components">
     <defs>
       <pattern id="al-grid-minor" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse"><path d="M${GRID},0 L0,0 0,${GRID}" class="al-grid-minor"/></pattern>
       <pattern id="al-grid-major" width="${GRID * 5}" height="${GRID * 5}" patternUnits="userSpaceOnUse"><rect width="${GRID * 5}" height="${GRID * 5}" fill="url(#al-grid-minor)"/><path d="M${GRID * 5},0 L0,0 0,${GRID * 5}" class="al-grid-major"/></pattern>
@@ -89,18 +88,5 @@ export function archSvg(text, cached, chosen, known) {
     <g aria-hidden="true">${lines}</g>
     ${view.nodes.map((n) => nodeSvg(n, at.get(n.id), chosen, [...new Set(n.sourceRefs)].filter(known))).join('')}
     <g aria-hidden="true">${labels}</g>
-  </svg>`;
-}
-
-/* Fits the diagram to its pane, but never below the size archline still calls legible. Past that, it scrolls. */
-export function fitArch(pane) {
-  const svg = pane.querySelector('.al-diagram');
-  if (!svg) return;
-  const { w, h } = svg.dataset;
-  const { paddingLeft, paddingRight, paddingTop, paddingBottom } = getComputedStyle(pane);
-  const wide = pane.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-  const tall = pane.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
-  const scale = clamp(Math.min(wide / w, tall / h), 0.6, 1.25);
-  svg.setAttribute('width', w * scale);
-  svg.setAttribute('height', h * scale);
+  </svg></div>`;
 }
