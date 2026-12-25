@@ -54,6 +54,7 @@ function narrow(model, area) {
    Throws when it does not parse, so the caller can keep its last good version. */
 export function read(text, area = '') {
   const model = window.eventline.parse(text);
+  const machines = machinesOf(model); // from the whole model, because a policy can run a worker of another context
   if (area) narrow(model, area);
   let board;
   const els = new Map();
@@ -64,7 +65,7 @@ export function read(text, area = '') {
   const names = new Set([...els.keys(), ...events, ...workers, ...model.workers.map((w) => w.name), ...model.policies.flatMap((p) => [p.name, p.trigger.schedule])]);
   const people = new Set([...model.actors.map((a) => a.name), ...model.commands.map((c) => c.actor)].filter(Boolean).map((name) => name.toLowerCase()));
   return {
-    text, model, els, workers, events, screens: screensOf(model),
+    text, model, els, workers, events, screens: screensOf(model, machines),
     names: [...names].filter(Boolean),
     knows: (name) => Boolean(name) && (names.has(name) || people.has(name.toLowerCase())),
     // Drawn when it is first asked for, because the board of a large model takes the longest and is seldom shown.
@@ -107,8 +108,14 @@ function sample(name, type, i) {
   return type === 'boolean' ? 'yes' : ['open', 'paid', 'refunded'][i];
 }
 
-/* The shape frontline's renderer draws from. What no line puts on a screen gets a suggested one, and is marked as that. */
-function screensOf(model) {
+/* The names that act without looking at a screen, in small letters: the workers, declared or run by a policy, and the services. */
+const machinesOf = (model) => new Set([...model.workers, ...model.services].map((x) => x.name)
+  .concat(model.policies.flatMap((p) => p.rules.map((rule) => rule.worker)).filter(Boolean)).map((name) => name.toLowerCase()));
+
+/* The shape frontline's renderer draws from. What no line puts on a screen gets a suggested one, and is marked as that.
+   Only people get a suggestion. A machine's command is on a screen only when a line says so. */
+function screensOf(model, machines) {
+  const isPerson = (name) => Boolean(name) && !machines.has(name.toLowerCase());
   const els = {};
   const screens = new Map();
   const put = (id, name, actor) => {
@@ -119,8 +126,8 @@ function screensOf(model) {
   const typeOf = (t) => (/^(id|number|date|boolean|text)$/.test(t || '') ? t : 'text');
   const homeOf = (actor) => [...screens.values()].find((s) => s.actor === actor)?.id || `${actor}Page`;
 
-  const people = model.commands.filter((c) => c.actor && (uiOf(c) || !c.triggers?.length));
-  for (const c of [...people].sort((a, b) => Number(!uiOf(a)) - Number(!uiOf(b)))) {
+  const shown = model.commands.filter((c) => c.actor && (uiOf(c) || (isPerson(c.actor) && !c.triggers?.length)));
+  for (const c of shown.sort((a, b) => Number(!uiOf(a)) - Number(!uiOf(b)))) {
     const screen = uiOf(c);
     const suggest = screen || homeOf(c.actor);
     els[c.name] = {
@@ -131,8 +138,9 @@ function screensOf(model) {
   }
   for (const v of model.views) {
     if (v.annotations?.projection || (v.triggers?.length && !uiOf(v))) continue;
-    const maker = model.commands.find((c) => c.branches.some((b) => b.emits.some((e) => e.event === v.sources[0]?.name)));
-    const actor = maker?.actor || model.actors[0]?.name || 'Visitor';
+    // Suggested to the person whose command records the first of its events that a person records.
+    const makerOf = (source) => model.commands.find((c) => isPerson(c.actor) && c.branches.some((b) => b.emits.some((e) => e.event === source.name)))?.actor;
+    const actor = v.sources.map(makerOf).find(Boolean) || model.actors.find((a) => isPerson(a.name))?.name || 'Visitor';
     const screen = uiOf(v);
     const suggest = screen || homeOf(actor);
     const fields = v.shape.map((f) => [f.name, typeOf(f.expr)]);

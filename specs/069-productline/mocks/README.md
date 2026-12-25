@@ -75,6 +75,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - Hiding Architecture takes its text away with it, and adding it again brings both back.
 - Architecture has archline's own controls: communication, persistence, topology, and **Animate** for the traffic.
 - Screens has frontline's: all screens at once, wireframe or full design, identity, phone width, and every state a screen can be in.
+- Only what people do gets a suggested screen; a worker's or a service's command is on one only when its `@trigger` names it.
 - The three sides start folded down to their headings, and a heading then says how many warnings it is hiding; the arrow beside them opens and folds them.
 
 ### Large models
