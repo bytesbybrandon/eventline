@@ -30,18 +30,36 @@ Notices:
 ## Model-only and workspace
 
 - Architecture is on exactly when `record.project.architecture.on` is true and `unreadable` is null.
-- The text box's value is `record.text`; a key calls `history.edit(before, after)` after `create` when the record is unsaved (research R7), marks `pl:key`, and restarts the 140 ms redraw timer.
+- The text box's value is `record.text`; a key marks `pl:key`, runs `create` first when the record is unsaved (research R7), then `history.edit(before, after)`, and restarts the 140 ms redraw timer.
+  When `create` returns `storage`, the record stays an unsaved draft with the new text, the `storage` notice shows, `history.edit` does not run, and the next key tries `create` again.
+
+## Actions and the burst
+
+Every action below starts with `history.flush()` and stops on `conflict` or `deleted`, with that notice; none records an undo step before its own write's result is known (research R7).
+
+| Action | After the flush |
+|---|---|
+| Undo, redo | `history.undo()` or `history.redo()`, then `store.apply(from, to)` |
+| An Architecture change | the steps of research R6 |
+| Add or Hide Architecture | `store.write(base, turnOn(current))` or `hide(current)`, then `history.change` |
+| Pick or create another project | open it; the old project's list is dropped |
+| A record from another tab | research R7, changed parts against the record on screen before the flush |
+
+A burst write that worked adopts `mine` on screen and its `record` as `base`, and reopens the shown document (research R7).
 
 ## Writing an Architecture change
 
 `commit(next: ArchDocument)` maps the document to the project (research R6):
 
 ```js
+// after history.flush() worked: `current` is the record on screen after the flush, `from` the document the action started from
 const { arch, positions, history } = JSON.parse(encodeDocument(next));
-const after = { ...record, project: { ...record.project, architecture: { ...record.project.architecture, text: arch, positions, timeline: history } } };
+const known = new Set(from.history.map((e) => e.id));
+const a = current.project.architecture;
+const after = { ...current, project: { ...current.project, architecture: { ...a, text: arch, positions, timeline: [...(a.timeline ?? []), ...history.filter((e) => !known.has(e.id))] } } };
 ```
 
-then `history.flush()`, `history.change(record, after)` and `store.write(base, after)`.
+then `store.write(base, after)`, and only when it worked, `history.change(current, after)` (research R6).
 
 ## Preference keys (`src/lib/preferences.ts`)
 
@@ -58,7 +76,7 @@ then `history.flush()`, `history.change(record, after)` and `store.write(base, a
 | Mark | Set by | When |
 |---|---|---|
 | `pl:key` | the Model text box | each input event |
-| `pl:drawn` | `Workspace`, in an effect | after the canvas renders a new view |
+| `pl:drawn` | `Workspace`, in an effect, in productline's build only | after the canvas renders a new view |
 
 ## Tests (`e2e-productline/`)
 
@@ -66,11 +84,11 @@ then `history.flush()`, `history.change(record, after)` and `store.write(base, a
 |---|---|
 | `model-only.spec.ts` | US1 scenario 1, the project list (US5), a new project saved on the first key, `#project=` in the address |
 | `add-architecture.spec.ts` | US1 scenarios 2 and 3, the Model panel open at 1280 px and 390 px |
-| `follow.spec.ts` | US2 scenarios 1 (in-page timing on `billing.dsl` and `twitter-pure.dsl`, the largest example), 2, 3, 4, 5 and the retyped name |
+| `follow.spec.ts` | a burst's timeline entry kept through a box moved after it (research R6); US2 scenarios 1 (in-page timing on `billing.dsl` and `twitter-pure.dsl`, the largest example), 2, 3, 4, 5 and the retyped name |
 | `undo.spec.ts` | US2 scenario 6, Ctrl+Z inside and outside the text box |
-| `reload.spec.ts` | US3 scenarios 1 and 2 |
-| `tabs.spec.ts` | US3 scenarios 3 (in-page timing), 4 and 5 |
-| `store-results.spec.ts` | storage full, deleted in another tab, `newer`, `damaged`, running and finished practice, a `#project=` naming nothing |
+| `reload.spec.ts` | US3 scenarios 1 and 2, the second after a burst on text that draws has ended |
+| `tabs.spec.ts` | US3 scenarios 3 (in-page timing), 4 and 5; the undo list emptied when the other tab changed a text while this tab had a step and a burst (research R7) |
+| `store-results.spec.ts` | a `create` refused by full storage and retried on the next key, storage full, deleted in another tab, `newer`, `damaged`, running and finished practice, a `#project=` naming nothing |
 | `archline-keys.spec.ts` | US4 scenario 3 |
 | `edges.spec.ts` | empty model, Architecture added on text that does not parse, invalid `.arch` text after a model edit |
 | `accessibility.spec.ts` | axe on the Model alone and on the workspace |

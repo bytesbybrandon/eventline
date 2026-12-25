@@ -7,13 +7,14 @@
 archline's app moves to `products/productline/app/` as `productline-app`, and its `build` script builds it twice from one source: archline's build into `dist/` at `/productline/archline/`, as today, and productline's build into `dist-productline/` at `/productline/app/` (research R1, R2).
 archline's workspace page is split into a shared `Workspace` component and two thin pages: `src/pages/Index.tsx` wires archline's document hook, as before, and `src/pages/Project.tsx` wires a new project hook over the store of spec 069 (R3).
 The project hook keeps the record, the last good text and the undo list, redraws 140 ms after a key, writes Architecture changes back as the project's `.arch` text, positions and timeline, follows other tabs, and turns every store result into something on screen (R5 to R7).
-A build plugin keeps each build's code out of the other, a preferences adapter keeps productline's preferences off archline's keys, and the lint rules gain the store's adapters (R3, R4, R10).
+Each build takes its route table through a mode-dependent alias, so the other build's pages never enter its module graph, and a build plugin checks the complete graph; a preferences adapter keeps productline's preferences off archline's keys, and the lint rules gain the store's adapters (R2 to R4, R10).
+archline's bundles change only because modules moved; its file list, route weights, e2e suite and pixel checks show it behaves the same (R2).
 Pages, CI, the dev server and the docs follow the new path (FR-006 to FR-008, FR-013).
 
 The work lands as two commits pushed to one pull request, opened as a draft at the first:
 1. **The move**: `git mv`, the package name, the workspaces, the lockfile, and every path in config, CI, scripts and docs; no source file of the app changes.
    CI's pinned image then runs archline's pixel checks on the moved app; if they fail, the work stops and goes to the team lead (FR-003).
-2. **The shell**: the second build and everything productline adds.
+2. **The shell**: the second build and everything productline adds, pushed only after commit 1's `archline app` job has finished, because `ci.yml` cancels a run when a newer one starts (research R14).
 
 ## Technical Context
 
@@ -78,19 +79,26 @@ products/productline/README.md               # the app, its two builds and where
 products/productline/app/                    # moved from products/archline/app/ (git mv)
 ├── package.json                 # name productline-app; dependency productline-project; build runs both builds; e2e:productline
 ├── .gitignore                   # + dist-productline
-├── vite.config.ts               # base, routes and outDir by mode; __ARCHLINE_BASE__; the FR-004 build check
+├── vite.config.ts               # base, routes, outDir and the @/route-table alias by mode; __ARCHLINE_BASE__; the FR-004 graph check
+├── tsconfig.app.json            # @/route-table for tsc
+├── tsconfig.node.json           # + the productline config and e2e-productline/
 ├── playwright.productline.config.ts         # productline's suite, port 4233
-├── eslint.config.js             # productline-project and @/lib/project-store under the adapter rules
-├── scripts/check-engine-rule.mjs            # two more samples
+├── eslint.config.js             # four file groups for the two packages and the adapters (R10); ignores dist-productline
+├── scripts/check-engine-rule.mjs            # one sample per file group
 ├── scripts/check-route-weights.mjs          # both builds; productline's / against 285 kB
 ├── e2e/serve.mjs                # serves every build that exists, each at its address
 ├── e2e/visual/run.mjs, e2e/visual/capture-dyad.mjs     # the new path
+├── e2e/visual/image.mjs         # leaves dist-productline out of the copy
 ├── e2e-productline/             # productline's specs (data-model "Tests")
 └── src/
-    ├── App.tsx                  # route table by mode; lazy() marked pure
+    ├── App.tsx                  # the router and error boundary; <Routes> from @/route-table
     ├── routes.ts                # + PRODUCTLINE_ROUTES
+    ├── route-tables/archline.tsx            # today's routes and lazy pages
+    ├── route-tables/productline.tsx         # / and the catch-all
+    ├── route-tables/same-export.ts          # type-only: both tables have one export type
     ├── pages/Index.tsx          # archline's document hook wired to Workspace
     ├── pages/Project.tsx        # the project hook wired to Workspace, or the Model alone
+    ├── pages/ProductlineNotFound.tsx        # the catch-all: no SiteHeader, no docs link
     ├── components/archline/Workspace.tsx    # the body of today's Index.tsx, the document as props
     ├── components/archline/AppHeader.tsx    # optional items and home label
     ├── components/archline/ArchReference.tsx   # docs link from __ARCHLINE_BASE__
@@ -115,6 +123,10 @@ Structure decision: one app package with two builds, as research R1 and R2 show;
 
 - **The workspace split changes archline's DOM.**
   `Workspace` is today's `Index` body moved as it is, with the document as props and the Model tab as an optional prop; the pixel checks in CI and archline's suite catch any change, and both run on the final pull request as well as the draft.
+- **archline's bundles are not byte for byte the same after the split.**
+  The pull request records `dist/`'s file list and route weights from both commits (R2); archline's suite and pixel checks run on both.
+- **Burst writes and Architecture changes racing in one tab.**
+  Every action flushes first and builds its write from the record after the flush (R6, R7), and specs cover the burst-then-move and the two-tab undo cases.
 - **Two Vite servers on one root in `npm run dev`.**
   The productline server gets its own `cacheDir`, so the two dependency caches do not clash.
 - **`node --test` in `products/productline`** could pick up files under `app/`.
