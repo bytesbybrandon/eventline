@@ -57,7 +57,7 @@ They then rename the code in the model, and frontline reports the stale message 
 
 **Acceptance Scenarios**:
 
-1. **Given** `billing-front.dsl`, **When** frontline runs, **Then** coverage item 3 reads "none" for InvoicesPage (only the `ALREADY_REFUNDED` note remains), the refused `AMOUNT_INVALID` state shows "Enter an amount above zero" with "message :21, code :22", and eventline reports no `unchecked-namespace` finding.
+1. **Given** `billing-front.dsl`, **When** frontline runs, **Then** the wireframe is the `billing.dsl` wireframe with the message added, coverage item 3 lists no code on InvoicesPage (only the `ALREADY_REFUNDED` note remains), the refused `AMOUNT_INVALID` state shows "Enter an amount above zero" with "message :21, code :22", and eventline reports no `unchecked-namespace` finding.
 2. **Given** the renamed copy, **When** frontline runs, **Then** item 5 reports that the message on openInvoice names `AMOUNT_INVALID`, which the model no longer has (:21), and item 3 reports `AMOUNT_NOT_POSITIVE` on InvoicesPage with no message (:22).
 
 ---
@@ -91,9 +91,11 @@ The engineer runs frontline on `twitter-ui.dsl` and gets HomeScreen, TweetScreen
 
 ### Session 2026-12-25
 
-- [NEEDS CLARIFICATION: Q1. Is `twitter-ui.dsl` an acceptance target of this slice (every element and every gap of contract 1.4) or a verification run (User Story 4 only)?]
-- [NEEDS CLARIFICATION: Q2. Wireframe D (`wireframes-d-billing-front.png`) shows InvoicesPage without the accountId gap, the succeeded state and the suggested screens. Is it a crop of the full output, so frontline on `billing-front.dsl` draws everything it draws for `billing.dsl` with only the message added?]
-- [NEEDS CLARIFICATION: Q3. Contract 1.5 and `wireframes.html` word the report differently (1.5 adds the `ALREADY_REFUNDED` and timer-policy clauses). Which wording is the exact printed text?]
+- Q: Is `twitter-ui.dsl` an acceptance target of this slice? → A: No, a verification run: User Story 4 only (stated screens equal `eventline-axi triggers`, likeTweet on both screens, the Timeline page and its states, check 4); the screens and gaps of contract 1.4 are accepted in a later slice.
+- Q: Is wireframe D a crop of the full output? → A: Yes: frontline on `billing-front.dsl` draws everything it draws for `billing.dsl`, with the message on the `AMOUNT_INVALID` state and coverage item 3 cleared.
+- Q: Which wording is the printed report text? → A: Contract 1.5's, including the `ALREADY_REFUNDED` and timer-policy clauses, pinned by a golden test.
+- Q: Is the `.front` sidecar in this slice? → A: No. Contract decision 2 still holds: the sidecar is the documented home of `front` facts, and it comes in a later slice; this slice's demo uses the inline form, which contract 2.3 says is read the same way.
+- Q: Are the CLI form, the exit codes, the measure gate and the CI wiring decided as drafted? → A: Yes: `frontline <model.dsl> [--out file.html]`, exit 1 for a model that does not parse and 74 for a file that cannot be read, `--max-crap tier`, a frontline measure step in `ci.yml` and `products/frontline` in the disclosure-guard packages list.
 
 ## Requirements *(mandatory)*
 
@@ -131,7 +133,7 @@ The engineer runs frontline on `twitter-ui.dsl` and gets HomeScreen, TweetScreen
 
 ## Assumptions
 
-- The `.front` sidecar (contract 2.3) is not in this slice: eventline reads sidecars only for models its `load()` read, and the slice's message demo uses the inline form; the sidecar follows with the layout choices.
+- The `.front` sidecar (contract 2.3, decision 2) is not in this slice; it comes in a later slice with the layout choices, and the inline form read here is read the same way.
 - The flows, the prototype, token import, the app, the site, the docs site and Pages wiring are later slices (contract 3.4).
 - Every element of the wireframe is plain grey, as `wireframes.html` draws it; no visual identity.
 - `specs/constitution.md` is eventline's; frontline keeps its first three principles by analogy (pure engine, draws only what the model states, one engine for CLI and app) and needs no constitution change.
