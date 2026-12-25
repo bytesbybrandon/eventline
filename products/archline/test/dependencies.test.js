@@ -136,7 +136,9 @@ test('spec 010 FR-006: the app pins eventline-axi exactly as archline does', () 
 // #282: eventline-axi exports its parser alone, so the app loads it without the rules and the diagram; the CLI also reads files through eventline-axi/node (spec 013).
 test('#282: the app imports eventline only through eventline-axi/parser, the CLI through /parser and /node, and neither imports the bare package', () => {
   assert.equal(typeof createRequire(path.join(appRoot, 'package.json'))('eventline-axi/parser').parse, 'function');
-  const bare = [...walkApp(appSrc), ...files].filter((f) => specsOf(fs.readFileSync(f, 'utf8')).includes('eventline-axi'));
+  // frontline's adapter runs eventline's check, which only the bare package exports; archline's build refuses it (spec 075 FR-007).
+  const frontline = path.join(appSrc, 'lib', 'frontline.ts');
+  const bare = [...walkApp(appSrc).filter((f) => f !== frontline), ...files].filter((f) => specsOf(fs.readFileSync(f, 'utf8')).includes('eventline-axi'));
   assert.deepEqual(bare.map(rel), []);
 });
 

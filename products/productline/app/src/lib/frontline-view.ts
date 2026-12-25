@@ -19,9 +19,9 @@ export interface State { id: string; label: string; gap: boolean }
  * # Performance & Risk Budget
  * - Tier: P2 (app view helper)
  * - Complexity: O(p + r) where p, r = parts and refusals on the screen
- * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 10 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: 100% from test/frontline.test.js; target >= 70%
- * - CRAP Score: 5.0; threshold <= 25
+ * - CRAP Score: 10.0; threshold <= 25
  * - Caching: none
  */
 export function statesOf(screen: Screen): State[] {

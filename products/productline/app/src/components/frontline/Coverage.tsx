@@ -16,9 +16,9 @@ interface Item { message: string; line: number | null; screen?: string; state: s
  * # Performance & Risk Budget
  * - Tier: P2 (app view helper)
  * - Complexity: O(f * s) where f, s = findings and screens
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its finding callback 6; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function itemsOf(shown: Shown): Item[] {
@@ -37,9 +37,9 @@ const at = (line: number | null) => (line === null ? "" : `Line ${line}`);
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = findings
- * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function Coverage({ shown, onFind }: { shown: Shown; onFind: (screen: string, state: string) => void }) {

@@ -49,7 +49,8 @@ test('FR-001 to FR-003: one package, frontline-axi 0.1.0, publishable, with the 
 
 test('FR-004: no reference to the old package or command is left outside specs/, and the lockfile names the new one', () => {
   for (const pattern of ['"frontline":', 'node_modules/frontline"', 'bin/frontline.mjs', "from 'frontline'"]) {
-    const r = spawnSync('git', ['grep', '-n', '-F', pattern, '--', '.', ':!specs', ':!products/frontline/test/cli.test.js'], { cwd: repo, encoding: 'utf8' });
+    // pages.json names frontline's page address under the key "frontline" (spec 075 FR-020), not the old package.
+    const r = spawnSync('git', ['grep', '-n', '-F', pattern, '--', '.', ':!specs', ':!products/frontline/test/cli.test.js', ':!pages.json'], { cwd: repo, encoding: 'utf8' });
     assert.equal(r.stdout, '', pattern);
   }
   const lock = JSON.parse(fs.readFileSync(path.join(repo, 'package-lock.json'), 'utf8')).packages;

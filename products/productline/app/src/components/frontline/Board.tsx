@@ -13,9 +13,9 @@ const stacked = () => matchMedia("(max-width: 1150px)").matches; // frontline.cs
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per resize
- * - Cyclomatic Complexity (CC): 6 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function fit(board: HTMLElement, size: Size, full: boolean): string {
@@ -55,9 +55,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 5 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule, its thumbnail callback 7; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function Board({ shown, screen, state, size, full, onOpen, onLeave }: Props) {

@@ -69,7 +69,7 @@ test("the wireframe page is frontline's own page, sandboxed, and its links stay 
   const inner = page.frameLocator("iframe.page");
   const link = inner.locator('a[href^="#"]').first();
   await link.click();
-  await expect(page).toHaveURL(/\/productline\/frontline\/\?model=billing$/);
+  await expect(page).toHaveURL(new URL("./?model=billing", test.info().project.use.baseURL).href);
 });
 
 test("the page has no axe violation, on the board and on one screen", async ({ page }) => {

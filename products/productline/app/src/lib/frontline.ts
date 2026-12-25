@@ -31,9 +31,9 @@ const plain = <T>(data: T): T => JSON.parse(JSON.stringify(data, (k, v) => (MODE
  * # Performance & Risk Budget
  * - Tier: P1 (runs on every pause in typing)
  * - Complexity: O(n) in the model's size, as frontline() is
- * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 12
+ * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: 100% from test/frontline.test.js (a model, a parse error, a non-parse error); target >= 80%
- * - CRAP Score: 3.0; threshold <= 15
+ * - CRAP Score: 9.0; threshold <= 15
  * - Caching: none
  */
 export function runFrontline(text: string, run = frontline): Run {

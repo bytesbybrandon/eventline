@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { runFrontline, type Shown } from "@/lib/frontline";
+import { runFrontline, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsOn, readAddress, statesOf, writeAddress, type Address, type Size } from "@/lib/frontline-view";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
@@ -12,6 +12,8 @@ import twitterUi from "@/examples/frontline/twitter-ui.dsl?raw";
 const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi };
 const MODELS = Object.keys(EXAMPLES);
 const PAGE = "Wireframe page";
+// The status line: the CLI's error, and that the screens shown are older when there are any.
+const say = (error: string, kept: boolean) => (error && kept ? `${error}. The screens are from the last version that parsed.` : error);
 
 const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: string; values: [string, string][]; value: string; onPick: (v: string) => void }) => (
   <fieldset className="pick">
@@ -31,13 +33,13 @@ const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: s
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per run in the model's size
- * - Cyclomatic Complexity (CC): 3 counted by hand, its timer 3; target <= 15
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its timer 3; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useRun(text: string, typed: React.MutableRefObject<boolean>) {
-  const [shown, setShown] = useState<Shown | null>(null);
+  const [shown, setShown] = useState<Result | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -57,7 +59,7 @@ function useRun(text: string, typed: React.MutableRefObject<boolean>) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 2 counted by hand, its handlers 2 each; target <= 15
+ * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its handlers 2 each; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
  * - CRAP Score: 2.0 at full coverage; threshold <= 25
  * - Caching: none
@@ -78,15 +80,109 @@ function useFull(full: boolean, leave: () => void) {
   }, [full, leave]);
 }
 
+interface Bar {
+  shown: Result | null;
+  ui: Address;
+  full: boolean;
+  onShow: (screen: string | null, state?: string) => void;
+}
+
+/**
+ * The stage's tabs (All screens, one per screen with its gap count, Wireframe page), the size pick and Full screen.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(s) per render where s = screens
+ * - Cyclomatic Complexity (CC): 4 measured by ESLint's complexity rule, its tab callback 3; target <= 15
+ * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
+  return (
+          <div className="stage__top" inert={full}>
+            <div className="tabs">
+              <button type="button" aria-pressed={!page && !open} onClick={() => onShow(null)}>All screens</button>
+              {shown?.drawn.map((s) => {
+                const n = gapsOn(shown.coverage, s);
+                return (
+                  <button type="button" key={s.name} aria-pressed={!page && open === s} onClick={() => onShow(s.name)}>
+                    {s.name}
+                    {n > 0 && <sup>{n}<span className="sr"> gaps</span></sup>}
+                  </button>
+                );
+              })}
+              <button type="button" aria-pressed={page} onClick={() => onPage()}>{PAGE}</button>
+            </div>
+            <div className="sizes">
+              <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={ui.size} onPick={(size) => onSize(size as Size)} />
+              <button type="button" className="btn" hidden={!open || page} onClick={() => onFull()}>Full screen</button>
+            </div>
+          </div>
+  );
+}
+
+/**
+ * The state bar: one screen's states, the gap ones in red, or a line about the board.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(s) per render where s = screens
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
+ * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function StateBar({ shown, open, ui, full, onShow }: Bar & { open: Screen | null }) {
+  const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
+  return (
+          <div className="bar" inert={full}>
+            {open ? (
+              <>
+                <span>State</span>
+                {statesOf(open).map((s) => (
+                  <button type="button" key={s.id} className={`state${s.gap ? " is-gap" : ""}`} aria-pressed={ui.state === s.id} onClick={() => onShow(open.name, s.id)}>{s.label}</button>
+                ))}
+              </>
+            ) : (
+              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.` : "Reading the model."}</span>
+            )}
+          </div>
+  );
+}
+
+/**
+ * What the stage shows once a model has parsed: the wireframe page or the board, faded while the text does not parse.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (app view, as site/)
+ * - Complexity: O(1) per render, plus the board's
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
+ * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - Caching: none
+ */
+function Shown({ shown, open, page, ui, full, error, onShow, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; error: string; onLeave: () => void }) {
+  return (
+    <div className={error ? "is-stale" : ""}>
+        {page ? (
+          <iframe className="page" sandbox="" title={`frontline's wireframe page of ${ui.model}.dsl`} srcDoc={shown.html} />
+        ) : (
+          <Board shown={shown} screen={open?.name ?? null} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onLeave={onLeave} />
+        )}
+    </div>
+  );
+}
+
 /**
  * The page: the example pick, the model, the screens stage and the coverage panel, with its place kept in the address.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 7 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const Frontline = () => {
@@ -102,7 +198,6 @@ const Frontline = () => {
   const open = shown?.drawn.find((s) => s.name === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal") => { setPage(false); setUi((u) => ({ ...u, screen, state })); };
   const pick = (model: string) => { setText(EXAMPLES[model]); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
-  const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
@@ -116,42 +211,10 @@ const Frontline = () => {
       </header>
       <main className={`work${full ? " is-full" : ""}`} id="content">
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
-          <div className="stage__top" inert={full}>
-            <div className="tabs">
-              <button type="button" aria-pressed={!page && !open} onClick={() => show(null)}>All screens</button>
-              {shown?.drawn.map((s) => {
-                const n = gapsOn(shown.coverage, s);
-                return (
-                  <button type="button" key={s.name} aria-pressed={!page && open === s} onClick={() => show(s.name)}>
-                    {s.name}
-                    {n > 0 && <sup>{n}<span className="sr"> gaps</span></sup>}
-                  </button>
-                );
-              })}
-              <button type="button" aria-pressed={page} onClick={() => setPage(true)}>{PAGE}</button>
-            </div>
-            <div className="sizes">
-              <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={ui.size} onPick={(size) => setUi((u) => ({ ...u, size: size as Size }))} />
-              <button type="button" className="btn" hidden={!open || page} onClick={() => setFull(true)}>Full screen</button>
-            </div>
-          </div>
-          <div className="bar" inert={full}>
-            {open && !page ? (
-              <>
-                <span>State</span>
-                {statesOf(open).map((s) => (
-                  <button type="button" key={s.id} className={`state${s.gap ? " is-gap" : ""}`} aria-pressed={ui.state === s.id} onClick={() => show(open.name, s.id)}>{s.label}</button>
-                ))}
-              </>
-            ) : (
-              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.` : "Reading the model."}</span>
-            )}
-          </div>
-          <div className={error ? "is-stale" : ""}>
-            {shown && page && <iframe className="page" sandbox="" title={`frontline's wireframe page of ${ui.model}.dsl`} srcDoc={shown.html} />}
-            {shown && !page && <Board shown={shown} screen={open?.name ?? null} state={ui.state} size={ui.size} full={full} onOpen={(n) => show(n)} onLeave={leave} />}
-          </div>
-          <p className="say" role="status">{error && `${error}${shown ? ". The screens are from the last version that parsed." : ""}`}</p>
+          <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
+          <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} onShow={show} />
+          {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onLeave={leave} />}
+          <p className="say" role="status">{say(error, shown !== null)}</p>
         </section>
         <section className="model" id="model-pane" aria-labelledby="model-h" inert={full}>
           <h2 id="model-h">Model</h2>
