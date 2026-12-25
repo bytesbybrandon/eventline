@@ -110,9 +110,9 @@ function people(model) {
  * - CRAP Score: 6.0 measured; threshold <= 10
  * - Caching: none
  */
-function context(model) {
+function context(model, opts = {}) {
   const sysName = model.system ? model.system.name : 'System';
-  const { actors, externals } = people(model);
+  const { actors, externals } = keepIssuers(model, people(model), opts.context);
   const nodes = [{ id: 'sys', label: sysName, sub: 'software system', kind: 'system' }];
   const edges = [];
   for (const a of actors) {
@@ -124,7 +124,29 @@ function context(model) {
     if (e.inbound.length) edges.push({ from: e.id, to: 'sys', label: short(e.inbound, 3) });
     else edges.push({ from: 'sys', to: e.id, label: 'depends on' });
   }
-  return { title: `${sysName} · system context`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
+  return { title: `${sysName} · system context${inContext(opts)}`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
+}
+
+/**
+ * With a context, the actors and services with a command of it (with only those commands) and the outside systems that
+ * issue one; without, everyone (#072). Commands are told apart by name and issuer, as people lists them.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c + a·k + x·k) where k = commands per actor or system (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 derived by reading the code; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 derived; threshold <= 10
+ * - Caching: none
+ */
+function keepIssuers(model, found, context) {
+  if (!context) return found;
+  const own = model.commands.filter((c) => c.context === context);
+  const by = new Set(own.map((c) => `${c.actor.toLowerCase()}\u0000${c.name}`));
+  const names = new Set(own.map((c) => c.name));
+  const actors = found.actors.map((a) => ({ ...a, commands: a.commands.filter((n) => by.has(`${a.label.toLowerCase()}\u0000${n}`)) })).filter((a) => a.commands.length);
+  const externals = found.externals.map((e) => ({ ...e, inbound: e.inbound.filter((n) => names.has(n)) })).filter((e) => e.inbound.length);
+  return { actors, externals };
 }
 
 /* Contexts as boxes, and the events that cross between them. A dashed arrow is an event the sender does not list in publishes. */
@@ -212,6 +234,6 @@ function aroundContext(nodes, edges, context) {
 }
 
 // flow.js requires this module for short and subtitle, so it is required when first drawn
-const BUILDERS = { context, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
+const BUILDERS = { context, contextmap: contextMap, flow: (model, opts) => require('./flow').flow(model, opts) };
 
 module.exports = { BUILDERS, context, contextMap, short, subtitle };

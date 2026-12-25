@@ -62,3 +62,50 @@ test('deps names the context of what it traces, after its kind', () => {
   assert.match(run('deps', SHOP, 'product-added').stdout, /^deps:\n  entity: product-added\n  kind: event\n  context: Catalog\n/);
   assert.match(run('deps', SHOP, 'audited').stdout, /\n  context: \(outside any context\)\n/);
 });
+
+test('diagrams --context writes one context into diagrams/<name>/, or into -o, and skips a flow diagram with nothing in it', () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'diagrams-'));
+  const r = spawnSync(process.execPath, [bin, 'diagrams', SHOP, '--context', 'Stock'], { encoding: 'utf8', cwd: dir });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /skipped flow: No flow has a step in Stock\./);
+  assert.ok(fs.readFileSync(path.join(dir, 'diagrams', 'Stock', 'eventmodel.svg'), 'utf8').includes('Shop · event model · Stock'));
+  assert.ok(!fs.existsSync(path.join(dir, 'diagrams', 'eventmodel.svg')));
+  const mine = path.join(dir, 'mine');
+  assert.equal(spawnSync(process.execPath, [bin, 'diagrams', SHOP, '--context', 'Stock', '-o', mine], { encoding: 'utf8', cwd: dir }).status, 0);
+  assert.ok(fs.existsSync(path.join(mine, 'contextmap.svg')));
+  const links = path.join(dir, 'links');
+  const l = spawnSync(process.execPath, [bin, 'diagrams', SHOP, '--context', 'Stock', '--links', '-o', links], { encoding: 'utf8', cwd: dir });
+  assert.equal(l.status, 1);
+  assert.equal(l.stderr.trim(), 'error: --links cannot be used with --context yet');
+  assert.ok(!fs.existsSync(links));
+});
+
+test('a large model opens on its contexts and says once that one can be drawn', () => {
+  const home = run(LARGE);
+  assert.match(home.stdout, /\ncounts:\n  actors: 3\n  contexts: 20\n/);
+  assert.match(home.stdout, /\ncontexts\[20\]\{name,role,description,commands,readmodels,events,uses,usedBy\}:\n  Catalog,core,What the shop sells,12,3,12,Suppliers,"Stock, Search"\n/);
+  assert.match(home.stdout, /\n  - Run `eventline-axi diagram eventmodel <file> --context <name>` to draw one context\n/);
+  const json = JSON.parse(run(LARGE, '-f', 'json').stdout);
+  assert.equal(json.counts.contexts, 20);
+  assert.equal(json.contexts.length, 20);
+  assert.deepEqual(json.contexts[0].usedBy, ['Stock', 'Search']);
+  assert.match(run('parse', LARGE).stdout, /\n  contexts: 20\n/);
+  const note = 'note: this model has 20 contexts; --context <name> draws one';
+  const board = run('diagram', 'eventmodel', LARGE, '-o', path.join(tmp, 'large.svg'));
+  assert.equal(board.status, 0);
+  assert.equal(board.stderr.split('\n').filter((l) => l.startsWith('note:')).join(), note);
+  const all = run('diagrams', LARGE, '-o', path.join(tmp, 'large'));
+  assert.equal(all.status, 0);
+  assert.equal(all.stderr.split('\n').filter((l) => l.startsWith('note:')).join(), note);
+  assert.doesNotMatch(run('diagram', 'eventmodel', LARGE, '--context', 'Stock').stderr, /note:/);
+  assert.doesNotMatch(run('diagram', 'context', LARGE).stderr, /note:/);
+});
+
+test('a small model\'s home view only gains the count', () => {
+  const home = run(SHOP);
+  assert.match(home.stdout, /\n  contexts: 2\n/);
+  assert.doesNotMatch(home.stdout, /contexts\[/);
+  assert.doesNotMatch(home.stdout, /--context/);
+  assert.equal(JSON.parse(run(SHOP, '-f', 'json').stdout).contexts, undefined);
+  assert.doesNotMatch(run('diagram', 'eventmodel', SHOP).stderr, /note:/);
+});

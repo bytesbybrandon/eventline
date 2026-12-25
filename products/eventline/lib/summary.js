@@ -22,6 +22,7 @@ function summarize(model) {
     system: model.system ? model.system.name : null,
     counts: {
       actors: model.actors.length,
+      contexts: contextNames(model).length,
       services: (model.services || []).length,
       commands: model.commands.length,
       events: model.events.size,

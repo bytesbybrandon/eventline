@@ -170,10 +170,12 @@ program
   .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm, or an extension\'s ns:name. Repeatable. A list that includes eventmodeling draws the to-do read model an event-started automation implies.', collect, [])
   .option('--links', 'Link each box to the same thing in another diagram of the folder')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a site path')
-  .action((file, opts) => {
+  .option('--context <name>', 'Draw only this context, into diagrams/<name>/ unless -o names a folder')
+  .action((file, opts, command) => {
     const model = loadModel(file, opts);
     if (!model) return;
-    require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).runAll(model, { ...opts, extensions: lastExtensions });
+    const out = opts.context && command.getOptionValueSource('out') === 'default' ? path.join('diagrams', opts.context) : opts.out;
+    require(path.join(__dirname, '..', 'lib', 'commands', 'diagram')).runAll(model, { ...opts, out, extensions: lastExtensions });
   });
 
 program
@@ -228,10 +230,19 @@ function runSubcommand(name, file, opts, ...args) {
   cmd.run(model, opts, ...args);
 }
 
+/* The contexts table of a large model's home view (#072 FR-011). */
+function contextLines(model) {
+  const Formatter = require(path.join(__dirname, '..', 'lib', 'output'));
+  const rows = require(path.join(__dirname, '..', 'lib', 'summary')).contexts(model).map((r) => ({ ...r, uses: r.uses.join(', '), usedBy: r.usedBy.join(', ') }));
+  const table = new Formatter('toon').formatOutput('contexts', rows, ['name', 'role', 'description', 'commands', 'readmodels', 'events', 'uses', 'usedBy']).trimEnd();
+  return [table];
+}
+
 function printHome(model, opts, file) {
-  const { summarize, systemLines, countLines } = require(path.join(__dirname, '..', 'lib', 'summary'));
+  const { summarize, systemLines, countLines, largeModel, contexts } = require(path.join(__dirname, '..', 'lib', 'summary'));
+  const large = largeModel(model); // #072: a large model opens on its contexts
   if (opts.format === 'json') {
-    console.log(JSON.stringify({ file: file || null, ...summarize(model) }, null, 2));
+    console.log(JSON.stringify({ file: file || null, ...summarize(model), ...(large ? { contexts: contexts(model) } : {}) }, null, 2));
     return;
   }
   const lines = [];
@@ -239,9 +250,11 @@ function printHome(model, opts, file) {
   lines.push(`file: ${file ? scalar(file) : '(none)'}`);
   lines.push('');
   lines.push(...countLines(model), '');
+  if (large) lines.push(...contextLines(model), '');
   const sys = systemLines(model);
   if (sys.length) lines.push(...sys, '');
   lines.push(...hints([
+    ...(large ? ['Run `eventline-axi diagram eventmodel <file> --context <name>` to draw one context'] : []),
     'Run `eventline-axi parse <file>` to inspect structure',
     'Run `eventline-axi commands <file>` to list commands',
     'Run `eventline-axi validate <file>` to check DSL',

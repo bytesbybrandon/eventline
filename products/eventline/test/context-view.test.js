@@ -248,3 +248,75 @@ context A {
   const solid = lib.parse(text.replace('u -> three(x)\n    --[default]--> [three-done { x }]', '').replace('three-done*(x)', 'two-done*(x)'));
   assert.equal(require('../lib/diagram/system').BUILDERS.contextmap(solid).edges[0].style, 'solid');
 });
+
+const { BUILDERS } = require('../lib/diagram/system');
+
+test('the context map of one context keeps it, the contexts an arrow joins to it, and those arrows', () => {
+  const m = lib.parse(`context A {
+  u -> a(x)
+    --[default]--> [a-done { x }]
+}
+context B {
+  readmodel R(x) = [a-done*(x)] => { x }
+  u -> b(x)
+    --[default]--> [b-done { x }]
+}
+context C {
+  readmodel S(x) = [b-done*(x)] => { x }
+}
+context D {
+  readmodel T(x) = [a-done*(x)] => { x }
+}`);
+  const map = BUILDERS.contextmap(m, { context: 'B' });
+  assert.deepEqual(map.nodes.map((n) => n.id), ['ctx:A', 'ctx:B', 'ctx:C']);
+  assert.deepEqual(map.edges.map((e) => `${e.from}>${e.to}`), ['ctx:A>ctx:B', 'ctx:B>ctx:C']);
+  assert.equal(map.title, 'System · context map · B');
+});
+
+test('the system context of one context keeps who issues its commands, with only those commands', () => {
+  const m = lib.parse(`system Shop {
+  external: Supplier (sends prices), Bank (holds money)
+}
+actor Admin
+actor Clerk
+context Prices {
+  Supplier -> setPrice(x)
+    --[default]--> [price-set { x }]
+  Admin -> fixPrice(x)
+    --[default]--> [price-set { x }]
+}
+context Stock {
+  Clerk -> count(x)
+    --[default]--> [counted { x }]
+  Admin -> recount(x)
+    --[default]--> [counted { x }]
+}`);
+  const sys = BUILDERS.context(m, { context: 'Prices' });
+  assert.equal(sys.title, 'Shop · system context · Prices');
+  assert.deepEqual(sys.nodes.map((n) => n.id), ['sys', 'actor:admin', 'ext:supplier']);
+  assert.deepEqual(sys.edges.map((e) => [e.from, e.label]), [['actor:admin', 'fixPrice'], ['ext:supplier', 'setPrice']]);
+  assert.ok(!sys.edges.some((e) => e.label === 'no commands' || e.label === 'depends on'));
+  assert.deepEqual(BUILDERS.context(m).nodes.map((n) => n.id), ['sys', 'actor:admin', 'actor:clerk', 'ext:supplier', 'ext:bank'], 'the whole model is unchanged');
+});
+
+test('the flow diagram of one context keeps the flows with a step in it, and has none to draw without one', () => {
+  const m = lib.parse(`context A {
+  u -> a(x)
+    --[default]--> [a-done { x }]
+}
+context B {
+  readmodel R(x) = [a-done*(x)] => { x }
+}
+context C {
+  u -> c(x)
+    --[default]--> [c-done { x }]
+}
+flow Both { A.a, B.R }
+flow Alone { A.a }`);
+  const f = BUILDERS.flow(m, { context: 'B' });
+  assert.equal(f.title, 'System · flows · B');
+  assert.deepEqual(f.groups.map((g) => g.id), ['flow:Both']);
+  assert.equal(BUILDERS.flow(m, { context: 'A' }).groups.length, 2);
+  assert.throws(() => lib.render(m, 'flow', 'svg', 'light', { context: 'C' }), (err) => err.code === 'NO_FLOWS' && err.message === 'No flow has a step in C.');
+  assert.match(lib.render(m, 'contextmap', 'svg', 'light', { context: 'B' }), /context map · B/);
+});

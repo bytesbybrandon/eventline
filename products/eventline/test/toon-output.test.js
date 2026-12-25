@@ -167,7 +167,7 @@ test('every TOON view on every example, a model with every shape and a folder re
 
 test('the views print TOON objects and lists: counts, system, help, deps', () => {
   const home = run(shop).stdout;
-  assert.match(home, /\ncounts:\n  actors: 1\n  services: 1\n/);
+  assert.match(home, /\ncounts:\n  actors: 1\n  contexts: 0\n  services: 1\n/);
   assert.match(home, /\nsystem:\n  name: Shop\n  external: "stripe \(payments\), mailer"\n  data-classification: "pii, pci"\n  constraints\[2\]:\n    - carts expire after 30 days\n    - prices are in cents\n/);
   assert.match(home, /\nhelp\[6\]:\n  - Run `eventline-axi parse <file>` to inspect structure\n/);
   assert.match(run('deps', shop, 'checkout').stdout, /^deps:\n  entity: checkout\n  kind: command\n  context: \"\"\n  dependsOn\[1\]: "view:CartSummary"\n  dependedBy\[1\]: "event:order-placed"\n/);

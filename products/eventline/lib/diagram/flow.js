@@ -11,7 +11,7 @@ const SHAPE = { command: 'process', view: 'cache', policy: 'worker' };
 const KIND = { command: 'command', view: 'read model', policy: 'policy' };
 
 /**
- * Builds the flow diagram's graph; throws NO_FLOWS when the model has no flow.
+ * Builds the flow diagram's graph; throws NO_FLOWS when the model has no flow, or with opts.context none with a step in it (#072).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -21,17 +21,14 @@ const KIND = { command: 'command', view: 'read model', policy: 'policy' };
  * - CRAP Score: 5.0 derived; threshold <= 10
  * - Caching: none
  */
-function flow(model) {
-  if (!model.flows.length) {
-    const err = new Error('No flows declared. Write "flow Name { first, second }" to get a flow diagram.');
-    err.code = 'NO_FLOWS';
-    throw err;
-  }
+function flow(model, opts = {}) {
+  const flows = flowsOf(model, opts.context);
+  if (!flows.length) throw noFlows(opts.context);
   const ix = linkIndex(model);
   const nodes = [];
   const edges = [];
   const groups = [];
-  for (const f of model.flows) {
+  for (const f of flows) {
     const id = (k) => `flow:${f.name}:${k + 1}`;
     f.steps.forEach((s, k) => nodes.push(s.kind
       ? { id: id(k), label: s.name, sub: s.context ? `${KIND[s.kind]} · ${s.context}` : KIND[s.kind], kind: SHAPE[s.kind] }
@@ -40,7 +37,13 @@ function flow(model) {
     groups.push({ id: `flow:${f.name}`, label: f.description ? `${f.name} · ${f.description}` : f.name, members: f.steps.map((s, k) => id(k)) });
   }
   const sysName = model.system ? model.system.name : 'System';
-  return { title: `${sysName} · flows`, subtitle: subtitle(model), direction: 'LR', stack: true, nodes, edges, groups };
+  return { title: `${sysName} · flows${opts.context ? ` · ${opts.context}` : ''}`, subtitle: subtitle(model), direction: 'LR', stack: true, nodes, edges, groups };
 }
+
+/* The error of a flow diagram with nothing to draw. */
+const noFlows = (context) => Object.assign(new Error(context ? `No flow has a step in ${context}.` : 'No flows declared. Write "flow Name { first, second }" to get a flow diagram.'), { code: 'NO_FLOWS' });
+
+/* The flows to draw: every flow, or those with a step in the context. */
+const flowsOf = (model, context) => (context ? model.flows.filter((f) => f.steps.some((s) => s.context === context)) : model.flows);
 
 module.exports = { flow };
