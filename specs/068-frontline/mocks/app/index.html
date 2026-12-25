@@ -37,13 +37,15 @@
     <div id="board" class="board"><p>Loading the model.</p></div>
     <p id="say" class="say" role="status"></p>
   </section>
-  <section class="model" aria-labelledby="model-h">
+  <section class="model" id="model-pane" aria-labelledby="model-h">
     <h2 id="model-h">Model</h2>
     <p class="key"><span class="k k--ok"></span>on a screen <span class="k k--gap"></span>not covered</p>
     <ol class="src" id="source"></ol>
   </section>
+  <div class="resize" id="model-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="model-pane" aria-label="Resize the model" title="Drag to resize. Double-click for the default width."></div>
   <section class="cover" id="cover" aria-label="Coverage"></section>
 </main>
 <script type="module" src="app.js"></script>
+<script type="module" src="resize.js"></script>
 </body>
 </html>

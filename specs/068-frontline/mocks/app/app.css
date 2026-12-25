@@ -8,7 +8,12 @@
 .docs { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-.work { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(16rem, 21vw, 25rem) minmax(0, 1fr) clamp(15.5rem, 18vw, 20rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: "model stage cover"; }
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: min(var(--model-width, clamp(16rem, 21vw, 25rem)), 45vw) minmax(0, 1fr) clamp(15.5rem, 18vw, 20rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: "model stage cover"; }
+/* Sits on the screens' side of the line, so it never covers the model's scrollbar. */
+.resize { grid-area: stage; justify-self: start; position: relative; z-index: 4; width: 0.75rem; margin-left: -1px; cursor: col-resize; touch-action: none; user-select: none; }
+.resize::after { content: ""; position: absolute; top: 50%; left: 0; width: 4px; height: 2.75rem; transform: translateY(-50%); background: var(--soft); }
+.resize:is(:hover, :active, :focus-visible)::after { top: 0; height: 100%; transform: none; background: #1b86ad; }
+.resize:focus-visible { outline-offset: -3px; }
 .model { grid-area: model; overflow: auto; padding: 1rem 0; background: var(--sheet); border-right: 1px solid var(--rule); }
 .model h2, .cover h2 { padding: 0 1rem; font-size: 1.0625rem; font-weight: 700; }
 .key { display: flex; align-items: center; gap: 0.4rem; padding: 0.2rem 1rem 0.8rem; font-size: 0.875rem; color: var(--soft); }
@@ -72,7 +77,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 
 /* Playing the flow: only the prototype and where you are in it. */
 .work.is-playing { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage"; }
-.is-playing :is(.model, .cover, .tabs) { display: none; }
+.is-playing :is(.model, .resize, .cover, .tabs) { display: none; }
 .is-playing .one { max-width: 74rem; margin-inline: auto; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; width: 100%; font: 400 0.875rem/1.6 var(--mono); }
 .steps li { color: var(--soft); border-bottom: 3px solid var(--rule); }
@@ -85,6 +90,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   body { height: auto; }
   .work { grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); grid-template-rows: auto; grid-template-areas: "stage cover" "model model"; }
   .model { border-right: 0; border-top: 1px solid var(--ink); }
+  .resize { display: none; }
 }
 @media (max-width: 760px) {
   .work { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "cover" "model"; }
