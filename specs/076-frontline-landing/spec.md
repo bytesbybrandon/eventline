@@ -143,12 +143,14 @@ The visitor presses "Open the app" and finds their own model there, with their w
 - **FR-018**: frontline's build MUST replace archline's meta description in `index.html` with its own, as it replaces the title.
 - **FR-024**: productline's build MUST publish `<title>productline</title>`, set where `vite.config.ts` sets frontline's title; today its HTML says `archline` until the app's code runs.
   A test in `e2e-productline/` MUST read the served HTML, before any script, and find that title.
+- **FR-025**: Each build MUST link and publish only its own product's icon: archline's stays as it is, and frontline's and productline's are the marks of their design mocks.
+  Each e2e suite MUST load the linked icon and find that product's mark.
 
 **Checks**
 
 - **FR-019**: The landing page is a public page, so `/` MUST be held to 200 kB and `/app` to 285 kB in `scripts/check-route-weights.mjs`.
 - **FR-020**: A key in the message box MUST show on the drawn screen within 100 ms, with no pause, checked by a Playwright test with `pl:` marks, and listed in the app's `PERFORMANCE-STANDARDS.md`.
-- **FR-021**: The new files MUST be listed as frontline's only in `vite.config.ts` and `scripts/app-suites.js`, archline's build MUST stay byte for byte the same, and productline's MUST change only in the title of FR-024.
+- **FR-021**: The new files MUST be listed as frontline's only in `vite.config.ts` and `scripts/app-suites.js`, archline's build MUST stay byte for byte the same, and productline's MUST change only in the title of FR-024 and the icon of FR-025.
 - **FR-022**: The e2e suite `e2e-frontline/` MUST cover the four stories, reduced motion, a phone width with no sideways scroll, a direct load and a reload of each address, and "Open this screen in the app" landing on `ToolPage`, and axe on the page before and after the gaps are closed.
 
 ### Mock to page map
@@ -188,10 +190,11 @@ These stay out until something can feed them.
 - **SC-002**: `/` loads at most 200 kB of compressed JavaScript; the prototype, without the page's own code, is 175.03 kB with the engine in it.
 - **SC-003**: From a key in the message box to the drawn screen takes under 100 ms.
 - **SC-004**: axe finds no violation at desktop and phone width, before and after the gaps are closed.
-- **SC-005**: archline's built files do not change, and productline's change only in the `<title>` of its `index.html`.
+- **SC-005**: archline's built files do not change, and productline's change only in the `<title>` of its `index.html` and in its icon.
 
 ## Clarifications
 
 - **Q1** (2026-12-25): which model the page uses.
   Answer, decided by the team lead: the new tool library example with one gap per check, on the conditions of FR-005, FR-006, FR-016 and FR-023.
 - **Added by the team lead** (2026-12-25): productline's published title, FR-024.
+- **Added by the team lead** (2026-12-25): frontline's and productline's own icons, FR-025.

@@ -25,6 +25,7 @@ const FRONTLINE_ONLY = [
   src("styles/frontline.css"),
   src("pages/FrontlineLanding.tsx"),
   src("hooks/use-answers.ts"),
+  src("icons/frontline.svg"),
   src("hooks/use-kept-model.ts"),
   src("hooks/use-message.ts"),
   src("hooks/use-peeling.ts"),
@@ -125,9 +126,13 @@ function moduleGraphCheck(mode: string): Plugin {
 // index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).
 // frontline's build also starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
 const SWAPS: Record<string, [string | RegExp, string][]> = {
-  productline: [["<title>archline</title>", "<title>productline</title>"]],
+  productline: [
+    ["<title>archline</title>", "<title>productline</title>"],
+    ["/favicon.svg", "/src/icons/productline.svg"],
+  ],
   frontline: [
     ["<title>archline</title>", "<title>frontline</title>"],
+    ["/favicon.svg", "/src/icons/frontline.svg"],
     ["/src/main.tsx", "/src/frontline-main.tsx"],
     [/(<meta name="description" content=")[^"]*/, "$1frontline turns an eventline model into screens and covers in red whatever they leave out."],
   ],
@@ -137,6 +142,8 @@ function pageSwaps(build: string): Plugin {
   return {
     name: "page-swaps",
     transformIndexHtml: { order: "pre", handler: (html) => (SWAPS[build] ?? []).reduce((page, [from, to]) => page.replace(from, to), html) },
+    // public/ is shared, so archline's icon was copied into this build too.
+    writeBundle: ({ dir }) => { if (SWAPS[build]) fs.rmSync(path.join(dir!, "favicon.svg")); },
   };
 }
 

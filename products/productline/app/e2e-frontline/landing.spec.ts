@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 
@@ -192,4 +193,18 @@ test("a key in the message box shows on the screen within 100 ms", async ({ page
   }
   console.log(`key to painted on the landing page: ${took.map((t) => t.toFixed(1)).join(", ")} ms`);
   expect(Math.max(...took)).toBeLessThan(100);
+});
+
+// Each build shares index.html and public/ with archline, whose icon both of the others used to show (spec 076 FR-025).
+test("the linked icon is frontline's mark, and archline's is not in the build", async ({ page, baseURL }) => {
+  await page.goto("./");
+  const link = page.locator('link[rel="icon"]');
+  await expect(link).toHaveCount(1);
+  const icon = new URL((await link.getAttribute("href"))!, page.url());
+  expect(icon.pathname.startsWith(new URL(baseURL!).pathname)).toBe(true);
+  const served = await page.request.get(icon.href);
+  expect(served.status()).toBe(200);
+  expect(served.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await served.text()).toBe(fs.readFileSync(new URL("../src/icons/frontline.svg", import.meta.url), "utf8"));
+  expect((await page.request.get("./favicon.svg")).status()).toBe(404);
 });

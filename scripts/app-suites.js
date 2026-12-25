@@ -42,6 +42,7 @@ const ONLY = {
     'src/styles/frontline.css',
     'src/pages/FrontlineLanding.tsx',
     'src/hooks/use-answers.ts',
+    'src/icons/frontline.svg',
     'src/hooks/use-kept-model.ts',
     'src/hooks/use-message.ts',
     'src/hooks/use-peeling.ts',
