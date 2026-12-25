@@ -73,8 +73,10 @@
     <header class="pane__head"><h2 id="full-h"></h2><p id="full-say"></p></header>
     <form class="where" id="where">
       <label id="areas">Context <select id="area"></select></label>
-      <input type="search" id="find" list="names" placeholder="Find a name" aria-label="Find a name" autocomplete="off">
-      <datalist id="names"></datalist>
+      <div class="finder">
+        <input type="search" id="find" role="combobox" aria-expanded="false" aria-controls="names" aria-autocomplete="list" placeholder="Find a name" aria-label="Find a name" autocomplete="off">
+        <div class="names" id="names" role="listbox" aria-label="Names" hidden></div>
+      </div>
       <div class="near" id="near"></div>
     </form>
     <div id="tabs" class="tabs" hidden></div>

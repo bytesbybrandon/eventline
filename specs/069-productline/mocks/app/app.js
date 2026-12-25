@@ -567,7 +567,6 @@ function putWhere() {
   $('areas').hidden = areas.length < 2;
   put($('area'), `<option value="overview">Overview</option>${areas.map((a) => `<option value="in:${esc(a)}">${esc(areaName(a))}</option>`).join('')}<option value="in:">Everything</option>`);
   $('area').value = ui.area === null ? 'overview' : `in:${ui.area}`;
-  put($('names'), r.names.map((name) => `<option value="${esc(name)}"></option>`).join(''));
   const ties = ui.area ? tiesOf(r).get(ui.area) : null;
   const list = (words, set) => (set?.size ? `<span>${words}</span>${[...set].map((a) => `<button type="button" data-area="${esc(a)}">${esc(areaName(a))}</button>`).join('')}` : '');
   put($('near'), list('Uses events from', ties?.from) + list('Used by', ties?.to));
@@ -584,12 +583,28 @@ $('near').addEventListener('click', (ev) => {
   $('area').focus();
 });
 
-/* Selects the name that was asked for, or else the first that has those letters in it. */
-function find() {
-  const asked = $('find').value.trim();
-  if (!asked || !r) return;
+/* The names with those letters in them, first the ones that start with them. */
+function matches(asked) {
   const small = asked.toLowerCase();
-  const name = known(asked) ? asked : r.names.find((n) => n.toLowerCase().startsWith(small)) || r.names.find((n) => n.toLowerCase().includes(small));
+  const starts = (name) => name.toLowerCase().startsWith(small);
+  const found = r.names.filter((name) => name.toLowerCase().includes(small));
+  return [...found.filter(starts), ...found.filter((name) => !starts(name))];
+}
+
+/* The list under the field. It is our own, because picking from a browser's <datalist> sends a keydown without a key,
+   which breaks scripts that listen for shortcuts, such as the one Dyad's preview adds. */
+function listNames(names) {
+  $('names').innerHTML = names.map((name, i) => `<div role="option" id="name-${i}" aria-selected="false">${esc(name)}</div>`).join('');
+  $('names').hidden = !names.length;
+  $('find').setAttribute('aria-expanded', String(names.length > 0));
+  $('find').removeAttribute('aria-activedescendant');
+}
+
+/* Selects the name that was asked for, or else the first that has those letters in it. */
+function find(asked = $('find').value.trim()) {
+  listNames([]);
+  if (!asked || !r) return;
+  const name = known(asked) ? asked : matches(asked)[0];
   if (!name) {
     $('told').textContent = `No name has “${asked}” in it.`;
     return;
@@ -600,11 +615,31 @@ function find() {
 }
 $('where').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  find();
+  find($('names').querySelector('[aria-selected="true"]')?.textContent);
 });
-// Picking from the list is an input event too, but not one that types letters.
-$('find').addEventListener('input', (ev) => {
-  if ((!ev.inputType || ev.inputType === 'insertReplacementText') && r?.names.includes($('find').value)) find();
+$('find').addEventListener('input', () => {
+  const asked = $('find').value.trim();
+  listNames(asked && r ? matches(asked).slice(0, 8) : []);
+});
+$('find').addEventListener('keydown', (ev) => {
+  const rows = [...$('names').children];
+  if (!rows.length) return;
+  if (ev.key === 'Escape') {
+    ev.preventDefault(); // the first press only closes the list
+    listNames([]);
+  }
+  if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+  ev.preventDefault();
+  const now = rows.findIndex((row) => row.getAttribute('aria-selected') === 'true');
+  const next = ev.key === 'ArrowDown' ? (now + 1) % rows.length : (now <= 0 ? rows.length : now) - 1;
+  rows.forEach((row, i) => row.setAttribute('aria-selected', String(i === next)));
+  $('find').setAttribute('aria-activedescendant', rows[next].id);
+});
+$('find').addEventListener('blur', () => listNames([]));
+$('names').addEventListener('mousedown', (ev) => ev.preventDefault()); // keeps the field focused, and the list open
+$('names').addEventListener('click', (ev) => {
+  const row = ev.target.closest('[role="option"]');
+  if (row) find(row.textContent);
 });
 
 /* ---------- moving around ---------- */

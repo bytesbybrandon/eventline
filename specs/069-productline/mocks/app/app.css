@@ -130,6 +130,11 @@ body { background: var(--navy); }
 .where select { max-width: 14rem; margin-left: 0.4rem; }
 .where input { width: 13rem; }
 .where input::placeholder { color: var(--soft); opacity: 1; }
+.finder { position: relative; min-width: 0; }
+.names { position: absolute; z-index: 5; top: 100%; left: 0; min-width: 100%; max-width: 20rem; border: 1px solid var(--ink); border-top: 0; background: #fff; color: var(--ink); }
+.names div { padding: 0.4rem 0.6rem; font: 400 0.875rem/1.4 var(--mono); overflow-wrap: anywhere; cursor: pointer; }
+.names div:hover { background: #e4e8ee; }
+.names div[aria-selected="true"] { background: var(--ink); color: #fff; }
 .near { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; }
 .near button { min-height: 2.4rem; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 .near button:hover { text-decoration-thickness: 2px; }
