@@ -1,6 +1,6 @@
 // Sizes the design from its operations. Commands size the service that handles them, queries size the read model that
 // answers them, and the entry tier carries everything. Consistency decides where queues, caches and replicas may go.
-import { addNode, addEdge, apis, apiLabel, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf } from './graph.js';
+import { addEdge, addScaled, apis, apiLabel, backends, bufferWrites, isMicro, one, setInstances, storeOwners, PULL, nodeOf } from './graph.js';
 import { readModelsOf } from './data.js';
 import { ensureLoadBalancer, managedEntry } from './entry.js';
 import { cdnFor } from './cdn.js';
@@ -73,7 +73,7 @@ function sizeReads(g, queries) {
     const elsewhere = elsewhereIds.has(node.id);
     const { ceiling } = nodesFor(sumLoad([op]), READ_NODE_RPS, READ_NODE_RPS);
     if (elsewhere || !mayLag(op) || ceiling < 2) continue;
-    addNode(g, { id: `${node.id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${node.label} Replicas ×${ceiling - 1}`, count: ceiling - 1 });
+    addScaled(g, { id: `${node.id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${node.label} Replica` }, ceiling - 1);
     addEdge(g, node.id, `${node.id}/replicas`, 'replicate');
   }
 }
@@ -94,11 +94,11 @@ function addStreams(g, streams) {
   for (const op of streams) {
     const sources = op.key ? [op.key] : g.nodes.filter((n) => (n.role === 'store' || n.role === 'bus') && n.sourceRefs.includes(op.event)).map((n) => n.id);
     const load = sumLoad([op]);
-    const { ceiling } = nodesFor(load, GATEWAY_CAPACITY, GATEWAY_CAPACITY);
+    const { floor, ceiling } = nodesFor(load, GATEWAY_CAPACITY, GATEWAY_CAPACITY);
     const push = hasOption(op, 'ephemeral') ? 'push, ephemeral' : 'push';
     if (ceiling < 2) { for (const s of sources) addEdge(g, s, api, push); continue; }
     const id = `r:fanout/${op.name.toLowerCase()}`;
-    addNode(g, { id, role: 'fanout', kind: 'worker', label: `${op.name} Fan-out ×${ceiling}`, detail: `fan-out · ${formatLoad(load, 'msg/s')}`, sourceRefs: [op.name] });
+    addScaled(g, { id, role: 'fanout', kind: 'worker', label: `${op.name} Fan-out`, detail: `fan-out · ${formatLoad(load, 'msg/s')}`, sourceRefs: [op.name] }, floor, ceiling);
     for (const s of sources) addEdge(g, s, id, 'stream', undefined, PULL);
     addEdge(g, id, api, push);
   }

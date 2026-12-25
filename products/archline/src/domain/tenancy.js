@@ -1,6 +1,6 @@
 // How the data of different tenants is kept apart: in shared stores, in a store per tenant, or shared with dedicated
 // stores for some tenants. Sharding shared stores by tenant is data.js's; this adds what the other two need.
-import { addNode, addEdge, backends, byRole, stores } from './graph.js';
+import { addNode, addEdge, addScaled, backends, byRole, stores } from './graph.js';
 
 export const TENANCIES = ['shared', 'per-tenant', 'hybrid'];
 
@@ -36,11 +36,12 @@ function addDedicated(g, store, names) {
   const copy = (node, detail) => {
     const id = `${node.id}/dedicated`;
     copies.set(node.id, id);
-    addNode(g, { ...node, id, label: `Dedicated ${node.label}`, detail, ...(node.count ? { count: node.count * count } : {}) });
+    // One copy per dedicated tenant, labelled from the original's name so its count isn't repeated (spec 012 D6).
+    addScaled(g, { ...node, id, label: `Dedicated ${node.baseLabel ?? node.label}`, detail }, (node.instances ?? 1) * count);
   };
   const replicas = g.edges.filter((e) => e.from === store.id && e.label === 'replicate').map((e) => g.nodes.find((n) => n.id === e.to));
   copy({ ...store, role: `dedicated-${store.role}` }, `dedicated · ${names.join(', ') || 'some tenants'}`);
-  for (const r of replicas) copy({ ...r, count: r.count ?? 1 }, 'dedicated replica');
+  for (const r of replicas) copy(r, 'dedicated replica');
   for (const e of g.edges.filter((x) => copies.has(x.from) || copies.has(x.to))) {
     addEdge(g, copies.get(e.from) ?? e.from, copies.get(e.to) ?? e.to, e.label, e.calls, e.pull);
   }

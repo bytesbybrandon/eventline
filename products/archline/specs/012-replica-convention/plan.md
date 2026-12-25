@@ -40,14 +40,16 @@ One pull request, test-first, closing #231.
 | File | Change |
 |---|---|
 | `src/domain/graph.js` | `addScaled(g, node, n, ceiling)`: adds the node with `baseLabel` from its label and gives it the count with `setInstances`; `apis()` without the sort; baseline `b:api-1` without `replica`; comments that say "API replicas" |
-| `src/domain/entry.js` | `scaleApi` becomes the one path: set the entry's `baseLabel`, raise the entry (unless managed) and every unfixed container service to the count, keep the `route` edge; `raiseTo` folds into it; `addZones` labels per D3 (unchanged text `DB Replica`, `<holder> Replica`) |
+| `src/domain/entry.js` | `scaleApi` becomes the one path: set the entry's `baseLabel`, raise the entry (unless managed) and every unfixed container service to the count, keep the `route` edge; `raiseTo` folds into it; `addZones` and `copyReadModel` add their copies through `addScaled` with one copy (D3), and `copyReadModel` adds nothing where a copy exists |
+| `src/domain/availability.js`, `src/domain/compute.js`, `src/domain/graph.js` (`backends`, `storeOwners`) | budget blocks that name API replicas or edge copies |
+| `src/domain/failure.js`, `src/domain/tenancy.js` (catalog) | no change; their per-API edges shrink to one with the entry node (012-R1) |
 | `src/domain/data.js` | primary replicas through `addScaled` as `DB Replica`; read store replicas through `addScaled` as `<store> Replica` |
 | `src/domain/ops.js` | read replicas through `addScaled` as `<read model> Replica`; the fan-out through `addScaled` with the stream's floor and ceiling |
 | `src/domain/tenancy.js` | dedicated copies through `addScaled`, label from `baseLabel`, count per D6 |
 | `src/domain/projection.js` | `metrics().replicas` sums `instances` |
-| `app/src/components/site/design.ts` | `stackCopies` maps each node to its label, `instances` and `ceiling` |
+| `app/src/components/site/design.ts` | `stackCopies` maps each node to its label, `instances` and `ceiling`; `Figure.tsx` and the landing read it unchanged |
 | `app/src/types/archline.d.ts` | comments only, if they name `count` or copies |
-| tests | `test/replicas.test.js` (new), `test/dyad/projection.test.js`, `test/dyad/arch.test.js`, the e2e specs FR-008 names |
+| tests | `test/replicas.test.js` (new), `test/dyad/projection.test.js`, `test/dyad/arch.test.js`, the e2e specs FR-008 names, `tenancy.spec.ts` included |
 | docs | ADR-0023, ADR index, `docs/design/archline-extension.md`, app docs pages that name replica labels |
 
 The `scaleApi` merge: without loads every service has 1 instance and no ceiling above it, so raising to the count with `Math.max(count, ceiling)` gives what the unsized path gave; with loads it is today's `raiseTo`.
@@ -65,5 +67,5 @@ The entry node's `instances` defaults to 1 when absent.
 
 ## Risks
 
-- The landing drawing's stacked boxes now appear on replica parts, which moves pixels on the landing page; the pixel references take that change.
+- The landing's demands add only single replica parts, so its drawing should not change; the workspace scenes with a target or zones change, and the pixel references take that change.
 - An e2e test outside FR-008 may read an API copy by number; the CI run finds it.

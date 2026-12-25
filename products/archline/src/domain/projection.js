@@ -59,9 +59,9 @@ export function metrics(doc, view = project(doc)) {
     responseTime: doc.operations.fallback?.slo?.text ?? null,
     traffic: view.sized ? formatLoad(sumLoad(requests)) : DEFAULT_LOAD,
     zones: view.groups.filter((g) => g.kind === 'zone').length,
-    // Monolith: API replicas. Otherwise: distinct services behind the gateway, whatever they run on.
+    // Monolith: the API's instances. Otherwise: distinct services behind the gateway, whatever they run on.
     services: view.topology === 'monolith' ? Math.max(backends(view).length, view.compute[0]?.instances ?? 1) : view.compute.filter((c) => c.type === 'service').length,
-    replicas: ['db-replica', 'read-store-replica'].flatMap((r) => byRole(view, r)).reduce((n, r) => n + (r.count ?? 1), 0),
+    replicas: ['db-replica', 'read-store-replica'].flatMap((r) => byRole(view, r)).reduce((n, r) => n + (r.instances ?? 1), 0),
     hasCache: ['read-cache', 'cdn'].some((r) => one(view, r)),
     hasQueue: Boolean(one(view, 'queue')),
     components: view.nodes.length,
