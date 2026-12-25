@@ -28,16 +28,24 @@ let before = 0;
 function goal() {
   if (!tall.matches) return gone ? 1 : REST + lift;
   const far = -$('act').getBoundingClientRect().top / ($('act').offsetHeight - innerHeight);
-  return Math.max(REST + lift, Math.min(1, far / 0.68));
+  return Math.max(REST + lift, Math.min(1, far / 0.6));
+}
+
+/* Moves a sheet some of the way to where it should be, and says whether it got there. */
+function ease(it, want, rate, ms) {
+  if (it.k === want) return true;
+  const next = it.k + (want - it.k) * (1 - Math.exp((-rate * ms) / 1000));
+  const there = still.matches || Math.abs(want - next) < 0.0008;
+  it.set(there ? want : next);
+  return there;
 }
 
 function step(now) {
-  const want = goal();
-  const slow = tall.matches ? 11 : 4;
-  const next = sheet.k + (want - sheet.k) * (1 - Math.exp((-slow * Math.min(now - before, 50)) / 1000));
+  const ms = Math.min(now - before, 50);
   before = now;
-  const there = still.matches || Math.abs(want - next) < 0.0008;
-  sheet.set(there ? want : next);
+  const first = ease(sheet, goal(), tall.matches ? 11 : 4, ms);
+  const rest = pullTiles(ms);
+  fillIfPassed();
   const top = stage.getBoundingClientRect().top;
   for (const a of $('head').querySelectorAll('a')) {
     const box = a.getBoundingClientRect();
@@ -45,7 +53,7 @@ function step(now) {
   }
   $('say').inert = sheet.k > 0.9;
   showTally();
-  moving = !there;
+  moving = !(first && rest);
   if (moving) requestAnimationFrame(step);
 }
 
@@ -60,7 +68,7 @@ function kick() {
 function reveal() {
   gone = true;
   const act = $('act');
-  scrollTo({ top: tall.matches ? act.offsetTop + (act.offsetHeight - innerHeight) * 0.8 : act.offsetTop, behavior: still.matches ? 'auto' : 'smooth' });
+  scrollTo({ top: tall.matches ? act.offsetTop + (act.offsetHeight - innerHeight) * 0.72 : act.offsetTop, behavior: still.matches ? 'auto' : 'smooth' });
   kick();
 }
 
@@ -68,7 +76,7 @@ addEventListener('scroll', () => {
   if (scrollY > 24) gone = true;
   kick();
 }, { passive: true });
-addEventListener('resize', () => { fit(); kick(); });
+addEventListener('resize', () => { fit(); fitTiles(); kick(); });
 $('peel').addEventListener('click', () => {
   reveal();
   $('ask-h').focus({ preventScroll: true });
@@ -124,12 +132,13 @@ function write(value) {
 }
 
 let typing;
+let own = false; // once someone has typed, the words are theirs, even if they delete them
 $('said').addEventListener('input', () => {
+  own = true;
   clearInterval(typing);
   write($('said').value);
 });
-$('sample').addEventListener('click', () => {
-  $('said').focus({ preventScroll: true });
+function fill() {
   if (still.matches) {
     $('said').value = SAMPLE;
     write(SAMPLE);
@@ -142,6 +151,20 @@ $('sample').addEventListener('click', () => {
     write($('said').value);
     if (n === SAMPLE.length) clearInterval(typing);
   }, 24);
+}
+
+/* Writes the example for anyone who scrolls on without answering, so this gap doesn't wait for them at the end. */
+function fillIfPassed() {
+  if (still.matches || own || closed.has('message')) return;
+  const act = $('act').getBoundingClientRect();
+  const passed = tall.matches ? -act.top / (act.height - innerHeight) > 0.86 : $('said').getBoundingClientRect().top < innerHeight * 0.25;
+  const busy = document.activeElement === $('said') && act.bottom > 0;
+  if (passed && !busy) fill();
+}
+
+$('sample').addEventListener('click', () => {
+  $('said').focus({ preventScroll: true });
+  fill();
 });
 $('answer').addEventListener('submit', (ev) => ev.preventDefault());
 
@@ -182,28 +205,59 @@ $('tiles').innerHTML = Object.keys(WORDS).map((kind) => {
 for (const tile of $('tiles').children) {
   const it = film(tile, 0.5);
   const button = tile.querySelector('button');
-  tiles.set(tile.dataset.kind, { tile, it, button });
-  it.set(0.05);
-  const nudge = (k) => () => { if (!closed.has(tile.dataset.kind)) it.to(k, 260); };
+  const t = { tile, it, button, rest: 0.05, pulled: 0 };
+  tiles.set(tile.dataset.kind, t);
+  it.set(t.rest);
+  const nudge = (k) => () => { t.rest = k; kick(); };
   button.addEventListener('pointerenter', nudge(0.13));
   button.addEventListener('pointerleave', nudge(0.05));
   button.addEventListener('focus', nudge(0.13));
   button.addEventListener('blur', nudge(0.05));
-  button.addEventListener('click', () => {
-    close(tile.dataset.kind);
-    tile.querySelector('.tile__under').focus({ preventScroll: true });
+  button.addEventListener('click', () => close(tile.dataset.kind));
+}
+
+/* How far scrolling has pulled a sheet: one after another while the wall stays put, or each as it nears the top. */
+function pullOf(i, tile) {
+  if (still.matches) return 0;
+  if (!tall.matches) return (innerHeight * 0.38 - tile.getBoundingClientRect().top) / (innerHeight * 0.36);
+  const wall = $('gaps').getBoundingClientRect();
+  return (-wall.top / (wall.height - innerHeight) - 0.08 - i * 0.19) / 0.19;
+}
+
+function pullTiles(ms) {
+  let there = true;
+  [...tiles].forEach(([kind, t], i) => {
+    t.pulled = Math.max(t.pulled, Math.min(1, pullOf(i, t.tile))); // film doesn't stick back down
+    if (t.pulled > 0.6) close(kind); // past here it lets go by itself
+    const off = closed.has(kind);
+    if (!ease(t.it, off ? 1 : Math.max(t.rest, t.pulled), off ? 4 : 11, ms)) there = false;
+    t.tile.classList.toggle('is-moving', t.it.k > 0.14 && t.it.k < 1);
   });
+  return there;
+}
+
+/* Shrinks what is under a sheet when the wall has to fit in the window. */
+function fitTiles() {
+  for (const { tile } of tiles.values()) {
+    const part = tile.querySelector('.sheet');
+    part.style.zoom = 1;
+    if (!tall.matches) continue;
+    const room = tile.clientHeight - tile.querySelector('.tile__fix').offsetHeight - 88; // its padding and gap
+    part.style.zoom = Math.max(0.5, Math.min(1, room / part.offsetHeight));
+  }
 }
 
 function close(kind) {
   if (closed.has(kind)) return;
-  const { tile, it, button } = tiles.get(kind);
+  const { tile, button } = tiles.get(kind);
+  const under = tile.querySelector('.tile__under');
+  const focused = document.activeElement === button;
   closed.set(kind, { kind, name: gapOf(kind).el, text: kind === 'empty' ? EMPTY : '' });
-  tile.querySelector('.tile__under').inert = false;
+  under.inert = false;
+  if (focused) under.focus({ preventScroll: true });
   button.inert = true;
-  tile.classList.add('is-moving');
-  it.to(1, 1150).then(() => tile.classList.remove('is-moving'));
   count();
+  kick();
 }
 
 /* ---------- wireframe and full design ---------- */
@@ -268,7 +322,7 @@ function count() {
   const left = leftNow();
   const words = `${left} ${left === 1 ? 'gap' : 'gaps'} left`;
   $('tally').textContent = words;
-  $('left').textContent = left ? `${words} in the tool library. They stay red until someone answers them.` : 'Every gap in the tool library has an answer, and the app opens with yours in it.';
+  $('left').textContent = left ? `${words} in the tool library. They stay red until someone answers them.` : 'Every gap in the tool library has an answer, and the app opens with them filled in.';
   $('all').hidden = !left;
   const told = !closed.size ? '' : left ? `${words}.` : 'Nothing left out.';
   if ($('told').textContent !== told) $('told').textContent = told;
@@ -296,8 +350,11 @@ $('all').addEventListener('click', () => {
 });
 
 $('ask-line').textContent = `Line ${gapOf('message').line}: reject ${CODE}`;
+// With reduced motion nothing comes off by scrolling, so the page asks for a press instead.
+if (still.matches) for (const el of document.querySelectorAll('[data-still]')) el.textContent = el.dataset.still;
 drawScreen();
 fit();
+fitTiles();
 count();
 kick();
-document.fonts.ready.then(fit);
+document.fonts.ready.then(() => { fit(); fitTiles(); });

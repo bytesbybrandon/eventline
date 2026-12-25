@@ -19,6 +19,8 @@ Red film covers whatever is not settled yet, and the visitor takes it off.
 - The headline is cut out of a sheet of film over a real generated screen, and scrolling peels the sheet back.
 - One scrap stays where `LOAN_LIMIT` has no message, and it comes off when the visitor writes one.
 - The other four gaps are pieces of film too, each with its fix and the finished part of the screen under it.
+- Scrolling pulls those four off one by one, and pressing one pulls it off at once; with reduced motion they only come off by pressing.
+- A visitor who scrolls past the question without answering gets the example message, so no gap waits at the bottom.
 - The last line of the page is covered by one strip for each gap that is still open.
 - The answers are kept in `sessionStorage` for the tab, and the app opens the tool library with them filled in.
 - On a small screen, or with reduced motion, the first sheet comes off as soon as the visitor scrolls, and the page never holds the scroll.

@@ -56,9 +56,8 @@ h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the le
 .wall { position: relative; isolation: isolate; padding: clamp(4.5rem, 10vw, 9rem) 0 0; overflow: clip; }
 .wall__say, .dress__say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; padding: 0 var(--pad); margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
 .wall__say p, .dress__say p { max-width: 32rem; font-size: 1.1875rem; }
-.tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; list-style: none; }
-.tile { position: relative; z-index: 1; grid-column: span 7; display: grid; min-height: clamp(22rem, 48svh, 32rem); background: var(--sheet); }
-.tile:nth-child(4n + 1), .tile:nth-child(4n) { grid-column: span 5; }
+.tiles { display: grid; gap: 3px; list-style: none; }
+.tile { position: relative; z-index: 1; display: grid; min-height: clamp(22rem, 48svh, 32rem); background: var(--sheet); }
 .tile.is-moving { z-index: 2; }
 .tile .film--say { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; padding: 1.6rem var(--pad) 2rem; border: 0; background: none; color: #fff; text-align: left; cursor: pointer; }
 .tile .film--say:focus-visible { outline: 4px solid #fff; outline-offset: -10px; }
@@ -108,19 +107,30 @@ h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the le
   .shout { font-size: min(14.5vw, 24svh); font-stretch: 100%; }
   .bench { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
   .easel { order: 0; }
+  /* All four side by side, so none of them waits below the fold. */
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tile .film--say, .tile__under { padding-inline: 1.5rem; }
+  .tile:first-child :is(.film--say, .tile__under) { padding-left: var(--pad); }
+  .tile b { font-size: clamp(1.45rem, 2.5vw, 3rem); line-height: 1; }
 }
 /* With room for the whole bench, the stage stays put and scrolling peels the film. landing.js uses the same query. */
 @media (min-width: 60rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
-  .act { height: 270svh; }
+  .act { height: 300svh; }
   .stage { position: sticky; top: 0; height: 100svh; }
   .bench { height: 100%; padding-block: 3rem; }
   #screen { position: absolute; inset: 0; width: 58rem; height: fit-content; margin: auto; }
   #screen .gen { min-height: 43rem; }
+  /* The wall stays put too, and scrolling pulls its sheets off one by one. */
+  .wall { height: 300svh; padding: 0; }
+  .wall__pin { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; padding-top: clamp(1.5rem, 5svh, 3.5rem); }
+  .wall__say { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
+  .wall__say h2 { font-size: min(4.6vw, 10svh); }
+  .tile { grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .tile__under { min-height: 0; }
 }
 @media (max-width: 59.99rem) {
   #screen [data-el="ToolDetails"] { display: none; } /* the form is what the question is about */
   .wall__say, .dress__say, .facts { grid-template-columns: minmax(0, 1fr); }
-  .tiles .tile { grid-column: 1 / -1; }
 }
 @media (max-width: 35rem) {
   .head nav { display: none; } /* the same links are in the footer */
