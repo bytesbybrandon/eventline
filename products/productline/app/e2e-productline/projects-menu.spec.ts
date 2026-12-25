@@ -1,5 +1,8 @@
+import fs from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { billing, burstWritten, modelText, openProjects, projectId, record, rowNames, savedState, seed, stored, withArchitecture, INDEX_KEY, MODEL_KEY } from "./helpers";
+
+const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
 
 // Spec 074 User Story 1, FR-010 to FR-019, and its edge cases.
 const three = [
@@ -240,7 +243,7 @@ test("practice attempts are marked: finished opens read-only, running links to e
     await expect(item(page, `Rename ${name}`)).toHaveCount(0);
     await expect(item(page, `Delete ${name}`)).toHaveCount(0);
   }
-  await expect(page.getByTestId("projects-list").getByRole("menuitem", { name: /^Open Run .* in eventline's app$/ })).toHaveAttribute("href", /\/productline\/eventline\/app\/#m=r$/);
+  await expect(page.getByTestId("projects-list").getByRole("menuitem", { name: /^Open Run .* in eventline's app$/ })).toHaveAttribute("href", `${pages.root}app/#m=r`);
   await item(page, "Duplicate Done").click();
   const copy = await page.evaluate((k) => {
     const ids: string[] = JSON.parse(localStorage.getItem(k)!);
