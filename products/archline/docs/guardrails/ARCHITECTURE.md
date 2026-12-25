@@ -9,7 +9,7 @@
   Viewer preferences (positions) live here, outside the decider.
 - `src/adapters/`: eventline translation slice, document codec (storage/share/file boundary), document store (web storage, backend injected), default clock and UUIDv7 id adapters.
 - `bin/` (the archline-axi CLI, ADR-0024) is a composition root: it calls `src/index.js`, reads the model through `eventline-axi/node` and its `.arch` sidecar, injects the eventline parser, and writes only the `export -o` file.
-- `app/` (the browser app, AGPL-3.0-only, ADR-0021) is a composition root too: it reaches the engine only through the package name `archline-axi`, from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`, and may import its own UI packages (React, Vite, Tailwind CSS, shadcn/ui).
+- `app/` (the browser app, FSL-1.1-MIT, ADR-0021) is a composition root too: it reaches the engine only through the package name `archline-axi`, from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`, and may import its own UI packages (React, Vite, Tailwind CSS, shadcn/ui).
 
 ## Patterns
 

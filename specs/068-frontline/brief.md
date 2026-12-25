@@ -72,6 +72,7 @@ Values come from `tokens.json`; `DESIGN.md` is shown as guidance and is not pars
 - It uses `@productline/kernel` and parses models with `eventline-axi` (kernel use decided).
 - Its own facts, such as layout choices and refusal messages, go in a namespace (`front` is the working name), as annotations, an extension block or a sidecar file.
 - MIT for the engine and CLI, AGPL-3.0-only for the browser app (decided), which is now productline's.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 - Browser first and deterministic, with no hosted storage, sign-in or AI provider in the first version.
 
 ## Success

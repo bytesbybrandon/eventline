@@ -66,4 +66,5 @@ In `app/`, `npm run e2e:productline` runs productline's browser tests and `npm r
 
 ## License
 
-AGPL-3.0-only, like the app; see [LICENSE](./LICENSE) and [the app's LICENSE](./app/LICENSE).
+FSL-1.1-MIT, like the app; see [LICENSE](./LICENSE) and [the app's LICENSE](./app/LICENSE).
+FSL-1.1-MIT lets anyone read, use and change the code for any purpose except a competing commercial product or service, and each version also becomes MIT two years after it is made available.
