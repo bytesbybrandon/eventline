@@ -23652,7 +23652,7 @@
               "delete-rejected",
               "tweet-deleted"
             ],
-            "key": "el:microservice:tweetfeed",
+            "key": "el:microservice:#feed",
             "label": "TweetFeed",
             "params": [
               "tweetId"
@@ -23714,7 +23714,7 @@
           "groupsRemoved": [],
           "nodesAdded": [
             {
-              "id": "el:microservice:tweetfeed/p:replicas",
+              "id": "el:microservice:#feed/p:replicas",
               "label": "TweetFeed Store Replicas ×1"
             },
             {
@@ -23749,12 +23749,12 @@
             },
             {
               "from": "TweetFeed Service",
-              "id": "el:microservice:tweetfeed",
+              "id": "el:microservice:#feed",
               "to": "TweetFeed Service ×2"
             },
             {
               "from": "TweetFeed Event Store (event store · by tweetId)",
-              "id": "el:microservice:tweetfeed/store",
+              "id": "el:microservice:#feed/store",
               "to": "TweetFeed Event Store (relational · by tweetId)"
             },
             {
@@ -24171,7 +24171,7 @@
               "delete-rejected",
               "tweet-deleted"
             ],
-            "key": "el:microservice:tweetfeed",
+            "key": "el:microservice:#feed",
             "label": "TweetFeed",
             "params": [
               "tweetId"
@@ -24233,7 +24233,7 @@
           "groupsRemoved": [],
           "nodesAdded": [
             {
-              "id": "el:microservice:tweetfeed/p:replicas",
+              "id": "el:microservice:#feed/p:replicas",
               "label": "TweetFeed Store Replicas ×1"
             },
             {
@@ -24268,12 +24268,12 @@
             },
             {
               "from": "TweetFeed Service",
-              "id": "el:microservice:tweetfeed",
+              "id": "el:microservice:#feed",
               "to": "TweetFeed Service ×2"
             },
             {
               "from": "TweetFeed Event Store (event store · by tweetId)",
-              "id": "el:microservice:tweetfeed/store",
+              "id": "el:microservice:#feed/store",
               "to": "TweetFeed Event Store (relational · by tweetId)"
             },
             {

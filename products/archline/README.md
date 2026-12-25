@@ -40,6 +40,7 @@ npm run dev -w archline-app
 ```
 
 Every choice is an `.arch` line: style, groupings, units, counts, loads, stores, caches, workflows and the rest.
+Give an element an eventline `@id` and name it `#id` in `.arch` lines: renaming it in eventline then keeps its box, its position and its lines.
 The language is described in [docs/design/archline-extension.md](docs/design/archline-extension.md).
 
 ## Manual install and configuration
