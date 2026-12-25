@@ -16,12 +16,14 @@ const app = path.join(repo, 'products/archline/app');
 // Tailwind finds its config and its content globs from the working directory, and only archline's app uses it.
 process.chdir(app);
 
-// The frontline mocks (specs/068-frontline) are only served here, never published.
+// The mocks (specs/068-frontline and specs/069-productline) are only served here, never published.
 const frontline = `${site}frontline/`;
+const mock = `${site}mock/`;
 
 // `site` holds the others, so it comes last.
 const parts = [
   { base: frontline, config: { configFile: false, root: path.join(repo, 'specs/068-frontline/mocks'), base: frontline, appType: 'mpa', cacheDir: path.join(repo, 'node_modules/.vite-frontline') } },
+  { base: mock, config: { configFile: false, root: path.join(repo, 'specs/069-productline/mocks'), base: mock, appType: 'mpa', cacheDir: path.join(repo, 'node_modules/.vite-productline-mock') } },
   { base: root, config: { configFile: path.join(repo, 'products/eventline/vite.config.mjs') } },
   { base: archline, config: { configFile: path.join(app, 'vite.config.ts'), root: app } },
   { base: site, config: { configFile: false, root: path.join(repo, 'pages'), base: site, appType: 'mpa' } },
@@ -58,4 +60,5 @@ server.listen(port, () => {
   console.log(`eventline    http://localhost:${port}${root}`);
   console.log(`archline     http://localhost:${port}${archline}`);
   console.log(`frontline    http://localhost:${port}${frontline} (mock)`);
+  console.log(`productline  http://localhost:${port}${mock} (mock)`);
 });

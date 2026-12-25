@@ -1,0 +1,45 @@
+# productline mocks
+
+Working mocks for the [productline brief](../brief.md): a home page and the app.
+Run `npm run dev` at the root and open the productline mock address it prints.
+The mocks are not part of the published site.
+
+## The idea
+
+Each aspect keeps the look of the tool it came from, and productline is the plain frame around them.
+
+| Part | Look | Taken from |
+|---|---|---|
+| Frame | Ink on white, Archivo, no color of its own | New |
+| Model | Night navy, bright events, Bricolage Grotesque | eventline |
+| Architecture | Blueprint on the home page, ink on paper in the app | archline |
+| Screens | Gray paste-up board, red for what nothing covers | frontline |
+
+Three things hold them together:
+
+1. **One line:** selecting a name underlines it in the model, and the same line runs to it in the next view.
+2. **One event color:** an event is `#ffd400` in every aspect that draws one.
+3. **One code font:** names are in IBM Plex Mono everywhere except eventline's own board, which sets its own font.
+
+The mark is the same idea: one line through three stops.
+
+## What is real and what is not
+
+- The model is parsed, and its board drawn, by eventline's own browser bundle.
+- Architecture is worked out by a few rules in `shared.js`, not by archline's engine.
+- Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
+- The rows on the screens are invented.
+- Nothing is saved, and there is no project list, sharing or undo.
+
+## Try this in the app
+
+1. Rename `refundInvoice` in the text and watch the other view follow.
+2. Delete a closing bracket: the view keeps its last good version and says it is behind.
+3. Select `OverdueInvoices`, cache it, then rename it in the text: the choice is kept and flagged.
+4. With that cache in place, add Screens and select the read model: a check appears that needs both aspects.
+
+## Questions it raises
+
+1. Should Architecture be blueprint blue in the app too, or stay on paper for long sessions?
+2. Is the model beside one other view enough, or do people want all three at once on a wide screen?
+3. Red marks a gap in Screens, and is also that aspect's color in the mark; is that one meaning too many?

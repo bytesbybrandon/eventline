@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>billing · productline (mock)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../frontline/gen.css">
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#text">Skip to the model</a>
+<header class="top">
+  <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
+  <h1>billing</h1>
+  <nav id="aspects" aria-label="Parts of this project"></nav>
+  <button type="button" class="reset" id="reset">Start the example again</button>
+</header>
+
+<main class="stage work" id="stage">
+  <section class="pane pane--model" aria-labelledby="text-h">
+    <header class="pane__head"><h2 id="text-h">Model</h2><p>billing.dsl</p></header>
+    <div class="scroll" id="editor">
+      <div class="edit">
+        <pre id="mirror" aria-hidden="true"></pre>
+        <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="billing.dsl. The other view follows as you type." aria-describedby="state"></textarea>
+      </div>
+    </div>
+  </section>
+  <section class="pane" id="view" aria-labelledby="view-h">
+    <header class="pane__head"><h2 id="view-h">Loading</h2><p id="view-say"></p><button type="button" id="hide" hidden>Hide from project</button></header>
+    <div id="tabs" class="tabs" hidden></div>
+    <p class="behind" id="state" role="status" hidden></p>
+    <div class="scroll" id="drawing"></div>
+    <div class="choices" id="choices" hidden></div>
+  </section>
+  <svg class="line" id="line" aria-hidden="true"></svg>
+</main>
+
+<footer class="trace" id="trace" aria-live="polite"></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

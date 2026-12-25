@@ -1,0 +1,48 @@
+/* The app: the model always on the left, one other view on the right, and what is selected along the bottom. */
+
+body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.4rem; padding: 0.5rem 1.6rem; }
+.top h1 { padding-left: 1.4rem; border-left: 1px solid var(--rule); font-size: 1.0625rem; font-weight: 600; }
+#aspects { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#aspects button { min-height: 2.6rem; padding: 0 1.1rem; border: 2px solid transparent; border-radius: 99px; background: none; font-weight: 650; cursor: pointer; }
+#aspects button:hover { background: #eceef2; }
+#aspects button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+#aspects .add { border: 1.5px dashed #7c8290; font-weight: 500; color: var(--soft); }
+.reset { margin-left: auto; min-height: 2.6rem; padding: 0; border: 0; background: none; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); }
+
+/* The painted text sets the size; the text area lies over it with clear letters and a visible caret. */
+.edit { position: relative; width: max-content; min-width: 100%; min-height: 100%; }
+.edit :is(pre, textarea) { margin: 0; padding: 0.4rem 1.6rem 4rem; border: 0; font: 400 0.8125rem/1.85 var(--mono); letter-spacing: 0; white-space: pre; tab-size: 2; }
+.edit textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--event); outline: none; }
+.edit textarea::selection { background: rgb(120 150 230 / 0.4); }
+.edit b, .edit .c-name { font-weight: 400; color: #f3f5fa; } /* one weight, so the two layers never drift apart */
+#mirror .c-name.is-on { background: #2b3a66; }
+#editor:has(textarea:focus-visible) { box-shadow: inset 0 0 0 2px var(--event); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0 1.3rem; padding: 0 1.6rem 0.8rem; }
+.tabs button { min-height: 2.4rem; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.tabs button[aria-pressed="true"] { border-color: currentColor; }
+.behind { margin: 0 1.6rem 0.8rem; padding: 0.5rem 0.9rem; background: var(--ink); color: #fff; font-size: 0.9375rem; }
+.pane--model .behind { background: #f3f5fa; color: var(--ink); }
+#drawing > svg:not(.arch) { display: block; max-width: none; }
+#drawing .nd[data-id^="cmd:"], #drawing .nd[data-id^="view:"] { cursor: pointer; }
+#drawing .nd.is-on > rect { stroke: #ffffff; stroke-width: 3.5; }
+
+.choices { padding: 0.8rem 1.6rem; border-top: 1px solid #9fb1c9; background: #fff; font-size: 0.9375rem; }
+.choices ul { list-style: none; }
+.choices code { font-weight: 600; }
+.choices .is-lost { color: #9a3b00; }
+
+.trace { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.8rem; min-height: 3.8rem; padding: 0.5rem 1.6rem; font-size: 0.9375rem; }
+.trace strong { font: 600 1rem/1.5 var(--mono); border-bottom: 3.5px solid var(--ink); }
+.trace .btn { min-height: 2.3rem; padding: 0 1rem; font-size: 0.9375rem; }
+.trace .warn { color: #a30f25; font-weight: 600; }
+
+@media (max-width: 900px) {
+  body { height: auto; }
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .pane--model #editor { max-height: 55vh; }
+  .reset { margin-left: 0; }
+}
