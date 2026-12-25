@@ -78,14 +78,14 @@ export default {
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop < 50 ms at 10x)
-   * - Complexity: O(G + g) where G = groups, g = grouped services
+   * - Complexity: O(G + g · i) where G = groups, g = grouped services, i = ids
    * - Cyclomatic Complexity (CC): 4 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 4.0 measured; threshold <= 10
    * - Caching: none
    */
-  resolve(own, fields) {
+  resolve(own, fields, { ids } = {}) {
     for (const axis of Object.keys(AXES)) if (own.style?.[axis]) fields[axis] = own.style[axis];
-    fields.groupings.push(...own.groups.map(toGrouping));
+    fields.groupings.push(...own.groups.map((g) => toGrouping(g, ids)));
   },
 };

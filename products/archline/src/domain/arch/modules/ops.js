@@ -512,16 +512,16 @@ export default {
        * - CRAP Score: 7.0 measured; threshold <= 10
        * - Caching: none
        */
-      check: ({ own, required, services, commands }) => {
+      check: ({ own, required, services, commands, ids }) => {
         if (!services || !commands || !hasLoad(own)) return [];
         const { units, scales, runs } = required.deploy;
         const topology = required.style.style?.topology;
         if (!topology || topology === 'monolith') return [];
         const lines = linesOf(own, 'C');
         return scales.flatMap((s) => {
-          const key = targetKey(units, s.target);
+          const key = targetKey(units, s.target, ids);
           if ((runFor(units, runs, s.target)?.on ?? defaultRuntime(topology)) === 'functions') return [];
-          const members = units.find((u) => `og:${u.id}` === key)?.services.map(serviceKey) ?? [key];
+          const members = units.find((u) => `og:${u.id}` === key)?.services.map((n) => serviceKey(n, ids)) ?? [key];
           const handled = services.filter((x) => members.includes(x.key)).flatMap((x) => x.commands);
           if (!handled.length) return [];
           const load = sumLoad(handled.map((name) => lines.find((l) => same(l.name, name)) ?? asOperation({ scale: null }, own.fallback)));

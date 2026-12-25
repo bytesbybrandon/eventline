@@ -31,10 +31,10 @@ const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
  * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
-function workflowsIn({ own, required, services, commands, reactions }) {
+function workflowsIn({ own, required, services, commands, reactions, ids }) {
   const topology = required.style.style?.topology ?? 'monolith';
   if (topology === 'monolith' || !services || !commands || !reactions) return [];
-  return workflowsOf({ services, commands, reactions }, [...required.style.groups, ...required.deploy.units].map(toGrouping), own.undos);
+  return workflowsOf({ services, commands, reactions }, [...required.style.groups, ...required.deploy.units].map((g) => toGrouping(g, ids)), own.undos);
 }
 
 export default {
