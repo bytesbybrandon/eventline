@@ -1,51 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "05fd190b4192b72175a1bd25f8c77ec7ee3e417d93d481f1249a80e8b30812eb",
-  "source_fingerprint": "3a7f3605784f648ee6bc450ef6bf579c2d045b9a61f9a30c1e54a7a0a4fdaa18",
-  "checkpoint_hash": "e0b9c187a0e23290e555ef455038a0e8955b648979b49c1322bb77d99a0b12e8",
+  "plan_hash": "b22d6ef50d5f8d0f59819d32d0590118c69f6414942624bb981ae9fa8af19532",
+  "source_fingerprint": "034e4059fba9a7d1ffec6e17473a45853e7079ad1656bc94823a4d3ce5970ab4",
+  "checkpoint_hash": "fd09f4bd9751958e518a3e9f9eb0e088be833d5a8b08709f7f7c3fe31829714c",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "README.md",
-      "status": "completed",
-      "output_hash": "e5c62c8da00a13ff850d3fbbd0e18b342f3c3c0742f5bda4a911cee66382cbab"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "AGENTS.md",
-      "status": "completed",
-      "output_hash": "fb86a9a11e4f349139390722f95a1fbd32fcbd9c63f33ccd48bdb04f34980e25"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "AI_RULES.md",
-      "status": "completed",
-      "output_hash": "d355934cc96795ffed440f405c76317b181f15cc2d79d9c3da843edd28f34754"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
       "path": "products/archline/README.md",
       "status": "completed",
-      "output_hash": "3efc32fd550a1ba00cc8713aa2599ace713ab1c5e26692e4b40d910d3a64b2d6"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/archline/docs/adr/0021-browser-app-in-app.md",
-      "status": "completed",
-      "output_hash": "ce451a5461bebbdf85001f53c23f91ce4e07dba540fd6b99909a7ab3c42a69fe"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "db0c92aada6279358c9fe84e40fe6177abcc7330e0df364565b3c794ffb625f4"
+      "output_hash": "751bc284e64f3e7fa258e72c5c84772abf2c680fc942699cc0916cda10a19a67"
     }
   ]
 }
