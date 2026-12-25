@@ -179,6 +179,8 @@ program
     }
   });
 
+const { scalar, hints } = require(path.join(__dirname, '..', 'lib', 'output'));
+
 let lastLoaded = null; // where the last model came from, so findings can name a file
 let lastExtensions = []; // the extensions it was loaded with (#159)
 function loadModel(file, opts = {}) {
@@ -226,26 +228,25 @@ function printHome(model, opts, file) {
   }
   const lines = [];
   lines.push(`description: System Design DSL inspector`);
-  lines.push(`file: ${file || '(none)'}`);
+  lines.push(`file: ${file ? scalar(file) : '(none)'}`);
   lines.push('');
   lines.push(...countLines(model), '');
   const sys = systemLines(model);
   if (sys.length) lines.push(...sys, '');
-  lines.push(`help[6]:`);
-  lines.push(`  Run \`eventline-axi parse <file>\` to inspect structure`);
-  lines.push(`  Run \`eventline-axi commands <file>\` to list commands`);
-  lines.push(`  Run \`eventline-axi validate <file>\` to check DSL`);
-  lines.push(`  Run \`eventline-axi deps <file> <entity>\` to trace dependencies`);
-  lines.push(`  Run \`eventline-axi diagram eventmodel <file> -o board.svg\` to draw the event model`);
-  lines.push(`  Run \`eventline-axi diagrams <file> -o diagrams\` for every diagram`);
+  lines.push(...hints([
+    'Run `eventline-axi parse <file>` to inspect structure',
+    'Run `eventline-axi commands <file>` to list commands',
+    'Run `eventline-axi validate <file>` to check DSL',
+    'Run `eventline-axi deps <file> <entity>` to trace dependencies',
+    'Run `eventline-axi diagram eventmodel <file> -o board.svg` to draw the event model',
+    'Run `eventline-axi diagrams <file> -o diagrams` for every diagram',
+  ]));
   console.log(lines.join('\n'));
 }
 
 function printHelp() {
-  console.log(`error: no DSL file loaded. Usage: eventline-axi <file>`);
-  console.log(`help[2]:`);
-  console.log(`  Run \`eventline-axi examples/twitter-pure.dsl\` to inspect a model`);
-  console.log(`  Run \`eventline-axi --help\` for all commands`);
+  console.log(`error: ${scalar('no DSL file loaded. Usage: eventline-axi <file>')}`);
+  console.log(hints(['Run `eventline-axi examples/twitter-pure.dsl` to inspect a model', 'Run `eventline-axi --help` for all commands']).join('\n'));
 }
 
 program.parse();
