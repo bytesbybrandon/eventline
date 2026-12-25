@@ -1,0 +1,61 @@
+/* The docs page: the same frame as the home page, laid out like frontline's docs. */
+
+html { scroll-padding-top: 1.5rem; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.8rem clamp(1.25rem, 3vw, 2.5rem); border-bottom: 1px solid var(--rule); }
+.head .btn { margin-left: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.page { display: grid; grid-template-columns: 14rem minmax(0, 46rem) 13rem; justify-content: space-between; gap: clamp(2rem, 4vw, 4rem); max-width: 90rem; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 3vw, 2.5rem) 5rem; }
+.side, .toc { position: sticky; top: 1.5rem; align-self: start; font-size: 0.9375rem; }
+.side h2, .toc h2 { margin: 1.4rem 0 0.3rem; font-size: 0.9375rem; font-weight: 700; }
+.side h2:first-child, .toc h2 { margin-top: 0; }
+.side ul, .toc ul { list-style: none; }
+.side li { padding: 0.3rem 0; color: var(--soft); }
+.side a { color: var(--ink); }
+.side [aria-current] { display: block; margin: -0.3rem 0; padding: 0.3rem 0.6rem; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+.side p { margin-top: 1.4rem; font-size: 0.875rem; color: var(--soft); }
+.toc a { display: block; padding: 0.3rem 0; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+
+main h1 { font-size: clamp(2.4rem, 4.6vw, 3.8rem); font-weight: 760; font-stretch: 108%; letter-spacing: -0.04em; line-height: 1; }
+.lede { margin: 1.2rem 0 2.2rem; font-size: 1.25rem; line-height: 1.5; }
+main h2 { margin: 3.2rem 0 0.8rem; font-size: 1.6rem; font-weight: 720; font-stretch: 106%; letter-spacing: -0.025em; line-height: 1.2; }
+main p { margin-bottom: 1rem; }
+main :is(p, td, li) code { padding: 0.1em 0.3em; background: #eceef2; }
+.list { margin: 0 0 1rem; padding-left: 1.2rem; }
+.list li { margin-bottom: 0.4rem; }
+
+.sum { width: 100%; margin-bottom: 1.4rem; border-collapse: collapse; font-size: 0.9375rem; }
+.sum th, .sum td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; }
+.sum thead th { border-bottom: 2px solid var(--ink); font-weight: 700; }
+.sum tbody th { font-weight: 600; }
+
+main .code { margin: 0 0 1.2rem; padding: 1rem 1.1rem; overflow-x: auto; background: #eceef2; font-size: 0.875rem; line-height: 1.7; }
+main .code--model { background: #0a0e1a; color: #c2cadd; }
+.code mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+
+/* The live example */
+.try { margin: 1.4rem 0; border: 1px solid var(--ink); }
+.try__pick { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin: 0; padding: 0.6rem 1.1rem; border: 0; }
+.try__pick legend { float: left; margin-right: 0.4rem; padding: 0; font-weight: 650; line-height: 2.4rem; }
+.try__pick label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.4rem; cursor: pointer; }
+.try__pick input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--ink); }
+.try__line { padding: 0.9rem 1.1rem; font-size: 0.8125rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.try .scroll { height: 19rem; flex: none; }
+.try__choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin: 0; padding: 0.7rem 1.1rem; border-top: 1px solid var(--rule); font-size: 0.9375rem; }
+.try__choice .is-lost { color: #9a3b00; font-weight: 600; }
+.try figcaption { min-height: 4.2rem; padding: 0 1.1rem 0.8rem; font-size: 0.9375rem; color: var(--soft); }
+
+.open { padding: 0.8rem 1rem; border: 1px dashed var(--soft); }
+.next { margin-top: 2.5rem; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; padding: 1.8rem clamp(1.25rem, 3vw, 2.5rem); border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--soft); }
+
+@media (max-width: 1100px) { .page { grid-template-columns: 13rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 760px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; order: 2; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .sum thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sum tr, .sum th, .sum td { display: block; }
+  .sum tbody tr { padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .sum tbody th, .sum td { padding: 0.1rem 0; border: 0; }
+}

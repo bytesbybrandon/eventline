@@ -10,6 +10,8 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 #aspects .add { border: 1.5px dashed #7c8290; font-weight: 500; color: var(--soft); }
 .reset { margin-left: auto; min-height: 2.6rem; padding: 0; border: 0; background: none; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 
+.docs { display: inline-flex; align-items: center; min-height: 2.6rem; font-size: 0.9375rem; }
+
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); }
 
 /* The painted text sets the size; the text area lies over it with clear letters and a visible caret. */

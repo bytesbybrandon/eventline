@@ -1,6 +1,6 @@
 # productline mocks
 
-Working mocks for the [productline brief](../brief.md): a home page and the app.
+Working mocks for the [productline brief](../brief.md): a home page, the app and one docs page.
 Run `npm run dev` at the root and open the productline mock address it prints.
 The mocks are not part of the published site.
 
@@ -30,6 +30,7 @@ The mark is the same idea: one line through three stops.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
 - The rows on the screens are invented.
 - Nothing is saved, and there is no project list, sharing or undo.
+- The docs page describes the planned product, so parts of it are not in the app mock; its one live example uses the same parser and drawing as the app.
 
 ## Try this in the app
 
@@ -43,3 +44,4 @@ The mark is the same idea: one line through three stops.
 1. Should Architecture be blueprint blue in the app too, or stay on paper for long sessions?
 2. Is the model beside one other view enough, or do people want all three at once on a wide screen?
 3. Red marks a gap in Screens, and is also that aspect's color in the mark; is that one meaning too many?
+4. Should productline have its own docs that link to eventline's, or one docs site for everything?
