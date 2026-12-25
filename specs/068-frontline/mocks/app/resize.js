@@ -1,4 +1,4 @@
-// The handle between the model and the screens: drag, arrow keys, or double-click for the default width.
+// The model pane's width and whether it shows. The handle takes a drag, arrow keys, or a double-click for the default width.
 const KEY = 'frontline.mock.model-width';
 const MIN = 200;
 const STEP = 24;
@@ -55,7 +55,23 @@ handle.addEventListener('keydown', (ev) => {
   save();
 });
 
+const HIDDEN_KEY = 'frontline.mock.model-hidden';
+const toggle = document.getElementById('model-toggle');
+
+function hide(hidden) {
+  work.classList.toggle('no-model', hidden);
+  toggle.textContent = hidden ? 'Show model' : 'Hide model';
+  report();
+}
+
+toggle.addEventListener('click', () => {
+  const hidden = !work.classList.contains('no-model');
+  hide(hidden);
+  if (hidden) localStorage.setItem(HIDDEN_KEY, '1');
+  else localStorage.removeItem(HIDDEN_KEY);
+});
+
 const saved = Number(localStorage.getItem(KEY));
 if (saved) set(saved);
-report();
+hide(localStorage.getItem(HIDDEN_KEY) === '1');
 addEventListener('resize', report);

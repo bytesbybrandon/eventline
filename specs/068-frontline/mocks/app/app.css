@@ -75,6 +75,11 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .cover form label { width: 100%; font-size: 0.875rem; color: var(--soft); }
 .cover input { width: 100%; min-height: 2.5rem; padding: 0 0.6rem; margin-top: 0.2rem; border: 1px solid var(--soft); border-radius: 2px; background: #fff; color: var(--ink); font-size: 0.9375rem; }
 
+/* The model hidden: its column closes, over any width dragged earlier, which is an inline style. */
+.work.no-model { --model-width: 0px !important; }
+.no-model :is(.model, .resize) { display: none; }
+body:has(.is-playing) #model-toggle { display: none; }
+
 /* Playing the flow: only the prototype and where you are in it. */
 .work.is-playing { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage"; }
 .is-playing :is(.model, .resize, .cover, .tabs) { display: none; }
