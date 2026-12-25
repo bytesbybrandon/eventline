@@ -8,7 +8,7 @@ import {
   createArchline, systemClock, uuidv7Ids, MODES, DOC_VERSION, importEventlineDsl, parseArch, archReferences, DEFAULT_ARCH,
   decodeDocument, encodeDocument, project, metrics, RULES, unexpectedError,
 } from '../src/index.js';
-import Formatter from './output.mjs';
+import Formatter, { scalar } from './output.mjs';
 
 // createRequire(...)('...') on one line, so test/dependencies.test.js sees both packages.
 const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
@@ -190,7 +190,9 @@ const valueOf = (r) => { if (r.ok) return r.value; throw new Error(r.error.messa
 const count = (ds, severity) => ds.filter((d) => d.severity === severity).length;
 const stem = (o) => o.name.replace(/\.dsl$/, '');
 const archName = (o) => (o.files.sidecar ? path.basename(o.files.sidecar) : null);
-const block = (name, lines) => [`${name}[${lines.length}]:`, ...lines.map((l) => `  ${l}`)];
+// A TOON list of strings, and a TOON object of plain values.
+const block = (name, lines) => [`${name}[${lines.length}]:`, ...lines.map((l) => `  - ${scalar(l)}`)];
+const fields = (data) => Object.entries(data).map(([k, v]) => `${k}: ${scalar(v)}`);
 
 /**
  * The home view: the model, its sidecar, the style, the counts and what to run next (FR-015 to FR-017).
@@ -218,11 +220,8 @@ export function home(o, fmt) {
     hints.push(`Run \`archline-axi graph ${o.target}\` to list nodes and edges`, `Run \`archline-axi metrics ${o.target}\` for the headline numbers`);
     hints.push(`Run \`archline-axi export ${o.target} -o ${stem(o)}.json\` to open it in archline's app`);
   }
-  const shown = Object.entries(counts).map(([k, v]) => `${k}: ${v ?? '-'}`);
-  return [
-    'description: Architecture from an eventline model', `model: ${o.target}`, `arch: ${archName(o) ?? '(none, using the default)'}`, `style: ${style}`, '',
-    ...block('counts', shown), '', ...block('next_step', hints),
-  ].join('\n') + '\n';
+  const head = { description: 'Architecture from an eventline model', model: o.target, arch: archName(o) ?? '(none, using the default)', style };
+  return [...fields(head), '', 'counts:', ...fields(counts).map((l) => `  ${l}`), '', ...block('next_step', hints)].join('\n') + '\n';
 }
 
 /**
@@ -328,7 +327,7 @@ function guardOut(target, out) {
 function helpText(name) {
   if (name && !COMMANDS[name]) throw bad(`unknown command '${name}'`, `Commands: ${NAMES.join(', ')}`);
   const fmt = new Formatter();
-  if (name) return `Usage: ${usage(name, COMMANDS[name])}\n${name}: ${COMMANDS[name].does}\n${block('flags', flagsOf(COMMANDS[name]).split('; ')).join('\n')}\n`;
+  if (name) return [...fields({ usage: usage(name, COMMANDS[name]), does: COMMANDS[name].does }), ...block('flags', flagsOf(COMMANDS[name]).split('; '))].join('\n') + '\n';
   const rows = [{ usage: usage('home', HOME), does: HOME.does }, ...NAMES.map((n) => ({ usage: usage(n, COMMANDS[n]), does: COMMANDS[n].does }))];
   return `description: Agent-ergonomic CLI for archline\n\n${fmt.formatOutput('commands', rows, ['usage', 'does'])}\n${block('flags', [FLAG_HELP.format, FLAG_HELP.help, '-v, --version']).join('\n')}\n`;
 }

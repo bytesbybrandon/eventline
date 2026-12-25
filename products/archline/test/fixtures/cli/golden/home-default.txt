@@ -1,9 +1,9 @@
 description: Architecture from an eventline model
 model: billing.dsl
-arch: (none, using the default)
+arch: "(none, using the default)"
 style: eda event-sourced monolith
 
-counts[5]:
+counts:
   nodes: 8
   edges: 12
   errors: 0
@@ -11,7 +11,7 @@ counts[5]:
   infos: 0
 
 next_step[4]:
-  Run `archline-axi draft billing.dsl > billing.arch` to start the architecture text
-  Run `archline-axi graph billing.dsl` to list nodes and edges
-  Run `archline-axi metrics billing.dsl` for the headline numbers
-  Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app
+  - Run `archline-axi draft billing.dsl > billing.arch` to start the architecture text
+  - Run `archline-axi graph billing.dsl` to list nodes and edges
+  - Run `archline-axi metrics billing.dsl` for the headline numbers
+  - Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app

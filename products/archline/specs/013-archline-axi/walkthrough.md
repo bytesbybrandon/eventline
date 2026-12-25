@@ -17,10 +17,10 @@ This walks the commands of [spec.md](spec.md) through the billing model, `test/f
 $ archline-axi billing.dsl
 description: Architecture from an eventline model
 model: billing.dsl
-arch: (none, using the default)
+arch: "(none, using the default)"
 style: eda event-sourced monolith
 
-counts[5]:
+counts:
   nodes: 8
   edges: 12
   errors: 0
@@ -28,10 +28,10 @@ counts[5]:
   infos: 0
 
 next_step[4]:
-  Run `archline-axi draft billing.dsl > billing.arch` to start the architecture text
-  Run `archline-axi graph billing.dsl` to list nodes and edges
-  Run `archline-axi metrics billing.dsl` for the headline numbers
-  Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app
+  - Run `archline-axi draft billing.dsl > billing.arch` to start the architecture text
+  - Run `archline-axi graph billing.dsl` to list nodes and edges
+  - Run `archline-axi metrics billing.dsl` for the headline numbers
+  - Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app
 ```
 
 Exit 0.
@@ -56,7 +56,7 @@ style request-response event-sourced monolith
 $ archline-axi draft billing.dsl --mode rpc
 error: unknown mode 'rpc'
 help[1]:
-  Use --mode eda or --mode request-response
+  - Use --mode eda or --mode request-response
 
 $ archline-axi draft billing.dsl -f json
 {
@@ -82,28 +82,28 @@ Exit 0.
 ```
 $ archline-axi graph billing.dsl
 nodes[8]{id,role,label,detail}:
-  b:api-1,api,API Server,
-  b:store,store,Event Store,
-  el:actor:customer,actor,Customer,
-  el:actor:admin,actor,Admin,
-  el:read-model:billing.invoicestatus,read-model,InvoiceStatus,
-  el:read-model:billing.overdueinvoices,read-model,OverdueInvoices,
-  el:worker:reminder-sender,worker,reminder-sender,
-  el:worker:mailer,worker,mailer,
+  "b:api-1",api,API Server,
+  "b:store",store,Event Store,
+  "el:actor:customer",actor,Customer,
+  "el:actor:admin",actor,Admin,
+  "el:read-model:billing.invoicestatus",read-model,InvoiceStatus,
+  "el:read-model:billing.overdueinvoices",read-model,OverdueInvoices,
+  "el:worker:reminder-sender",worker,reminder-sender,
+  "el:worker:mailer",worker,mailer,
 
 edges[12]{from,to,label}:
-  b:api-1,b:store,append
-  b:api-1,b:store,query
-  el:actor:customer,b:api-1,openInvoice
-  el:actor:admin,b:api-1,refundInvoice
-  b:store,el:read-model:billing.invoicestatus,project
-  b:api-1,el:read-model:billing.invoicestatus,query
-  b:store,el:read-model:billing.overdueinvoices,project
-  b:api-1,el:read-model:billing.overdueinvoices,query
-  b:api-1,el:worker:reminder-sender,schedule
-  el:worker:reminder-sender,b:api-1,sendReminder
-  b:store,el:worker:mailer,invoice-opened
-  el:worker:mailer,b:api-1,sendInvoiceEmail
+  "b:api-1","b:store",append
+  "b:api-1","b:store",query
+  "el:actor:customer","b:api-1",openInvoice
+  "el:actor:admin","b:api-1",refundInvoice
+  "b:store","el:read-model:billing.invoicestatus",project
+  "b:api-1","el:read-model:billing.invoicestatus",query
+  "b:store","el:read-model:billing.overdueinvoices",project
+  "b:api-1","el:read-model:billing.overdueinvoices",query
+  "b:api-1","el:worker:reminder-sender",schedule
+  "el:worker:reminder-sender","b:api-1",sendReminder
+  "b:store","el:worker:mailer",invoice-opened
+  "el:worker:mailer","b:api-1",sendInvoiceEmail
 ```
 
 ### metrics (real)
@@ -148,7 +148,7 @@ model: billing.dsl
 arch: billing.arch
 style: eda event-sourced microservices
 
-counts[5]:
+counts:
   nodes: 14
   edges: 18
   errors: 0
@@ -156,10 +156,10 @@ counts[5]:
   infos: 1
 
 next_step[4]:
-  Run `archline-axi check billing.dsl` to see the 2 finding(s)
-  Run `archline-axi graph billing.dsl` to list nodes and edges
-  Run `archline-axi metrics billing.dsl` for the headline numbers
-  Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app
+  - Run `archline-axi check billing.dsl` to see the 2 finding(s)
+  - Run `archline-axi graph billing.dsl` to list nodes and edges
+  - Run `archline-axi metrics billing.dsl` for the headline numbers
+  - Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app
 ```
 
 ### check (real)
@@ -223,40 +223,40 @@ $ archline-axi check billing.dsl -f json
 ```
 $ archline-axi graph billing.dsl
 nodes[14]{id,role,label,detail}:
-  b:api-1,api,API Gateway,API gateway · 2.2k rps
-  b:bus,bus,Event Bus,
-  b:svc-core,microservice,Core Service,service · 0 rps
-  b:svc-core/store,store,Core Event Store,
-  el:microservice:billing,microservice,Billing Service,service · 220 rps
-  el:microservice:billing/store,store,Billing Event Store,
-  el:actor:customer,actor,Customer,
-  el:actor:admin,actor,Admin,
-  el:read-model:billing.invoicestatus,read-model,InvoiceStatus,read model · 2k rps
-  el:read-model:billing.overdueinvoices,read-model,OverdueInvoices,read model · 20 rps
-  el:worker:reminder-sender,worker,reminder-sender,
-  el:worker:mailer,worker,mailer,
-  dc:redis,read-cache,Redis,
-  r:health,health,Health Checks / Failover,target 99.95%
+  "b:api-1",api,API Gateway,API gateway · 2.2k rps
+  "b:bus",bus,Event Bus,
+  "b:svc-core",microservice,Core Service,service · 0 rps
+  "b:svc-core/store",store,Core Event Store,
+  "el:microservice:billing",microservice,Billing Service,service · 220 rps
+  "el:microservice:billing/store",store,Billing Event Store,
+  "el:actor:customer",actor,Customer,
+  "el:actor:admin",actor,Admin,
+  "el:read-model:billing.invoicestatus",read-model,InvoiceStatus,read model · 2k rps
+  "el:read-model:billing.overdueinvoices",read-model,OverdueInvoices,read model · 20 rps
+  "el:worker:reminder-sender",worker,reminder-sender,
+  "el:worker:mailer",worker,mailer,
+  "dc:redis",read-cache,Redis,
+  "r:health",health,Health Checks / Failover,target 99.95%
 
 edges[18]{from,to,label}:
-  b:svc-core,b:svc-core/store,query
-  b:svc-core/store,b:bus,publish
-  b:api-1,el:microservice:billing,"openInvoice, refundInvoice"
-  el:microservice:billing,el:microservice:billing/store,query
-  el:microservice:billing/store,b:bus,publish
-  el:actor:customer,b:api-1,openInvoice
-  el:actor:admin,b:api-1,refundInvoice
-  el:microservice:billing/store,el:read-model:billing.invoicestatus,project
-  b:api-1,el:microservice:billing,query
-  el:microservice:billing,el:read-model:billing.invoicestatus,query
-  el:microservice:billing/store,el:read-model:billing.overdueinvoices,project
-  b:api-1,el:worker:reminder-sender,schedule
-  el:worker:reminder-sender,b:svc-core,sendReminder
-  b:bus,el:worker:mailer,invoice-opened
-  el:worker:mailer,b:svc-core,sendInvoiceEmail
-  el:microservice:billing,el:microservice:billing/store,append
-  el:read-model:billing.overdueinvoices,dc:redis,"fill, ttl 5m"
-  el:microservice:billing,dc:redis,query
+  "b:svc-core","b:svc-core/store",query
+  "b:svc-core/store","b:bus",publish
+  "b:api-1","el:microservice:billing","openInvoice, refundInvoice"
+  "el:microservice:billing","el:microservice:billing/store",query
+  "el:microservice:billing/store","b:bus",publish
+  "el:actor:customer","b:api-1",openInvoice
+  "el:actor:admin","b:api-1",refundInvoice
+  "el:microservice:billing/store","el:read-model:billing.invoicestatus",project
+  "b:api-1","el:microservice:billing",query
+  "el:microservice:billing","el:read-model:billing.invoicestatus",query
+  "el:microservice:billing/store","el:read-model:billing.overdueinvoices",project
+  "b:api-1","el:worker:reminder-sender",schedule
+  "el:worker:reminder-sender","b:svc-core",sendReminder
+  "b:bus","el:worker:mailer",invoice-opened
+  "el:worker:mailer","b:svc-core",sendInvoiceEmail
+  "el:microservice:billing","el:microservice:billing/store",append
+  "el:read-model:billing.overdueinvoices","dc:redis","fill, ttl 5m"
+  "el:microservice:billing","dc:redis",query
 ```
 
 The `Core Service` and its store hold `sendReminder` and `sendInvoiceEmail`, which the model calls from policies but no context declares; that is the engine's behavior today, not something archline-axi adds.
@@ -357,26 +357,26 @@ model: billing.dsl
 arch: billing.arch
 style: eda event-sourced monolith
 
-counts[5]:
-  nodes: -
-  edges: -
+counts:
+  nodes: null
+  edges: null
   errors: 1
   warnings: 0
   infos: 0
 
 next_step[1]:
-  Run `archline-axi check billing.dsl` to see the 1 finding(s)
+  - Run `archline-axi check billing.dsl` to see the 1 finding(s)
 
 $ archline-axi check billing.dsl
 check: 1 finding(s) in billing.arch
 
 findings[1]{severity,rule,message,line}:
-  error,parse,"""nosuch"" is not a style value. Use: eda, request-response, event-sourced, state, monolith, microservices, serverless",2
+  error,parse,"\"nosuch\" is not a style value. Use: eda, request-response, event-sourced, state, monolith, microservices, serverless",2
 
 $ archline-axi graph billing.dsl
 error: line 2: "nosuch" is not a style value. Use: eda, request-response, event-sourced, state, monolith, microservices, serverless
 help[1]:
-  Run `archline-axi check billing.dsl` to see every finding
+  - Run `archline-axi check billing.dsl` to see every finding
 ```
 
 Exit codes: 0, 1, 1.
@@ -399,12 +399,12 @@ check: 2 finding(s) in billing.arch
 
 findings[2]{severity,rule,message,line}:
   info,unprofiled,"Sized from the default (20 rps): openInvoice, refundInvoice, InvoiceStatus, OverdueInvoices",
-  error,parse,InvoiceStatus is a read model; write Q: InvoiceStatus,2
+  error,parse,"InvoiceStatus is a read model; write Q: InvoiceStatus",2
 
 $ archline-axi graph billing.dsl
 error: line 2: InvoiceStatus is a read model; write Q: InvoiceStatus
 help[1]:
-  Run `archline-axi check billing.dsl` to see every finding
+  - Run `archline-axi check billing.dsl` to see every finding
 ```
 
 Exit 1 for both.
@@ -418,10 +418,10 @@ A folder `shop2/` holding only `billing.dsl`:
 $ archline-axi shop2
 description: Architecture from an eventline model
 model: shop2
-arch: (none, using the default)
+arch: "(none, using the default)"
 style: eda event-sourced monolith
 
-counts[5]:
+counts:
   nodes: 8
   edges: 12
   errors: 0
@@ -429,10 +429,10 @@ counts[5]:
   infos: 0
 
 next_step[4]:
-  Run `archline-axi draft shop2 > shop2/shop2.arch` to start the architecture text
-  Run `archline-axi graph shop2` to list nodes and edges
-  Run `archline-axi metrics shop2` for the headline numbers
-  Run `archline-axi export shop2 -o shop2.json` to open it in archline's app
+  - Run `archline-axi draft shop2 > shop2/shop2.arch` to start the architecture text
+  - Run `archline-axi graph shop2` to list nodes and edges
+  - Run `archline-axi metrics shop2` for the headline numbers
+  - Run `archline-axi export shop2 -o shop2.json` to open it in archline's app
 ```
 
 With Part 2's `billing.arch` added, run from inside the folder as `.` (real):
@@ -444,7 +444,7 @@ model: .
 arch: billing.arch
 style: eda event-sourced microservices
 
-counts[5]:
+counts:
   nodes: 14
   edges: 18
   errors: 0
@@ -452,10 +452,10 @@ counts[5]:
   infos: 1
 
 next_step[4]:
-  Run `archline-axi check .` to see the 2 finding(s)
-  Run `archline-axi graph .` to list nodes and edges
-  Run `archline-axi metrics .` for the headline numbers
-  Run `archline-axi export . -o shop2.json` to open it in archline's app
+  - Run `archline-axi check .` to see the 2 finding(s)
+  - Run `archline-axi graph .` to list nodes and edges
+  - Run `archline-axi metrics .` for the headline numbers
+  - Run `archline-axi export . -o shop2.json` to open it in archline's app
 ```
 
 The export file is named after `path.basename(path.resolve('.'))`.
@@ -477,7 +477,7 @@ models[1]{file,arch}:
   billing.dsl,billing.arch
 
 next_step[1]:
-  Run `archline-axi billing.dsl` to see its architecture
+  - Run `archline-axi billing.dsl` to see its architecture
 ```
 
 With a second model `other.dsl` and still one `*.arch`:
@@ -489,8 +489,8 @@ models[2]{file,arch}:
   other.dsl,
 
 next_step[2]:
-  Run `archline-axi billing.dsl` to see its architecture
-  Run `archline-axi .` to read every .dsl file here as one model
+  - Run `archline-axi billing.dsl` to see its architecture
+  - Run `archline-axi .` to read every .dsl file here as one model
 ```
 
 With two `*.arch` files the second hint is left out, since `.` would be refused.
@@ -501,7 +501,7 @@ $ archline-axi
 models: 0 results
 
 next_step[1]:
-  Run `archline-axi <model.dsl>` with a path to an eventline model
+  - Run `archline-axi <model.dsl>` with a path to an eventline model
 ```
 
 Exit 0 for all three.
@@ -511,12 +511,12 @@ Exit 0 for all three.
 ```
 $ archline-axi graph empty.dsl
 nodes[2]{id,role,label,detail}:
-  b:api-1,api,API Server,
-  b:store,store,Event Store,
+  "b:api-1",api,API Server,
+  "b:store",store,Event Store,
 
 edges[2]{from,to,label}:
-  b:api-1,b:store,append
-  b:api-1,b:store,query
+  "b:api-1","b:store",append
+  "b:api-1","b:store",query
 ```
 
 ### An `@arch` annotation the translation refuses (real)
@@ -542,17 +542,17 @@ $ archline-axi -v
 $ archline-axi check billing.dsl --bogus
 error: unknown option '--bogus'
 help[1]:
-  Valid flags for check: -f, --format <toon|json|text>; -h, --help
+  - "Valid flags for check: -f, --format <toon|json|text>; -h, --help"
 
 $ archline-axi grpah billing.dsl
 error: unknown command 'grpah'
 help[1]:
-  Commands: draft, check, graph, metrics, rules, export, help
+  - "Commands: draft, check, graph, metrics, rules, export, help"
 
 $ archline-axi graph billing.dsl -f yaml
 error: unknown format 'yaml'
 help[1]:
-  Use -f toon, -f json or -f text
+  - "Use -f toon, -f json or -f text"
 
 $ archline-axi missing.dsl
 error: cannot read missing.dsl: ENOENT

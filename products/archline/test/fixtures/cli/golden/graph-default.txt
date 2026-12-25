@@ -1,23 +1,23 @@
 nodes[8]{id,role,label,detail}:
-  b:api-1,api,API Server,
-  b:store,store,Event Store,
-  el:actor:customer,actor,Customer,
-  el:actor:admin,actor,Admin,
-  el:read-model:billing.invoicestatus,read-model,InvoiceStatus,
-  el:read-model:billing.overdueinvoices,read-model,OverdueInvoices,
-  el:worker:reminder-sender,worker,reminder-sender,
-  el:worker:mailer,worker,mailer,
+  "b:api-1",api,API Server,
+  "b:store",store,Event Store,
+  "el:actor:customer",actor,Customer,
+  "el:actor:admin",actor,Admin,
+  "el:read-model:billing.invoicestatus",read-model,InvoiceStatus,
+  "el:read-model:billing.overdueinvoices",read-model,OverdueInvoices,
+  "el:worker:reminder-sender",worker,reminder-sender,
+  "el:worker:mailer",worker,mailer,
 
 edges[12]{from,to,label}:
-  b:api-1,b:store,append
-  b:api-1,b:store,query
-  el:actor:customer,b:api-1,openInvoice
-  el:actor:admin,b:api-1,refundInvoice
-  b:store,el:read-model:billing.invoicestatus,project
-  b:api-1,el:read-model:billing.invoicestatus,query
-  b:store,el:read-model:billing.overdueinvoices,project
-  b:api-1,el:read-model:billing.overdueinvoices,query
-  b:api-1,el:worker:reminder-sender,schedule
-  el:worker:reminder-sender,b:api-1,sendReminder
-  b:store,el:worker:mailer,invoice-opened
-  el:worker:mailer,b:api-1,sendInvoiceEmail
+  "b:api-1","b:store",append
+  "b:api-1","b:store",query
+  "el:actor:customer","b:api-1",openInvoice
+  "el:actor:admin","b:api-1",refundInvoice
+  "b:store","el:read-model:billing.invoicestatus",project
+  "b:api-1","el:read-model:billing.invoicestatus",query
+  "b:store","el:read-model:billing.overdueinvoices",project
+  "b:api-1","el:read-model:billing.overdueinvoices",query
+  "b:api-1","el:worker:reminder-sender",schedule
+  "el:worker:reminder-sender","b:api-1",sendReminder
+  "b:store","el:worker:mailer",invoice-opened
+  "el:worker:mailer","b:api-1",sendInvoiceEmail

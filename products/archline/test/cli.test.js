@@ -100,7 +100,7 @@ test('FR-008: --help, -h and help list the commands; help draft lists its flags'
 });
 
 test('FR-006: an unknown format exits 2 listing the three', () => {
-  failed(run(['graph', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  Use -f toon, -f json or -f text\n");
+  failed(run(['graph', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  - \"Use -f toon, -f json or -f text\"\n");
 });
 
 test('FR-009: the command line is checked before the model is read', () => {
@@ -110,15 +110,15 @@ test('FR-009: the command line is checked before the model is read', () => {
 });
 
 test('FR-010: every bad invocation exits 2 with what was wrong and the valid values', () => {
-  const flags = 'help[1]:\n  Valid flags for check: -f, --format <toon|json|text>; -h, --help\n';
+  const flags = 'help[1]:\n  - "Valid flags for check: -f, --format <toon|json|text>; -h, --help"\n';
   failed(run(['check', 'billing.dsl', '--bogus']), 2, `error: unknown option '--bogus'\n${flags}`);
   failed(run(['check', 'billing.dsl', '--mode', 'eda']), 2, `error: unknown option '--mode'\n${flags}`);
   failed(run(['check', 'billing.dsl', '-f']), 2, `error: option '-f, --format <value>' needs a value\n${flags}`);
   failed(run(['check', 'billing.dsl', '--help=1']), 2, `error: option '-h, --help' takes no value\n${flags}`);
-  failed(run(['check']), 2, 'error: check needs a model\nhelp[1]:\n  Usage: archline-axi check <model>\n');
-  failed(run(['graph', 'billing.dsl', 'other.dsl']), 2, "error: unexpected argument 'other.dsl'\nhelp[1]:\n  Usage: archline-axi graph <model>\n");
-  failed(run(['rules', 'billing.dsl']), 2, "error: unexpected argument 'billing.dsl'\nhelp[1]:\n  Usage: archline-axi rules\n");
-  failed(run(['draft', 'billing.dsl', '--mode', 'rpc']), 2, "error: unknown mode 'rpc'\nhelp[1]:\n  Use --mode eda or --mode request-response\n");
+  failed(run(['check']), 2, 'error: check needs a model\nhelp[1]:\n  - "Usage: archline-axi check <model>"\n');
+  failed(run(['graph', 'billing.dsl', 'other.dsl']), 2, "error: unexpected argument 'other.dsl'\nhelp[1]:\n  - \"Usage: archline-axi graph <model>\"\n");
+  failed(run(['rules', 'billing.dsl']), 2, "error: unexpected argument 'billing.dsl'\nhelp[1]:\n  - \"Usage: archline-axi rules\"\n");
+  failed(run(['draft', 'billing.dsl', '--mode', 'rpc']), 2, "error: unknown mode 'rpc'\nhelp[1]:\n  - Use --mode eda or --mode request-response\n");
 });
 
 test('FR-010: an -o that would overwrite an input is refused', () => {
@@ -138,7 +138,7 @@ test('FR-011: a command, a path or an unknown command', () => {
   assert.match(ok(run(['shop'], { cwd: dir })), /^description: /); // an existing path with no .dsl
   failed(run(['./nope'], { cwd: dir }), 74, 'error: cannot read ./nope: ENOENT\n'); // a separator makes it a path
   failed(run(['nope.dsl'], { cwd: dir }), 74, 'error: cannot read nope.dsl: ENOENT\n');
-  failed(run(['grpah'], { cwd: dir }), 2, "error: unknown command 'grpah'\nhelp[1]:\n  Commands: draft, check, graph, metrics, rules, export, help\n");
+  failed(run(['grpah'], { cwd: dir }), 2, "error: unknown command 'grpah'\nhelp[1]:\n  - \"Commands: draft, check, graph, metrics, rules, export, help\"\n");
 });
 
 test('FR-012: every error maps to its exit code and message', () => {
@@ -150,7 +150,7 @@ test('FR-012: every error maps to its exit code and message', () => {
   fs.writeFileSync(path.join(dir, 'ann.dsl'), 'actor U { auth: session }\ncontext A {\n  readmodel R(x: id) = [done(x)] => { s: text } @arch.cache(nosuch)\n  U -> doIt(x: id)\n    --[default]--> [done { x }]\n}\n');
   failed(run(['ann.dsl'], { cwd: dir }), 1, /^error: Write @arch\.cache/);
   const bad = folderWith('arch 1\nstyle eda nosuch monolith\n');
-  failed(run(['graph', 'billing.dsl'], { cwd: bad }), 1, /^error: line 2: "nosuch" is not a style value\. .*\nhelp\[1\]:\n {2}Run `archline-axi check billing\.dsl` to see every finding\n$/);
+  failed(run(['graph', 'billing.dsl'], { cwd: bad }), 1, /^error: line 2: "nosuch" is not a style value\. .*\nhelp\[1\]:\n {2}- Run `archline-axi check billing\.dsl` to see every finding\n$/);
   const two = folderWith('arch 1\n');
   fs.writeFileSync(path.join(two, 'ops.arch'), 'arch 1\n');
   failed(run(['.'], { cwd: two }), 1, 'error: . has 2 .arch files (billing.arch, ops.arch); keep one\n');
@@ -171,8 +171,8 @@ test('FR-016 and FR-017: the home view of text with an error, and its JSON', () 
   const dir = folderWith('arch 1\nstyle eda nosuch monolith\n');
   const out = ok(run(['billing.dsl'], { cwd: dir }));
   assert.match(out, /^style: eda event-sourced monolith$/m);
-  assert.match(out, /counts\[5\]:\n {2}nodes: -\n {2}edges: -\n {2}errors: 1\n/);
-  assert.match(out, /next_step\[1\]:\n {2}Run `archline-axi check billing\.dsl` to see the 1 finding\(s\)\n$/);
+  assert.match(out, /counts:\n {2}nodes: null\n {2}edges: null\n {2}errors: 1\n/);
+  assert.match(out, /next_step\[1\]:\n {2}- Run `archline-axi check billing\.dsl` to see the 1 finding\(s\)\n$/);
   const failing = JSON.parse(ok(run(['billing.dsl', '-f', 'json'], { cwd: dir })));
   assert.deepEqual(failing.counts, { nodes: null, edges: null, errors: 1, warnings: 0, infos: 0 });
   assert.equal(failing.findings[0].rule, 'parse');
@@ -231,7 +231,7 @@ test('FR-024: the same files give the same document, and the gate is stricter th
 
 test('SC-003: the home view names the next commands, and each runs', () => {
   const out = ok(run(['billing.dsl']));
-  const hints = [...out.matchAll(/^ {2}Run `archline-axi ([^`]+)`/gm)].map((m) => m[1]);
+  const hints = [...out.matchAll(/^ {2}- Run `archline-axi ([^`]+)`/gm)].map((m) => m[1]);
   assert.deepEqual(hints.map((h) => h.split(' ')[0]), ['check', 'graph', 'metrics', 'export']);
   const dir = tmp();
   for (const h of hints) {
@@ -250,10 +250,10 @@ test('SC-004: an exported document opens with decodeDocument and projects as gra
 test('C5 and FR-015: the listing suggests . only when it would run', () => {
   const dir = folderWith('arch 1\n');
   fs.copyFileSync(path.join(dir, 'billing.dsl'), path.join(dir, 'other.dsl'));
-  assert.match(ok(run([], { cwd: dir })), /next_step\[2\]:\n {2}Run `archline-axi billing\.dsl` to see its architecture\n {2}Run `archline-axi \.` to read every \.dsl file here as one model\n$/);
+  assert.match(ok(run([], { cwd: dir })), /next_step\[2\]:\n {2}- Run `archline-axi billing\.dsl` to see its architecture\n {2}- Run `archline-axi \.` to read every \.dsl file here as one model\n$/);
   fs.writeFileSync(path.join(dir, 'ops.arch'), 'arch 1\n');
   assert.doesNotMatch(ok(run([], { cwd: dir })), /archline-axi \./);
-  assert.equal(ok(run([], { cwd: tmp() })), 'models: 0 results\n\nnext_step[1]:\n  Run `archline-axi <model.dsl>` with a path to an eventline model\n');
+  assert.equal(ok(run([], { cwd: tmp() })), 'models: 0 results\n\nnext_step[1]:\n  - Run `archline-axi <model.dsl>` with a path to an eventline model\n');
   assert.deepEqual(Object.keys(JSON.parse(ok(run(['-f', 'json'], { cwd: dir })))), ['models', 'next_step']);
 });
 
@@ -269,7 +269,7 @@ test('a folder model names its export after the folder, and a sidecar with \\r\\
 test('an empty model draws the baseline', () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'empty.dsl'), '');
-  assert.match(ok(run(['graph', 'empty.dsl'], { cwd: dir })), /^nodes\[2\]\{id,role,label,detail\}:\n {2}b:api-1,api,API Server,\n {2}b:store,store,Event Store,\n\nedges\[2\]/);
+  assert.match(ok(run(['graph', 'empty.dsl'], { cwd: dir })), /^nodes\[2\]\{id,role,label,detail\}:\n {2}"b:api-1",api,API Server,\n {2}"b:store",store,Event Store,\n\nedges\[2\]/);
 });
 
 test('SC-006: the packed package runs from an empty folder', () => {

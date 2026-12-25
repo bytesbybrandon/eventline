@@ -90,7 +90,7 @@ The CLI fixtures sit in `test/fixtures/cli/`, because `test/workflows.test.js` r
 - **Loading.** `open(target)`: `load(target)`, `importEventlineDsl(text, { parse, name })`, the sidecar found and prepared, `parseArch(text, archReferences(draft))`, each error mapped by FR-012; a system error counts only when it has `errno` or `syscall`.
   `document(opened)` refuses on a failed gate, then calls `decodeDocument`; a failed decode or `project` after the gate is exit 70.
 - **Errors.** One `exitWith(code, message, help)` writes `error: <message>` and an optional `help[N]` block to stderr and sets the exit code; one top-level `catch` turns any other throw into `unexpectedError`, exit 70.
-- **Output.** `output.mjs` is `lib/output.js` as an ES module with the same methods and text, except that an absent cell prints as nothing in text too (FR-014); the home view and listing write their `counts` and `next_step` blocks by hand as eventline-axi's `printHome` writes `counts` and `help`.
+- **Output.** `output.mjs` is `lib/output.js` as an ES module with the same methods and text, except TOON quoting of strings and an absent cell printing as nothing in text too (FR-014); the home view and listing write `counts` as a TOON object and `next_step` as a TOON list (FR-015, FR-016).
 - **Rename.** `package.json` `name` `archline-axi`, `version` `0.1.0`, `bin` `{ "archline-axi": "bin/archline-axi.mjs" }`; dependents move to `"archline-axi": "0.1.0"` and `from "archline-axi"`; `app/eslint.config.js` `engineOnly.name` becomes `archline-axi`; `appProblems` refuses `^archline-axi\/`, with its fixtures renamed and a case that a view importing `archline-axi` is refused by the lint rule.
   `npm install` at the root rewrites the lockfile; only the five rename hunks are committed, and file modes are restored.
 - **Dependency test.** `bin: ['entry', 'bin']`, packages `node:`, `eventline-axi/parser` and `eventline-axi/node`; the #282 test is retitled to say the app imports eventline only through `eventline-axi/parser` and the CLI through `/parser` and `/node`, and a bare `eventline-axi` stays refused for both.
@@ -113,8 +113,8 @@ The CLI fixtures sit in `test/fixtures/cli/`, because `test/workflows.test.js` r
 | FR-011 | "FR-011": one case per condition: a known command, an existing path without `.dsl`, a path with a separator, a `.dsl` name that does not exist (74), and an unknown word (2) |
 | FR-012 | "FR-012": one case per row; the 70 row through a load hook that makes `decodeDocument` refuse a document the gate passed, an `ERR_*` error with no `errno` while reading and while writing, and a throw from stdout |
 | FR-013 | covered by FR-010's cases; `test/dependencies.test.js` refuses any new package |
-| FR-014 | `test/output.test.js`: every TOON and text shape, quoting, empty tables and the absent text cell |
-| FR-015, FR-016 | the home view goldens and "FR-016": `-` counts when the gate fails |
+| FR-014 | `test/output.test.js`: every TOON and text shape, TOON quoting and escapes, empty tables and the absent text cell; every view was decoded with `@toon-format/toon` in the rubric run, outside the repository |
+| FR-015, FR-016 | the home view goldens and "FR-016": `null` counts when the gate fails |
 | FR-017 | "FR-017": home JSON with `null` counts on a failed gate, and with numbers on a passing one |
 | FR-018 | "FR-018": TOON prints the text, JSON prints `{ arch }`, `--mode request-response` |
 | FR-019 | the `check` goldens, and "FR-019": exit 1 on an error in each of the three formats |

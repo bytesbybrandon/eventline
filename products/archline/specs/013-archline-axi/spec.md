@@ -76,7 +76,7 @@ An agent points archline-axi at a model and learns its style, size and findings,
 
 1. **Given** `billing.dsl` with no `billing.arch`, **When** the agent runs `archline-axi billing.dsl`, **Then** it prints the model name, `arch: (none, using the default)`, the style `eda event-sourced monolith`, counts of nodes, edges, errors, warnings and infos, and `next_step` lines that start with `draft`.
 2. **Given** `billing.arch` beside it, **When** the agent runs the same command, **Then** the counts reflect the sidecar and a `next_step` line names `check` when there is any finding.
-3. **Given** a `.arch` with an error, **When** the agent runs the home view, **Then** nodes and edges show `-`, the error is counted, the only `next_step` is `check`, and the exit code is 0.
+3. **Given** a `.arch` with an error, **When** the agent runs the home view, **Then** nodes and edges show `null`, the error is counted, the only `next_step` is `check`, and the exit code is 0.
 4. **Given** no argument, **When** the agent runs `archline-axi`, **Then** it lists each `.dsl` file in the current folder with its sidecar, or `models: 0 results`, with a `next_step`.
 
 ### User Story 2: Start and check the architecture text (Priority: P1)
@@ -197,19 +197,21 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
 
 **Output**
 
-- **FR-014**: TOON and text output MUST come from an ESM port of eventline-axi's `lib/output.js`, kept at `bin/output.mjs`, printing exactly what that file prints:
-  - TOON tables: `name[N]{col,col}:`, then one line per row indented two spaces, cells CSV-quoted when they hold a comma, a quote or a line break, and `name: 0 results` for an empty table;
-  - TOON objects: `name:`, then one `  key: value` line per key;
+- **FR-014**: TOON and text output MUST come from an ESM port of eventline-axi's `lib/output.js`, kept at `bin/output.mjs`, printing what that file prints with the two changes below:
+  - TOON tables: `name[N]{col,col}:`, then one line per row indented two spaces, cells quoted by the TOON rules, and `name: 0 results` for an empty table;
+  - first change from `lib/output.js`, which CSV-quotes only a comma, a quote or a line break and doubles quotes: a string is quoted when TOON would read it as another value or split it (empty, leading or trailing space, `true`, `false`, `null`, a number, a leading `-`, or a `,`, `:`, `"`, `\`, bracket, brace or control character), with `\\`, `\"`, `\n`, `\r` and `\t` escapes, so every TOON output decodes with the reference `@toon-format/toon` decoder (rubric item 3, C1);
+  - TOON objects: `name:`, then one `  key: value` line per key, the value quoted by the same rules;
   - text tables: `name:`, then one `col: value, col: value` line per row with no indent, and `name: (empty)` for an empty table;
-  - one change from `lib/output.js`: in text, a `null` or `undefined` value prints as nothing, as TOON tables print it, where `lib/output.js` prints `null` or `undefined`; TOON objects keep printing `null`, as `lib/output.js` does;
+  - second change: in text, a `null` or `undefined` value prints as nothing, as TOON tables print it, where `lib/output.js` prints `null` or `undefined`; TOON objects keep printing `null`, as `lib/output.js` does;
   - text objects: `name:`, then one `key: value, key: value` line;
   - JSON: two-space indented, with a final line break.
-- **FR-015**: The home view and the folder listing MUST write their hint block the way eventline-axi writes its `help` block: a blank line, `next_step[N]:`, then one line per hint indented two spaces, each starting `Run \`archline-axi ...\``.
+- **FR-015**: The home view and the folder listing MUST write their hint block as a TOON list: a blank line, `next_step[N]:`, then one `  - ` item per hint, each starting `Run \`archline-axi ...\`` and quoted by FR-014's rules.
   After an error, the hint block is `help[N]:` on stderr, in the same form.
-- **FR-016**: The home view MUST print `description`, `model`, `arch`, `style`, then a `counts[5]:` block (nodes, edges, errors, warnings, infos) written as eventline-axi writes its `counts` block, then `next_step`.
+  eventline-axi's `help[N]:` lines carry no `- `, which a TOON decoder refuses, so archline-axi differs here (C1).
+- **FR-016**: The home view MUST print `description`, `model`, `arch`, `style`, then a `counts:` TOON object (nodes, edges, errors, warnings, infos), then `next_step`; the first four lines are `key: value` lines quoted by FR-014's rules.
   Its lines depend on the state: `draft` when there is no sidecar, `check` when there is a finding, and `graph`, `metrics` and `export` when the gate passes.
   `style` is `parseArch`'s fields, which keep the defaults for any style word that failed.
-  When the gate fails, nodes and edges print `-`.
+  When the gate fails, nodes and edges print `null`, as in JSON.
 - **FR-017**: `-f json` on the home view MUST print `{ model, arch, style, counts, findings }`, with `counts.nodes` and `counts.edges` `null` when the gate fails, and `findings` the full `parseArch` diagnostics; `-f text` prints the same lines as TOON.
 - **FR-018**: `draft` MUST print `changeStyle(initialState(), mode).value.arch` for `--mode` (default `eda`), MUST check that the model translates, and MUST NOT write a file.
   TOON and text print the text as it is, ready to redirect; `-f json` prints `{ "arch": "<text>" }`.
@@ -235,7 +237,8 @@ Where it and the axi-creator rubric disagree, archline-axi follows the rubric (C
 | `-f yaml` | falls back to TOON, exit 0 | exit 2, listing `toon, json, text` | an agent must learn its mistake, not get a format it did not ask for (C1) |
 | No argument | `error: no DSL file loaded`, exit 0 | lists the folder's models, exit 0 | the rubric's content-first home view (C1, C5) |
 | Missing file | `error: file not found`, exit 1 | `error: cannot read ...`, exit 74 | archline's typed errors: a file the system cannot read is a service failure (constitution IV, spec 006) |
-| Hints | `help[N]:` block | `next_step[N]:` on the home view and listing, `help[N]:` after an error | the rubric's next-step disclosure (C1) |
+| Hints | `help[N]:` block | `next_step[N]:` on the home view and listing, `help[N]:` after an error, both TOON lists | the rubric's next-step disclosure and TOON output (C1) |
+| Quoting | CSV quoting, doubled quotes | TOON quoting and escapes; `counts:` an object | output a TOON decoder reads (rubric item 3, C1) |
 | Several `*.arch` in a folder | reads every one, in name order, into one overlay | refuses with exit 1 | `parseArch` takes one text with one set of line numbers (C2) |
 | Argument parsing | `commander` | `util.parseArgs` | no new dependency (constitution VI pins only two) |
 
