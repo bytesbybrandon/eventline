@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft for review, with [plan.md](./plan.md)
+**Status**: Approved by the team lead on 2026-12-25 with [plan.md](./plan.md), after four corrections
 
 **Input**: The owner asked for frontline's landing page and docs page, built from their mocks, on 2026-12-25.
 This spec is the landing page, the first of two pull requests; the docs page is the second and gets its own spec.
@@ -42,7 +42,8 @@ A visitor lands on a screen under red film, peels it back by scrolling or by pre
 
 1. **Given** the page has loaded, **Then** the headline sits on film with the model's `ToolPage` faintly behind it, and one corner is loose.
 2. **Given** a wide screen, **When** the visitor scrolls, **Then** the film peels in step with the scroll, and scrolling back lays it down again.
-3. **Given** reduced motion or a small screen, **When** the visitor scrolls a little or presses the button, **Then** the film comes off once, and the page never holds the scroll.
+3. **Given** a small screen without reduced motion, **When** the visitor scrolls a little or presses the button, **Then** the film comes off once, and the page never holds the scroll.
+4. **Given** reduced motion, at any size, **When** the visitor scrolls, **Then** no film moves; **When** they press the button, **Then** the film is gone at once.
 
 ### User Story 2: Write the message, and the engine clears the gap (Priority: P1)
 
@@ -74,7 +75,8 @@ The visitor presses "Open the app" and finds their own model there, with their w
 
 1. **Given** answers on the page, **When** the visitor opens the app from it, **Then** the app shows `tool-library.dsl` as the landing page left it, and its count matches the page's.
 2. **Given** no answers, **Then** the app opens the model as it ships.
-3. **Given** the browser refuses session storage, **Then** the app opens the model as it ships, and nothing fails.
+3. **Given** a message, **When** the visitor presses "Open this screen in the app", **Then** the app opens `ToolPage` itself in its `LOAN_LIMIT` state, with their message on it.
+4. **Given** the browser refuses session storage, **Then** the app opens the model as it ships, and nothing fails.
 
 ### Edge Cases
 
@@ -147,7 +149,7 @@ The visitor presses "Open the app" and finds their own model there, with their w
 - **FR-019**: The landing page is a public page, so `/` MUST be held to 200 kB and `/app` to 285 kB in `scripts/check-route-weights.mjs`.
 - **FR-020**: A key in the message box MUST show on the drawn screen within 100 ms, with no pause, checked by a Playwright test with `pl:` marks, and listed in the app's `PERFORMANCE-STANDARDS.md`.
 - **FR-021**: The new files MUST be listed as frontline's only in `vite.config.ts` and `scripts/app-suites.js`, archline's build MUST stay byte for byte the same, and productline's MUST change only in the title of FR-024.
-- **FR-022**: The e2e suite `e2e-frontline/` MUST cover the four stories, reduced motion, a phone width with no sideways scroll, a direct load and a reload of each address, and axe on the page before and after the gaps are closed.
+- **FR-022**: The e2e suite `e2e-frontline/` MUST cover the four stories, reduced motion, a phone width with no sideways scroll, a direct load and a reload of each address, and "Open this screen in the app" landing on `ToolPage`, and axe on the page before and after the gaps are closed.
 
 ### Mock to page map
 
