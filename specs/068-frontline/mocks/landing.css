@@ -33,7 +33,7 @@ h2:focus { outline: none; }
 .stage { position: relative; isolation: isolate; min-height: 100svh; overflow: clip; }
 .shout { position: absolute; top: clamp(4.8rem, 11svh, 7.5rem); left: calc(var(--pad) - 0.04em); max-width: none; font-size: min(19.5vw, 19svh); font-weight: 800; font-stretch: 75%; letter-spacing: -0.045em; line-height: 0.84; white-space: nowrap; }
 .shout span { display: block; }
-h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the letters read on any screen */
+.stage > .film--cut { mix-blend-mode: normal; } /* this sheet is solid, so only peeling it shows the screen */
 .film--say { height: 100svh; color: #fff; }
 .say__foot { position: absolute; inset: auto var(--pad) clamp(1.5rem, 5svh, 3.5rem); display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 2.5rem; }
 .say__foot p { max-width: 27rem; font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.4; font-weight: 500; }
@@ -48,7 +48,7 @@ h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the le
 .ask label { font-weight: 650; }
 .ask textarea { width: 100%; padding: 0.8rem 1rem; border: 2px solid var(--ink); border-radius: 0; background: var(--sheet); color: var(--ink); font: 500 clamp(1.15rem, 1.5vw, 1.4rem)/1.35 var(--sans); caret-color: var(--film); resize: none; }
 .ask__do { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.3rem; }
-.easel { position: relative; order: -1; min-width: 0; } /* first in one column, so the headline has a screen behind it */
+.easel { position: relative; order: -1; min-width: 0; } /* first in one column, so the screen is what the film uncovers */
 .scrap { position: absolute; z-index: 2; }
 
 /* ---------- the other gaps ---------- */

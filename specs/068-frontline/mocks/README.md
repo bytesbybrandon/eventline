@@ -16,7 +16,7 @@ The mocks are not part of the published site.
 
 Red film covers whatever is not settled yet, and the visitor takes it off.
 
-- The headline is cut out of a sheet of film over a real generated screen, and scrolling peels the sheet back.
+- The headline is on a solid sheet of film that hides a real generated screen, except at one loose corner, and scrolling peels the sheet back.
 - One scrap stays where `LOAN_LIMIT` has no message, and it comes off when the visitor writes one.
 - The other four gaps are pieces of film too, each with its fix and the finished part of the screen under it.
 - Scrolling pulls those four off one by one, and pressing one pulls it off at once; with reduced motion they only come off by pressing.
