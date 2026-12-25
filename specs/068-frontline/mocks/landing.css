@@ -64,10 +64,11 @@ h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the le
 .tile__line { font: 600 0.9375rem/1.5 var(--mono); }
 .tile b { margin-block: auto 1rem; font-size: clamp(2.1rem, 4vw, 4rem); font-weight: 780; letter-spacing: -0.045em; line-height: 0.95; overflow-wrap: anywhere; }
 .tile__why { max-width: 27rem; }
-.tile__under { display: grid; align-content: center; gap: 1.4rem; min-width: 0; padding: 2rem var(--pad); opacity: calc(var(--k, 0) * 5 - 0.6); }
+.tile__under { display: grid; align-content: center; min-width: 0; padding: 2rem var(--pad); opacity: calc(var(--k, 0) * 5 - 0.6); }
 .tile__under:focus { outline: none; }
 .tile__fix { font-weight: 650; }
-.tile__fix code { display: block; margin-top: 0.4rem; padding-left: 0.8rem; border-left: 5px solid var(--guide); font-weight: 400; overflow-wrap: anywhere; }
+.tile__code { display: block; align-self: start; margin-top: 0.5rem; padding-left: 0.8rem; border-left: 5px solid var(--guide); overflow-wrap: anywhere; }
+.tile__under .sheet { align-self: start; margin-top: 1.4rem; }
 .tile .gen { padding: 1.1rem; }
 
 /* ---------- wireframe and full design ---------- */
@@ -108,10 +109,25 @@ h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the le
   .bench { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
   .easel { order: 0; }
   /* All four side by side, so none of them waits below the fold. */
-  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* The outer two are wider by the page margin, so what they hold is as wide as in the inner two. */
+  .tiles { --edge: calc(var(--pad) - 1.5rem); --outer: calc((100% - 9px - 2 * var(--edge)) / 4 + var(--edge)); grid-template-columns: var(--outer) repeat(2, minmax(0, 1fr)) var(--outer); }
   .tile .film--say, .tile__under { padding-inline: 1.5rem; }
   .tile:first-child :is(.film--say, .tile__under) { padding-left: var(--pad); }
-  .tile b { font-size: clamp(1.45rem, 2.5vw, 3rem); line-height: 1; }
+  .tile:last-child :is(.film--say, .tile__under) { padding-right: var(--pad); }
+  .tile b { min-height: 3lh; font-size: clamp(1.45rem, 2.5vw, 3rem); line-height: 1; }
+  .tile__why { min-height: 3lh; }
+  /* The four share their rows: space, heading, code, screen, space. */
+  .tiles { grid-template-rows: minmax(1.5rem, 1fr) repeat(3, auto) minmax(1.5rem, 2fr); row-gap: 0; min-height: clamp(22rem, 48svh, 32rem); }
+  .tile, .tile__under { grid-row: 1 / -1; grid-template-rows: subgrid; min-height: 0; }
+  .tile__under { padding-block: 0; }
+  .tile__fix { grid-row: 2; }
+  .tile__code { grid-row: 3; }
+  .tile__under .sheet { grid-row: 4; }
+  /* Inside the screens, the first field starts at the same distance below each heading. */
+  .tile .g-head { flex-direction: column; align-items: stretch; gap: var(--t-space); }
+  .tile .g-filter { width: 100%; }
+  .tile .g-detail { margin-top: var(--t-space) !important; }
+  .tile .g-table tbody tr:first-child { padding-top: 0; border-top: 0; }
 }
 /* With room for the whole bench, the stage stays put and scrolling peels the film. landing.js uses the same query. */
 @media (min-width: 60rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference) {
@@ -125,8 +141,10 @@ h1.shout { color: rgb(255 255 255 / 0.76); } /* a haze over the holes, so the le
   .wall__pin { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; padding-top: clamp(1.5rem, 5svh, 3.5rem); }
   .wall__say { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
   .wall__say h2 { font-size: min(4.6vw, 10svh); }
-  .tile { grid-template-rows: minmax(0, 1fr); min-height: 0; }
-  .tile__under { min-height: 0; }
+  .tiles { min-height: 0; }
+}
+@media (min-width: 60rem) and (max-width: 75rem) {
+  .tile__why { min-height: 4lh; }
 }
 @media (max-width: 59.99rem) {
   #screen [data-el="ToolDetails"] { display: none; } /* the form is what the question is about */

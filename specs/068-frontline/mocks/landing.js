@@ -188,7 +188,7 @@ function partHtml({ el, kind, screen }) {
 const trigger = ({ el, screen }) => `@trigger(type=ui, name="${screen}", part="${m.els[el].part}")`;
 const WORDS = {
   command: (c) => [`No screen offers ${c.el}`, `The ${m.els[c.el].actor.toLowerCase()} can do it in the model, and has no button for it anywhere.`, 'One line puts it on a screen:', trigger(c)],
-  stale: (c) => [`${c.stale.name} is not in the model`, `Someone renamed it, and ${c.screen} still has the old button.`, 'The old button goes, and the rest of the layout stays:', `${c.stale.name} is now ${c.stale.now}`],
+  stale: (c) => [`${c.stale.name} is not in the model`, `Someone renamed it, and ${c.screen} still has the old button.`, 'Only the old button goes:', `${c.stale.name} is now ${c.stale.now}`],
   empty: (c) => [`${c.el} is blank when it's empty`, 'A list with no rows looks broken unless it says why.', 'One sentence, kept beside the model:', EMPTY],
   readmodel: (c) => [`No screen shows ${c.el}`, 'The model works it out, and nobody ever sees it.', 'One line puts it on a screen:', trigger(c)],
 };
@@ -198,7 +198,7 @@ $('tiles').innerHTML = Object.keys(WORDS).map((kind) => {
   const c = gapOf(kind);
   const [title, why, how, text] = WORDS[kind](c);
   return `<li class="tile" data-kind="${kind}">
-    <div class="tile__under" tabindex="-1" inert><p class="tile__fix">${esc(how)}<code>${esc(text)}</code></p><div class="sheet" inert>${partHtml(c)}</div></div>
+    <div class="tile__under" tabindex="-1" inert><p class="tile__fix">${esc(how)}</p><code class="tile__code">${esc(text)}</code><div class="sheet" inert>${partHtml(c)}</div></div>
     ${LAYERS.replace('<div class="flap">', `<button type="button" class="film film--say"><span class="tile__line">Line ${c.line}</span><b>${esc(title)}</b><span class="tile__why">${esc(why)}</span></button><div class="flap">`)}
   </li>`;
 }).join('');
@@ -236,15 +236,16 @@ function pullTiles(ms) {
   return there;
 }
 
-/* Shrinks what is under a sheet when the wall has to fit in the window. */
+/* Shrinks what is under the sheets when the wall has to fit in the window, all by the same amount so they stay level. */
 function fitTiles() {
-  for (const { tile } of tiles.values()) {
-    const part = tile.querySelector('.sheet');
-    part.style.zoom = 1;
-    if (!tall.matches) continue;
-    const room = tile.clientHeight - tile.querySelector('.tile__fix').offsetHeight - 88; // its padding and gap
-    part.style.zoom = Math.max(0.5, Math.min(1, room / part.offsetHeight));
-  }
+  const parts = [...$('tiles').querySelectorAll('.sheet')];
+  for (const part of parts) part.style.zoom = 1;
+  if (!tall.matches) return;
+  const highest = (els) => Math.max(...[...els].map((el) => el.offsetHeight));
+  const text = highest($('tiles').querySelectorAll('.tile__fix')) + highest($('tiles').querySelectorAll('.tile__code'));
+  const room = $('tiles').clientHeight - text - 80; // the space around the rows and between them
+  const zoom = Math.max(0.5, Math.min(1, room / highest(parts)));
+  for (const part of parts) part.style.zoom = zoom;
 }
 
 function close(kind) {
