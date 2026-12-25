@@ -177,11 +177,11 @@ test('FR-008: --help, -h and help list the commands; help draw and draw --help l
 test('FR-006, FR-009 and FR-010: bad invocations exit 2 with the valid values, before the model is read', () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
-  failed(run(['check', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  - Use -f toon, -f json or -f text\n");
+  failed(run(['check', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  - \"Use -f toon, -f json or -f text\"\n");
   failed(run(['check', 'bad.dsl', '--bogus'], { cwd: dir }), 2, /^error: unknown option '--bogus'\nhelp\[1\]:\n {2}- "Valid flags for check: -f, --format <toon\|json\|text>; -h, --help"\n$/);
   failed(run(['check', 'billing.dsl', '-o', 'x.html']), 2, /^error: unknown option '-o'\n/);
   failed(run(['check', 'billing.dsl', '-f']), 2, /^error: option '-f, --format <value>' needs a value\n|^error: option '-f' needs a value\n/);
-  failed(run(['check', 'billing.dsl', '--help=x']), 2, /^error: option '--help' takes no value\n/);
+  failed(run(['check', 'billing.dsl', '--help=x']), 2, /^error: option '-h, --help' takes no value\n/);
   failed(run(['check']), 2, /^error: check needs a model\nhelp\[1\]:\n {2}- "Usage: frontline-axi check <model>"\n$/);
   failed(run(['check', 'a.dsl', 'b.dsl']), 2, /^error: unexpected argument 'b\.dsl'\n/);
   failed(run(['draw', 'billing.dsl']), 2, /^error: draw needs -o <file\.html>\nhelp\[1\]:\n {2}- "Usage: frontline-axi draw <model> -o <file\.html>"\n$/);

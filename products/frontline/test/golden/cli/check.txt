@@ -1,0 +1,13 @@
+check: 10 finding(s) in billing.dsl
+
+findings[10]{kind,severity,rule,message,line}:
+  coverage,info,unoffered-command,"refundInvoice (Admin, planned) is started by a person and no screen offers it",24
+  coverage,info,unshown-read-model,"cannot tell whether InvoiceStatus is meant for people: it has no trigger, @query or @projection",29
+  coverage,info,unshown-read-model,"cannot tell whether OverdueInvoices is meant for people: it has no trigger, @query or @projection; also read by a timer policy (billing.dsl:33-35)",31
+  coverage,info,unmessaged-refusal,AMOUNT_INVALID on InvoicesPage has no message,21
+  gap,info,typed-input,"accountId is typed in by the person, since nothing on the screen supplies it",19
+  gap,info,actor-without-screen,Admin has no screen,10
+  gap,info,no-flow,"The model has no flow, so the prototype has no path",
+  finding,info,command-inputs,"Command \"Customer -> openInvoice\" lists no facts it needs (fine for a command that creates something)",19
+  finding,info,command-trigger,"Command \"Admin -> refundInvoice\" does not say what is used to reach it (add: @trigger(type=ui, name=\"...\"))",24
+  finding,info,policy-guard,"Policy on \"invoice-opened\" has an unguarded rule",44

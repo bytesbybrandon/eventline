@@ -1,4 +1,4 @@
-// Spec 073 SC-004: the report and wireframe of every fixture, recorded from the old bin/frontline.mjs before FR-005.
+// Spec 073 SC-004: the report and wireframe of every fixture, recorded from the old frontline CLI before FR-005.
 // These goldens have no update path on purpose: an engine change that moves a byte here is a regression.
 import test from 'node:test';
 import assert from 'node:assert/strict';
