@@ -67,3 +67,7 @@ All paths are under `products/frontline/` unless they start at the repository ro
 - Phase 2 tasks marked [P] touch different files or independent cases and can be written in any order.
 - T019 follows T018; T020 follows T017 and T019.
 - T026 waits for the owner's approval; T028 waits for T026.
+
+## Phase 10: Convergence
+
+- [X] T029 Run `frontline-axi rules` in the frontline-axi packed-install smoke of `.github/workflows/publish.yml`, beside `check billing.dsl`, per FR-024 (partial)

@@ -84,6 +84,8 @@ jobs:
             npx --no-install frontline-axi check billing.dsl > check.txt
             grep -q '^findings\[' check.txt
             head -n 1 check.txt
+            npx --no-install frontline-axi rules > rules.txt
+            head -n 1 rules.txt
           else
             npx --no-install archline-axi rules > rules.txt
             head -n 1 rules.txt
