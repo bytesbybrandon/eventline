@@ -198,7 +198,7 @@ Owner decisions:
 - Q: When does eventline's practice mode move? → A: After the first release; until then it stays in eventline's app, as Out of scope says.
 - Q: What is the app built with? → A: React and Vite, like archline's app.
 - Q: Does productline get its own command-line tool? → A: No; `eventline-axi` and `archline-axi` read the exported files.
-- Q: When an archline document opens in archline but its `.arch` text fails `parseArch(text, archReferences(draft))`, is it brought in or refused? → A: [NEEDS CLARIFICATION: brought in with the error shown (FR-016), or refused like a document archline cannot open (User Story 3, scenario 6)?]
+- Q: When an archline document opens in archline but its `.arch` text fails `parseArch(text, archReferences(draft))`, is it brought in or refused? → A: Brought in: the project opens with the `.arch` text and the gate's error shown, and nothing is lost (FR-016); User Story 3 scenario 6 applies only when `decodeDocument` itself refuses the document.
 
 Fixes made in this session, each with its reason:
 
