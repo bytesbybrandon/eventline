@@ -82,7 +82,8 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.55rem 1.1rem; background: var(--sheet); border-bottom: 1px solid var(--ink); }
 .top .mark { margin-right: 0.5rem; }
 
-body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+/* Only the app's page fills the window; the landing page scrolls (spec 076). */
+body:has(.work) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: min(var(--model-width, clamp(16rem, 21vw, 25rem)), 45vw) minmax(0, 1fr) clamp(15.5rem, 18vw, 20rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: "model stage cover"; }
 .model { grid-area: model; overflow: auto; padding: 1rem 0; background: var(--sheet); border-right: 1px solid var(--rule); }
 
@@ -150,7 +151,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 
 
 @media (max-width: 1150px) {
-  body { height: auto; }
+  body:has(.work) { height: auto; }
   .work { grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); grid-template-rows: auto; grid-template-areas: "stage cover" "model model"; }
   .model { border-right: 0; border-top: 1px solid var(--ink); }
 }

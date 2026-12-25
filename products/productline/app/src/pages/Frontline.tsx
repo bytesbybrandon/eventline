@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useKeptModel } from "@/hooks/use-kept-model";
 import { runFrontline, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsOn, readAddress, statesOf, writeAddress, type Address, type Size } from "@/lib/frontline-view";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
+import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
 import billing from "@/examples/frontline/billing.dsl?raw";
 import twitterPure from "@/examples/frontline/twitter-pure.dsl?raw";
 import twitterUi from "@/examples/frontline/twitter-ui.dsl?raw";
 
 // frontline's page (spec 075): the real version of the design mock's app, on frontline's real engine.
 
-const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi };
+const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi, "tool-library": toolLibrary };
 const MODELS = Object.keys(EXAMPLES);
 const PAGE = "Wireframe page";
 // The status line: the CLI's error, and that the screens shown are older when there are any.
@@ -197,8 +200,11 @@ function Shown({ shown, open, page, ui, full, error, onShow, onLeave }: Bar & { 
  * - Caching: none
  */
 const Frontline = () => {
+  const kept = useKeptModel();
+  // The tool library opens as the landing page left it, when it did (spec 076 FR-017).
+  const textOf = (model: string) => (model === "tool-library" && kept.read()) || EXAMPLES[model];
   const [ui, setUi] = useState<Address>(() => readAddress(location.search, MODELS));
-  const [text, setText] = useState(() => EXAMPLES[ui.model]);
+  const [text, setText] = useState(() => textOf(ui.model));
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
   const typed = useRef(false);
@@ -209,15 +215,15 @@ const Frontline = () => {
   useEffect(() => { document.title = `${ui.model}.dsl - frontline`; }, [ui.model]);
   const open = shown?.drawn.find((s) => s.name === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal") => { setPage(false); setUi((u) => ({ ...u, screen, state })); };
-  const pick = (model: string) => { setText(EXAMPLES[model]); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
+  const pick = (model: string) => { setText(textOf(model)); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
       <header className="top" inert={full}>
-        <span className="mark">
+        <Link className="mark" to="/">
           <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" strokeWidth="2" /><path className="mark__film" d="M15 2h9v16h-9z" /></svg>
           frontline
-        </span>
+        </Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <Pick legend="Example model" name="model" values={MODELS.map((m) => [m, `${m}.dsl`])} value={ui.model} onPick={pick} />
       </header>

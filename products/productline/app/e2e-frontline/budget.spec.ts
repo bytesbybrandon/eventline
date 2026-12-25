@@ -6,7 +6,7 @@ const PAUSE = 300;
 const BUDGET = 200;
 
 test("an edit to twitter-ui.dsl updates the report and the wireframe within the pause plus 200 ms", async ({ page }) => {
-  await page.goto("./?model=twitter-ui");
+  await page.goto("./app/?model=twitter-ui");
   await expect(page.locator(".thumb")).toHaveCount(3);
   const text = page.locator("#model-text");
   const took: number[] = [];

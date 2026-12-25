@@ -40,6 +40,14 @@ const ONLY = {
     'src/lib/frontline.ts',
     'src/lib/frontline-view.ts',
     'src/styles/frontline.css',
+    'src/pages/FrontlineLanding.tsx',
+    'src/hooks/use-answers.ts',
+    'src/hooks/use-kept-model.ts',
+    'src/hooks/use-message.ts',
+    'src/hooks/use-peeling.ts',
+    'src/lib/frontline-film.ts',
+    'src/lib/frontline-gaps.ts',
+    'src/styles/frontline-landing.css',
   ],
 };
 // Each suite's own tests. e2e/serve.mjs is not here: every suite runs it.

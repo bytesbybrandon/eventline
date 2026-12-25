@@ -20,7 +20,7 @@ const fixtures = path.join(pkg, 'test', 'fixtures');
 const bin = path.join(pkg, 'bin', 'frontline-axi.mjs');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (f) => fs.readFileSync(path.join(fixtures, f), 'utf8');
-const strip = (data) => JSON.parse(JSON.stringify(data, (k, v) => (['command', 'view', 'element', 'policy'].includes(k) ? undefined : v)));
+const strip = (data) => JSON.parse(JSON.stringify(data, (k, v) => (['command', 'view', 'element', 'policy'].includes(k) && typeof v === 'object' ? undefined : v)));
 
 for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
   test(`${file}: the page's result is frontline() and its rows on the CLI's eventline (FR-016)`, () => {

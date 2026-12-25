@@ -16,7 +16,7 @@ declare module "frontline-axi" {
   }
   export type Part = ViewPart | CommandPart;
   export interface Screen { name: string; stated: boolean; actors: Actor[]; parts: Part[]; gaps: Gap[]; copy?: string[] }
-  export interface CoverageItem { id: string; entries: { screen?: string; line?: number | null }[]; findings: { message: string; line: number | null }[] }
+  export interface CoverageItem { id: string; entries: { screen?: string; name?: string; code?: string; command?: string; actor?: string; line?: number | null }[]; findings: { message: string; line: number | null }[] }
   export interface Result {
     model: { system?: { name: string } | null };
     screens: Screen[];
