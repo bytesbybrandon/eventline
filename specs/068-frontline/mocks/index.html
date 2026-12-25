@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frontline: screens from an eventline model (mock)</title>
+<meta name="description" content="frontline turns an eventline model into screens and shows what they leave out.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="gen.css">
+<link rel="stylesheet" href="front.css">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="skip" href="#top">Skip to content</a>
+<header class="head">
+  <a class="mark" href="./"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 2h9v16h-9z" fill="#c8152f"/></svg>frontline</a>
+  <nav aria-label="Site"><a href="docs/">Docs</a><a href="../eventline/">eventline</a><a href="../archline/">archline</a></nav>
+  <a class="btn btn--ink" href="app/">Open the app</a>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero__say">
+      <h1>Your event model already describes the screens.</h1>
+      <p>frontline draws them, then marks every line of the model that no screen covers.</p>
+    </div>
+
+    <div class="live" id="live">
+      <svg class="threads" id="threads" aria-hidden="true"></svg>
+      <div class="live__src">
+        <p class="live__file">tool-library.dsl</p>
+        <ol class="src" id="hero-src"></ol>
+        <p class="live__hint">Press a <code>reject</code> line to see that refusal on the screen. One of them has no message yet.</p>
+      </div>
+      <div class="live__out">
+        <fieldset class="pick" id="hero-level"><legend class="sr">Level of detail</legend>
+          <label><input type="radio" name="hero-level" value="wire" checked>Wireframe</label>
+          <label><input type="radio" name="hero-level" value="design">Full design</label>
+        </fieldset>
+        <div class="guides"><div class="sheet" id="hero-screen"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cov" aria-labelledby="cov-h">
+    <div class="cov__say">
+      <h2 id="cov-h">Red is what the screens leave out.</h2>
+      <p>A drawing tool can't tell you that a refusal has no message, or that a list looks broken when it is empty. The model can, so frontline checks five things and links each gap to its line.</p>
+    </div>
+    <ul class="cov__list" id="gaps"></ul>
+  </section>
+
+  <section class="same" aria-labelledby="same-h">
+    <div class="same__say">
+      <h2 id="same-h">One screen, dressed three ways.</h2>
+      <p>Settle what goes on the screen first. When you add a <code>tokens.json</code>, the same screen takes on your colors, type and spacing. frontline never invents a brand for you.</p>
+    </div>
+    <div class="same__row" id="same"></div>
+  </section>
+
+  <section class="fit" aria-labelledby="fit-h">
+    <h2 id="fit-h">For engineers with a model and no designer.</h2>
+    <dl>
+      <div><dt>It does</dt><dd>Draw a screen for every one your model names, and suggest screens where it names none.</dd></div>
+      <div><dt>It does</dt><dd>Play a <code>flow</code> from start to finish as a clickable prototype.</dd></div>
+      <div><dt>It doesn't</dt><dd>Draw freehand, write React, or ask you to sign in. Your model stays in your browser.</dd></div>
+    </dl>
+    <p class="fit__go"><a class="btn btn--ink" href="app/?model=tool-library">Open the tool library</a> <a class="btn" href="app/?model=billing">Open billing</a></p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>This is a design mock. frontline is not built yet, and the sample data is invented.</p>
+  <p><a href="docs/">Docs</a> &nbsp; <a href="app/">App</a> &nbsp; <a href="../">productline</a></p>
+</footer>
+<script type="module" src="landing.js"></script>
+</body>
+</html>

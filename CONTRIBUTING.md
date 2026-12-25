@@ -21,6 +21,7 @@ Contributions should stay focused on clarity, correctness and examples.
 - Keep the examples in `products/eventline/examples/` valid: `npx eventline-axi validate products/eventline/examples/<file>` should report no errors.
 - Keep the README, `docs/LANGUAGE.md` and `docs/EXAMPLES.md` in `products/eventline/` consistent with the examples they quote.
 - After changing an example, the diagram code or anything in `products/eventline/lib/`, run `node products/eventline/scripts/build-site.js`. The site tests fail if you forget.
+- To see the products page, eventline and archline together with live reload, run `npm run dev` at the root and open the address it prints; the docs site is not included.
 - To work on the site with live reload, run `npm run dev` in `products/eventline/` and open the address it prints; a change in `site/` reloads the page, and a change in `lib/` rebuilds the browser bundles first.
 - A new statement keyword goes in `products/eventline/lib/keywords.js` only, with its parser support. `node products/eventline/scripts/build-site.js` writes it into the editor highlighter in `products/eventline/site/playground.js`, and the docs grammar and editor completion read the list directly.
 - A new validation rule needs an entry in `products/eventline/lib/rules/catalogue.js` and a test. Then run `node products/eventline/scripts/build-rules-doc.js`; the tests fail if `products/eventline/docs/RULES.md` is stale.
