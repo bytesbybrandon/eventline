@@ -115,14 +115,14 @@ test("consistency decides where queues, caches and replicas go", async ({ page }
   await apply("default (20 rps)\nC: swipeLeft (7k rps, burst x3) -> <100ms ack p99 | PA/EL\nQ: PotentialMatches (30k rps) -> <?ms | PA/EL");
   await expect(nodes.getByRole("button", { name: /^SwipeService ×11–31/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^SwipeService Queue/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^PotentialMatches Replicas ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^PotentialMatches Replica ×2/ })).toBeVisible();
   await expect(problem("a queue can deliver twice")).toBeVisible();
   await expect(problem("Sized from the default (20 rps)")).toContainText("swipeRight");
 
   // Must be the latest: neither is allowed, and the text says what that means.
   await apply("C: swipeLeft (7k rps, burst x3) -> <100ms commit p99 | PC/EC\nQ: PotentialMatches (30k rps) | PC/EC cache");
   await expect(nodes.getByRole("button", { name: /Queue/ })).toHaveCount(0);
-  await expect(nodes.getByRole("button", { name: /Replicas|Cache/ })).toHaveCount(0);
+  await expect(nodes.getByRole("button", { name: /Replica|Cache/ })).toHaveCount(0);
   await expect(problem("its cache isn't drawn")).toBeVisible();
 
   // The right kind of line for each operation.

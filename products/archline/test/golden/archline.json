@@ -9622,11 +9622,11 @@
           "nodesAdded": [
             {
               "id": "el:microservice:usertimeline/p:replicas",
-              "label": "UserTimeline Store Replicas ×2"
+              "label": "UserTimeline DB Replica ×2"
             },
             {
               "id": "el:microservice:tweetfeed/p:replicas",
-              "label": "TweetFeed Store Replicas ×2"
+              "label": "TweetFeed DB Replica ×2"
             }
           ],
           "nodesChanged": [
@@ -9662,12 +9662,12 @@
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×2",
+        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline Store Replicas ×2",
+        "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline DB Replica ×2",
         "gateway:API Gateway -[followUser]-> service:UserFollows Service",
         "gateway:API Gateway -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
         "gateway:API Gateway -[postTweet]-> service:UserTimeline Service ×3",
@@ -9698,6 +9698,8 @@
       "nodes": [
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica ×2\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"UserTimeline DB Replica ×2\",\"role\":\"db-replica\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"TweetFeed Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"UserTimeline Service ×3\",\"role\":\"microservice\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
@@ -9707,8 +9709,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetFeed Store Replicas ×2\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserTimeline Store Replicas ×2\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
@@ -12142,11 +12142,11 @@
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 60 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":10,\"detail\":\"fan-out · 100k msg/s\",\"instances\":10,\"kind\":\"worker\",\"label\":\"UserTimeline Fan-out ×10\",\"role\":\"fanout\"}",
         "{\"ceiling\":11,\"detail\":\"API gateway · 160 rps\",\"instances\":11,\"kind\":\"gateway\",\"label\":\"API Gateway ×11\",\"load\":\"160 rps\",\"role\":\"api\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
-        "{\"detail\":\"fan-out · 100k msg/s\",\"kind\":\"worker\",\"label\":\"UserTimeline Fan-out ×10\",\"role\":\"fanout\"}",
         "{\"detail\":\"read model · 20 rps\",\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"detail\":\"read model · 20 rps\",\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
         "{\"detail\":\"read model · 20 rps\",\"kind\":\"read-model\",\"label\":\"UserTimeline\",\"role\":\"read-model\"}",
@@ -13225,7 +13225,7 @@
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 6,
+      "components": 5,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 0,
@@ -13237,7 +13237,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 5,
+          "edgesAdded": 2,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [],
@@ -13250,17 +13250,13 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:api-2",
-              "label": "API Server 2"
             }
           ],
           "nodesChanged": [
             {
               "from": "API Server",
               "id": "b:api-1",
-              "to": "API Server 1"
+              "to": "API Server ×2"
             }
           ],
           "nodesRemoved": []
@@ -13278,22 +13274,18 @@
     "view": {
       "edges": [
         "client:Client -[request]-> lb:Load Balancer",
-        "lb:Load Balancer -[route]-> service:API Server 1",
-        "lb:Load Balancer -[route]-> service:API Server 2",
-        "service:API Server 1 -[append]-> event-store:Event Store",
-        "service:API Server 1 -[query]-> event-store:Event Store",
-        "service:API Server 2 -[append]-> event-store:Event Store",
-        "service:API Server 2 -[query]-> event-store:Event Store"
+        "lb:Load Balancer -[route]-> service:API Server ×2",
+        "service:API Server ×2 -[append]-> event-store:Event Store",
+        "service:API Server ×2 -[query]-> event-store:Event Store"
       ],
       "groups": [],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"API Server ×2\",\"role\":\"api\"}",
         "{\"detail\":\"target 99.99%\",\"kind\":\"ops\",\"label\":\"Health Checks / Failover\",\"role\":\"health\"}",
         "{\"kind\":\"client\",\"label\":\"Client\",\"role\":\"client\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 1\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 2\",\"role\":\"api\"}"
+        "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}"
       ],
       "persistence": "event-sourced",
       "topology": "monolith"
@@ -13308,7 +13300,7 @@
     "metrics": {
       "availability": 99.999,
       "burst": null,
-      "components": 7,
+      "components": 6,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 1,
@@ -13320,7 +13312,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 6,
+          "edgesAdded": 3,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -13338,10 +13330,6 @@
               "label": "Load Balancer"
             },
             {
-              "id": "b:api-2",
-              "label": "API Server 2"
-            },
-            {
               "id": "r:db-replica",
               "label": "DB Replica"
             }
@@ -13350,7 +13338,7 @@
             {
               "from": "API Server",
               "id": "b:api-1",
-              "to": "API Server 1"
+              "to": "API Server ×2"
             }
           ],
           "nodesRemoved": []
@@ -13369,12 +13357,9 @@
       "edges": [
         "client:Client -[request]-> lb:Load Balancer",
         "event-store:Event Store -[replicate]-> database:DB Replica",
-        "lb:Load Balancer -[route]-> service:API Server 1",
-        "lb:Load Balancer -[route]-> service:API Server 2",
-        "service:API Server 1 -[append]-> event-store:Event Store",
-        "service:API Server 1 -[query]-> event-store:Event Store",
-        "service:API Server 2 -[append]-> event-store:Event Store",
-        "service:API Server 2 -[query]-> event-store:Event Store"
+        "lb:Load Balancer -[route]-> service:API Server ×2",
+        "service:API Server ×2 -[append]-> event-store:Event Store",
+        "service:API Server ×2 -[query]-> event-store:Event Store"
       ],
       "groups": [
         "zone:Zone 1",
@@ -13382,13 +13367,12 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"API Server ×2\",\"role\":\"api\"}",
         "{\"detail\":\"target 99.999%\",\"kind\":\"ops\",\"label\":\"Health Checks / Failover\",\"role\":\"health\"}",
         "{\"kind\":\"client\",\"label\":\"Client\",\"role\":\"client\"}",
-        "{\"kind\":\"database\",\"label\":\"DB Replica\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 1\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 2\",\"role\":\"api\"}"
+        "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}"
       ],
       "persistence": "event-sourced",
       "topology": "monolith"
@@ -13403,7 +13387,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 7,
+      "components": 5,
       "hasCache": false,
       "hasQueue": false,
       "replicas": 1,
@@ -13415,7 +13399,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 9,
+          "edgesAdded": 3,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -13430,14 +13414,6 @@
               "label": "Load Balancer"
             },
             {
-              "id": "b:api-2",
-              "label": "API Server 2"
-            },
-            {
-              "id": "b:api-3",
-              "label": "API Server 3"
-            },
-            {
               "id": "r:db-replica",
               "label": "DB Replica"
             }
@@ -13446,7 +13422,7 @@
             {
               "from": "API Server",
               "id": "b:api-1",
-              "to": "API Server 1"
+              "to": "API Server ×3"
             }
           ],
           "nodesRemoved": []
@@ -13465,15 +13441,9 @@
       "edges": [
         "client:Client -[request]-> lb:Load Balancer",
         "event-store:Event Store -[replicate]-> database:DB Replica",
-        "lb:Load Balancer -[route]-> service:API Server 1",
-        "lb:Load Balancer -[route]-> service:API Server 2",
-        "lb:Load Balancer -[route]-> service:API Server 3",
-        "service:API Server 1 -[append]-> event-store:Event Store",
-        "service:API Server 1 -[query]-> event-store:Event Store",
-        "service:API Server 2 -[append]-> event-store:Event Store",
-        "service:API Server 2 -[query]-> event-store:Event Store",
-        "service:API Server 3 -[append]-> event-store:Event Store",
-        "service:API Server 3 -[query]-> event-store:Event Store"
+        "lb:Load Balancer -[route]-> service:API Server ×3",
+        "service:API Server ×3 -[append]-> event-store:Event Store",
+        "service:API Server ×3 -[query]-> event-store:Event Store"
       ],
       "groups": [
         "zone:Zone 1",
@@ -13482,13 +13452,11 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"API Server ×3\",\"role\":\"api\"}",
         "{\"kind\":\"client\",\"label\":\"Client\",\"role\":\"client\"}",
-        "{\"kind\":\"database\",\"label\":\"DB Replica\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-store\",\"label\":\"Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 1\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 2\",\"role\":\"api\"}",
-        "{\"kind\":\"service\",\"label\":\"API Server 3\",\"role\":\"api\"}"
+        "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}"
       ],
       "persistence": "event-sourced",
       "topology": "monolith"
@@ -13838,7 +13806,7 @@
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 22,
+      "components": 21,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 0,
@@ -13850,7 +13818,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 8,
+          "edgesAdded": 2,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [],
@@ -13863,17 +13831,13 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:api-2",
-              "label": "API Gateway 2"
             }
           ],
           "nodesChanged": [
             {
               "from": "API Gateway",
               "id": "b:api-1",
-              "to": "API Gateway 1"
+              "to": "API Gateway ×2"
             },
             {
               "from": "Core Service",
@@ -13921,18 +13885,12 @@
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×2",
-        "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
-        "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 1 -[query]-> service:Core Service ×2",
-        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×2",
-        "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
-        "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[query]-> service:Core Service ×2",
-        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×2",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 1",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 2",
+        "gateway:API Gateway ×2 -[followUser]-> service:UserFollows Service ×2",
+        "gateway:API Gateway ×2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
+        "gateway:API Gateway ×2 -[postTweet]-> service:UserTimeline Service ×2",
+        "gateway:API Gateway ×2 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway ×2 -[query]-> service:UserTimeline Service ×2",
+        "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
@@ -13955,6 +13913,7 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"role\":\"api\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"role\":\"microservice\"}",
@@ -13969,8 +13928,6 @@
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 1\",\"role\":\"api\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 2\",\"role\":\"api\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -14326,7 +14283,7 @@
     "metrics": {
       "availability": 99.999,
       "burst": null,
-      "components": 29,
+      "components": 28,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 7,
@@ -14338,7 +14295,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 15,
+          "edgesAdded": 9,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -14354,10 +14311,6 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:api-2",
-              "label": "API Gateway 2"
             },
             {
               "id": "b:svc-core/r:db-replica",
@@ -14392,7 +14345,7 @@
             {
               "from": "API Gateway",
               "id": "b:api-1",
-              "to": "API Gateway 1"
+              "to": "API Gateway ×2"
             },
             {
               "from": "Core Service",
@@ -14444,18 +14397,12 @@
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline DB Replica",
-        "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×2",
-        "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
-        "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 1 -[query]-> service:Core Service ×2",
-        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×2",
-        "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
-        "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[query]-> service:Core Service ×2",
-        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×2",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 1",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 2",
+        "gateway:API Gateway ×2 -[followUser]-> service:UserFollows Service ×2",
+        "gateway:API Gateway ×2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
+        "gateway:API Gateway ×2 -[postTweet]-> service:UserTimeline Service ×2",
+        "gateway:API Gateway ×2 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway ×2 -[query]-> service:UserTimeline Service ×2",
+        "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:TweetDetails -[replicate]-> database:TweetDetails Replica",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -14483,6 +14430,14 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Core DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetDetails Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserFollows DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserProfile Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"role\":\"api\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"role\":\"microservice\"}",
@@ -14495,17 +14450,8 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Core DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetDetails Replica\",\"role\":\"read-store-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserFollows DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserProfile Replica\",\"role\":\"read-store-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserTimeline DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserTimeline Replica\",\"role\":\"read-store-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 1\",\"role\":\"api\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 2\",\"role\":\"api\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -14861,7 +14807,7 @@
     "metrics": {
       "availability": 99.9,
       "burst": null,
-      "components": 29,
+      "components": 27,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 7,
@@ -14873,7 +14819,7 @@
     "timeline": [
       {
         "changes": {
-          "edgesAdded": 21,
+          "edgesAdded": 9,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [
@@ -14886,14 +14832,6 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:api-2",
-              "label": "API Gateway 2"
-            },
-            {
-              "id": "b:api-3",
-              "label": "API Gateway 3"
             },
             {
               "id": "b:svc-core/r:db-replica",
@@ -14928,7 +14866,7 @@
             {
               "from": "API Gateway",
               "id": "b:api-1",
-              "to": "API Gateway 1"
+              "to": "API Gateway ×3"
             },
             {
               "from": "Core Service",
@@ -14980,24 +14918,12 @@
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[replicate]-> database:UserTimeline DB Replica",
-        "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×3",
-        "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
-        "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 1 -[query]-> service:Core Service ×3",
-        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×3",
-        "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
-        "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 2 -[query]-> service:Core Service ×3",
-        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 3 -[followUser]-> service:UserFollows Service ×3",
-        "gateway:API Gateway 3 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
-        "gateway:API Gateway 3 -[postTweet]-> service:UserTimeline Service ×3",
-        "gateway:API Gateway 3 -[query]-> service:Core Service ×3",
-        "gateway:API Gateway 3 -[query]-> service:UserTimeline Service ×3",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 1",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 2",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 3",
+        "gateway:API Gateway ×3 -[followUser]-> service:UserFollows Service ×3",
+        "gateway:API Gateway ×3 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×3",
+        "gateway:API Gateway ×3 -[postTweet]-> service:UserTimeline Service ×3",
+        "gateway:API Gateway ×3 -[query]-> service:Core Service ×3",
+        "gateway:API Gateway ×3 -[query]-> service:UserTimeline Service ×3",
+        "lb:Load Balancer -[route]-> gateway:API Gateway ×3",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:TweetDetails -[replicate]-> database:TweetDetails Replica",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
@@ -15026,6 +14952,14 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Core DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetDetails Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserFollows DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserProfile Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"UserTimeline Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":3,\"instances\":3,\"kind\":\"gateway\",\"label\":\"API Gateway ×3\",\"role\":\"api\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"Core Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"TweetFeed Service ×3\",\"role\":\"microservice\"}",
         "{\"ceiling\":3,\"instances\":3,\"kind\":\"service\",\"label\":\"UserFollows Service ×3\",\"role\":\"microservice\"}",
@@ -15037,18 +14971,8 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"Core DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetDetails Replica\",\"role\":\"read-store-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserFollows DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserProfile Replica\",\"role\":\"read-store-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserTimeline DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"UserTimeline Replica\",\"role\":\"read-store-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 1\",\"role\":\"api\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 2\",\"role\":\"api\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 3\",\"role\":\"api\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -15404,7 +15328,7 @@
     "metrics": {
       "availability": 99.99,
       "burst": null,
-      "components": 23,
+      "components": 22,
       "hasCache": true,
       "hasQueue": false,
       "replicas": 2,
@@ -15424,7 +15348,7 @@
           "nodesAdded": [
             {
               "id": "el:microservice:tweetfeed/p:replicas",
-              "label": "TweetFeed Store Replicas ×2"
+              "label": "TweetFeed DB Replica ×2"
             }
           ],
           "nodesChanged": [
@@ -15447,7 +15371,7 @@
       },
       {
         "changes": {
-          "edgesAdded": 8,
+          "edgesAdded": 2,
           "edgesChanged": 0,
           "edgesRemoved": 1,
           "groupsAdded": [],
@@ -15460,17 +15384,13 @@
             {
               "id": "r:lb",
               "label": "Load Balancer"
-            },
-            {
-              "id": "b:api-2",
-              "label": "API Gateway 2"
             }
           ],
           "nodesChanged": [
             {
               "from": "API Gateway",
               "id": "b:api-1",
-              "to": "API Gateway 1"
+              "to": "API Gateway ×2"
             },
             {
               "from": "Core Service",
@@ -15514,23 +15434,17 @@
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×2",
+        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica ×2",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
         "event-store:UserTimeline Event Store -[publish]-> event-bus:Event Bus",
-        "gateway:API Gateway 1 -[followUser]-> service:UserFollows Service ×2",
-        "gateway:API Gateway 1 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
-        "gateway:API Gateway 1 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 1 -[query]-> service:Core Service ×2",
-        "gateway:API Gateway 1 -[query]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[followUser]-> service:UserFollows Service ×2",
-        "gateway:API Gateway 2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
-        "gateway:API Gateway 2 -[postTweet]-> service:UserTimeline Service ×2",
-        "gateway:API Gateway 2 -[query]-> service:Core Service ×2",
-        "gateway:API Gateway 2 -[query]-> service:UserTimeline Service ×2",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 1",
-        "lb:Load Balancer -[route]-> gateway:API Gateway 2",
+        "gateway:API Gateway ×2 -[followUser]-> service:UserFollows Service ×2",
+        "gateway:API Gateway ×2 -[likeTweet, retweet, deleteTweet]-> service:TweetFeed Service ×2",
+        "gateway:API Gateway ×2 -[postTweet]-> service:UserTimeline Service ×2",
+        "gateway:API Gateway ×2 -[query]-> service:Core Service ×2",
+        "gateway:API Gateway ×2 -[query]-> service:UserTimeline Service ×2",
+        "lb:Load Balancer -[route]-> gateway:API Gateway ×2",
         "read-model:TweetDetails -[fill, ttl 1h]-> cache:Bergcache",
         "read-model:UserProfile -[fill, ttl 24h]-> cache:Bergcache",
         "read-model:UserTimeline -[fill, ttl 5m]-> cache:Bergcache",
@@ -15553,6 +15467,8 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica ×2\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"role\":\"api\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"Core Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"instances\":2,\"kind\":\"service\",\"label\":\"UserFollows Service ×2\",\"role\":\"microservice\"}",
@@ -15565,11 +15481,8 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetFeed Store Replicas ×2\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 1\",\"role\":\"api\"}",
-        "{\"kind\":\"gateway\",\"label\":\"API Gateway 2\",\"role\":\"api\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}",
         "{\"kind\":\"read-model\",\"label\":\"TweetDetails\",\"role\":\"read-model\"}",
         "{\"kind\":\"read-model\",\"label\":\"UserProfile\",\"role\":\"read-model\"}",
@@ -15949,7 +15862,7 @@
             },
             {
               "id": "ds:feedreads/replicas",
-              "label": "FeedReads Replicas ×2"
+              "label": "FeedReads Replica ×2"
             }
           ],
           "nodesChanged": [],
@@ -15968,7 +15881,7 @@
     "view": {
       "edges": [
         "client:User -[postTweet, followUser, likeTweet, retweet, deleteTweet]-> gateway:API Gateway",
-        "database:FeedReads -[replicate]-> database:FeedReads Replicas ×2",
+        "database:FeedReads -[replicate]-> database:FeedReads Replica ×2",
         "event-bus:Event Bus -[project]~> read-model:UserProfile",
         "event-bus:Event Bus -[project]~> read-model:UserTimeline",
         "event-bus:Event Bus -[tweet-created]~> worker:trending-analyzer",
@@ -16012,6 +15925,7 @@
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
+        "{\"ceiling\":2,\"instances\":2,\"kind\":\"database\",\"label\":\"FeedReads Replica ×2\",\"role\":\"read-store-replica\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserTimeline Event Store\",\"role\":\"store\"}",
@@ -16020,7 +15934,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"FeedReads Replicas ×2\",\"role\":\"read-store-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"gateway\",\"label\":\"API Gateway\",\"role\":\"api\"}",
@@ -20977,14 +20890,14 @@
       ],
       "mode": "eda",
       "nodes": [
+        "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated Core Event Store\",\"role\":\"dedicated-store\"}",
+        "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated TweetFeed Event Store\",\"role\":\"dedicated-store\"}",
+        "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated UserFollows Event Store\",\"role\":\"dedicated-store\"}",
+        "{\"ceiling\":1,\"detail\":\"dedicated · Acme\",\"instances\":1,\"kind\":\"event-store\",\"label\":\"Dedicated UserTimeline Event Store\",\"role\":\"dedicated-store\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"TweetFeed Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"role\":\"microservice\"}",
-        "{\"detail\":\"dedicated · Acme\",\"kind\":\"event-store\",\"label\":\"Dedicated Core Event Store\",\"role\":\"dedicated-store\"}",
-        "{\"detail\":\"dedicated · Acme\",\"kind\":\"event-store\",\"label\":\"Dedicated TweetFeed Event Store\",\"role\":\"dedicated-store\"}",
-        "{\"detail\":\"dedicated · Acme\",\"kind\":\"event-store\",\"label\":\"Dedicated UserFollows Event Store\",\"role\":\"dedicated-store\"}",
-        "{\"detail\":\"dedicated · Acme\",\"kind\":\"event-store\",\"label\":\"Dedicated UserTimeline Event Store\",\"role\":\"dedicated-store\"}",
         "{\"detail\":\"event store · by tweetId\",\"kind\":\"event-store\",\"label\":\"TweetFeed Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
@@ -23715,7 +23628,7 @@
           "nodesAdded": [
             {
               "id": "el:microservice:#feed/p:replicas",
-              "label": "TweetFeed Store Replicas ×1"
+              "label": "TweetFeed DB Replica"
             },
             {
               "id": "dc:redis",
@@ -23800,7 +23713,7 @@
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×1",
+        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
@@ -23836,6 +23749,7 @@
         "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":2,\"detail\":\"service · 60 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
         "{\"detail\":\"CDN · ttl 60s\",\"kind\":\"cdn\",\"label\":\"CDN\",\"role\":\"cdn\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
@@ -23849,7 +23763,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetFeed Store Replicas ×1\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
@@ -24234,7 +24147,7 @@
           "nodesAdded": [
             {
               "id": "el:microservice:#feed/p:replicas",
-              "label": "TweetFeed Store Replicas ×1"
+              "label": "TweetFeed DB Replica"
             },
             {
               "id": "dc:redis",
@@ -24343,7 +24256,7 @@
         "event-bus:Event Bus -[tweet-liked]~> worker:notification-worker {\"calls\":[\"sendLikeNotification\"]}",
         "event-store:Core Event Store -[publish]-> event-bus:Event Bus",
         "event-store:TweetFeed Event Store -[publish]-> event-bus:Event Bus",
-        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed Store Replicas ×1",
+        "event-store:TweetFeed Event Store -[replicate]-> database:TweetFeed DB Replica",
         "event-store:UserFollows Event Store -[publish]-> event-bus:Event Bus",
         "event-store:UserTimeline Event Store -[project]~> read-model:TweetDetails",
         "event-store:UserTimeline Event Store -[project]~> read-model:UserTimeline",
@@ -24379,6 +24292,7 @@
         "{\"ceiling\":1,\"detail\":\"service · 0 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"Core Service\",\"load\":\"0 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserFollows Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":1,\"detail\":\"service · 20 rps\",\"instances\":1,\"kind\":\"service\",\"label\":\"UserTimeline Service\",\"load\":\"20 rps\",\"role\":\"microservice\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"TweetFeed DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":2,\"detail\":\"service · 60 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"TweetFeed Service ×2\",\"load\":\"60 rps\",\"role\":\"microservice\"}",
         "{\"detail\":\"CDN · ttl 60s\",\"kind\":\"cdn\",\"label\":\"CDN\",\"role\":\"cdn\"}",
         "{\"detail\":\"event store · by userId\",\"kind\":\"event-store\",\"label\":\"UserFollows Event Store\",\"role\":\"store\"}",
@@ -24392,7 +24306,6 @@
         "{\"kind\":\"client\",\"label\":\"Admin\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"User\",\"role\":\"actor\"}",
         "{\"kind\":\"client\",\"label\":\"Visitor\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"TweetFeed Store Replicas ×1\",\"role\":\"db-replica\"}",
         "{\"kind\":\"event-bus\",\"label\":\"Event Bus\",\"role\":\"bus\"}",
         "{\"kind\":\"event-store\",\"label\":\"Core Event Store\",\"role\":\"store\"}",
         "{\"kind\":\"worker\",\"label\":\"notification-worker\",\"role\":\"worker\"}",
@@ -27783,7 +27696,7 @@
             },
             {
               "id": "ds:reads/replicas",
-              "label": "Reads Replicas ×1"
+              "label": "Reads Replica"
             }
           ],
           "nodesChanged": [],
@@ -27809,7 +27722,7 @@
           "nodesChanged": [],
           "nodesRemoved": [
             "Reads",
-            "Reads Replicas ×1"
+            "Reads Replica"
           ]
         },
         "lines": {
@@ -27831,7 +27744,7 @@
           "nodesAdded": [
             {
               "id": "el:microservice:payments/p:replicas",
-              "label": "Payments Store Replicas ×1"
+              "label": "Payments DB Replica"
             }
           ],
           "nodesChanged": [
@@ -28229,7 +28142,7 @@
         "database:Orders Database -[project]~> read-model:OrderStatus",
         "database:Orders Database -[replicate]-> database:Orders DB Replica",
         "database:Payments Database -[project]~> read-model:OrderStatus",
-        "database:Payments Database -[replicate]-> database:Payments Store Replicas ×1",
+        "database:Payments Database -[replicate]-> database:Payments DB Replica",
         "database:Shipping Database -[project]~> read-model:OrderStatus",
         "database:Shipping Database -[replicate]-> database:Shipping DB Replica",
         "function:placeOrder -[order-placed]-> worker:placeOrder Orchestrator",
@@ -28258,6 +28171,10 @@
       ],
       "mode": "request-response",
       "nodes": [
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"OrderStatus Replica\",\"role\":\"read-store-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Orders DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Payments DB Replica\",\"role\":\"db-replica\"}",
+        "{\"ceiling\":1,\"instances\":1,\"kind\":\"database\",\"label\":\"Shipping DB Replica\",\"role\":\"db-replica\"}",
         "{\"ceiling\":2,\"detail\":\"API gateway · 2k rps\",\"instances\":2,\"kind\":\"gateway\",\"label\":\"API Gateway ×2\",\"load\":\"2k rps\",\"role\":\"api\"}",
         "{\"ceiling\":2,\"detail\":\"service · 500 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"Payments Service ×2\",\"load\":\"500 rps\",\"role\":\"microservice\"}",
         "{\"ceiling\":2,\"detail\":\"service · 500 rps\",\"instances\":2,\"kind\":\"service\",\"label\":\"Shipping Service ×2\",\"load\":\"500 rps\",\"role\":\"microservice\"}",
@@ -28271,10 +28188,6 @@
         "{\"detail\":\"target 99.99%\",\"kind\":\"ops\",\"label\":\"Health Checks / Failover\",\"role\":\"health\"}",
         "{\"kind\":\"cache\",\"label\":\"Redis\",\"role\":\"read-cache\"}",
         "{\"kind\":\"client\",\"label\":\"Customer\",\"role\":\"actor\"}",
-        "{\"kind\":\"database\",\"label\":\"OrderStatus Replica\",\"role\":\"read-store-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"Orders DB Replica\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"Payments Store Replicas ×1\",\"role\":\"db-replica\"}",
-        "{\"kind\":\"database\",\"label\":\"Shipping DB Replica\",\"role\":\"db-replica\"}",
         "{\"kind\":\"lb\",\"label\":\"Load Balancer\",\"role\":\"lb\"}"
       ],
       "persistence": "state",
