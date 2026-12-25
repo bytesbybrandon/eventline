@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Revised for the spec review on 2026-12-25, after the owner's correction (React and Vite, in the app)
+**Status**: Architecture approved by the team lead on 2026-12-25 at `242bdc4`; the page revised to follow frontline's design mock on 2026-12-25
 
 **Input**: The owner's ask of 2026-12-25: "i think we need to add frontline but make it actually do processing of eventline dsl".
 frontline has no web page today; it is only `frontline-axi` on npm, built from `products/frontline` (MIT).
@@ -14,7 +14,7 @@ The owner's correction of 2026-12-25: the page is React and Vite like everything
 
 The app gains a third build mode, `frontline`, served at the `frontline` address in `pages.json`.
 Its one page runs `frontline()` from `frontline-axi` on the text in a plain textarea, through one adapter file, and shows the counts, the screens with the `@trigger` lines to copy for the suggested ones, the elements with no screen, the findings and the wireframe that `wireframeHtml` draws, in a sandboxed iframe.
-The look is archline's components and theme, as a placeholder.
+The page is the real version of the app part of frontline's design mock: device-sized screens, states, the `size` address parameter, full screen, the gray paste-up board and red film for what nothing covers.
 The row building the CLI prints moves unchanged into `frontline-axi`'s `src/rows.js`, so the page and the CLI build their rows from one copy.
 The module-graph check keeps frontline-only code out of the archline and productline builds, and keeps archline's engine and productline's store out of the frontline build.
 
@@ -114,53 +114,100 @@ A visitor to the products page sees frontline listed beside eventline and archli
   - The frontline build must not hold the archline and productline route tables, their pages, `src/lib/engine.ts`, `src/lib/archline.ts`, `src/lib/project.ts`, `src/lib/project-store.ts`, `archline-axi`'s real path or productline's store.
   A leak experiment, adding a forbidden import, MUST make each build fail once, recorded in the pull request.
 
-**The page**
+**The page: the real version of the mock's app**
 
-- **FR-008**: `src/pages/Frontline.tsx` MUST show, with archline's `components/ui` parts and `src/styles/theme.css` and no new colours:
-  - a labelled `Select` of examples;
-  - a labelled plain `Textarea`;
-  - a status line (`role="status"`);
-  - the counts;
-  - four tables (screens, copy, no screen, findings) with column headers;
-  - an `<iframe sandbox="" title="...">` that shows the wireframe through `srcDoc`.
-  The textarea stays plain: the real editor is spec 074's.
-- **FR-009**: The examples MUST be copies of frontline's fixtures in `src/examples/frontline/`: `billing.dsl`, `twitter-pure.dsl` and `twitter-ui.dsl`, in that order, and a test MUST show they equal the fixtures byte for byte.
-- **FR-010**: The page MUST run the engine on load, on a pick and 300 ms after typing stops.
-- **FR-011**: Every value from the model MUST reach the page as React text, never as markup, except the wireframe, which goes only into the sandboxed iframe's `srcDoc`.
-- **FR-012**: Every address MUST come from `pages.json` or `import.meta.env.BASE_URL`, as the lint href rules and `test/pages-root.test.js` require.
+The design is the app part of the frontline mocks on `origin/chore/dev-all-products` at `243b26f` (`specs/068-frontline/mocks/app/` with `front.css`, `gen.css` and `render.js`), read-only.
+Where the mock and archline's theme differ, the mock wins; archline's `components/ui` and theme are not the look.
+
+- **FR-008**: `src/pages/Frontline.tsx` MUST follow the mock app's layout and structure:
+  - a top bar (`.top`) with the frontline mark and the example pick (`.pick`, one radio per example);
+  - three columns (`.work`): the model, the screens stage and the coverage panel, which stack at the mock's 1150 px and 760 px breakpoints;
+  - the stage: the tabs (All screens, one per screen with its gap count, and Wireframe page), the size pick (Desktop, Tablet, Phone), Full screen, the state bar, the board, and the status line (`.say`, `role="status"`).
+  The model column holds a labelled plain `<textarea>`; the real editor is spec 074's.
+- **FR-009**: Every screen MUST be laid out at its device's size and scaled down to fit, never up: desktop 1280 × 800, tablet 820 × 1180 and phone 390 × 844, with the mock's thumbnail widths (432, 272 and 208 px).
+  The size, the open screen, the state and the example are kept in the address as `size`, `screen`, `state` and `model`, and read back on load.
+  Full screen shows the open screen with no frame at the display's size, and Esc leaves it.
+- **FR-010**: Each screen MUST be drawn in the mock's wireframe level (`gen.css`'s `.gen--wire`) from the engine's screen data, as the map below says, with red film (`.f-film`, `.f-tag`, `.is-pending`) on exactly what the engine reports as a gap.
+- **FR-011**: The look MUST take its values from the mock's `front.css`, `app.css` and `gen.css`, copied into `src/styles/frontline.css` and loaded only by the frontline build; the fonts are the app's own Archivo and IBM Plex Mono files, which the mock also names.
+- **FR-012**: The examples MUST be copies of frontline's fixtures in `src/examples/frontline/`: `billing.dsl`, `twitter-pure.dsl` and `twitter-ui.dsl`, in that order, and a test MUST show they equal the fixtures byte for byte.
+- **FR-013**: The page MUST run the engine on load, on a pick and 300 ms after typing stops.
+- **FR-014**: Every value from the model MUST reach the page as React text, never as markup, except the wireframe page, which goes only into an `<iframe sandbox="" title="...">` through `srcDoc`.
+- **FR-015**: Every address MUST come from `pages.json` or `import.meta.env.BASE_URL`, as the lint href rules and `test/pages-root.test.js` require.
+
+### Mock to engine map
+
+| Mock element | Fed by |
+|---|---|
+| Example pick | the three copied fixtures |
+| Model pane | the textarea's text, which the engine reads |
+| Tabs, one per screen | `screens` (stated and suggested), in the engine's order |
+| A tab's gap count | the coverage findings whose entry names that screen (`unmessaged-refusal`, `list-without-empty`), plus the screen's and its parts' `gaps` |
+| Bar on All screens: "N screens for K kinds of people" | `counts.stated_screens + counts.suggested_screens` and the distinct `actors` of the screens |
+| Thumbnail caption: name, who, Suggested or gap count | `screenRows` (`name`, `kind`, `used_by`) and the count above |
+| Suggested screen: dashed red outline, "Suggested" | `stated: false` |
+| The `@trigger` lines to copy | `screenRows().copy`, shown under a suggested screen's caption |
+| Screen nav (`.g-nav`): system name and the screens of the same people | `model.system.name` and the screens that share an actor |
+| `.g-who` | `used_by` |
+| A form (`.g-form`) | a command part: its `name`, `label`, `inputs` (name and type), `keyedBy` as a note, and `planned` |
+| A detail (`.g-detail`) | a view part that returns one: its `fields`, values as gray bars |
+| A table (`.g-table`) | a view part that returns a list or page: its `fields` as column heads, two rows of gray bars |
+| State bar: Normal, a refusal code, Empty, Catching up | each command part's `refusals`, each list part's `empty`, each view part's `async` |
+| A state's red mark | a refusal with `message: null`, a list with `empty: null` |
+| The refusal or empty text in a state | `refusals[].message`, `empty` |
+| Red film on a part | the part's `gaps` (for example "one, list or page not stated") and `success` |
+| Coverage panel heading, "N gaps" | `counts.coverage + counts.gaps` |
+| Coverage cells | one red cell per coverage finding and other gap |
+| Coverage items, "Line N: ..." | `findingRows` rows of kind `coverage` and `gap`, with their `line`; pressing one opens its screen and state when the entry names a screen |
+| (no mock element) eventline findings and elements with no screen | `findingRows` rows of kind `finding`, and `screenRows().noScreen`, as two more lists in the coverage panel |
+| (no mock element) Wireframe page | `html` from `wireframeHtml`, in the sandboxed iframe |
+
+### What the engine cannot feed
+
+These parts of the mock stay out, or show a stated convention instead of invented data:
+
+1. **The rows on the screens are invented in the mock.** The model holds no example data, so lists and details show gray bars at the wire level, as the mock's own wire level does, and never names or numbers.
+2. **"N of M checks pass" and the blue cells.** The engine reports only what fails, not the checks that pass, so the panel counts gaps only.
+3. **The full design level and the identity (`tokens.json`).** A model has no design tokens; only the wireframe level is drawn.
+4. **Playing a flow.** The engine gives no step-by-step stops of a flow, so there is no Play button; this is the next slice's.
+5. **Fixes that write back** ("Put it on", "No one reads it", saving a message or an empty text, "Remove the button"). They edit the model, which waits for spec 074's editor; the page shows the `@trigger` lines to copy instead.
+6. **Line marks and lighting in the model pane.** The textarea is plain; marking covered and uncovered lines needs the editor of spec 074.
+7. **Cards, a split layout, filters, a back button and opening a screen from a row.** The model does not say a list is cards, that a part has a filter, or that one screen opens another.
+8. **Labels made for people (`human`) and sample values.** They belong to the full design, which is out (3).
+9. **Hide model, the resize handle and the Docs link.** Left out to keep the slice small; there is no frontline docs page yet.
 
 **Parity**
 
-- **FR-013**: A `node --test` case in the app MUST run `runFrontline` from `src/lib/frontline.ts`, as the page calls it, on every file in `products/frontline/test/fixtures/`.
+- **FR-016**: A `node --test` case in the app MUST run `runFrontline` from `src/lib/frontline.ts`, as the page calls it, on every file in `products/frontline/test/fixtures/`.
   For each fixture it shows that the result deep-equals `frontline()` plus the rows of FR-001, run on the `eventline-axi` that `frontline-axi` itself resolves (the CLI's).
   For one fixture it also runs the `frontline-axi` binary and shows that `-f json`'s counts and `draw -o`'s file equal the result's counts and wireframe.
-  It also checks the parse error message against the CLI's for a broken model, and the examples of FR-009.
+  It also checks the parse error message against the CLI's for a broken model, and the examples of FR-012.
   When the app's `eventline-axi` and the CLI's give different output, this case fails.
 
 **Weight and checks**
 
-- **FR-014**: `scripts/check-route-weights.mjs` MUST list the frontline build's `/` route with `src/pages/Frontline.tsx`.
-  It is measured at 200.73 kB, which is 0.73 kB over the 200 kB public-page ceiling.
-  Its ceiling: [NEEDS CLARIFICATION: Q1].
-- **FR-015**: A Playwright suite `e2e-frontline/` with its own config, served by `e2e/serve.mjs` from `dist-frontline/`, MUST check:
-  - the first example's counts on load;
+- **FR-017**: `scripts/check-route-weights.mjs` MUST list the frontline build's `/` route with `src/pages/Frontline.tsx`.
+  It is held to the 285 kB workspace ceiling (Q1 A); the prototype measured 200.73 kB, before the mock's look and screen drawing.
+- **FR-018**: A Playwright suite `e2e-frontline/` with its own config, served by `e2e/serve.mjs` from `dist-frontline/`, MUST check:
+  - the first example's tabs and coverage count on load;
   - a pick;
+  - a state with a red mark, and the `size` parameter read back on reload;
+  - full screen and Esc;
   - a parse error and its line;
-  - a wireframe link that scrolls inside the iframe;
+  - a wireframe page link that scrolls inside the iframe;
   - axe with no serious or critical finding.
   `npm run e2e:frontline` runs it, and the `archline app` CI job runs it after the two suites it runs today.
-- **FR-016**: archline's `/app` and every archline and productline e2e and pixel check MUST stay green and unchanged.
+- **FR-019**: archline's `/app` and every archline and productline e2e and pixel check MUST stay green and unchanged.
 
 **The site**
 
-- **FR-017**: `pages.json` MUST gain `"frontline": "<site>frontline/"`, and `scripts/build-pages.js` MUST copy `products/productline/app/dist-frontline` there, refusing a `frontline` that is not a folder below `site` or is another product's folder, as it does for the others.
-- **FR-018**: `pages/index.html` MUST list frontline after archline, with one sentence that says what it does.
-- **FR-019**: `scripts/dev.mjs` MUST serve the app's frontline mode at the `frontline` address, with its own Vite cache, and the spec 068 mocks move to `<site>frontline-mocks/`, still only in development.
-- **FR-020**: The page is in the Pages tree CI stages, so the disclosure guard and the WCAG 2.2 AA check cover it with no change to either; both MUST pass.
+- **FR-020**: `pages.json` MUST gain `"frontline": "<site>frontline/"`, and `scripts/build-pages.js` MUST copy `products/productline/app/dist-frontline` there, refusing a `frontline` that is not a folder below `site` or is another product's folder, as it does for the others.
+- **FR-021**: `pages/index.html` MUST list frontline after archline, with one sentence that says what it does.
+- **FR-022**: `scripts/dev.mjs` MUST serve the app's frontline mode at the `frontline` address, with its own Vite cache, and the spec 068 mocks move to `<site>frontline-mocks/`, still only in development.
+- **FR-023**: The page is in the Pages tree CI stages, so the disclosure guard and the WCAG 2.2 AA check cover it with no change to either; both MUST pass.
 
 **Docs**
 
-- **FR-021**: `products/frontline/README.md` and the root `README.md` row MUST say the page exists and what it shows, through docs-steward in maintain mode.
+- **FR-024**: `products/frontline/README.md` and the root `README.md` row MUST say the page exists and what it shows, through docs-steward in maintain mode.
 
 ### Key Entities
 
@@ -168,7 +215,7 @@ A visitor to the products page sees frontline listed beside eventline and archli
 
 ## Success Criteria
 
-- **SC-001**: FR-013's case passes on all six fixtures.
+- **SC-001**: FR-016's case passes on all six fixtures.
 - **SC-002**: The frontline route's weight is printed by `check-route-weights.mjs`, is under the ceiling Q1 sets, and is in the pull request.
 - **SC-003**: Each build's module graph holds nothing FR-007 forbids, and the leak experiment fails each build once.
 - **SC-004**: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run e2e`, `npm run e2e:productline` and `npm run e2e:frontline` pass in the app, with no archline pixel reference changed.
@@ -185,25 +232,26 @@ The files both change, and how they meet:
   074's new modules (`src/components/model/`, `src/lib/model/`, `src/lib/eventline-app.ts`) belong in `FORBIDDEN.frontline` once both are in.
 - `eslint.config.js`: 074 adds a rule block; this spec adds `frontline-axi` to the adapter rule. They are separate blocks.
 - `package.json` of the app: 074 moves `eventline-axi` to the 1.30.0 tarball and adds `"test": "node --test test/"`; this spec adds `frontline-axi`, `e2e:frontline`, the third build and the same `test` line.
-  After 074's pin move, the app's `eventline-axi` is 1.30.0 and the CLI's is 1.29.0; FR-013 then shows whether they still agree, which they do today on all six fixtures.
+  After 074's pin move, the app's `eventline-axi` is 1.30.0 and the CLI's is 1.29.0; FR-016 then shows whether they still agree, which they do today on all six fixtures.
 - The root `package-lock.json`: both add hunks to the app's entry; the second to merge reruns `npm install` and keeps both.
 - `e2e/serve.mjs` and `.github/workflows/ci.yml`: only this spec, as far as 074's plan says.
+
+One more branch meets this one: `chore/dev-all-products` (the design tool's) changes `scripts/dev.mjs` too, adding a productline mock address.
+This spec changes only the frontline lines there (the page at the frontline address, the mocks at `<site>frontline-mocks/`), so the merge keeps both.
 
 ## Out of Scope
 
 - Any change to what the engine draws or reports, and any change to eventline's bundles.
 - A code editor, syntax colours, share links, downloads or a file picker; the textarea and the examples only.
 - A Screens route inside the productline build; that is the later Screens aspect.
-- frontline's own branding; the look is archline's until then.
+- The landing page of the mock (the film peel); it is the next slice, with playing a flow.
+- The docs page of the mock.
 - Running the engine in a worker.
 - Trimming the rule text out of the page chunk; a follow-up.
 
 ## Open Questions
 
-- **Q1** (FR-014): The frontline route weighs 200.73 kB, 0.73 kB over the 200 kB public-page ceiling.
-  - **A (recommended)**: Hold it to the 285 kB workspace ceiling, as archline's `/app` and productline's `/`, since it is a tool page that runs the engine and not a landing page; that leaves 84 kB of room for the Screens aspect.
-  - **B**: Hold it to 200 kB and win the 0.73 kB back in this spec, by trimming the rule text eventline's checker carries, a change in how the app bundles `eventline-axi` whose saving is not measured yet.
-  - **C**: Hold it to 200 kB and use a native `select` instead of the Radix `Select`, which saves a few kB but leaves archline's components for one control.
+None.
 
 ## Clarifications
 
@@ -211,6 +259,8 @@ The files both change, and how they meet:
 
 - Q: Static page or React? → A: React and Vite in the app at `products/productline/app`, as a third build mode `frontline` (option a), not a Screens route in the productline build (owner's correction).
 - Q: Where does the row building live? → A: In a pure `src/rows.js` in `frontline-axi`, used by `bin/cli.mjs` and the app, with the CLI goldens proving it unchanged.
-- Q: Which look? → A: archline's existing components and theme, as a placeholder.
+- Q: Which look? → A: The app part of frontline's mock on `origin/chore/dev-all-products` at `243b26f`: its layout, structure and look, with values from its CSS; the parts the engine cannot feed are stated gaps, not faked.
 - Q: Committed bundle? → A: No; the parity test runs the engine and `rows.js` as the app calls them.
 - Q: The eventline rule text in the page chunk? → A: Fine for now; trimming it is a follow-up.
+- Q: The route's ceiling? → A: The 285 kB workspace ceiling (Q1 A).
+- Q: The mock's landing page? → A: Out of this slice; it is the next one.
