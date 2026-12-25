@@ -164,7 +164,7 @@ body { background: var(--navy); }
 .side--arch { background: var(--print); color: #fff; }
 .side--screens { background: var(--floor); color: var(--ink); }
 .side.is-blank { background: var(--blank); color: var(--ink); }
-.side:has(h2 [aria-pressed="true"]) { box-shadow: inset 0 7px 0 currentColor; }
+.side:has(h2 [aria-pressed="true"]) { box-shadow: inset 0 -7px 0 currentColor; }
 .side h2 { width: 100%; }
 .side h2 button { width: 100%; min-height: 2.9rem; padding: 0.3rem 0 0; border: 0; background: none; font: 740 clamp(1.5rem, 2.3vw, 2.3rem)/1 var(--sans); font-stretch: 72%; letter-spacing: -0.03em; text-align: left; overflow-wrap: normal; cursor: pointer; }
 .side h2 button:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.16em; }
