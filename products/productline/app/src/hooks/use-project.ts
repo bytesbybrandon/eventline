@@ -19,6 +19,11 @@ import {
   type WriteResult,
 } from "@/lib/project";
 import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from "@/lib/project-store";
+import { createParseCache } from "@/lib/model/parse-cache";
+import { statusOf, type Status } from "@/lib/model/status";
+
+// One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
+const cachedParse = createParseCache(parse);
 
 // The diagram follows the text this long after the last key (spec 069 FR-012).
 export const REDRAW_MS = 140;
@@ -53,6 +58,62 @@ interface Tab {
   readOnly: boolean;
   unreadable: "newer" | "damaged" | null;
   redoable: number;
+  /** What the parser read in the text, after the pause (spec 074 FR-051). */
+  status: Status;
+  /** The last model that parsed in this project, for the completion names (spec 074 FR-030). */
+  names: unknown;
+  /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
+  serial: number;
+}
+
+/** The open project's saved state in words, the first that applies (spec 074 FR-017). */
+export type SavedState =
+  | "Not saved: changed in another tab"
+  | "Not saved: deleted in another tab"
+  | "Not saved: storage full or blocked"
+  | "Draft"
+  | "Saving"
+  | "Saved";
+
+/** A row of the projects menu (spec 074 FR-010, FR-012). */
+export interface ProjectRow {
+  id: string;
+  name: string;
+  updatedAt: number;
+  open: boolean;
+  /** A practice attempt: finished ones open read-only, running or paused ones belong to eventline's app. */
+  practice: "finished" | "active" | null;
+}
+
+// The reason a menu action did not happen, for its message (spec 074 FR-014 to FR-016).
+const REASONS: Record<string, string> = {
+  storage: "browser storage is full or blocked",
+  deleted: "it was deleted in another tab",
+  conflict: "another tab changed it",
+  practice: "it is a practice attempt",
+  newer: "a newer productline saved it",
+  damaged: "its saved data is damaged",
+};
+const FIRST = "the open project could not be saved first";
+export const reasonOf = (r: Failure) => REASONS[r.reason] ?? r.reason;
+
+/**
+ * The saved state of a tab, in FR-017's order.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (once per render)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 9 measured with ESLint's complexity rule; target <= 10
+ * - Branch Coverage: not measured by node --test; e2e projects-menu.spec.ts and store-results.spec.ts reach each state; target >= 70%
+ * - CRAP Score: 9.0 at full coverage; threshold <= 15
+ * - Caching: none
+ */
+function savedState(t: Tab): SavedState {
+  if (t.notice?.kind === "conflict") return "Not saved: changed in another tab";
+  if (t.notice?.kind === "deleted") return "Not saved: deleted in another tab";
+  if (!t.storageOk) return "Not saved: storage full or blocked";
+  if (!saved(t.record)) return "Draft";
+  return t.record.text !== t.base?.text ? "Saving" : "Saved";
 }
 
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
@@ -72,7 +133,7 @@ const hashId = () => {
  * # Performance & Risk Budget
  * - Tier: P1 (runs on every key and every Architecture change)
  * - Complexity: O(T) per redraw where T = model text length (the parse), once per 140 ms pause
- * - Cyclomatic Complexity (CC): each inner function is counted on its own below 10; target <= 15
+ * - Cyclomatic Complexity (CC): each inner function on its own, at most 17 (the storage listener, which this spec leaves as it was), measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e-productline covers each path; target >= 80%
  * - CRAP Score: not measured; threshold <= 15
  * - Caching: the view and metrics of the shown document are memoised on it
@@ -84,6 +145,9 @@ export function useProject() {
   const [, render] = useReducer((n: number) => n + 1, 0);
   const tab = useRef<Tab | null>(null);
   const redrawTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const serial = useRef(0);
+  // The editor takes focus when it next appears (spec 074 FR-013, FR-016).
+  const focus = useRef(false);
   const sync = render;
 
   const fail = useCallback((r: Failure, held: ProjectRecord | Draft) => {
@@ -103,12 +167,14 @@ export function useProject() {
     if (redrawTimer.current) clearTimeout(redrawTimer.current);
     redrawTimer.current = null;
     t.behind = null;
+    t.status = statusOf(t.record.text, cachedParse);
+    if (t.status.model) t.names = t.status.model;
     if (!architectureOn(t.record) || t.unreadable) {
       t.opened = null;
       return;
     }
     const r = t.record;
-    const o = openArchitecture({ ...(r as ProjectRecord), project: { ...r.project!, drawn: t.lastGood ?? undefined } }, { parse });
+    const o = openArchitecture({ ...(r as ProjectRecord), project: { ...r.project!, drawn: t.lastGood ?? undefined } }, { parse: cachedParse });
     t.opened = o;
     if (o?.ok) {
       t.shown = o.doc;
@@ -116,7 +182,7 @@ export function useProject() {
     }
     // Parsed again only when the text did not draw, once per pause, never per render.
     if (o && o.from !== "text") {
-      const now = translate(r.text, parse);
+      const now = translate(r.text, cachedParse);
       t.behind = now.ok ? null : now.message;
     }
   }, []);
@@ -166,6 +232,9 @@ export function useProject() {
         readOnly: opts.readOnly ?? false,
         unreadable: opts.unreadable ?? null,
         redoable: 0,
+        status: { kind: "empty", message: "" },
+        names: null,
+        serial: ++serial.current,
       };
       if (saved(record)) {
         store.setMeta({ last: record.id });
@@ -260,9 +329,9 @@ export function useProject() {
   const change = useCallback(
     (make: (current: ProjectRecord) => ProjectRecord) => {
       const t = tab.current!;
-      if (t.readOnly || !flushFirst()) return sync();
+      if (t.readOnly || !flushFirst()) return void sync();
       const current = ensureSaved();
-      if (!current) return sync();
+      if (!current) return void sync();
       const after = make(tab.current!.record as ProjectRecord);
       const r = store.write(t.base ?? current, after);
       if (r.ok) {
@@ -271,6 +340,7 @@ export function useProject() {
         adopt(r.record);
       } else fail(r, after);
       sync();
+      return r;
     },
     [flushFirst, ensureSaved, adopt, fail, sync],
   );
@@ -318,6 +388,7 @@ export function useProject() {
   const pick = useCallback(
     (id: string) => {
       if (!flushFirst()) return sync();
+      focus.current = true;
       if (!open(id, true)) show(emptyDraft());
       sync();
     },
@@ -325,9 +396,81 @@ export function useProject() {
   );
   const newProject = useCallback(() => {
     if (!flushFirst()) return sync();
+    focus.current = true;
     show(emptyDraft());
     sync();
   }, [flushFirst, show, sync]);
+
+  /**
+   * The projects menu's actions on any listed project (spec 074 FR-014 to FR-016); each returns why it did not happen.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P2 (one click)
+   * - Complexity: O(P) where P = saved projects, the store's index
+   * - Cyclomatic Complexity (CC): rename 6, duplicate 5, remove 6, the restore it returns 5, measured with ESLint's complexity rule; target <= 10
+   * - Branch Coverage: not measured by node --test; e2e projects-menu.spec.ts reaches each branch; target >= 70%
+   * - CRAP Score: at most 6.0 at full coverage; threshold <= 15
+   * - Caching: none
+   */
+  const isOpen = (id: string) => saved(tab.current!.record) && tab.current!.record.id === id;
+  const rename = useCallback(
+    (id: string, name: string): string | null => {
+      if (isOpen(id)) {
+        const r = change((current) => ({ ...current, name }));
+        return !r ? FIRST : r.ok ? null : reasonOf(r);
+      }
+      const m = store.get(id);
+      const r: WriteResult = m ? store.write(m, { ...m, name }) : { ok: false, reason: "deleted" };
+      sync();
+      return r.ok ? null : reasonOf(r);
+    },
+    [change, sync],
+  );
+  const duplicate = useCallback(
+    (id: string): string | null => {
+      const r = isOpen(id) && !flushFirst() ? null : store.duplicate(id);
+      sync();
+      if (!r) return FIRST;
+      return r.ok ? null : reasonOf(r);
+    },
+    [flushFirst, sync],
+  );
+  const remove = useCallback(
+    (id: string): { error: string } | { restore: () => string | null } => {
+      const r = flushFirst() ? store.remove(id) : null;
+      if (!r || !r.ok) {
+        sync();
+        return { error: r ? reasonOf(r) : FIRST };
+      }
+      const wasOpen = isOpen(id);
+      if (wasOpen) {
+        focus.current = true;
+        show(emptyDraft());
+      }
+      sync();
+      return {
+        restore: () => {
+          const back = r.restore();
+          const t = tab.current!;
+          if (!back.ok) {
+            sync();
+            return REASONS.storage;
+          }
+          // Reopened only while the empty project that replaced it is untouched.
+          if (wasOpen && !saved(t.record) && t.record.text === "") {
+            focus.current = true;
+            show(back.record);
+          }
+          sync();
+          return null;
+        },
+      };
+    },
+    [flushFirst, show, sync],
+  );
+  const tookFocus = useCallback(() => {
+    focus.current = false;
+  }, []);
 
   // The notices' choices (FR-044).
   const keepMine = useCallback(() => {
@@ -427,7 +570,14 @@ export function useProject() {
   const doc = t.shown ?? baseline;
   const view = useMemo(() => projectView(doc), [doc]);
   const stats = useMemo(() => metrics(doc, view), [doc, view]);
-  const projects: Summary[] = store.list().filter((m) => !m.practice);
+  const current = saved(t.record) ? t.record.id : null;
+  const projects: ProjectRow[] = store.list().map((m: Summary) => ({
+    id: m.id,
+    name: m.name,
+    updatedAt: m.updatedAt,
+    open: m.id === current,
+    practice: !m.practice ? null : m.practice.status === "running" || m.practice.status === "paused" ? "active" : "finished",
+  }));
 
   return {
     record: t.record,
@@ -441,6 +591,15 @@ export function useProject() {
     readOnly: t.readOnly,
     unreadable: t.unreadable,
     projects,
+    savedState: savedState(t),
+    status: t.status,
+    names: t.names,
+    serial: t.serial,
+    focus: focus.current,
+    tookFocus,
+    rename,
+    duplicate,
+    remove,
     // A burst under way is a step too: undo ends it first.
     canUndo: !t.readOnly && (t.history.size() > 0 || (saved(t.record) && t.record.text !== t.base?.text)),
     canRedo: t.redoable > 0,

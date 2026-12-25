@@ -1,0 +1,225 @@
+import { test, expect, type Page } from "@playwright/test";
+import { createRequire } from "node:module";
+import { addArchitecture, billing, modelText, openProjects, record, seed } from "./helpers";
+
+// Spec 074 User Stories 2 and 3, FR-020 to FR-042, and the ten behaviours of eventline's app-editor.test.js.
+const editing = createRequire(import.meta.url)("../../../eventline/site/app/editing.js");
+const list = (page: Page) => page.getByRole("listbox", { name: "Suggestions" });
+const options = (page: Page) => list(page).getByRole("option");
+const sel = (page: Page) =>
+  modelText(page).evaluate((t: HTMLTextAreaElement) => ({ value: t.value, start: t.selectionStart, end: t.selectionEnd }));
+const caretTo = (page: Page, start: number, end = start) =>
+  modelText(page).evaluate((t: HTMLTextAreaElement, [s, e]) => t.setSelectionRange(s, e), [start, end]);
+const parsed = (page: Page) => expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "ok");
+
+async function withText(page: Page, text: string) {
+  await page.goto("./");
+  await modelText(page).fill(text);
+  await modelText(page).focus();
+  // A fill may open the list; End closes it without starting Escape then Tab.
+  await page.keyboard.press("End");
+  await caretTo(page, text.length);
+}
+
+test.describe("completion", () => {
+  test("two letters open at most 8 suggestions, names first with their kind; one letter opens nothing", async ({ page }) => {
+    await withText(page, billing);
+    await parsed(page);
+    await page.keyboard.type("\nCu");
+    await expect(list(page)).toBeVisible();
+    expect(await options(page).count()).toBeLessThanOrEqual(8);
+    await expect(options(page).first()).toContainText("Customer");
+    await expect(options(page).first()).toContainText("actor");
+    await page.keyboard.press("Backspace");
+    await expect(list(page)).toBeHidden();
+  });
+
+  test("Ctrl+Space opens the list with nothing typed, and the arrows move and wrap the active option", async ({ page }) => {
+    await withText(page, "system Shop {\n}\n");
+    await page.keyboard.press("Control+Space");
+    await expect(list(page)).toBeVisible();
+    const n = await options(page).count();
+    const active = () => modelText(page).getAttribute("aria-activedescendant");
+    const id = await list(page).getAttribute("id");
+    await expect.poll(active).toBe(`${id}-0`);
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(active).toBe(`${id}-${n - 1}`);
+    await expect(options(page).nth(n - 1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(active).toBe(`${id}-0`);
+  });
+
+  test("Enter inserts a snippet with its caret, and Ctrl+Z takes the insertion back in one step", async ({ page }) => {
+    await withText(page, "");
+    await page.keyboard.type("act");
+    await expect(options(page).first()).toContainText("actor");
+    await page.keyboard.press("Enter");
+    expect(await sel(page)).toEqual({ value: "actor  { auth: session }", start: 6, end: 6 });
+    await page.keyboard.press("Control+z");
+    expect((await sel(page)).value).toBe("act");
+  });
+
+  test("Tab and a click insert too, and other keys reach the text while the list is open", async ({ page }) => {
+    await withText(page, "");
+    await page.keyboard.type("bo");
+    await page.keyboard.press("Tab");
+    expect((await sel(page)).value).toBe("boundary (id)");
+    await withText(page, "");
+    await page.keyboard.type("re");
+    await expect(list(page)).toBeVisible();
+    await page.keyboard.press("Shift+Enter"); // a modified Enter is the text's
+    expect((await sel(page)).value).toBe("re\n");
+    await page.keyboard.type("co");
+    await options(page).filter({ hasText: "context" }).click();
+    expect((await sel(page)).value).toMatch(/^re\ncontext {2}\{\n\}/);
+    await expect(modelText(page)).toBeFocused();
+  });
+
+  for (const [how, act] of [
+    ["Escape", (p: Page) => p.keyboard.press("Escape")],
+    ["an arrow", (p: Page) => p.keyboard.press("ArrowLeft")],
+    ["End", (p: Page) => p.keyboard.press("End")],
+    ["a click in the text", (p: Page) => modelText(p).click({ position: { x: 40, y: 10 } })],
+    ["leaving the editor", (p: Page) => p.getByRole("button", { name: "Format" }).focus()],
+  ] as const) {
+    test(`${how} closes the list and leaves the text as it is`, async ({ page }) => {
+      await withText(page, "");
+      await page.keyboard.type("sy");
+      await expect(list(page)).toBeVisible();
+      await act(page);
+      await expect(list(page)).toBeHidden();
+      await expect(modelText(page)).toHaveAttribute("aria-expanded", "false");
+      expect((await sel(page)).value).toBe("sy");
+    });
+  }
+
+  test("after kind: one letter offers only the service kinds that start with it", async ({ page }) => {
+    await withText(page, "system Shop {\n}\nservice Api { kind:  }\n");
+    await caretTo(page, "system Shop {\n}\nservice Api { kind: ".length);
+    await page.keyboard.type("w");
+    await expect(list(page)).toBeVisible();
+    for (const o of await options(page).all()) {
+      await expect(o).toContainText("service kind");
+      expect((await o.innerText()).startsWith("w")).toBe(true);
+    }
+  });
+
+  test("names come from the last text that parsed, and are forgotten when another project opens", async ({ page }) => {
+    await withText(page, billing);
+    await parsed(page);
+    await page.keyboard.type("\nCustomer -> \n");
+    await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "error");
+    await page.keyboard.type("InvoiceS");
+    await expect(options(page).filter({ hasText: "InvoiceStatus" })).toHaveCount(1);
+    await (await openProjects(page)).getByRole("menuitem", { name: "New project" }).click();
+    await expect(modelText(page)).toBeFocused();
+    await page.keyboard.type("InvoiceS");
+    await expect(options(page).filter({ hasText: "InvoiceStatus" })).toHaveCount(0);
+  });
+
+  test("the editor is a labelled combobox that owns its listbox and says how to leave it", async ({ page }) => {
+    await withText(page, "");
+    const ta = modelText(page);
+    await expect(ta).toHaveRole("combobox");
+    await expect(ta).toHaveAccessibleName("eventline model");
+    await expect(ta).toHaveAccessibleDescription(/Press Escape, then Tab, to leave the editor/);
+    for (const [a, v] of [["spellcheck", "false"], ["autocomplete", "off"], ["autocapitalize", "off"], ["wrap", "off"]]) await expect(ta).toHaveAttribute(a, v);
+    await expect(page.locator(`#${await ta.getAttribute("aria-controls")}`)).toHaveRole("listbox", { includeHidden: true } as never);
+  });
+
+  test("when the editor goes, as Add Architecture moves it, no list or outline is left and one key types one character", async ({ page }) => {
+    await withText(page, billing);
+    await page.keyboard.type("\nsy");
+    await expect(list(page)).toBeVisible();
+    await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "error");
+    await addArchitecture(page).click();
+    await expect(page.getByRole("button", { name: "Hide Architecture" })).toBeVisible();
+    await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeHidden();
+    await expect(modelText(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".model-editor")).toHaveCount(1);
+    const before = (await sel(page)).value;
+    await modelText(page).focus();
+    await caretTo(page, before.length);
+    await page.keyboard.type("x");
+    expect((await sel(page)).value).toBe(`${before}x`);
+  });
+
+  test("composition closes the list and a composing key gets no help", async ({ page }) => {
+    await withText(page, "");
+    await page.keyboard.type("sy");
+    await expect(list(page)).toBeVisible();
+    await modelText(page).dispatchEvent("compositionstart");
+    await expect(list(page)).toBeHidden();
+    const handled = await modelText(page).evaluate((t) => !t.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })));
+    expect(handled).toBe(false);
+  });
+});
+
+test.describe("editing help", () => {
+  const cases: [string, string, number, number, string, (t: string, s: number, e: number) => unknown][] = [
+    ["Enter after a brace", "context A {}", 11, 11, "Enter", (t, s, e) => editing.onEnter(t, s, e)],
+    ["Enter on an indented line", "context A {\n  x\n}", 15, 15, "Enter", (t, s, e) => editing.onEnter(t, s, e)],
+    ["Tab at a caret", "a", 1, 1, "Tab", (t, s, e) => editing.onTab(t, s, e, false)],
+    ["Tab on a selection of lines", "a\nb\n", 0, 3, "Tab", (t, s, e) => editing.onTab(t, s, e, false)],
+    ["Shift+Tab on indented lines", "  a\n  b\n", 0, 7, "Shift+Tab", (t, s, e) => editing.onTab(t, s, e, true)],
+    ["an opening bracket", "x ", 2, 2, "(", (t, s, e) => editing.onType(t, s, e, "(")],
+    ["a quote", "x ", 2, 2, '"', (t, s, e) => editing.onType(t, s, e, '"')],
+    ["a closing bracket before its partner", "f()", 2, 2, ")", (t, s, e) => editing.onType(t, s, e, ")")],
+    ["a bracket around a selection", "abc", 0, 3, "[", (t, s, e) => editing.onType(t, s, e, "[")],
+    ["Backspace in an empty pair", "f()", 2, 2, "Backspace", (t, s, e) => editing.onBackspace(t, s, e)],
+  ];
+  for (const [what, text, s, e, key, expected] of cases) {
+    test(`${what} acts as editing.js says, and Ctrl+Z undoes it in one step`, async ({ page }) => {
+      await withText(page, text);
+      await caretTo(page, s, e);
+      const edit = expected(text, s, e) as { from: number; to: number; insert: string; selStart: number; selEnd: number };
+      await page.keyboard.press(key);
+      const after = text.slice(0, edit.from) + edit.insert + text.slice(edit.to);
+      expect(await sel(page)).toEqual({ value: after, start: edit.selStart, end: edit.selEnd });
+      // A step over the partner changes no text, so there is nothing to undo.
+      if (after === text) return;
+      await page.keyboard.press("Control+z");
+      expect((await sel(page)).value).toBe(text);
+    });
+  }
+
+  test("the bracket beside the caret and its partner are outlined, hidden from assistive technology", async ({ page }) => {
+    await withText(page, "context A {\n}\n");
+    await caretTo(page, 11);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    const boxes = page.locator(".me-match");
+    await expect(boxes.nth(0)).toBeVisible();
+    await expect(boxes.nth(1)).toBeVisible();
+    for (const b of await boxes.all()) await expect(b).toHaveAttribute("aria-hidden", "true");
+    await page.getByRole("button", { name: "Format" }).focus();
+    await expect(boxes.nth(0)).toBeHidden();
+  });
+
+  test("Escape then Tab within 1.5 s leaves the editor, and a later Tab indents", async ({ page }) => {
+    await withText(page, "a");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    await expect(modelText(page)).not.toBeFocused();
+    await modelText(page).focus();
+    await page.waitForTimeout(1600);
+    await page.keyboard.press("Tab");
+    await expect(modelText(page)).toBeFocused();
+    expect((await sel(page)).value).toBe("a  ");
+  });
+
+  test("no help acts with Ctrl, Alt or Meta, nor on read-only text, where Format is disabled", async ({ page }) => {
+    await withText(page, "x ");
+    await page.keyboard.press("Control+Enter");
+    await page.keyboard.press("Alt+(");
+    expect((await sel(page)).value).toBe("x ");
+    await seed(page, [record("p", "system Done {}\n", { name: "Done", practice: { status: "finished" } })], "#project=p");
+    await expect(page.getByTestId("notice-read-only")).toBeVisible();
+    await modelText(page).focus();
+    await page.keyboard.press("Control+Space");
+    await page.keyboard.type("(");
+    await expect(list(page)).toBeHidden();
+    expect((await sel(page)).value).toBe("system Done {}\n");
+    await expect(page.getByRole("button", { name: "Format" })).toBeDisabled();
+  });
+});

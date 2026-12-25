@@ -61,7 +61,20 @@ test('edge case: a copy made by eventline\'s duplicate has only the Model', () =
   pl.write(r, turnOn(r));
   const copy = ev.duplicate(r.id).model;
   assert.equal(pl.get(copy.id).project, undefined);
-  assert.equal(pl.duplicate(r.id).record.project, undefined);
+});
+
+test('spec 074 FR-019: productline\'s duplicate keeps every part; a practice attempt\'s copy has the model only', () => {
+  const { ev, pl } = both();
+  const r = ev.create({ text: billing }).model;
+  const on = pl.write(r, turnOn(r)).record;
+  const copy = pl.duplicate(r.id).record;
+  assert.deepStrictEqual(copy.project, on.project);
+  assert.equal(copy.name, `${on.name} copy`);
+  assert.deepStrictEqual(ev.get(copy.id).text, billing);
+  const attempt = ev.create({ name: 'Try', text: billing, practice: { status: 'finished' } }).model;
+  const plain = pl.duplicate(attempt.id).record;
+  assert.equal('practice' in plain, false);
+  assert.equal('project' in plain, false);
 });
 
 test('edge case: edited in eventline\'s app, Architecture follows the new text with no timeline entry', () => {

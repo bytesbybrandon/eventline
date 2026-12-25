@@ -106,6 +106,8 @@ export interface WorkspaceProps {
   wordmark?: [string, string];
   /** Shown above the canvas, such as "Behind the model". */
   canvasNotice?: ReactNode;
+  /** The header's project name, saved state and projects menu, right after the logo (spec 074 FR-008). */
+  projectBar?: ReactNode;
 }
 
 /**
@@ -119,7 +121,7 @@ export interface WorkspaceProps {
  * - CRAP Score: not measured; threshold <= 25
  * - Caching: none
  */
-const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice }: WorkspaceProps) => {
+const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wordmark, canvasNotice, projectBar }: WorkspaceProps) => {
   const archline = useEngine();
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback((message: string) => setAnnouncement(message), []);
@@ -477,6 +479,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
           onToggleLeft={() => setLeftOpen((o) => !o)}
           onToggleRight={() => setRightOpen((o) => !o)}
           storageOk={storageOk}
+          projectBar={projectBar}
         />
       )}
 

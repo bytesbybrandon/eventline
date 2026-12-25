@@ -1,0 +1,96 @@
+/* The Model editor (spec 074 FR-021): the text box over its highlighted copy, in archline's colours and type.
+   Only the productline build imports this file. */
+.model-editor {
+  --me-pad: 0.75rem;
+  --me-gutter: 1.5rem;
+  --me-line: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--input));
+  background: hsl(var(--background));
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: var(--me-line);
+  tab-size: 2;
+}
+.model-editor:focus-within { box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.model-editor textarea,
+.model-editor .me-hl,
+.model-editor .me-probe {
+  margin: 0;
+  border: 0;
+  padding: var(--me-pad) var(--me-pad) var(--me-pad) calc(var(--me-pad) + var(--me-gutter));
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: inherit;
+}
+.model-editor textarea {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 20rem;
+  resize: vertical;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: hsl(var(--foreground));
+  outline: none;
+}
+.model-editor textarea::placeholder { color: hsl(var(--muted-foreground)); }
+.model-editor textarea::selection { background: hsl(var(--primary) / 0.25); color: transparent; }
+.model-editor .me-hl {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: hsl(var(--foreground));
+}
+.model-editor .me-hl > div { will-change: transform; }
+.model-editor .me-probe { position: absolute; top: 0; left: 0; visibility: hidden; height: auto; }
+.model-editor .me-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.model-editor .me-err {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--me-line);
+  background: var(--al-error-bg);
+  color: var(--al-error);
+  font-weight: 700;
+  padding-left: calc(var(--me-pad) / 2);
+}
+.model-editor .me-match { position: absolute; border-radius: 2px; outline: 1px solid hsl(var(--primary)); pointer-events: none; }
+.model-editor .t-kw { color: hsl(var(--primary)); font-weight: 700; }
+.model-editor .t-ev { color: var(--al-trace); }
+.model-editor .t-cmd { font-weight: 700; }
+.model-editor .t-an { color: hsl(var(--muted-foreground)); font-style: italic; }
+.model-editor .t-str { color: var(--al-added); }
+.model-editor .t-cm { color: hsl(var(--muted-foreground)); font-style: italic; }
+.model-editor .me-list {
+  position: absolute;
+  z-index: 10;
+  max-height: 12rem;
+  min-width: 12rem;
+  overflow-y: auto;
+  border-radius: 0.5rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  padding: 0.25rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  font-family: var(--font-mono);
+}
+.model-editor .me-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+.model-editor .me-list li[aria-selected="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.model-editor .me-list .me-kind { color: hsl(var(--muted-foreground)); font-family: var(--font-sans); }
+.model-editor .me-list li[aria-selected="true"] .me-kind { color: inherit; }

@@ -17,6 +17,13 @@ const adapters = {
   group: ["@/lib/persistence", "@/lib/engine", "@/lib/project-store"],
   message: "Views reach storage and the engine through hooks (use-archline-document, use-share-links, use-engine, use-project).",
 };
+// eventline's kept app logic (spec 074 FR-002): the alias, or any path into eventline's folder, only from its adapter.
+const keptOnly = {
+  // A path into eventline's folder, written with [/] so the old-address check of the root tests does not read it as one.
+  regex: "^eventline-app/|(^|[/])eventline[/](site[/]app|lib)[/]",
+  message: "Only src/lib/eventline-app.ts imports eventline's kept app logic. Import from @/lib/eventline-app.",
+};
+const keptAdapter = "src/lib/eventline-app.ts";
 // The adapters of the two packages: each imports its own package and not the other (spec 071 research R10).
 const engineAdapters = ["src/lib/archline.ts", "src/lib/engine.ts"];
 const storeAdapters = ["src/lib/project.ts", "src/lib/project-store.ts"];
@@ -58,16 +65,20 @@ export default tseslint.config(
   {
     // Flat config replaces a rule's options per block, so there is one block per group of files (spec 071 research R10).
     files: ["src/**/*.{ts,tsx}"],
-    ignores: [...engineAdapters, ...storeAdapters],
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly] }] },
+    ignores: [...engineAdapters, ...storeAdapters, keptAdapter],
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly], patterns: [keptOnly] }] },
   },
   {
     files: engineAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [storeOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [storeOnly], patterns: [keptOnly] }] },
   },
   {
     files: storeAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly], patterns: [keptOnly] }] },
+  },
+  {
+    files: [keptAdapter],
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly] }] },
   },
   {
     // Flat config replaces a rule's options per block, so the blocks below repeat the href rules.
@@ -78,7 +89,7 @@ export default tseslint.config(
     files: ["src/{components,pages,docs}/**/*.{ts,tsx}"],
     ignores: ["src/components/ui/**"],
     rules: {
-      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly], patterns: [adapters] }],
+      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly], patterns: [adapters, keptOnly] }],
       "no-restricted-syntax": [
         "error",
         { selector: "ExportAllDeclaration", message: "Name what is exported." },
