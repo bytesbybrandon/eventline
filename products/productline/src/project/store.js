@@ -171,7 +171,8 @@ export function createProjectStore(storage, deps) {
     create: (fields) => insert(fresh(fields)),
     duplicate(id) {
       const m = get(id);
-      return m ? insert(fresh({ name: `${m.name} copy`, text: m.text })) : DELETED;
+      // Every part comes with the copy; a practice attempt's copy is an ordinary project (spec 074 FR-015, FR-019).
+      return m ? insert(fresh({ name: `${m.name} copy`, text: m.text, project: m.practice ? undefined : m.project })) : DELETED;
     },
     // A write from `base` (the record this tab last read) to `next`; see the merge table in the spec.
     write(base, next) {
