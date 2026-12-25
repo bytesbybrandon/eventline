@@ -50,3 +50,30 @@ console.log('cached board returned after narrowing in place:', lib.render(drawn,
 // A context written in two blocks draws two nodes on the context map.
 const map = lib.render(lib.parse(SMALL), 'contextmap', 'mermaid');
 console.log('Management nodes on the context map:', (map.match(/\["Management/g) || []).length);
+
+// The large model: whole board, the mock's narrowing, and an approximation of the plan's selection
+// (a view of the model whose statement arrays are filtered, with events, scopes and indexes left as the whole model's).
+const { largeText } = require('./large-model');
+const TEXT = largeText();
+const width = (svg) => Number((svg.match(/width="(\d+)/) || [])[1]);
+const median = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+const time = (make) => {
+  make(); // warm-up
+  const runs = [];
+  let svg;
+  for (let i = 0; i < 9; i++) { const m = make.prepare(); const t = process.hrtime.bigint(); svg = lib.render(m, 'eventmodel'); runs.push(Number(process.hrtime.bigint() - t) / 1e6); }
+  return { ms: median(runs).toFixed(1), width: width(svg), assumed: (svg.match(/assumed/g) || []).length, notDeclared: (svg.match(/not declared|not modeled/g) || []).length };
+};
+const job = (prepare) => Object.assign(() => lib.render(prepare(), 'eventmodel'), { prepare });
+const select = (area) => () => {
+  const m = lib.parse(TEXT);
+  const here = (x) => x.context === area;
+  const part = Object.create(Object.getPrototypeOf(m));
+  return Object.assign(part, m, { commands: m.commands.filter(here), views: m.views.filter(here), policies: m.policies.filter(here), workers: m.workers.filter(here) });
+};
+console.log('large model bytes:', TEXT.length);
+console.log('whole board:', JSON.stringify(time(job(() => lib.parse(TEXT)))));
+for (const area of ['Stock', 'Messages', 'Customers']) {
+  console.log(`${area}, mock narrowing:`, JSON.stringify(time(job(() => narrow(lib.parse(TEXT), area)))));
+  console.log(`${area}, selection approximation:`, JSON.stringify(time(job(select(area)))));
+}

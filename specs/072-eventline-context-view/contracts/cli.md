@@ -2,29 +2,32 @@
 
 ## Library (`products/eventline/lib/index.js`)
 
-- `render(model, kind, format, theme, { context })`: every kind; with `context` the diagram is narrowed (spec FR-002, FR-003, FR-008); throws `Error` with `code` `UNKNOWN_CONTEXT` or `NO_CONTEXTS` for a bad name, `NO_FLOWS` when no flow has a step in it.
+- `render(model, kind, format, theme, { context })`: every kind; with `context` the diagram is narrowed (spec FR-002, FR-003, FR-008); throws `Error` with `code` `UNKNOWN_CONTEXT` or `NO_CONTEXTS` for a bad name and `CONTEXT_LINKS` with `links: true`, each with the CLI's message, and `NO_FLOWS` when no flow has a step in it.
+- The check runs once, in `checkContext(model, opts)` in `lib/diagram/index.js`, which `render` and `buildBoard` both call before any cache lookup; the CLI calls `render` and prints the error's message.
 - `contexts(model)`: the overview rows of the data model.
 - `contextOf(model, name)`: a context name, `(outside any context)` or `''`.
 - `contextTies(model)`: the ties of the data model.
 
 ## `eventline-axi contexts <file> [-f toon|text|json] [--extension <module>]`
 
-TOON, on a model of two contexts (illustrative; the shared formatter decides quoting and empty cells):
+TOON, on a model of two contexts, where an empty list is a bare empty cell, which TOON reads as `""` (`cell` in `lib/output.js`):
 
 ```text
 contexts[2]{name,role,description,commands,readmodels,events,uses,usedBy}:
-  Catalog,core,What the shop sells,12,3,12,"",Stock
-  Stock,core,"How many there are, and where",12,3,12,Catalog,""
+  Catalog,core,What the shop sells,12,3,12,,Stock
+  Stock,core,"How many there are, and where",12,3,12,Catalog,
 ```
 
+The TOON test pins these bytes.
+
 JSON: an array of row objects whose `uses` and `usedBy` are arrays.
-No contexts: the formatter's empty result, then the hint `Wrap statements in context Name { ... } to make contexts`; exit 0.
+No contexts: the formatter's empty result on stdout (`[]` with `-f json`), and the hint `Wrap statements in context Name { ... } to make contexts` on stderr; exit 0.
 
 ## `eventline-axi diagram <kind> <file> --context <name>` and `diagrams <file> --context <name> [-o dir]`
 
 | Case | Output | Exit |
 |---|---|---|
-| known name | the narrowed diagram; `diagrams` writes into `-o` or `diagrams/<name>/` | 0 |
+| known name | the narrowed diagram; `diagrams` writes into `-o` when given, else `diagrams/<name>/` (told apart from the default with commander's `getOptionValueSource('out')`) | 0 |
 | unknown name | `error: <name> is not a context of this model; did you mean <near>? Its contexts are A, B, C` (the did-you-mean part only when a name is near) | 1 |
 | no contexts | `error: this model has no contexts; wrap statements in context Name { ... } to draw one` | 1 |
 | with `--links` | `error: --links cannot be used with --context yet` | 1 |
