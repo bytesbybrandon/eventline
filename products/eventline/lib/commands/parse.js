@@ -22,7 +22,7 @@ module.exports = {
       console.log(fmt.json(model.toJSON()));
       return;
     }
-    const lines = [`file: ${file || '(none)'}`, ''];
+    const lines = [`file: ${file ? Formatter.scalar(file) : '(none)'}`, ''];
     lines.push(...countLines(model), '');
     const sys = systemLines(model);
     if (sys.length) lines.push(...sys, '');

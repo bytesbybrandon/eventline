@@ -74,7 +74,7 @@
         "why": "specs/067 batch B1 (lib/rules/profile.js)"
       },
       "lib/rules/profile.js unsourcedEventFields": {
-        "crap": 28.3,
+        "crap": 28.2,
         "why": "specs/067 batch B1 (lib/rules/profile.js)"
       },
       "lib/rules/profile.js (anonymous in dependencyCycles) #2": {
@@ -268,10 +268,6 @@
       "lib/commands/deps.js run": {
         "crap": 26,
         "why": "specs/067 batch B10 (lib/commands/deps.js)"
-      },
-      "lib/commands/validate.js run": {
-        "crap": 16,
-        "why": "specs/067 batch B10 (lib/commands/validate.js)"
       }
     }
   }

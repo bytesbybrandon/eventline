@@ -55,7 +55,7 @@ $ npx -y eventline-axi validate usernames-from-view.dsl
 validate: 2 issue(s)
 
 issues[2]{severity,rule,message,line}:
-  warn,lagging-guard,"Command ""user -> claimUsername"" decides ""taken.userId"" from read model ""Usernames"", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if Usernames is updated in the same write",5
+  warn,lagging-guard,"Command \"user -> claimUsername\" decides \"taken.userId\" from read model \"Usernames\", which may lag its events, so two requests can both pass. Read the events with a * fact in on [...] and branch on count(...), or mark the read @strong if Usernames is updated in the same write",5
   info,boundaries,"No boundary declared and no command queries events by tag or states an append condition; state a boundary, a tag query or an append condition to give commands a consistency scope",
 ```
 
@@ -225,7 +225,7 @@ $ npx -y eventline-axi validate username-regions.dsl
 validate: 1 issue(s)
 
 issues[1]{severity,rule,message,line}:
-  warn,split-guard,"Command ""user -> claimUsername"" rejects TAKEN on ""count(username-claimed) > 0"" from ""username-claimed"", but boundary Username accepts writes during a split, so each region can pass the check on its own. State @split(refuse), or accept the finding with a reason.",5
+  warn,split-guard,"Command \"user -> claimUsername\" rejects TAKEN on \"count(username-claimed) > 0\" from \"username-claimed\", but boundary Username accepts writes during a split, so each region can pass the check on its own. State @split(refuse), or accept the finding with a reason.",5
 ```
 
 Each region counts only the claims it has seen, so two people can claim the same name, one in each region, until the regions reconnect.
