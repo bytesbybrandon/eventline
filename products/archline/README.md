@@ -9,12 +9,12 @@ Open the app at https://bytesbybrandon.github.io/productline/archline/.
 Or tell your agent: use `archline-axi`.
 
 ```bash
-node products/archline/bin/archline-axi.mjs products/archline/test/fixtures/cli/billing.dsl
+npx -y archline-axi rules
+npx -y archline-axi shop.dsl
 ```
 
-archline-axi is private and not published to npm yet, so there is no `npx` command.
-Run it from a clone of the productline repository, after `npm install` at the repository root.
-The path above is from the repository root; the tasks below run from `products/archline/`.
+The second line reads `shop.dsl` and, when there is one, its `shop.arch` sidecar from the current folder.
+In a clone of the productline repository, run `npm install` at the repository root; `node products/archline/bin/archline-axi.mjs` is then the same CLI, and the tasks below run from `products/archline/`.
 Every command, flag and exit code is in [ARCHLINE-AXI.md](ARCHLINE-AXI.md).
 
 ## Common tasks
@@ -48,7 +48,8 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 ## Manual install and configuration
 
 - Requires Node.js 22 or later (CI tests on Node 22.24.0).
-- Run `npm install` at the productline repository root; archline depends on `eventline-axi` and `@productline/kernel`, pinned exactly to their registry releases.
+- `npx -y archline-axi` needs nothing installed; to work on archline, run `npm install` at the productline repository root.
+- archline depends on `eventline-axi` and `@productline/kernel`, pinned exactly to their registry releases.
 - No hosted storage, no auth, and no AI provider or key.
 - The browser app is in `app/` (ADR-0021).
 - Documents are saved as facts only, in format 7: `version`, `arch`, the model's `source` text, `positions` and `history`; the draft is translated again on opening, and every other version is refused.
