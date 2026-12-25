@@ -33,7 +33,7 @@ h2:focus { outline: none; }
 .stage { position: relative; isolation: isolate; min-height: 100svh; overflow: clip; }
 .shout { position: absolute; top: clamp(4.8rem, 11svh, 7.5rem); left: calc(var(--pad) - 0.04em); max-width: none; font-size: min(19.5vw, 19svh); font-weight: 800; font-stretch: 75%; letter-spacing: -0.045em; line-height: 0.84; white-space: nowrap; }
 .shout span { display: block; }
-.stage > .film--cut { mix-blend-mode: normal; } /* this sheet is solid, so only peeling it shows the screen */
+.film--veil { clip-path: var(--kept, none); background: var(--film); opacity: 0.7; pointer-events: none; } /* leaves a faint trace of the screen in this sheet; 1 hides it */
 .film--say { height: 100svh; color: #fff; }
 .say__foot { position: absolute; inset: auto var(--pad) clamp(1.5rem, 5svh, 3.5rem); display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 2.5rem; }
 .say__foot p { max-width: 27rem; font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.4; font-weight: 500; }
