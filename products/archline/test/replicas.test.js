@@ -56,6 +56,9 @@ test('012 US2: the stream fan-out carries its count', () => {
   const [fanout] = roles(api.lines(micro(), 'S: UserTimeline (100k msg/s)'), 'fanout');
   assert.equal(fanout.label, `UserTimeline Fan-out ×${fanout.instances}`);
   assert.ok(fanout.instances > 1);
+  // D5: a burst gives the fan-out a range, as it gives a service.
+  const [burst] = roles(api.lines(micro(), 'S: UserTimeline (100k msg/s, burst x2)'), 'fanout');
+  assert.deepEqual([burst.label, burst.instances, burst.ceiling], ['UserTimeline Fan-out ×10–20', 10, 20]);
 });
 
 test('012 US2: dedicated tenant copies count one per dedicated tenant, labelled from the original', () => {

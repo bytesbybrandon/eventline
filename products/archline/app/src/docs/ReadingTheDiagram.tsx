@@ -54,8 +54,8 @@ export default function ReadingTheDiagram() {
         ])}
       />
       <P>
-        A count on a label, such as <C>TweetFeed Service ×3</C> or <C>TweetFeed DB Replica ×2</C>, is how many copies it runs.
-        Every tier is one box, the API and the replicas included. <C>×2–6</C> means it runs two and bursts up to six.
+        A count on a label, such as <C>TweetFeed Service ×3</C>, is how many instances it runs. <C>×2–6</C> means it runs two
+        and bursts up to six.
       </P>
 
       <H2>Edges</H2>

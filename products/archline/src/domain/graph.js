@@ -490,17 +490,19 @@ export function setInstances(service, n, ceiling = n) {
 }
 
 /**
- * Adds a node that runs n copies, up to ceiling at the peak, labelled as one copy with its count (spec 012).
+ * Adds a node that runs n copies, up to ceiling at the peak, labelled as one copy with its count (spec 012). An id
+ * that is already there keeps its node and count.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1), from the index
- * - Cyclomatic Complexity (CC): 2 measured, its default ceiling counted; target <= 8
+ * - Cyclomatic Complexity (CC): 3 measured, its default ceiling counted; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 2.0 measured; threshold <= 10
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: the graph index
  */
 export function addScaled(g, node, n, ceiling = n) {
+  if (nodeOf(g, node.id)) return; // the first copy with this id keeps its count, as addNode keeps the first node
   addNode(g, { ...node, baseLabel: node.label });
   setInstances(nodeOf(g, node.id), n, ceiling);
 }

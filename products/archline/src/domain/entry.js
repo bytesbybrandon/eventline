@@ -77,16 +77,15 @@ export function scaleApi(g, count) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 3.0 measured; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: the graph index
  */
 function copyReadModel(g, rm, placedIn) {
   const placed = placedIn.get(rm.id);
   const holder = placed ? nodeOf(g, placed) : rm;
   const id = `${holder.id}/replicas`;
-  if (nodeOf(g, id)) return;
   addScaled(g, { id, role: 'read-store-replica', kind: 'database', label: `${holder.label} Replica` }, 1);
   addEdge(g, holder.id, id, 'replicate');
 }

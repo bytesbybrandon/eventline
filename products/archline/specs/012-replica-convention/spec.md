@@ -53,7 +53,7 @@ These are the coordinator's best-product decisions of 2026-12-24; each is revers
 - D8. `metrics().replicas` sums `instances` (the totals are unchanged); `metrics().services` keeps its numbers; `metrics().components` counts the entry tier once.
 - D9. The app draws nothing new: the main canvas, the minimap and the Trace panel show the engine's one node and its label; `stackCopies` stops folding API copies and reads `instances` and `ceiling` from every node, so the landing drawing and the docs figures would stack a replica set of more than one copy as they stack services.
 - D10. The divergence from Dyad is deliberate: the recordings differ from Dyad's in the scenarios the Appendix lists, each with its 012 item.
-- D11. Read replicas are provisioned for the peak: a lagging read's copies stay `ceiling − 1` with `instances` equal to `ceiling` (no `×n–m`), because a replica holds a full copy of the data and is not started for a burst.
+- D11. Read replicas are provisioned for the peak: with c the read nodes the peak read needs, a lagging read gets c − 1 copies, and its replica node's `instances` and `ceiling` are both c − 1 (no `×n–m`), because a replica holds a full copy of the data and is not started for a burst.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -81,6 +81,7 @@ Every set of copies of a store or read model is one node named by what it copies
 3. **Given** `cache UserTimeline none` and `Q: UserTimeline (25k rps) -> <200ms p95 | PA/EL`, **When** projected, **Then** its copy is `UserTimeline Replica ×2`; with `burst x2` it is `UserTimeline Replica ×4` (D11).
 4. **Given** `primary TweetFeed { replicas: 2 }` and `tenancy hybrid by userId { dedicated: acme, globex }`, **When** projected, **Then** the dedicated copies are `Dedicated TweetFeed Event Store ×2` (instances 2) and `Dedicated TweetFeed DB Replica ×4` (instances 4).
 5. **Given** any of these, **When** `metrics` runs, **Then** `replicas` equals the sum of their `instances`.
+6. **Given** `S: UserTimeline (100k msg/s, burst x2)`, **When** projected, **Then** the fan-out is `UserTimeline Fan-out ×10–20` (instances 10, ceiling 20; D5).
 
 ### User Story 3 - The app shows one node per tier (Priority: P2)
 
@@ -112,7 +113,7 @@ The node list, the minimap and the metrics show one entry node; the landing draw
   The ported Dyad tests in `test/dyad/` that read the old labels MUST read the new ones, each change citing its item, and absence checks move from `/Replicas/` to `/Replica/` (`test/dyad/projection.test.js` "consistency decides where queues, caches and replicas go").
 - **FR-008**: The app's e2e tests that read the old labels (`availability.spec.ts`, `microservices.spec.ts`, `style-and-reset.spec.ts`, `data-stores.spec.ts`, `operation-load.spec.ts` including its `/Replicas|Cache/` absence check, `read-latency.spec.ts`, `tenancy.spec.ts`, and `site.spec.ts` if its names change) MUST read the new ones; `minimap.spec.ts` is not touched.
 - **FR-009**: The app's archline pixel references, the docs scenes included, MUST be re-recorded in the pinned Playwright image only if the drawn output changes.
-- **FR-010**: ADR-0023 MUST record D1 to D10; `docs/adr/README.md`, `docs/design/archline-extension.md` (deploy section and projection table), `README.md` where it shows counts, and the app's docs pages that name replica labels MUST follow D1 and D3.
+- **FR-010**: ADR-0023 MUST record D1 to D10; `docs/adr/README.md`, `docs/design/archline-extension.md` (deploy section and projection table), and `README.md` where it shows counts MUST follow D1 and D3; the app's docs pages name no replica label, so they stay as they are and keep matching Dyad's pixels.
 - **FR-011**: Every new or changed function MUST keep its Performance & Risk Budget block, and `npm run measure` MUST pass (`--max-crap 30`).
 - **FR-012**: No migration or fallback for positions saved under `b:api-2` and later (greenfield).
 
