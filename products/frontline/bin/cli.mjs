@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
-import { frontline, FRONT } from '../src/index.js';
+import { frontline, FRONT, countsOf, screenRows, findingRows, isError, shown } from '../src/index.js';
 import Formatter, { scalar } from './output.mjs';
 
 const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
@@ -103,23 +103,7 @@ export function open(model) {
   }
 }
 
-// C3: an error counts, and fails check, only when check() did not mark it accepted (eventline-axi validate's rule).
-const isError = (f) => f.severity === 'error' && !f.accepted;
-const lineOf = (line) => (typeof line === 'number' ? line : null);
-// An accepted finding reads as eventline-axi validate shows it: severity accepted and the reason after the message.
-const shown = (f) => (f.accepted ? { ...f, severity: 'accepted', message: `${f.message} (accepted: ${f.accepted.reason})` } : f);
 const stem = (model) => path.basename(model).replace(/\.dsl$/, '');
-
-/** The home view's numbers (FR-017): screens, coverage findings, other gaps and findings by severity. */
-export function countsOf(r) {
-  const live = r.findings.filter((f) => !f.accepted);
-  const stated = r.screens.filter((s) => s.stated).length;
-  return {
-    stated_screens: stated, suggested_screens: r.screens.length - stated,
-    coverage: r.coverage.reduce((n, i) => n + i.findings.length, 0), gaps: r.otherGaps.length,
-    errors: live.filter(isError).length, warnings: live.filter((f) => f.severity === 'warn').length, infos: live.filter((f) => f.severity === 'info').length,
-  };
-}
 
 /** The home view: the model, its counts and what to run next (FR-017). */
 export function home(model, r, fmt) {
@@ -149,18 +133,8 @@ const plain = (data) => JSON.parse(JSON.stringify(data, (k, v) => (MODEL_KEYS.ha
 /** screens: the screens, the @trigger lines of the suggested ones, and the elements with no screen (FR-018). */
 export function screens(r, fmt) {
   if (fmt.format === 'json') return fmt.json(plain({ screens: r.screens, no_screen: r.noScreen }));
-  const rows = r.screens.map((s) => ({ name: s.name, kind: s.stated ? 'stated' : 'suggested', used_by: s.actors.map((a) => a.name).join(', '), parts: s.parts.length }));
-  const copy = r.screens.filter((s) => !s.stated).flatMap((s) => (s.copy || []).map((trigger) => ({ screen: s.name, trigger })));
-  const none = r.noScreen.map((n) => ({ name: n.name, by: n.by, line: lineOf(n.line) }));
+  const { screens: rows, copy, noScreen: none } = screenRows(r);
   return [fmt.formatOutput('screens', rows, ['name', 'kind', 'used_by', 'parts']), fmt.formatOutput('copy', copy, ['screen', 'trigger']), fmt.formatOutput('no_screen', none, ['name', 'by', 'line'])].join('\n');
-}
-
-/** check's rows, in the report's order: coverage items, other gaps, then check()'s findings (FR-019). */
-export function findingRows(r) {
-  const coverage = r.coverage.flatMap((i) => i.findings.map((f) => ({ kind: 'coverage', severity: 'info', rule: i.id, message: f.message, line: lineOf(f.line) })));
-  const gaps = r.otherGaps.map((g) => ({ kind: 'gap', severity: 'info', rule: g.id, message: g.message, line: lineOf(g.line) }));
-  const found = r.findings.map(shown).map((f) => ({ kind: 'finding', severity: f.severity, rule: f.rule, message: f.message, line: lineOf(f.line) }));
-  return [...coverage, ...gaps, ...found];
 }
 
 /** check: the findings table, the report in text, and exit 1 on an unaccepted error in every format (FR-019, FR-020). */

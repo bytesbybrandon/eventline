@@ -82,7 +82,7 @@ jobs:
       - run: npm run build
         working-directory: products/productline/app
       - name: Stage what GitHub Pages serves for the disclosure scan
-        # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, its docs under eventline/docs/, archline's app under archline/ and productline's under app/.
+        # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, its docs under eventline/docs/, archline's app under archline/, productline's under app/ and frontline's under frontline/.
         run: node scripts/build-pages.js disclosure/pages
       - uses: actions/upload-artifact@v4
         with:
@@ -146,6 +146,10 @@ jobs:
         working-directory: products/productline/app
         env:
           CI: true
+      - run: npm run e2e:frontline
+        working-directory: products/productline/app
+        env:
+          CI: true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -155,6 +159,8 @@ jobs:
             products/productline/app/test-results
             products/productline/app/playwright-report-productline
             products/productline/app/test-results-productline
+            products/productline/app/playwright-report-frontline
+            products/productline/app/test-results-frontline
 
   accessibility:
     name: WCAG 2.2 AA check of the published pages

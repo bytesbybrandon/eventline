@@ -10,8 +10,8 @@ const SAMPLES = [
   },
   {
     filePath: "src/components/EngineRuleCheck.tsx",
-    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { projectStore } from "@/lib/project-store";\nexport const A = () => String([project, turnOn, projectStore]);\n',
-    expected: ["1 archline-axi", "2 productline-project", "3 @/lib/project-store"],
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { projectStore } from "@/lib/project-store";\nimport { frontline } from "frontline-axi";\nexport const A = () => String([project, turnOn, projectStore, frontline]);\n',
+    expected: ["1 archline-axi", "2 productline-project", "3 @/lib/project-store", "4 frontline-axi"],
   },
   {
     filePath: "src/hooks/engine-rule-check.ts",
@@ -22,6 +22,11 @@ const SAMPLES = [
     filePath: "src/lib/archline.ts",
     text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nexport const a = [project, turnOn];\n',
     expected: ["2 productline-project"],
+  },
+  {
+    filePath: "src/lib/frontline.ts",
+    text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { frontline } from "frontline-axi";\nexport const a = [project, turnOn, frontline];\n',
+    expected: ["1 archline-axi", "2 productline-project"],
   },
   {
     filePath: "src/lib/project.ts",
@@ -36,7 +41,7 @@ for (const { filePath, text, expected } of SAMPLES) {
   const [result] = await eslint.lintText(text, { filePath });
   const got = result.messages
     .filter((m) => m.ruleId === "no-restricted-imports")
-    .map((m) => `${m.line} ${["archline-axi", "productline-project", "@/lib/project-store", "eventline-app"].find((name) => m.message.includes(name)) ?? m.message}`);
+    .map((m) => `${m.line} ${["archline-axi", "productline-project", "@/lib/project-store", "eventline-app", "frontline-axi"].find((name) => m.message.includes(name)) ?? m.message}`);
   if (got.join() !== expected.join()) {
     console.error(`The import rules reported [${got}] for ${filePath}; expected [${expected}]. See eslint.config.js.`);
     failed = true;

@@ -7,13 +7,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test \"test/**/*.test.ts\"",
-    "build": "vite build && vite build --mode productline && node scripts/check-route-weights.mjs",
+    "test": "node --test \"test/**/*.test.ts\" \"test/**/*.test.js\"",
+    "build": "vite build && vite build --mode productline && vite build --mode frontline && node scripts/check-route-weights.mjs",
     "preview": "vite preview",
     "lint": "eslint . && node scripts/check-href-rule.mjs && node scripts/check-engine-rule.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "e2e": "playwright test",
-    "e2e:productline": "playwright test -c playwright.productline.config.ts"
+    "e2e:productline": "playwright test -c playwright.productline.config.ts",
+    "e2e:frontline": "playwright test -c playwright.frontline.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.6",
@@ -35,6 +36,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.30.0.tgz",
+    "frontline-axi": "0.1.0",
     "lucide-react": "^0.462.0",
     "productline-project": "0.0.1",
     "react": "^19.2.3",

@@ -2,5 +2,6 @@
   "site": "/productline/",
   "root": "/productline/eventline/",
   "archline": "/productline/archline/",
-  "productline": "/productline/app/"
+  "productline": "/productline/app/",
+  "frontline": "/productline/frontline/"
 }
