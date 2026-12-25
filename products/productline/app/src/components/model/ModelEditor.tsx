@@ -62,7 +62,7 @@ function helpFor(ev: Key, ta: HTMLTextAreaElement): Edit | null {
  * - Tier: P1 (every key: the highlight is the whole text again, research R3; SC-002 is 50 ms at 30 kB)
  * - Complexity: O(T) per key where T = text length, the highlight; O(L + N log N) for a suggestion
  * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 8, openList 3, accept 1,
- *   applyEdit 5, placeList 6, paintMatch 5, measureAt 1, measured with ESLint's complexity rule; target <= 12
+ *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: not measured by node --test; e2e editor.spec.ts reaches each branch; target >= 70%
  * - CRAP Score: at most 12.0 at full coverage; threshold <= 15
  * - Caching: the highlight is memoised on the text
