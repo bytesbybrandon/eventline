@@ -5,8 +5,27 @@ const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
 export const keyOf = (kind, el) => kernel.ids.elementKey({ kind, name: el.name, id: el.id });
 const factOf = (overlay, kind, el, name) => overlay.elements[keyOf(kind, el)]?.[name] ?? null;
 const lineOf = (el, ns, name) => (el.namespaced || []).find((a) => a.namespace === ns && a.name === name)?.line ?? null;
+// Indexes built once per parsed model, which is read-only, so each lookup is O(1) rather than a scan per element.
+const indexes = new WeakMap();
+const reader = (p) => ({ policy: p, timer: Boolean(p.trigger && p.trigger.schedule) });
+function indexOf(model) {
+  if (!indexes.has(model)) {
+    // Reversed, so the first actor of a name wins, as a find would pick it.
+    const actors = new Map((model.actors || []).toReversed().map((a) => [a.name.toLowerCase(), a]));
+    const readers = new Map();
+    for (const p of model.policies || []) {
+      for (const name of new Set((p.from || []).map((f) => f.name))) {
+        if (!readers.has(name)) readers.set(name, []);
+        readers.get(name).push(reader(p));
+      }
+    }
+    indexes.set(model, { actors, readers });
+  }
+  return indexes.get(model);
+}
+
 // eventline matches actors without regard to case (LANGUAGE.md), so `user` is the declared `User`.
-export const actorOf = (model, name) => (model.actors || []).find((a) => a.name.toLowerCase() === String(name).toLowerCase()) || null;
+export const actorOf = (model, name) => indexOf(model).actors.get(String(name).toLowerCase()) || null;
 
 /** A field's type: a plain word such as text, or the function of an expression such as count(...). */
 function typeOf(expr) {
@@ -18,8 +37,11 @@ function typeOf(expr) {
  * The line of a policy that names a read model in its from clause, else the policy's own line.
  * shortcut: parse() gives a policy's from clause no line, so this searches the model text; drop it when eventline records that line (plan, Owner items).
  */
+let split = { text: null, lines: [] };
 export function fromLine(policy, name, text) {
-  const lines = String(text ?? '').split('\n');
+  // The last text's lines are kept, so a run over one model splits it once rather than once per policy.
+  if (split.text !== text) split = { text, lines: String(text ?? '').split('\n') };
+  const { lines } = split;
   const word = new RegExp(`\\b${name}\\b`);
   for (let n = policy.line; n <= policy.endLine; n++) {
     const line = (lines[n - 1] || '').replace(/\/\/.*$/, '');
@@ -30,8 +52,7 @@ export function fromLine(policy, name, text) {
 
 /** The policies that read a read model, with the kind of trigger they have. */
 export function readersOf(model, view) {
-  return (model.policies || []).filter((p) => (p.from || []).some((f) => f.name === view.name))
-    .map((p) => ({ policy: p, timer: Boolean(p.trigger && p.trigger.schedule) }));
+  return indexOf(model).readers.get(view.name) || [];
 }
 
 function viewPart(model, overlay, view, trigger, text) {
