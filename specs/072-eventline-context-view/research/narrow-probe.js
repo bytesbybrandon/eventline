@@ -53,7 +53,7 @@ console.log('Management nodes on the context map:', (map.match(/\["Management/g)
 
 // The large model: whole board, the mock's narrowing, and an approximation of the plan's selection
 // (a view of the model whose statement arrays are filtered, with events, scopes and indexes left as the whole model's).
-const { largeText } = require('./large-model');
+const { largeText } = require(path.resolve('products/eventline/test/fixtures/large-model'));
 const TEXT = largeText();
 const width = (svg) => Number((svg.match(/width="(\d+)/) || [])[1]);
 const median = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];

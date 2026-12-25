@@ -9,5 +9,6 @@ const { KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern } = require('./
 const { responseOf } = require('./model');
 const { blockComments } = require('./comments');
 const { flowPaths } = require('./flows');
+const { contexts, contextOf, contextTies } = require('./summary');
 
-module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern, responseOf, blockComments, flowPaths };
+module.exports = { parse, ParseError, check, RULES, render, linkMap, KINDS, KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern, responseOf, blockComments, flowPaths, contexts, contextOf, contextTies };

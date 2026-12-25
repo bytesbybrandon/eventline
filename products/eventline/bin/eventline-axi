@@ -147,6 +147,7 @@ program
   .option('-p, --profile <name>', 'Draw the board under a rule set: core (default) | workshop | eventmodeling | slicerm, or an extension\'s ns:name. Repeatable. A list that includes eventmodeling draws the to-do read model an event-started automation implies.', collect, [])
   .option('--links', 'Link each box to the same thing in another diagram (<diagram>.<ext>#<box>, beside this file)')
   .option('--link-base <prefix>', 'Put this in front of every link, such as a folder or a site path')
+  .option('--context <name>', 'Draw only this context: its own statements, with what it uses from other contexts marked')
   .action((kind, file, opts) => {
     const model = loadModel(file, opts);
     if (!model) return;

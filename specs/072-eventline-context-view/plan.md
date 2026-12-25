@@ -112,7 +112,7 @@ Each carries a budget block per PERFORMANCE-STANDARDS.md (Tier, Complexity, CC, 
 
 ### Test model
 
-`research/large-model.js` moves to `products/eventline/test/fixtures/large-model.js`, its header naming only "the reference mock's generator"; `scripts/bench.js` requires it for a narrowed-board row.
+`research/large-model.js` (now moved) went to `products/eventline/test/fixtures/large-model.js`, its header naming only "the reference mock's generator"; `scripts/bench.js` requires it for a narrowed-board row.
 
 ## Project Structure
 

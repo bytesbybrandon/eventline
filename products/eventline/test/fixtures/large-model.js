@@ -1,4 +1,4 @@
-// A generated model with 240 commands in 20 contexts, ported from the reference mock's generator; plan: move to products/eventline/test/fixtures/large-model.js.
+// A generated model of 240 commands in 20 contexts, for trying eventline at that size; ported from the reference mock's generator (spec 072).
 'use strict';
 
 /* Each context, what it is for, the three things in it, and the things of other contexts it reacts to. */
