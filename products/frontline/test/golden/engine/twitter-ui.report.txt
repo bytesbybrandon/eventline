@@ -1,0 +1,21 @@
+frontline twitter-ui.dsl: 3 stated screens (HomeScreen, TweetScreen, ProfileScreen), 0 suggested
+
+Coverage
+1. A command a person starts that no screen offers: none.
+2. A read model meant for people that no screen shows: none.
+3. A refusal code with no message: none.
+4. A list with no empty state: UserTimeline on HomeScreen (twitter-ui.dsl:18).
+5. A screen element that names something the model no longer has: none.
+
+Other gaps
+- Admin has no screen (twitter-ui.dsl:11).
+- Visitor has no screen (twitter-ui.dsl:12).
+
+eventline findings
+- rejection-as-event: Command "user -> postTweet" emits "tweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:45)
+- rejection-as-event: Command "user -> followUser" emits "follow-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:53)
+- rejection-as-event: Command "user -> likeTweet" emits "like-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:62)
+- rejection-as-event: Command "user -> retweet" emits "retweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:70)
+- rejection-as-event: Command "user -> deleteTweet" emits "delete-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-ui.dsl:78)
+- policy-guard: Policy on "tweet-liked" has an unguarded rule (twitter-ui.dsl:89)
+- assumed-events: No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.

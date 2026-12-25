@@ -1,0 +1,23 @@
+frontline twitter-pure.dsl: 0 stated screens, 5 suggested (UserTimelineScreen, who reads it not stated; TweetDetailsScreen, used by: User; UserProfileScreen, who reads it not stated; PostTweetScreen, used by: User; FollowUserScreen, used by: User)
+
+Coverage
+1. A command a person starts that no screen offers: postTweet (User), twitter-pure.dsl:32; followUser (User), twitter-pure.dsl:39; likeTweet (User), twitter-pure.dsl:46; retweet (User), twitter-pure.dsl:53; deleteTweet (User), twitter-pure.dsl:60.
+2. A read model meant for people that no screen shows: cannot tell for UserTimeline (twitter-pure.dsl:14), TweetDetails (twitter-pure.dsl:24) and UserProfile (twitter-pure.dsl:28), since none has a trigger, @query or @projection.
+3. A refusal code with no message: none.
+4. A list with no empty state: nothing to check, since no read model says returns=list or page.
+5. A screen element that names something the model no longer has: none.
+
+Other gaps
+- User has no screen (twitter-pure.dsl:6).
+- Admin has no screen (twitter-pure.dsl:7).
+- Visitor has no screen (twitter-pure.dsl:8).
+- The model has no flow, so the prototype has no path.
+
+eventline findings
+- rejection-as-event: Command "user -> postTweet" emits "tweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:34)
+- rejection-as-event: Command "user -> followUser" emits "follow-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:41)
+- rejection-as-event: Command "user -> likeTweet" emits "like-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:48)
+- rejection-as-event: Command "user -> retweet" emits "retweet-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:55)
+- rejection-as-event: Command "user -> deleteTweet" emits "delete-rejected". If nothing is recorded, write --[...]--> reject CODE instead (twitter-pure.dsl:62)
+- policy-guard: Policy on "tweet-liked" has an unguarded rule (twitter-pure.dsl:73)
+- assumed-events: No command or policy emits: user-authenticated, user-exists, tweet-exists, user-created, user-updated. The model assumes these facts.
