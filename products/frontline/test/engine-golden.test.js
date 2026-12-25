@@ -17,3 +17,12 @@ for (const name of FIVE) {
     assert.equal(r.html, engine(`${name}.html`));
   });
 }
+
+test('FR-005: otherGaps gives each other gap as data, with its id and line and no citation', () => {
+  const r = frontline(fixture('billing.dsl'), { parse, check, file: 'billing.dsl' });
+  assert.deepEqual(r.otherGaps, [
+    { id: 'typed-input', message: 'accountId is typed in by the person, since nothing on the screen supplies it', line: 19 },
+    { id: 'actor-without-screen', message: 'Admin has no screen', line: 10 },
+    { id: 'no-flow', message: 'The model has no flow, so the prototype has no path', line: null },
+  ]);
+});

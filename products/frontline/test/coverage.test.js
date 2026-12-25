@@ -55,3 +55,11 @@ test('a policy\'s from line is found in the text, skipping comments, else the po
   assert.equal(fromLine(policy, 'V', 'x\nevery 1 hours\n  from [W(a)]\n'), 2);
   assert.equal(fromLine(policy, 'V', undefined), 2);
 });
+
+test('spec 073 FR-005: an accepted finding prints with its reason, in the report and on the page', () => {
+  const out = frontline(fixture('accepted.dsl'), { parse, check, file: 'accepted.dsl' });
+  const line = 'unknown-return: ';
+  const printed = out.report.split('\n').find((l) => l.startsWith(`- ${line}`));
+  assert.match(printed, / \(accepted: closed comes later\) \(accepted\.dsl:2\)$/);
+  assert.ok(out.html.includes('(accepted: closed comes later)'));
+});
