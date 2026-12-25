@@ -90,6 +90,8 @@ body { background: var(--navy); }
 .tabs button[aria-pressed="true"] { border-color: currentColor; }
 .nothing { padding: 1rem 1.6rem; }
 #drawing > svg { display: block; max-width: none; }
+#drawing.is-fit { overflow: hidden; }
+#drawing.is-fit > svg { width: 100%; height: 100%; }
 #drawing .nd[data-el] { cursor: pointer; }
 #drawing .nd.is-on > rect { stroke: #fff; stroke-width: 3.5; }
 

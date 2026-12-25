@@ -23,7 +23,8 @@ const PAUSE = 140; // eventline's own pause before it redraws
 const FADE = 200; // how long .sheetover takes to fade in app.css
 // open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
 // also is the other names that the pressed part of the architecture stands for.
-const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, cached: new Set() });
+// fit shrinks the drawing of the model until all of it is on screen.
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, cached: new Set() });
 
 let example = '';
 let ui = fresh();
@@ -203,8 +204,11 @@ function drawFull() {
   $('full-say').textContent = s.asks;
   $('tabs').hidden = ui.stand !== 'screens';
   $('legend').hidden = ui.stand !== 'arch';
+  $('drawing').classList.toggle('is-fit', ui.fit && ui.stand === 'model');
   if (ui.stand === 'model') {
     $('drawing').innerHTML = r.board;
+    const svg = $('drawing').querySelector('svg');
+    svg.style.maxHeight = `${svg.viewBox.baseVal.height * 1.25}px`; // fitting never blows up a small model
     for (const box of $('drawing').querySelectorAll('.nd[data-id]')) {
       const name = nameOf(box);
       if (known(name)) box.dataset.el = name;
@@ -234,7 +238,10 @@ function drawAround() {
   $('ways').hidden = false;
   for (const w of $('ways').querySelectorAll('[data-way]')) w.setAttribute('aria-pressed', String((w.dataset.way === 'drawing') === ui.open));
   for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open && ui.stand !== 'arch';
-  $('fit').hidden = !ui.open || ui.stand !== 'arch';
+  $('fit').hidden = !ui.open || ui.stand === 'screens';
+  // On the model it stays on until it is pressed again; the architecture has zoom buttons to get back with.
+  if (ui.stand === 'model') $('fit').setAttribute('aria-pressed', String(ui.fit));
+  else $('fit').removeAttribute('aria-pressed');
   $('state').hidden = !behind;
   $('state').textContent = behind;
 }
@@ -419,7 +426,15 @@ view.addEventListener('click', (ev) => {
   if (ui.open) arch.zoomBy(Number(by));
   else zoomBy(Number(by));
 });
-$('fit').addEventListener('click', () => arch.fit());
+$('fit').addEventListener('click', () => {
+  if (ui.stand === 'arch') {
+    arch.fit();
+    return;
+  }
+  ui.fit = !ui.fit;
+  drawView();
+  showChosen();
+});
 view.addEventListener('wheel', (ev) => {
   if (narrow.matches && !ev.ctrlKey) return; // there, the wheel scrolls the page
   ev.preventDefault();
