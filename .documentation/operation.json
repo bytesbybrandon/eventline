@@ -1,30 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "5f6fb6698b43443c5a33712a4fdc0958e8f19f0fe7f6cbf3322552dd4ea20cc2",
-  "source_fingerprint": "d8db2b5696ca3ef361cb702059a8c83e6c0c6238b1b98453b41f68aa6b05006b",
-  "checkpoint_hash": "e0b9c187a0e23290e555ef455038a0e8955b648979b49c1322bb77d99a0b12e8",
+  "plan_hash": "df32451d1b254baa6a4c72d21a62e34805818f1243fcc7794947a54f7f206405",
+  "source_fingerprint": "3d957ea078aa4f67c8e1f3f93fa1da5a3dac941ae72012cc3f1d5526e25c4f77",
+  "checkpoint_hash": "155898ee8c4540ff4674fedf624bdaebed5abe79927511ee04b96b75a38c19c5",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/archline/README.md",
+      "path": "products/frontline/README.md",
       "status": "completed",
-      "output_hash": "e415c0be2d394fed7950feb8505b3d7dd6b46802bae807f16560b869b1a3b1e1"
+      "output_hash": "0f600dd18b1f35a5d94a9f1f96d4222ce0ee29bbd921838c5ce62ebfb88481b0"
     },
     {
       "id": "OP-002",
       "type": "edit",
       "path": "README.md",
       "status": "completed",
-      "output_hash": "f403a015377ad6e7544f6db66b7f27913c431ac0a702dcb9161fefdafee49c05"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/archline/docs/guardrails/RELEASE.md",
-      "status": "completed",
-      "output_hash": "8be831c454ffde5ba713a39aba00e9ae95f95b44d5f1bfe833401712df507ce8"
+      "output_hash": "dc54c6a5bfaa9dc4facbe3a6a6ca73e2a14afd7a708e21d3bb8f7b5f7fabaf7d"
     }
   ]
 }
