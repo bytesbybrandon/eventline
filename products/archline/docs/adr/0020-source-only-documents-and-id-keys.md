@@ -22,4 +22,4 @@ Draft keys went by name alone, so a rename in eventline lost an element's positi
 ## Consequences
 
 - Opening a document parses and translates its model, so it costs about as much as an import.
-- Services, workers and actors still have name keys, since `scale`, `run`, `group`, `unit` and `primary` lines name them and their fields are keyed by name.
+- Services, workers and actors kept name keys here, since `scale`, `run`, `group`, `unit` and `primary` lines name them; ADR-0022 keys them by `@id` too.

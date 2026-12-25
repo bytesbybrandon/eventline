@@ -1,5 +1,5 @@
-// Translation slice: an eventline model becomes a mode-neutral architecture draft. No ids from eventline exist,
-// so draft keys are namespaced names: shortcut: renames in eventline break trace identity, upgrade when eventline has ids.
+// Translation slice: an eventline model becomes a mode-neutral architecture draft. An element with an eventline @id is
+// keyed by it, so a rename keeps its node (spec 009 B9, spec 011); else draft keys are namespaced names.
 import { ok, fail, unexpectedError } from '../domain/result.js';
 import { CACHE_ENGINES, DURATION } from '../domain/data.js';
 
@@ -85,8 +85,20 @@ function scopes(list) {
   return { shown, find, named: (name, context) => { const x = find(name, context); return x ? shown(x) : name; } };
 }
 
+// An @id written on elements of different names names none of them, as eventline's duplicate-id warns, so the elements
+// keep their name keys and a line by that id names nothing (spec 011 D9).
+function sharedIds(model) {
+  const names = new Map();
+  for (const list of ELEMENT_LISTS) {
+    for (const x of model[list] || []) if (x.id) names.set(x.id, new Set([...(names.get(x.id) || []), String(x.name).toLowerCase()]));
+  }
+  return new Set([...names].filter(([, n]) => n.size > 1).map(([id]) => id));
+}
+
 // The draft being built, with its helpers: one node per key, refs merged, and edges in the order they are drawn.
 function draftBuilder(model) {
+  const shared = sharedIds(model);
+  const usable = (id) => (id && !shared.has(id) ? id : undefined);
   // edges holds what each actor sends and the store writes; the rest are facts the domain draws edges from (edgesOf).
   const draft = { nodes: [], edges: [], groups: [], apiRefs: [], storeRefs: [], policies: [], commandReads: [] };
   const services = new Set((model.services || []).map((s) => String(s.name).toLowerCase()));
@@ -94,7 +106,10 @@ function draftBuilder(model) {
   // A name that works for a policy is that worker wherever it appears, also as a command's issuer (spec 002 F3).
   const workers = new Set((model.policies || []).flatMap((p) => (p.rules || []).map((r) => r.worker)).filter(Boolean).map((w) => String(w).toLowerCase()));
   const isWorker = (name) => workers.has(String(name).toLowerCase());
-  const node = (role, kind, name, refs = [name], k = key(role, name)) => {
+  // A node takes the @id of its role's declaration, found by name wherever the element appears (spec 011 D3).
+  const declared = { actor: model.actors, service: model.services, worker: model.workers };
+  const idOf = (role, name) => usable((declared[role] || []).find((x) => x.id && String(x.name).toLowerCase() === String(name).toLowerCase())?.id);
+  const node = (role, kind, name, refs = [name], k = draftKey(role, { id: idOf(role, name), name })) => {
     const ex = draft.nodes.find((n) => n.key === k);
     if (ex) ex.refs = [...new Set([...ex.refs, ...refs])];
     else draft.nodes.push({ key: k, role, kind, label: String(name), refs: [...new Set(refs)] });
@@ -104,8 +119,8 @@ function draftBuilder(model) {
   const participant = (name) => (isService(name) ? node('service', 'service', name) : actor(name));
   const edge = (from, to, rel, label = rel) => draft.edges.push({ from, to, rel, label });
   const views = scopes(model.views);
-  const viewKey = (v) => draftKey('read-model', v);
-  return { draft, isService, node, actor, participant, edge, usesStore: false, views, viewKey, commands: scopes(model.commands) };
+  const viewKey = (v) => draftKey('read-model', { ...v, id: usable(v.id) });
+  return { draft, isService, node, actor, participant, edge, usesStore: false, views, viewKey, usable, commands: scopes(model.commands) };
 }
 
 // Declared services, actors, boundaries and one edge per participant into the API, labelled with the commands it sends.
@@ -206,15 +221,19 @@ function ownersOf(model, shown) {
   return { owned, serviceOf };
 }
 
+// A service takes the id of the context, boundary or declared service it stands for (spec 011 D2).
+const idIn = (list, name) => (list || []).find((x) => x.name === name && x.id)?.id;
+const serviceIdOf = (model, name) => idIn(model.contexts, name) ?? idIn(model.boundaries, name) ?? idIn(model.services, name);
+
 // The services of a split design, with where each store can be sharded: @arch.shard says so, the boundary's parameters
 // are the candidates.
-function servicesFrom(model, owned, shardOf) {
+function servicesFrom(model, owned, shardOf, usable) {
   // Two contexts can share a boundary name: it is looked up in the service's context first (spec 009 B8).
   const boundaries = scopes(model.boundaries);
   return [...owned].map(([name, s]) => {
     const bounds = [name, ...s.boundaries].map((n) => boundaries.find(n, s.context)).filter(Boolean);
     return {
-      key: key('microservice', name), label: name, boundaries: [...s.boundaries], commands: [...s.commands], events: [...s.events],
+      key: draftKey('microservice', { id: usable(serviceIdOf(model, name)), name }), label: name, boundaries: [...s.boundaries], commands: [...s.commands], events: [...s.events],
       shards: [...new Set(bounds.map(shardOf).filter(Boolean))],
       params: [...new Set(bounds.flatMap((b) => (b.params || []).map(plainName)))],
     };
@@ -222,17 +241,15 @@ function servicesFrom(model, owned, shardOf) {
 }
 
 // Ids written with @id(...), so .arch lines can name an element as #id and keep working when eventline renames it.
-// A service takes the id of the context, boundary or declared service it stands for.
 function idsFrom(model, services, b) {
-  const idOf = (list, name) => (list || []).find((x) => x.name === name && x.id)?.id;
   const ids = [
     ...(model.commands || []).filter((c) => c.id).map((c) => ({ id: c.id, kind: 'command', name: b.commands.shown(c) })),
     ...(model.views || []).filter((v) => v.id).map((v) => ({ id: v.id, kind: 'read-model', name: b.views.shown(v) })),
-    ...services.map((s) => ({ id: idOf(model.contexts, s.label) ?? idOf(model.boundaries, s.label) ?? idOf(model.services, s.label), kind: 'service', name: s.label })).filter((x) => x.id),
+    ...services.map((s) => ({ id: serviceIdOf(model, s.label), kind: 'service', name: s.label })).filter((x) => x.id),
     ...(model.workers || []).filter((w) => w.id).map((w) => ({ id: w.id, kind: 'worker', name: w.name })),
     ...(model.declarations || []).filter((d) => d.id).map((d) => ({ id: d.id, kind: 'event', name: d.name })),
   ];
-  return ids.filter((x, i) => ids.findIndex((y) => y.id === x.id && y.kind === x.kind && y.name === x.name) === i);
+  return ids.filter((x, i) => b.usable(x.id) && ids.findIndex((y) => y.id === x.id && y.kind === x.kind && y.name === x.name) === i);
 }
 
 /**
@@ -258,7 +275,7 @@ export function translateEventlineModel(model) {
   const shown = b.commands.shown;
   for (const c of model.commands || []) draft.commandEvents[shown(c)] = [...new Set([...(draft.commandEvents[shown(c)] || []), ...recordedBy(c)])];
   const { owned, serviceOf } = ownersOf(model, shown);
-  draft.services = servicesFrom(model, owned, shardOf);
+  draft.services = servicesFrom(model, owned, shardOf, b.usable);
   draft.ids = idsFrom(model, draft.services, b);
   draft.shards = [...new Set((model.boundaries || []).map(shardOf).filter(Boolean))];
   draft.readModels = (model.views || []).map((v) => ({ key: b.viewKey(v), label: b.views.shown(v), name: v.name, params: (v.params || []).map(plainName), cache: caches.get(v) ?? null, update: v.update ?? null, context: v.context ?? null,

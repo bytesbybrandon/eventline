@@ -172,7 +172,7 @@ const groupingsOf = (overlay) => [...overlay.style.groups, ...overlay.deploy.uni
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-const scalesFor = (overlay, key) => overlay.deploy.scales.filter((s) => targetKey(overlay.deploy.units, s.target) === key);
+const scalesFor = (overlay, key, ids) => overlay.deploy.scales.filter((s) => targetKey(overlay.deploy.units, s.target, ids) === key);
 
 /**
  * Writes the style line in place of the current one, or after the header lines.
@@ -219,7 +219,7 @@ export const addGrouping = (text, { names, ...grouping }, refs, overlay) => appe
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-const runsFor = (overlay, key) => overlay.deploy.runs.filter((r) => runKey(overlay.deploy.units, r.target) === key);
+const runsFor = (overlay, key, ids) => overlay.deploy.runs.filter((r) => runKey(overlay.deploy.units, r.target, ids) === key);
 /**
  * The primary lines that set up the store with this key.
  *
@@ -231,7 +231,7 @@ const runsFor = (overlay, key) => overlay.deploy.runs.filter((r) => runKey(overl
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-const primariesFor = (overlay, key) => overlay.data.primaries.filter((p) => primaryTarget(groupingsOf(overlay), p.target) === key);
+const primariesFor = (overlay, key, ids) => overlay.data.primaries.filter((p) => primaryTarget(groupingsOf(overlay), p.target, ids) === key);
 
 /**
  * Writes one line for something: in place of the first line it has, dropping any others, or at the end. A null line
@@ -331,7 +331,7 @@ const settings = ({ kind, shard, replicas, relay }) => [
  */
 export function setRun(text, key, name, on, refs, overlay) {
   const ready = enable(text, ['style', 'deploy'], overlay);
-  const existing = runsFor(overlayOf(text, ready, refs, overlay), key);
+  const existing = runsFor(overlayOf(text, ready, refs, overlay), key, refs?.ids);
   const max = on === 'functions' ? existing[0]?.max : null;
   return upsert(ready, existing, on && `run ${refFor(refs, ['service', 'worker'], name)} on ${on}${max ? ` { max: ${max} }` : ''}`);
 }
@@ -380,7 +380,7 @@ export const removeStore = (text, id, overlay = parseArch(text).overlay) => upse
 export function setPrimary(text, key, name, values, refs, overlay) {
   const ready = enable(text, ['style', 'deploy', 'data'], overlay);
   const parts = settings(values);
-  return upsert(ready, primariesFor(overlayOf(text, ready, refs, overlay), key), parts.length ? `primary ${name === null ? '' : `${refFor(refs, SERVICE, name)} `}{ ${parts.join('; ')} }` : null);
+  return upsert(ready, primariesFor(overlayOf(text, ready, refs, overlay), key, refs?.ids), parts.length ? `primary ${name === null ? '' : `${refFor(refs, SERVICE, name)} `}{ ${parts.join('; ')} }` : null);
 }
 
 /**
@@ -656,7 +656,7 @@ export function removeGrouping(text, id, overlay = parseArch(text).overlay) {
  */
 export function setScale(text, key, name, instances, refs, overlay) {
   const ready = enable(text, ['style', 'deploy'], overlay);
-  const existing = scalesFor(overlayOf(text, ready, refs, overlay), key);
+  const existing = scalesFor(overlayOf(text, ready, refs, overlay), key, refs?.ids);
   return upsert(ready, existing, `scale ${refFor(refs, SERVICE, name)} fixed ${instances}`);
 }
 
@@ -672,7 +672,7 @@ export function setScale(text, key, name, instances, refs, overlay) {
  * - Caching: none
  */
 export function removeScale(text, key, refs, overlay = read(text, refs).overlay) {
-  return edit(text, scalesFor(overlay, key).map((st) => replace(st, [])));
+  return edit(text, scalesFor(overlay, key, refs?.ids).map((st) => replace(st, [])));
 }
 
 /**
