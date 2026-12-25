@@ -63,6 +63,8 @@ declare module "productline-project" {
     list(): Summary[];
     open(id: string): OpenResult;
     create(fields: { name?: string; text: string; project?: ProjectPart }): WriteResult;
+    duplicate(id: string): WriteResult;
+    remove(id: string): { ok: true; restore: () => WriteResult } | Failure;
     write(base: ProjectRecord, next: ProjectRecord): WriteResult;
     apply(from: ProjectRecord, to: ProjectRecord): WriteResult;
     keepMine(next: ProjectRecord): WriteResult;

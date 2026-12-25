@@ -4,6 +4,11 @@ import { ESLint } from "eslint";
 
 const SAMPLES = [
   {
+    filePath: "src/components/KeptRuleCheck.tsx",
+    text: 'import complete from "eventline-app/complete";\nimport editing from "../../../../eventline/site/app/editing.js";\nexport const A = () => String([complete, editing]);\n',
+    expected: ["1 eventline-app", "2 eventline-app"],
+  },
+  {
     filePath: "src/components/EngineRuleCheck.tsx",
     text: 'import { project } from "archline-axi";\nimport { turnOn } from "productline-project";\nimport { projectStore } from "@/lib/project-store";\nimport { frontline } from "frontline-axi";\nexport const A = () => String([project, turnOn, projectStore, frontline]);\n',
     expected: ["1 archline-axi", "2 productline-project", "3 @/lib/project-store", "4 frontline-axi"],
@@ -36,7 +41,7 @@ for (const { filePath, text, expected } of SAMPLES) {
   const [result] = await eslint.lintText(text, { filePath });
   const got = result.messages
     .filter((m) => m.ruleId === "no-restricted-imports")
-    .map((m) => `${m.line} ${["archline-axi", "productline-project", "@/lib/project-store", "frontline-axi"].find((name) => m.message.includes(name)) ?? m.message}`);
+    .map((m) => `${m.line} ${["archline-axi", "productline-project", "@/lib/project-store", "eventline-app", "frontline-axi"].find((name) => m.message.includes(name)) ?? m.message}`);
   if (got.join() !== expected.join()) {
     console.error(`The import rules reported [${got}] for ${filePath}; expected [${expected}]. See eslint.config.js.`);
     failed = true;
