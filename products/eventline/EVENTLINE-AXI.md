@@ -254,6 +254,16 @@ const { text, error } = format(source); // never throws
 `error` is null on success, the `ParseError` when the source does not parse, or a `FormatError` when formatting would have changed the model, which is a formatter bug to report.
 On an error `text` is the source unchanged.
 
+A tool that only parses can load the parser on its own, without the rules and the diagram the main entry carries:
+
+```js
+const { parse } = require('eventline-axi/parser');
+
+const model = parse(text); // the same parse as the main entry, and it throws the same ParseError
+```
+
+`eventline-axi/parser` exports `parse` only; check a thrown error's numeric `line` to tell a `ParseError` from a bug.
+
 ## Output Formats
 
 - `toon` (default) - Token-efficient structured output

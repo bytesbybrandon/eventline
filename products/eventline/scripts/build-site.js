@@ -30,6 +30,14 @@ const MINIFY = { compress: true, mangle: true, keep_classnames: true, format: { 
 const STUBS = new Map([[path.join(root, 'lib', 'rules', 'extensions.js'), "module.exports = { run() { throw new Error('Extensions are not loaded in the browser'); } };"]]);
 
 const lib = (p) => path.join(root, 'lib', ...p.split('/'));
+
+/* Every file main() writes in site/, relative to site/: main() writes only through out(), and the dev server's
+ * live reload plugin reads OUTPUTS to tell the build's own writes from a contributor's edits (spec 066). */
+const EXAMPLES = ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure'];
+const OUT = { dsl: 'twitter-pure.dsl', board: 'assets/eventmodel.svg', main: 'eventline.js', format: 'format.js', diagrams: 'diagrams.js', playground: 'playground.js' };
+const example = (name) => `examples/${name}.dsl`;
+const OUTPUTS = [OUT.dsl, OUT.board, ...EXAMPLES.map(example), OUT.main, OUT.format, OUT.diagrams, OUT.playground];
+const out = (p) => path.join(root, 'site', ...p.split('/'));
 const rel = (file) => path.relative(root, file).split(path.sep).join('/');
 
 /* The diagrams site/diagrams.js holds (#196). site/eventline.js gets a stub for each module that forwards to
@@ -119,25 +127,24 @@ async function main() {
   const text = fs.readFileSync(src, 'utf8');
   const model = parse(text);
 
-  fs.copyFileSync(src, path.join(root, 'site', 'twitter-pure.dsl'));
-  fs.mkdirSync(path.join(root, 'site', 'assets'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'site', 'assets', 'eventmodel.svg'), render(model, 'eventmodel', 'svg', 'dark'));
-  fs.mkdirSync(path.join(root, 'site', 'examples'), { recursive: true });
-  for (const f of ['rate-limiter', 'payment-webhook', 'billing', 'twitter-pure']) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), path.join(root, 'site', 'examples', `${f}.dsl`));
+  fs.copyFileSync(src, out(OUT.dsl));
+  fs.mkdirSync(path.dirname(out(OUT.board)), { recursive: true });
+  fs.writeFileSync(out(OUT.board), render(model, 'eventmodel', 'svg', 'dark'));
+  fs.mkdirSync(path.dirname(out(example(EXAMPLES[0]))), { recursive: true });
+  for (const f of EXAMPLES) fs.copyFileSync(path.join(root, 'examples', `${f}.dsl`), out(example(f)));
   const b = bundles();
   const withBanner = (preamble) => ({ ...MINIFY, format: { ...MINIFY.format, preamble } });
   for (const [name, preamble] of [['main', BANNER], ['format', FORMAT_BANNER], ['diagrams', DIAGRAMS_BANNER]]) b[name].min = (await minify(b[name].code, withBanner(preamble))).code;
-  fs.writeFileSync(path.join(root, 'site', 'eventline.js'), `${b.main.min}\n`);
-  fs.writeFileSync(path.join(root, 'site', 'format.js'), `${b.format.min}\n`);
-  fs.writeFileSync(path.join(root, 'site', 'diagrams.js'), `${b.diagrams.min}\n`);
+  fs.writeFileSync(out(OUT.main), `${b.main.min}\n`);
+  fs.writeFileSync(out(OUT.format), `${b.format.min}\n`);
+  fs.writeFileSync(out(OUT.diagrams), `${b.diagrams.min}\n`);
   // RegExp's own source already escapes '/' and line terminators, so it is safe inside a regex literal.
-  const pg = path.join(root, 'site', 'playground.js');
   const head = `const HEAD = /${new RegExp(declarationPattern()).source}/;`;
-  fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
+  fs.writeFileSync(out(OUT.playground), fs.readFileSync(out(OUT.playground), 'utf8').replace(/const HEAD = \/.*\/;/, () => head));
   console.log('site: twitter-pure.dsl, assets/eventmodel.svg, eventline.js, format.js and diagrams.js rebuilt');
 }
 
-module.exports = { bundles, SHARED, SPLIT };
+module.exports = { bundles, SHARED, SPLIT, OUTPUTS };
 
 if (require.main === module) {
   main().catch((err) => {
