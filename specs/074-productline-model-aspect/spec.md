@@ -189,7 +189,7 @@ Owner decisions given with the lane, applied here:
 - Q: What is the app built with? → A: React and Vite, in the productline app of spec 071.
 - Q: Which look? → A: archline's current theme and components as a placeholder; no new look, no visual reference re-baselined, archline's app unchanged.
 - Q: Licensing? → A: The app keeps the app's license, set in its own lane, and this lane does not touch licensing.
-- Q: A context picker for large models? → A: Yes, with `eventline-axi` 1.30.0's `contexts`, `contextOf` and `render` with a context (spec 072); this spec places it in slice 2 (D7), for the team lead to confirm in question 1.
+- Q: A context picker for large models? → A: Yes, with `eventline-axi` 1.30.0's `contexts`, `contextOf` and `render` with a context (spec 072); it goes to slice 2, with the diagrams it narrows (D7, owner answer to question 1).
 
 Owner answers at spec review, accepting each recommendation:
 
@@ -205,12 +205,14 @@ Owner answers at spec review, accepting each recommendation:
 - **FR-001**: productline's app MUST use eventline's `complete.js` and `editing.js` unchanged, so eventline's app and productline's run the same completion and editing logic until eventline's app retires.
   The app MUST reach them through a Vite alias to `products/eventline/site/app/`, listed in `optimizeDeps.include` so the dev server prebundles them as the build does (owner decision).
 - **FR-002**: Only one adapter file in the app MAY import the kept logic, as only `src/lib/archline.ts` and `src/lib/engine.ts` may import the engine; a lint rule like `engineOnly` MUST fail any other file that imports it, and a sample view that does MUST make the check fail.
+  The rule MUST be a `no-restricted-imports` `patterns` entry for the alias and one for any relative path that reaches `products/eventline/site/app/`, with the adapter file exempt, as `engineOnly` and `storeOnly` are path entries for their packages.
 - **FR-003**: The kept logic MUST behave the same in the dev server and in the build; an e2e spec on the built app and one on the dev server MUST each get a suggestion from `complete.js`.
 - **FR-004**: eventline's tests of the kept files and of the files they need (`app-complete.test.js`, `app-editing.test.js`, `block-comments.test.js`, `keywords.test.js`) MUST pass unchanged, and eventline's app MUST load them as it does today.
 - **FR-005**: The highlighter MUST get block comment spans from eventline's own `blockComments`, through the same seam as the kept logic, without loading eventline's rules or drawing.
 - **FR-006**: The app's `eventline-axi` dependency MUST be the 1.30.0 tarball, as `products/archline` pins its dependencies, because slice 2's context picker needs 1.30.0's `contexts`, `contextOf` and `render` with a context; this slice needs nothing from 1.30.0 and moves the pin so slice 2 holds no dependency change.
 - **FR-007**: The archline build MUST NOT hold the kept logic, its adapter, or any module of this slice; `FORBIDDEN.archline` in `vite.config.ts` MUST list the projects menu, the editor and its parts, the eventline adapter, and the kept files' real path, so the module graph check of spec 071 FR-004 fails when one of them is there.
-- **FR-008**: `Workspace.tsx` MUST gain one optional prop, `projectBar`, in the way spec 071 added `modelPanel`: the header shows it in place of archline's document title when given, and nothing changes when it is not, so archline's `/app` renders as before and its e2e and pixel checks pass unchanged.
+- **FR-008**: `Workspace.tsx` MUST gain one optional prop, `projectBar`, in the way spec 071 added `modelPanel`, and pass it to `AppHeader.tsx`, which renders it right after the Logo link.
+  When `projectBar` is given, `AppHeader` MUST NOT render its own `storageOk` "Not saved" badge (`storage-warning`), because the saved state inside `projectBar` says it (FR-017); when it is not given, `AppHeader` renders exactly as today, so archline's `/app` is unchanged and its e2e and pixel checks pass unchanged.
 
 ### The projects menu
 
@@ -221,18 +223,18 @@ Owner answers at spec review, accepting each recommendation:
 - **FR-013**: Opening, creating or deleting MUST end the open project's burst first, as spec 071 FR-041 says, and MUST NOT go ahead when that ends in a conflict, `storage` or `deleted`, showing that outcome as spec 071 FR-044 says; after opening or creating, focus MUST be in the editor.
 - **FR-014**: Rename MUST ask for the name in a dialog that refuses an empty name and allows at most 120 characters, and MUST save it through the store as a name set by the user, so it no longer follows the `system` line; the open project's rename is its own change after the burst ends, and a failed write (`storage`, `deleted`, `conflict`, `practice`) MUST show a message with the reason and keep the old name.
 - **FR-015**: Duplicate MUST create a project named "*name* copy" through the store with every part of the project, `project` as stored included (Architecture with its text, positions and timeline, hidden or not), except a practice record's copy, which has the model only and no `practice`; it MUST leave the open project open; a failed insert (`storage`, `deleted`) MUST show a message with the reason.
-- **FR-019**: This changes spec 069's store contract for `duplicate`, which copied only the name and text: productline's store `duplicate` MUST copy `project`, and `products/productline/test/contract.test.js` (the assertion at line 64 that a duplicate has no `project`) MUST assert the new rule; eventline's own duplicate keeps copying the model only, and that record still opens in productline as a project with only the Model.
 - **FR-016**: Delete MUST ask to confirm, then remove the project through the store, and show a message with "Undo" for 10 seconds that restores the record as it was; when the deleted project was open, an empty project MUST open, and Undo MUST reopen the restored project with focus in the editor while the empty project is still untyped.
   A failed remove (`storage`, `deleted`) MUST show a message with the reason and leave the list as storage holds it; a failed restore MUST say that browser storage is full or blocked.
-- **FR-017**: The header MUST show the open project's name and its saved state in words, the document title MUST be "*name* - productline", and the state MUST be exactly one of:
+- **FR-017**: The header MUST show the open project's name and its saved state in words, the document title MUST be "*name* - productline", and the state MUST be exactly one of the following, the first that applies winning:
+  "Not saved: changed in another tab" while a conflict dialog waits, even while typing goes on in memory;
+  "Not saved: deleted in another tab" while the `deleted` message waits;
+  "Not saved: storage full or blocked" after a `storage` result, until a write succeeds, even while a new burst is under way;
   "Draft" while the project is in memory only (spec 071 FR-020);
   "Saving" while a burst is under way, that is, the text on screen differs from the base record;
-  "Saved" when no burst is under way and the last write succeeded;
-  "Not saved: storage full or blocked" after a `storage` result, until a write succeeds;
-  "Not saved: changed in another tab" while a conflict dialog waits;
-  "Not saved: deleted in another tab" while the `deleted` message waits.
+  "Saved" otherwise, when no burst is under way and the last write succeeded.
   This word replaces spec 071's "Not saved" badge in the productline header, so "Not saved" appears once.
 - **FR-018**: The Model panel MUST NOT keep spec 071's plain project list.
+- **FR-019**: This changes spec 069's store contract for `duplicate`, which copied only the name and text: productline's store `duplicate` MUST copy `project`, and `products/productline/test/contract.test.js` (the assertion at line 64 that a duplicate has no `project`) MUST assert the new rule; eventline's own duplicate keeps copying the model only, and that record still opens in productline as a project with only the Model.
 
 ### The editor
 
@@ -258,10 +260,12 @@ Owner answers at spec review, accepting each recommendation:
 ### Format and status
 
 - **FR-050**: "Format" MUST lay the model out with `eventline-axi/format` and apply it as `editing.js` `replaceAll` says; a formatter refusal MUST show its reason in a message; it MUST be disabled on read-only text.
+  When the text does not parse, "Format" MUST do nothing and show no message, because the status line already names the error (parity P38).
 - **FR-051**: A status line under the editor MUST say, as a live status, the counts of commands, events, read models and policies when the text parses, that there is nothing to read yet when it is empty, and the parser's first error and its line when it does not parse.
 - **FR-052**: The line of that error MUST be marked beside the editor with a glyph as well as color.
 - **FR-053**: The status line MUST follow the text 140 ms after the last key, the pause of spec 069 FR-012, at the same pause as Architecture's redraw (spec 071 FR-030).
-  Each text MUST be parsed once: the `parse` that `src/lib/archline.ts` injects keeps the last text and its result or error, so the status line, the completion names, and the redraw's `openArchitecture` and `translate` calls all share that one parse; with Architecture off, the status line's parse is the only one.
+  Each text MUST be parsed once: a productline-only module, never `src/lib/archline.ts`, whose `parse` archline's `/app` also uses, wraps the parser with a cache keyed by text that holds two entries, the current text and `drawn`, each with its model or its error; `use-project` injects that `parse` into `openArchitecture` and `translate`, and the status line and the completion names read the same entry, so they share one parse with the redraw; with Architecture off, the status line's parse is the only one.
+  Callers MUST NOT change a cached model; archline's `importEventlineDsl` does not: run on each of the seven examples in `products/eventline/examples/` with a parse that returns a model, the model stays deep-equal to a fresh parse of the same text (probed on 2026-12-25).
 - **FR-054**: The productline header MUST fit 320, 390, 768 and 1024 px screens, with the Model alone and with Architecture on, as archline's `e2e/header-fit.spec.ts` checks archline's: no scrolling inside the header, no page overflow, every control on screen and at least 24 px square.
 
 ### Guards and checks
@@ -269,6 +273,7 @@ Owner answers at spec review, accepting each recommendation:
 - **FR-060**: `npm run build` MUST keep both route weight checks passing, productline's `/` under its 285 kB ceiling, and the pull request MUST report productline's `/` and archline's three routes before and after.
 - **FR-061**: archline's e2e suite MUST pass unchanged in CI's pinned image, and no file under `e2e/visual/references/` MAY change.
 - **FR-062**: Every acceptance scenario and edge case of this spec MUST have an e2e spec in the productline suite, and the ten behaviours of `app-editor.test.js` MUST each be one of them.
+  These spec 071 e2e specs MUST change with it: `e2e-productline/model-only.spec.ts` lines 32 and 43 and `e2e-productline/tabs.spec.ts` line 60, which read `project-list` in the Model panel, to read the projects menu; `e2e-productline/store-results.spec.ts` lines 16 and 36, which expect the `storage-warning` badge text "Not saved", to expect FR-017's "Not saved: storage full or blocked"; and `model-only.spec.ts` line 22, which reads `project-name` in the Model panel, to read the name in the header.
 - **FR-063**: Nothing under `products/eventline/site/` MAY change, and `site/eventline.js`, `site/format.js` and `site/diagrams.js` MUST keep their sizes.
 
 ## Key Entities
@@ -282,7 +287,7 @@ Owner answers at spec review, accepting each recommendation:
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: Every row of [parity.md](parity.md) marked "same" behaves the same when walked in eventline's app and in productline's on the same saved models, and the walk's result for each row is recorded in the pull request.
-- **SC-002**: With `twitter-pure.dsl`, the largest example, and with `e2e-productline/fixtures/model-30k.dsl`, a committed model of at least 30 kB that parses, made of `twitter-pure.dsl`'s statements repeated in numbered contexts, the editor's text and highlighting are updated within 50 ms of a key, measured from the key event to the first animation frame after the highlight changes with the page's own clock (`performance.mark`), in CI's pinned image; this is this slice's budget, not eventline's edit loop budget, which also covers the checks and the board.
+- **SC-002**: With `products/eventline/examples/twitter-pure.dsl`, the largest example, and with `e2e-productline/fixtures/model-30k.dsl`, a committed model of at least 30 kB that parses, made of `twitter-pure.dsl`'s statements repeated in numbered contexts, the editor's text and highlighting are updated within 50 ms of a key, measured from the key event to the first animation frame after the highlight changes with the page's own clock (`performance.mark`), in CI's pinned image; this is this slice's budget, not eventline's edit loop budget, which also covers the checks and the board.
 - **SC-003**: The status line and the error mark follow a key within 300 ms on the same two models, the 140 ms pause included, measured from the key event to the status line's change with `performance.mark`, in CI's pinned image.
 - **SC-004**: `npm test` at the root, and `npm run lint`, `npm run typecheck`, `npm run build`, `npm run e2e` and `npm run e2e:productline` in `products/productline/app`, pass.
 - **SC-005**: The accessibility check of the published pages (`scripts/a11y.js`) passes, and axe in the productline e2e suite finds no serious or critical violation with the projects menu open and with the completion list open, since `scripts/a11y.js` checks each page as it loads.
@@ -305,7 +310,7 @@ Owner answers at spec review, accepting each recommendation:
 - Retiring eventline's app and forwarding its addresses (lanes B3 and C5).
 - A rename action that carries positions across (spec 069 FR-017).
 - Any change to eventline's app, homepage or bundles, or to licensing.
-- Any change to archline's app other than FR-008's one optional `Workspace.tsx` prop, which leaves archline's `/app` as it is, with its e2e and pixel checks green.
+- Any change to archline's app other than FR-008's optional `projectBar` prop in `Workspace.tsx` and `AppHeader.tsx`, which leaves archline's `/app` as it is, with its e2e and pixel checks green.
 
 ## Questions for the team lead
 
@@ -315,7 +320,7 @@ All four were answered by the owner on 2026-12-25 with the recommended option; s
 1. **First pull request (D1):** seam, projects menu and editor with completion, as proposed; or the seam and the projects menu alone, with the editor next; or everything up to diagrams in one pull request?
    Recommended: as proposed, because it replaces both of spec 071's placeholders and fits the route weight.
    This puts the context picker in slice 2, with the diagrams it narrows (D7), since slice 1 draws no eventline diagram.
-2. **The seam (FR-001):** see the marker.
+2. **The seam (FR-001):** how does the app reach the kept logic: a build alias, a private workspace package name for `site/app/`, or a copy in the app?
    Recommended: the build alias, because it is the roadmap's plan, changes no eventline file, reaches `blockComments` (FR-005) the same way, and the probe showed dev and build agree with prebundling.
    Its costs: it reaches into eventline's folder by path, which the boundary test does not scan in `.ts` files, so FR-002 confines it to one adapter file; and it bundles eventline's keywords and comment scanner from the source beside the tarball's parser, which are byte-identical to the tarball's today, plus a second copy of `comments.js`.
    Second: a private workspace package name for `site/app/`, which imports by name but adds a `package.json` under `site/app/` (an exception to FR-063), a workspace and a lockfile change, and still needs a path or the main entry for `blockComments`.
