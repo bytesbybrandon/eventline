@@ -44,8 +44,9 @@ productline is one app, and each project chooses which aspects it uses (decided)
 | `shop.front` | Layout choices and refusal messages (`front` is a working name) | Screens |
 
 These are eventline's existing sidecar files, so the command-line tools can read an exported project.
-Which aspects are on, diagram positions and undo history are also part of a project, but not part of any of these files.
-Where they are kept is settled in the first step.
+Which aspects are on, diagram positions and the timeline are also part of a project, but not part of any of these files.
+Undo is kept in memory and not saved.
+The [project spec](spec.md) says how all of it is stored.
 
 ## What only one app can do
 
@@ -125,9 +126,9 @@ If people with a model do not add Architecture once it takes one click, keep the
 
 1. **archline's saved document holds the model.**
    Format 7 has the model's text, the `.arch` text, positions and history in one record.
-   Moving the model out changes that format, its undo history and its share links.
+   The [project spec](spec.md) proposes to leave that format alone and build it in memory from the project.
 2. **Undo across aspects.**
-   Decide whether undo covers the whole project or only the aspect in view.
+   The project spec proposes one undo list for the whole project.
 3. **Two playgrounds for a while.**
    eventline's homepage and app share `playground.js`, so the homepage keeps the old one after the app moves.
 4. **The browser may need more from eventline.**
@@ -138,7 +139,7 @@ If people with a model do not add Architecture once it takes one click, keep the
 6. **Renames during live sync.**
    archline knows an element by its name unless it has an `@id`, so typing a new name looks like removing one element and adding another.
    Its position and choices would come loose while you type.
-   Decide whether the editor adds an `@id`, offers a rename action, or asks whether it is the same element.
+   The project spec proposes to flag what a retyped name leaves behind, and to add a rename action in the Model spec.
 
 ## Open questions
 
@@ -148,7 +149,8 @@ If people with a model do not add Architecture once it takes one click, keep the
 
 ## First step
 
-Write the spec for the project: what it holds, how it is saved and shared, and how existing eventline models and archline documents become projects.
-Test it on paper with one saved eventline model and one saved archline document before any code exists.
+Review the [project spec](spec.md): what a project holds, how it is saved and shared, and how existing eventline models and archline documents become projects.
+It includes the paper test with one saved eventline model and one saved archline document.
+Then build the test under "Stop or narrow".
 
 Must cap: 5 (shared project, optional aspects, Model, Architecture, old work and links still open).

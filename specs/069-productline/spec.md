@@ -1,0 +1,387 @@
+# Feature Specification: The shared project
+
+**Feature Directory**: `specs/069-productline`
+
+**Created**: 2026-12-24
+
+**Status**: Draft for owner review
+
+**Input**: Step 1 of the [productline brief](brief.md): "what it holds, how it is saved and shared, and how existing eventline models and archline documents become projects."
+
+## Summary
+
+A project is one event model plus an optional file for each aspect.
+It is saved in the browser as the eventline model record that already exists, with one added field.
+Models saved in eventline today are therefore projects already: nothing is copied or converted, and eventline's current app keeps working on the same records until it is retired.
+archline's one saved document is brought in when the user asks, and the original is left alone.
+
+This spec covers the project, not the screens around it.
+The app shell, the model editor and the Screens aspect each get their own spec.
+
+## Decisions
+
+Points marked (decided) come from the brief; the rest are proposed here.
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | Every aspect reads the one model and follows it as it changes (decided) | It is the reason for productline |
+| D2 | The project is the eventline record plus a `project` field | Two copies would drift apart while both apps are up |
+| D3 | Each part of a project has its own revision | Moving a box in one tab must not conflict with typing in another |
+| D4 | Undo is one list for the whole project, kept in memory for each tab | One model edit changes every view; saving 100 copies of the text could fill the browser's storage |
+| D5 | A burst of typing is one undo step and one timeline entry | archline keeps 100 timeline entries, and live typing would push out the useful ones |
+| D6 | archline's document is brought in on request, not by itself | archline's app stays up for now, so its document can still change |
+| D7 | Retyping a name flags what it leaves behind; it is never guessed to be a rename | A wrong guess would move choices to the wrong element without saying so |
+| D8 | A share link carries only the aspects that are on | A hidden aspect must not be shared by accident |
+
+## What is true today
+
+Read from the code on 2026-12-24.
+
+**eventline**
+
+- A model is saved at `eventline.app.v1.model.<id>` as `{ id, name, text, rev, createdAt, updatedAt, practice? }` (`site/app/store.js`).
+- Saving, renaming and restoring a model keep fields the store does not know; duplicating one drops them.
+- `rev` goes up only when the text changes, and a save based on an older `rev` is a conflict.
+- Typing redraws after 140 ms and is saved after 500 ms.
+- `#play=<text>` is a share link, and `#m=<id>` opens a model saved in this browser.
+
+**archline**
+
+- One document is saved at `archline.document` as `{ version: 7, arch, source, positions, history }`, with the model's text in `source`.
+- A share link is `#m=<the whole document>`, so `#m=` means something different in each app.
+- `updateModel` keeps the `.arch` text and positions, but refuses when there is no model yet.
+- `importDraft` clears positions, the timeline and the deployment lines.
+- An `.arch` line naming something the model lacks is a warning, and the line stays.
+- **A model edit can make valid `.arch` text invalid.**
+  `Sales.Order` and `Order` name two things while two contexts define `Order`, and one thing after the second is deleted.
+  Two `cache` lines for one read model are an error.
+  `updateModel` accepts that edit, but `decodeDocument` then refuses the saved document, so a reload would lose the work from view.
+- `decodeDocument` also refuses a model that does not parse, and a half-typed model often does not.
+- An element with an `@id` keeps its position and its `#id` lines through a rename; one without loses both.
+
+Both apps are served from one origin, so they read the same browser storage.
+`npm run dev` serves them from one origin too.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - One model, seen everywhere (Priority: P1)
+
+An engineer types in the model with Architecture beside it, and the diagram follows.
+
+**Why this priority**: it is the reason for productline, and the early test in the brief depends on it.
+
+**Independent Test**: with a plain text box for the model, type into a project that has Architecture on and compare the diagram, positions and `.arch` text.
+
+**Acceptance Scenarios**:
+
+1. **Given** a project with Architecture on, **When** a command is added to the model, **Then** the diagram shows it after a short pause, with nothing to click.
+2. **Given** a box the user moved and a cache they chose, **When** something else in the model changes, **Then** both stay as they were.
+3. **Given** a line that is half typed, **When** the model does not parse, **Then** the diagram keeps its last good version and says it is behind.
+4. **Given** that half-typed model, **When** the page is reloaded, **Then** the text is as it was typed, and the diagram still shows the last good version.
+5. **Given** a cache on `OverdueInvoices`, **When** that read model is deleted, **Then** the cache line stays in the `.arch` text and is flagged.
+6. **Given** a burst of typing, **When** the user undoes once, **Then** the whole burst is undone in every aspect, and the timeline has one entry less.
+
+---
+
+### User Story 2 - Open the models I already have (Priority: P1)
+
+Someone with models saved in eventline opens productline and finds them all.
+
+**Why this priority**: a new app that starts empty looks like lost work.
+
+**Independent Test**: save models with eventline's app, open productline, edit in each and compare the records.
+
+**Acceptance Scenarios**:
+
+1. **Given** three models saved in eventline, **When** productline opens, **Then** it lists the same three, by name and date.
+2. **Given** a model edited in productline, **When** it is opened in eventline's app, **Then** it has the edit.
+3. **Given** a project with Architecture, **When** its model is edited or renamed in eventline's app, **Then** the architecture, positions and timeline are still there in productline.
+4. **Given** a finished practice attempt, **When** it is opened in productline, **Then** it is read-only, as in eventline.
+5. **Given** a practice attempt that is running or paused, **When** it is chosen in productline, **Then** productline does not open it and links to eventline's app.
+
+---
+
+### User Story 3 - Bring in my archline design (Priority: P1)
+
+Someone with a design saved in archline opens it in productline with its choices, positions and timeline.
+
+**Why this priority**: it is the other half of the saved work, and archline holds only one document.
+
+**Independent Test**: save a document with archline's app, bring it in and compare each part.
+
+**Acceptance Scenarios**:
+
+1. **Given** a saved archline document, **When** the project list opens, **Then** it offers "Bring in *name* from archline".
+2. **Given** that offer, **When** it is taken, **Then** a project opens with Architecture on and the same model, `.arch` text, positions and timeline, and `archline.document` is unchanged.
+3. **Given** a saved model with the same text and no Architecture, **When** the design is brought in, **Then** Architecture is added to that project, and no second copy is made.
+4. **Given** a model with the same name and different text, **When** the design is brought in, **Then** it becomes a separate project.
+5. **Given** a design that was brought in, **When** nothing in archline changed since, **Then** the offer is gone; **When** it did change, **Then** the offer is back.
+6. **Given** a saved document that archline itself cannot open, **When** it is brought in, **Then** the reason is shown, nothing is created, and the document can be downloaded.
+
+---
+
+### User Story 4 - Use only what I need (Priority: P1)
+
+Someone who wants only the event model never meets the other aspects.
+
+**Why this priority**: choosing aspects is an owner decision, and it keeps the app as simple as eventline.
+
+**Independent Test**: use a project with only the Model and check the page, the record and the export for anything from another aspect.
+
+**Acceptance Scenarios**:
+
+1. **Given** a new project, **When** it is saved, **Then** its record has no `project` field.
+2. **Given** Architecture is off, **When** the model has a problem only archline would report, **Then** nothing is said about it.
+3. **Given** Architecture is turned on, **When** the diagram opens, **Then** it shows the model, with archline's default `.arch` text.
+4. **Given** Architecture is hidden and later shown, **When** it opens, **Then** its choices and positions are as they were, and the diagram matches the current model.
+5. **Given** Architecture is hidden, **When** the project is shared, **Then** the link has nothing from it.
+
+---
+
+### User Story 5 - Share and take my work with me (Priority: P2)
+
+Someone sends a project as a link, downloads it, or runs the command-line tools on its files.
+
+**Why this priority**: without a server, links and files are the only way to share work or back it up.
+
+**Independent Test**: share, export and reopen a project, and run `eventline-axi` on the exported files.
+
+**Acceptance Scenarios**:
+
+1. **Given** a project with only the Model, **When** it is shared, **Then** the link uses eventline's `#play=` form and also opens in eventline's app.
+2. **Given** a project with Architecture, **When** its link is opened in another browser, **Then** the model, `.arch` text and positions are the same.
+3. **Given** a link, **When** it is opened, **Then** nothing is saved until the user changes something, and no saved project is replaced.
+4. **Given** a project file exported from productline, **When** it is opened again, **Then** every part is back, hidden aspects and timeline included.
+5. **Given** the exported `shop.dsl` and `shop.arch`, **When** both are opened together, **Then** they become one project.
+6. **Given** an old eventline or archline share link, **When** it is opened in productline, **Then** it opens as a project.
+
+---
+
+### User Story 6 - Keep two tabs in step (Priority: P2)
+
+Someone types the model in one tab and watches Architecture in another.
+
+**Why this priority**: it is a common way to use two screens, and eventline already protects work between tabs.
+
+**Independent Test**: open one project in two tabs and change the same part, then different parts.
+
+**Acceptance Scenarios**:
+
+1. **Given** two tabs, **When** the model is saved in one, **Then** the other redraws.
+2. **Given** two tabs, **When** a box is moved in one while the model is being typed in the other, **Then** both changes are kept and no warning is shown.
+3. **Given** two tabs with unsaved changes to the same file, **When** the second one saves, **Then** the user chooses which version to keep, as in eventline today.
+4. **Given** one tab typing and one tab watching, **When** the burst ends, **Then** the timeline has one entry, not two.
+
+### Edge Cases
+
+- **Empty model:** Architecture shows archline's baseline, as it does today with no model.
+- **First words in an empty model:** the `.arch` text and positions are kept; `importDraft` is not used, because it clears them.
+- **Architecture turned on while the model does not parse:** it says it needs a model it can read, and draws as soon as there is one.
+- **A model eventline accepts and archline does not**, such as `@arch.cache` in the wrong place: the Model is fine, and Architecture shows the message and its last good version.
+- **The `.arch` text becomes invalid after a model edit:** the project still opens, the text and its error are shown, and the diagram returns when the text or the model is fixed.
+- **Storage full or blocked:** the app says "Not saved", keeps working in memory and offers a download, as both apps do.
+- **Project deleted in another tab:** the open tab keeps its content and offers to save it as a new project.
+- **Duplicated in eventline's app:** the copy has only the model, because that app does not know about aspects.
+- **Edited in eventline's app:** Architecture follows the new text, but the timeline has no entry for that edit.
+- **Saved by a newer productline:** the Model opens, and the parts this version cannot read are left untouched and shown as unavailable.
+- **A damaged `project` field:** the Model opens, and the damaged part is not overwritten until the user downloads it or chooses to discard it.
+
+## Requirements *(mandatory)*
+
+### The record
+
+- **FR-001**: A project MUST be saved as the record `eventline.app.v1.model.<id>`, with every existing field keeping its meaning.
+- **FR-002**: Everything else a project holds MUST be in one added field, `project`, which is absent while the project has only a Model and never had another aspect.
+- **FR-003**: The model's text MUST be saved only in `text`; no aspect saves its own copy, except `drawn` (FR-004).
+- **FR-004**: While the current text cannot be drawn, `project.drawn` MUST hold the last text that could, and it MUST be removed once the current text can.
+- **FR-005**: `rev` MUST go up only when the model's text changes, as today, and each aspect MUST have its own `rev` for its own text.
+- **FR-006**: Every write MUST read the stored record first and change only the parts this tab changed.
+- **FR-007**: productline MUST NOT write `practice`, MUST treat a finished attempt as read-only, and MUST NOT open one that is running or paused.
+- **FR-008**: One set of contract tests MUST run against eventline's store and productline's, so neither can write a record the other cannot read.
+
+### Aspects
+
+- **FR-009**: A new project MUST have only the Model on.
+- **FR-010**: Turning an aspect on for the first time MUST create its part with the engine's default text; hiding it MUST change only its `on` flag.
+- **FR-011**: An aspect that is off MUST NOT be parsed, drawn or checked, and MUST add no tab, message or count.
+
+### Following the model
+
+- **FR-012**: Aspects that are on MUST redraw 140 ms after the last keystroke, the pause eventline uses today.
+- **FR-013**: While an aspect cannot draw the current text, it MUST keep its last good version and say so in words, not by color alone.
+- **FR-014**: Positions, `.arch` lines and layout choices that name something the model lacks MUST be kept and flagged, never removed.
+- **FR-015**: An aspect MUST NOT change the model unless the user asks for that change.
+- **FR-016**: A project MUST open whatever state its texts are in; a problem in one part MUST NOT keep another part from opening.
+- **FR-017**: When an element loses its choices because its name was retyped, the flag MUST name the missing element and offer to point the choices at another one.
+  A rename action that updates every file at once belongs to the Model spec; the project MUST be able to save such a change as one write and one undo step.
+
+### Undo and timeline
+
+- **FR-018**: Undo MUST cover every part of the project and MUST be kept in memory for each tab, up to 100 steps.
+- **FR-019**: A burst MUST end after 2 seconds without typing, when focus leaves the editor, or when any other change is made.
+- **FR-020**: A burst MUST be one undo step, and one timeline entry comparing the model before it with the model after it.
+- **FR-021**: Inside a text box, the undo shortcut MUST keep doing what the browser does, and its result is an ordinary edit.
+- **FR-022**: Only the tab where a change was made MUST write a timeline entry.
+- **FR-023**: A change that arrives from another tab MUST clear this tab's undo list, so undo can never remove work done elsewhere.
+
+### Saving in two tabs
+
+- **FR-024**: A conflict MUST be reported only when both tabs changed the same text; different parts MUST be merged.
+- **FR-025**: For a conflict, the user MUST be able to keep either version, and the other MUST NOT be lost: keeping this tab's version saves the other as a new project.
+- **FR-026**: For positions, the last move of each box MUST win, with no warning.
+
+### Links
+
+- **FR-027**: A project with only the Model on MUST be shared as `#play=<text>`, the form eventline uses.
+- **FR-028**: Any other project MUST be shared as `#share=<payload>`, holding its name, model, the aspects that are on, their texts and the positions; it MUST NOT hold the timeline or a hidden aspect.
+- **FR-029**: A project saved in this browser MUST be addressed as `#project=<id>`, so neither meaning of `#m=` is used for new links.
+- **FR-030**: Opening a link MUST show an unsaved project, or the saved one when every shared part is the same.
+- **FR-031**: A link over 6,000 characters MUST come with a warning that some apps cut long links and a suggestion to send the project file; it can still be copied.
+- **FR-032**: productline MUST open `#play=` links, and MUST open archline's `#m=<document>` links through `decodeShare`, keeping the timeline they carry.
+  When the old addresses forward to productline, eventline's `#m=<id>` MUST become `#project=<id>`.
+
+### Files
+
+- **FR-033**: "Project file" MUST download everything in one JSON file that productline opens again, hidden aspects and timeline included.
+- **FR-034**: "Files for the command line" MUST download `shop.dsl`, and `shop.arch` for a project with Architecture, named so `eventline-axi` reads the second as a sidecar of the first.
+- **FR-035**: Opening `.dsl` and `.arch` files together MUST pair them by name into one project; a `.arch` file alone is refused with the reason.
+- **FR-036**: archline's exported JSON MUST open as a project, through `decodeDocument`.
+- **FR-037**: Everything read from a link, a file or storage MUST be checked field by field before use, and refused above 1 MB, eventline's limit for files today.
+
+### Bringing in archline's document
+
+- **FR-038**: The document at `archline.document` MUST be offered in the project list, unless it is an untouched baseline or the one last brought in.
+- **FR-039**: Its parts MUST map as the table below says, and `archline.document` MUST NOT be changed or removed.
+- **FR-040**: A design whose model text equals that of a saved project without Architecture MUST be added to that project; any other becomes a new project.
+
+| In archline's document | In the project |
+|---|---|
+| `source.name` | `name`, or "Untitled" with no model |
+| `source.text` | `text`, or empty with no model |
+| `arch` | `project.architecture.text` |
+| `positions` | `project.architecture.positions` |
+| `history` | `project.architecture.timeline` |
+| `version` | Checked, then dropped |
+
+## Key Entities
+
+- **Project**: one event model and the aspects its owner chose.
+- **Aspect**: Model, Architecture or Screens; all but the Model can be off.
+- **Part**: one thing in a project that is saved with its own revision or rule: the model, an aspect's text, positions, the timeline.
+- **Burst**: typing with no pause of 2 seconds.
+
+The record of a project with Architecture:
+
+```js
+{
+  id, name, text, rev, createdAt, updatedAt,   // as eventline saves it today
+  project: {
+    v: 1,
+    drawn: 'system Shop { ... }',              // only while `text` cannot be drawn
+    architecture: {
+      on: true,
+      rev: 3,
+      text: 'arch 1\n...',
+      positions: { 'el:read-model:billing.overdueinvoices': { x: 640, y: 220 } },
+      timeline: []                             // archline's entries, at most 100
+    }
+    // `screens` has the same shape; frontline's spec settles what is in it
+  }
+}
+```
+
+productline's own settings, such as the last open project and a fingerprint of the last archline document brought in, are saved at `productline.v1.meta`.
+
+## How archline's engine is used
+
+No change to the engine is needed for the early test.
+
+| Need | How |
+|---|---|
+| Open Architecture | Build a format 7 document in memory from the project's parts and give it to `decodeDocument`, using `drawn` when it is present |
+| Follow typing | Call `updateModel` on the document as it was before the burst, so the burst gives one timeline entry |
+| Empty model becomes a real one | Build the format 7 document again, because `updateModel` needs a model to update |
+| Empty the model | The same, with `source` set to null |
+| Invalid `.arch` text | Show the diagnostics from `parseArch`, because `decodeDocument` refuses the document |
+
+archline's own format 7, links and app stay as they are.
+
+## Paper test
+
+The brief asks for one saved eventline model and one saved archline document to be worked through on paper.
+These were traced through the code by reading it; nothing was run.
+Both use `products/eventline/examples/billing.dsl`.
+
+**A model saved in eventline**
+
+| Step | What happens | Holds? |
+|---|---|---|
+| Open it in productline | The record is read as it is; there is no `project` field | Yes |
+| Turn on Architecture | `project.architecture` is added with the default text; `rev` stays | Yes |
+| Edit the model in eventline's app | Its store saves the record it just read plus the new text, so `project` is kept | Yes |
+| Duplicate it in eventline's app | The copy has no Architecture | Accepted, listed under Edge Cases |
+
+**A document saved in archline**
+
+It has the same model, the line `cache OverdueInvoices redis ttl 5m`, and `OverdueInvoices` moved by hand.
+
+| Step | What happens | Holds? |
+|---|---|---|
+| Bring it in | The model text matches, so Architecture is added to the project above | Yes |
+| Type half a line | The text does not parse; `drawn` keeps the last good text | Yes, but only because of FR-004 |
+| Reload then | `decodeDocument` would refuse the half-typed text; it gets `drawn` instead | Yes |
+| Retype `OverdueInvoices` as `LateInvoices` | The box gets a new key and a new place; the cache line is flagged as naming nothing | Works as D7 says, but the user has to act |
+| The same, when it had `@id(overdue-invoices)` from the start | The key and the panel's `cache #overdue-invoices` line do not depend on the name, so nothing is lost | Yes |
+| Add that `@id` later | The key changes from the name to the id, so the box moves once | A cost; see below |
+
+**What it showed**
+
+1. Without `drawn`, reloading in the middle of a line would leave Architecture empty.
+2. Adding an `@id` to every element automatically is not the answer to renames, because adding it loses the position too.
+   The rename action should carry positions across.
+3. A model edit can make the `.arch` text invalid, which archline's own saving does not expect (FR-016).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every model saved by eventline's app opens in productline, and after an edit in each app its text and aspects are intact.
+- **SC-002**: archline's saved document opens as a project with the same `.arch` text, positions and timeline.
+- **SC-003**: On the largest model in `products/eventline/examples/`, Architecture shows a change within 300 ms of the last keystroke, the 140 ms pause included.
+- **SC-004**: Typing a new command one character at a time gives one undo step and one timeline entry, and no moved box changes place.
+- **SC-005**: A project exported as a project file and opened again is the same in every part.
+- **SC-006**: `eventline-axi` reads the exported `.dsl` with no parse error.
+- **SC-007**: A project with only the Model has no `project` field, and its share link opens in eventline's app.
+- **SC-008**: Every acceptance scenario and edge case above has a test.
+
+## Assumptions
+
+- productline is served from the same origin as eventline and archline; on another origin it could not see their saved work.
+- The key keeps the name `eventline.app.v1`, because renaming it would mean copying every record.
+- Browsers allow about 5 MB for the origin, shared by all three apps.
+- Two tabs that write in the same instant can still lose one change, as in eventline today.
+
+## Out of scope
+
+- The app's layout, header and project list design.
+- The model editor, and the rename action itself (the Model spec).
+- What the Screens aspect saves (frontline's spec).
+- Checks that need two aspects.
+- Practice mode, which stays in eventline's app for the first release.
+- Forwarding the old addresses (step 5 of the brief).
+- Accounts, hosted storage and several people in one project.
+
+## Questions for the owner
+
+Each has a default, and the spec is written for it.
+
+1. **Undo:** one list for the whole project (D4), or one for each aspect?
+   Default: the whole project.
+2. **Timeline in links:** archline's links carry the timeline when it fits; leave it out of productline's (FR-028)?
+   Default: leave it out, so links stay short and show only the current design.
+3. **Address:** `/productline/app/`, or `/productline/` itself?
+   Default: `/productline/app/`; nothing else in this spec depends on it.
+
+## Next
+
+1. Build the early test: archline's canvas beside a plain text box, on a project saved as this spec says.
+2. Try it with people who have a model, and use the brief's "Stop or narrow" rule.
+3. Only then write the Model spec.
