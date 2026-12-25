@@ -18,5 +18,5 @@
 - [ ] CHK012 Is the `-o` guard stated to run before any file is read, for every path spelling of the model? [Coverage, Spec §FR-009, FR-010]
 - [ ] CHK013 Is each success criterion a test that can run in CI, or named as manual evidence? [Measurability, Spec §Success Criteria]
 - [ ] CHK014 Is the release prep bounded so archline-axi's publish steps keep their behaviour and nothing publishes or tags? [Scope, Spec §FR-024, Out of Scope]
-- [ ] CHK015 Does every owner-level or team-lead question have options and a recommendation, with none decided silently? [Completeness, Spec §Questions for the team lead]
+- [ ] CHK015 Is every clarification recorded with its date and source, and none left open? [Completeness, Spec §Clarifications]
 - [ ] CHK016 One sentence per line, no em dashes, and every at-word in a code span in every file of this folder. [Style, constitution]

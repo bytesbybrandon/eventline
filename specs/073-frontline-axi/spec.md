@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Clarified by the team lead on 2026-12-25; awaiting spec review
 
 **Input**: The owner's decision of 2026-12-25 ("yes"): convert frontline's CLI into an AXI named `frontline-axi`, the same way archline-axi was done, ready to publish to npm under that name.
 The npm name `frontline` belongs to someone else (`npm view frontline` gives version 0.0.11), and `frontline-axi` is free (`npm view frontline-axi` is a 404, checked 2026-12-25).
@@ -46,9 +46,9 @@ Verified on `origin/main` at `2256c37`.
 ## What this supersedes
 
 - **Spec 070 FR-001**, the bin path only: `bin/frontline.mjs` becomes `bin/frontline-axi.mjs`, `bin/cli.mjs` and `bin/output.mjs`, and the package stops being private (FR-003).
-- **Spec 070 FR-007**, one run that prints the report and writes the HTML: `check` prints the report and `draw` writes the HTML (FR-019, FR-021).
+- **Spec 070 FR-007**, one run that prints the report and writes the HTML: spec 070's single-run CLI is superseded; `check` prints the report and `draw` writes the HTML (FR-019, FR-021) (C1).
   The report's content and order are unchanged.
-- **Spec 070's clarification on the CLI form and exit codes** (`frontline <model.dsl> [--out file.html]`, the default output name, exit 1 for wrong arguments): replaced by FR-008 to FR-014.
+- **Spec 070's clarification on the CLI form and exit codes** (`frontline <model.dsl> [--out file.html]`, the default output name, exit 1 for wrong arguments, and exit 0 whenever the model parses): replaced by FR-008 to FR-014; `check` now exits 1 on an error finding (FR-019, C3).
 - **Spec 070 `contracts/frontline.md`, sections "CLI" and "Printed text for billing.dsl"**: the printed text survives as `check -f text` without the `wireframe:` line (FR-020).
 - **Tests replaced**: `products/frontline/test/cli.test.js`, which spawns `bin/frontline.mjs`.
 - **Contract 068**: see "Where the locked contract is touched"; no line of it changes in this feature without the owner's word.
@@ -65,7 +65,7 @@ Three places read as one CLI run, and are met as follows:
 - **Section 3.2** (`src/` and `bin/frontline.mjs`): a file name, now `bin/frontline-axi.mjs`.
 - **Section 4** ("Folder models; one `.dsl` file per run") holds: `<model>` is one `.dsl` file, and a folder is refused (FR-012).
 
-[NEEDS CLARIFICATION: Does the split into `draw` and `check` need a dated owner note in the contract, like the note on section 3, or is it the team lead's call under section 5? See Q1.]
+The split into `draw` and `check` is the team lead's call under contract section 5, within the owner's approval of 2026-12-25 to convert frontline into frontline-axi as archline-axi was done; no owner note is added to the contract (C1).
 
 ## How frontline-axi reads the model
 
@@ -125,8 +125,8 @@ An agent points frontline-axi at a model and learns how many screens it states a
 - **A missing or unreadable model**: `error: cannot read <file>: <code>`, exit 74.
 - **An `-o` that cannot be written**: `error: cannot write <file>: <code>`, exit 74.
 - **A folder as `<model>`**: `error: <path> is a folder; frontline-axi reads one .dsl file`, exit 2, with a `help` line pointing at the no-argument listing.
-- **A malformed `@front` annotation**: `check()` reports it as rule `parse`, namespace `front`, severity `error` (probed on `billing-front.dsl` with `@front.message(nope)`), so it is a `finding` row in `check`, as today's report lists it under eventline findings, and `check` exits 1 (Q3); it is never a thrown error.
-- **An eventline error finding**, such as a rule of severity `error`: counted in `errors`, printed by `check`, and `check` exits 1 in every format (Q3).
+- **A malformed `@front` annotation**: `check()` reports it as rule `parse`, namespace `front`, severity `error` (probed on `billing-front.dsl` with `@front.message(nope)`), so it is a `finding` row in `check`, as today's report lists it under eventline findings, and `check` exits 1 (C3); it is never a thrown error.
+- **An eventline error finding**, such as a rule of severity `error`: counted in `errors`, printed by `check`, and `check` exits 1 in every format (C3).
   Every other command still exits 0, since the model parsed.
 - **A model with no screens, gaps or findings**: `screens: 0 results`, `copy: 0 results`, `findings: 0 results`.
 - **No argument in a folder with no `.dsl` file**: `models: 0 results` and a hint to pass a path.
@@ -152,7 +152,7 @@ An agent points frontline-axi at a model and learns how many screens it states a
 
 - **FR-001**: `products/frontline` MUST stay one package, renamed from `frontline` to `frontline-axi`, carrying the CLI and the library: `main` and `exports["."]` stay `src/index.js`.
 - **FR-002**: The bin MUST be `"bin": { "frontline-axi": "bin/frontline-axi.mjs" }`, and `bin/frontline.mjs` MUST be removed, with no alias.
-- **FR-003**: The version MUST be `0.1.0` (Q4), `private` MUST be removed (Q6), and `files`, `homepage`, `repository`, `bugs` and the two dependency pins stay as they are.
+- **FR-003**: The version MUST be `0.1.0` (C4), `private` MUST be removed (C6), and `files`, `homepage`, `repository`, `bugs` and the two dependency pins stay as they are.
 - **FR-004**: The rename MUST reach every reference in the same change: the root `README.md` row, the root `package-lock.json` (only the hunks the rename makes), `products/frontline/README.md`, and `.documentation/project.json` through the docs-steward refresh.
 
 **Engine**
@@ -181,7 +181,7 @@ An agent points frontline-axi at a model and learns how many screens it states a
   | Error | Exit | stderr |
   |---|---|---|
   | thrown with a numeric `line` (the eventline parser) | 1 | `error: <file>:<line>: <message>` |
-  | `check` when any eventline finding has severity `error` (Q3) | 1 | none; the findings are on stdout |
+  | `check` when any eventline finding has severity `error` (C3) | 1 | none; the findings are on stdout |
   | a Node system error while reading the model (one with `errno` or `syscall`, `ENOENT` included) | 74 | `error: cannot read <file>: <code>` |
   | a Node system error while writing `-o` | 74 | `error: cannot write <file>: <code>` |
   | a bad invocation (FR-006, FR-010 to FR-012) | 2 | `error: ...` and `help[1]` |
@@ -191,7 +191,7 @@ An agent points frontline-axi at a model and learns how many screens it states a
 
 **Output**
 
-- **FR-015**: TOON and text output MUST come from `bin/output.mjs`, a copy of archline-axi's `bin/output.mjs` (Q5), so frontline-axi prints TOON tables, objects, empty states, quoting and escapes exactly as archline-axi does, and every TOON output decodes with the reference `@toon-format/toon` decoder in strict mode.
+- **FR-015**: TOON and text output MUST come from `bin/output.mjs`, a copy of archline-axi's `bin/output.mjs` (C5), so frontline-axi prints TOON tables, objects, empty states, quoting and escapes exactly as archline-axi does, and every TOON output decodes with the reference `@toon-format/toon` decoder in strict mode.
   The JSON form is two-space indented with a final line break.
 - **FR-016**: The home view and the listing MUST write their hint block as a TOON list: a blank line, `next_step[N]:`, then one `  - ` item per hint, each starting `Run \`frontline-axi ...\``.
   After an error, the hint block is `help[N]:` on stderr, in the same form.
@@ -208,13 +208,13 @@ An agent points frontline-axi at a model and learns how many screens it states a
   - `finding` rows: `findings` in `check()`'s order, `rule` the finding's rule; these are eventline's findings plus any `front` parse error, the report's "eventline findings".
   `line` is the finding's line or blank.
   `-f json` prints `{ coverage, gaps, findings }`, with `coverage` as `[{ id, findings }]`.
-  It MUST exit 1 when any eventline finding has severity `error`, in every format (Q3), and 0 otherwise.
-- **FR-020**: `check -f text` MUST print `report` as the engine builds it with no `out`, which is contract 1.5's text without the `wireframe:` line (Q2).
+  It MUST exit 1 when any eventline finding has severity `error`, in every format (C3), and 0 otherwise.
+- **FR-020**: `check -f text` MUST print `report` as the engine builds it with no `out`, which is contract 1.5's text without the `wireframe:` line (C2).
 - **FR-021**: `draw` MUST write `html` to the `-o` file and print the object `draw` with `wrote` (the path as given) and `screens` (the number of screens drawn), in the chosen format; it MUST write nothing when the model does not parse.
 - **FR-022**: `rules` MUST print one row per rule of `FRONT.rules`, in its order, as the `rules` table with columns `id,severity,category,title`; `-f json` prints an array of `{ id, severity, category, title, why, fix }`.
 - **FR-023**: Given the same model text and arguments, every command MUST print the same output and `draw` MUST write the same bytes.
 
-**Release prep** (Q6)
+**Release prep** (C6)
 
 - **FR-024**: `.github/workflows/publish.yml` MUST run its pin guard and its pack-and-install smoke for a `frontline-axi@<version>` tag as it does for `archline-axi`: each step's condition widens to both names and uses `$PKG` instead of the written name, the smoke runs `frontline-axi rules` and checks `frontline-axi --version` equals the tag's version.
   The archline-axi behaviour of both steps MUST stay the same.
@@ -228,9 +228,9 @@ An agent points frontline-axi at a model and learns how many screens it states a
 | Model argument | a `.dsl` file or a folder | one `.dsl` file; a folder exits 2 | contract section 4 |
 | Sidecar | reads `<model>.arch` | none yet | the `.front` sidecar comes in a later slice (contract decision 2, spec 070) |
 | Listing | `models[N]{file,arch}`, may suggest `.` | `models[N]{file}`, never suggests `.` | no sidecar and no folder models |
-| `-f text` on `check` | the encoder's text table | contract 1.5's report | the contract's wording (Q2) |
-| `check` exit 1 | on a `.arch` error | on an eventline error finding | the same rule as `eventline-axi validate` (Q3) |
-| Writing | `export` prints without `-o` | `draw` needs `-o` | HTML on stdout serves no agent, and the write is explicit (Q7) |
+| `-f text` on `check` | the encoder's text table | contract 1.5's report | the contract's wording (C2) |
+| `check` exit 1 | on a `.arch` error | on an eventline error finding | the same rule as `eventline-axi validate` (C3) |
+| Writing | `export` prints without `-o` | `draw` needs `-o` | HTML on stdout serves no agent, and the write is explicit (C7) |
 | Parse error | `error: parse failed: <message>` | `error: <file>:<line>: <message>` | keeps today's frontline form with its line |
 
 Everything else matches archline-axi: `-f` on every command, the encoder, `next_step` and `help` lists, `util.parseArgs`, the fast `--version`, and exit codes 0, 1, 2, 70 and 74.
@@ -254,17 +254,21 @@ Everything else matches archline-axi: `-f` on every command, the encoder, `next_
 - Any change to what the engine draws or reports, beyond FR-005.
 - An AXI skill file.
 - Running `npm publish`, `npm login` or pushing a tag; the owner's release steps go in the pull request.
-- Sharing one TOON encoder between archline-axi and frontline-axi (a follow-up, Q5).
+- Sharing one TOON encoder between archline-axi and frontline-axi (a follow-up, C5).
 - The products page entry for frontline.
 
-## Questions for the team lead
+## Clarifications
 
-Each lists the recommendation first.
+### Session 2026-12-25 (team lead)
 
-- **Q1 (contract)**: The split into `draw` and `check`. Recommended: the team lead's call under contract section 5, recorded here, with the section 7 demo steps read as above. Other options: a dated owner note on the contract, as on section 3; or `draw` also prints the report, so one run still does both.
-- **Q2 (text format)**: Recommended: `check -f text` prints contract 1.5's report word for word. Other option: the encoder's plain text table, and the report sentences only in the HTML.
-- **Q3 (check exit code)**: Recommended: exit 1 on an eventline error finding, as `eventline-axi validate` and archline-axi do; coverage findings and gaps never fail. Other option: always 0 once the model parses, as spec 070 says today.
-- **Q4 (version)**: Recommended: `0.1.0`, as archline-axi took at its rename, so the first publish is `frontline-axi@0.1.0`. Other option: keep `0.0.1`.
-- **Q5 (encoder)**: Recommended: a copy of archline-axi's `bin/output.mjs`, with a follow-up to share it. Other options: move it into `@productline/kernel` now, which means a kernel release before frontline-axi can publish.
-- **Q6 (release prep)**: Recommended: in this lane, since it is small: drop `private`, widen the two `publish.yml` steps, the `--version` timing step and the README install line. Other option: a follow-up lane, as archline's A3 was.
-- **Q7 (`draw` without `-o`)**: Recommended: exit 2, `draw` needs `-o`. Other options: print the HTML on stdout, as archline-axi's `export` does; or write `<model basename>.frontline.html` in the current folder, as today.
+The owner approved converting frontline into frontline-axi as archline-axi was done, which covers the split into commands.
+
+- Q: Does splitting the one run into `draw` and `check` need an owner note on the contract? → A: No; it is the team lead's call under contract section 5, recorded here, with section 7's demo read as `draw -o` plus `check -f text`, and spec 070's single-run CLI superseded (C1).
+- Q: What does `check -f text` print? → A: Contract 1.5's report, word for word (C2).
+- Q: When does `check` exit 1? → A: On any error finding, in every format; this supersedes spec 070's exit 0 whenever the model parses (C3).
+- Q: Which version? → A: `0.1.0` (C4).
+- Q: Where does the TOON encoder come from? → A: A copy of archline-axi's `bin/output.mjs`, with a follow-up to share it (C5).
+- Q: Is the release prep in this lane? → A: Yes (C6).
+- Q: What does `draw` do without `-o`? → A: It exits 2 (C7).
+
+No question is open.
