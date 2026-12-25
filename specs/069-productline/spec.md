@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft for owner review
+**Status**: Clarified 2026-12-25; lane C1 (the project store) is planned on it
 
 **Input**: Step 1 of the [productline brief](brief.md): "what it holds, how it is saved and shared, and how existing eventline models and archline documents become projects."
 
@@ -186,6 +186,49 @@ Someone types the model in one tab and watches Architecture in another.
 - **Saved by a newer productline:** the Model opens, and the parts this version cannot read are left untouched and shown as unavailable.
 - **A damaged `project` field:** the Model opens, and the damaged part is not overwritten until the user downloads it or chooses to discard it.
 
+## Clarifications
+
+### Session 2026-12-25
+
+Owner decisions:
+
+- Q: Undo: one list for the whole project (D4), or one for each aspect? → A: One list for the whole project.
+- Q: Timeline in links (FR-028)? → A: Share links leave out the timeline.
+- Q: Address? → A: The app lives at `/productline/app/`, and `/productline/` is the landing page.
+- Q: When does eventline's practice mode move? → A: After the first release; until then it stays in eventline's app, as Out of scope says.
+- Q: What is the app built with? → A: React and Vite, like archline's app.
+- Q: Does productline get its own command-line tool? → A: No; `eventline-axi` and `archline-axi` read the exported files.
+- Q: When an archline document opens in archline but its `.arch` text fails `parseArch(text, archReferences(draft))`, is it brought in or refused? → A: [NEEDS CLARIFICATION: brought in with the error shown (FR-016), or refused like a document archline cannot open (User Story 3, scenario 6)?]
+
+Fixes made in this session, each with its reason:
+
+- The "Invalid `.arch` text" row of "How archline's engine is used" now gates on `parseArch(text, archReferences(draft))` before `decodeDocument`.
+  Reason: `decodeDocument` checks the text with only the model's ids and scoped names, so it accepts `C: InvoiceStatus (10 rps)` on `billing.dsl`, which `parseArch` with the model's names rejects (probed on 2026-12-25); `archline-axi` gates the same way.
+- FR-036 says archline's exported JSON is checked by `decodeDocument` and then by the same gate.
+  Reason: as above; `decodeDocument` alone is never the only check a project's Architecture gets.
+- "Questions for the owner" is marked answered.
+  Reason: the owner answered all three on 2026-12-25.
+- "Lane C1" below says which requirements the project store builds and tests, and which wait for the app.
+  Reason: SC-008 asks for a test of every scenario, and most need the app shell, which is lane C2.
+
+### Lane C1: the project store
+
+The project store is a pure module in `products/productline/src/project/`, with Node tests.
+It reads and writes records through an injected storage, clock and id source, and the eventline parser is injected too, so the module runs in a browser unchanged.
+
+| Built and tested in C1 | Waits for the app (C2 and later) |
+|---|---|
+| The record: FR-001 to FR-008 | The 140 ms redraw and its timing: FR-012, SC-003 |
+| Aspects: FR-009, FR-010, and FR-011 for what the store parses | Saying "behind" in words: FR-013 |
+| Kept and flagged lines and positions: FR-014, FR-016 | The flag that offers to point choices elsewhere: the first sentence of FR-017 |
+| One write and one undo step for a change to several parts: the second sentence of FR-017 | Browser undo inside a text box: FR-021 |
+| Undo and bursts, driven by the injected clock: FR-018 to FR-020, FR-022, FR-023 | Tabs, messages, the conflict dialog and the long-link warning on screen |
+| Two-tab merge: FR-024 to FR-026 | User Story 6, scenario 1 (the other tab redraws) |
+| Links, as text in and out: FR-027 to FR-032 | |
+| Files, as text in and out: FR-033 to FR-037 | |
+| Bringing in archline's document: FR-038 to FR-040 | |
+| The paper test below, as one Node test | |
+
 ## Requirements *(mandatory)*
 
 ### The record
@@ -245,7 +288,7 @@ Someone types the model in one tab and watches Architecture in another.
 - **FR-033**: "Project file" MUST download everything in one JSON file that productline opens again, hidden aspects and timeline included.
 - **FR-034**: "Files for the command line" MUST download `shop.dsl`, and `shop.arch` for a project with Architecture, named so `eventline-axi` reads the second as a sidecar of the first.
 - **FR-035**: Opening `.dsl` and `.arch` files together MUST pair them by name into one project; a `.arch` file alone is refused with the reason.
-- **FR-036**: archline's exported JSON MUST open as a project, through `decodeDocument`.
+- **FR-036**: archline's exported JSON MUST open as a project, through `decodeDocument`, and its `.arch` text MUST then pass through the gate in "How archline's engine is used".
 - **FR-037**: Everything read from a link, a file or storage MUST be checked field by field before use, and refused above 1 MB, eventline's limit for files today.
 
 ### Bringing in archline's document
@@ -302,7 +345,7 @@ No change to the engine is needed for the early test.
 | Follow typing | Call `updateModel` on the document as it was before the burst, so the burst gives one timeline entry |
 | Empty model becomes a real one | Build the format 7 document again, because `updateModel` needs a model to update |
 | Empty the model | The same, with `source` set to null |
-| Invalid `.arch` text | Show the diagnostics from `parseArch`, because `decodeDocument` refuses the document |
+| Check the `.arch` text | Gate on `parseArch(text, archReferences(draft))` first, and show its diagnostics when it has an error; `decodeDocument` alone accepts some text that gate rejects, such as `C: InvoiceStatus (10 rps)` |
 
 archline's own format 7, links and app stay as they are.
 
@@ -371,7 +414,7 @@ It has the same model, the line `cache OverdueInvoices redis ttl 5m`, and `Overd
 
 ## Questions for the owner
 
-Each has a default, and the spec is written for it.
+All three were answered on 2026-12-25 with their defaults; see Clarifications.
 
 1. **Undo:** one list for the whole project (D4), or one for each aspect?
    Default: the whole project.
