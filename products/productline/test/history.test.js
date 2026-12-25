@@ -155,3 +155,15 @@ test('undo keeps a box another tab moved, since positions alone do not clear the
   assert.equal(back.text, billing);
   assert.deepStrictEqual(back.project.architecture.positions, { [OVERDUE]: { x: 1, y: 1 } });
 });
+
+test('undo after a burst keeps a box another tab moved during that burst', () => {
+  const { storage, deps, a, r } = setup();
+  const b = tab(storage, deps);
+  type(a.history, r, '\n// a');
+  b.store.write(r, { ...r, project: { ...r.project, architecture: { ...r.project.architecture, positions: { [OVERDUE]: { x: 7, y: 7 } } } } });
+  deps.fire();
+  assert.deepStrictEqual(a.store.get(r.id).project.architecture.positions, { [OVERDUE]: { x: 7, y: 7 } });
+  const back = a.store.apply(...a.history.undo()).record;
+  assert.equal(back.text, billing);
+  assert.deepStrictEqual(back.project.architecture.positions, { [OVERDUE]: { x: 7, y: 7 } });
+});

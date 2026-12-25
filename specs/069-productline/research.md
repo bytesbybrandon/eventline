@@ -55,5 +55,5 @@ It needs no crypto API and is only a "changed since" check, so collisions cost a
 `products/*` is already a root workspace, so the new folder is picked up by `npm install`.
 The package is named `productline-project`, so it does not share the root package's name `productline`.
 `archline` is private and unpublished, so it is depended on as `"archline": "0.0.1"`, as `products/archline/app` does; a later lane renames it to `archline-axi` 0.1.0 and updates this entry.
-`eventline-axi` is a dev dependency in the registry tarball form its siblings use.
+`eventline-axi` is a dev dependency as `^1.29.0`, which npm links to the workspace; the registry tarball form its siblings use would not do, because the published package has no `site/`, where the contract tests load eventline's store.
 `npm install` regenerates the lockfile; its diff is checked to hold only this workspace, and bin file modes changed by the install are restored.

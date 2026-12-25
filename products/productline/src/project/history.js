@@ -26,7 +26,8 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
     burst = null;
     cancel();
     const result = onEnd({ before: start, after: latest });
-    if (result.ok) push({ before: start, after: result.record });
+    // The step keeps this tab's own version, so undo reverts only what this tab changed, never another tab's merged-in work.
+    if (result.ok) push({ before: start, after: result.mine ?? result.record });
     return result;
   }
   // Undo moves a step from done to undone, redo back; both end the burst first, which may add a step.
@@ -73,8 +74,9 @@ export function createHistory({ schedule, onEnd, limit = UNDO_LIMIT }) {
 export function writeBurst(store, deps) {
   return ({ before, after }) => {
     const entry = architectureOn(before) ? burstEntry(before, after.text, deps) : null;
-    if (!entry) return store.write(before, after);
-    const a = after.project.architecture;
-    return store.write(before, { ...after, project: { ...after.project, architecture: { ...a, timeline: [...(a.timeline ?? []), entry] } } });
+    const a = after.project?.architecture;
+    const mine = entry ? { ...after, project: { ...after.project, architecture: { ...a, timeline: [...(a.timeline ?? []), entry] } } } : after;
+    const result = store.write(before, mine);
+    return result.ok ? { ...result, mine } : result;
   };
 }

@@ -13,8 +13,8 @@ The record and its `project` field are as the spec's "Lane C1: the store contrac
 - **Opened project**: `{ ok: true, record, readOnly, project: { ok: true } | { ok: false, reason: 'newer' | 'damaged' } | null }`, where `readOnly` is true for a finished practice attempt and `project` is null without one; `{ ok: false, reason: 'practice' }` for a running or paused attempt, `{ ok: false, reason: 'deleted' }` for a missing record.
 - **Write**: `write(base, next)`, both full records; the result is `{ ok: true, record }` or `{ ok: false, reason, parts?, current? }`.
 - **Architecture opened**: `{ ok, from: 'text' | 'drawn' | null, diagnostics, unplaced, doc? }`.
-- **Undo step**: `{ before, after }`, two full records; the list holds at most 100 steps.
+- **Undo step**: `{ before, after }`, this tab's own versions, not the merged result, so undo reverts only this tab's change; the list holds at most 100 steps, and `undo()` and `redo()` give `[from, to]` for the store's `apply`.
 - **Burst**: the record at its start, the latest record, and a pending scheduler cancel.
 - **Link written**: `{ ok: true, hash, long }` or `{ ok: false, reason: 'empty' }`.
-- **Link read**: `{ kind: 'play' | 'share' | 'project' | 'archline' | 'none' | 'invalid', record?, id?, reason? }`, with `long: true` when the link is over 6,000 characters.
-- **File read**: `{ ok: true, record }`, or `{ ok: false, reason }` with reasons `too-large`, `unreadable`, `arch-alone`, `unpaired`, `archline-refused`.
+- **Link read**: `{ kind: 'play' | 'share' | 'project' | 'archline' | 'none' | 'invalid', record?, id?, reason? }`.
+- **File read**: `{ ok: true, records }`, or `{ ok: false, reason }` with reasons `too-large`, `unreadable`, `arch-alone`, `unpaired`, `archline-refused`.

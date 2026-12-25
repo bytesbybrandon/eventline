@@ -201,3 +201,12 @@ test('a storage that throws on read is an empty one', () => {
   assert.equal(store.archlineDocument(), null);
   assert.deepStrictEqual(store.create({ text: '' }), { ok: false, reason: 'storage' });
 });
+
+test('a tab with an old copy of a field it does not own leaves the stored one alone', () => {
+  const { storage, store, on } = setup();
+  const base = { ...on, project: { ...on.project, screens: { s: 1 } } };
+  storage.setItem(`eventline.app.v1.model.${on.id}`, JSON.stringify({ ...base, project: { ...base.project, screens: { s: 2 } } }));
+  const next = store.write(base, withArch(base, { positions: { a: { x: 1, y: 1 } } })).record;
+  assert.deepStrictEqual(next.project.screens, { s: 2 });
+  assert.deepStrictEqual(arch(next).positions, { a: { x: 1, y: 1 } });
+});

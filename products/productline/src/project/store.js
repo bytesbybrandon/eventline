@@ -125,7 +125,8 @@ export function createProjectStore(storage, deps) {
   function mergeProject(base, next, stored, text) {
     if (!next.project && !stored.project) return undefined;
     if (stored.project && !checkProject(stored.project).ok) return stored.project;
-    const p = { ...stored.project, ...next.project, v: 1 };
+    // Only Architecture and drawn are this store's to change; every other key of project stays as stored (FR-006).
+    const p = { ...stored.project, v: 1 };
     p.architecture = mergeArchitecture(base.project?.architecture, next.project?.architecture, stored.project?.architecture);
     if (!p.architecture) delete p.architecture;
     return withDrawn(p, text, stored);
