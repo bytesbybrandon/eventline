@@ -157,3 +157,11 @@ test('011 D9: an @id written on two elements of different names keys neither, an
   assert.deepEqual(doc.draft.ids, []);
   assert.equal(findings(api.lines(doc, 'scale #dup fixed 2')).filter((m) => m.includes('#dup is neither')).length, 1);
 });
+
+test('011 D9: an @id on read models of one name in two contexts keys neither', () => {
+  const text = dsl('same-names.dsl').replace(/(readmodel Order\([^\n]*)/g, '$1 @id(ord)');
+  assert.equal((text.match(/@id\(ord\)/g) || []).length, 2);
+  const draft = draftOf(text, 'same').draft;
+  assert.deepEqual(draft.readModels.filter((r) => r.name === 'Order').map((r) => r.key).sort(), ['el:read-model:billing.order', 'el:read-model:sales.order']);
+  assert.deepEqual(draft.ids.filter((x) => x.id === 'ord'), []);
+});

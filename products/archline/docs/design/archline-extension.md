@@ -75,7 +75,7 @@ store FeedReads { readmodels: #home-timeline; shard: userId; replicas: 2 }
   A command, read model, service, worker or actor with an eventline `@id` is keyed by it, so renaming it in eventline keeps its node and its position (spec 011, ADR-0022).
   A line that names it by `#id` keeps applying after the rename; a line that names it by its old name names nothing and gets `arch.unknown-reference`.
   The panels write `#id` whenever the element has one.
-  An `@id` written on elements of different names keys none of them, and a line by it names nothing.
+  An `@id` written on two different elements keys none of them, and a line by it names nothing.
   A plain name that several contexts have is ambiguous: write it qualified, as `Context.Name`, or by `#id` (`arch.name-ambiguous`).
 - Kinds are checked: `C:` must name a command, `Q:` a read model, `unit` lists services, and `store` lists read models.
 - Numbers take `k` and `m` suffixes.

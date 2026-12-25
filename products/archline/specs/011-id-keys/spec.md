@@ -43,7 +43,7 @@ These are the coordinator's best-product decisions of 2026-12-24; each is revers
 - D6. Adding or removing an `@id` changes the element's key once, so its saved position is dropped once; there is no migration (greenfield).
 - D7. A `run` line's key for an id'd service or worker is `#<id>`, the node key without its `el:microservice:` or `el:worker:` prefix, as `computeKey` already strips it; without an id it stays the lower-cased name.
 - D8. Units and groups keep their name-based ids (`og:<slug>`), the Core Service keeps `el:microservice:core`, and events, automations and boundary groups keep their keys; they are not eventline elements with an `@id` of their own, or no line needs them by id.
-- D9. An `@id` written on elements of different names (eventline's `duplicate-id` warning) keys none of them: they keep their name keys, the id is left out of the draft's `ids`, and a line by it names nothing and gets `unknown-reference`, as `namesOf` already reads such an id.
+- D9. An `@id` written on two different elements (kind, context and name, as eventline's `duplicate-id` counts them) keys none of them: they keep their name keys, the id is left out of the draft's `ids`, and a line by it names nothing and gets `unknown-reference`, as `namesOf` already reads such an id.
   This covers read models too (spec 009 B9), so one shared id never merges two elements into one node.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -59,7 +59,7 @@ An architect whose eventline context has an `@id` scales it, runs it on function
 1. **Given** a context with an `@id`, **When** it is imported, **Then** its microservice key and node id are `el:microservice:#<id>`.
 2. **Given** the lines above and a moved node, **When** the context is renamed and the model is updated, **Then** the node id and position are kept, and `scaling`, `compute`, the unit's members and `primaries` hold the same values under the same keys.
 3. **Given** the same lines written by the current name (`scale Orders fixed 3`), **When** the text is read, **Then** they reach the same keys as the `#id` lines.
-4. **Given** a scale line for an id'd service, **When** ResetServiceScale or ungrouping runs with the service's key, **Then** the line is removed from the text.
+4. **Given** a scale line for an id'd service, **When** ResetServiceScale runs with the service's key, **Then** the line is removed from the text; ungrouping a unit removes the unit's own lines, as before.
 
 ### User Story 2 - Workers and actors keep their place (Priority: P2)
 
@@ -80,11 +80,11 @@ A model without any `@id` behaves exactly as before.
 **Acceptance Scenarios**:
 
 1. **Given** every fixture without an `@id` on a service, worker or actor, **When** recorded, **Then** the recordings are unchanged.
-2. **Given** `ids.each-kind` and `ids.renamed` (`@id(feed)` on boundary `TweetFeed`), **When** recorded, **Then** only ids change (item K1): the draft service key of `TweetFeed` and the node ids of `TweetFeed` and those scoped under it (`/store`, `/p:replicas`) in the timeline; labels, edges and metrics are unchanged.
+2. **Given** `ids.each-kind` and `ids.renamed` (`@id(feed)` on boundary `TweetFeed`), **When** recorded, **Then** only ids change (item 011-K1): the draft service key of `TweetFeed` and the node ids of `TweetFeed` and those scoped under it (`/store`, `/p:replicas`) in the timeline; labels, edges and metrics are unchanged.
 
 ### Edge Cases
 
-- An id that names no element reads as written and gets the warning an unknown name gets (spec 009 behavior, unchanged); an id on two elements of different names keys neither (D9).
+- An id that names no element reads as written and gets the warning an unknown name gets (spec 009 behavior, unchanged); an id on two different elements keys neither (D9).
 - A worker that is also a declared service is the service's node, keyed by the service's id (spec 002 F3 order, unchanged).
 - A policy worker with no `worker` declaration (`charger`) has no id and keeps its name key.
 - A name the model doesn't have resolves to the name key, so `unknown-reference` and "(not in model)" behave as today.
@@ -101,12 +101,12 @@ A model without any `@id` behaves exactly as before.
 - **FR-004**: For every runnable node, `computeKey(node id)` MUST equal the key `runKey` gives its current name (D7), so a `run` line applies to an id'd service or worker.
 - **FR-005**: `scale`, `run`, `group`, `unit` and `primary` MUST accept `#id` and the current name alike, and a test MUST pin each.
 - **FR-006**: Without an `@id` on a service, worker or actor, every key, field and recording MUST stay as it is.
-- **FR-007**: The recordings MUST differ from today's only in `ids.each-kind` and `ids.renamed`, each listing item K1 in the `DIFFERENCES` map of `test/golden.test.js`.
-  The same two scenarios' hashes in `test/golden/projection-pin.json` change with them, and the ported Dyad test "#id works in each statement kind" in `test/dyad/arch.test.js` reads the service by its id key (K1).
-- **FR-012**: An id shared by elements of different names MUST key none of them (D9), and a test MUST pin it.
+- **FR-007**: The recordings MUST differ from today's only in `ids.each-kind` and `ids.renamed`, each listing item 011-K1 in the `DIFFERENCES` map of `test/golden.test.js`.
+  The same two scenarios' hashes in `test/golden/projection-pin.json` change with them, and the ported Dyad test "#id works in each statement kind" in `test/dyad/arch.test.js` reads the service by its id key (011-K1).
+- **FR-012**: An id shared by two different elements (kind, context and name) MUST key none of them (D9), and tests MUST pin it for two names and for one name in two contexts.
 - **FR-008**: No migration, upgrade or fallback for keys or positions saved before this change (D6).
 - **FR-009**: The comment at the top of `src/adapters/eventline.js`, which says eventline has no ids, MUST be corrected.
-- **FR-010**: ADR-0022 MUST record D1 to D8; ADR-0020's consequence that services, workers and actors keep name keys MUST point to it; `docs/adr/README.md`, `docs/design/archline-extension.md` (deploy, data and Rollout item 5) and `README.md` MUST say that `@id` keeps a renamed element's node, position and lines.
+- **FR-010**: ADR-0022 MUST record D1 to D9; ADR-0020's consequence that services, workers and actors keep name keys MUST point to it; `docs/adr/README.md`, `docs/design/archline-extension.md` (deploy, data and Rollout item 5) and `README.md` MUST say that `@id` keeps a renamed element's node, position and lines.
 - **FR-011**: Every new or changed function MUST keep its Performance & Risk Budget block, and `npm run measure` MUST pass (`--max-crap 30`).
 
 ### Key Entities
@@ -137,4 +137,4 @@ No new pass over the graph is added.
 
 | Item | Scenarios | Difference |
 |---|---|---|
-| K1 | `ids.each-kind`, `ids.renamed` | `TweetFeed` has `@id(feed)` on its boundary, so its draft service key is `el:microservice:#feed`, and its node ids and those scoped under it (`/store`, `/p:replicas`) in the timeline change with it; labels, edges and metrics unchanged |
+| 011-K1 | `ids.each-kind`, `ids.renamed` | `TweetFeed` has `@id(feed)` on its boundary, so its draft service key is `el:microservice:#feed`, and its node ids and those scoped under it (`/store`, `/p:replicas`) in the timeline change with it; labels, edges and metrics unchanged |

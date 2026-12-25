@@ -16,7 +16,7 @@ The lines already read `#id`, since the parser rewrites each `#id` to the elemen
 - A microservice takes the id of its context, else its boundary, else its declared service; a worker, declared service or actor node takes the id of its own declaration, looked up by name wherever the element appears.
 - `keys.js` has one lookup, `namedKey`, that turns a name written in `.arch` into a service or worker key from the draft's `ids`; every module's `resolve`, every check that compares such a key with a draft key, and the line edits use it.
 - A `run` line's key for an id'd service or worker is `#<id>`, the node key without its prefix, as `computeKey` names nodes.
-- An `@id` written on elements of different names keys none of them and is left out of the draft's `ids`, so one shared id never merges two elements; this covers read models too.
+- An `@id` written on two different elements (kind, context and name, as eventline's `duplicate-id` counts them) keys none of them and is left out of the draft's `ids`, so one shared id never merges two elements; this covers read models too.
 - Units, groups, the Core Service, events and automations keep their keys.
 - Nothing saved with the old keys is migrated (greenfield).
 

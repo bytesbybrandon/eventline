@@ -85,12 +85,12 @@ function scopes(list) {
   return { shown, find, named: (name, context) => { const x = find(name, context); return x ? shown(x) : name; } };
 }
 
-// An @id written on elements of different names names none of them, as eventline's duplicate-id warns, so the elements
-// keep their name keys and a line by that id names nothing (spec 011 D9).
+// An @id written on two elements (kind, context and name, as eventline's duplicate-id counts them) names none of them,
+// so the elements keep their name keys and a line by that id names nothing (spec 011 D9).
 function sharedIds(model) {
   const names = new Map();
   for (const list of ELEMENT_LISTS) {
-    for (const x of model[list] || []) if (x.id) names.set(x.id, new Set([...(names.get(x.id) || []), String(x.name).toLowerCase()]));
+    for (const x of model[list] || []) if (x.id) names.set(x.id, new Set([...(names.get(x.id) || []), `${list}:${x.context ?? ''}:${String(x.name).toLowerCase()}`]));
   }
   return new Set([...names].filter(([, n]) => n.size > 1).map(([id]) => id));
 }

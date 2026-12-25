@@ -26,3 +26,22 @@ All five round 1 fixes were verified against the worktree, and the seam list was
    Fixed: both listed under FR-007, plan step 5 and T006.
 3. Minor: two plan lines still held two sentences.
    Fixed: split.
+
+## Round 3: DEFECTS (1 blocking, 3 minor)
+
+The round 2 fixes, the recording diff (key strings only), the seam list and the docs style were verified.
+
+1. Blocking: D9 compared names only, so one `@id` on read models of one name in two contexts still merged them into one node.
+   Fixed: an element is its kind, context and name, as eventline's `duplicate-id` counts them; a test with `same-names.dsl` pins it, and fails without the fix.
+2. Minor: the item was `K1` in the spec and plan but `011-K1` in the tests and ADR.
+   Fixed: `011-K1` everywhere.
+3. Minor: FR-010 said D1 to D8.
+   Fixed: D1 to D9.
+4. Minor: the plan and User Story 1 said `removeGrouping` and ungrouping take the service's key.
+   Fixed: `removeGrouping` matches `og:` keys only; the scenario names ResetServiceScale.
+
+## Verdict
+
+Three rounds were the limit, so no fourth round ran.
+Round 3's one blocking defect was fixed and is pinned by a test that fails without the fix; the minor items were wording.
+Accepted by the coordinator on that basis; the owner may ask for another independent round.

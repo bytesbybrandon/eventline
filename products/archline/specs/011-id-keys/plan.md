@@ -45,7 +45,7 @@ Seams that change (FR-002):
 
 | File | Change |
 |---|---|
-| `src/adapters/eventline.js` | node keys from `draftKey` with the id of the element's declaration looked up by name (D3); the service id helper shared by `servicesFrom` and `idsFrom` (D2); ids shared by elements of different names left out (D9); header comment (FR-009) |
+| `src/adapters/eventline.js` | node keys from `draftKey` with the id of the element's declaration looked up by name (D3); the service id helper shared by `servicesFrom` and `idsFrom` (D2); ids shared by two different elements left out (D9); header comment (FR-009) |
 | `src/domain/arch/groupings.js` | `serviceKey(name, ids)` and `toGrouping(g, ids)` |
 | `src/domain/arch/modules/deploy.js` | `targetKey`, `runKey` and `runFor` take `ids`; `runKey` gives `computeKey(namedKey(...))` (D7); `resolve` reads `ids` |
 | `src/domain/arch/modules/style.js` | `resolve` passes `ids` to `toGrouping` |
@@ -54,7 +54,7 @@ Seams that change (FR-002):
 | `src/domain/arch/modules/flow.js` | `workflowsIn` passes `ids` from its context to `toGrouping` |
 | `src/domain/arch/modules/data.js` (tenancy check) | the chosen primaries are keyed with `ids` from its context |
 | `src/domain/arch/index.js` | `resolve(..., { scoped, ids })` |
-| `src/domain/arch/edit.js` | `scalesFor`, `runsFor` and `primariesFor` take the refs' `ids`; `removeGrouping` and `removeScale` pass them |
+| `src/domain/arch/edit.js` | `scalesFor`, `runsFor` and `primariesFor` take the refs' `ids`; `setScale`, `removeScale`, `setRun` and `setPrimary` pass them; `removeGrouping` matches `og:` keys only and needs none |
 
 Checks that compare two names with one function (`repeated` in deploy and data, `runFor`) stay as they are, since both sides are names.
 
@@ -64,7 +64,7 @@ Checks that compare two names with one function (`repeated` in deploy and data, 
 2. Tests first in `test/keys.test.js` (User Stories 1 to 3, FR-005); run them and see them fail on keys.
 3. Keys and adapter (FR-001, D1 to D4).
 4. Lookup and seams (FR-002 to FR-004).
-5. Re-record `test/golden/archline.json` and `test/golden/projection-pin.json` with `UPDATE_GOLDEN=1`, diff the recordings, add K1 to `DIFFERENCES`, and point the ported Dyad test at the id key (FR-007).
+5. Re-record `test/golden/archline.json` and `test/golden/projection-pin.json` with `UPDATE_GOLDEN=1`, diff the recordings, add 011-K1 to `DIFFERENCES`, and point the ported Dyad test at the id key (FR-007).
 6. Docs (FR-010) and budget blocks (FR-011).
 7. Bench after, three times; `npm test` at the root, `npm run measure`, the app job's lint, types, build and Playwright suite.
 8. If the app's drawn output changed, re-record its archline pixel references in Docker (`node e2e/visual/run.mjs --update-snapshots=all --grep " archline: "` from `app/`).
