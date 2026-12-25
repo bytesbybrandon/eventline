@@ -1,16 +1,44 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "87db6877767ace76480de19d3b9a10ae3526bc27ad4999a7708541e395e29cb9",
-  "source_fingerprint": "8437429451b65e64279ac9c1669277331f1e0c191c4e905461ef85f87cb4269e",
-  "checkpoint_hash": "c4df7e62f635de92b6c4e4dba4351a353cbef912cb2894b5d317ef2515d83cff",
+  "plan_hash": "d5e63bbe98bfc61c6057db5f9527a4ae615393504fd979e2a7e3093985a8b0da",
+  "source_fingerprint": "d59dbbdfc470e86b2cf92bf0035ffd6a0fbff0316c46e373dfaeef1cdac26ab4",
+  "checkpoint_hash": "7023748bb002a359561661e9a77ea8a931db44f424ef6eb72e246328a455e496",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "docs/adr/0015-kernel-in-the-domain.md",
+      "path": "docs/architecture/README.md",
       "status": "completed",
-      "output_hash": "8c93c4de172b6adfaeda66ce40386d2dfeb67332d3f00a5fdbd847b2332b8e09"
+      "output_hash": "8181caf90bf818c1d2f584563f20750809e1968aede82a8b7c6abc79fab80de0"
+    },
+    {
+      "id": "OP-002",
+      "type": "edit",
+      "path": "docs/adr/0021-browser-app-in-app.md",
+      "status": "completed",
+      "output_hash": "b185cad38f324a99f86068c9e3bbb87b24dca1f072da4b6183cdc54724042840"
+    },
+    {
+      "id": "OP-003",
+      "type": "edit",
+      "path": "docs/guardrails/FRONTEND.md",
+      "status": "completed",
+      "output_hash": "53cfcbb502f2e9264d21c5d5cad5a200b14e3fc365956615d00913339a5216ba"
+    },
+    {
+      "id": "OP-004",
+      "type": "edit",
+      "path": "docs/guardrails/TEST-STRATEGY.md",
+      "status": "completed",
+      "output_hash": "a37460323a29db97e6c018e5e782af76a6de6691c33855dcea595b06ef3d87ff"
+    },
+    {
+      "id": "OP-005",
+      "type": "edit",
+      "path": "app/docs/design-gaps.md",
+      "status": "completed",
+      "output_hash": "a1a1d19836bc5e409e907d4417c03bb11c44104ca7bcbe18560c676f2e3abb6d"
     }
   ]
 }

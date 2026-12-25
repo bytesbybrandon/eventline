@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-Version change: 1.4.0 -> 1.5.0 (MINOR: Principle IV states the site/diagrams.js budget, 5 kB gzip, lowered from 8.5 kB by owner decision, #198 and #203, now that the deployment, containers and data flow diagrams are gone); earlier 1.3.0 -> 1.4.0 (MINOR: Principle IV's bundle budget rises from 62 kB to 62.5 kB gzip by owner decision, #51, for context-scoped names); earlier 1.2.0 -> 1.3.0 (MINOR: Principle IV's bundle budget falls from 66 kB to 62 kB gzip by owner decision, #196, now that every diagram but the board loads on demand from site/diagrams.js); earlier 1.1.0 -> 1.2.0 (MINOR: Principle IV's bundle budget rises from 64 kB to 66 kB gzip by owner decision, #34); earlier 1.0.1 -> 1.1.0 (MINOR: Principle IV's bundle budget rises from 60 kB to 64 kB gzip by owner decision, #157; earlier 1.0.0 -> 1.0.1, PATCH: Additional Constraints names @productline/kernel as a runtime dependency, #156)
+Version change: 1.5.0 -> 1.6.0 (MINOR: Principle IV takes each browser bundle's gzip limit from `products/eventline/bundle-limits.json` instead of stating the numbers, CI reports every bundle's size on each pull request, and crossing a limit needs the owner's OK, by owner decision, spec 065)
 Renamed principles: none
 Added sections: Core Principles, Additional Constraints, Development Workflow, Governance
 Removed sections: none
@@ -29,7 +29,7 @@ Rationale: two implementations would let the site and the CLI disagree about wha
 
 ### IV. Performance Is Part of Correctness
 `parse`, `check` and one board render MUST stay under 50 ms at 30 kB of DSL and SHOULD stay close to linear in model size.
-`site/eventline.js` MUST stay at or under 62.5 kB gzip, and `site/diagrams.js` at or under 5 kB gzip.
+Each bundle listed in `products/eventline/bundle-limits.json` MUST stay at or under its gzip limit there, which the tests and the CI size report both read; a change that crosses a limit, raises one, or adds one for a new bundle MUST have the owner's OK.
 Every changed P0 function MUST carry its budget block, and a P0 change MUST include benchmark results before and after.
 Rationale: eventline is checked and drawn while a person types, so latency is a feature.
 
@@ -69,4 +69,4 @@ The version follows semantic versioning: MAJOR for a removed or redefined princi
 Compliance is reviewed at pull request time against the principles above; a deviation MUST be justified in the pull request and approved by the owner.
 Runtime development guidance lives in `AGENTS.md`, `docs/ARCHITECTURE.md` and `PERFORMANCE-STANDARDS.md`.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-21
+**Version**: 1.6.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-24
