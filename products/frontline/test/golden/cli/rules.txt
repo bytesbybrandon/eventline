@@ -1,0 +1,6 @@
+rules[5]{id,severity,category,title}:
+  unoffered-command,info,coverage,A command a person starts that no screen offers
+  unshown-read-model,info,coverage,A read model meant for people that no screen shows
+  unmessaged-refusal,info,coverage,A refusal code with no message
+  list-without-empty,info,coverage,A list with no empty state
+  stale-front-fact,info,coverage,A screen element that names something the model no longer has

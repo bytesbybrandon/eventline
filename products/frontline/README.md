@@ -3,21 +3,61 @@
 Draws the screens an eventline event model states as a plain wireframe, and reports what the model leaves unsaid about them.
 It is for engineers who have an event model and no designer.
 
-This is the first slice: a CLI that reads one `.dsl` file, prints a coverage report and writes one self-contained HTML wireframe.
+This is the first slice: a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings and writes one self-contained HTML wireframe.
 In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
 
-## Run it
+## Fastest way to use it
 
-frontline is private and not published to npm yet.
-Run it from a clone of the productline repository, after `npm install` at the repository root.
+Tell your agent: use `frontline-axi`.
 
 ```bash
-node products/frontline/bin/frontline.mjs products/frontline/test/fixtures/billing.dsl
+npx -y frontline-axi billing.dsl
+npx -y frontline-axi check billing.dsl
+npx -y frontline-axi draw billing.dsl -o billing.frontline.html
 ```
 
-It prints the report and writes `billing.frontline.html` in the current directory; `--out <file.html>` writes it elsewhere.
-Open the file in any browser: it loads nothing from the network, and every element links to the model line it comes from.
-The exit code is 0 whenever the model parses, whatever the report finds; it is 1 for a model that does not parse or wrong arguments, and 74 when a file cannot be read or written.
+The `npx` lines work once the first release of `frontline-axi` is on npm.
+In a clone of the productline repository, run `npm install` at the repository root; `node products/frontline/bin/frontline-axi.mjs` is then the same CLI, and the tasks below run from `products/frontline/`.
+
+## Commands
+
+| Command | What it prints |
+| :--- | :--- |
+| `frontline-axi` | The `.dsl` files in the current folder, and what to run next. |
+| `frontline-axi <model>` | The model's counts: stated and suggested screens, coverage findings, other gaps and findings by severity, and what to run next. |
+| `frontline-axi screens <model>` | The screens with who uses them, the `@trigger` lines that would make each suggested screen real, and the elements that get no screen. |
+| `frontline-axi check <model>` | Every coverage finding, other gap and eventline finding, one row each, in the report's order. |
+| `frontline-axi draw <model> -o <file.html>` | Writes the wireframe page to the file and says what it wrote. |
+| `frontline-axi rules` | The five coverage rules. |
+| `frontline-axi help [<command>]` | The commands, or one command's flags. |
+
+Output is TOON by default; `-f json` gives JSON, and `-f text` on `check` prints the plain coverage report.
+`--version` prints the version.
+
+```bash
+# the screens of a model, and the lines to copy into it
+node bin/frontline-axi.mjs screens test/fixtures/billing.dsl
+
+# the coverage report as plain text
+node bin/frontline-axi.mjs check test/fixtures/billing.dsl -f text
+
+# run the tests
+node --test
+```
+
+Open a drawn file in any browser: it loads nothing from the network, and every element links to the model line it comes from.
+
+## Exit codes
+
+| Code | When |
+| :--- | :--- |
+| 0 | The command ran, whatever the coverage findings say. |
+| 1 | The model does not parse, or `check` found an error that no `@accept` covers. |
+| 2 | Wrong arguments: an unknown command, flag or format, a missing model, `draw` without `-o`, or an `-o` that would overwrite the model. |
+| 70 | A bug in frontline-axi. |
+| 74 | A file cannot be read or written. |
+
+Every error is one `error:` line on stderr, and a wrong argument also gets a `help` list of what to do instead.
 
 ## What it draws
 
@@ -40,6 +80,7 @@ The report lists five checks, in this order:
 5. A screen element that names something the model no longer has.
 
 After them come the other gaps and eventline's own findings for the model.
+A finding that an `@accept` covers shows its reason, as `eventline-axi validate` shows it.
 The five checks are also rules of the `front` extension, so `check(model, { extensions: [FRONT] })` reports them.
 
 ## The front annotations
@@ -57,9 +98,10 @@ The `.front` sidecar file beside the model, the documented home of these facts, 
 
 ## For contributors
 
-- The engine in `src/` is pure: it takes eventline's `parse` and `check` as arguments and touches no file, so the productline app can share it; only `bin/frontline.mjs` reads and writes files.
+- The engine in `src/` is pure: it takes eventline's `parse` and `check` as arguments and touches no file, so the productline app can share it; only `bin/` reads and writes files.
 - `npm test` here runs the tests; `npm run measure` holds every function to its tier's CC and CRAP limits.
 - The owner's build contract is [specs/068-frontline/contract.md](../../specs/068-frontline/contract.md), with its worked examples in [specs/068-frontline/examples/](../../specs/068-frontline/examples/).
+- The CLI's spec is [specs/073-frontline-axi/spec.md](../../specs/073-frontline-axi/spec.md).
 
 ## License
 

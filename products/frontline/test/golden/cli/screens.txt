@@ -1,0 +1,13 @@
+screens[3]{name,kind,used_by,parts}:
+  InvoicesPage,stated,Customer,1
+  InvoiceStatusScreen,suggested,Admin,2
+  OverdueInvoicesScreen,suggested,"",1
+
+copy[3]{screen,trigger}:
+  InvoiceStatusScreen,"@trigger(type=ui, name=\"InvoiceStatusScreen\", part=\"InvoiceStatus\")"
+  InvoiceStatusScreen,"@trigger(type=ui, name=\"InvoiceStatusScreen\", part=\"refundInvoice\")"
+  OverdueInvoicesScreen,"@trigger(type=ui, name=\"OverdueInvoicesScreen\", part=\"OverdueInvoices\")"
+
+no_screen[2]{name,by,line}:
+  sendReminder,"reminder-sender, every 1 hours",33
+  sendInvoiceEmail,mailer,43

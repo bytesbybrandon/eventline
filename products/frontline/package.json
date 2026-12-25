@@ -1,7 +1,6 @@
 {
-  "name": "frontline",
-  "version": "0.0.1",
-  "private": true,
+  "name": "frontline-axi",
+  "version": "0.1.0",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -33,7 +32,7 @@
     "src"
   ],
   "bin": {
-    "frontline": "bin/frontline.mjs"
+    "frontline-axi": "bin/frontline-axi.mjs"
   },
   "scripts": {
     "test": "node --test",

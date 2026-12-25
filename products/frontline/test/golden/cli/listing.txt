@@ -1,0 +1,10 @@
+models[6]{file}:
+  accepted.dsl
+  billing-front.dsl
+  billing.dsl
+  dup.dsl
+  twitter-pure.dsl
+  twitter-ui.dsl
+
+next_step[1]:
+  - Run `frontline-axi accepted.dsl` to see its screens

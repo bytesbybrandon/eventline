@@ -1,63 +1,256 @@
+// Spec 073: frontline-axi, the agent-ergonomic CLI. Each test names the requirement it checks (plan.md, Requirement to test map).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { here, golden, renamed } from './helpers.js';
+import { FRONT } from '../src/index.js';
+import { here, golden as reportGolden, renamed } from './helpers.js';
 
-const bin = path.join(here, '..', 'bin', 'frontline.mjs');
-const cli = (args, cwd) => spawnSync(process.execPath, [bin, ...args], { cwd, encoding: 'utf8' });
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-'));
-const fx = (name) => path.join(here, 'fixtures', name);
+const root = path.join(here, '..');
+const repo = path.join(root, '..', '..');
+const bin = path.join(root, 'bin', 'frontline-axi.mjs');
+const fixtures = path.join(here, 'fixtures');
+const goldens = path.join(here, 'golden', 'cli');
+const engineGolden = (name) => fs.readFileSync(path.join(here, 'golden', 'engine', name), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const FIVE = ['billing.dsl', 'billing-front.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl', 'dup.dsl'];
 
-test('billing: exit 0, the report on stdout and the wireframe at --out', () => {
-  const dir = tmp();
-  const out = path.join(dir, 'billing.frontline.html');
-  const r = cli([fx('billing.dsl'), '--out', out], dir);
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, golden('billing.txt').replace('wireframe: billing.frontline.html', `wireframe: ${out}`));
-  assert.match(fs.readFileSync(out, 'utf8'), /^<!DOCTYPE html>/);
+const run = (args, { cwd = fixtures, nodeArgs = [] } = {}) => spawnSync(process.execPath, [...nodeArgs, bin, ...args], { cwd, encoding: 'utf8' });
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-axi-'));
+const ok = (r) => { assert.equal(r.status, 0, r.stderr); return r.stdout; };
+const failed = (r, status, stderr) => {
+  assert.equal(r.status, status, `exit ${r.status}: ${r.stderr}`);
+  assert.equal(r.stdout, '');
+  if (stderr instanceof RegExp) assert.match(r.stderr, stderr); else assert.equal(r.stderr, stderr);
+  assert.doesNotMatch(r.stderr, /\n\s+at /);
+};
+// SC-001: each command's output on billing.dsl, recorded from the real run with UPDATE_GOLDENS=1.
+function golden(name, text) {
+  const file = path.join(goldens, `${name}.txt`);
+  if (process.env.UPDATE_GOLDENS) { fs.mkdirSync(goldens, { recursive: true }); fs.writeFileSync(file, text); }
+  assert.equal(text, fs.readFileSync(file, 'utf8'), name);
+}
+const withoutWireframe = (text) => text.split('\n').filter((l) => !l.startsWith('wireframe: ')).join('\n');
+
+test('FR-001 to FR-003: one package, frontline-axi 0.1.0, publishable, with the CLI and the library', () => {
+  assert.equal(pkg.name, 'frontline-axi');
+  assert.equal(pkg.version, '0.1.0');
+  assert.equal(pkg.private, undefined);
+  assert.equal(pkg.main, 'src/index.js');
+  assert.equal(pkg.exports['.'], './src/index.js');
+  assert.deepEqual(pkg.bin, { 'frontline-axi': 'bin/frontline-axi.mjs' });
+  assert.deepEqual(pkg.files, ['bin', 'src']);
+  assert.match(pkg.dependencies['eventline-axi'], /eventline-axi-1\.29\.0\.tgz$/);
+  assert.match(pkg.dependencies['@productline/kernel'], /kernel-0\.1\.2\.tgz$/);
+  assert.equal(fs.existsSync(path.join(root, 'bin', 'frontline.mjs')), false);
 });
 
-test('without --out the page is <basename>.frontline.html in the current directory', () => {
-  const dir = tmp();
-  const r = cli([fx('twitter-ui.dsl')], dir);
-  assert.equal(r.status, 0, r.stderr);
-  assert.ok(fs.existsSync(path.join(dir, 'twitter-ui.frontline.html')));
+test('FR-004: no reference to the old package or command is left outside specs/, and the lockfile names the new one', () => {
+  for (const pattern of ['"frontline":', 'node_modules/frontline"', 'bin/frontline.mjs', "from 'frontline'"]) {
+    const r = spawnSync('git', ['grep', '-n', '-F', pattern, '--', '.', ':!specs', ':!products/frontline/test/cli.test.js'], { cwd: repo, encoding: 'utf8' });
+    assert.equal(r.stdout, '', pattern);
+  }
+  const lock = JSON.parse(fs.readFileSync(path.join(repo, 'package-lock.json'), 'utf8')).packages;
+  assert.equal(lock['node_modules/frontline-axi'].resolved, 'products/frontline');
+  const entry = lock['products/frontline'];
+  assert.deepEqual([entry.name, entry.version, entry.bin], ['frontline-axi', '0.1.0', { 'frontline-axi': 'bin/frontline-axi.mjs' }]);
 });
 
-test('gaps do not fail the run: the renamed-code model exits 0', () => {
-  const dir = tmp();
-  fs.writeFileSync(path.join(dir, 'billing-front.dsl'), renamed());
-  const r = cli(['billing-front.dsl', '--out', 'o.html'], dir);
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /names AMOUNT_INVALID, which the model no longer has \(billing-front\.dsl:21\)/);
-});
-
-test('a model that does not parse exits 1 with its line and writes nothing', () => {
-  const dir = tmp();
-  fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
-  const r = cli(['bad.dsl', '--out', 'o.html'], dir);
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /^bad\.dsl:1: /);
-  assert.ok(!fs.existsSync(path.join(dir, 'o.html')));
-});
-
-test('wrong arguments exit 1 with the usage line', () => {
-  for (const args of [[], ['--out'], [fx('billing.dsl'), '--out'], [fx('billing.dsl'), '--x', 'y'], [fx('billing.dsl'), '--out', 'a', 'b']]) {
-    const r = cli(args, tmp());
-    assert.equal(r.status, 1, args.join(' '));
-    assert.equal(r.stderr, 'usage: frontline <model.dsl> [--out <file.html>]\n');
+test('SC-002 and FR-007: --version and -v print the version and resolve nothing but the entry', () => {
+  const hooks = "data:text/javascript,import{registerHooks}from'node:module';registerHooks({resolve(s,c,n){const r=n(s,c);process.stderr.write('RESOLVED '+r.url+'\\n');return r}})";
+  for (const flag of ['--version', '-v']) {
+    const r = run([flag], { nodeArgs: ['--import', hooks] });
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, `${pkg.version}\n`);
+    const resolved = [...r.stderr.matchAll(/^RESOLVED (.+)$/gm)].map((m) => m[1]);
+    assert.ok(resolved.some((u) => u.endsWith('/bin/frontline-axi.mjs')), resolved.join('\n'));
+    assert.deepEqual(resolved.filter((u) => /\/src\/|eventline-axi|kernel|cli\.mjs|output\.mjs/.test(u)), []);
   }
 });
 
-test('a file that cannot be read or written exits 74 naming it', () => {
+test('SC-001 and FR-017a: the listing, with and without models', () => {
+  golden('listing', ok(run([])));
   const dir = tmp();
-  const missing = cli(['nope.dsl'], dir);
-  assert.equal(missing.status, 74);
-  assert.equal(missing.stderr, 'frontline: cannot read nope.dsl: ENOENT\n');
-  const unwritable = cli([fx('billing.dsl'), '--out', path.join(dir, 'no', 'such', 'o.html')], dir);
-  assert.equal(unwritable.status, 74);
-  assert.match(unwritable.stderr, /^frontline: cannot write .*o\.html: ENOENT\n$/);
+  assert.equal(ok(run([], { cwd: dir })), 'models: 0 results\n\nnext_step[1]:\n  - Run `frontline-axi <model.dsl>` with a path to an eventline model\n');
+  const json = JSON.parse(ok(run(['-f', 'json'])));
+  assert.deepEqual(json.models.map((m) => m.file), ['accepted.dsl', ...[...FIVE].sort()].sort());
+  assert.deepEqual(Object.keys(json), ['models', 'next_step']);
+  assert.equal(ok(run(['-f', 'text'])), ok(run([])));
+});
+
+test('SC-001 and FR-017: the home view, its JSON and text', () => {
+  golden('home', ok(run(['billing.dsl'])));
+  const json = JSON.parse(ok(run(['billing.dsl', '-f', 'json'])));
+  assert.deepEqual(Object.keys(json), ['model', 'counts', 'next_step']);
+  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
+  assert.equal(ok(run(['billing.dsl', '-f', 'text'])), ok(run(['billing.dsl'])));
+  // twitter-ui suggests no screen, so the screens hint names no @trigger lines.
+  assert.match(ok(run(['twitter-ui.dsl'])), /- Run `frontline-axi screens twitter-ui\.dsl` to list the screens\n/);
+});
+
+test('SC-001 and FR-018: screens, the lines to copy and the elements with no screen', () => {
+  golden('screens', ok(run(['screens', 'billing.dsl'])));
+  assert.match(ok(run(['screens', 'twitter-ui.dsl'])), /^screens\[3\]\{name,kind,used_by,parts\}:\n {2}HomeScreen,stated,User,3\n {2}TweetScreen,stated,User,4\n {2}ProfileScreen,stated,User,2\n\ncopy: 0 results\n\nno_screen\[1\]/);
+  const json = JSON.parse(ok(run(['screens', 'billing.dsl', '-f', 'json'])));
+  assert.deepEqual(Object.keys(json), ['screens', 'no_screen']);
+  assert.equal(json.screens.length, 3);
+  assert.doesNotMatch(JSON.stringify(json), /"branches"/);
+});
+
+test('SC-001 and FR-019: check prints the findings in the report\'s order, with severity, and exits 0 on gaps', () => {
+  golden('check', ok(run(['check', 'billing.dsl'])));
+  const json = JSON.parse(ok(run(['check', 'billing.dsl', '-f', 'json'])));
+  assert.deepEqual(Object.keys(json), ['coverage', 'otherGaps', 'findings']);
+  assert.deepEqual(json.coverage.map((c) => c.id), ['unoffered-command', 'unshown-read-model', 'unmessaged-refusal', 'list-without-empty', 'stale-front-fact']);
+  const r = run(['check', 'dup.dsl']);
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /\n {2}finding,info,boundaries,[^\n]*,\n/);
+  assert.match(r.stdout, /\n {2}finding,error,annotation-kind,[^\n]*,11\n/);
+});
+
+test('FR-019 and US2.3: a renamed code gives a stale-front-fact row and an unmessaged refusal', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'billing-front.dsl'), renamed());
+  const out = ok(run(['check', 'billing-front.dsl'], { cwd: dir }));
+  assert.match(out, /\n {2}coverage,info,unmessaged-refusal,AMOUNT_NOT_POSITIVE on InvoicesPage has no message,22\n/);
+  assert.match(out, /\n {2}coverage,info,stale-front-fact,[^\n]*AMOUNT_INVALID[^\n]*,21\n/);
+});
+
+test('FR-020: check -f text prints contract 1.5\'s report without the wireframe line', () => {
+  assert.equal(ok(run(['check', 'billing.dsl', '-f', 'text'])), withoutWireframe(reportGolden('billing.txt')));
+  assert.equal(ok(run(['check', 'billing-front.dsl', '-f', 'text'])), withoutWireframe(reportGolden('billing-front.txt')));
+});
+
+test('SC-003a: an accepted error neither counts nor fails; a malformed @front annotation does both, in every format', () => {
+  for (const format of ['toon', 'json', 'text']) {
+    const accepted = run(['check', 'accepted.dsl', '-f', format]);
+    assert.equal(accepted.status, 0, `${format}: ${accepted.stderr}`);
+    assert.match(accepted.stdout, /\(accepted: closed comes later\)/);
+  }
+  assert.match(ok(run(['check', 'accepted.dsl'])), /\n {2}finding,accepted,unknown-return,"[^\n]*\(accepted: closed comes later\)",2\n/);
+  assert.equal(JSON.parse(ok(run(['check', 'accepted.dsl', '-f', 'json']))).findings.find((f) => f.rule === 'unknown-return').severity, 'accepted');
+  assert.equal(JSON.parse(ok(run(['accepted.dsl', '-f', 'json']))).counts.errors, 0);
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'bad.dsl'), fs.readFileSync(path.join(fixtures, 'billing-front.dsl'), 'utf8').replace(/@front\.message\([^)]*\)/, '@front.message(nope)'));
+  for (const format of ['toon', 'json', 'text']) assert.equal(run(['check', 'bad.dsl', '-f', format], { cwd: dir }).status, 1, format);
+  assert.equal(JSON.parse(ok(run(['bad.dsl', '-f', 'json'], { cwd: dir }))).counts.errors, 1);
+});
+
+test('FR-021 and SC-004: draw writes the recorded wireframe and says so; another file is overwritten', () => {
+  const dir = tmp();
+  for (const name of FIVE) {
+    const out = path.join(dir, name.replace(/\.dsl$/, '.html'));
+    const r = run(['draw', name, '-o', out]);
+    assert.ok(r.status === 0, r.stderr);
+    assert.equal(fs.readFileSync(out, 'utf8'), engineGolden(name.replace(/\.dsl$/, '.html')));
+  }
+  const out = path.join(dir, 'b.html');
+  fs.writeFileSync(out, 'old');
+  assert.equal(ok(run(['draw', 'billing.dsl', '-o', out])), `draw:\n  wrote: ${out}\n  screens: 3\n`);
+  assert.match(fs.readFileSync(out, 'utf8'), /^<!DOCTYPE html>/);
+  assert.deepEqual(JSON.parse(ok(run(['draw', 'billing.dsl', '-o', out, '-f', 'json']))), { wrote: out, screens: 3 });
+  fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
+  failed(run(['draw', 'bad.dsl', '-o', 'never.html'], { cwd: dir }), 1, /^error: parse failed: bad\.dsl:1: /);
+  assert.equal(fs.existsSync(path.join(dir, 'never.html')), false);
+});
+
+test('SC-001 and FR-022: rules lists the five front rules; JSON adds why and fix', () => {
+  golden('rules', ok(run(['rules'])));
+  const json = JSON.parse(ok(run(['rules', '-f', 'json'])));
+  assert.deepEqual(json.map((r) => r.id), FRONT.rules.map((r) => r.id));
+  assert.deepEqual(Object.keys(json[0]), ['id', 'severity', 'category', 'title', 'why', 'fix']);
+});
+
+test('FR-008: --help, -h and help list the commands; help draw and draw --help list its flags', () => {
+  golden('help', ok(run(['--help'])));
+  for (const args of [['-h'], ['help']]) assert.equal(ok(run(args)), ok(run(['--help'])));
+  assert.match(ok(run(['--help'])), /^commands\[6\]\{usage,does\}:\n {2}"frontline-axi \[<model>\]",/m);
+  const draw = ok(run(['help', 'draw']));
+  assert.match(draw, /^usage: frontline-axi draw <model> -o <file\.html>$/m);
+  assert.match(draw, /- "-o, --out <file\.html>"/);
+  assert.equal(ok(run(['draw', '--help'])), draw);
+  failed(run(['help', 'nope']), 2, /^error: unknown command 'nope'\n/);
+});
+
+test('FR-006, FR-009 and FR-010: bad invocations exit 2 with the valid values, before the model is read', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
+  failed(run(['check', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  - \"Use -f toon, -f json or -f text\"\n");
+  failed(run(['check', 'bad.dsl', '--bogus'], { cwd: dir }), 2, /^error: unknown option '--bogus'\nhelp\[1\]:\n {2}- "Valid flags for check: -f, --format <toon\|json\|text>; -h, --help"\n$/);
+  failed(run(['check', 'billing.dsl', '-o', 'x.html']), 2, /^error: unknown option '-o'\n/);
+  failed(run(['check', 'billing.dsl', '-f']), 2, /^error: option '-f, --format <value>' needs a value\n|^error: option '-f' needs a value\n/);
+  failed(run(['check', 'billing.dsl', '--help=x']), 2, /^error: option '-h, --help' takes no value\n/);
+  failed(run(['check']), 2, /^error: check needs a model\nhelp\[1\]:\n {2}- "Usage: frontline-axi check <model>"\n$/);
+  failed(run(['check', 'a.dsl', 'b.dsl']), 2, /^error: unexpected argument 'b\.dsl'\n/);
+  failed(run(['draw', 'billing.dsl']), 2, /^error: draw needs -o <file\.html>\nhelp\[1\]:\n {2}- "Usage: frontline-axi draw <model> -o <file\.html>"\n$/);
+  for (const spelling of ['billing.dsl', './billing.dsl', path.join(fixtures, 'billing.dsl')]) {
+    failed(run(['draw', 'billing.dsl', '-o', spelling]), 2, new RegExp(`^error: -o ${spelling.replace(/[.\\/]/g, '\\$&')} would overwrite the model\n`));
+  }
+  // FR-009: the -o guard runs before the broken model is read.
+  failed(run(['draw', 'bad.dsl', '-o', 'bad.dsl'], { cwd: dir }), 2, /would overwrite the model/);
+});
+
+test('FR-011 and FR-012: unknown command words, model paths and folders', () => {
+  failed(run(['nosuch']), 2, /^error: unknown command 'nosuch'\nhelp\[1\]:\n {2}- "Commands: screens, check, draw, rules, help"\n$/);
+  failed(run(['missing.dsl']), 74, 'error: cannot read missing.dsl: ENOENT\n');
+  failed(run(['no/such']), 74, 'error: cannot read no/such: ENOENT\n');
+  failed(run(['.']), 2, /^error: \. is a folder; frontline-axi reads one \.dsl file\nhelp\[1\]:\n/);
+  const dir = tmp();
+  fs.copyFileSync(path.join(fixtures, 'billing.dsl'), path.join(dir, 'model'));
+  assert.match(ok(run(['model'], { cwd: dir })), /^description: /);
+});
+
+test('FR-013: each error maps to its exit code and message', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
+  failed(run(['bad.dsl'], { cwd: dir }), 1, /^error: parse failed: bad\.dsl:1: /);
+  const ro = path.join(tmp(), 'missing-folder', 'out.html');
+  failed(run(['draw', 'billing.dsl', '-o', ro]), 74, `error: cannot write ${ro}: ENOENT\n`);
+  // A throw from the engine on a model that parsed is a bug in frontline, not the user's input.
+  const boom = "data:text/javascript,import{registerHooks}from'node:module';registerHooks({load(u,c,n){const r=n(u,c);if(u.endsWith('/src/index.js'))r.source=String(r.source).replace('export function frontline(','export function frontline(){throw new Error(\\'broken\\')}\\nfunction original(');return r}})";
+  failed(run(['check', 'billing.dsl'], { nodeArgs: ['--import', boom] }), 70, 'error: frontline-axi hit an unexpected error: broken\n');
+  const out = 'data:text/javascript,process.stdout.write=()=>{throw new TypeError("boom")}';
+  failed(run(['rules'], { nodeArgs: ['--import', out] }), 70, 'error: frontline-axi hit an unexpected error: boom\n');
+});
+
+test('FR-016: after an error, help is a TOON list on stderr', () => {
+  assert.match(run(['nosuch']).stderr, /\nhelp\[1\]:\n {2}- /);
+});
+
+test('FR-023: the same model and arguments give the same output and exit code', () => {
+  for (const name of FIVE) {
+    for (const args of [[name], ['screens', name], ['check', name], ['check', name, '-f', 'json']]) {
+      const [a, b] = [run(args), run(args)];
+      assert.deepEqual([a.status, a.stdout], [b.status, b.stdout], args.join(' '));
+    }
+  }
+  assert.equal(run(['check', 'dup.dsl']).status, 1);
+});
+
+test('SC-003: each next_step of the home view runs', () => {
+  const dir = tmp();
+  fs.copyFileSync(path.join(fixtures, 'billing.dsl'), path.join(dir, 'billing.dsl'));
+  const hints = JSON.parse(ok(run(['billing.dsl', '-f', 'json'], { cwd: dir }))).next_step;
+  assert.equal(hints.length, 3);
+  for (const hint of hints) {
+    const args = /^Run `frontline-axi ([^`]+)`/.exec(hint)[1].split(' ');
+    assert.equal(run(args, { cwd: dir }).status, 0, hint);
+  }
+  assert.ok(fs.existsSync(path.join(dir, 'billing.frontline.html')));
+});
+
+test('SC-006: the packed package runs from an empty folder', () => {
+  const dir = tmp();
+  const [{ filename, files }] = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', dir], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' }));
+  const packed = files.map((f) => f.path);
+  for (const f of ['bin/frontline-axi.mjs', 'bin/cli.mjs', 'bin/output.mjs', 'src/index.js']) assert.ok(packed.includes(f), f);
+  assert.ok(!packed.some((f) => f.startsWith('test/')));
+  execFileSync('tar', ['-xzf', path.join(dir, filename), '-C', dir]);
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'package', 'node_modules'), 'junction');
+  const empty = tmp();
+  const r = spawnSync(process.execPath, [path.join(dir, 'package', 'bin', 'frontline-axi.mjs'), 'rules'], { cwd: empty, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.split('\n')[0], `rules[${FRONT.rules.length}]{id,severity,category,title}:`);
 });

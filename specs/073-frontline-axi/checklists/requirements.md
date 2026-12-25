@@ -1,0 +1,22 @@
+# Requirements Checklist: frontline-axi
+
+**Purpose**: Test the quality of the requirements in spec.md before planning.
+**Created**: 2026-12-25
+**Feature**: [spec.md](../spec.md)
+
+- [x] CHK001 Does every command name the engine data it prints, and only data `frontline()` or `FRONT` already gives, apart from FR-005? [Completeness, Spec §Commands]
+- [x] CHK002 Is what exists today verified against the code at a named commit? [Accuracy, Spec §What exists today]
+- [ ] CHK003 Are the superseded spec 070 rules, contract sections and tests each named? [Completeness, Spec §What this supersedes] (Reviewer: spec 070 `contracts/frontline.md` section "Engine" imports `from 'frontline'`, which the rename changes to `frontline-axi`, and "What this supersedes" does not name it.)
+- [ ] CHK004 Is every place the locked contract 068 is touched stated, with who decides it? [Completeness, Spec §Where the locked contract is touched] (Reviewer: contract section 3.2 is marked "Decided on 2026-12-25 (decisions 8 and 9)" and section 5 sends anything marked decided to the owner, so "Where the locked contract is touched" should cite the owner's approval of the conversion for the bin rename rather than section 5's file-name clause.)
+- [x] CHK005 Is every reference to the package name or command listed for the rename, and are product-name mentions that stay told apart? [Completeness, Spec §What exists today, FR-004]
+- [ ] CHK006 Is the one engine change bounded, pure and shown to leave `report` and `html` unchanged? [Clarity, Spec §FR-005, SC-004] (Reviewer: SC-004 relies on existing tests, but no test pins `html` bytes (`test/html.test.js` only checks one run equals the next) and only billing and billing-front have report goldens, and FR-005 names `reportText` while `src/html.js` line 107 also calls `otherGaps`; record the four fixtures' `report` and `html` before the change and compare after.)
+- [x] CHK007 Is there one rule that maps every error to an exit code and a message, write failures and folders included? [Consistency, Spec §FR-012, FR-013]
+- [ ] CHK008 Are the TOON, JSON and text shapes of every command stated well enough to write a golden from? [Measurability, Spec §FR-015 to FR-022] (Reviewer: the listing's JSON shape, the home view's `description` text, the separator between the three `screens` tables and the `help` view's shape are not stated, and `copy`'s `line` column holds trigger text where every other `line` is a number, FR-017, FR-018, FR-008.)
+- [x] CHK009 Is the order of `check`'s rows the same as the report's order, and is the source of each row's message named? [Consistency, Spec §FR-019, What exists today]
+- [ ] CHK010 Is when `check` exits 1 stated for every format, including a malformed `@front` annotation? [Clarity, Spec §FR-019, Edge Cases] (Reviewer: FR-013 and FR-019 say "any eventline finding has severity `error`", which drops the `!accepted` test of `validate.js` line 57 that the Differs table claims to copy, and calls the `front` parse finding an eventline finding only implicitly; say "any `finding` row of severity `error` that is not accepted" and apply the same to `counts.errors`.)
+- [ ] CHK011 Is every departure from archline-axi listed with its reason? [Completeness, Spec §Differs from archline-axi] (Reviewer: unlisted departures: `check`'s table has no `severity` column where archline-axi's has one, the home view's JSON has `next_step` and no `findings` where archline-axi's has `findings`, and the exit 70 message is frontline-axi's own.)
+- [ ] CHK012 Is the `-o` guard stated to run before any file is read, for every path spelling of the model? [Coverage, Spec §FR-009, FR-010] (Reviewer: US4.3 says "by any path" but FR-010 only says "resolves to the model file"; state that it compares `path.resolve` spellings as archline-axi's `guardOut` does, that symlinks and case-insensitive spellings are not caught, and that any other existing file is overwritten.)
+- [x] CHK013 Is each success criterion a test that can run in CI, or named as manual evidence? [Measurability, Spec §Success Criteria]
+- [x] CHK014 Is the release prep bounded so archline-axi's publish steps keep their behaviour and nothing publishes or tags? [Scope, Spec §FR-024, Out of Scope]
+- [x] CHK015 Is every clarification recorded with its date and source, and none left open? [Completeness, Spec §Clarifications]
+- [x] CHK016 One sentence per line, no em dashes, and every at-word in a code span in every file of this folder. [Style, constitution]

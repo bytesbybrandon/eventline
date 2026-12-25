@@ -1,0 +1,19 @@
+frontline billing-front.dsl: 1 stated screen (InvoicesPage), 2 suggested (InvoiceStatusScreen, used by: Admin; OverdueInvoicesScreen, who reads it not stated)
+
+Coverage
+1. A command a person starts that no screen offers: refundInvoice (Admin, planned), billing-front.dsl:25.
+2. A read model meant for people that no screen shows: cannot tell for InvoiceStatus (billing-front.dsl:30) and OverdueInvoices (billing-front.dsl:32), since neither has a trigger, @query or @projection; OverdueInvoices is also read by a timer policy (billing-front.dsl:35).
+3. A refusal code with no message: none.
+   ALREADY_REFUNDED (billing-front.dsl:27) is reported under item 1, since no screen can cause it yet.
+4. A list with no empty state: nothing to check, since no read model says returns=list or page.
+5. A screen element that names something the model no longer has: none.
+
+Other gaps
+- accountId is typed in by the person, since nothing on the screen supplies it (billing-front.dsl:19).
+- Admin has no screen (billing-front.dsl:10).
+- The model has no flow, so the prototype has no path.
+
+eventline findings
+- command-inputs: Command "Customer -> openInvoice" lists no facts it needs (fine for a command that creates something) (billing-front.dsl:19)
+- command-trigger: Command "Admin -> refundInvoice" does not say what is used to reach it (add: @trigger(type=ui, name="...")) (billing-front.dsl:25)
+- policy-guard: Policy on "invoice-opened" has an unguarded rule (billing-front.dsl:45)

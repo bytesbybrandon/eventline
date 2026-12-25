@@ -1,0 +1,16 @@
+description: "Screens an eventline model states, and what it leaves unsaid about them"
+model: billing.dsl
+
+counts:
+  stated_screens: 1
+  suggested_screens: 2
+  coverage: 4
+  gaps: 3
+  errors: 0
+  warnings: 0
+  infos: 3
+
+next_step[3]:
+  - Run `frontline-axi screens billing.dsl` to list the screens and the @trigger lines of 2 suggested screen(s)
+  - Run `frontline-axi check billing.dsl` to see the 10 finding(s)
+  - Run `frontline-axi draw billing.dsl -o billing.frontline.html` to write the wireframe

@@ -51,29 +51,34 @@ export function coverageItems(items, at, text) {
 /** The coverage items as numbered lines, each note indented under its item. */
 export const coverageLines = (items, at, text) => coverageItems(items, at, text).flatMap(([main, ...notes], i) => [`${i + 1}. ${main}`, ...notes.map((n) => `   ${n}`)]);
 
-/** Model-level gaps: id inputs a person types on a stated screen, actors with no stated screen, and a model with no flow. */
-export function otherGaps(model, screens, at) {
+/** Model-level gaps as data: id inputs a person types on a stated screen, actors with no stated screen, and a model with no flow. */
+export function otherGaps(model, screens) {
   const out = [];
   const stated = screens.filter((s) => s.stated);
   for (const s of stated) {
-    for (const p of s.parts.filter((x) => x.kind === 'command')) for (const g of p.gaps) out.push(`${g.input} is typed in by the person, since nothing on the screen supplies it (${at(g.line)}).`);
+    for (const p of s.parts.filter((x) => x.kind === 'command')) for (const g of p.gaps) out.push({ id: 'typed-input', message: `${g.input} is typed in by the person, since nothing on the screen supplies it`, line: g.line });
   }
   const seen = new Set(stated.flatMap((s) => s.actors.map((a) => a.name)));
-  for (const a of (model.actors || []).filter((x) => !seen.has(x.name))) out.push(`${a.name} has no screen (${at(a.line)}).`);
-  if (!(model.flows || []).length) out.push('The model has no flow, so the prototype has no path.');
+  for (const a of (model.actors || []).filter((x) => !seen.has(x.name))) out.push({ id: 'actor-without-screen', message: `${a.name} has no screen`, line: a.line });
+  if (!(model.flows || []).length) out.push({ id: 'no-flow', message: 'The model has no flow, so the prototype has no path', line: null });
   return out;
 }
 
+/** One other gap as the sentence the report and the page print. */
+export const gapLine = (g, at) => `${g.message}${typeof g.line === 'number' ? ` (${at(g.line)})` : ''}.`;
+
+/** One of check()'s findings as the report and the page print it; an accepted one carries its reason, as eventline-axi validate shows it. */
+export const findingLine = (f, at) => `${f.rule}: ${f.message}${f.accepted ? ` (accepted: ${f.accepted.reason})` : ''}${f.line ? ` (${at(f.line)})` : ''}`;
+
 /** The whole printed text. */
-export function reportText({ file, out, model, screens, items, findings, text }) {
+export function reportText({ file, out, screens, gaps, items, findings, text }) {
   const at = (line) => `${file}:${line}`;
   const stated = screens.filter((s) => s.stated);
   const suggested = screens.filter((s) => !s.stated);
   const lines = [`frontline ${file}: ${plural(stated.length, 'stated screen')}${named(stated)}, ${suggested.length} suggested${suggestedNames(suggested)}`];
   if (out) lines.push(`wireframe: ${out}`);
   lines.push('', 'Coverage', ...coverageLines(items, at, text), '', 'Other gaps');
-  const gaps = otherGaps(model, screens, at);
-  lines.push(...(gaps.length ? gaps.map((g) => `- ${g}`) : ['- none']), '', 'eventline findings');
-  lines.push(...(findings.length ? findings.map((f) => `- ${f.rule}: ${f.message}${f.line ? ` (${at(f.line)})` : ''}`) : ['- none']));
+  lines.push(...(gaps.length ? gaps.map((g) => `- ${gapLine(g, at)}`) : ['- none']), '', 'eventline findings');
+  lines.push(...(findings.length ? findings.map((f) => `- ${findingLine(f, at)}`) : ['- none']));
   return `${lines.join('\n')}\n`;
 }

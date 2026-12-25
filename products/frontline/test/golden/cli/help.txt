@@ -1,0 +1,14 @@
+description: Agent-ergonomic CLI for frontline
+
+commands[6]{usage,does}:
+  "frontline-axi [<model>]","list the models here, or show one model's screens"
+  frontline-axi screens <model>,"list the screens, the @trigger lines to copy and the elements with no screen"
+  frontline-axi check <model>,"print the coverage findings, other gaps and findings; exit 1 on an error"
+  frontline-axi draw <model> -o <file.html>,write the wireframe page
+  frontline-axi rules,print the five coverage rules
+  "frontline-axi help [<command>]","show the commands, or one command's flags"
+
+flags[3]:
+  - "-f, --format <toon|json|text>"
+  - "-h, --help"
+  - "-v, --version"
