@@ -39,6 +39,7 @@ A diagram draws only what the model states.
   Under `core` it does not, because the model states no read model, and the event's arrow runs straight into the processor.
 - A command that a policy calls but nobody declared is drawn dashed and marked "not modeled".
 - A repeat draws an element the model states again where it is used, so arrows run forward in time; it is not a new element and is not counted.
+- A board of one context (`--context`) draws an element another context states, dashed and marked with that context, such as `recorded in Catalog`, rather than as assumed or not declared, because the model states it.
 
 If a diagram needs something the model cannot say, change the language, not the diagram.
 That is how `in Boundary(key)` came to exist.

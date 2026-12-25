@@ -1,7 +1,7 @@
 'use strict';
 
 
-const { serviceTeam, serviceKind } = require('../summary');
+const { serviceTeam, serviceKind, contextNames, contextInfo, contextTies, OUTSIDE } = require('../summary');
 const { SERVICE_KINDS } = require('../keywords');
 
 /*
@@ -105,14 +105,14 @@ function people(model) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(a + x + c·(a + x)) where a = actors, x = externals, c = commands (derived by reading the code)
- * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 7 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 6.0 measured; threshold <= 10
+ * - CRAP Score: 7.0 measured; threshold <= 10
  * - Caching: none
  */
-function context(model) {
+function context(model, opts = {}) {
   const sysName = model.system ? model.system.name : 'System';
-  const { actors, externals } = people(model);
+  const { actors, externals } = keepIssuers(model, people(model), opts.context);
   const nodes = [{ id: 'sys', label: sysName, sub: 'software system', kind: 'system' }];
   const edges = [];
   for (const a of actors) {
@@ -124,56 +124,116 @@ function context(model) {
     if (e.inbound.length) edges.push({ from: e.id, to: 'sys', label: short(e.inbound, 3) });
     else edges.push({ from: 'sys', to: e.id, label: 'depends on' });
   }
-  return { title: `${sysName} · system context`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
+  return { title: `${sysName} · system context${inContext(opts)}`, subtitle: subtitle(model), direction: 'LR', nodes, edges, groups: [] };
+}
+
+/**
+ * With a context, the actors and services with a command of it (with only those commands) and the outside systems that
+ * issue one; without, everyone (#072). Commands are told apart by name and issuer, as people lists them.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c + a·k + x·k) where k = commands per actor or system (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function keepIssuers(model, found, context) {
+  if (!context) return found;
+  const own = model.commands.filter((c) => c.context === context);
+  const by = new Set(own.map((c) => `${c.actor.toLowerCase()}\u0000${c.name}`));
+  const names = new Set(own.map((c) => c.name));
+  const actors = found.actors.map((a) => ({ ...a, commands: a.commands.filter((n) => by.has(`${a.label.toLowerCase()}\u0000${n}`)) })).filter((a) => a.commands.length);
+  const externals = found.externals.map((e) => ({ ...e, inbound: e.inbound.filter((n) => names.has(n)) })).filter((e) => e.inbound.length);
+  return { actors, externals };
 }
 
 /* Contexts as boxes, and the events that cross between them. A dashed arrow is an event the sender does not list in publishes. */
 /**
- * Builds the context map: contexts and the events that cross them.
+ * Builds the context map: contexts and the events that cross them; with opts.context, that context and its neighbours (#072).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
- * - Complexity: O(k·(c + v) + e·u·w + P) where k = contexts, c = commands, v = read models, e = events, u and w = consumer and emitter contexts per event, P = publishes list length; budget O(k + c + v + e·u·w) (derived by reading the code)
- * - Cyclomatic Complexity (CC): 9 measured; target <= 8, over budget
+ * - Complexity: O(mapNodes + mapEdges) (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 9.0 measured; threshold <= 10
+ * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
-function contextMap(model) {
+function contextMap(model, opts = {}) {
   if (!model.contexts.length) {
     const err = new Error('No contexts declared. Wrap statements in "context Name { ... }" to get a context map.');
     err.code = 'NO_CONTEXTS';
     throw err;
   }
-  const byName = new Map(model.contexts.map((c) => [c.name, c]));
-  const count = (list, c) => list.filter((x) => x.context === c.name).length;
-  const nodes = model.contexts.map((c) => ({
-    id: `ctx:${c.name}`,
-    label: c.name,
-    sub: `${c.role} · ${count(model.commands, c)} commands, ${count(model.views, c)} read models`,
-    kind: c.role === 'adapter' ? 'external' : 'process',
-  }));
-  const flows = new Map();
-  for (const ev of model.events.values()) {
-    const from = new Set(ev.emittedBy.map((x) => x.context).filter(Boolean));
-    const to = new Set(ev.consumedBy.map((x) => x.context).filter(Boolean));
-    for (const a of from) {
-      for (const b of to) {
-        if (a === b) continue;
-        const key = `${a}>${b}`;
-        if (!flows.has(key)) flows.set(key, { from: a, to: b, events: [], open: false });
-        const f = flows.get(key);
-        f.events.push(ev.name);
-        if (!byName.get(a).publishes.includes(ev.name)) f.open = true;
-      }
-    }
-  }
-  const edges = [...flows.values()].map((f) => ({ from: `ctx:${f.from}`, to: `ctx:${f.to}`, label: short(f.events, 3), style: f.open ? 'dashed' : 'solid' }));
+  const { nodes, edges } = aroundContext(mapNodes(model), mapEdges(model), opts.context);
   const sysName = model.system ? model.system.name : 'System';
-  return { title: `${sysName} · context map`, subtitle: `${subtitle(model)}   ·   dashed = an event the sender does not publish`, direction: 'LR', nodes, edges, groups: [] };
+  return { title: `${sysName} · context map${inContext(opts)}`, subtitle: `${subtitle(model)}   ·   dashed = an event the sender does not publish`, direction: 'LR', nodes, edges, groups: [] };
+}
+
+/* What a title adds for a diagram of one context (#072). */
+const inContext = (opts) => (opts.context ? ` · ${opts.context}` : '');
+
+/**
+ * One context map box per context name, however many blocks write it (#072 FR-009a), with its role and the statements of all its blocks.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(k·(k + c + v)) where k = context names, c = commands, v = read models (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function mapNodes(model) {
+  const count = (list, name) => list.filter((x) => x.context === name).length;
+  return contextNames(model).map((name) => {
+    const { role } = contextInfo(model, name);
+    return { id: `ctx:${name}`, label: name, sub: `${role} · ${count(model.commands, name)} commands, ${count(model.views, name)} read models`, kind: role === 'adapter' ? 'external' : 'process' };
+  });
+}
+
+/**
+ * The context map's arrows: the ties between named contexts in contextTies' order, dashed when the sender's blocks together
+ * do not publish one of the events.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(contextTies + T·(k + P)) where T = ties, P = publishes entries (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 1.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function mapEdges(model) {
+  return contextTies(model).filter((t) => t.from !== OUTSIDE && t.to !== OUTSIDE).map((t) => {
+    const { publishes } = contextInfo(model, t.from);
+    const open = t.events.some((e) => !publishes.includes(e));
+    return { from: `ctx:${t.from}`, to: `ctx:${t.to}`, label: short(t.events, 3), style: open ? 'dashed' : 'solid' };
+  });
+}
+
+/**
+ * With a context, its box, the boxes an arrow joins to it, and those arrows; without, everything.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(n + a) where n = boxes, a = arrows (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function aroundContext(nodes, edges, context) {
+  if (!context) return { nodes, edges };
+  const id = `ctx:${context}`;
+  const kept = edges.filter((e) => e.from === id || e.to === id);
+  const joined = new Set([id, ...kept.flatMap((e) => [e.from, e.to])]);
+  return { nodes: nodes.filter((n) => joined.has(n.id)), edges: kept };
 }
 
 // flow.js requires this module for short and subtitle, so it is required when first drawn
-const BUILDERS = { context, contextmap: contextMap, flow: (model) => require('./flow').flow(model) };
+const BUILDERS = { context, contextmap: contextMap, flow: (model, opts) => require('./flow').flow(model, opts) };
 
 module.exports = { BUILDERS, context, contextMap, short, subtitle };

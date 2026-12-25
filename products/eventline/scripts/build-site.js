@@ -55,7 +55,7 @@ const forward = (name) => `function () { return loaded().${name}.apply(null, arg
 function splitStub(names) {
   const out = names.filter((n) => n !== 'BUILDERS').map((n) => `${n}: ${forward(n)}`);
   // BUILDERS is a table of kinds, so each kind gets its own forwarder.
-  if (names.includes('BUILDERS')) out.unshift(`BUILDERS: { ${KIND_NAMES.map((k) => `${k}: function (model) { return loaded().BUILDERS.${k}(model); }`).join(', ')} }`);
+  if (names.includes('BUILDERS')) out.unshift(`BUILDERS: { ${KIND_NAMES.map((k) => `${k}: ${forward(`BUILDERS.${k}`)}`).join(', ')} }`);
   return `${LOADED}\nmodule.exports = { ${out.join(', ')} };`;
 }
 

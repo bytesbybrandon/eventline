@@ -7,6 +7,7 @@ const { toMermaid, toDot } = require('./export');
 const { BUILDERS } = require('./system');
 const { KINDS, FORMATS } = require('./kinds');
 const { linkMap, sourceRanges } = require('./links');
+const { checkContext } = require('../summary');
 
 /* The boxes of this diagram that lead somewhere: { boxId: [ { href, title } ] }. */
 function resolveLinks(model, kind, format, opts) {
@@ -34,11 +35,12 @@ function resolveLinks(model, kind, format, opts) {
 function render(model, kind, format = 'svg', theme = 'light', opts = {}) {
   if (!KINDS.includes(kind)) throw new Error(`Unknown diagram "${kind}". Choose one of: ${KINDS.join(', ')}`);
   if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Choose one of: ${Object.keys(FORMATS).join(', ')}`);
-  const diagram = kind === 'eventmodel' ? buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile, profiles: opts.profiles, extensions: opts.extensions }) : BUILDERS[kind](model);
+  checkContext(model, opts);
+  const diagram = kind === 'eventmodel' ? buildBoard(model, { showUnused: opts.showUnused !== false, profile: opts.profile, profiles: opts.profiles, extensions: opts.extensions, context: opts.context }) : BUILDERS[kind](model, opts);
   const links = opts.links ? resolveLinks(model, kind, format, opts) : null;
   if (format === 'svg') return (kind === 'eventmodel' ? renderBoard : renderGraph)(diagram, { theme, links, ranges: kind === 'eventmodel' ? null : sourceRanges(model, kind) });
   const graph = kind === 'eventmodel' ? boardToGraph(diagram) : diagram;
   return (format === 'mermaid' ? toMermaid : toDot)(graph, links);
 }
 
-module.exports = { KINDS, FORMATS, render };
+module.exports = { KINDS, FORMATS, render, checkContext };

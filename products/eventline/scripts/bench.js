@@ -1,7 +1,7 @@
 'use strict';
 
 /* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board and format (P1) at 1x, 10x and 50x
- * the twitter example, plus the gzip size of each browser bundle against its limit. Prints a table; never fails.
+ * the twitter example, the large fixture whole and one context of it (#072), plus the gzip size of each browser bundle against its limit. Prints a table; never fails.
  * Run: node scripts/bench.js
  * Or:  node scripts/bench.js --write <file>   writes the 50x model to <file> (the input of the P1 diagram timing)
  */
@@ -56,6 +56,13 @@ for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], 
     render(model, 'eventmodel');
   }, runs).padEnd(9), ms(() => format(text), runs)];
   console.log(row.join(' '));
+}
+
+// The large fixture of 20 contexts (#072): the whole board, then large-ctx, the board of its Stock context, each on its own parse.
+const { largeText } = require('../test/fixtures/large-model');
+const large = largeText();
+for (const [label, opts] of [['large', {}], ['large-ctx', { context: 'Stock' }]]) {
+  console.log([label.padEnd(10), String(large.length).padEnd(8), ms(() => parse(large), 5).padEnd(9), ''.padEnd(9), ms(() => render(parse(large), 'eventmodel', 'svg', 'light', opts), 5).padEnd(9)].join(' '));
 }
 
 // The bundles and their limits come from bundle-limits.json, measured as the tests and the CI report measure them.

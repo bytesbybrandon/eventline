@@ -29,6 +29,7 @@
 
 const Model = require('../model');
 const { listOf, resolve, todo } = require('../rules/profiles');
+const { OUTSIDE, checkContext } = require('../summary');
 
 const LANES = ['actor', 'command', 'event'];
 const LANE_LABELS = { actor: 'ACTOR', command: 'COMMAND · READ MODEL', event: 'EVENT' };
@@ -48,15 +49,15 @@ const { needsImpliedReadModel } = Model;
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
  * - Complexity: O(c·(β + f + k)) where c = commands, β = branches, f = facts, k = parameters (derived by reading the code)
- * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget (12 on main too)
- * - Branch Coverage: 72.7% measured; target >= 90%, under budget
- * - CRAP Score: 14.9 measured; threshold <= 10, over budget (18.9 on main)
+ * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget
+ * - Branch Coverage: 72.7% measured; target >= 90%, under target
+ * - CRAP Score: 14.9 measured; threshold <= 10, over budget
  * - Caching: none
  */
-function commandGroups(model) {
+function commandGroups(model, part) {
   const groups = new Map();
   const bEvents = Model.boundaryEvents(model);
-  for (const cmd of model.commands) {
+  for (const cmd of part.commands) {
     const box = Model.box(model, 'command', cmd); // one box per command; one name in two contexts is two (#51)
     if (!groups.has(box)) groups.set(box, { ranges: [], actor: cmd.actor, name: box, params: cmd.params, paramDefs: cmd.paramDefs, boundary: cmd.boundary, bindings: [], on: [], from: [], branches: [], notes: [], triggers: [], annotations: {}, line: cmd.line, outside: new Set(), appendNotes: [], returnsNotes: [], callers: new Map() });
     const g = groups.get(box);
@@ -100,10 +101,10 @@ function callerOf(g, cmd) {
 
 /* Dependency order: a command comes after the commands whose events or views it reads.
    Ties keep source order, with commands of one boundary kept together. */
-function orderCommands(model, cmds) {
+function orderCommands(model, part, cmds) {
   const emittedBy = new Map();
   cmds.forEach((c, i) => c.branches.forEach((b) => b.emits.forEach((e) => { if (!emittedBy.has(e.event)) emittedBy.set(e.event, new Set()); emittedBy.get(e.event).add(i); })));
-  const viewFeeders = new Map(model.views.map((v) => [Model.box(model, 'view', v), new Set(v.sources.flatMap((s) => [...(emittedBy.get(s.name) || [])]))]));
+  const viewFeeders = new Map(part.views.map((v) => [Model.box(model, 'view', v), new Set(v.sources.flatMap((s) => [...(emittedBy.get(s.name) || [])]))]));
   const deps = cmds.map((c, i) => {
     const d = new Set();
     for (const f of c.on) (emittedBy.get(f.name) || []).forEach((j) => j !== i && d.add(j));
@@ -176,19 +177,55 @@ function grid() {
 }
 
 /* What the phases look up about events, read models and actors, built once. */
-function lookups(model) {
+function lookups(model, part) {
   const views = new Map();
   for (const v of model.views) views.set(Model.box(model, 'view', v), v);
   const actors = new Map();
   for (const a of model.actors) if (!actors.has(a.name.toLowerCase())) actors.set(a.name.toLowerCase(), a);
   const assumed = (name) => !(model.events.get(name) || { emittedBy: [] }).emittedBy.length;
+  const elsewhere = (name) => elsewhereOf(model, part, name);
   return {
-    views, actors, assumed,
+    views, actors, assumed, elsewhere, part,
+    mark: (name) => factMark(assumed(name), !!(model.events.get(name) || {}).declared, elsewhere(name)),
     declaredEv: (name) => assumed(name) && !!(model.events.get(name) || {}).declared, // used, declared, nothing records it
     declaredSub: (name) => { const ctx = model.events.get(name).declared.context; return ctx ? `declared · ${ctx}` : 'declared'; },
     viewLabel: (name) => { const v = views.get(name); return v ? `${name}(${v.params.join(', ')})` : name; },
   };
 }
+
+/* How a context is named on a box: by its name, or as outside any context. */
+const placeName = (context) => (context && context !== OUTSIDE ? context : 'outside any context');
+
+/**
+ * The contexts that record an event when none of them is the one drawn (#072 FR-006): OUTSIDE for a recorder in no
+ * context, each once in written order; empty on the whole board or for an event the drawn context records.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(r) where r = recorders of the event (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+ * - Branch Coverage: 85.7% measured; target >= 90%, under target
+ * - CRAP Score: 4.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function elsewhereOf(model, part, name) {
+  if (!part.context) return [];
+  const by = (model.events.get(name) || { emittedBy: [] }).emittedBy.map((x) => x.context || OUTSIDE);
+  return by.includes(part.context) ? [] : [...new Set(by)];
+}
+
+/* Where an event drawn from elsewhere is recorded, as its box says it: recorded in Catalog, Orders, or recorded outside any context. */
+const recordedText = (contexts) => (contexts.length === 1 && contexts[0] === OUTSIDE ? 'recorded outside any context' : `recorded in ${contexts.map(placeName).join(', ')}`);
+
+/* What a checked fact with no box adds to its name: (recorded in Catalog), (declared), (assumed), or nothing. */
+const factMark = (assumed, declared, elsewhere) => {
+  if (elsewhere.length) return ` (${recordedText(elsewhere)})`;
+  if (!assumed) return '';
+  return declared ? ' (declared)' : ' (assumed)';
+};
+
+/* A box for an element the drawn context references from another scope: dashed, saying where it is. */
+const foreignLook = (kind, context) => ({ kind, elsewhere: true, sub: context ? `in ${context}` : 'outside any context' });
 
 /* A command box's notes: where it translates from, the facts it checks, its append conditions and its responses (refusals live in their own field, #64). */
 const commandNotes = (cmd, checks) => [
@@ -236,7 +273,7 @@ function refusalsOf(cmd) {
 const refusalsField = (cmd) => { const r = refusalsOf(cmd); return r.length ? { refusals: r } : {}; };
 
 /* A checked fact as the note shows it: wildcard, and whether it is assumed or only declared. */
-const checkLabel = (h, f, outside) => `${f.name}${f.wildcard ? '*' : ''}${h.assumed(f.name) ? (h.declaredEv(f.name) ? ' (declared)' : ' (assumed)') : ''}${outside ? ' (not in append)' : ''}`;
+const checkLabel = (h, f, outside) => `${f.name}${f.wildcard ? '*' : ''}${h.mark(f.name)}${outside ? ' (not in append)' : ''}`;
 
 /**
  * The arrow label from a caller to its command: the first trigger and how many more, then the caller's parameter lists
@@ -440,12 +477,13 @@ function triggerBefore(g, h, view, at, triggers) {
  * - Largest nested function: CC 3 measured (unfedColumn), covered by the #205 tests; triggerBefore CC 2 (#212)
  * - Caching: none
  */
-function placeViews(model, g, h) {
+function placeViews(model, g, h, part) {
   const readers = new Map(); // read model box -> the command boxes that read it with from [...]
-  for (const cmd of model.commands) for (const f of cmd.from) { const k = Model.refBox(f); (readers.get(k) || readers.set(k, []).get(k)).push(`cmd:${Model.box(model, 'command', cmd)}`); }
+  for (const cmd of part.commands) for (const f of cmd.from) { const k = Model.refBox(f); (readers.get(k) || readers.set(k, []).get(k)).push(`cmd:${Model.box(model, 'command', cmd)}`); }
   const stacked = new Map(); // first reader -> the unfed read model placed just before it
-  const triggers = new Set(model.policies.map((p) => p.trigger.event).filter(Boolean));
-  for (const view of model.views) {
+  const triggers = new Set(part.policies.map((p) => p.trigger.event).filter(Boolean));
+  for (const view of part.views) {
+    placeForeignSources(g, h, view);
     const srcCols = view.sources.map((s) => g.colOf.get(`evt:${s.name}`)).filter((c) => c !== undefined);
     const box = Model.box(model, 'view', view);
     const at = srcCols.length ? { col: g.next('command', Math.max(...srcCols)) } : triggerBefore(g, h, view, unfedColumn(g, readers.get(box), stacked), triggers);
@@ -462,9 +500,28 @@ function placeViews(model, g, h) {
 
 /* The box of a read model, drawn as not declared when the model never declares it. */
 const readModel = (g, h, name) => {
-  if (!g.nodes.has(`view:${name}`)) { const col = g.free('command', g.end); g.put(`view:${name}`, 'command', h.viewLabel(name), col, { kind: 'view', declared: false, sub: 'not declared' }); g.bump(col); }
+  if (!g.nodes.has(`view:${name}`)) { const col = g.free('command', g.end); g.put(`view:${name}`, 'command', h.viewLabel(name), col, missingView(h, name)); g.bump(col); }
   return g.nodes.get(`view:${name}`);
 };
+
+/* A read model with no box yet: one of another scope when the model defines it (only a board of one context lacks it), else not declared. */
+const missingView = (h, name) => (h.views.has(name) ? foreignLook('view', h.views.get(name).context) : { kind: 'view', declared: false, sub: 'not declared' });
+
+/**
+ * Gives each source of a read model that only other contexts record its event box, before the read model is placed, so it is
+ * read with an arrow as on the whole board (#072 FR-006); nothing on the whole board.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(s·r) where s = sources, r = recorders per event (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: none
+ */
+function placeForeignSources(g, h, view) {
+  for (const s of view.sources) if (h.elsewhere(s.name).length) triggerEvent(g, h, s.name, g.free('event', 0));
+}
 
 /* A read is the label of a from [...] fact: its freshness, and whether it may be empty. */
 const readLabel = (f) => [f.freshness ? `fresh ${f.freshness}` : '', f.optional ? 'may be empty' : ''].filter(Boolean).join(', ');
@@ -509,9 +566,16 @@ function placeDecides(g, h, cmds) {
 function triggerEvent(g, h, name, col = g.free('event', g.end)) {
   const eid = `evt:${name}`;
   if (g.nodes.has(eid)) return eid;
-  g.put(eid, 'event', name, col, h.declaredEv(name) ? { kind: 'event', declared: true, sub: h.declaredSub(name) } : { kind: 'event', assumed: true, sub: 'assumed' });
+  g.put(eid, 'event', name, col, eventLook(h, name));
   g.bump(col);
   return eid;
+}
+
+/* How an event box nothing on this board records looks: recorded in another context, declared, or assumed. */
+function eventLook(h, name) {
+  const elsewhere = h.elsewhere(name);
+  if (elsewhere.length) return { kind: 'event', elsewhere: true, sub: recordedText(elsewhere) };
+  return h.declaredEv(name) ? { kind: 'event', declared: true, sub: h.declaredSub(name) } : { kind: 'event', assumed: true, sub: 'assumed' };
 }
 
 /* The implied to-do read model of a trigger event, right of it; shared by every policy that event triggers. */
@@ -599,10 +663,13 @@ function placeRuleCommand(g, r, w, at, ruleGuard) {
   if (!rule.command) return;
   const label = pol.name ? ruleGuard : clip(rule.command.args, 24);
   const cid = `cmd:${Model.refBox(rule.command) || rule.command.name}`;
-  if (!g.nodes.has(cid)) { const col = g.next('command', at); g.put(cid, 'command', `${rule.command.name}()`, col, { kind: 'command', declared: false, sub: 'not modeled' }); g.bump(col); placed.push(cid); }
+  if (!g.nodes.has(cid)) { const col = g.next('command', at); g.put(cid, 'command', `${rule.command.name}()`, col, missingCommand(rule.command)); g.bump(col); placed.push(cid); }
   g.addEdge(w.id, cid, 'invokes', label);
   members.push(cid);
 }
+
+/* A command a rule runs with no box yet: one of another scope when a statement writes it (only a board of one context lacks it), else not modeled. */
+const missingCommand = (ref) => (ref.target && ref.target.els.length ? foreignLook('command', ref.target.context) : { kind: 'command', declared: false, sub: 'not modeled' });
 
 /* The events a rule records itself, right of the processor. */
 function placeRuleEvents(g, r, w, at, label) {
@@ -657,9 +724,9 @@ function placeRule(model, g, r) {
  * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
-function placePolicies(model, g, h, todo) {
+function placePolicies(model, g, h, todo, part) {
   const siblings = new Map();
-  for (const pol of model.policies) {
+  for (const pol of part.policies) {
     const ranges = [[pol.line, pol.endLine]];
     const reads = pol.from.filter(Model.refBox).map((f) => ({ f, node: readModel(g, h, Model.refBox(f)), label: f.freshness ? `fresh ${f.freshness}` : '' }));
     const gate = gateOf(model, g, h, pol, reads, ranges, todo);
@@ -681,10 +748,10 @@ function placePolicies(model, g, h, todo) {
  * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: none
  */
-function placeUnusedWorkers(model, g) {
+function placeUnusedWorkers(model, g, part) {
   const run = Model.runWorkers(model);
   let col = Math.max(g.end, ...[...g.nodes.values()].map((n) => n.col + 1));
-  for (const w of model.workers) {
+  for (const w of part.workers) {
     if (run.has(w.name)) continue;
     g.put(`pol:${w.name}`, 'actor', w.name, col, { kind: 'policy', sub: 'worker', slice: 'automation', planned: false, fullNotes: w.notes, notes: [], ranges: [[w.line, w.line]] });
     g.bump(col++);
@@ -695,7 +762,7 @@ function placeUnusedWorkers(model, g) {
 const repeatSub = (o) => (o.sub && Object.keys(dashFlags(o)).length ? `repeat · ${o.sub}` : 'repeat');
 
 /* The flags that draw a box dashed, copied onto its repeats. */
-const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
+const dashFlags = (o) => Object.fromEntries(['assumed', 'declared', 'implied', 'planned', 'elsewhere'].filter((k) => o[k] || (k === 'declared' && o[k] === false)).map((k) => [k, o[k]])); // declared: false is "not declared"
 
 /* Which end of a backward arrow is the shared one to repeat: what a processor or command produces, and a shared processor, are targets. */
 const repeatsTarget = (e, to) => e.kind === 'invokes' || e.kind === 'emits' || to.kind === 'policy';
@@ -841,22 +908,22 @@ function bindingText(bindings) {
  * - CRAP Score: 4.0 measured; threshold <= 10
  * - Caching: none
  */
-function layoutBoard(model, todo) {
+function layoutBoard(model, todo, part = model) {
   const g = grid();
-  const h = lookups(model);
-  const cmds = orderCommands(model, commandGroups(model));
+  const h = lookups(model, part);
+  const cmds = orderCommands(model, part, commandGroups(model, part));
   placeCommands(model, g, h, cmds);
   const membersOf = hangEvents(g, cmds);
-  placeViews(model, g, h);
+  placeViews(model, g, h, part);
   placeReads(g, h, cmds);
-  placePolicies(model, g, h, todo);
+  placePolicies(model, g, h, todo, part);
   placeDecides(g, h, cmds);
   placeRepeats(g);
-  placeUnusedWorkers(model, g);
+  placeUnusedWorkers(model, g, part);
   for (const cmd of cmds) g.slices.push({ type: model.actorKind(cmd.actor) === 'external' ? 'translation' : 'state change', name: cmd.name, nodes: [...new Set(membersOf.get(cmd))] });
   const list = [...g.nodes.values()];
   const cols = Math.max(...list.map((n) => n.col)) + 1;
-  return { title: model.system ? model.system.name : 'eventline model', lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, cmds, membersOf), cols };
+  return { title: model.system ? model.system.name : 'eventline model', ...(part.context ? { context: part.context } : {}), lanes: LANES, nodes: list, edges: g.edges, slices: g.slices, groups: boundaryGroups(g, cmds, membersOf), cols };
 }
 
 /* A refusing branch records nothing (its emits are empty); only an always edge needs Model.recordedEvents to tell whether it can run. */
@@ -923,6 +990,26 @@ function pruneBoard(board, model) {
   return { ...board, nodes, edges, groups, slices, cols };
 }
 
+/**
+ * What one board draws (#072): the whole model, or with opts.context the statements of that context, which it checks first;
+ * key tells the cached boards apart. Lookups keep reading the whole model, so ids and recorders stay the whole model's.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+ * - Complexity: O(c + v + p + w) with a context, O(k) for the check; O(1) without (derived by reading the code)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 2.0 measured; threshold <= 10
+ * - Caching: none; buildBoard caches the board it draws
+ */
+function selectionOf(model, opts) {
+  checkContext(model, opts);
+  const context = opts.context;
+  if (!context) return { part: model, key: '' };
+  const here = (x) => x.context === context;
+  return { part: { context, commands: model.commands.filter(here), views: model.views.filter(here), policies: model.policies.filter(here), workers: model.workers.filter(here) }, key: context };
+}
+
 /* One board per parsed model, rule set and showUnused. A model is not changed after parse, and nothing changes a board, so check and render can share it. */
 const boards = new WeakMap();
 
@@ -942,13 +1029,14 @@ function buildBoard(model, opts = {}) {
   // The registry only with extensions, required here so the browser never loads it (#160); their profiles may include eventline:eventmodeling.
   const profiles = opts.extensions && opts.extensions.length ? resolve(names, require('../rules/extensions').registryFor(opts.extensions)) : resolve(names);
   const showUnused = opts.showUnused !== false;
+  const { part, key: only } = selectionOf(model, opts);
   if (!boards.has(model)) boards.set(model, new Map());
   const cache = boards.get(model);
   const set = profiles.names.join(' ');
-  const key = `${set}|${showUnused}`;
+  const key = `${set}|${showUnused}|${only}`;
   if (!cache.has(key)) {
-    const fullKey = `${set}|true`;
-    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, todo(profiles))); // a list that includes eventline:eventmodeling teaches the to-do read model
+    const fullKey = `${set}|true|${only}`;
+    if (!cache.has(fullKey)) cache.set(fullKey, layoutBoard(model, todo(profiles), part)); // a list that includes eventline:eventmodeling teaches the to-do read model
     if (!showUnused) cache.set(key, pruneBoard(cache.get(fullKey), model));
   }
   return cache.get(key);
@@ -987,7 +1075,7 @@ function noteOrder(n) {
 const withNotes = (lines) => (lines.length ? { notes: lines } : {});
 function boardToGraph(board) {
   return {
-    title: `${board.title} event model`,
+    title: `${board.title} event model${board.context ? ` · ${board.context}` : ''}`,
     direction: 'LR',
     nodes: board.nodes.filter((n) => !n.repeatOf).map((n) => ({ id: n.id, label: n.label, kind: n.kind, sub: n.sub || '', ...withNotes(noteOrder(n)) })), // Mermaid and DOT lay out without a time axis: one node per element
     edges: board.edges.map((e) => ({ from: originalId(e.from), to: originalId(e.to), label: e.label || '', style: e.kind === 'reads' ? 'dashed' : e.kind === 'decides' ? 'dotted' : 'solid' })),

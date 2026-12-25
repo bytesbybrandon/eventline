@@ -49,7 +49,7 @@ A bundle may grow under its limit with no one's OK; crossing a limit, raising on
 
 | Budget | Command | Notes |
 |---|---|---|
-| P0 and scaling | `node scripts/bench.js` | Prints parse, check, board and edit loop time at 1x, 10x and 50x, and each bundle's gzip size and limit. The check and board columns include a parse; the loop column is the P0 number. The format column is the P1 time of `format`, its two parses included. |
+| P0 and scaling | `node scripts/bench.js` | Prints parse, check, board and edit loop time at 1x, 10x and 50x, parse and board time on the large fixture of 20 contexts whole (`large`) and for its Stock context (`large-ctx`), and each bundle's gzip size and limit. The check and board columns include a parse; the loop column is the P0 number. The format column is the P1 time of `format`, its two parses included. |
 | Bundles | `node scripts/bundle-sizes.js [--base <commit>]` | Prints each bundle's gzip size, its limit in `bundle-limits.json` and its change against the commit; exits 1 when a bundle is over its limit. CI runs it on every pull request and push to `main`. |
 | P1 | `/usr/bin/time -f %e node bin/eventline-axi validate examples/twitter-pure.dsl` | Take the slowest of three runs. |
 | P2 | `/usr/bin/time -f %e node bin/eventline-axi diagrams examples/twitter-pure.dsl -o <dir>` | Same for the two build scripts. |
