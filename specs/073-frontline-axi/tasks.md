@@ -59,7 +59,7 @@ All paths are under `products/frontline/` unless they start at the repository ro
 ## Phase 9: Verify and deliver
 
 - [X] T027 Root `npm test`; `npm run measure` here, with each function's measured CC against the plan's estimates; `npm pack` from an empty folder
-- [ ] T028 Merge `main`, resolve conflicts, rerun T027; open the PR to `main` with the goldens explained, the strict decode run, the publish step runs, the owner's release steps and the C5 follow-up; watch CI to green
+- [X] T028 Merge `main`, resolve conflicts, rerun T027; open the PR to `main` with the goldens explained, the strict decode run, the publish step runs, the owner's release steps and the C5 follow-up; watch CI to green
 
 ## Dependencies
 
