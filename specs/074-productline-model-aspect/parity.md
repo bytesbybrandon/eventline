@@ -19,7 +19,7 @@ The walk columns are filled in when both apps are walked on the same saved model
 | P11 | Each row's buttons are named with the model's name for screen readers | `app.js` `ariaLabel` | same | | |
 | P12 | The header shows the model's name and Draft, Saving, Saved or Not saved | `app.js` `LABELS`, `paint` | same | | |
 | P13 | The tab title is "*name* - eventline" | `app.js` `paint` | different: "*name* - productline" | | |
-| P14 | Practice attempts are listed and open the practice screens | `practice-ui.js` | different, per question 4: practice stays in eventline's app (owner decision) | | |
+| P14 | Practice attempts are listed with the other models; a finished one opens read-only, a running one opens editable, and the practice screens list them too | `app.js` `renderMenu` (`store.list()`), `session.js` `isReadOnly`, `practice-ui.js` | different, per question 4: practice stays in eventline's app (owner decision) | | |
 | P15 | Typing is saved 500 ms after the last key | `session.js` `AUTOSAVE_MS` | different: one save per 2-second burst (spec 069 FR-019) | | |
 | P16 | Open and Export all in the menu, with the last export date | `app.js` `importFiles`, `exportAll` | later: slice 3 | | |
 | P17 | Two letters of a word open completion; one letter does not | `complete.js` `suggest` | same | | |

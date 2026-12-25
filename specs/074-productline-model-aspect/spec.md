@@ -41,7 +41,9 @@ Read from the code and probed on 2026-12-25.
 - `complete.js` and `editing.js` need only `KEYWORDS`, `SERVICE_KINDS` and `blockComments`, which `eventline-axi` exports; in Node they `require('../../lib/keywords.js')` and `require('../../lib/comments.js')` by path.
 - A probe imported both files into a Vite 8 app: the build bundles them as CommonJS and pulls `lib/keywords.js` and `lib/comments.js` from eventline's source by path; the dev server serves them unchanged as ES modules, where `root.eventline` is undefined and they throw.
   With `optimizeDeps.include` the dev server prebundles them as CommonJS too, so dev and build agree.
-- productline's app resolves `eventline-axi` to the 1.29.0 tarball in `products/productline/node_modules/`, which has `./format` and `./parser`; 1.30.0 is published on npm with `contexts` and `contextOf`.
+- productline's app resolves `eventline-axi` to the 1.29.0 tarball in `products/productline/node_modules/`, which has `./format` and `./parser`; 1.30.0 is published on npm with `contexts` and `contextOf`, and eventline's source on `main` is 1.30.0.
+  So with the kept files bundled from source, one bundle would hold eventline's keywords and block comment scanner from the source and its parser and formatter from the 1.29.0 tarball.
+- The highlighter needs eventline's block comment spans (`blockComments`); `editing.js` uses them but exports only `inBlock`, the parse-only entry `eventline-axi/parser` does not export them, and the main entry does, together with the rules and the drawing.
 - The app's productline build loads 254.60 kB of compressed JavaScript at `/`, against a 285 kB ceiling; archline's `/app` loads 260.25 kB against the same ceiling.
 - `test/product-boundaries.test.js` fails a package file that imports another package's files by a relative path; it scans `.js`, `.mjs` and `.cjs` files, so the app's `.ts` adapter files and `vite.config.ts` are not scanned.
   `products/productline/test/helpers.js` already loads `site/app/store.js` and `site/app/session.js` by path, for the contract tests.
@@ -53,7 +55,7 @@ Read from the code and probed on 2026-12-25.
 | # | Pull request | Holds | Needs first |
 |---|---|---|---|
 | 1 | This spec | The shared logic seam, the projects menu, the editor with completion, editing help, highlighting, Format, the parse status line | Nothing |
-| 2 | Diagrams and checks | eventline's four diagrams (event model, context, context map, flows), zoom and fit, loose ends, links between diagrams, a box and its lines found from either side, the checks with their four profiles, their line marks and badges, the Editor, Split and Board layouts with Alt+1 to Alt+3 and the split handle, the light board, the SVG download, the first visit's starter model, and the context picker on large models | Slice 1; the app's `eventline-axi` pin moved to the 1.30.0 tarball; a lazy chunk or a ceiling decision for the route weight |
+| 2 | Diagrams and checks | eventline's four diagrams (event model, context, context map, flows), zoom and fit, loose ends, links between diagrams, a box and its lines found from either side, the checks with their four profiles, their line marks and badges, the Editor, Split and Board layouts with Alt+1 to Alt+3 and the split handle, the light board, the SVG download, the first visit's starter model, and the context picker on large models | Slice 1; a lazy chunk or a ceiling decision for the route weight |
 | 3 | Share and files | `#play=` and `#share=` links with the view after them, the long link warning, Download `.dsl`, the project file, the command-line files, opening files by picker or drop with `.dsl` and `.arch` paired, Export all as a zip with the last export date, and bringing in archline's saved design (spec 069 FR-027 to FR-040) | Slice 1; `zip.js` through the seam |
 | Later | Retire eventline's app (lane B3), forward its addresses (lane C5) | | Slices 1 to 3 at parity |
 
@@ -171,7 +173,18 @@ Someone who uses only the Model meets no Architecture, and someone who uses arch
 
 ## Clarifications
 
-None yet; the questions below are open.
+### Session 2026-12-25
+
+Owner decisions given with the lane, applied here:
+
+- Q: Undo for the project or the aspect? → A: One undo list for the whole project (spec 069), so the editor keeps the browser's undo inside it and the project's outside it (D6).
+- Q: Practice mode in the first release? → A: No, it moves after the first release, so it is in no slice here.
+- Q: What is the app built with? → A: React and Vite, in the productline app of spec 071.
+- Q: Which look? → A: archline's current theme and components as a placeholder; no new look, no visual reference re-baselined, archline's app unchanged.
+- Q: Licensing? → A: The app stays AGPL-3.0-only and this lane does not touch licensing.
+- Q: A context picker for large models? → A: Yes, with `eventline-axi` 1.30.0's `contexts`, `contextOf` and `render` with a context (spec 072); this spec places it in slice 2 (D7), for the team lead to confirm in question 1.
+
+Open for the team lead at spec review: questions 1 to 4 below.
 
 ## Requirements *(mandatory)*
 
@@ -181,7 +194,9 @@ None yet; the questions below are open.
 - **FR-002**: Only one adapter file in the app MAY import the kept logic, as `src/lib/archline.ts` is the only door to the engine; a lint rule like `engineOnly` MUST fail any other file that imports it, and a sample view that does MUST make the check fail.
 - **FR-003**: The kept logic MUST behave the same in the dev server and in the build; an e2e spec on the built app and one on the dev server MUST each get a suggestion from `complete.js`.
 - **FR-004**: eventline's tests of the kept files (`app-complete.test.js`, `app-editing.test.js`) MUST pass unchanged, and eventline's app MUST load them as it does today.
-- **FR-005**: The archline build MUST NOT hold the kept logic, its adapter, or any module of this slice; the module graph check of spec 071 FR-004 MUST fail when it does.
+- **FR-005**: The highlighter MUST get block comment spans from eventline's own `blockComments`, through the same seam as the kept logic, without loading eventline's rules or drawing.
+- **FR-006**: The app's `eventline-axi` dependency MUST be the 1.30.0 tarball, as `products/archline` pins its dependencies.
+- **FR-007**: The archline build MUST NOT hold the kept logic, its adapter, or any module of this slice; the module graph check of spec 071 FR-004 MUST fail when it does.
 
 ### The projects menu
 
@@ -241,17 +256,18 @@ None yet; the questions below are open.
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: Every row of [parity.md](parity.md) marked "same" behaves the same when walked in eventline's app and in productline's on the same saved models, and the walk's result for each row is recorded in the pull request.
-- **SC-002**: With `twitter-pure.dsl`, the largest example, and with a 30 kB model, a key typed in the editor is painted, highlighting included, within 50 ms, eventline's edit loop budget, as the page's own clock (`performance.mark`) measures it in CI's pinned image.
+- **SC-002**: With `twitter-pure.dsl`, the largest example, and with a 30 kB model, the editor's text and highlighting are updated within 50 ms of a key, measured from the key event to the first animation frame after the highlight changes with the page's own clock (`performance.mark`), in CI's pinned image; this is this slice's budget, not eventline's edit loop budget, which also covers the checks and the board.
 - **SC-003**: The status line and the error mark follow a key within 300 ms on the same two models, the 140 ms pause included.
 - **SC-004**: `npm test` at the root, and `npm run lint`, `npm run typecheck`, `npm run build`, `npm run e2e` and `npm run e2e:productline` in `products/productline/app`, pass.
-- **SC-005**: The accessibility check of the published pages (`scripts/a11y.js`) passes, with the projects menu open and with the completion list open.
+- **SC-005**: The accessibility check of the published pages (`scripts/a11y.js`) passes, and axe in the productline e2e suite finds no serious or critical violation with the projects menu open and with the completion list open, since `scripts/a11y.js` checks each page as it loads.
 - **SC-006**: productline's `/` stays under 285 kB of compressed JavaScript, and archline's routes do not change weight.
 
 ## Assumptions
 
 - archline's current look and components are the placeholder; this slice invents no new look, and the owner's design tool replaces it later.
 - Practice attempts stay in eventline's app until after the first release (owner decision).
-- The kept logic's dependencies come from eventline's source at the commit being built, as they do for eventline's own app; the app's `eventline-axi` pin stays at the 1.29.0 tarball in this slice, and slice 2 moves it to 1.30.0 for the context picker.
+- The kept logic's dependencies come from eventline's source at the commit being built, as they do for eventline's own app.
+- This slice moves the app's `eventline-axi` pin from the 1.29.0 tarball to the 1.30.0 tarball, so the parser and formatter it bundles match the source the kept logic is built from today; they can differ again only while `main` has eventline changes not yet released, and slice 2 then needs no pin change for the context picker.
 - Typing is saved as spec 071 does it, one record per burst of 2 seconds, not eventline's 500 ms autosave; the parity checklist marks this as different on purpose.
 - The pixel checks run only in CI's pinned Playwright image.
 
@@ -268,9 +284,11 @@ None yet; the questions below are open.
 
 1. **First pull request (D1):** seam, projects menu and editor with completion, as proposed; or the seam and the projects menu alone, with the editor next; or everything up to diagrams in one pull request?
    Recommended: as proposed, because it replaces both of spec 071's placeholders and fits the route weight.
+   This puts the context picker in slice 2, with the diagrams it narrows (D7), since slice 1 draws no eventline diagram.
 2. **The seam (FR-001):** see the marker.
-   Recommended: the build alias, because it is the roadmap's plan, changes no eventline file, and the probe showed dev and build agree with prebundling; its cost is that it reaches into eventline's folder by path, which the boundary test does not scan in `.ts` files, so FR-002 confines it to one adapter file.
-   Second: a private workspace package name for `site/app/`, which imports by name but adds a workspace and a lockfile change.
-   Third: a copy, which needs no path but leaves two copies to drift until eventline's app retires.
+   Recommended: the build alias, because it is the roadmap's plan, changes no eventline file, reaches `blockComments` (FR-005) the same way, and the probe showed dev and build agree with prebundling.
+   Its costs: it reaches into eventline's folder by path, which the boundary test does not scan in `.ts` files, so FR-002 confines it to one adapter file; and it bundles eventline's keywords and comment scanner from the source beside the tarball's parser, which FR-006's pin move keeps equal today.
+   Second: a private workspace package name for `site/app/`, which imports by name but adds a `package.json` under `site/app/` (an exception to FR-063), a workspace and a lockfile change, and still needs a path or the main entry for `blockComments`.
+   Third: a copy in the app, which cannot be unchanged, because its relative `require`s must become `eventline-axi` imports, and leaves two copies to drift until eventline's app retires.
 3. **Duplicate (User Story 1 scenario 5):** recommended: the copy keeps every part of the project, Architecture and its timeline included, because someone duplicating a project in productline expects the design to come with it; or the model only, as eventline does today.
 4. **Practice attempts in the menu (User Story 1 scenario 8):** recommended: list them marked as practice, a finished one opening read-only and a running or paused one linking to eventline's app, as spec 069 User Story 2 scenarios 4 and 5 say, because otherwise saved work looks lost; or keep spec 071's rule and leave them out.

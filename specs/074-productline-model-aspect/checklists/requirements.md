@@ -28,9 +28,9 @@
 
 - [ ] CHK012 Are the 50 ms paint and 300 ms status budgets each defined with the model, the clock and the environment they are measured in? [Measurability, SC-002, SC-003]
 - [ ] CHK013 Is the route weight requirement stated with the ceiling, the routes and the before and after report? [Measurability, FR-060, SC-006]
-- [ ] CHK014 Is "archline's app stays as it is" checkable by named suites, the reference folder and the module graph check? [Measurability, FR-005, FR-061]
+- [ ] CHK014 Is "archline's app stays as it is" checkable by named suites, the reference folder and the module graph check? [Measurability, FR-007, FR-061]
 
 ## Scope and dependencies
 
 - [ ] CHK015 Are the dependencies on eventline's files (the kept logic, its tests, eventline's app loading it) stated with what must not change? [Dependencies, FR-001, FR-004, FR-063]
-- [ ] CHK016 Is the `eventline-axi` version the app uses in this slice, and the slice that changes it, stated? [Dependencies, Assumptions, D7]
+- [ ] CHK016 Is the `eventline-axi` version the app uses in this slice, and the slice that changes it, stated? [Dependencies, FR-006, Assumptions, D7]
