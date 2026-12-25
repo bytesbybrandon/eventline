@@ -51,8 +51,40 @@ jobs:
             echo "eventline-axi needs @productline/kernel@$kernel, which is not on npm; publish the kernel first" >&2
             exit 1
           fi
+      - name: Refuse an archline-axi release whose eventline-axi or kernel is not on npm
+        # archline-axi pins both as registry tarball URLs (plain pins resolve to workspace links here); each must name a published version.
+        if: env.PKG == 'archline-axi'
+        run: |
+          for dep in eventline-axi @productline/kernel; do
+            url=$(npm pkg get "dependencies.$dep" --workspace archline-axi | node -p 'Object.values(JSON.parse(require("fs").readFileSync(0, "utf8")))[0]')
+            version=$(node -e 'const [u, d] = process.argv.slice(1); const m = u.match(/^https:\/\/registry\.npmjs\.org\/(.+)\/-\/[^/]+-(\d+\.\d+\.\d+(?:-[\w.]+)?)\.tgz$/); if (!m || m[1] !== d) process.exit(1); console.log(m[2])' "$url" "$dep") || {
+              echo "archline-axi pins $dep as $url, which is not a registry tarball URL for $dep" >&2
+              exit 1
+            }
+            found=$(npm view "$dep@$version" version 2>/dev/null || true)
+            if [ -z "$found" ]; then
+              echo "archline-axi needs $dep@$version, which is not on npm; publish it first" >&2
+              exit 1
+            fi
+          done
       - run: npm ci
       - run: npm test --workspace "$PKG"
+      - name: Install the packed archline-axi from the registry and run it
+        # The workspace tests run on linked packages; this is what a consumer of the tarball gets.
+        if: env.PKG == 'archline-axi'
+        run: |
+          dir=$(mktemp -d "$RUNNER_TEMP/archline-axi-XXXXXX")
+          npm pack --workspace archline-axi --pack-destination "$dir"
+          cd "$dir"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "./archline-axi-$VERSION.tgz"
+          npx --no-install archline-axi rules > rules.txt
+          head -n 1 rules.txt
+          actual=$(npx --no-install archline-axi --version)
+          if [ "$actual" != "$VERSION" ]; then
+            echo "The installed archline-axi reports $actual, not $VERSION" >&2
+            exit 1
+          fi
       - name: Publish
         run: |
           case "$VERSION" in
