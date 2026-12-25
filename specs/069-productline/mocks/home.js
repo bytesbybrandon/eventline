@@ -1,13 +1,12 @@
-import { read, start } from './shared.js';
+import { camera, clamp, still } from './camera.js';
 import { build, rename, select, tell } from './room.js';
+import { read, start } from './shared.js';
 
 const $ = (id) => document.getElementById(id);
 const walk = $('walk');
 const view = $('view');
 const room = $('room');
 const caps = [...document.querySelectorAll('.cap')];
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 /* ---------- where the camera stands ---------- */
 
@@ -15,9 +14,6 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const CORNER = { turn: 45, tilt: -32 };
 const STOPS = [CORNER, { turn: 0, tilt: 0, flat: true }, { turn: 90, tilt: 0, flat: true }, { turn: 0, tilt: -90, flat: true }, CORNER, { turn: 50, tilt: -36 }];
 const LAST = STOPS.length - 1;
-const pull = { turn: 0, tilt: 0 }; // what dragging adds, until it is let go
-let now = null;
-let frame = 0;
 
 const track = () => Math.max(1, walk.offsetHeight - view.offsetHeight); // never 0, which is what it is before the styles arrive
 
@@ -46,8 +42,8 @@ function place() {
   const scale = (s) => (s.flat ? size.flat : size.corner);
   const mix = (from, to) => from + (to - from) * k;
   return {
-    turn: clamp(mix(a.turn, b.turn) + pull.turn, 0, 90),
-    tilt: clamp(mix(a.tilt, b.tilt) + pull.tilt, -90, 0),
+    turn: mix(a.turn, b.turn),
+    tilt: mix(a.tilt, b.tilt),
     scale: mix(scale(a), scale(b)),
     x: size.x,
     y: size.y,
@@ -55,38 +51,15 @@ function place() {
   };
 }
 
-function draw() {
-  frame = 0;
-  const to = place();
-  const ease = now && !still.matches ? 0.16 : 1;
-  let moving = false;
-  const next = { ...to };
-  if (now) {
-    for (const key of ['turn', 'tilt', 'scale']) {
-      const gap = to[key] - now[key];
-      if (Math.abs(gap) > (key === 'scale' ? 0.0005 : 0.03)) {
-        next[key] = now[key] + gap * ease;
-        moving = moving || ease < 1;
-      }
-    }
-  }
-  now = next;
-  room.style.transform = `translate(${now.x}px,${now.y}px) scale(${now.scale}) rotateX(${now.tilt}deg) rotateY(${now.turn}deg)`;
-
+/* Shows the words for this stop once the room has nearly got there. */
+function arrive(now, to) {
   const stop = STOPS[to.stop];
   const off = Math.max(Math.abs(now.turn - stop.turn), Math.abs(now.tilt - stop.tilt));
   const there = off < (stop.flat ? 4 : 28);
   caps.forEach((cap, i) => cap.classList.toggle('is-now', there && i === to.stop));
-  view.classList.toggle('is-above', now.tilt < -58);
-  view.classList.toggle('is-floor', now.tilt < -88);
   const pressed = to.stop > 3 ? 0 : to.stop;
   for (const b of $('stops').children) b.setAttribute('aria-pressed', String(Number(b.dataset.stop) === pressed));
-  if (moving) kick();
 }
-function kick() { frame = frame || requestAnimationFrame(draw); }
-
-addEventListener('scroll', kick, { passive: true });
-new ResizeObserver(kick).observe(view);
 
 $('stops').addEventListener('click', (ev) => {
   const stop = ev.target.closest('[data-stop]')?.dataset.stop;
@@ -103,41 +76,6 @@ function choose(id) {
   select(room, id);
   $('told').innerHTML = tell(id, on);
 }
-
-let drag = null;
-view.addEventListener('pointerdown', (ev) => {
-  if (ev.button || ev.target.closest('.cap, .head, .dock')) return;
-  drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, block: ev.target.closest('.block, .print')?.dataset.block, far: false };
-});
-addEventListener('pointermove', (ev) => {
-  if (!drag || ev.pointerId !== drag.id) return;
-  const dx = ev.clientX - drag.x;
-  const dy = ev.clientY - drag.y;
-  drag.far = drag.far || Math.hypot(dx, dy) > 6;
-  if (!drag.far) return;
-  view.classList.add('is-held');
-  pull.turn = dx * 0.25;
-  pull.tilt = ev.pointerType === 'mouse' ? -dy * 0.25 : 0; // on touch, up and down is scrolling
-  kick();
-});
-function letGo(ev) {
-  if (!drag || ev.pointerId !== drag.id) return;
-  if (ev.type === 'pointerup' && !drag.far && drag.block) choose(drag.block);
-  drag = null;
-  pull.turn = 0;
-  pull.tilt = 0;
-  view.classList.remove('is-held');
-  kick();
-}
-addEventListener('pointerup', letGo);
-addEventListener('pointercancel', letGo);
-
-room.addEventListener('keydown', (ev) => {
-  const block = ev.target.closest('.block');
-  if (!block || (ev.key !== 'Enter' && ev.key !== ' ')) return;
-  ev.preventDefault();
-  choose(block.dataset.block);
-});
 
 $('rename').addEventListener('input', (ev) => {
   const name = ev.target.value.replace(/\W/g, '').replace(/^[\d_]+/, '');
@@ -156,8 +94,7 @@ $('walls').addEventListener('change', (ev) => {
 
 build(room);
 choose('openInvoice');
-draw();
-requestAnimationFrame(() => requestAnimationFrame(() => view.classList.add('is-set'))); // the blocks drop in
+camera(view, room, place, { after: arrive, press: choose });
 
 /* ---------- the first sentence ---------- */
 

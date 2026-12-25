@@ -1,4 +1,4 @@
-// The room on the home page: eight blocks, and the two walls and the floor they line up with.
+// The room on the home page and in the docs: eight blocks, and the two walls and the floor they line up with.
 // x is time (Model), z is where a thing runs (Architecture) and y is its tier, which both share. The floor (Screens) is x and z.
 // So each drawing is the same set of blocks seen from another side, and nothing moves when the view does.
 // The places are set by hand for billing.dsl; the names and the links between them are the model's.
@@ -73,7 +73,7 @@ function blockHtml(b, i) {
   const name = `<b data-name="${b.id}">${b.id}</b>`;
   return `<div class="block block--${b.kind}${b.page ? ' has-top' : ''}" data-block="${b.id}" tabindex="0" role="button" aria-pressed="false" aria-label="${b.id}, ${seen}" style="--x:${b.x}px;--y:${TIER[b.kind]}px;--z:${b.z}px;--i:${i}">
     <div class="face face--front">${name}<i>${seen}</i></div>
-    <div class="face face--left">${name}<i>${runs}</i></div>
+    <div class="face face--left">${name}<i data-runs="${b.id}">${runs}</i></div>
     <div class="face face--top">${b.top ? `<div class="ui">${b.top}</div>` : ''}</div>
   </div>`;
 }
@@ -111,6 +111,11 @@ export function rename(room, id, name) {
   for (const el of room.querySelectorAll(`[data-name="${id}"]`)) el.textContent = name;
   for (const el of room.querySelectorAll(`[data-human="${id}"]`)) el.textContent = human(name);
   room.querySelector(`.block[data-block="${id}"]`).setAttribute('aria-label', `${name}, ${KIND[byId.get(id).kind][0]}`);
+}
+
+/* Says how a block runs, on the side that faces Architecture. */
+export function runsAs(room, id, how) {
+  room.querySelector(`[data-runs="${id}"]`).textContent = how;
 }
 
 export function tell(id, on) {

@@ -37,8 +37,23 @@ Each block has a front, a side and a top, and each wall shows the drawing you ge
 - Nothing moves between the views; only the camera does, and it has no perspective, so the blocks cover their own drawing exactly.
 - Scrolling moves between six stops, the buttons go straight to one, and dragging turns the room until you let go.
 - With reduced motion on, the camera cuts from stop to stop.
-- `room.js` holds the blocks and walls, and `home.js` the camera and the first sentence.
+- `room.js` and `room.css` hold the blocks and walls, `camera.js` turns them, and `home.js` holds the stops and the first sentence.
 - The last section turns a sentence into a model and opens it in the app through eventline's `#play=` link.
+
+## The docs page
+
+The same room stays beside the text and shows what each section is about.
+On a phone it is a band above the text.
+
+| Section | The room |
+|---|---|
+| Add or hide a part | Two sides go blank until the reader adds them |
+| When the model changes | Close on Architecture, where the example's rename and cache show |
+| Rename without losing a choice | The new name, with its cache still there |
+| Siblings | One block, with a line to each side |
+| Checks that need both | One block, with a cache on its side and no warning on its top |
+
+`docs.js` holds where the room stands for each section.
 
 ## What is real and what is not
 

@@ -8,20 +8,28 @@
 <link rel="icon" href="../mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../frontline/gen.css">
 <link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../room.css">
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<header class="head">
-  <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
-  <span>Docs</span>
-  <a class="btn btn--ink" href="../app/">Open the app</a>
-</header>
 
-<div class="page">
-  <nav class="side" aria-label="Docs">
+<!-- The room stays beside the text and turns to show what each section is about; docs.js holds where it stands. -->
+<div class="doc">
+  <header class="top">
+    <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
+    <nav class="bar" aria-label="Site"><a class="top__pages" href="#pages">All docs</a><a href="../app/">Open the app</a></nav>
+  </header>
+
+  <nav class="side" id="pages" aria-label="Docs">
     <h2>Start</h2>
-    <ul><li>Your first project</li><li><a href="./" aria-current="page">How the parts fit</a></li><li>Bring in saved work</li></ul>
+    <ul>
+      <li>Your first project</li>
+      <li><a href="./" aria-current="page">How the parts fit</a>
+        <ul id="toc"><li><a href="#add">Add or hide a part</a></li><li><a href="#follow">When the model changes</a></li><li><a href="#names">Rename safely</a></li><li><a href="#siblings">Siblings</a></li><li><a href="#both">Checks that need both</a></li><li><a href="#files">Your files</a></li></ul>
+      </li>
+      <li>Bring in saved work</li>
+    </ul>
     <h2>Use</h2>
     <ul><li>Write the model</li><li>Choose an architecture</li><li>Check your screens</li><li>Share a project</li></ul>
     <h2>Reference</h2>
@@ -32,82 +40,103 @@
   </nav>
 
   <main id="content">
-    <h1>How the parts fit</h1>
-    <p class="lede">A project has one model. Architecture and Screens are both built from it, and neither one needs the other.</p>
+    <section class="part part--first" id="intro">
+      <h1>How the parts fit</h1>
+      <p class="lede">A project has one model. Architecture and Screens are both built from it, and neither one needs the other.</p>
+      <ul class="sides" id="sides" aria-label="The three parts. Press one to face it in the room.">
+        <li><button type="button" class="side-model" data-look="model"><strong>Model</strong><span>What does it do?</span><span>You write it</span><code>billing.dsl</code></button></li>
+        <li><button type="button" class="side-arch" data-look="arch"><strong>Architecture</strong><span>How does it run?</span><span>Built from the model</span><code>billing.arch</code></button></li>
+        <li><button type="button" class="side-screens" data-look="screens"><strong>Screens</strong><span>What do people see?</span><span>Built from the model</span><code>billing.front</code></button></li>
+      </ul>
+    </section>
 
-    <table class="sum">
-      <caption class="sr">The three parts of a project</caption>
-      <thead><tr><th scope="col">Part</th><th scope="col">Answers</th><th scope="col">Built from</th><th scope="col">Your choices are in</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Model</th><td>What does it do?</td><td>What you write</td><td><code>billing.dsl</code></td></tr>
-        <tr><th scope="row">Architecture</th><td>How does it run?</td><td>The model</td><td><code>billing.arch</code></td></tr>
-        <tr><th scope="row">Screens</th><td>What do people see?</td><td>The model</td><td><code>billing.front</code></td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="add">Add or hide a part</h2>
-    <p>A new project has only the model. Press <strong>Add Architecture</strong> or <strong>Add Screens</strong> at the top of the app when you want one, in any order.</p>
-    <p>Press <strong>Hide from project</strong> to put a part away. Its file stays, so your choices are there when you add it again. A hidden part shows no tab or warning, and is left out of share links.</p>
-
-    <h2 id="follow">When the model changes</h2>
-    <p>Every part you have added follows the model as you type. In this example, <code>OverdueInvoices</code> has a cache chosen in Architecture. Change the model and see what happens to that choice:</p>
-    <figure class="try">
-      <fieldset class="try__pick" id="pick">
-        <legend>Change the model</legend>
-        <label><input type="radio" name="edit" value="as-is" checked>As written</label>
-        <label><input type="radio" name="edit" value="half">Half typed</label>
-        <label><input type="radio" name="edit" value="renamed">Renamed</label>
+    <section class="part" id="add">
+      <h2>Add or hide a part</h2>
+      <p>A new project has only the model, so two sides of the room are blank. Add either one, in any order:</p>
+      <fieldset class="paint" id="paint">
+        <legend class="sr">Parts in this project</legend>
+        <label><input type="checkbox" value="arch" autocomplete="off">Architecture</label>
+        <label><input type="checkbox" value="screens" autocomplete="off">Screens</label>
       </fieldset>
-      <div class="pane pane--model"><pre class="try__line" id="try-line" tabindex="0" aria-label="The read model in billing.dsl">Loading billing.dsl.</pre></div>
-      <div class="pane pane--arch"><div class="scroll" id="try-arch" tabindex="0" role="region" aria-label="Architecture for this model"></div></div>
-      <p class="try__choice"><code>cache OverdueInvoices redis ttl 5m</code><span id="try-choice"></span></p>
-      <figcaption id="try-told" role="status"></figcaption>
-    </figure>
+      <p>In the app, press <strong>Add Architecture</strong> or <strong>Add Screens</strong>. Press <strong>Hide from project</strong> to put a part away.</p>
+      <p>Its file stays, so your choices are there when you add it again. A hidden part shows no tab or warning, and is left out of share links.</p>
+    </section>
 
-    <h2 id="names">Rename without losing a choice</h2>
-    <p>A choice finds its element by name. If you retype the name, productline can't tell a rename from a new element, so it keeps the choice, flags it, and lets you point it at the new name.</p>
-    <p>To avoid that, give an element an id before you make choices about it. An id stays the same when the name changes:</p>
-    <pre class="code code--model" tabindex="0" aria-label="A read model with an id">readmodel OverdueInvoices(accountId: id) = [<span class="c-event">invoice-opened</span>*(accountId)] =&gt; { invoiceId: id, daysLate: number }
+    <section class="part" id="follow">
+      <h2>When the model changes</h2>
+      <p>Every part you have added follows the model as you type. Here, <code>OverdueInvoices</code> has a cache chosen in Architecture. Change the model and see what happens to that choice:</p>
+      <figure class="try">
+        <fieldset class="try__pick" id="pick">
+          <legend class="sr">Change the model</legend>
+          <label><input type="radio" name="edit" value="as-is" autocomplete="off" checked><span>As written</span></label>
+          <label><input type="radio" name="edit" value="half" autocomplete="off"><span>Half typed</span></label>
+          <label><input type="radio" name="edit" value="renamed" autocomplete="off"><span>Renamed</span></label>
+        </fieldset>
+        <div class="pane pane--model"><pre class="try__line" id="try-line" tabindex="0" aria-label="The read model in billing.dsl">Loading billing.dsl.</pre></div>
+        <p class="try__choice"><code>cache OverdueInvoices redis ttl 5m</code><span id="try-choice"></span></p>
+        <figcaption id="try-told" role="status"></figcaption>
+      </figure>
+    </section>
+
+    <section class="part" id="names">
+      <h2>Rename without losing a choice</h2>
+      <p>A choice finds its element by name. If you retype the name, productline can't tell a rename from a new element, so it keeps the choice, flags it, and lets you point it at the new name.</p>
+      <p>To avoid that, give an element an id before you make choices about it. The name can then change, and the choice still finds it:</p>
+      <pre class="code code--model" tabindex="0" aria-label="A renamed read model with an id">readmodel <b>LateInvoices</b>(accountId: id) =
+  [<span class="c-event">invoice-opened</span>*(accountId)]
+  =&gt; { invoiceId: id, daysLate: number }
   <mark>@id(overdue-invoices)</mark></pre>
-    <pre class="code" tabindex="0" aria-label="A cache that uses the id">cache <mark>#overdue-invoices</mark> redis ttl 5m</pre>
+      <pre class="code code--arch" tabindex="0" aria-label="A cache that uses the id">cache <mark>#overdue-invoices</mark> redis ttl 5m</pre>
+    </section>
 
-    <h2 id="siblings">Architecture and Screens are siblings</h2>
-    <p>Both read the model, and neither reads the other. This means:</p>
-    <ul class="list">
-      <li>You can use either one alone.</li>
-      <li>A mistake in <code>billing.arch</code> never stops your screens from opening.</li>
-      <li>Neither changes the model unless you ask it to, such as when you accept a suggested screen.</li>
-    </ul>
+    <section class="part" id="siblings">
+      <h2>Architecture and Screens are siblings</h2>
+      <p>Both read the model, and neither reads the other. In the room, a line runs from the block to each side, and none runs from side to side. This means:</p>
+      <ul class="list">
+        <li>You can use either one alone.</li>
+        <li>A mistake in <code>billing.arch</code> never stops your screens from opening.</li>
+        <li>Neither changes the model unless you ask it to, such as when you accept a suggested screen.</li>
+      </ul>
+    </section>
 
-    <h2 id="both">Checks that need both</h2>
-    <p>Some gaps show only when you look at the architecture and the screens together. productline makes these checks itself, and only while both parts are added.</p>
-    <table class="sum">
-      <caption class="sr">Checks that need Architecture and Screens</caption>
-      <thead><tr><th scope="col">In Architecture</th><th scope="col">On the screen</th><th scope="col">What you are told</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">A read model has a cache</th><td>Nothing says the data can be old</td><td>It can be 5 minutes old, and no screen says so</td></tr>
-        <tr><th scope="row">A command has a timeout</th><td>No state for a request that times out</td><td>It can time out, and no screen handles it</td></tr>
-      </tbody>
-    </table>
-    <p class="open">The app mock shows the first check. The second is a proposal.</p>
+    <section class="part" id="both">
+      <h2>Checks that need both</h2>
+      <p>Some gaps show only when you look at the architecture and the screens together. This block has a cache on its side, and nothing on its top says the rows can be old.</p>
+      <p>productline makes these checks itself, and only while both parts are added.</p>
+      <table class="sum">
+        <caption class="sr">Checks that need Architecture and Screens</caption>
+        <thead><tr><th scope="col">In Architecture</th><th scope="col">On the screen</th><th scope="col">What you are told</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A read model has a cache</th><td>Nothing says the data can be old</td><td>It can be 5 minutes old, and no screen says so</td></tr>
+          <tr><th scope="row">A command has a timeout</th><td>No state for a request that times out</td><td>It can time out, and no screen handles it</td></tr>
+        </tbody>
+      </table>
+      <p class="open">The app mock shows the first check. The second is a proposal.</p>
+    </section>
 
-    <h2 id="files">Your files</h2>
-    <p>Projects are saved in your browser. Download one to get plain text files that sit side by side:</p>
-    <pre class="code" tabindex="0" aria-label="The files of a project">billing.dsl     the model, always there
-billing.arch    if you added Architecture
-billing.front   if you added Screens</pre>
-    <p>The <code>eventline-axi</code> command-line tool reads the same model file, so you can check it without the app.</p>
-    <p class="open">The name <code>.front</code> is not final.</p>
-
-    <p class="next"><a class="btn" href="../app/">Try it on the billing example</a></p>
+    <section class="part" id="files">
+      <h2>Your files</h2>
+      <p>Projects are saved in your browser. Download one to get plain text files that sit side by side:</p>
+      <dl class="files">
+        <div><dt>billing<b>.dsl</b></dt><dd>The model, always there</dd></div>
+        <div><dt>billing<b>.arch</b></dt><dd>If you added Architecture</dd></div>
+        <div><dt>billing<b>.front</b></dt><dd>If you added Screens</dd></div>
+      </dl>
+      <p>The <code>eventline-axi</code> command-line tool reads the same model file, so you can check it without the app.</p>
+      <p class="open">The name <code>.front</code> is not final.</p>
+    </section>
   </main>
 
-  <nav class="toc" aria-label="On this page">
-    <h2>On this page</h2>
-    <ul><li><a href="#add">Add or hide a part</a></li><li><a href="#follow">When the model changes</a></li><li><a href="#names">Rename without losing a choice</a></li><li><a href="#siblings">Siblings</a></li><li><a href="#both">Checks that need both</a></li><li><a href="#files">Your files</a></li></ul>
-  </nav>
+  <aside class="view" id="view" aria-label="The billing example as a room">
+    <div class="room" id="room"></div>
+    <p class="dock" id="told"></p>
+  </aside>
 </div>
 
+<section class="next" aria-labelledby="next-h">
+  <h2 id="next-h">Rename something and watch it follow.</h2>
+  <a class="go go--ink" href="../app/">Open the billing example</a>
+</section>
 <footer class="foot"><p>This is a design mock. productline is not built yet.</p><p><a href="../">productline</a> &nbsp; <a href="../app/">App</a></p></footer>
 <script type="module" src="docs.js"></script>
 </body>
