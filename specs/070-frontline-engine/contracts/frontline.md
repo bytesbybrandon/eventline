@@ -42,7 +42,7 @@ frontline <model.dsl> [--out <file.html>]
 ## Printed text for billing.dsl
 
 ```text
-frontline billing.dsl: 1 stated screen (InvoicesPage), 2 suggested (InvoiceStatusScreen, OverdueInvoicesScreen)
+frontline billing.dsl: 1 stated screen (InvoicesPage), 2 suggested (InvoiceStatusScreen, used by: Admin; OverdueInvoicesScreen, who reads it not stated)
 wireframe: billing.frontline.html
 
 Coverage

@@ -4,6 +4,9 @@ import { fromLine } from './screens.js';
 const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const named = (list) => (list.length ? ` (${list.map((s) => s.name).join(', ')})` : '');
+// Owner decision 2026-12-25: a suggested screen says who uses it, the actors of the commands placed on it.
+export const usedBy = (s) => (s.actors.length ? `used by: ${s.actors.map((a) => a.name).join(', ')}` : 'who reads it not stated');
+const suggestedNames = (list) => (list.length ? ` (${list.map((s) => `${s.name}, ${usedBy(s)}`).join('; ')})` : '');
 
 function itemText(item, at, text) {
   const { id, entries } = item;
@@ -66,7 +69,7 @@ export function reportText({ file, out, model, screens, items, findings, text })
   const at = (line) => `${file}:${line}`;
   const stated = screens.filter((s) => s.stated);
   const suggested = screens.filter((s) => !s.stated);
-  const lines = [`frontline ${file}: ${plural(stated.length, 'stated screen')}${named(stated)}, ${suggested.length} suggested${named(suggested)}`];
+  const lines = [`frontline ${file}: ${plural(stated.length, 'stated screen')}${named(stated)}, ${suggested.length} suggested${suggestedNames(suggested)}`];
   if (out) lines.push(`wireframe: ${out}`);
   lines.push('', 'Coverage', ...coverageLines(items, at, text), '', 'Other gaps');
   const gaps = otherGaps(model, screens, at);

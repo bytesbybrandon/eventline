@@ -105,3 +105,11 @@ test('a command with @returns, or on a screen with a read model, has no success 
   const out = frontline(text, { parse, check, file: 'm.dsl' });
   assert.equal(part(byName(out, 'S'), 'c').success, null);
 });
+
+test('each suggested screen says who uses it: the actors of its commands, or who reads it not stated (owner, 2026-12-25)', () => {
+  const header = run('twitter-pure.dsl').report.split('\n')[0];
+  assert.equal(header, 'frontline twitter-pure.dsl: 0 stated screens, 5 suggested (UserTimelineScreen, who reads it not stated; TweetDetailsScreen, used by: User; UserProfileScreen, who reads it not stated; PostTweetScreen, used by: User; FollowUserScreen, used by: User)');
+  const page = run('twitter-pure.dsl').html;
+  assert.ok(page.includes('TweetDetailsScreen <small>suggested, used by: User</small>'));
+  assert.ok(page.includes('UserTimelineScreen <small>suggested, who reads it not stated</small>'));
+});

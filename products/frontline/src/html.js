@@ -1,5 +1,5 @@
 // The wireframe page: one self-contained HTML file, plain grey as contract 1 draws it, every citation a link into the numbered model.
-import { coverageItems, otherGaps } from './report.js';
+import { coverageItems, otherGaps, usedBy } from './report.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cite = (a, b) => `<a class="cite" href="#L${a}">:${a}${b && b !== a ? `-${b}` : ''}</a>`;
@@ -80,7 +80,7 @@ function commandPart(p, stated) {
 
 function screen(s, file) {
   const who = s.actors.map((a) => `actor ${esc(a.name)}`).join(', ');
-  const small = [s.stated ? '' : 'suggested', who].filter(Boolean).join(', ');
+  const small = s.stated ? who : `suggested, ${esc(usedBy(s))}`;
   const parts = s.parts.map((p) => (p.kind === 'view' ? viewPart(p) : commandPart(p, s.stated))).join('');
   const copy = s.copy ? `<div class="copy">copy into the model:<br>${s.copy.map(esc).join('<br>')}</div>` : '';
   const lines = [...s.actors.filter((a) => a.line).map((a) => cite(a.line)), ...s.parts.map((p) => cite(p.line, p.endLine))];
