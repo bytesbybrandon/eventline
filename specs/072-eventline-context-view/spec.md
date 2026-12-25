@@ -106,7 +106,7 @@ Running `eventline-axi shop.dsl` on a large model with several contexts tells th
 
 **Acceptance Scenarios**:
 
-1. **Given** a model with at least two contexts and more than 60 names, **When** the home view runs, **Then** it shows [NEEDS CLARIFICATION: Q2, what the home view shows for a large model] and a hint to run `diagram eventmodel <file> --context <name>`.
+1. **Given** a model with at least two contexts and more than 60 names, **When** the home view runs, **Then** it shows the `contexts` table of FR-009 under the counts and a hint to run `diagram eventmodel <file> --context <name>`.
 2. **Given** a smaller model, or one without contexts, **When** the home view runs, **Then** it is unchanged except for the counts FR-011 adds.
 
 ---
@@ -118,18 +118,23 @@ Running `eventline-axi shop.dsl` on a large model with several contexts tells th
 - A command's `on [...]` fact that another context records: the checks note marks it with that context instead of `(assumed)`.
 - A policy rule in the drawn context that calls another context's command: the command is drawn marked as that context's, without its branches.
 - A boundary declared at the top level and used by the drawn context's commands: drawn as today.
-- Statements outside any context in a model with contexts: see [NEEDS CLARIFICATION: Q1, how statements outside any context are listed and drawn].
+- Statements outside any context in a model with contexts: `contexts` lists them in a last row named `(outside any context)`, `--context` cannot select them, and they are drawn only in the whole model (FR-009).
 - A name defined in two contexts, such as `ShortUrls`: its box id and label stay `Navigation.ShortUrls` in the narrowed board, as in the whole one, even when the other definition is not drawn.
 - A context with no commands, read models or policies: its board is drawn empty, not an error.
 - `--context` given twice: the last one wins, as other single-value options do.
-- `--context` with `--links`: see FR-010.
+- `--context` with `--links`: refused (FR-010).
 - A folder model: `--context` names a context across all its files, as references do.
 
 ## Clarifications
 
 ### Session 2026-12-25
 
-*(Open; the questions are Q1 to Q4 in the report and the `[NEEDS CLARIFICATION]` markers above and below.)*
+Answered by the team lead on 2026-12-25, subject to the owner's override.
+
+- Q: How are statements outside any context listed and drawn in a model with contexts? → A: `contexts` adds a last row for them with their counts and ties; `--context` cannot select them, and they are drawn only in the whole model.
+- Q: What does the home view show for a large model? → A: The full `contexts` table under the counts, plus the `--context` hint, as the reference opens a large model on its overview.
+- Q: Does the context picker of the web editor and the playground belong here? → A: No; it belongs to the roadmap's React Model aspect lane, which retires today's web editor, and this feature exports the library functions that lane needs.
+- Q: What does `--context` do together with `--links`? → A: It is refused with an error for now, because links derived from the whole model would lead to boxes a narrowed diagram does not draw; links in narrowed diagrams are a follow-up.
 
 ## Requirements *(mandatory)*
 
@@ -150,14 +155,14 @@ Running `eventline-axi shop.dsl` on a large model with several contexts tells th
 - **FR-008**: `diagram contextmap --context X` MUST draw X and the contexts it shares an event with, and only the arrows to or from X; `diagram context --context X` MUST draw only the actors and outside systems that issue X's commands; `diagram flow --context X` MUST draw, whole, each flow with a step in X, and stop as a model without flows does when there is none.
 - **FR-009**: `eventline-axi contexts <file>` MUST list one row per context in written order with the columns `name, role, description, commands, readmodels, events, uses, usedBy`, through the shared formatter in TOON, text and JSON, where `events` counts the events recorded in it, `uses` lists the contexts whose recorded events its elements use, and `usedBy` lists the contexts whose elements use its recorded events, each list in written order.
   The pairs of contexts in `uses` and `usedBy` MUST be the same pairs the context map joins with an arrow, computed by one shared function.
-  [NEEDS CLARIFICATION: Q1, whether a last row stands for statements outside any context.]
+  When some command, read model or policy is outside any context, a last row named `(outside any context)` counts them and gives their ties; its `role` and `description` are blank, and it is not a name `--context` accepts.
   It takes `-f` and `--extension` as other listings do, and MUST be pure library code, exported for the browser as `contexts(model)`, with only the printing in `lib/commands/`.
-- **FR-010**: `--context` together with `--links` MUST [NEEDS CLARIFICATION: Q4, whether links work in a narrowed diagram].
-- **FR-011**: The home view and `parse` counts MUST include `contexts`; for a model with at least two contexts and more than 60 names (commands, read models, events, named policies and workers, counted once each), the home view MUST add [NEEDS CLARIFICATION: Q2] and the `--context` hint, and `diagram eventmodel` without `--context` MUST print one stderr line saying the model has N contexts and that `--context <name>` draws one, while still drawing the whole board.
+- **FR-010**: `--context` together with `--links` MUST print `error: --links cannot be used with --context yet` on stderr, exit 1 and write nothing, on `diagram` and on `diagrams`.
+- **FR-011**: The home view and `parse` counts MUST include `contexts`; for a model with at least two contexts and more than 60 names (commands, read models, events, named policies and workers, counted once each), the home view MUST add the `contexts` table of FR-009 under the counts and the `--context` hint, and `diagram eventmodel` without `--context` MUST print one stderr line saying the model has N contexts and that `--context <name>` draws one, while still drawing the whole board.
 - **FR-012**: `deps` MUST print the entity's context: the context of the element; for an event, the first context that records it, else the first context of an element that uses it; blank when there is none.
   The library MUST export this as `contextOf(model, name)` for the browser.
 - **FR-013**: The large test model MUST be generated by a test helper ported from the reference mock's generator (20 contexts, 240 commands, read models, cross-context policies, about 72 kB), and not added to `examples/`; the small cross-context model of the acceptance scenarios is written in the tests.
-- **FR-014**: The context picker of the web editor and of the homepage playground is [NEEDS CLARIFICATION: Q3, here or in the later React lane].
+- **FR-014**: The context picker of the web editor and of the homepage playground is out of scope: it belongs to the roadmap's React Model aspect lane, which imports `render` with `opts.context`, `contexts(model)` and `contextOf(model, name)`; today's web editor and homepage playground are not changed.
 - **FR-015**: `EVENTLINE-AXI.md` MUST document `--context`, `contexts` and the `deps` context; `docs/LANGUAGE.md`'s contexts section and the "One rule" list in `docs/ARCHITECTURE.md` MUST say how another context's elements are marked; docs stay one sentence per line with no em dashes, and the docs-steward refresh runs in maintain mode with the owner's approval.
 
 ### Key Entities
