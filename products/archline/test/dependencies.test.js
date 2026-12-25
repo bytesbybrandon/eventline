@@ -27,7 +27,7 @@ const ALLOWED = {
   entry: ['entry', 'domain', 'features', 'adapters'], bin: ['entry'],
 };
 // The kernel package is pure (its own purity test), so the domain may use it (spec 009, ADR for the kernel in the domain).
-const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi$/] };
+const PACKAGES = { domain: [/^@productline\/kernel$/], bin: [/^node:/, /^eventline-axi\/parser$/] };
 
 const specsOf = (text) => [
   ...text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'";]*?from\s*['"]([^'"]+)['"]/g),

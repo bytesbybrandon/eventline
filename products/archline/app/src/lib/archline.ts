@@ -13,7 +13,7 @@ import {
   type Fallback,
   type WorkflowStyle,
 } from "archline";
-import eventline from "eventline-axi";
+import eventline from "eventline-axi/parser";
 import twitterPure from "@/examples/twitter-pure.dsl?raw";
 import rateLimiter from "@/examples/rate-limiter.dsl?raw";
 import paymentWebhook from "@/examples/payment-webhook.dsl?raw";
@@ -92,7 +92,17 @@ export type {
   Workflow,
   WorkflowStyle,
 } from "archline";
-/** The eventline parser, injected wherever the engine translates eventline text (spec 010 FR-006). */
+/**
+ * The eventline parser, injected wherever the engine translates eventline text (spec 010 FR-006).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (import < 300 ms)
+ * - Complexity: O(T) where T = eventline text length, eventline's parse
+ * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 12
+ * - Branch Coverage: no branches, so 100%; app code is not in the node --test lcov, the app e2e runs it; target >= 80%
+ * - CRAP Score: 1.0 computed; threshold <= 15
+ * - Caching: none
+ */
 export const parse = (text: string) => eventline.parse(text);
 
 // Documents hold the model's eventline text, which the decoders translate again (ADR-0020).
