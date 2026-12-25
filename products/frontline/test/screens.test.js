@@ -113,3 +113,17 @@ test('each suggested screen says who uses it: the actors of its commands, or who
   assert.ok(page.includes('TweetDetailsScreen <small>suggested, used by: User</small>'));
   assert.ok(page.includes('UserTimelineScreen <small>suggested, who reads it not stated</small>'));
 });
+
+// fix/frontline-scaling: actors and the readers of a read model come from indexes built once per model, with a find's answers.
+test('actorOf and readersOf answer as a scan would, the first actor of a name winning and a policy listed once', async () => {
+  const { actorOf, readersOf } = await import('../src/screens.js');
+  const a = { name: 'User', line: 1 }, b = { name: 'user', line: 2 };
+  const p = { from: [{ name: 'Feed' }, { name: 'Feed' }], trigger: { schedule: 'every 1h' } }, q = {};
+  const model = { actors: [a, b], policies: [p, q] };
+  assert.equal(actorOf(model, 'USER'), a);
+  assert.equal(actorOf(model, 'Admin'), null);
+  assert.deepEqual(readersOf(model, { name: 'Feed' }), [{ policy: p, timer: true }]);
+  assert.deepEqual(readersOf(model, { name: 'Other' }), []);
+  assert.equal(actorOf({}, 'User'), null);
+  assert.deepEqual(readersOf({}, { name: 'Feed' }), []);
+});

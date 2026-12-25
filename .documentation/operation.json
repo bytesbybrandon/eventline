@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "2be9cdbc7bab6c7ceaf49c2e6e384f1574c5a0ffc1db1516f71742c0b750cb87",
-  "source_fingerprint": "27726f578dfc16ae1a60eb2c466ffe2238be541091de30ae5b212de7649cac99",
-  "checkpoint_hash": "4419d82b244f8ea1b139ee73f647221505f453b5a9d2fdb8a59b623ae169745f",
+  "plan_hash": "c4f8f96ee56d2df92f5d7eb9be048263405d6bb3da874f6d16159894841d80bc",
+  "source_fingerprint": "4fd12957c3bb29cb49e0314ff80466d8608d8676c75f1d6ff9557f1248b8ac0a",
+  "checkpoint_hash": "99a6cfbb84eabc1ba8f1f3f4f610ebaf001f4f8ecfaa55cadca5417e6b30b968",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "AGENTS.md",
+      "path": "products/frontline/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "42213d3b4219c3fc935e5ad1355e639e27237bb1926935f4bb218e5b3be716a1"
+      "output_hash": "f06b3f2535edca9a27441596ff482e2ce52b5eca1d5307c2e296f3ee1bc7317e"
     }
   ]
 }
