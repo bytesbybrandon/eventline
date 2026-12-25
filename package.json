@@ -5,7 +5,7 @@
   "license": "MIT",
   "workspaces": [
     "products/*",
-    "products/archline/app",
+    "products/productline/app",
     "packages/*"
   ],
   "scripts": {

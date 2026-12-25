@@ -167,3 +167,26 @@ test('undo after a burst keeps a box another tab moved during that burst', () =>
   assert.equal(back.text, billing);
   assert.deepStrictEqual(back.project.architecture.positions, { [OVERDUE]: { x: 7, y: 7 } });
 });
+
+test('a burst whose text ends where it started records no step and writes nothing', () => {
+  const deps = fakeDeps();
+  let ends = 0;
+  const h = createHistory({ schedule: deps.schedule, onEnd: (step) => (ends++, { ok: true, record: step.after }) });
+  const start = { id: 'a', text: 'system A {}' };
+  h.edit(start, { ...start, text: 'system A {}x' });
+  h.edit(start, { ...start, text: 'system A {}' });
+  assert.equal(h.flush(), null);
+  assert.equal(ends, 0);
+  assert.equal(h.size(), 0);
+});
+
+test('undoing the first Add Architecture takes the part away, and redo brings it back', () => {
+  const store = createProjectStore(fakeStorage(), fakeDeps());
+  const model = store.create({ text: 'system A {}' }).record;
+  const on = store.write(model, turnOn(model)).record;
+  const undone = store.apply(on, model);
+  assert.equal(undone.ok, true);
+  assert.equal(undone.record.project?.architecture, undefined);
+  const redone = store.apply(model, on);
+  assert.equal(redone.record.project.architecture.on, true);
+});

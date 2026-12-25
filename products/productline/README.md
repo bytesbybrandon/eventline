@@ -1,7 +1,7 @@
 # productline
 
 productline is one app for an event model and the aspects built on it: the Model (eventline), Architecture (archline) and, later, Screens (frontline).
-This folder holds its first part, the project store; the app itself comes in a later change.
+This folder holds the project store, and `app/` holds the app, published at `/productline/app/`.
 
 ## The project store
 
@@ -22,7 +22,16 @@ Architecture opens through archline's exported functions only.
 The `.arch` text first goes through `parseArch(text, archReferences(draft))`, because `decodeDocument` alone accepts some text that check rejects.
 A project opens whatever state its parts are in: a problem in Architecture never keeps the Model from opening.
 
-## Using it
+## The app
+
+`app/` is archline's React app, built twice from one source.
+`npm run build` there writes archline's app to `dist/` and productline's to `dist-productline/`.
+productline's build opens a project from this store: the Model's text box alone, or archline's workspace with the Model as its first tab once Architecture is added.
+The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
+A build check fails either build when it holds the other's modules, and productline never writes the keys archline's app saves.
+[Spec 071](../../specs/071-productline-app-shell/spec.md) gives the details.
+
+## Using the store
 
 The store is a plain ES module with no file system or network access, so the app can bundle it for the browser.
 It takes everything it touches as arguments: the storage, a clock, a scheduler for the 2-second burst timer, an id source and eventline's parser.
@@ -53,7 +62,8 @@ node --test --test-reporter=spec products/productline/test/paper.test.js
 The second command runs the spec's paper test, one step per row.
 `test/contract.test.js` runs eventline's own store, unchanged, on the same storage as this one.
 In this folder, `npm run measure` holds every function to CC 12 and the P1 CRAP limit, with no allow list.
+In `app/`, `npm run e2e:productline` runs productline's browser tests and `npm run e2e` runs archline's.
 
 ## License
 
-AGPL-3.0-only, as the productline app will be; see [LICENSE](./LICENSE).
+AGPL-3.0-only, like the app; see [LICENSE](./LICENSE) and [the app's LICENSE](./app/LICENSE).

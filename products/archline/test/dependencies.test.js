@@ -92,7 +92,8 @@ test('no import cycle between folders', () => {
 });
 
 // Spec 010 FR-003 and SC-005: the app reaches the engine only through the package name, and no import leaves app/.
-const appRoot = path.join(root, 'app');
+// The app moved to products/productline/app (spec 071), where it builds archline's app and productline's.
+const appRoot = path.join(root, '..', 'productline', 'app');
 const appSrc = path.join(appRoot, 'src');
 const walkApp = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap((e) => {
   const p = path.join(dir, e.name);

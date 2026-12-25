@@ -15,13 +15,13 @@ idsContract('counterIds', () => counterIds('e'));
 const source = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('spec 010 FR-007: the app reaches localStorage only by handing it to the web store', () => {
-  const app = source('app/src/lib/persistence.ts');
+  const app = source('../productline/app/src/lib/persistence.ts');
   assert.deepEqual(app.match(/localStorage/g), ['localStorage']);
   assert.match(app, /webDocumentStore\(\(\) => localStorage, \{ parse \}\)/);
 });
 
 test('spec 010 FR-006: the app hands the eventline parser to the import and every decode', () => {
-  const lib = source('app/src/lib/archline.ts');
+  const lib = source('../productline/app/src/lib/archline.ts');
   assert.match(lib, /importEventlineDsl\(text, \{ parse, name \}\)/);
   assert.match(lib, /decodeEngineDocument\(text, \{ parse \}\)/);
   assert.match(lib, /decodeEngineShare\(hash, \{ parse \}\)/);
