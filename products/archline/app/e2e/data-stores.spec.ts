@@ -25,7 +25,7 @@ test("caches come from the model, and read models can be placed on a store of th
   await expect(nodes.getByRole("button", { name: /^Timelines database/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Add a replica of Timelines" }).click();
-  await expect(nodes.getByRole("button", { name: /^Timelines Replicas ×1/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^Timelines Replica(?! ×)/ })).toBeVisible();
 
   // Give one read model a different cache.
   await page.getByRole("combobox", { name: "Cache for UserProfile" }).click();

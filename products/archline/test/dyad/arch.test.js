@@ -65,8 +65,9 @@ test('fixed counts, replicas and timeouts are held against the target, zones and
   const doc = a.editArch(micro(a), base.join('\n'));
   assert.ok(messages(doc).some((m) => m.includes('TweetFeed is fixed at 2, but zones 3 needs at least 3, one in each zone')));
   const l = labels(doc);
-  for (const re of [/^TweetFeed Service ×2/, /^UserFollows Service ×3/, /^TweetFeed Store Replicas ×2/, /^UserFollows DB Replica/]) assert.ok(l.some((x) => re.test(x)), String(re));
-  assert.equal(count(doc, /^TweetFeed DB Replica/), 0);
+  for (const re of [/^TweetFeed Service ×2/, /^UserFollows Service ×3/, /^TweetFeed DB Replica ×2$/, /^UserFollows DB Replica$/]) assert.ok(l.some((x) => re.test(x)), String(re));
+  // Spec 012 R2: a store's copies are one DB Replica node, whether its primary line or zones add them.
+  assert.equal(count(doc, /^TweetFeed DB Replica/), 1);
   const timed = a.editArch(doc, [...base, 'default (20 rps) -> <100ms p99', 'Q: UserTimeline () timeout(200ms) fail-open'].join('\n'));
   assert.ok(labels(timed).some((x) => /^UserFollows Service ×3/.test(x)));
   assert.ok(messages(timed).some((m) => m.includes('longer than its response time allows (<100ms p99)')));

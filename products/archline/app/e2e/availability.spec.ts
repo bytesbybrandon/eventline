@@ -35,11 +35,11 @@ test("a target and zones shape the whole design, even without a model", async ({
   await expect(goals.getByLabel("Availability target")).toHaveValue("99.99%");
   await expect(nodes.getByRole("button", { name: /^Health Checks/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^Load Balancer/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^API Server 2/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^API Server 3/ })).toHaveCount(0);
+  await expect(nodes.getByRole("button", { name: /^API Server ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^API Server ×3/ })).toHaveCount(0);
 
   await set("Zones", "3");
-  await expect(nodes.getByRole("button", { name: /^API Server 3/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^DB Replica/ })).toBeVisible();
   await set("Response time", "100ms p99");
   await expect(goals.getByLabel("Response time")).toHaveValue("<100ms p99");
@@ -51,7 +51,7 @@ test("a target and zones shape the whole design, even without a model", async ({
   await expect(metrics).toContainText("Response time<100ms p99");
 
   await page.reload();
-  await expect(nodes.getByRole("button", { name: /^API Server 3/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
 
   // Emptying a field removes its line.
   await page.getByRole("tab", { name: "Load", exact: true }).click();
@@ -72,9 +72,9 @@ test("fixed counts, replicas and timeouts are held against the target, zones and
   await expect(problem("TweetFeed is fixed at 2, but zones 3 needs at least 3, one in each zone")).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^TweetFeed Service ×2/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^UserFollows Service ×3/ })).toBeVisible();
-  // A store that already has replicas gets no extra one.
-  await expect(nodes.getByRole("button", { name: /^TweetFeed Store Replicas ×2/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^TweetFeed DB Replica/ })).toHaveCount(0);
+  // A store that already has replicas gets no extra one: its copies are one DB Replica node (spec 012).
+  await expect(nodes.getByRole("button", { name: /^TweetFeed DB Replica ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^TweetFeed DB Replica/ })).toHaveCount(1);
   await expect(nodes.getByRole("button", { name: /^UserFollows DB Replica/ })).toBeVisible();
 
   // Sizes from loads keep one instance per zone, and the default response time counts for every operation.

@@ -262,17 +262,17 @@ export const byRole = (g, role) => g.nodes.filter((n) => n.role === role);
  */
 export const one = (g, role) => g.nodes.find((n) => n.role === role);
 /**
- * The entry nodes (role 'api') in replica order.
+ * The entry node (role 'api'), as a list: one node carries the entry tier's count (spec 012).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + a log a) where a = API replicas
+ * - Complexity: O(N)
  * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-export const apis = (g) => byRole(g, 'api').sort((a, b) => a.replica - b.replica);
+export const apis = (g) => byRole(g, 'api');
 /**
  * Removes the edges pred picks, keeping the index current so the next add needs no rebuild.
  *
@@ -341,7 +341,7 @@ export const replaceGraph = (g, nodes, edges) => { g.nodes = nodes; g.edges = ed
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + a log a) where a = API replicas
+ * - Complexity: O(N)
  * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 2.0 measured; threshold <= 10
@@ -379,11 +379,11 @@ export const stores = (g) => byRole(g, 'store');
 export const storeOf = (g, backend) => (isMicro(g) ? stores(g).find((s) => s.owners.includes(backend.id)) : one(g, 'store'));
 
 /**
- * Each store with the backends that write to it: the API replicas in a monolith, its owning services otherwise.
+ * Each store with the backends that write to it: the API in a monolith, its owning services otherwise.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + w + a log a) where w = owners listed on the stores, a = API replicas
+ * - Complexity: O(N + w) where w = owners listed on the stores
  * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 2.0 measured; threshold <= 10
@@ -490,6 +490,24 @@ export function setInstances(service, n, ceiling = n) {
 }
 
 /**
+ * Adds a node that runs n copies, up to ceiling at the peak, labelled as one copy with its count (spec 012). An id
+ * that is already there keeps its node and count.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (edit loop < 50 ms at 10x)
+ * - Complexity: O(1), from the index
+ * - Cyclomatic Complexity (CC): 3 measured, its default ceiling counted; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
+ * - Caching: the graph index
+ */
+export function addScaled(g, node, n, ceiling = n) {
+  if (nodeOf(g, node.id)) return; // the first copy with this id keeps its count, as addNode keeps the first node
+  addNode(g, { ...node, baseLabel: node.label });
+  setInstances(nodeOf(g, node.id), n, ceiling);
+}
+
+/**
  * A queue and worker per store, buffering the writes of one backend. `commands` limits it to some of its commands.
  *
  * # Performance & Risk Budget
@@ -565,7 +583,7 @@ export function baseline(mode, persistence = persistenceForMode(mode), topology 
   const store = STORES[persistence];
   const micro = isMicro(g);
   addNode(g, { id: 'b:client', role: 'client', kind: 'client', label: 'Client' });
-  addNode(g, { id: 'b:api-1', role: 'api', kind: micro ? 'gateway' : 'service', label: apiLabel(g), replica: 1 });
+  addNode(g, { id: 'b:api-1', role: 'api', kind: micro ? 'gateway' : 'service', label: apiLabel(g) });
   if (!micro) addNode(g, { id: 'b:store', role: 'store', kind: store.kind, label: store.label });
   addEdge(g, 'b:client', 'b:api-1', 'request');
   if (usesBus(g)) addNode(g, { id: 'b:bus', role: 'bus', kind: 'event-bus', label: 'Event Bus' });

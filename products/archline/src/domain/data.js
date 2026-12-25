@@ -1,6 +1,6 @@
 // Where data lives: the kind, shard key and replicas of each store, the stores read models are placed on, and their
 // caches. The document's .arch text decides; what it leaves out comes from the eventline model's @arch annotations.
-import { addNode, addEdge, dropEdges, apis, stores, scoped, isMicro } from './graph.js';
+import { addNode, addEdge, addScaled, dropEdges, apis, stores, scoped, isMicro } from './graph.js';
 import { tenantShard } from './tenancy.js';
 import { edgesOf } from './draft.js';
 import { writeOwnership } from './writes.js';
@@ -185,8 +185,8 @@ function applyPrimaries(g, { draft, primaries, tenancy }) {
     if (store.relay) shapeRelay(g, store);
     if (store.storeKind || store.shard) store.detail = detail(store.storeKind ?? (g.persistence === 'event-sourced' ? 'event store' : 'database'), store.shard);
     if (store.replicas) {
-      const r = scoped(g, store, 'p:replicas', 'Store Replicas');
-      addNode(g, { id: r.id, role: 'db-replica', kind: 'database', label: `${r.label} ×${store.replicas}`, count: store.replicas });
+      const r = scoped(g, store, 'p:replicas', 'DB Replica');
+      addScaled(g, { id: r.id, role: 'db-replica', kind: 'database', label: r.label }, store.replicas);
       addEdge(g, store.id, r.id, 'replicate');
     }
   }
@@ -212,7 +212,7 @@ function applyReadStores(g, { stores: placed, tenancy }) {
     addNode(g, { id, role: 'read-store', kind: 'database', label: s.label, storeKind: s.kind, shard, replicas: s.replicas, detail: detail(s.kind ?? 'database', shard), sourceRefs: members.map((m) => m.label) });
     for (const m of members) addEdge(g, m.id, id, 'stored in');
     if (!s.replicas) continue;
-    addNode(g, { id: `${id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${s.label} Replicas ×${s.replicas}`, count: s.replicas });
+    addScaled(g, { id: `${id}/replicas`, role: 'read-store-replica', kind: 'database', label: `${s.label} Replica` }, s.replicas);
     addEdge(g, id, `${id}/replicas`, 'replicate');
   }
 }

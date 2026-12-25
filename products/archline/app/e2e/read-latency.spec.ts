@@ -44,5 +44,5 @@ test("replicas added for the load also cover the loss of a zone", async ({ page 
   const nodes = page.getByTestId("node-list");
   await expect(nodes.getByRole("button", { name: /^DB Replica/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^OrderStatus Replica/ })).toHaveCount(1);
-  await expect(nodes.getByRole("button", { name: /^OrderStatus Replicas ×2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^OrderStatus Replica ×2/ })).toBeVisible();
 });

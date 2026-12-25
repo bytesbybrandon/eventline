@@ -134,6 +134,10 @@ Today `auto` and `to-zero` are refused with a message that they aren't available
 
 - `target` adds health checks, from 99.99% two instances of everything, and from 99.999% two zones.
 - `zones` runs an instance in each zone and gives each store without replicas one.
+- Every tier that runs more than one copy is one node: its label names one copy and ends in `×n`, or `×n–m` when bursts raise it (spec 012, ADR-0023).
+  The entry tier, services, the stream fan-out and every set of replicas follow it, whether loads, a `scale` line, a `target` or `zones` set the count.
+  Replicas are named by what they copy: `TweetFeed DB Replica ×2` for a primary store, `Timelines Replica` for a read store or read model.
+  Read replicas are sized for the peak, so a burst raises their count instead of giving a range.
 - Both set a minimum that later rules keep; `arch.scale-below-target` warns about fixed counts under it.
   Zones become a `region` property once `arch.geo` exists.
 - With no `unit`, every service is its own unit.

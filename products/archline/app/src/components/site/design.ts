@@ -86,17 +86,9 @@ export interface Part {
   addedBy: DemandKey | null;
 }
 
-/** The nodes of a design, with the copies of its API as one part. */
-export function stackCopies(view: View) {
-  const copies = view.nodes.filter((n) => n.role === "api").length;
-  return view.nodes
-    .filter((n) => n.role !== "api" || n.id === "b:api-1")
-    .map((node) => {
-      // Without loads every copy is a node of its own; with them, one node says how many it runs.
-      if (node.role === "api" && copies > 1) return { node, label: `API Server ×${copies}`, instances: copies, count: copies };
-      return { node, label: node.label, instances: node.instances ?? 1, count: node.ceiling ?? 1 };
-    });
-}
+/** The nodes of a design as parts; every tier is one node that says how many copies it runs (spec 012). */
+export const stackCopies = (view: View) =>
+  view.nodes.map((node) => ({ node, label: node.label, instances: node.instances ?? 1, count: node.ceiling ?? 1 }));
 
 export const partsOf = (view: View, added: Map<string, DemandKey>): Part[] =>
   stackCopies(view).map((p) => ({ ...p, addedBy: added.get(p.node.id) ?? null }));

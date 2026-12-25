@@ -28,12 +28,12 @@ test("microservices split an imported model into a gateway and services that own
   await page.getByRole("tab", { name: "Load", exact: true }).click();
   await page.getByLabel("Zones").fill("3");
   await page.getByLabel("Zones").press("Enter");
-  await expect(nodes.getByRole("button", { name: /^API Gateway 3/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^API Gateway ×3/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^TweetFeed Service ×3/ })).toBeVisible();
 
   // Back to a monolith: one API and one shared store again.
   await page.getByRole("radio", { name: "Monolith" }).click();
-  await expect(nodes.getByRole("button", { name: /^API Server 1/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^API Server ×3/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /^Event Store/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /TweetFeed Service/ })).toHaveCount(0);
 });
