@@ -70,7 +70,7 @@
 
 ## Phase 8: Polish
 
-- [ ] T030 Add a narrowed-board row on the large fixture to `scripts/bench.js`
+- [X] T030 Add a narrowed-board row on the large fixture to `scripts/bench.js`
 - [ ] T031 [P] Document `--context`, `contexts`, the `deps` context, the counts and the note in `EVENTLINE-AXI.md`; the marks, the legend item and one context's drawing in `docs/LANGUAGE.md`'s contexts section; a "One rule" bullet in `docs/ARCHITECTURE.md`; one sentence per line, no em dashes
 - [ ] T032 Run the docs-steward skill in maintain mode, send the team lead its plan hash and exact edits, wait for the owner's approval, and set `.documentation/project.json`'s root back to `.` before committing
 - [ ] T033 Run `node scripts/build-site.js` and confirm `site/assets/eventmodel.svg` has no diff; confirm every function in the plan's "P0 functions changed or added" list carries a budget block measured after the change; run `npm test` (the goldens of T002 unchanged), `npm run measure` (no allowlisted value raised, no new entry, or a recorded why), and `node scripts/bench.js` before and after; check the 5% gate on the whole-model parse, check and board by PERFORMANCE-STANDARDS.md's median of 50 alternating runs of main and the branch; record both bench tables and both bundle sizes before and after
