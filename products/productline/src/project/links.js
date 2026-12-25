@@ -1,5 +1,5 @@
 // Share links (spec 069 FR-027 to FR-032, "Links"). Nothing here saves; the caller decides once the user changes something.
-import { decodeShare, encodeDocument } from 'archline';
+import { decodeShare, encodeDocument } from 'archline-axi';
 import { MAX_INPUT, architectureOn, fromArchline, isEmptyModel, modelName, normalize, validPositions } from './record.js';
 
 export const LONG_LINK = 6000;

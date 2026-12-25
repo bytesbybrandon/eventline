@@ -1,0 +1,17 @@
+description: Architecture from an eventline model
+model: billing.dsl
+arch: billing.arch
+style: eda event-sourced microservices
+
+counts[5]:
+  nodes: 14
+  edges: 18
+  errors: 0
+  warnings: 1
+  infos: 1
+
+next_step[4]:
+  Run `archline-axi check billing.dsl` to see the 2 finding(s)
+  Run `archline-axi graph billing.dsl` to list nodes and edges
+  Run `archline-axi metrics billing.dsl` for the headline numbers
+  Run `archline-axi export billing.dsl -o billing.json` to open it in archline's app

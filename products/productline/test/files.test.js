@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline';
+import { DEFAULT_ARCH, DOC_VERSION, decodeDocument, encodeDocument, importEventlineDsl } from 'archline-axi';
 import { createProjectStore, projectFile, cliFiles, readFiles, archlineOffer, bringIn, turnOn, hide, fnv1a } from '../src/index.js';
 import { billing, fakeDeps, fakeStorage, parse } from './helpers.js';
 

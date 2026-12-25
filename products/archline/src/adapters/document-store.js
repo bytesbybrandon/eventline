@@ -45,22 +45,3 @@ export function documentStore({ service, read, write, parse }) {
  * - Caching: none
  */
 export const webDocumentStore = (getStorage, { parse } = {}) => documentStore({ service: 'storage', read: (key) => getStorage().getItem(key), write: (key, text) => getStorage().setItem(key, text), parse });
-
-/**
- * The CLI's store over the file functions of node:fs; a missing file reads as nothing saved.
- *
- * # Performance & Risk Budget
- * - Tier: P1 (open or save a document < 300 ms)
- * - Complexity: O(document size), as documentStore
- * - Cyclomatic Complexity (CC): 1 counted by hand (ESLint complexity rules); target <= 12
- * - Branch Coverage: 100% from `node --test --experimental-test-coverage --test-reporter=lcov`; target >= 80%
- * - CRAP Score: 1.0 from those two; threshold <= 15
- * - Largest nested function: `read` CC 4, branch cov 100%, CRAP 4.0
- * - Caching: none
- */
-export function fileDocumentStore({ readFileSync, writeFileSync }, { parse } = {}) {
-  const read = (file) => {
-    try { return readFileSync(file, 'utf8'); } catch (e) { if (e?.code === 'ENOENT') return null; throw e; }
-  };
-  return documentStore({ service: 'file-system', read, write: (file, text) => writeFileSync(file, text), parse });
-}

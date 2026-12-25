@@ -1,0 +1,5 @@
+models[1]{file,arch}:
+  billing.dsl,billing.arch
+
+next_step[1]:
+  Run `archline-axi billing.dsl` to see its architecture

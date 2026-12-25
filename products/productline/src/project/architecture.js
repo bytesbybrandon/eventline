@@ -1,5 +1,5 @@
 // Architecture through archline's exported functions only (spec 069, "Drawing" and "Bursts and undo").
-import { importEventlineDsl, parseArch, archReferences, decodeDocument, createArchline, project, DOC_VERSION } from 'archline';
+import { importEventlineDsl, parseArch, archReferences, decodeDocument, createArchline, project, DOC_VERSION } from 'archline-axi';
 import { isEmptyModel } from './record.js';
 
 const NO_MODEL = { ok: true, source: null, draft: null, value: null };

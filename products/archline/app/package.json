@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/check-route-weights.mjs",
     "preview": "vite preview",
-    "lint": "eslint . && node scripts/check-href-rule.mjs",
+    "lint": "eslint . && node scripts/check-href-rule.mjs && node scripts/check-engine-rule.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "e2e": "playwright test"
   },
@@ -29,7 +29,7 @@
     "@radix-ui/react-toggle": "^1.2.5",
     "@radix-ui/react-toggle-group": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.1.4",
-    "archline": "0.0.1",
+    "archline-axi": "0.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "eventline-axi": "https://registry.npmjs.org/eventline-axi/-/eventline-axi-1.29.0.tgz",

@@ -274,7 +274,7 @@ metrics:
 ```
 $ archline-axi metrics billing.dsl -f text
 metrics:
-burst: up to 3x, availability: 99.95, responseTime: null, traffic: 2.2k rps, zones: 0, services: 2, replicas: 0, hasCache: true, hasQueue: false, components: 14
+burst: up to 3x, availability: 99.95, responseTime: , traffic: 2.2k rps, zones: 0, services: 2, replicas: 0, hasCache: true, hasQueue: false, components: 14
 ```
 
 ### export (real)
@@ -533,7 +533,7 @@ $ archline-axi -v
 $ archline-axi check billing.dsl --bogus
 error: unknown option '--bogus'
 help[1]:
-  Valid flags for check: -f, --format <toon|json|text>
+  Valid flags for check: -f, --format <toon|json|text>; -h, --help
 
 $ archline-axi grpah billing.dsl
 error: unknown command 'grpah'

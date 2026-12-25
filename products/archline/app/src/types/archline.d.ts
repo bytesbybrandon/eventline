@@ -1,6 +1,6 @@
 // Type declarations for the archline engine (the workspace package archline, plain JavaScript), adapted from Dyad's
 // src/types/archline-engine.d.ts; they stay here until the engine ships its own (spec 010 FR-005).
-declare module "archline" {
+declare module "archline-axi" {
   export type Mode = "eda" | "request-response";
   export type Persistence = "event-sourced" | "state";
   export type Topology = "monolith" | "microservices" | "serverless";

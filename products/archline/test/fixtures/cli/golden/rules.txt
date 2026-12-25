@@ -1,0 +1,27 @@
+rules[26]{id,severity,category,title}:
+  unknown-reference,warn,references,A line names something the model does not have
+  scale-ignored,warn,sizing,A fixed count for something that runs on functions
+  scale-below-target,warn,availability,A fixed count is too low for the availability target or the zones
+  shard-field-missing,warn,data,A read model is not looked up by the shard key of its store
+  function-connections,warn,data,Functions write to a relational store
+  relay-unused,warn,data,An outbox relay is chosen for a store that has none
+  relay-unwritten,warn,data,An outbox relay is chosen for a store nothing writes
+  event-unrecorded,warn,data,A read model or worker hears an event that nothing records
+  read-model-unfed,warn,data,A read model lists no events
+  name-ambiguous,warn,references,A plain name that several contexts have
+  tenant-shard,warn,tenancy,Tenants share a store that is sharded by something else
+  tenant-lookup,warn,tenancy,A read model can be read without naming the tenant
+  timeout-missing,warn,failure,An operation handles failure but has no timeout
+  failure-undecided,warn,failure,What happens on failure is missing or contradicts itself
+  timeout-over-slo,warn,failure,A timeout is longer than the promised response time
+  fail-open-strict,warn,failure,An operation that must be exact carries on without its answer
+  limit-below-load,warn,failure,A rate limit is lower than the expected load
+  dead-letter-missing,info,failure,Queued commands have nowhere to go when they keep failing
+  undo-missing,warn,workflows,A workflow across services cannot be taken back
+  workflow-ignored,warn,workflows,A workflow line names a command that starts no workflow
+  query-consistency,warn,consistency,"A query must be current, but its read model lags"
+  stale-copy,warn,consistency,"A query must be current, but has a cache, a CDN or replicas"
+  read-capacity,warn,sizing,A query needs more nodes than it has
+  idempotency-missing,warn,consistency,A queued command cannot tell repeats apart
+  scale-below-load,warn,sizing,A fixed count is too low for the load
+  unprofiled,info,sizing,Operations are sized from the default load
