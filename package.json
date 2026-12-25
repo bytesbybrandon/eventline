@@ -9,6 +9,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "npm run dev --workspace archline-app --",
     "test": "npm test --workspaces --if-present && node --test \"test/**/*.test.js\"",
     "measure": "node scripts/measure.js . --max-crap 30"
   },
