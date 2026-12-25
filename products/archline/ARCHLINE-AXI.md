@@ -58,7 +58,7 @@ Its architecture text lives beside it in a sidecar of the `arch` namespace:
 
 The sidecar is read with `\r\n` turned into `\n` and trailing blank lines dropped, as eventline-axi reads sidecars.
 These are the files productline's "Files for the command line" download writes.
-With no sidecar, every command uses archline's default text, and the home view says `arch: (none, using the default)`:
+With no sidecar, every command uses archline's default text, and the home view says `arch: "(none, using the default)"`:
 
 ```
 arch 1
@@ -80,7 +80,7 @@ The parser stops at the first error, so fix it and run `check` again.
 
 `graph`, `metrics` and `export` need text without an error.
 When it has one, they print the error on stderr with a hint to run `check`, and exit 1.
-The home view still shows the counts of findings, with `-` for nodes and edges (`null` in JSON).
+The home view still shows the counts of findings, with `null` for nodes and edges.
 The documents `export` writes have no positions and an empty timeline, so the same files always give the same document.
 
 ## Output formats
@@ -99,6 +99,7 @@ Every command takes `-f, --format`, and any other value is refused with exit 2.
 `export` prints the document in every format; with `-o`, it prints `wrote` and `format` in the chosen format.
 
 In TOON an empty table prints `name: 0 results`; in text it prints `name: (empty)`.
+TOON strings are quoted and escaped by the TOON rules, so a TOON decoder reads every view, and hints are a TOON list of `- ` items.
 Text prints each row, and an object, as one `key: value, key: value` line.
 
 ## Exit codes
@@ -107,7 +108,7 @@ Text prints each row, and an object, as one `key: value, key: value` line.
 |---|---|
 | 0 | Success |
 | 1 | The input is wrong: the model does not parse, an `@arch` annotation is refused, the `.arch` text has an error, a folder has no `.dsl` file or several `.arch` files |
-| 2 | The command line is wrong: an unknown flag, command, format or mode, or a missing argument; the valid ones are listed |
+| 2 | The command line is wrong: an unknown flag, command, format or mode, a flag with a missing or unexpected value, a missing or extra argument, or an `-o` that would overwrite the model or its sidecar; the valid ones are listed |
 | 74 | A file cannot be read or written, a missing model included |
 | 70 | A bug in archline-axi; please report it |
 

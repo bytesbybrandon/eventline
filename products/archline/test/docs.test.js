@@ -16,7 +16,7 @@ const DOCS = [
   'docs/design/archline-extension.md',
   ...fs.readdirSync(new URL('docs/guardrails/', root)).filter((f) => f.endsWith('.md')).map((f) => `docs/guardrails/${f}`),
 ];
-const STALE = ['RecordRequirement', 'requirement event', 'src/kernel', 'apply --state', 'format version 5', 'version 6', 'specs/001-dyad-engine', '\u2014'];
+const STALE = ['bin/archline.mjs', 'fileDocumentStore', 'RecordRequirement', 'requirement event', 'src/kernel', 'apply --state', 'format version 5', 'version 6', 'specs/001-dyad-engine', '\u2014'];
 
 test('docs: the durable docs name nothing the engine removed', () => {
   const found = DOCS.flatMap((p) => (fs.existsSync(new URL(p, root)) ? STALE.filter((s) => read(p).includes(s)).map((s) => `${p}: ${s}`) : [`${p}: missing`]));

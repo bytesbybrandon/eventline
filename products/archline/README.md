@@ -6,31 +6,33 @@ Turns an eventline event model and an `.arch` text of architecture choices into 
 
 Open the app at https://bytesbybrandon.github.io/productline/archline/.
 
-Or tell your agent: use `archline`.
+Or tell your agent: use `archline-axi`.
 
 ```bash
-node products/archline/bin/archline.mjs import-eventline products/archline/test/fixtures/twitter-pure.dsl
+node products/archline/bin/archline-axi.mjs products/archline/test/fixtures/cli/billing.dsl
 ```
 
-archline is private and not published to npm yet, so there is no `npx` command.
-Run its CLI from a clone of the productline repository, after `npm install` at the repository root.
-The paths above are from the repository root; the tasks below run from `products/archline/`.
+archline-axi is private and not published to npm yet, so there is no `npx` command.
+Run it from a clone of the productline repository, after `npm install` at the repository root.
+The path above is from the repository root; the tasks below run from `products/archline/`.
+Every command, flag and exit code is in [ARCHLINE-AXI.md](ARCHLINE-AXI.md).
 
 ## Common tasks
 
 ```bash
-# print a new document: the baseline diagram's facts
-node bin/archline.mjs baseline > doc.json
+# the home view of a model and its .arch sidecar: style, counts and what to run next
+node bin/archline-axi.mjs test/fixtures/cli/billing.dsl
 
-# draft a document from an eventline model
-node bin/archline.mjs import-eventline test/fixtures/twitter-pure.dsl > doc.json
+# start a model's .arch sidecar, then check it against the model
+node bin/archline-axi.mjs draft test/fixtures/twitter-pure.dsl > twitter.arch
+node bin/archline-axi.mjs check test/fixtures/cli/billing.dsl
 
-# replace the document's .arch text, for example to add three zones
-node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('doc.json','utf8')).arch + 'zones 3\\n')" > choices.arch
-node bin/archline.mjs edit-arch --state doc.json --arch choices.arch > next.json
+# the architecture graph and its headline numbers
+node bin/archline-axi.mjs graph test/fixtures/cli/billing.dsl
+node bin/archline-axi.mjs metrics test/fixtures/cli/billing.dsl
 
-# print the architecture graph of a document
-node bin/archline.mjs view next.json
+# write the document the browser app opens
+node bin/archline-axi.mjs export test/fixtures/cli/billing.dsl -o billing.json
 
 # run the tests
 node --test
@@ -45,16 +47,17 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 
 ## Manual install and configuration
 
-- Requires Node.js 22 or later (CI uses Node 24).
+- Requires Node.js 22 or later (CI tests on Node 22.24.0).
 - Run `npm install` at the productline repository root; archline depends on `eventline-axi` and `@productline/kernel`, pinned exactly to their registry releases.
 - No hosted storage, no auth, and no AI provider or key.
 - The browser app is in `app/` (ADR-0021).
 - Documents are saved as facts only, in format 7: `version`, `arch`, the model's `source` text, `positions` and `history`; the draft is translated again on opening, and every other version is refused.
-- The CLI exits 1 for a business rejection, 74 for a service failure and 70 for an unexpected error.
+- archline-axi exits 1 for a business rejection, 2 for a bad command line, 74 for a file it cannot read or write and 70 for an unexpected error.
 
 ## Reference
 
 - Architecture: `docs/architecture/README.md`
+- The CLI: `ARCHLINE-AXI.md`
 - Constitution (principles every change is checked against): `specs/constitution.md`
 - The `.arch` language: `docs/design/archline-extension.md`
 - Event model (commands and events): `docs/design/EVENT-MODEL.md`
