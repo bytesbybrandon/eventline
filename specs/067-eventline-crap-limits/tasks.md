@@ -36,8 +36,8 @@
 
 - [X] T012 In the build job of `.github/workflows/ci.yml`, set `node-version: 22.24.0` and replace the step `No function in lib/ above CC 30` with `npm run measure` in `products/eventline`, with a comment naming specs/067
 - [X] T013 Run docs-steward maintain mode for `products/eventline/PERFORMANCE-STANDARDS.md` (the measure row, the CI paragraph, the status row) and the `measure.js` header; send the team lead the plan hash and the exact edits and wait for the owner's approval; set `.documentation/project.json` root back to `.` before committing
-- [ ] T014 Run `npm test` from the root and all three measure steps (quickstart step 5); compare archline's and the root's tables with T001; confirm bundle sizes and goldens unchanged; show `git diff --stat origin/main -- products/eventline/lib products/eventline/site products/archline` is empty; restore any file mode changes before committing
-- [ ] T015 Open the pull request; compare the CI measure step's table with the local one and record CI's values in `measure.allow` where they differ; check archline's top score (`cache`, 29.4 against 30) in CI's archline step; watch CI until green
+- [X] T014 Run `npm test` from the root and all three measure steps (quickstart step 5); compare archline's and the root's tables with T001; confirm bundle sizes and goldens unchanged; show `git diff --stat origin/main -- products/eventline/lib products/eventline/site products/archline` is empty; restore any file mode changes before committing
+- [X] T015 Open the pull request; compare the CI measure step's table with the local one and record CI's values in `measure.allow` where they differ; check archline's top score (`cache`, 29.4 against 30) in CI's archline step; watch CI until green
 
 ## Dependencies
 
