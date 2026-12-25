@@ -1,7 +1,7 @@
 // PERFORMANCE-STANDARDS.md: the bench's sizes, timing and near-linear verdict.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scaled, time, nearLinear } from '../scripts/bench.js';
+import { scaled, time, nearLinear, spread, ratio } from '../scripts/bench.js';
 import { parse, check, fixture } from './helpers.js';
 import { frontline } from '../src/index.js';
 
@@ -22,4 +22,16 @@ test('time gives the median per call over runs of a batch, after one warm-up cal
 test('nearLinear passes a ratio at most 1.1 times the model growth and misses above it', () => {
   assert.equal(nearLinear(5.5, 5), 'PASS');
   assert.equal(nearLinear(5.51, 5), 'MISS');
+});
+
+test('spread gives the median and quartiles of the values', () => {
+  assert.deepEqual(spread([5, 1, 3]), { median: 3, q1: 1, q3: 5 });
+  assert.deepEqual(spread([4, 1, 3, 2]), { median: 2.5, q1: 1, q3: 4 });
+});
+
+test('ratio times 10x in batches five times larger than 50x, once per round, and spreads the per-round ratios', () => {
+  let ten = 0, fifty = 0;
+  const s = ratio(() => { ten++; }, () => { fifty++; }, 3, 4, 2);
+  assert.deepEqual([ten, fifty], [3 * (1 + 4 * 10), 3 * (1 + 4 * 2)]);
+  assert.ok(s.q1 <= s.median && s.median <= s.q3);
 });

@@ -19,18 +19,19 @@ Domain: a developer tool, so the internal-tools tiers apply, with archline's tig
 ### Budgets
 
 Sizes are renamed copies of `test/fixtures/twitter-ui.dsl`, the largest fixture, made by `scripts/bench.js`.
-Each measured value is the median of three runs of `node scripts/bench.js` on commit `015e2c4` (main), each run a median of 15 samples.
+Each measured value is the median of three runs of `node scripts/bench.js` after the indexed lookups of the scaling fix (2026-12-25), each run a median of 15 samples.
 Each budget is about three times today's value, rounded up, so ordinary changes fit and a new scan in a loop does not.
 
 | Operation | 1x (3.9 kB) | 10x (37.5 kB) | 50x (192.6 kB) |
 |---|---|---|---|
-| Engine run, `frontline()` | < 5 ms (1.66 ms) | < 30 ms (8.88 ms) | < 150 ms (51.05 ms) |
-| Report, `reportText()` | < 1 ms (0.005 ms) | < 1 ms (0.028 ms) | < 1 ms (0.142 ms) |
-| Wireframe, `wireframeHtml()` | < 1 ms (0.07 ms) | < 2 ms (0.51 ms) | < 10 ms (3.54 ms) |
+| Engine run, `frontline()` | < 5 ms (1.52 ms) | < 30 ms (7.18 ms) | < 150 ms (26.56 ms) |
+| Report, `reportText()` | < 1 ms (0.005 ms) | < 1 ms (0.026 ms) | < 1 ms (0.133 ms) |
+| Wireframe, `wireframeHtml()` | < 1 ms (0.06 ms) | < 2 ms (0.54 ms) | < 10 ms (3.53 ms) |
 
 The engine run must stay close to linear in model size.
 Near-linear means the 50x over 10x time ratio is at most 1.1 times the model's own growth, counted in screens, which grow 5.0 times, so the target is at most 5.5 times.
-Today the engine run misses it, at 5.56 to 5.87 times, and the wireframe misses it, at 6.53 to 6.97 times; the report passes, at 4.89 to 5.46 times (see the audit).
+The engine run passes, at 5.04 to 5.08 times, and the report passes, at 4.92 to 5.21 times.
+The wireframe misses, at 6.67 to 7.13 times, as a memory effect of building a large page and not a loop in frontline; the target stays (see the audit).
 
 ## Complexity budget
 
@@ -113,7 +114,8 @@ for (const s of screens) for (const part of s.parts) show(model.readModels.find(
 
 ## Testing
 
-- `scripts/bench.js` prints the engine run, the report and the wireframe at 1x, 10x, 25x and 50x, then the 50x over 10x ratio of each with PASS or MISS.
+- `scripts/bench.js` prints the engine run, the report and the wireframe at 1x, 10x, 25x and 50x, then the 50x over 10x ratio of each as the median of 15 rounds with its interquartile range, and PASS or MISS.
+- Each round times 10x then 50x back to back, with 10x in batches five times larger, so drift in machine speed hits both sides alike.
 - Each sample is a batch of calls that takes about 2 ms, so fast calls are not timed at the clock's resolution.
 - `test/bench.test.js` checks the sizes, the timer and the verdict in `npm test`; timings are not asserted there, because shared CI runners make them flaky.
 
@@ -128,7 +130,33 @@ for (const s of screens) for (const part of s.parts) show(model.readModels.find(
 
 | Component | Tier | Last audit | Status |
 |---|---|---|---|
-| Engine run | P0 | 2026-12-25 | meets the time budgets; misses near-linear at 5.56 to 5.87 times against 5.5; `check` with the front extension grows about 8 times from 10x to 50x where `check` alone grows about 4 times, so the front extension is the first place to look |
-| Wireframe | P0 | 2026-12-25 | meets the time budgets; misses near-linear at 6.53 to 6.97 times |
+| Engine run | P0 | 2026-12-25 | meets; near-linear at 5.04 to 5.08 times against 5.5, where it was 7.99 to 8.10 times before `actorOf` and `readersOf` used indexes built once per model and `fromLine` split the text once (see the appendix) |
+| Wireframe | P0 | 2026-12-25 | meets the time budgets; misses near-linear at 6.67 to 7.13 times, a memory effect at size (see the appendix) |
 | Report | P0 | 2026-12-25 | meets |
-| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 263 functions, `scripts/` included, highest CC 9, highest CRAP 10.4 (`noScreen`), 29 below their tier's branch coverage, none over the CRAP limit that fails CI |
+| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 266 functions, `scripts/` included, highest CC 9, highest CRAP 10.4 (`noScreen`), 26 below their tier's branch coverage, none over the CRAP limit that fails CI |
+
+## Appendix: scaling fix, before and after, 2026-12-25
+
+A CPU profile at 50x showed three scans run once per element: `actorOf` searched every actor for each command, `readersOf` searched every policy for each read model, and `fromLine` split the whole text for each policy and read model pair.
+The front extension runs them all, which is why `check` with it grew about 8 times where `check` alone grew about 4 times.
+They now look names up through indexes built once per read-only model, and the text is split once; the goldens are byte-identical.
+`node scripts/bench.js` three times before and three times after, in one session; each cell is the median of the three runs.
+
+| Size | Screens | Engine run before | Engine run after | Report after | Wireframe after |
+|---|---|---|---|---|---|
+| 1x, 3.9 kB | 3 | 1.47 ms | 1.52 ms | 0.005 ms | 0.06 ms |
+| 10x, 37.5 kB | 30 | 8.18 ms | 7.18 ms | 0.026 ms | 0.54 ms |
+| 25x, 95.7 kB | 75 | 20.12 ms | 13.77 ms | 0.066 ms | 1.51 ms |
+| 50x, 192.6 kB | 150 | 48.65 ms | 26.56 ms | 0.133 ms | 3.53 ms |
+
+| Ratio, 50x over 10x, median of 15 rounds | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Engine run before | 8.05 MISS | 8.10 MISS | 7.99 MISS |
+| Engine run after | 5.06 PASS | 5.04 PASS | 5.08 PASS |
+| Wireframe before | 6.86 MISS | 6.54 MISS | 6.78 MISS |
+| Wireframe after | 7.13 MISS | 6.67 MISS | 6.77 MISS |
+
+The wireframe has no scan in a loop: the page grows 5.03 times in bytes, from 153 kB to 768 kB, and each part of it is one map over its elements.
+Its excess over linear growth stays flat as the model doubles, 0.96 from 5x to 10x, 1.17 from 10x to 25x, 1.24 from 25x to 50x and 1.13 from 50x to 100x, where a quadratic term would grow with each step.
+A plain map and join over the model's lines alone grows 6.5 times while escaping those lines alone grows 5.2 times, and a larger young generation changes nothing, so the cost per byte of building a string of several hundred kB is the cause.
+The target stays, as archline's did for spec 005, and the wireframe at 50x takes about a third of its budget.
