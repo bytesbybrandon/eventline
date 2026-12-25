@@ -495,9 +495,9 @@ export function setInstances(service, n, ceiling = n) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1), from the index
- * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+ * - Cyclomatic Complexity (CC): 2 measured, its default ceiling counted; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 1.0 measured; threshold <= 10
+ * - CRAP Score: 2.0 measured; threshold <= 10
  * - Caching: the graph index
  */
 export function addScaled(g, node, n, ceiling = n) {

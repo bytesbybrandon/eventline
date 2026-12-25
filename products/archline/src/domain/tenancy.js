@@ -25,9 +25,9 @@ const KIND_WORDS = { 'event-store': 'event store', database: 'database' };
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(E + p · N) where p = the store's replicas, a find over nodes per replica
- * - Cyclomatic Complexity (CC): 7 measured, its callbacks at most 2; target <= 8
- * - Branch Coverage: 71.4% measured; target >= 90%, below target
- * - CRAP Score: 8.1 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 6 measured, its callbacks at most 2; target <= 8
+ * - Branch Coverage: 83.3% measured; target >= 90%, below target
+ * - CRAP Score: 6.2 measured; threshold <= 10
  * - Caching: none
  */
 function addDedicated(g, store, names) {

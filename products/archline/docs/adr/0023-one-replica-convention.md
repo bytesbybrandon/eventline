@@ -24,5 +24,5 @@ Replica nodes used four label forms (`Store Replicas ×2`, `DB Replica`, `Replic
 
 - The diagram, the minimap, the Trace panel's node list and the timeline show one node per tier, and `metrics().components` counts the entry tier once; `metrics().replicas` and `metrics().services` keep their totals.
 - The app reads one field everywhere, so the landing drawing and docs figures stack any part that runs more than one copy.
-- `scaleApi` drops its edge copies and falls from CC 14 to 5.
+- `scaleApi` drops its edge copies and falls from CC 14 to 8.
 - A position saved for `b:api-2` or later is dropped; nothing is migrated (greenfield).

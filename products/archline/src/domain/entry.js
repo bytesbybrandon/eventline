@@ -57,9 +57,9 @@ export function ensureLoadBalancer(g) {
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(N), filters over the nodes
- * - Cyclomatic Complexity (CC): 5 measured, its callbacks at most 2; target <= 8
+ * - Cyclomatic Complexity (CC): 8 measured, its callbacks at most 2; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
- * - CRAP Score: 5.0 measured; threshold <= 10
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 export function scaleApi(g, count) {
@@ -71,15 +71,15 @@ export function scaleApi(g, count) {
 }
 
 /**
- * A second copy of a read model, or of the store it is placed on. It has the id that sizing and `replicas:` use, so a
- * read model that already has copies gets no more.
+ * A second copy of a read model, or of the store it is placed on, as one copy (spec 012). It has the id that sizing and
+ * `replicas:` use, so a read model that already has copies gets no more.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 2 measured; target <= 8
- * - Branch Coverage: 50% measured; target >= 90%, below target
- * - CRAP Score: 2.5 measured; threshold <= 10
+ * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 3.0 measured; threshold <= 10
  * - Caching: the graph index
  */
 function copyReadModel(g, rm, placedIn) {
@@ -98,8 +98,8 @@ function copyReadModel(g, rm, placedIn) {
  * - Tier: P0 (edit loop < 50 ms at 10x)
  * - Complexity: O(z + N + E) where z = zones
  * - Cyclomatic Complexity (CC): 8 measured; target <= 8
- * - Branch Coverage: 77.8% measured; target >= 90%, below target
- * - CRAP Score: 8.7 measured; threshold <= 10
+ * - Branch Coverage: 100% measured; target >= 90%
+ * - CRAP Score: 8.0 measured; threshold <= 10
  * - Caching: none
  */
 export function addZones(g, zones) {
