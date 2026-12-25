@@ -62,6 +62,10 @@ The engine, the recordings (14 scenarios, items appended only), the absence of o
 6. Minor: the status still said draft.
    Fixed: accepted.
 
+## Process note
+
+Implementation overlapped rounds 1 and 2: the engine change and `test/replicas.test.js` were written while round 1 ran, and rounds 2 and 3 reviewed the committed code as well as the spec.
+
 ## Verdict
 
 PASS in round 3, within the three-round limit; the minor items were fixed after it.
