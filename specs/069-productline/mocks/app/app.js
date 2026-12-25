@@ -373,7 +373,17 @@ $('fold').addEventListener('click', () => {
   $('fold').setAttribute('aria-expanded', String(!folded));
 });
 
-/* ---------- the width of the text ---------- */
+/* ---------- the text: shown or hidden, and its width ---------- */
+
+function showText(on) {
+  $('work').classList.toggle('is-textless', !on);
+  $('editor').hidden = !on;
+  $('split').hidden = !on;
+  $('hide').textContent = on ? 'Hide DSL' : 'Show DSL';
+  if (on && r && ui.chosen) showLines(); // hiding it lost where it was scrolled to
+}
+$('hide').addEventListener('click', () => showText($('editor').hidden));
+document.querySelector('.skip').addEventListener('click', () => showText(true));
 
 /* Asks for a share of the window, then keeps what the limits in app.css allowed. */
 function split(percent) {

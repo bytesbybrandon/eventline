@@ -64,6 +64,7 @@ The drawing fades while the room faces its wall, and then the room turns; going 
 Under that, the selected block is unfolded into its three sides, which are also how you change side and add or hide a part.
 
 - Drag the edge of the text to resize it, or focus it and use the arrow keys; double-clicking resets it.
+- **Hide DSL**, beside the file name, gives the whole width to the drawing, and **Show DSL** brings the text back at the same width, on the lines of what is selected.
 - The arrow beside the three sides folds them down to their headings, and a heading then says how many warnings it is hiding.
 
 `app/layout.js` finds a place for every block with three rules:

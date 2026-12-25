@@ -10,6 +10,17 @@ body { background: var(--navy); }
 .top h1 { min-width: 0; font-size: clamp(2.6rem, 4.6vw, 4.6rem); font-weight: 740; font-stretch: 72%; line-height: 0.95; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .top p { color: #aebce4; font: 400 0.9375rem/1.4 var(--mono); }
 .top :focus-visible { outline-color: #fff; }
+.hide { min-height: 2.75rem; padding: 0; border: 0; background: none; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.hide:hover { text-decoration-thickness: 2px; }
+
+/* Without the text, its heading is one line across the top, and the rest takes the whole width. */
+.work.is-textless { grid-template: "top" auto "view" minmax(0, 1fr) "sides" auto / minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .is-textless .top { flex-wrap: nowrap; gap: 1.2rem; padding: 1.2rem 22rem 1.2rem 1.6rem; } /* clear of the buttons on the right */
+  .is-textless .top .mark { flex: none; }
+  .is-textless .top :is(h1, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .is-textless .top h1 { font-size: 2rem; line-height: 1.2; }
+}
 
 .text { grid-area: text; background: var(--navy); color: #c2cadd; }
 /* The painted text sets the size; the text area lies over it with clear letters and a visible caret. */
@@ -122,6 +133,7 @@ body { background: var(--navy); }
 @media (max-width: 899px) {
   .split { display: none; }
   .work { grid-template: "top" auto "view" 46svh "sides" auto "text" auto / minmax(0, 1fr); height: auto; }
+  .work.is-textless { grid-template: "top" auto "view" 46svh "sides" auto / minmax(0, 1fr); }
   .top { padding-bottom: 1rem; }
   .view, .sheetover { position: sticky; top: 0; }
   .view { z-index: 3; }
