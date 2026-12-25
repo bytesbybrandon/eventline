@@ -33,7 +33,6 @@ body { background: var(--navy); }
 #mirror .row { display: block; margin: 0 -1.6rem; padding: 0 1.6rem; }
 #mirror .is-also { background: #1a2759; }
 #mirror .is-lit { background: #293a7a; box-shadow: inset 4px 0 0 #fff; }
-#mirror .is-on { background: #fff; color: var(--ink); box-shadow: 0 0 0 3px #fff; }
 #editor:has(textarea:focus-visible) { box-shadow: inset 0 0 0 2px #86b3ff; }
 
 /* The edge between the text and the rest. The grid above holds how far it can go. */
