@@ -11,6 +11,14 @@ const src = (p: string) => path.resolve(import.meta.dirname, "src", p);
 // productline's store, as Vite resolves it through the workspace link: its real path, never the package name.
 const store = fs.realpathSync(path.resolve(import.meta.dirname, "../src"));
 
+// eventline's kept app logic and the block comment scanner it uses, unchanged, through one adapter (spec 074 FR-001, research R1).
+const eventline = (p: string) => fs.realpathSync(path.resolve(import.meta.dirname, "../../eventline", p));
+const KEPT = {
+  "eventline-app/complete": eventline("site/app/complete.js"),
+  "eventline-app/editing": eventline("site/app/editing.js"),
+  "eventline-app/comments": eventline("lib/comments.js"),
+};
+
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
 const FORBIDDEN: Record<string, string[]> = {
   productline: [
@@ -31,6 +39,11 @@ const FORBIDDEN: Record<string, string[]> = {
     src("hooks/use-project.ts"),
     src("lib/project.ts"),
     src("lib/project-store.ts"),
+    src("lib/eventline-app.ts"),
+    src("lib/model"),
+    src("components/model"),
+    src("components/productline"),
+    eventline("site/app"),
     store,
   ],
 };
@@ -104,15 +117,18 @@ export default defineConfig(({ mode }) => {
       port: 8080,
     },
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
-    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline) },
+    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir: productline ? "dist-productline" : "dist" },
     plugins: [react(), routeCopies(productline ? PRODUCTLINE_ROUTES : ROUTES), moduleGraphCheck(build)],
+    // The kept files are UMD: prebundled, the dev server reads them as CommonJS, as the build does (spec 074 FR-003).
+    optimizeDeps: { include: Object.keys(KEPT) },
     resolve: {
       // The route table comes before "@", which would otherwise take "@/route-table" as a file in src/.
       alias: [
         { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+        ...Object.entries(KEPT).map(([find, replacement]) => ({ find, replacement })),
       ],
     },
   };

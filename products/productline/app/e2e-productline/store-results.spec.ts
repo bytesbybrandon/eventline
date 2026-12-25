@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { billing, modelText, projectId, record, seed, stored, withArchitecture, MODEL_KEY } from "./helpers";
+import { billing, modelText, projectId, record, savedState, seed, stored, withArchitecture, MODEL_KEY } from "./helpers";
 
 // Spec 071 FR-044 and data-model.md Notices: an outcome for every store result.
 test("a create refused by full storage keeps the text in memory, says Not saved, and the next key saves it", async ({ page }) => {
@@ -13,7 +13,8 @@ test("a create refused by full storage keeps the text in memory, says Not saved,
     };
   });
   await modelText(page).fill("system One {}\n");
-  await expect(page.getByTestId("storage-warning")).toHaveText("Not saved");
+  // Spec 074 FR-017: the saved state says it, in place of spec 071's badge.
+  await expect(savedState(page)).toHaveAttribute("data-state", "Not saved: storage full or blocked");
   await expect(page.getByTestId("notice-storage")).toBeVisible();
   await expect(modelText(page)).toHaveValue("system One {}\n");
   await expect(page).not.toHaveURL(/#project=/);
@@ -21,7 +22,7 @@ test("a create refused by full storage keeps the text in memory, says Not saved,
   await page.evaluate(() => ((window as unknown as { full: boolean }).full = false));
   await modelText(page).fill("system One {}\n// more\n");
   const id = await projectId(page);
-  await expect(page.getByTestId("storage-warning")).toHaveCount(0);
+  await expect(savedState(page)).not.toHaveAttribute("data-state", /^Not saved/);
   await expect.poll(async () => (await stored(page, id))?.text).toBe("system One {}\n// more\n");
 });
 
@@ -33,7 +34,8 @@ test("full storage on a later write says Not saved and keeps working in memory",
     };
   });
   await page.getByRole("radio", { name: "Microservices" }).click();
-  await expect(page.getByTestId("storage-warning")).toHaveText("Not saved");
+  // Spec 074 FR-017: the saved state says it, in place of spec 071's badge.
+  await expect(savedState(page)).toHaveAttribute("data-state", "Not saved: storage full or blocked");
   await expect(page.getByTestId("notice-storage")).toBeVisible();
 });
 

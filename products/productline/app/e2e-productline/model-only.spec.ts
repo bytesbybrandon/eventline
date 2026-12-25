@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addArchitecture, billing, modelText, projectId, record, seed, storage, stored, MODEL_KEY } from "./helpers";
+import { addArchitecture, billing, modelText, openProjects, projectId, record, rowNames, seed, storage, stored, MODEL_KEY } from "./helpers";
 
 // Spec 071 US1 scenario 1, FR-020, FR-021 and FR-024 (US5).
 test("a new project shows the text box and Add Architecture, and nothing of Architecture", async ({ page }) => {
@@ -19,28 +19,30 @@ test("the first key saves the project and puts it in the address", async ({ page
   await modelText(page).fill(billing);
   const id = await projectId(page);
   expect((await stored(page, id)).id).toBe(id);
-  await expect(page.getByTestId("project-name")).toHaveText("BillingPlatform");
+  await expect(page.getByRole("banner").getByTestId("project-name")).toHaveText("BillingPlatform");
 });
 
-test("the list shows the saved models, newest first, and no practice attempt, and picking one opens it", async ({ page }) => {
+// Spec 074 FR-010 and FR-012 changed this: the projects menu lists practice attempts too, marked.
+test("the menu lists the saved models, newest first, practice attempts marked, and picking one opens it", async ({ page }) => {
   await seed(page, [
     record("a", "system Alpha {}\n", { name: "Alpha", updatedAt: 10 }),
     record("b", "system Beta {}\n", { name: "Beta", updatedAt: 20 }),
     record("p1", "system Run {}\n", { name: "Running", practice: { status: "running" } }),
     record("p2", "system Done {}\n", { name: "Finished", practice: { status: "finished" } }),
   ]);
-  const list = page.getByTestId("project-list").getByRole("button");
-  await expect(list).toHaveText(["Beta", "Alpha"]);
-  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
+  const list = await openProjects(page);
+  await expect.poll(() => rowNames(page)).toEqual(["Beta", "Alpha", "Finished", "Running"]);
+  await expect(list.getByRole("menuitem", { name: "New project" })).toBeVisible();
+  await expect(list.getByRole("group", { name: "Finished" })).toContainText("Practice");
 
-  await list.filter({ hasText: "Alpha" }).click();
+  await list.getByRole("menuitem", { name: /^Open Alpha (?!copy)/ }).click();
   await expect(modelText(page)).toHaveValue("system Alpha {}\n");
   await expect(page).toHaveURL(/#project=a$/);
 });
 
 test("a model picked from the list and given Architecture stays readable by eventline's store", async ({ page }) => {
   await seed(page, [record("a", billing, { name: "Alpha" })]);
-  await page.getByTestId("project-list").getByRole("button", { name: "Alpha" }).click();
+  await (await openProjects(page)).getByRole("menuitem", { name: /^Open Alpha (?!copy)/ }).click();
   await addArchitecture(page).click();
   await expect(page.locator("[data-node-id]").first()).toBeVisible();
   const r = await stored(page, "a");
