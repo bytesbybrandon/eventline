@@ -51,6 +51,14 @@ test('measure: branch coverage counts the function and its own blocks, merged ac
   assert.equal(cov.get(never), 0);
 });
 
+test('measure: a function in a file no process loaded is 0% covered, not unmeasured (#294)', () => {
+  const loaded = { file: 'lib/x.js', start: 10, end: 100 };
+  const unloaded = { file: 'scripts/y.js', start: 10, end: 100 };
+  const runs = [[{ url: 'file:///x.js', functions: [{ ranges: [{ startOffset: 5, endOffset: 100, count: 1 }] }] }]];
+  const cov = attribute([loaded, unloaded], runs, (u) => (u === 'file:///x.js' ? 'lib/x.js' : null));
+  assert.equal(cov.get(loaded), 1);
+  assert.equal(cov.get(unloaded), 0);});
+
 test('measure: the command line, the rows and the table', () => {
   assert.deepEqual(parseArgs(['products/eventline']), { pkg: 'products/eventline', paths: [], all: false, json: false, coverage: true, maxCc: null, maxCrap: null });
   assert.deepEqual(parseArgs(['products/eventline', 'lib/parser.js', '--max-cc', '30', '--max-crap', '25', '--all', '--json', '--no-coverage']), { pkg: 'products/eventline', paths: ['lib/parser.js'], all: true, json: true, coverage: false, maxCc: 30, maxCrap: 25 });
