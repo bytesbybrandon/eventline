@@ -75,7 +75,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - Hiding Architecture takes its text away with it, and adding it again brings both back.
 - Architecture has archline's own controls: communication, persistence, topology, and **Animate** for the traffic.
 - Screens has frontline's: all screens at once, wireframe or full design, identity, phone width, and every state a screen can be in.
-- The arrow beside the three sides folds them down to their headings, and a heading then says how many warnings it is hiding.
+- The three sides start folded down to their headings, and a heading then says how many warnings it is hiding; the arrow beside them opens and folds them.
 
 `app/layout.js` finds a place for every block with three rules:
 
@@ -108,7 +108,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 
 1. Rename `refundInvoice` in the text and watch the drawing follow, then do it again in the room.
 2. Delete a closing bracket: the drawing keeps its last good version and says it is behind.
-3. Select `OverdueInvoices`, cache it, then rename it in the text: the choice is kept and flagged.
+3. Select `OverdueInvoices`, open the three sides with their arrow, cache it, then rename it in the text: the choice is kept and flagged.
 4. With that cache in place, add Screens and select the read model: a check appears that needs both aspects.
 5. Open `billing.arch`, change `monolith` to `microservices` and watch the drawing and its controls follow, then press **Monolith** and watch the text change back.
 6. Add `zones 3` from **Add a line**, then misspell it: the drawing stays, and the line is marked with the reason.
