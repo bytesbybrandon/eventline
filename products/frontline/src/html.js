@@ -1,5 +1,5 @@
 // The wireframe page: one self-contained HTML file, plain grey as contract 1 draws it, every citation a link into the numbered model.
-import { coverageItems, otherGaps, usedBy } from './report.js';
+import { coverageItems, gapLine, findingLine, usedBy } from './report.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cite = (a, b) => `<a class="cite" href="#L${a}">:${a}${b && b !== a ? `-${b}` : ''}</a>`;
@@ -101,11 +101,11 @@ function linked(lines, file) {
 }
 
 /** The page for one model; the same input gives the same bytes. */
-export function wireframeHtml({ file, text, model, screens, noScreen, items, findings }) {
+export function wireframeHtml({ file, text, model, screens, noScreen, gaps, items, findings }) {
   const at = (line) => `${file}:${line}`;
   const report = coverageItems(items, at, text).map((lines) => linked(lines, file).join('<br>'));
-  const gaps = linked(otherGaps(model, screens, at), file);
-  const found = linked(findings.map((f) => `${f.rule}: ${f.message}${f.line ? ` (${at(f.line)})` : ''}`), file);
+  const gapList = linked(gaps.map((g) => gapLine(g, at)), file);
+  const found = linked(findings.map((f) => findingLine(f, at)), file);
   const src = String(text).split('\n').map((l, i) => `<span id="L${i + 1}"><a href="#L${i + 1}">${i + 1}</a>${esc(l)}</span>`).join('');
   const li = (xs) => (xs.length ? xs : ['none']).map((x) => `<li>${x}</li>`).join('');
   return `<!DOCTYPE html>
@@ -123,7 +123,7 @@ export function wireframeHtml({ file, text, model, screens, noScreen, items, fin
 <h2>Coverage</h2>
 <ol class="report">${li(report)}</ol>
 <h2>Other gaps</h2>
-<ul class="list">${li(gaps)}</ul>
+<ul class="list">${li(gapList)}</ul>
 <h2>eventline findings</h2>
 <ul class="list">${li(found)}</ul>
 <h2>Model</h2>
