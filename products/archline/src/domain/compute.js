@@ -36,7 +36,7 @@ export const computeKey = (id) => (id === CORE ? 'core' : id.startsWith('b:api')
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N), filters over the nodes and a sort of the API replicas
+ * - Complexity: O(N), filters over the nodes
  * - Cyclomatic Complexity (CC): 2 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 2.0 measured; threshold <= 10

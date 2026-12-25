@@ -23,10 +23,11 @@ test('a target and zones shape the whole design, even without a model', { todo: 
   assert.equal(a.app.setTarget(a.baseline(), 'always').error.code, 'target-invalid');
   const t = a.setTarget(a.baseline(), '99.99');
   assert.match(t.arch, /target 99\.99%/);
-  for (const re of [/^Health Checks/, /^Load Balancer/, /^API Server 2/]) assert.ok(has(t, re), String(re));
-  assert.ok(!has(t, /^API Server 3/));
+  // Spec 012 R1: the entry tier is one node with its count, not numbered copies.
+  for (const re of [/^Health Checks/, /^Load Balancer/, /^API Server ×2$/]) assert.ok(has(t, re), String(re));
+  assert.ok(!has(t, /^API Server ×3/));
   const z = a.setResponseTime(a.setZones(t, 3), '100ms p99');
-  assert.ok(has(z, /^API Server 3/) && has(z, /^DB Replica/));
+  assert.ok(has(z, /^API Server ×3$/) && has(z, /^DB Replica/));
   const m = engine.metrics(z);
   assert.deepEqual([m.availability, m.zones, m.responseTime], [99.99, 3, '<100ms p99']);
   const cleared = a.setZones(z, null);
@@ -52,7 +53,7 @@ test('read models can be placed on a store of their own, with replicas and their
   const doc = monolith(a);
   assert.ok(has(doc, /^Bergcache/));
   const placed = a.setStore(doc, { label: 'Timelines', readModels: [readModelKey('UserTimeline'), readModelKey('UserProfile')], kind: 'key-value', shard: 'userId', replicas: 1 });
-  assert.ok(labels(placed).includes('Timelines') && has(placed, /^Timelines Replicas ×1/));
+  assert.ok(labels(placed).includes('Timelines') && has(placed, /^Timelines Replica$/));
   const cached = a.setCache(placed, { readModel: readModelKey('UserProfile'), engine: 'redis', ttl: '24h' });
   assert.ok(has(cached, /^Redis/));
   assert.match(cached.arch, /store Timelines \{ readmodels: UserTimeline, UserProfile; kind: key-value; shard: userId; replicas: 1 \}/);
@@ -101,9 +102,9 @@ test('microservices split a model into a gateway and services that own their sto
   for (const name of ['TweetFeed', 'UserTimeline', 'UserFollows']) assert.ok(has(doc, new RegExp(`^${name} Service`)) && has(doc, new RegExp(`^${name} Event Store`)), name);
   assert.ok(!has(doc, /^Event Store|^API Server|^Client/));
   const zoned = a.setZones(doc, 3);
-  assert.ok(has(zoned, /^API Gateway 3/) && has(zoned, /^TweetFeed Service ×3/));
+  assert.ok(has(zoned, /^API Gateway ×3$/) && has(zoned, /^TweetFeed Service ×3/)); // spec 012 R1
   const back = a.setTopology(zoned, 'monolith');
-  assert.ok(has(back, /^API Server 1/) && has(back, /^Event Store/) && !has(back, /TweetFeed Service/));
+  assert.ok(has(back, /^API Server ×3$/) && has(back, /^Event Store/) && !has(back, /TweetFeed Service/));
   const state = micro(a, 'twitter-pure');
   const relays = a.importInto(a.style(a.baseline(), 'eda', 'state', 'microservices'), fixture('twitter-pure'), 'twitter-pure');
   assert.equal(count(relays, /Outbox Relay/), 3);
@@ -127,11 +128,11 @@ test('consistency decides where queues, caches and replicas go', { todo: PHASE2 
   const a = api();
   const doc = a.importInto(a.setTopology(a.baseline(), 'microservices'), TINDER, 'Tinder');
   const lag = a.lines(doc, 'default (20 rps)', 'C: swipeLeft (7k rps, burst x3) -> <100ms ack p99 | PA/EL', 'Q: PotentialMatches (30k rps) -> <?ms | PA/EL');
-  for (const re of [/^SwipeService ×11–31/, /^SwipeService Queue/, /^PotentialMatches Replicas ×2/]) assert.ok(has(lag, re), String(re));
+  for (const re of [/^SwipeService ×11–31/, /^SwipeService Queue/, /^PotentialMatches Replica ×2$/]) assert.ok(has(lag, re), String(re)); // spec 012 R2
   assert.ok(messages(lag).some((m) => m.includes('a queue can deliver twice')));
   assert.ok(messages(lag).some((m) => m.includes('Sized from the default (20 rps)') && m.includes('swipeRight')));
   const strict = a.lines(doc, 'C: swipeLeft (7k rps, burst x3) -> <100ms commit p99 | PC/EC', 'Q: PotentialMatches (30k rps) | PC/EC cache');
-  assert.ok(!has(strict, /Queue|Replicas|Cache/));
+  assert.ok(!has(strict, /Queue|Replica|Cache/));
   assert.ok(messages(strict).some((m) => m.includes("its cache isn't drawn")));
   const r = a.app.editArch(doc, `${doc.arch}\nQ: swipeLeft (7k rps)\n`);
   assert.match(r.error.message, /swipeLeft is a command; write C: swipeLeft/);
@@ -159,7 +160,7 @@ test('a cache answers the reads of a read model, and zones copy the read model',
   assert.ok(edgesOf(zoned).some((e) => e.to === replica.id && e.label === 'replicate'));
   const loaded = shop(a, 'Q: OrderStatus (30k rps) | PA/EL\nzones 2');
   assert.equal(count(loaded, /^OrderStatus Replica/), 1);
-  assert.ok(has(loaded, /^OrderStatus Replicas ×2/));
+  assert.ok(has(loaded, /^OrderStatus Replica ×2$/)); // spec 012 R2
 });
 
 test('serverless runs one function per command, with containers as an exception', { todo: PHASE2 }, () => {
@@ -219,9 +220,9 @@ test('style axes are separate: request-response keeps the event store, state add
   const base = a.baseline();
   assert.equal(labels(base).length, 3);
   const t = a.setTarget(base, '99.99');
-  assert.ok(has(t, /API Server 2/));
+  assert.ok(has(t, /API Server ×2/)); // spec 012 R1
   const rr = a.setMode(t, 'request-response');
-  assert.ok(has(rr, /API Server 1/) && has(rr, /Event Store/));
+  assert.ok(has(rr, /API Server ×2/) && has(rr, /Event Store/));
   const state = a.setPersistence(rr, 'state');
   assert.ok(has(state, /^Database/) && !has(state, /Event Bus/));
   const eda = a.setMode(state, 'eda');
@@ -241,7 +242,7 @@ test('tenancy decides how stores are split, and warns when tenants would mix', {
   assert.ok(has(perTenant, /^Tenant Catalog/));
   assert.match(nodeOf(perTenant, /^Event Store/).detail, /per tenant/);
   const hybrid = a.setPrimary(a.setTenancy(byUser, { model: 'hybrid', field: 'userId', dedicated: ['Acme', 'Globex Corp'] }), { target: '', kind: null, shard: 'userId', replicas: 1 });
-  assert.ok(has(hybrid, /^Dedicated Event Store/) && has(hybrid, /^Dedicated Store Replicas/));
+  assert.ok(has(hybrid, /^Dedicated Event Store/) && has(hybrid, /^Dedicated DB Replica/));
   assert.match(hybrid.arch, /tenancy hybrid by userId \{ dedicated: Acme, "Globex Corp" \}/);
   assert.ok(!has(a.setTenancy(hybrid, { model: null }), /^(Dedicated|Tenant)/));
 });

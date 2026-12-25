@@ -42,7 +42,7 @@ test("tenancy decides how stores are split, and warns when tenants would mix", a
   await page.getByLabel("Tenants with their own stores").press("Enter");
   await page.getByRole("button", { name: "Add a replica of Event Store" }).click();
   await expect(nodes.getByRole("button", { name: /^Dedicated Event Store/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /^Dedicated Store Replicas/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /^Dedicated DB Replica/ })).toBeVisible();
 
   await page.reload();
   await page.getByRole("tab", { name: "Arch" }).click();

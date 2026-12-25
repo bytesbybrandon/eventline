@@ -1,0 +1,48 @@
+/* The docs page. */
+html { scroll-padding-top: 1.5rem; }
+body { background: var(--sheet); }
+.head { display: flex; align-items: center; gap: 1rem; padding: 0.7rem clamp(1.25rem, 3vw, 2.5rem); background: var(--board); border-bottom: 1px solid var(--ink); }
+.head .btn { margin-left: auto; }
+
+.page { display: grid; grid-template-columns: 14rem minmax(0, 46rem) 13rem; justify-content: space-between; gap: clamp(2rem, 4vw, 4rem); max-width: 90rem; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 3vw, 2.5rem) 5rem; }
+.side, .toc { position: sticky; top: 1.5rem; align-self: start; font-size: 0.9375rem; }
+.side h2, .toc h2 { margin: 1.4rem 0 0.3rem; font-size: 0.9375rem; font-weight: 700; }
+.side h2:first-child, .toc h2 { margin-top: 0; }
+.side ul, .toc ul { list-style: none; }
+.side li { padding: 0.3rem 0; color: var(--soft); }
+.side a { display: block; margin: -0.3rem 0; padding: 0.3rem 0.6rem; background: var(--ink); color: var(--sheet); font-weight: 600; text-decoration: none; }
+.side p { margin-top: 1.4rem; font-size: 0.875rem; color: var(--soft); }
+.toc a { display: block; padding: 0.3rem 0; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+
+main h1 { font-size: clamp(2.4rem, 4.6vw, 3.8rem); font-weight: 720; font-stretch: 116%; letter-spacing: -0.035em; line-height: 1; }
+.lede { margin: 1.2rem 0 2.2rem; font-size: 1.25rem; line-height: 1.5; }
+main h2 { margin: 3.2rem 0 0.8rem; font-size: 1.6rem; font-weight: 700; font-stretch: 108%; letter-spacing: -0.02em; line-height: 1.2; }
+main p { margin-bottom: 1rem; }
+main p code, main td code { padding: 0.1em 0.3em; background: var(--board); }
+
+.sum { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.sum th, .sum td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; }
+.sum thead th { border-bottom: 2px solid var(--ink); font-weight: 700; }
+.sum tbody th { font-weight: 600; }
+
+.code { margin: 0 0 1.2rem; padding: 1rem 1.1rem; overflow-x: auto; background: var(--board); font-size: 0.875rem; line-height: 1.7; }
+.code span { display: inline-block; min-width: 100%; margin-left: -1.1rem; padding-left: calc(1.1rem - 5px); border-left: 5px solid; }
+.code .gap { background: var(--film-wash); border-color: var(--film); }
+.code .new { background: #d5edf6; border-color: var(--guide); }
+
+.shot { margin: 1.4rem 0; }
+.shot .g-body { grid-template-columns: minmax(0, 1fr); }
+.shot figcaption { margin-top: 0.5rem; font-size: 0.9375rem; color: var(--soft); }
+.open { padding: 0.8rem 1rem; border: 1px dashed var(--soft); }
+.next { margin-top: 2.5rem; }
+
+@media (max-width: 1100px) { .page { grid-template-columns: 13rem minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 760px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; order: 2; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+  .sum thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sum tr, .sum th, .sum td { display: block; }
+  .sum tbody tr { padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .sum tbody th, .sum td { padding: 0.1rem 0; border: 0; }
+}

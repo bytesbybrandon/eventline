@@ -16,11 +16,11 @@ test("switch style, undo and reset", async ({ page }) => {
   await page.getByRole("tab", { name: "Load", exact: true }).click();
   await page.getByLabel("Availability target").fill("99.99");
   await page.getByLabel("Availability target").press("Enter");
-  await expect(nodes.getByRole("button", { name: /API Server 2/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /API Server ×2/ })).toBeVisible();
 
   // Communication and persistence are separate. Request-response keeps the event store, and the API Server keeps its name (spec 009 B6, spec 002 Q13).
   await page.getByRole("radio", { name: "Request-response" }).click();
-  await expect(nodes.getByRole("button", { name: /API Server 1/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /API Server ×2/ })).toBeVisible();
   await expect(nodes.getByRole("button", { name: /Event Store/ })).toBeVisible();
 
   // Switching persistence to state re-projects the store as a Database.
@@ -40,7 +40,7 @@ test("switch style, undo and reset", async ({ page }) => {
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   await expect(nodes.getByRole("button", { name: /Event Store/ })).toBeVisible();
-  await expect(nodes.getByRole("button", { name: /API Server 1/ })).toBeVisible();
+  await expect(nodes.getByRole("button", { name: /API Server ×2/ })).toBeVisible();
 
   // Reset asks first, then returns to the baseline.
   await page.getByRole("button", { name: "Document menu" }).click();

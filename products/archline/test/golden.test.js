@@ -1,6 +1,6 @@
 // SC-002 and SC-003 (spec 009): archline's recording of spec Appendix C is pinned in golden/archline.json, and differs from
 // the scenarios field of Dyad's at e073b39 only in the scenarios DIFFERENCES lists, each with its Appendix B items
-// (spec 011's items prefixed 011-).
+// (spec 011's items prefixed 011-, spec 012's 012-).
 // The recording is compared as JSON text, so key order counts. Re-record archline's with UPDATE_GOLDEN=1, and the
 // reference with scripts/record-reference.js.
 import test from 'node:test';
@@ -64,22 +64,22 @@ const DIFFERENCES = {
   'serverless.twitter-pure.run': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'group.twitter-pure.store': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'group.twitter-pure.unit': ['B1', 'B2', 'B3', 'B6', 'B13', 'B8', 'B15'],
-  'group.twitter-pure.unit.scale-primary': ['B1', 'B2', 'B3', 'B6', 'B13', 'B8', 'B15'],
+  'group.twitter-pure.unit.scale-primary': ['B1', 'B2', 'B3', 'B6', 'B13', 'B8', 'B15', '012-R2'],
   'load.default': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'load.lines': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'load.burst': ['B1', 'B2', 'B5', 'B6', 'B13', 'B8', 'B15'],
   'load.strict-query': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'load.stream': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
+  'load.stream': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R3'],
   'scale.fixed-under-load': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'scale.reset': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'target.99.99.baseline': ['B6'],
-  'target.99.999.baseline': ['B6'],
-  'zones.3.baseline': ['B6'],
-  'target.99.99.twitter-pure': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'target.99.999.twitter-pure': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'zones.3.twitter-pure': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'target.99.99.twitter-pure.replicas': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'data.store': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
+  'target.99.99.baseline': ['B6', '012-R1'],
+  'target.99.999.baseline': ['B6', '012-R1', '012-R2'],
+  'zones.3.baseline': ['B6', '012-R1', '012-R2'],
+  'target.99.99.twitter-pure': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R1'],
+  'target.99.999.twitter-pure': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R1', '012-R2'],
+  'zones.3.twitter-pure': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R1', '012-R2'],
+  'target.99.99.twitter-pure.replicas': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R1', '012-R2'],
+  'data.store': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R2'],
   'data.relay.polling': ['B6', 'B13', 'B16', 'B8', 'B15'],
   'data.relay.cdc': ['B6', 'B13', 'B16', 'B8', 'B15'],
   'data.cache.redis': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
@@ -90,7 +90,7 @@ const DIFFERENCES = {
   'data.cdn': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'data.tenancy.shared': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
   'data.tenancy.per-tenant': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'data.tenancy.hybrid': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
+  'data.tenancy.hybrid': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15', '012-R4'],
   'flow.workflow.choreographed': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'flow.workflow.orchestrated': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'flow.undo': ['B1', 'B2', 'B6', 'B8', 'B15'],
@@ -98,8 +98,8 @@ const DIFFERENCES = {
   'flow.dead-letter': ['B1', 'B2', 'B6', 'B7', 'B8', 'B15'],
   'flow.failure': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'annotations.lines-win': ['B1', 'B2', 'B6', 'B13', 'B8', 'B15'],
-  'ids.each-kind': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15', '011-K1'],
-  'ids.renamed': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15', '011-K1'],
+  'ids.each-kind': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15', '011-K1', '012-R2'],
+  'ids.renamed': ['B1', 'B2', 'B6', 'B13', 'B8', 'B9', 'B15', '011-K1', '012-R2'],
   'update.same': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'update.keeps-work': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'update.orphan': ['B1', 'B2', 'B6', 'B8', 'B15'],
@@ -110,7 +110,7 @@ const DIFFERENCES = {
   'arch.no-deploy.scale': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'same-names.micro': ['B1', 'B2', 'B6', 'B8', 'B15'],
   'same-names.eda': ['B6', 'B8', 'B15'],
-  'commands.all': ['B1', 'B3', 'B4', 'B6', 'B7', 'B8', 'B15'],
+  'commands.all': ['B1', 'B3', 'B4', 'B6', 'B7', 'B8', 'B15', '012-R2'],
 };
 
 test('the recording equals golden/archline.json byte for byte', () => {

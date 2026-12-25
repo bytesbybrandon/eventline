@@ -1,0 +1,75 @@
+/* frontline's own look, shared by the landing page, the app and the docs.
+   It borrows from paste-up boards: ink on a cool board, non-photo blue for guides, and red masking film.
+   Red is only ever something the screens do not cover yet. */
+
+:root {
+  color-scheme: light;
+  --board: #e3e9eb;
+  --sheet: #fafcfc;
+  --ink: #16191b;
+  --soft: #475257;
+  --rule: #b9c4c8;
+  --guide: #7cc6e4;
+  --guide-ink: #0b5f80;
+  --film: #c8152f;
+  --film-wash: #f6dbdf;
+  --sans: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--board); color: var(--ink); font: 400 1.0625rem/1.55 var(--sans); }
+h1, h2, h3, p, ul, ol, dl, dd, figure, pre, fieldset { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; text-underline-offset: 0.25em; }
+code, pre { font-family: var(--mono); font-size: 0.9em; }
+:focus-visible { outline: 3px solid #1b86ad; outline-offset: 2px; }
+::selection { background: var(--guide); }
+[hidden] { display: none !important; }
+
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 9; padding: 0.6rem 1rem; background: var(--ink); color: var(--sheet); }
+.skip:focus { top: 1rem; }
+
+.mark { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; font-size: 1.2rem; font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; text-decoration: none; }
+.mark svg { flex: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--ink); border-radius: 2px; background: transparent; font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--guide); }
+.btn--ink { background: var(--ink); color: var(--sheet); }
+.btn--ink:hover { background: var(--guide-ink); border-color: var(--guide-ink); }
+.btn:disabled { border-color: var(--rule); color: var(--soft); background: none; cursor: not-allowed; }
+
+/* One choice out of a few */
+.pick { display: inline-flex; border: 1px solid var(--ink); border-radius: 2px; background: var(--sheet); }
+.pick label { position: relative; display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 0.9rem; font-weight: 600; font-size: 0.9375rem; white-space: nowrap; cursor: pointer; }
+.pick label + label { border-left: 1px solid var(--rule); }
+.pick label:hover { background: #d5edf6; }
+.pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pick label:has(:checked) { background: var(--ink); color: var(--sheet); }
+.pick label:has(:focus-visible) { outline: 3px solid #1b86ad; outline-offset: 2px; }
+
+/* A sheet on the board, with the guides running past its corners */
+.sheet { position: relative; background: var(--sheet); border: 1px solid var(--ink); }
+.guides::before, .guides::after { content: ""; position: absolute; pointer-events: none; }
+.guides::before { inset: -1px -1.25rem; border-block: 1px solid var(--guide); }
+.guides::after { inset: -1.25rem -1px; border-inline: 1px solid var(--guide); }
+.guides > .sheet { z-index: 1; }
+
+/* Lines of the model */
+.src { list-style: none; font: 400 0.8125rem/1.65 var(--mono); }
+.src li { position: relative; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); border-left: 5px solid transparent; }
+.src .no { padding-right: 0.7rem; text-align: right; color: var(--soft); user-select: none; }
+.src .tx { min-width: 0; padding-right: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; text-align: left; }
+.src button.tx { border: 0; background: none; cursor: pointer; }
+.src button.tx:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.src b { font-weight: 600; }
+.src .cm, .src .an { color: var(--soft); }
+.src .is-ok { border-left-color: var(--guide); }
+.src .is-gap { border-left-color: var(--film); background: var(--film-wash); }
+.src .is-lit { background: #cfeaf5; }
+.src .is-new { font-weight: 600; }
+
+.foot { padding: 2rem clamp(1.25rem, 4vw, 4rem); border-top: 1px solid var(--ink); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; font-size: 0.9375rem; }
+.foot p { max-width: 44rem; }

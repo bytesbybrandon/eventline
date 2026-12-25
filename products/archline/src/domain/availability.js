@@ -57,7 +57,7 @@ export function minimumFor(target, zones) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(N + E + n · t + z) where n = instances, t = edges of the first API, z = zones
+ * - Complexity: O(N + E + z) where z = zones
  * - Cyclomatic Complexity (CC): 4 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 4.0 measured; threshold <= 10
