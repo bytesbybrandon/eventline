@@ -1,4 +1,4 @@
-/* The painted room and the square controls that go with it, for the home page and the docs.
+/* The painted room and the square controls that go with it, for the home page, the docs and the app.
    The room has no perspective, so facing a wall gives that wall's drawing exactly. */
 
 :root { --navy: #0d1430; --print: #1746a8; --floor: #e6eaec; --blank: #d3d9e2; }
@@ -19,19 +19,20 @@
 .view { overflow: clip; } /* so moving focus between blocks can't scroll the room */
 .view.is-held { cursor: grabbing; }
 .view :focus-visible { outline-color: #fff; box-shadow: 0 0 0 5px var(--ink); }
-.room { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; transform-style: preserve-3d; }
+/* --hx, --hy and --hz are from the middle to each wall, and --far is how far the walls run on. */
+.room { --hx: 460px; --hy: 460px; --hz: 460px; --far: 3600px; position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; transform-style: preserve-3d; }
 .room > * { position: absolute; }
 
 /* The walls run on past the corner, where the wall in front hides them, so facing one fills the window with its color. */
-.wall { left: -3600px; top: -3600px; width: 7200px; height: 7200px; transition: background-color 500ms; }
-.wall--model { background: var(--navy); transform: translateZ(-460px); }
-.wall--arch { background: var(--print); transform: translateX(460px) rotateY(-90deg); }
-.wall--screens { background: var(--floor); transform: translateY(460px) rotateX(90deg); }
+.wall { left: calc(var(--far) * -1); top: calc(var(--far) * -1); width: calc(var(--far) * 2); height: calc(var(--far) * 2); transition: background-color 500ms; }
+.wall--model { background: var(--navy); transform: translateZ(calc(var(--hz) * -1)); }
+.wall--arch { background: var(--print); transform: translateX(var(--hx)) rotateY(-90deg); }
+.wall--screens { background: var(--floor); transform: translateY(var(--hy)) rotateX(90deg); }
 
-.plate { left: -460px; top: -460px; display: block; font-family: var(--mono); transition: opacity 400ms; }
-.plate--model { transform: translateZ(-458px); --mark: #aebce4; --word: #fff; }
-.plate--arch { transform: translateX(458px) rotateY(-90deg); --mark: #cfe0ff; --word: #fff; background: repeating-linear-gradient(rgb(255 255 255 / 0.1) 0 1px, transparent 1px 46px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 46px); }
-.plate--screens { transform: translateY(458px) rotateX(90deg); --mark: #4b555c; --word: var(--ink); }
+.plate { display: block; font-family: var(--mono); transition: opacity 400ms; }
+.plate--model { transform: translateZ(calc(2px - var(--hz))); --mark: #aebce4; --word: #fff; }
+.plate--arch { transform: translateX(calc(var(--hx) - 2px)) rotateY(-90deg); --mark: #cfe0ff; --word: #fff; background: repeating-linear-gradient(rgb(255 255 255 / 0.1) 0 1px, transparent 1px 46px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 46px); }
+.plate--screens { transform: translateY(calc(var(--hy) - 2px)) rotateX(90deg); --mark: #4b555c; --word: var(--ink); }
 .plate .sign { font: 700 58px/1 var(--sans); font-stretch: 78%; letter-spacing: -0.02em; fill: var(--word); }
 .plate .asks { font: 500 22px/1 var(--sans); fill: var(--mark); }
 .plate .small { font-size: 17px; fill: var(--mark); }

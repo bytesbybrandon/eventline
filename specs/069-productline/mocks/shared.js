@@ -43,7 +43,8 @@ export function read(text) {
   const els = new Map();
   for (const c of model.commands) els.set(c.name, { kind: 'command', line: c.line, endLine: c.endLine, context: c.context });
   for (const v of model.views) els.set(v.name, { kind: 'read model', line: v.line, endLine: v.endLine, context: v.context });
-  return { model, board, els, events: new Set(model.events.keys()), screens: screensOf(model) };
+  const workers = new Set(model.policies.flatMap((p) => p.rules.map((rule) => rule.worker)).filter(Boolean));
+  return { model, board, els, workers, events: new Set(model.events.keys()), screens: screensOf(model) };
 }
 
 /* ---------- the model's text ---------- */
@@ -51,7 +52,7 @@ export function read(text) {
 const WORDS = new Set(['system', 'actor', 'context', 'boundary', 'readmodel', 'flow', 'every', 'on', 'from', 'in', 'reject', 'external', 'description', 'role', 'publishes', 'infrastructure']);
 const TOKEN = /(\/\/.*$)|("[^"]*")|(@[\w.]+)|([A-Za-z_]\w*(?:-\w+)*)/g;
 
-/* One line of the model as HTML. A name is marked where it is declared; `button` makes it something to press. */
+/* One line of the model as HTML. A name is marked where it is declared, recorded or run; `button` makes it something to press. */
 export function paint(line, r, button = false) {
   let out = '';
   let from = 0;
@@ -61,10 +62,11 @@ export function paint(line, r, button = false) {
     from = m.index + text.length;
     const before = line.slice(0, m.index);
     if (comment || string || note) out += `<span class="c-soft">${esc(text)}</span>`;
-    else if (r.events.has(word)) out += `<span class="c-event">${word}</span>`;
+    else if (r.events.has(word)) out += `<span class="c-event"${/(->\s*\[[^\]]*|\bevent\s+)$/.test(before) ? ` data-el="${word}"` : ''}>${word}</span>`;
     else if (r.els.has(word) && /(->|readmodel)\s*$/.test(before)) {
       out += button ? `<button type="button" class="c-name" data-el="${word}">${word}</button>` : `<span class="c-name" data-el="${word}">${word}</span>`;
-    } else out += WORDS.has(word) ? `<b>${word}</b>` : word;
+    } else if (r.workers.has(word) && /->\s*$/.test(before)) out += `<span data-el="${word}">${word}</span>`;
+    else out += WORDS.has(word) ? `<b>${word}</b>` : word;
   }
   return out + esc(line.slice(from));
 }

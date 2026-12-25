@@ -8,39 +8,52 @@
 <link rel="icon" href="../mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../frontline/gen.css">
 <link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../room.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <a class="skip" href="#text">Skip to the model</a>
-<header class="top">
-  <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
-  <h1 id="project">billing</h1>
-  <nav id="aspects" aria-label="Parts of this project"></nav>
-  <button type="button" class="reset" id="reset">Start the example again</button>
-  <a class="docs" href="../docs/">Docs</a>
-</header>
 
-<main class="stage work" id="stage">
-  <section class="pane pane--model" aria-labelledby="text-h">
-    <header class="pane__head"><h2 id="text-h">Model</h2><p id="file">billing.dsl</p></header>
-    <div class="scroll" id="editor">
-      <div class="edit">
-        <pre id="mirror" aria-hidden="true"></pre>
-        <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="billing.dsl. The other view follows as you type." aria-describedby="state"></textarea>
+<!-- The text, the room it makes, and the selected block unfolded into its three sides. -->
+<div class="stage work" id="stage">
+  <header class="top">
+    <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
+    <h1 id="project">billing</h1>
+    <p id="file">billing.dsl</p>
+  </header>
+  <nav class="bar site" aria-label="Project"><button type="button" id="reset">Start again</button><a href="../docs/">Docs</a></nav>
+
+  <main class="text scroll" id="editor">
+    <div class="edit">
+      <pre id="mirror" aria-hidden="true"></pre>
+      <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="The model. The room follows as you type." aria-describedby="state"></textarea>
+    </div>
+  </main>
+
+  <section class="view" id="view" aria-label="The model as a room">
+    <div class="room" id="room"></div>
+    <i class="pin" id="pin" aria-hidden="true"></i>
+    <div class="dock">
+      <p class="told" id="told" role="status">Loading billing.dsl.</p>
+      <div class="bar">
+        <button type="button" id="corner" hidden>Back to the corner</button>
+        <button type="button" id="open" aria-pressed="false" hidden>Full drawing</button>
+        <button type="button" class="zoom" data-zoom="0.8" aria-label="Further away">&minus;</button>
+        <button type="button" class="zoom" data-zoom="1.25" aria-label="Closer">+</button>
       </div>
     </div>
   </section>
-  <section class="pane" id="view" aria-labelledby="view-h">
-    <header class="pane__head"><h2 id="view-h">Loading</h2><p id="view-say"></p><button type="button" id="hide" hidden>Hide from project</button></header>
-    <div id="tabs" class="tabs" hidden></div>
-    <p class="behind" id="state" role="status" hidden></p>
-    <div class="scroll" id="drawing"></div>
-    <div class="choices" id="choices" hidden></div>
-  </section>
-  <svg class="line" id="line" aria-hidden="true"></svg>
-</main>
 
-<footer class="trace" id="trace" aria-live="polite"></footer>
+  <section class="pane sheetover" id="full" aria-labelledby="full-h" hidden>
+    <header class="pane__head"><h2 id="full-h"></h2><p id="full-say"></p></header>
+    <div id="tabs" class="tabs" hidden></div>
+    <div class="scroll" id="drawing"></div>
+  </section>
+  <p class="behind" id="state" role="status" hidden></p>
+
+  <section class="sides" id="sides" aria-label="The three sides of what is selected"></section>
+  <svg class="line" id="line" aria-hidden="true"></svg>
+</div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,132 +1,238 @@
+// The app: the text, the room built from it, and the selected block unfolded into its three sides.
+import { camera, clamp } from '../camera.js';
 import { architectureSvg, drawLine, esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
+import { layout } from './layout.js';
+import { build, lay, mark } from './live.js';
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = {
-  model: { name: 'Model', title: 'Event model', say: 'What does it do?', look: 'pane pane--model' },
-  architecture: { name: 'Architecture', title: 'Architecture', say: 'How does it run?', look: 'pane pane--arch' },
-  screens: { name: 'Screens', title: 'Screens', say: 'What do people see?', look: 'pane pane--screens' },
+const view = $('view');
+const room = $('room');
+const narrow = matchMedia('(max-width: 899px)'); // the room is above the text, not beside it
+
+const SIDES = {
+  model: { name: 'Model', asks: 'What does it do?', look: 'pane--model', turn: 0, tilt: 0 },
+  arch: { name: 'Architecture', asks: 'How does it run?', look: 'pane--arch pane--sheet', turn: 90, tilt: 0 },
+  screens: { name: 'Screens', asks: 'What do people see?', look: 'pane--screens', turn: 0, tilt: -90 },
 };
+const CORNER = { turn: 45, tilt: -32 };
+const KINDS = { command: 'a command', event: 'an event', view: 'a read model', worker: 'an automation' };
 const PAUSE = 140; // eventline's own pause before it redraws
-const fresh = () => ({ on: { architecture: true, screens: false }, view: 'architecture', chosen: 'refundInvoice', screen: null, cached: new Set() });
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: null, open: false, zoom: 1, chosen: 'refundInvoice', screen: null, cached: new Set() });
 
 let example = '';
 let ui = fresh();
 let r; // the last version of the model that could be read
+let plan; // where its blocks are
 let behind = '';
 let timer;
+let kick = () => {};
 
-const line = (animate) => drawLine($('line'), [$('editor'), $('drawing')], ui.chosen, animate);
+/* ---------- where the room stands ---------- */
+
+/* The scale that shows the whole room, and the one to start from, which keeps the names readable in a large model. */
+function scales() {
+  const w = view.clientWidth;
+  const h = view.clientHeight;
+  const { hx, hy, hz } = plan;
+  let wide = (hx - 45 + hz - 180) * 1.414;
+  let tall = 640 + wide * 0.53;
+  if (ui.stand) [wide, tall] = { model: [hx * 2, hy * 2], arch: [hz * 2, hy * 2], screens: [hx * 2, hz * 2] }[ui.stand];
+  const whole = Math.min(1.2, (w * 0.95) / wide, (h * 0.84) / tall);
+  return { whole, first: narrow.matches ? whole : Math.max(whole, 0.5) };
+}
+
+function place() {
+  const { whole, first } = scales();
+  const scale = clamp(first * ui.zoom, whole, 1.8);
+  // Close up, the room looks at the selected block.
+  const near = plan.blocks.get(ui.chosen);
+  const k = near ? clamp((scale / whole - 1) / 0.6, 0, 1) : 0;
+  return {
+    ...(ui.stand ? SIDES[ui.stand] : CORNER), scale,
+    x: view.clientWidth / 2, y: view.clientHeight * 0.47,
+    fx: k * (near?.x ?? 0), fy: k * (near?.y ?? 0), fz: k * (near?.z ?? 0),
+  };
+}
+
+function zoomBy(by) {
+  if (!plan) return;
+  const { whole, first } = scales();
+  ui.zoom = clamp(ui.zoom * by, whole / first, 1.8 / first);
+  kick();
+}
+
+/* Keeps the end of the line on the side of the block that faces out. */
+function follows(now) {
+  const above = now.tilt < -58;
+  const side = above ? 'top' : now.turn > 20 ? 'left' : 'front';
+  const face = room.querySelector(`.block.is-on .face--${side}`);
+  const pin = $('pin');
+  if (face && !(above && !plan.blocks.get(ui.chosen)?.page)) {
+    const f = face.getBoundingClientRect();
+    const v = view.getBoundingClientRect();
+    pin.dataset.el = ui.chosen;
+    pin.style.left = `${f.left - v.left + f.width * 0.04}px`;
+    pin.style.top = `${f.top - v.top + f.height * 0.45}px`;
+  } else delete pin.dataset.el;
+  line();
+}
+
+const line = (animate) => drawLine($('line'), [$('editor'), ui.open ? $('drawing') : view], ui.chosen, animate);
+
+/* ---------- the three sides of what is selected ---------- */
+
+const code = (name) => `<code${r.events.has(name) ? ' class="c-event"' : ''}>${esc(name)}</code>`;
+const names = (list) => [...new Set(list)].map(code).join(', ');
+
+function modelSays(b) {
+  const next = [...plan.blocks.values()].filter((o) => o.after.includes(b.id)).map((o) => o.id);
+  const then = next.length ? ` Followed by ${names(next)}.` : '';
+  if (b.kind === 'command') {
+    const c = r.model.commands.find((x) => x.name === b.id);
+    const records = [...c.branches, c.always].flatMap((x) => x?.emits || []).map((e) => e.event);
+    const refuses = c.branches.map((x) => x.reject).filter(Boolean);
+    return `Line ${c.line}.${records.length ? ` Records ${names(records)}.` : ''}${refuses.length ? ` Refuses with ${names(refuses)}.` : ''}`;
+  }
+  if (b.kind === 'view') return `Line ${r.els.get(b.id).line}. Built from ${names(b.after)}.${then}`;
+  if (b.kind === 'event') return `${b.after.length ? `Recorded by ${names(b.after)}.` : 'Nothing in the model records it.'}${then}`;
+  const sends = r.model.policies.flatMap((p) => p.rules).filter((rule) => rule.worker === b.id && rule.command).map((rule) => rule.command.name);
+  return `${b.after.length ? `Runs after ${names(b.after)}.` : 'Runs on a timer.'}${sends.length ? ` Sends ${names(sends)}.` : ''}`;
+}
+
+function archSays(b) {
+  if (b.kind === 'command') return `Runs in the ${esc(b.context || r.model.system?.name || 'main')} service.`;
+  if (b.kind === 'event') return 'Kept in the event store.';
+  if (b.kind === 'worker') return 'Runs in the background as a worker.';
+  return ui.cached.has(b.id) ? 'A table in the read model store, with a copy in redis for 5 minutes.' : 'A table in the read model store.';
+}
+
+function screensSay(b) {
+  if (!b.page) return '<p>It is on no screen, and it needs none.</p>';
+  const said = r.screens.els[b.id].screen ? `<p>On ${code(b.page)}.</p>` : `<p class="warn">On no screen yet. Suggested for ${code(b.page)}.</p>`;
+  // A check that needs two sides runs only when both are on.
+  return said + (ui.on.arch && ui.cached.has(b.id) ? '<p class="warn">It can be 5 minutes old, and no screen says so.</p>' : '');
+}
+
+function sideHtml(id) {
+  const s = SIDES[id];
+  if (!ui.on[id]) return `<section class="side is-blank"><h2><button type="button" data-side="${id}">Add ${s.name}</button></h2><p>${s.asks} This side is blank until you add it.</p></section>`;
+  const b = plan.blocks.get(ui.chosen);
+  let body = `<p>${s.asks}</p>`;
+  if (b) body = id === 'model' ? `<p>${modelSays(b)}</p>` : id === 'arch' ? `<p>${archSays(b)}</p>` : screensSay(b);
+  const lost = id === 'arch' ? [...ui.cached].filter((name) => !r.els.has(name)) : [];
+  body += lost.map((name) => `<p class="lost"><code>cache ${esc(name)}</code> names nothing in the model now. It is kept until you <button type="button" data-forget="${esc(name)}">remove it</button>.</p>`).join('');
+  const cache = id === 'arch' && b?.kind === 'view' ? `<button type="button" class="main" data-cache>${ui.cached.has(b.id) ? 'Remove the cache' : 'Cache it for 5 minutes'}</button>` : '';
+  const hide = id === 'model' ? '' : `<button type="button" data-hide="${id}">Hide from project</button>`;
+  return `<section class="side side--${id}"><h2><button type="button" data-side="${id}" aria-pressed="${ui.stand === id}">${s.name}</button></h2>${body}<div class="do">${cache}${hide}</div></section>`;
+}
 
 /* ---------- drawing ---------- */
 
 function drawText() {
   $('mirror').innerHTML = `${$('text').value.split('\n').map((l) => paint(l, r)).join('\n')}\n`;
+  light($('editor'), ui.chosen);
 }
 
-function drawAspects() {
-  const focused = document.activeElement?.dataset.view;
-  $('aspects').innerHTML = Object.entries(VIEWS).map(([id, v]) => (id === 'model' || ui.on[id]
-    ? `<button type="button" data-view="${id}" aria-pressed="${ui.view === id}">${v.name}</button>`
-    : `<button type="button" class="add" data-view="${id}">Add ${v.name}</button>`)).join('');
-  if (focused) $('aspects').querySelector(`[data-view="${focused}"]`)?.focus();
-}
-
-function drawView() {
-  const v = VIEWS[ui.view];
-  $('view').className = v.look;
-  $('view-h').textContent = v.title;
-  $('view-say').textContent = v.say;
-  $('hide').hidden = ui.view === 'model';
-  $('state').hidden = !behind;
-  $('state').textContent = behind;
-  $('tabs').hidden = ui.view !== 'screens';
-  $('choices').hidden = ui.view !== 'architecture' || !ui.cached.size;
-
-  if (ui.view === 'model') {
+/* The working drawing of the side you face, from each part's own renderer. */
+function drawFull() {
+  $('full').hidden = !ui.open;
+  room.inert = ui.open;
+  if (!ui.open) return;
+  const s = SIDES[ui.stand];
+  $('full').className = `pane sheetover ${s.look}`;
+  $('full-h').textContent = s.name;
+  $('full-say').textContent = s.asks;
+  $('tabs').hidden = ui.stand !== 'screens';
+  if (ui.stand === 'model') {
     $('drawing').innerHTML = r.board;
     for (const box of $('drawing').querySelectorAll('.nd[data-id]')) {
       const [kind, name] = box.dataset.id.split(':');
       if ((kind === 'cmd' || kind === 'view') && r.els.has(name)) box.dataset.el = name;
     }
-  } else if (ui.view === 'architecture') {
+  } else if (ui.stand === 'arch') {
     $('drawing').innerHTML = architectureSvg(r, ui.cached);
-    $('choices').innerHTML = `<p>billing.arch</p><ul>${[...ui.cached].map((name) => `<li${r.els.has(name) ? '' : ' class="is-lost"'}><code>cache ${esc(name)} redis ttl 5m</code>${r.els.has(name) ? '' : ' names nothing in the model now. It is kept until you change it.'}</li>`).join('')}</ul>`;
   } else {
     const all = r.screens.screens;
-    if (!all.some((s) => s.id === ui.screen)) ui.screen = (screenWith(r, ui.chosen) || all[0])?.id;
-    $('tabs').innerHTML = all.map((s) => `<button type="button" data-screen="${esc(s.id)}" aria-pressed="${s.id === ui.screen}">${esc(s.id)}</button>`).join('');
-    $('drawing').innerHTML = ui.screen ? `<div class="sheet">${screenHtml(r, ui.screen)}</div>` : '<p class="behind">The model names nothing for people to see yet.</p>';
+    if (!all.some((x) => x.id === ui.screen)) ui.screen = (screenWith(r, ui.chosen) || all[0])?.id;
+    $('tabs').innerHTML = all.map((x) => `<button type="button" data-screen="${esc(x.id)}" aria-pressed="${x.id === ui.screen}">${esc(x.id)}</button>`).join('');
+    $('drawing').innerHTML = ui.screen ? `<div class="sheet">${screenHtml(r, ui.screen)}</div>` : '<p class="nothing">The model names nothing for people to see yet.</p>';
   }
+  light($('drawing'), ui.chosen);
 }
 
-function drawTrace() {
-  const e = r.els.get(ui.chosen);
-  if (!e) {
-    $('trace').innerHTML = '<span>Select a command or a read model to follow it through the project.</span>';
-    return;
-  }
-  const out = [`<strong>${ui.chosen}</strong>`, `<span>Line ${e.line}</span>`];
-  const cached = ui.cached.has(ui.chosen);
-  if (ui.on.architecture) out.push(`<span>${e.kind === 'command' ? `${e.context || 'Main'} service` : cached ? 'Read models, cached for 5 minutes' : 'Read models'}</span>`);
-  if (ui.on.screens) {
-    const place = screenWith(r, ui.chosen);
-    if (place) out.push(r.screens.els[ui.chosen].screen ? `<span>${place.id}</span>` : `<span class="warn">On no screen yet. Suggested for ${place.id}</span>`);
-  }
-  // A check that needs two aspects runs only when both are on.
-  if (ui.on.architecture && ui.on.screens && cached) out.push('<span class="warn">It can be 5 minutes old, and no screen says so</span>');
-  if (ui.view === 'architecture' && e.kind === 'read model') out.push(`<button type="button" class="btn" data-cache>${cached ? 'Remove the cache' : 'Cache it for 5 minutes'}</button>`);
-  $('trace').innerHTML = out.join('');
+function drawAround() {
+  const b = plan.blocks.get(ui.chosen);
+  view.classList.toggle('no-arch', !ui.on.arch);
+  view.classList.toggle('no-screens', !ui.on.screens);
+  mark(room, plan, ui.chosen);
+  $('told').innerHTML = b ? `<b>${esc(b.id)}</b><span>${KINDS[b.kind]}</span>` : 'Select a block to see its three sides.';
+  $('sides').innerHTML = Object.keys(SIDES).map(sideHtml).join('');
+  $('corner').hidden = !ui.stand;
+  $('open').hidden = !ui.stand;
+  $('open').setAttribute('aria-pressed', String(ui.open));
+  for (const z of document.querySelectorAll('.zoom')) z.hidden = ui.open;
+  $('state').hidden = !behind;
+  $('state').textContent = behind;
 }
 
-function draw(animate = false) {
+function draw(animate) {
   drawText();
-  drawAspects();
-  drawView();
-  drawTrace();
-  light($('stage'), ui.chosen);
+  drawAround();
+  drawFull();
   line(animate);
+  kick();
+}
+
+function drawRoom() {
+  plan = layout(r);
+  const renamed = lay(room, plan, r, ui.cached);
+  if (!plan.blocks.has(ui.chosen)) ui.chosen = renamed.get(ui.chosen) || null;
 }
 
 /* ---------- moving around ---------- */
 
-function choose(name, from) {
-  if (!r.els.has(name)) return;
-  ui.chosen = name;
-  if (ui.view === 'screens') ui.screen = screenWith(r, name)?.id || ui.screen;
+function choose(id, from) {
+  if (!plan.blocks.has(id)) return;
+  ui.chosen = id;
+  if (ui.stand === 'screens') ui.screen = screenWith(r, id)?.id || ui.screen;
   draw(true);
-  if (from !== 'editor') reveal($('editor'), name);
-  reveal($('drawing'), name);
+  if (from !== 'editor') reveal($('editor'), id);
+  if (ui.open) reveal($('drawing'), id);
   line(true);
 }
 
-function show(view) {
-  if (view !== 'model') ui.on[view] = true;
-  ui.view = view;
+/* Turns the room to face a side, or back to the corner. A blank side is added first. */
+function stand(side) {
+  if (side) ui.on[side] = true;
+  ui.stand = side;
+  ui.open = ui.open && Boolean(side);
+  ui.zoom = 1;
   ui.screen = null;
   draw(true);
-  if (ui.chosen) reveal($('drawing'), ui.chosen);
-  line(true);
+  if (ui.open) reveal($('drawing'), ui.chosen);
 }
 
-/* Reads the text again. When it can't be read, every view keeps what it had and says so. */
+/* Reads the text again. When it can't be read, the room keeps what it had and says so. */
 function follow() {
+  let next;
   try {
-    r = read($('text').value);
+    next = read($('text').value);
     behind = '';
-    if (!r.els.has(ui.chosen)) ui.chosen = null;
   } catch (err) {
-    behind = `Behind: showing the last version that could be read. ${err.message}`;
+    behind = `The room is behind. It shows the last version that could be read. ${err.message}`;
   }
-  const top = $('drawing').scrollTop;
-  const left = $('drawing').scrollLeft;
+  if (next) {
+    r = next;
+    drawRoom();
+  }
+  const { scrollTop, scrollLeft } = $('drawing');
   draw();
-  $('drawing').scrollTo(left, top);
-  line();
+  $('drawing').scrollTo(scrollLeft, scrollTop);
 }
 
 $('text').addEventListener('input', () => {
+  if (!r) return;
   drawText();
-  light($('stage'), ui.chosen);
   line();
   clearTimeout(timer);
   timer = setTimeout(follow, PAUSE);
@@ -135,21 +241,54 @@ $('text').addEventListener('input', () => {
 function atCaret() {
   if (!r || behind) return;
   const n = $('text').value.slice(0, $('text').selectionStart).split('\n').length;
-  const found = [...r.els].find(([, e]) => e.line <= n && n <= e.endLine);
-  if (found && found[0] !== ui.chosen) choose(found[0], 'editor');
+  const inside = (e) => e.line <= n && n <= e.endLine;
+  const id = [...r.els].find(([, e]) => inside(e))?.[0] || r.model.policies.find(inside)?.rules.find((rule) => rule.worker)?.worker;
+  if (id && id !== ui.chosen) choose(id, 'editor');
 }
 $('text').addEventListener('click', atCaret);
 $('text').addEventListener('keyup', (ev) => { if (/^(Arrow|Page|Home|End)/.test(ev.key)) atCaret(); });
+$('editor').addEventListener('scroll', () => line());
+$('drawing').addEventListener('scroll', () => line());
 
-$('aspects').addEventListener('click', (ev) => {
-  const view = ev.target.closest('[data-view]')?.dataset.view;
-  if (view && r) show(view);
+$('sides').addEventListener('click', (ev) => {
+  const { side, hide, forget, cache } = ev.target.closest('button')?.dataset || {};
+  if (side) {
+    stand(ui.stand === side && !ui.open ? null : side);
+    $('sides').querySelector(`[data-side="${side}"]`).focus();
+  } else if (hide) {
+    ui.on[hide] = false;
+    if (ui.stand === hide) stand(null);
+    else draw();
+    $('sides').querySelector(`[data-side="${hide}"]`).focus();
+  } else if (forget !== undefined || cache !== undefined) {
+    const name = forget ?? ui.chosen;
+    if (!ui.cached.delete(name)) ui.cached.add(name);
+    drawRoom();
+    draw();
+    $('sides').querySelector(forget === undefined ? '[data-cache]' : '[data-side="arch"]')?.focus();
+  }
 });
-$('hide').addEventListener('click', () => {
-  ui.on[ui.view] = false;
-  show('model');
-  $('aspects').querySelector('[data-view="model"]').focus();
+$('corner').addEventListener('click', () => {
+  const side = ui.stand;
+  stand(null);
+  $('sides').querySelector(`[data-side="${side}"]`).focus();
 });
+$('open').addEventListener('click', () => {
+  ui.open = !ui.open;
+  draw(true);
+  if (ui.open) reveal($('drawing'), ui.chosen);
+  line(true);
+});
+view.addEventListener('click', (ev) => {
+  const by = ev.target.closest('[data-zoom]')?.dataset.zoom;
+  if (by) zoomBy(Number(by));
+});
+view.addEventListener('wheel', (ev) => {
+  if (narrow.matches && !ev.ctrlKey) return; // there, the wheel scrolls the page
+  ev.preventDefault();
+  zoomBy(Math.exp(-ev.deltaY * 0.0015));
+}, { passive: false });
+
 $('tabs').addEventListener('click', (ev) => {
   const id = ev.target.closest('[data-screen]')?.dataset.screen;
   if (!id) return;
@@ -175,55 +314,45 @@ $('drawing').addEventListener('keydown', (ev) => {
   $('drawing').querySelector(`.a-row[data-el="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
 });
 $('drawing').addEventListener('submit', (ev) => ev.preventDefault());
-$('trace').addEventListener('click', (ev) => {
-  if (!ev.target.closest('[data-cache]')) return;
-  if (!ui.cached.delete(ui.chosen)) ui.cached.add(ui.chosen);
-  draw();
-  $('trace').querySelector('[data-cache]')?.focus();
-});
+
 $('reset').addEventListener('click', () => {
   if (!example) return;
   clearTimeout(timer);
   ui = fresh();
   $('project').textContent = 'billing';
   $('file').textContent = 'billing.dsl';
-  $('reset').textContent = 'Start the example again';
+  $('reset').textContent = 'Start again';
   $('text').value = example;
   follow();
-  choose(ui.chosen);
+  choose('refundInvoice');
 });
-$('stage').addEventListener('scroll', () => line(), true);
+
+/* ---------- starting ---------- */
 
 /* The model in a #play= link, in eventline's own form: the base64url of the text. */
 function linked() {
-  const code = /^#play=([\w-]+)/.exec(location.hash)?.[1];
-  if (!code) return '';
-  return new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
-}
-
-function openLinked() {
-  const text = linked();
-  if (!text) return false;
-  r = read(text);
-  $('text').value = text;
-  $('project').textContent = r.model.system?.name || 'Untitled';
-  $('file').textContent = 'Not saved';
-  $('reset').textContent = 'Open the billing example';
-  ui.chosen = [...r.els.keys()][0] || null;
-  return true;
+  const text = /^#play=([\w-]+)/.exec(location.hash)?.[1];
+  if (!text) return '';
+  return new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 }
 
 start().then((text) => {
   example = text;
-  if (!openLinked()) {
-    $('text').value = text;
-    r = read(text);
+  const own = linked();
+  r = read(own || text);
+  $('text').value = own || text;
+  if (own) {
+    $('project').textContent = r.model.system?.name || 'Untitled';
+    $('file').textContent = 'Not saved';
+    $('reset').textContent = 'Open the billing example';
+    ui.chosen = [...r.els.keys()][0] || null;
   }
-  if (ui.chosen) choose(ui.chosen);
-  else draw();
-  new ResizeObserver(() => line()).observe($('stage'));
-  document.fonts.ready.then(() => line());
-}).catch((err) => {
-  $('view-h').textContent = 'The mock could not start';
-  $('drawing').textContent = err.message;
-});
+  build(room);
+  drawRoom();
+  draw(true);
+  kick = camera(view, room, place, { after: follows, press: choose, ease: 0.13 });
+  if (ui.chosen) reveal($('editor'), ui.chosen);
+  room.addEventListener('transitionend', () => kick());
+  setTimeout(() => view.classList.add('is-live'), 1700); // once the first blocks have dropped in
+  document.fonts.ready.then(() => kick());
+}).catch((err) => { $('told').textContent = `The mock could not start (${err.message}).`; });

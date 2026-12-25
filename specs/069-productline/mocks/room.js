@@ -2,14 +2,15 @@
 // x is time (Model), z is where a thing runs (Architecture) and y is its tier, which both share. The floor (Screens) is x and z.
 // So each drawing is the same set of blocks seen from another side, and nothing moves when the view does.
 // The places are set by hand for billing.dsl; the names and the links between them are the model's.
+// The app builds the same room from any model: app/layout.js finds the places, and uses the drawing helpers here.
 import { esc } from './shared.js';
 
 const HALF = 460; // from the middle of the room to each wall
-const W = 250; // a block along x, y and z
-const H = 104;
-const D = 230;
-const TIER = { command: -240, event: -60, view: 120, worker: 300 };
-const KIND = { command: ['command', 'handler'], event: ['event', 'stored fact'], view: ['read model', 'table'], worker: ['automation', 'worker'] };
+export const W = 250; // a block along x, y and z
+export const H = 104;
+export const D = 230;
+export const TIER = { command: -240, event: -60, view: 120, worker: 300 };
+export const KIND = { command: ['command', 'handler'], event: ['event', 'stored fact'], view: ['read model', 'table'], worker: ['automation', 'worker'] };
 const FACT = { command: ['a command', 'in the Billing service'], event: ['an event', 'in the event store'], view: ['a read model', 'in the read model store'], worker: ['an automation', 'a background worker'] };
 
 export const human = (name) => {
@@ -37,12 +38,13 @@ const names = new Map(BLOCKS.map((b) => [b.id, b.id])); // what each block is ca
 
 /* ---------- the drawings on the walls ---------- */
 
-const text = (x, y, s, cls = '') => `<text x="${x}" y="${y}" class="${cls}">${esc(s)}</text>`;
-const print = (b, cx, cy, w, h) => `<rect class="print" data-block="${b.id}" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"/>`;
-const plate = (side, name, asks, body) => `<svg class="plate plate--${side}" viewBox="-460 -460 920 920" width="920" height="920">
+export const text = (x, y, s, cls = '') => `<text x="${x}" y="${y}" class="${cls}">${esc(s)}</text>`;
+export const print = (b, cx, cy, w, h) => `<rect class="print" data-block="${esc(b.id)}" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"/>`;
+/* w and h are from the middle of the wall to its edges. */
+export const plate = (side, name, asks, body, w = HALF, h = HALF) => `<svg class="plate plate--${side}" style="left:${-w}px;top:${-h}px" viewBox="${-w} ${-h} ${w * 2} ${h * 2}" width="${w * 2}" height="${h * 2}">
   <defs><marker id="tip-${side}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tip" d="M0 0L10 5L0 10z"/></marker></defs>
-  ${text(-440, -402, name, 'sign')}<text x="440" y="-405" class="asks" text-anchor="end">${asks}</text>${body}</svg>`;
-const arrows = (side, paths) => paths.map((d) => `<path class="wire" d="${d}" marker-end="url(#tip-${side})"/>`).join('');
+  ${text(20 - w, 58 - h, name, 'sign')}<text x="${w - 20}" y="${55 - h}" class="asks" text-anchor="end">${asks}</text>${body}</svg>`;
+export const arrows = (side, paths) => paths.map((d) => `<path class="wire" d="${d}" marker-end="url(#tip-${side})"/>`).join('');
 
 function modelPlate() {
   const links = [
@@ -93,17 +95,22 @@ export function select(room, id) {
     el.classList.toggle('is-on', el.dataset.block === id);
     if (el.classList.contains('block')) el.setAttribute('aria-pressed', String(el.dataset.block === id));
   }
+  threads(room, { ...b, y }, { hx: HALF, hy: HALF, hz: HALF });
+}
+
+/* Runs a thread from a block to each wall. hx, hy and hz are from the middle of the room to the walls. */
+export function threads(room, { x, y, z, page }, { hx, hy, hz }) {
   const [toModel, toArch, toScreens] = room.querySelectorAll('.thread');
   const span = (el, wide, long, transform) => {
     el.style.cssText = `width:${wide}px;height:${long}px;left:${-wide / 2}px;top:${-long / 2}px;transform:${transform}`;
   };
-  const back = b.z - D / 2 + HALF;
-  const side = HALF - b.x - W / 2;
-  const down = HALF - y - H / 2;
-  span(toModel, back, 8, `translate3d(${b.x}px,${y}px,${back / 2 - HALF}px) rotateY(90deg)`);
-  span(toArch, side, 8, `translate3d(${HALF - side / 2}px,${y}px,${b.z}px)`);
-  span(toScreens, 8, down, `translate3d(${b.x}px,${HALF - down / 2}px,${b.z}px)`);
-  toScreens.hidden = !b.page;
+  const back = z - D / 2 + hz;
+  const side = hx - x - W / 2;
+  const down = hy - y - H / 2;
+  span(toModel, back, 8, `translate3d(${x}px,${y}px,${back / 2 - hz}px) rotateY(90deg)`);
+  span(toArch, side, 8, `translate3d(${hx - side / 2}px,${y}px,${z}px)`);
+  span(toScreens, 8, down, `translate3d(${x}px,${hy - down / 2}px,${z}px)`);
+  toScreens.hidden = !page;
 }
 
 export function rename(room, id, name) {

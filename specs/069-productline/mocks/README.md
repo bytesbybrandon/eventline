@@ -12,12 +12,12 @@ Each aspect keeps the look of the tool it came from, and productline is the plai
 |---|---|---|
 | Frame | Ink on white, Archivo, no color of its own | New |
 | Model | Night navy, bright events, Bricolage Grotesque | eventline |
-| Architecture | Blueprint on the home page, ink on paper in the app | archline |
+| Architecture | White on blueprint blue | archline |
 | Screens | Gray paste-up board, red for what nothing covers | frontline |
 
 Three things hold them together:
 
-1. **One line:** selecting a name underlines it in the model, and the same line runs to it in the next view.
+1. **One line:** selecting a name underlines it in the model, and the same line runs to its block in the room.
 2. **One event color:** an event is `#ffd400` in every aspect that draws one.
 3. **One code font:** names are in IBM Plex Mono everywhere except eventline's own board, which sets its own font.
 
@@ -55,10 +55,26 @@ On a phone it is a band above the text.
 
 `docs.js` holds where the room stands for each section.
 
+## The app
+
+The text is on the left, and the room on the right is built from it as you type.
+Under the room, the selected block is unfolded into its three sides, which are also how you turn the room and add or hide a part.
+
+`app/layout.js` finds a place for every block with three rules:
+
+1. **Front:** blocks on one tier never share a place in time, and what follows an event stands to its right.
+2. **Side:** blocks on one tier never share a slot, so none hides behind another.
+3. **Above:** each screen has its own run of slots, so no two screens overlap.
+
+- A block that is still in the model glides to its new place, and one whose name was retyped stays the same block.
+- A large model starts zoomed in on the selected block, so its names stay readable.
+- **Full drawing** opens the working drawing of the side you face, which holds more than a block can.
+- `app/live.js` draws the blocks and walls, with the helpers in `room.js`.
+
 ## What is real and what is not
 
-- The blocks on the home page are placed by hand for `billing.dsl`; laying out any model this way is not solved.
-- In the app, the model is parsed, and its board drawn, by eventline's own browser bundle.
+- The blocks on the home page and in the docs are placed by hand for `billing.dsl`; in the app they are placed by rules, which have not been tried on a large model.
+- In the app, the model is parsed, and its full drawing made, by eventline's own browser bundle.
 - Architecture is worked out by a few rules in `shared.js`, not by archline's engine.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
 - The rows on the screens are invented.
@@ -67,14 +83,14 @@ On a phone it is a band above the text.
 
 ## Try this in the app
 
-1. Rename `refundInvoice` in the text and watch the other view follow.
-2. Delete a closing bracket: the view keeps its last good version and says it is behind.
+1. Rename `refundInvoice` in the text and watch its block follow.
+2. Delete a closing bracket: the room keeps its last good version and says it is behind.
 3. Select `OverdueInvoices`, cache it, then rename it in the text: the choice is kept and flagged.
 4. With that cache in place, add Screens and select the read model: a check appears that needs both aspects.
 
 ## Questions it raises
 
-1. Should Architecture be blueprint blue in the app too, or stay on paper for long sessions?
-2. Is the model beside one other view enough, or do people want all three at once on a wide screen?
+1. Is blueprint blue comfortable for long sessions, or should the full drawing go back to paper?
+2. How large can a model get before the room stops helping, and should it then open one context at a time?
 3. Red marks a gap in Screens, and is also that aspect's color in the mark; is that one meaning too many?
 4. Should productline have its own docs that link to eventline's, or one docs site for everything?
