@@ -1,10 +1,10 @@
 # Feature Specification: archline-axi, an agent-ergonomic CLI for archline
 
-**Feature Directory**: `specs/012-archline-axi`
+**Feature Directory**: `specs/013-archline-axi`
 
 **Created**: 2026-12-25
 
-**Status**: Approved by the team lead on 2026-12-25 (roadmap A1, spec only)
+**Status**: Approved by the team lead on 2026-12-25 (roadmap A1), revised for the plan review on 2026-12-25 (spec 012 and ADR-0023 belong to PR 307, so this is spec 013)
 
 **Input**: Roadmap lane A, step A1: "one short spec fixing archline-axi's commands, output, hints and exit codes, so A2 is mechanical."
 Owner decisions given with the task: archline is published to npm only as an AXI named `archline-axi`, it is listed on the products page when it ships, the productline app has no AXI of its own, and the engines stay MIT.
@@ -42,7 +42,12 @@ Since then PR 310 added `products/productline`, which depends on `"archline": "0
   `documentStore` and `webDocumentStore` stay.
 - **Spec 006 US1 and FR-007, the message format only**: errors print `error: <message>` instead of `<code>: <message>`.
   The exit codes 1, 74 and 70 by error kind are kept, and 2 is added for a bad invocation.
-- **Tests and docs replaced**: `test/cli.test.js`, the CLI checks in `test/docs.test.js` (which spawn `bin/archline.mjs` and read its commands from the README), the `bin/archline.mjs` tier line in the root `test/measure.test.js`, and the CLI section of `README.md`.
+- **Tests replaced**: `test/cli.test.js`, the CLI checks in `test/docs.test.js` (which spawn `bin/archline.mjs` and read its commands from the README), and the `bin/archline.mjs` tier line in the root `test/measure.test.js`.
+- **Docs that describe the old CLI or the file store**: the CLI sections of `README.md`, `docs/architecture/README.md` line 15 (the `bin/archline.mjs` commands), `docs/guardrails/ARCHITECTURE.md` lines 26 (documents saved only through the store, `fileDocumentStore` in the CLI) and 39 (`bin/` imports eventline only through the parser), and ADR-0013 line 17 (`fileDocumentStore` serves the CLI).
+- **Constitution principle III**: it lets `bin/` import `src/index.js` and the adapters it injects, such as the eventline parser, and names the package `archline` for the app.
+  It is amended (MINOR, 2.2.0 to 2.3.0) to widen what `bin/` may do: import its own `bin/` files and `eventline-axi/node`, read the model and its sidecar files, write the `export -o` file, and call `decodeDocument`; and to name the package `archline-axi`.
+- **ADRs**: a new ADR-0024 records the CLI boundary (what `bin/` reads, writes and imports, and why it builds documents with `decodeDocument`); ADR-0013 and ADR-0021 get dated notes pointing at it.
+  The pull request states the motivation and the principles affected, and the owner rules on the amendment at merge.
 
 ## How archline-axi reads the model and the sidecar
 
@@ -115,11 +120,13 @@ An agent points archline-axi at a model and learns its style, size and findings,
 - **A folder with no `.dsl` file**: `load` throws a plain error, so archline-axi prints `error: No .dsl files in <folder>` and exits 1.
 - **No argument versus `.`**: `archline-axi` lists each `.dsl` file in the folder as its own model, while `archline-axi .` reads them all as one model.
   The listing suggests `archline-axi .` only when the folder has several `.dsl` files and at most one `*.arch`, so it never suggests a run that is refused for several sidecars.
-  It does not parse the files, so it can still suggest `.` for a folder whose files cannot be joined (two `system` blocks, say), and that run exits 1 with the parse error; accepted by the team lead on 2026-12-25.
+  It does not parse the files, so it can still suggest `.` for a folder whose files cannot be joined (two `system` blocks, say), and that run exits 1 with the parse error (C6).
 - **A model that does not parse**: `error: parse failed: <message>` on stderr and exit 1, as eventline-axi prints it.
 - **An `@arch` annotation the translation refuses**, such as `@arch.cache(nosuch)`: `importEventlineDsl` returns a `BusinessError`, printed as `error: <message>` with exit 1.
 - **An empty model**: it translates to an empty draft, and the commands draw archline's baseline: on `DEFAULT_ARCH` that is two nodes (`API Server`, `Event Store`) and two edges, with `check` printing `findings: 0 results`.
 - **A model or sidecar that cannot be read**, a missing path included: `error: cannot read <file>: <code>` and exit 74.
+- **An `-o` that cannot be written**: `error: cannot write <file>: <code>` and exit 74.
+- **An `-o` that is the model or its sidecar**: refused with exit 2 before anything is read, since writing it would destroy an input.
 - **`.arch` names something the model lacks**: an `unknown-reference` warning in `check`; the other commands still run, since the line has no effect.
 - **`.arch` names the wrong kind of element**: an error only the model's names reveal, such as `C: InvoiceStatus` (a read model on a command line), stops `graph`, `metrics` and `export` through the gate, though `decodeDocument` alone would accept it.
 - **`\r\n` line endings in `.arch`**: prepared to `\n` before parsing, as eventline-axi prepares sidecars; `parseArch` also accepts them unprepared (probed).
@@ -152,8 +159,9 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
 - **FR-001**: `products/archline` MUST stay one package, renamed from `archline` to `archline-axi`, carrying the CLI and the library as eventline-axi does: `main` and `exports["."]` stay `src/index.js`.
 - **FR-002**: The bin MUST be `"bin": { "archline-axi": "bin/archline-axi.mjs" }`, and `bin/archline.mjs` with its four commands MUST be removed, with no alias.
 - **FR-003**: The version MUST be `0.1.0` in `products/archline/package.json`, and `private` MUST stay `true` until A3.
-- **FR-004**: The rename MUST reach every dependent in the same change: `app/package.json` (the dependency becomes `"archline-axi": "0.1.0"`), the imports in `app/src/lib/engine.ts`, `app/src/lib/archline.ts` and `app/e2e/save-and-share.spec.ts`, the `declare module` in `app/src/types/archline.d.ts`, `products/productline/package.json` (the dependency becomes `"archline-axi": "0.1.0"`) and every import from `archline` in `products/productline/src/` and `products/productline/test/`, and the root `package-lock.json`.
-  Constitution principle III and ADR-0021 name the package `archline` for the app's imports, so the constitution is amended (PATCH) to name `archline-axi`, and the ADR gets a dated note.
+- **FR-004**: The rename MUST reach every dependent in the same change: `app/package.json` (the dependency becomes `"archline-axi": "0.1.0"`), the imports in `app/src/lib/engine.ts`, `app/src/lib/archline.ts` and `app/e2e/save-and-share.spec.ts`, the `declare module` in `app/src/types/archline.d.ts`, `products/productline/package.json` (the dependency becomes `"archline-axi": "0.1.0"`) and every import from `archline` in `products/productline/src/` and `products/productline/test/`, and the root `package-lock.json` (only the five hunks the rename makes).
+  Both import guards MUST keep working under the new name: `engineOnly` in `app/eslint.config.js` restricts `archline-axi`, and the `appProblems` check in `test/dependencies.test.js` refuses `archline-axi/...` subpaths, with its fixtures renamed and a test that a view importing `archline-axi` is refused.
+  The constitution amendment and the ADRs follow "What this supersedes".
 - **FR-005**: The superseded tests, store and docs listed under "What this supersedes" MUST be removed or replaced in the same change.
 
 **Invocation**
@@ -162,7 +170,13 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
 - **FR-007**: `--version` and `-v` MUST print the version from `package.json` and exit 0 without importing `src/` or `eventline-axi`.
 - **FR-008**: `--help` and `help [command]` MUST list the commands and their flags and exit 0.
 - **FR-009**: Flags MUST be checked before any model is read, so a bad invocation exits 2 even when the model is also broken.
-- **FR-010**: An unknown flag, a missing required argument, or an unknown `--mode` (one not in `MODES`) MUST exit 2, print `error: <what was wrong>` on stderr and a `help[1]` line with the valid values.
+- **FR-010**: Each of these MUST exit 2, print `error: <what was wrong>` on stderr and a `help[1]` line with the valid values:
+  - an unknown flag, or a flag the command does not take;
+  - a flag with no value, such as `-f` last;
+  - a missing required argument;
+  - an extra positional, such as `graph a.dsl b.dsl`;
+  - an unknown `--mode` (one not in `MODES`);
+  - an `-o` that resolves to the model file, a file of a folder model, or its sidecar.
 - **FR-011**: A first argument that is not a command, is not an existing path, contains no path separator and does not end in `.dsl` MUST be an unknown command: exit 2 listing the commands.
   Any other first argument is a model path, and a missing one exits 74 (FR-012).
 - **FR-012**: Errors MUST map to exit codes by one rule:
@@ -170,15 +184,16 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
   | Error | Exit | stderr |
   |---|---|---|
   | thrown with a numeric `line` (the eventline parser) | 1 | `error: parse failed: <message>` |
-  | thrown with a string `code` (a Node system error, `ENOENT` included) | 74 | `error: cannot read <file>: <code>` |
+  | a Node system error while reading (one with `errno` or `syscall`, `ENOENT` included) | 74 | `error: cannot read <file>: <code>` |
+  | a Node system error while writing `-o` | 74 | `error: cannot write <file>: <code>` |
   | `load`'s `No .dsl files in <folder>` | 1 | `error: No .dsl files in <folder>` |
   | `BusinessError` from `importEventlineDsl`, `@arch` annotations included | 1 | `error: <message>` |
   | the gate fails (`parseArch(...).ok` is false) where a document is needed | 1 | `error: line <n>: <message>` and `help[1]` pointing at `check` |
   | several `*.arch` in a folder | 1 | `error: <folder> has <n> .arch files (<names>); keep one` |
   | a bad invocation (FR-006, FR-010, FR-011) | 2 | `error: ...` and `help[1]` |
-  | anything else, including `decodeDocument` or `project` failing after the gate passed | 70 | `error: archline hit an unexpected error: <message>` |
+  | anything else, including an `ERR_*` code with no `errno` or `syscall`, and `decodeDocument` or `project` failing after the gate passed | 70 | `error: archline hit an unexpected error: <message>` |
 
-- **FR-013**: The arguments MUST be parsed with Node's `util.parseArgs`, so archline-axi adds no dependency beyond its two pins.
+- **FR-013**: The arguments MUST be parsed with Node's `util.parseArgs`, so archline-axi adds no dependency beyond its two pins: once the command word is known, with `strict: true` and that command's own options, every `ERR_PARSE_ARGS_*` error mapped to exit 2 with archline-axi's own one-line message.
 
 **Output**
 
@@ -186,6 +201,7 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
   - TOON tables: `name[N]{col,col}:`, then one line per row indented two spaces, cells CSV-quoted when they hold a comma, a quote or a line break, and `name: 0 results` for an empty table;
   - TOON objects: `name:`, then one `  key: value` line per key;
   - text tables: `name:`, then one `col: value, col: value` line per row with no indent, and `name: (empty)` for an empty table;
+  - one change from `lib/output.js`: an absent cell (`null` or `undefined`) prints as nothing in text as it does in TOON, where `lib/output.js` prints `undefined` in text;
   - text objects: `name:`, then one `key: value, key: value` line;
   - JSON: two-space indented, with a final line break.
 - **FR-015**: The home view and the folder listing MUST write their hint block the way eventline-axi writes its `help` block: a blank line, `next_step[N]:`, then one line per hint indented two spaces, each starting `Run \`archline-axi ...\``.
@@ -204,6 +220,7 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
 - **FR-021**: `metrics` MUST print `metrics(doc)` as the object `metrics`.
 - **FR-022**: `rules` MUST print one row per entry of `RULES`, in its order, as the `rules` table with columns `id,severity,category,title`, the id being the entry's key; `-f json` prints an array of `{ id, severity, category, title, why, fix }`.
 - **FR-023**: `export` MUST print `encodeDocument(doc)` and a line break to stdout in every format.
+  The listing's JSON is `{ models, next_step }`, and its text form prints the same lines as TOON.
   With `-o <file>` it writes that text to the file and prints the object `export` with `wrote` and `format` in the chosen format.
 - **FR-024**: Every command that needs a document MUST pass the gate first (FR-012), then build the document through `decodeDocument` as described above, so a run gives the same output every time, with no generated ids or timestamps.
 
@@ -212,31 +229,33 @@ Every model command also uses `eventline-axi/node`'s `load` and `eventline-axi/p
 eventline-axi was observed on `origin/main` against `billing.dsl`.
 Where it and the axi-creator rubric disagree, archline-axi follows the rubric (Clarification C1); a follow-up brings eventline-axi in line later.
 
-| Case | eventline-axi 1.29.0 | archline-axi |
-|---|---|---|
-| Unknown flag | `error: unknown option '--bogus'`, exit 1 | `error: ...` with the valid flags, exit 2 |
-| `-f yaml` | falls back to TOON, exit 0 | exit 2, listing `toon, json, text` |
-| No argument | `error: no DSL file loaded`, exit 0 | lists the folder's models, exit 0 |
-| Missing file | `error: file not found`, exit 1 | `error: cannot read ...`, exit 74 |
-| Hints | `help[N]:` block | `next_step[N]:` on the home view and listing, `help[N]:` after an error |
-| Several `*.arch` in a folder | reads every one, in name order, into one overlay | refuses with exit 1 |
-| Argument parsing | `commander` | `util.parseArgs`, so no new dependency |
+| Case | eventline-axi 1.29.0 | archline-axi | Why |
+|---|---|---|---|
+| Unknown flag | `error: unknown option '--bogus'`, exit 1 | `error: ...` with the valid flags, exit 2 | the rubric's structured errors (C1) |
+| `-f yaml` | falls back to TOON, exit 0 | exit 2, listing `toon, json, text` | an agent must learn its mistake, not get a format it did not ask for (C1) |
+| No argument | `error: no DSL file loaded`, exit 0 | lists the folder's models, exit 0 | the rubric's content-first home view (C1, C5) |
+| Missing file | `error: file not found`, exit 1 | `error: cannot read ...`, exit 74 | archline's typed errors: a file the system cannot read is a service failure (constitution IV, spec 006) |
+| Hints | `help[N]:` block | `next_step[N]:` on the home view and listing, `help[N]:` after an error | the rubric's next-step disclosure (C1) |
+| Several `*.arch` in a folder | reads every one, in name order, into one overlay | refuses with exit 1 | `parseArch` takes one text with one set of line numbers (C2) |
+| Argument parsing | `commander` | `util.parseArgs` | no new dependency (constitution VI pins only two) |
 
 Everything else matches eventline-axi: the encoder's shapes, `-f` on every command, folder models, the sidecar name for a file model, sidecar preparation, and stderr for errors.
 
 ## Success Criteria
 
-- **SC-001**: Each command prints the walkthrough's output for `billing.dsl`, with and without the walkthrough's `billing.arch`.
+- **SC-001**: Each command prints the walkthrough's output for `billing.dsl`, with and without the walkthrough's `billing.arch`, checked against goldens in `test/fixtures/cli/golden/`.
   The goldens are recorded in A2 from the real run, since PR 307 may change replica numbers before then; the walkthrough fixes their shape, not their numbers.
-- **SC-002**: A test hooks module loading and shows `archline-axi --version` imports neither `src/` nor `eventline-axi`, and CI measures the median of 5 runs under 50 ms.
+- **SC-002**: A `node --test` case hooks module resolution with `module.registerHooks` and shows `archline-axi --version` and `-v` resolve neither `src/` nor `eventline-axi`; that test is the gate.
+  A separate CI step times the median of 5 runs and fails above 50 ms.
 - **SC-003**: A `node --test` case runs the home view on a fixture with one finding and checks that its `next_step` lines name `check`, `graph`, `metrics` and `export` with the fixture's path, and that each named command exits as FR-012 says.
 - **SC-004**: A `node --test` case opens `export`'s output with `decodeDocument` and runs `project` on it, getting the same nodes and edges as `graph`.
-- **SC-005**: The axi-creator verification rubric passes, with two exceptions: skill freshness, since archline-axi ships no skill, and the 10 ms fast path, which no Node process meets, replaced by SC-002; `-v` and `--version` are both checked.
-- **SC-006**: A2's tests pack the package with `npm pack`, unpack the tarball in a temporary folder with the repository's installed dependencies linked beside it, and run its `bin/archline-axi.mjs rules` from another empty folder, which prints one row per entry of `RULES` (the registry run with `npx -y` is A3's).
+- **SC-005**: The axi-creator verification rubric passes, with two exceptions: skill freshness, since archline-axi ships no skill, and the 10 ms fast path, which no Node process meets, replaced by SC-002.
+  Each other item is a `node --test` case: `--version` and `-v`, the content-first no-argument view, TOON output, empty states (`name: 0 results` satisfies the rubric's "0 items found"), exit 2 with the valid flags, `next_step` on the home view, and running from a folder with nothing installed (SC-006).
+- **SC-006**: A `node --test` case named `SC-006: the packed package runs from an empty folder` runs `npm pack`, asserts the tarball holds `bin/archline-axi.mjs`, `bin/cli.mjs` and `bin/output.mjs`, unpacks it with `products/archline/node_modules` and the root `node_modules` linked beside it, and runs its `bin/archline-axi.mjs rules` from another empty folder, which prints one row per entry of `RULES` (the registry run with `npx -y` is A3's).
 
 ## Out of Scope
 
-- Reading a saved app document back (`edit-arch --state` and `view <doc.json>` today): intentionally dropped; the model and its sidecar are the input, and the app opens `export`'s output.
+- Reading a saved app document back (`edit-arch --state` and `view <doc.json>` today), dropped on purpose (C7).
 - Writing `.arch` text from flags (the `createArchline` handlers other than `changeStyle`), such as `set-cache` or `scale`.
 - `--persistence` and `--topology` on `draft`; the text is edited instead.
 - Drawing diagrams (SVG, Mermaid); archline's diagram is the app's.
@@ -255,5 +274,7 @@ Everything else matches eventline-axi: the encoder's shapes, `-f` on every comma
 - Q: Where does the TOON encoder come from? → A: eventline-axi's `lib/output.js`, copied as an ESM port under `bin/`, and the FRs describe what it actually prints (C3).
 - Q: Does `draft` keep its `<model>` argument? → A: Yes (C4).
 - Q: What does archline-axi list with no argument? → A: Each `.dsl` file as its own model; `archline-axi .` joins them into one (C5).
+- Q: May the listing suggest `.` for a folder whose files cannot be joined? → A: Yes; it does not parse the files, and that run exits 1 with the parse error (C6).
+- Q: Does archline-axi read a saved app document back, as `edit-arch --state` and `view` do today? → A: No, dropped on purpose; the model and its sidecar are the input, and the app opens `export`'s output (C7).
 
 No question is open.

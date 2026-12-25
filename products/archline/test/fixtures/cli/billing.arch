@@ -1,0 +1,9 @@
+arch 1
+uses style, deploy, data, ops, flow
+
+style eda event-sourced microservices
+target 99.95%
+cache OverdueInvoices redis ttl 5m
+C: openInvoice (200 rps, burst x3) -> <200ms p99 | PC/EC idempotent(accountId)
+Q: InvoiceStatus (2k rps) -> <50ms p99 | PA/EL
+cache Invoices redis
