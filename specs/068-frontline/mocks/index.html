@@ -3,75 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>frontline: screens from an eventline model (mock)</title>
-<meta name="description" content="frontline turns an eventline model into screens and shows what they leave out.">
+<title>frontline: what did you forget to draw? (mock)</title>
+<meta name="description" content="frontline turns an eventline model into screens and covers in red whatever they leave out.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="../archline/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="gen.css">
 <link rel="stylesheet" href="front.css">
 <link rel="stylesheet" href="landing.css">
 </head>
 <body>
-<a class="skip" href="#top">Skip to content</a>
-<header class="head">
-  <a class="mark" href="./"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 2h9v16h-9z" fill="#c8152f"/></svg>frontline</a>
-  <nav aria-label="Site"><a href="docs/">Docs</a><a href="../eventline/">eventline</a><a href="../archline/">archline</a></nav>
-  <a class="btn btn--ink" href="app/">Open the app</a>
+<a class="skip" href="#gaps">Skip to the gaps</a>
+<header class="head" id="head">
+  <a class="mark is-on-film" href="./"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 2h9v16h-9z" fill="#c8152f"/></svg>frontline</a>
+  <nav aria-label="Site"><a class="is-on-film" href="docs/">Docs</a><a class="is-on-film" href="../eventline/">eventline</a><a class="is-on-film" href="../archline/">archline</a></nav>
+  <a class="btn is-on-film" href="app/?model=tool-library">Open the app</a>
 </header>
 
-<main id="top">
-  <section class="hero">
-    <div class="hero__say">
-      <h1>Your event model already describes the screens.</h1>
-      <p>frontline draws them, then marks every line of the model that no screen covers.</p>
-    </div>
-
-    <div class="live" id="live">
-      <svg class="threads" id="threads" aria-hidden="true"></svg>
-      <div class="live__src">
-        <p class="live__file">tool-library.dsl</p>
-        <ol class="src" id="hero-src"></ol>
-        <p class="live__hint">Press a <code>reject</code> line to see that refusal on the screen. One of them has no message yet.</p>
+<main>
+  <!-- A real screen under a sheet of film. The headline is cut out of the film, so the screen shows through the letters. -->
+  <section class="act" id="act" aria-labelledby="shout">
+    <div class="stage" id="stage">
+      <div class="bench">
+        <div class="ask" id="ask">
+          <p class="ask__line" id="ask-line"></p>
+          <h2 id="ask-h" tabindex="-1">The model says no. The screen says nothing.</h2>
+          <p>A member who already has three tools tries to reserve a fourth. The model refuses, and nobody has written what the member reads. You do it.</p>
+          <form id="answer">
+            <label for="said">What should the screen say?</label>
+            <textarea id="said" rows="3" maxlength="140" autocomplete="off"></textarea>
+            <div class="ask__do">
+              <button type="button" class="btn" id="sample">Write one for me</button>
+              <a class="btn btn--ink" id="ask-go" href="app/?model=tool-library&amp;level=design&amp;screen=ToolPage&amp;state=reject:LOAN_LIMIT" hidden>Open this screen in the app</a>
+            </div>
+          </form>
+        </div>
+        <div class="easel" id="easel"><div class="sheet" id="screen" inert></div></div>
       </div>
-      <div class="live__out">
-        <fieldset class="pick" id="hero-level"><legend class="sr">Level of detail</legend>
-          <label><input type="radio" name="hero-level" value="wire" checked>Wireframe</label>
-          <label><input type="radio" name="hero-level" value="design">Full design</label>
-        </fieldset>
-        <div class="guides"><div class="sheet" id="hero-screen"></div></div>
+
+      <div class="cast"></div>
+      <div class="film film--cut" aria-hidden="true"><p class="shout"><span>What did </span><span>you forget </span><span>to draw?</span></p></div>
+      <div class="film film--say" id="say">
+        <h1 class="shout" id="shout"><span>What did </span><span>you forget </span><span>to draw?</span></h1>
+        <div class="say__foot">
+          <p>frontline turns your event model into screens, then covers in red whatever they leave out.</p>
+          <button type="button" class="btn btn--sheet" id="peel">Peel it back</button>
+        </div>
       </div>
+      <div class="flap" aria-hidden="true"><div class="film film--flap"><p class="shout"><span>What did </span><span>you forget </span><span>to draw?</span></p></div></div>
+      <div class="film film--gleam"></div>
     </div>
   </section>
 
-  <section class="cov" aria-labelledby="cov-h">
-    <div class="cov__say">
-      <h2 id="cov-h">Red is what the screens leave out.</h2>
-      <p>A drawing tool can't tell you that a refusal has no message, or that a list looks broken when it is empty. The model can, so frontline checks five things and links each gap to its line.</p>
+  <section class="wall" id="gaps" aria-labelledby="wall-h">
+    <div class="wall__say">
+      <h2 id="wall-h">It caught four more.</h2>
+      <p>Each one comes from a line in the same 96-line model. Pull off the film to see what closes it.</p>
     </div>
-    <ul class="cov__list" id="gaps"></ul>
+    <ul class="tiles" id="tiles"></ul>
   </section>
 
-  <section class="same" aria-labelledby="same-h">
-    <div class="same__say">
-      <h2 id="same-h">One screen, dressed three ways.</h2>
-      <p>Settle what goes on the screen first. When you add a <code>tokens.json</code>, the same screen takes on your colors, type and spacing. frontline never invents a brand for you.</p>
+  <section class="dress" aria-labelledby="dress-h">
+    <div class="dress__say">
+      <h2 id="dress-h">Settle it in pencil. Then put your brand on.</h2>
+      <p>Drag across the screen. The left side has only the model's own names. The right side takes its colors, type and spacing from your <code>tokens.json</code>. frontline never makes up a brand for you.</p>
     </div>
-    <div class="same__row" id="same"></div>
+    <div class="table" id="table">
+      <div class="look" id="look-wire" inert></div>
+      <div class="look look--dressed" id="look-dressed" inert></div>
+      <input type="range" id="cut" min="0" max="100" step="0.1" value="45" aria-label="Where the wireframe ends and the full design starts">
+      <span class="tag tag--wire" aria-hidden="true">Wireframe</span><span class="tag tag--dressed" aria-hidden="true">tokens.json</span>
+    </div>
   </section>
 
-  <section class="fit" aria-labelledby="fit-h">
-    <h2 id="fit-h">For engineers with a model and no designer.</h2>
-    <dl>
-      <div><dt>It does</dt><dd>Draw a screen for every one your model names, and suggest screens where it names none.</dd></div>
-      <div><dt>It does</dt><dd>Play a <code>flow</code> from start to finish as a clickable prototype.</dd></div>
-      <div><dt>It doesn't</dt><dd>Draw freehand, write React, or ask you to sign in. Your model stays in your browser.</dd></div>
+  <section class="last" id="last" aria-labelledby="last-h">
+    <div class="last__top">
+      <h2 id="last-h">Nothing left&nbsp;out.</h2>
+      <div class="strips" id="strips" aria-hidden="true"></div>
+    </div>
+    <div class="last__go">
+      <p id="left"></p>
+      <div><button type="button" class="btn btn--film" id="all">Peel off the rest</button> <a class="btn btn--ink" href="app/?model=tool-library">Open the app</a></div>
+    </div>
+    <dl class="facts">
+      <div><dt>Made for</dt><dd>Engineers who have an event model and no designer.</dd></div>
+      <div><dt>Also does</dt><dd>Suggests screens where the model names none, and plays a <code>flow</code> as a clickable prototype.</dd></div>
+      <div><dt>Leaves alone</dt><dd>Your model, which stays in your browser with no sign-in. It doesn't draw freehand or write React.</dd></div>
     </dl>
-    <p class="fit__go"><a class="btn btn--ink" href="app/?model=tool-library">Open the tool library</a> <a class="btn" href="app/?model=billing">Open billing</a></p>
   </section>
 </main>
 
+<button type="button" class="tally" id="tally" hidden></button>
+<p class="sr" id="told" role="status"></p>
+
 <footer class="foot">
-  <p>This is a design mock. frontline is not built yet, and the sample data is invented.</p>
+  <p>This is a design mock, and the sample data is invented.</p>
   <p><a href="docs/">Docs</a> &nbsp; <a href="app/">App</a> &nbsp; <a href="../">productline</a></p>
 </footer>
 <script type="module" src="landing.js"></script>

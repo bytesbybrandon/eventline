@@ -153,8 +153,10 @@ function find(id, state) {
 }
 
 async function open(id) {
+  const first = !loaded[id];
   loaded[id] ||= await load(id);
   m = loaded[id];
+  if (first && id === 'tool-library') bringAnswers();
   ui.model = id;
   ui.play = -1;
   if (!screenOf(ui.screen)) Object.assign(ui, { screen: null, state: 'normal' });
@@ -188,11 +190,26 @@ function writeBack(id, text) {
   added.push(text);
 }
 
+function putOnScreen(id) {
+  const e = m.els[id];
+  e.screen = e.suggest;
+  writeBack(id, `    ${e.guessedList ? '@query(returns=list) ' : ''}@trigger(type=ui, name="${e.suggest}", part="${e.part}")`);
+}
+
+/* The gaps of the tool library that were already closed on the landing page, in this tab. */
+function bringAnswers() {
+  for (const { kind, name, text } of JSON.parse(sessionStorage.getItem('frontline.kept') || '[]')) {
+    if (kind === 'message') m.front.messages[name] = text;
+    else if (kind === 'empty') m.front.empty[name] = text;
+    else if (kind === 'stale') m.front.stale = [];
+    else putOnScreen(name);
+  }
+}
+
 function fix(kind, id) {
   const e = m.els[id];
   if (kind === 'add') {
-    e.screen = e.suggest;
-    writeBack(id, `    ${e.guessedList ? '@query(returns=list) ' : ''}@trigger(type=ui, name="${e.suggest}", part="${e.part}")`);
+    putOnScreen(id);
     find(id);
     say(`Wrote the @trigger line for ${id}.`);
   } else if (kind === 'projection') {

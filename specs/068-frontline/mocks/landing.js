@@ -1,70 +1,303 @@
-// The landing page's live piece: one command from the model, the screen it becomes, and the threads between them.
+// The landing page: a screen under film, and every gap in the tool library as a piece of film to pull off.
+// What gets answered here is kept for this tab, and the app opens with it filled in.
 import { checks, esc, load, screenHtml } from './render.js';
-import { sourceHtml } from './source.js';
+import { LAYERS, film, still } from './peel.js';
 
 const $ = (id) => document.getElementById(id);
-const view = { level: 'wire', state: 'normal' };
+const CODE = 'LOAN_LIMIT';
+const SAMPLE = 'You already have three tools. Bring one back to reserve another.';
+const EMPTY = 'Nothing is waiting for a repair.';
+const DESIGN = { level: 'design', theme: true };
+const tall = matchMedia('(min-width: 60rem) and (min-height: 36rem) and (prefers-reduced-motion: no-preference)');
+
 const m = await load('tool-library');
+const gaps = checks(m).filter((c) => !c.ok); // one of each kind, so a kind names a gap
+const gapOf = (kind) => gaps.find((c) => c.kind === kind);
+const closed = new Map();
 
-$('hero-src').innerHTML = sourceHtml(m, { only: 'ToolDetails' }) + sourceHtml(m, { only: 'reserveTool' });
+/* ---------- the first screen ---------- */
 
-/* Draws a curve from the end of a line of the model to the part of the screen it makes. */
-function threads() {
-  const box = $('live').getBoundingClientRect();
-  const code = view.state.startsWith('reject:') && view.state.slice(7);
-  const line = (key) => $('hero-src').querySelector(`[data-key="${key}"]`);
-  const part = (selector) => $('hero-screen').querySelector(selector);
-  const pairs = [
-    [line('l-ToolDetails'), part('[data-el="ToolDetails"] h3')],
-    [line('l-reserveTool'), part('[data-el="reserveTool"] h3')],
-    code && [line(`l-${code}`), part('.g-error, .f-film'), !m.front.messages[code]],
-  ];
-  $('threads').innerHTML = pairs.filter((p) => p && p[0] && p[1]).map(([from, to, gap]) => {
-    const a = from.closest('li').getBoundingClientRect();
-    const b = to.getBoundingClientRect();
-    const [x1, y1, x2, y2] = [a.right - box.left + 6, a.top + 11 - box.top, b.left - box.left - 8, b.top + b.height / 2 - box.top];
-    const bend = Math.max(40, (x2 - x1) / 2);
-    const mark = gap ? ' class="is-gap"' : '';
-    return `<path${mark} d="M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/><circle${mark} cx="${x2}" cy="${y2}" r="4.5"/>`;
-  }).join('');
+const stage = $('stage');
+const sheet = film(stage);
+const REST = 0.075; // one corner is loose from the start
+let lift = 0;
+let gone = false; // without room to stay put, the film comes off once and stays off
+let moving = false;
+let before = 0;
+
+function goal() {
+  if (!tall.matches) return gone ? 1 : REST + lift;
+  const far = -$('act').getBoundingClientRect().top / ($('act').offsetHeight - innerHeight);
+  return Math.max(REST + lift, Math.min(1, far / 0.68));
 }
 
-function draw() {
-  $('hero-screen').innerHTML = screenHtml(m, 'ToolPage', { level: view.level, theme: true, state: view.state });
-  for (const b of $('hero-src').querySelectorAll('[data-code]')) b.setAttribute('aria-pressed', String(view.state === `reject:${b.dataset.code}`));
-  threads();
+function step(now) {
+  const want = goal();
+  const slow = tall.matches ? 11 : 4;
+  const next = sheet.k + (want - sheet.k) * (1 - Math.exp((-slow * Math.min(now - before, 50)) / 1000));
+  before = now;
+  const there = still.matches || Math.abs(want - next) < 0.0008;
+  sheet.set(there ? want : next);
+  const top = stage.getBoundingClientRect().top;
+  for (const a of $('head').querySelectorAll('a')) {
+    const box = a.getBoundingClientRect();
+    a.classList.toggle('is-on-film', sheet.covers(box.left + box.width / 2, box.top + box.height / 2 - top));
+  }
+  $('say').inert = sheet.k > 0.9;
+  showTally();
+  moving = !there;
+  if (moving) requestAnimationFrame(step);
 }
 
-$('hero-src').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button');
-  if (!b) return;
-  const next = b.dataset.code ? `reject:${b.dataset.code}` : 'normal';
-  view.state = view.state === next ? 'normal' : next;
-  draw();
-});
-$('hero-level').addEventListener('change', (ev) => { view.level = ev.target.value; draw(); });
-$('hero-screen').addEventListener('submit', (ev) => ev.preventDefault());
-$('hero-screen').addEventListener('click', (ev) => {
-  const go = ev.target.closest('[data-go]');
-  if (go) location.href = `app/?model=tool-library&level=${view.level}&screen=${go.dataset.go}`;
-});
-new ResizeObserver(threads).observe($('live'));
-document.fonts.ready.then(threads);
+function kick() {
+  if (moving) return;
+  moving = true;
+  before = performance.now();
+  requestAnimationFrame(step);
+}
 
-const TITLES = {
-  command: (c) => [`No screen offers ${c.el}`, 'A command a person starts'],
-  readmodel: (c) => [`No screen shows ${c.el}`, 'A read model meant for people'],
-  message: (c) => [`${c.code} has no message`, 'A refusal people can run into'],
-  empty: (c) => [`${c.el} has no empty state`, 'A list with nothing in it'],
-  stale: (c) => [`${c.stale.name} is not in the model`, 'A button for something that was renamed'],
+/* Takes the film off without anyone having to scroll for it. */
+function reveal() {
+  gone = true;
+  const act = $('act');
+  scrollTo({ top: tall.matches ? act.offsetTop + (act.offsetHeight - innerHeight) * 0.8 : act.offsetTop, behavior: still.matches ? 'auto' : 'smooth' });
+  kick();
+}
+
+addEventListener('scroll', () => {
+  if (scrollY > 24) gone = true;
+  kick();
+}, { passive: true });
+addEventListener('resize', () => { fit(); kick(); });
+$('peel').addEventListener('click', () => {
+  reveal();
+  $('ask-h').focus({ preventScroll: true });
+});
+for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) {
+  $('peel').addEventListener(on, () => { lift = 0.06; kick(); });
+  $('peel').addEventListener(off, () => { lift = 0; kick(); });
+}
+stage.addEventListener('click', (ev) => { // the loose corner
+  const { left, top } = stage.getBoundingClientRect();
+  if (sheet.k < 0.3 && !sheet.covers(ev.clientX - left + 60, ev.clientY - top + 60)) reveal();
+});
+$('ask').addEventListener('focusin', () => { if (goal() < 0.9) reveal(); });
+
+/* ---------- the message nobody wrote ---------- */
+
+function drawScreen() {
+  $('screen').innerHTML = screenHtml(m, 'ToolPage', { ...DESIGN, state: `reject:${CODE}` });
+}
+
+/* Makes the screen as large as its side of the bench. */
+function fit() {
+  const screen = $('screen');
+  screen.style.zoom = 1;
+  if (!tall.matches) return;
+  const { clientWidth, clientHeight } = $('easel');
+  screen.style.zoom = Math.min(clientWidth / screen.offsetWidth, clientHeight / screen.offsetHeight, 1.2);
+}
+
+/* Peels a piece of film off the place the message now has. */
+function pullOff(strip) {
+  const box = $('easel').getBoundingClientRect();
+  const scrap = document.createElement('div');
+  scrap.className = 'scrap';
+  scrap.innerHTML = LAYERS;
+  Object.assign(scrap.style, { left: `${strip.left - box.left}px`, top: `${strip.top - box.top}px`, width: `${strip.width}px`, height: `${strip.height}px` });
+  $('easel').append(scrap);
+  film(scrap, 0.3).to(1, 850).then(() => scrap.remove());
+}
+
+function write(value) {
+  const text = value.trim();
+  const had = closed.has('message');
+  const strip = !had && text ? $('screen').querySelector('.f-film')?.getBoundingClientRect() : null;
+  m.front.messages[CODE] = text;
+  if (text) closed.set('message', { kind: 'message', name: CODE, text });
+  else closed.delete('message');
+  drawScreen();
+  if (strip) pullOff(strip);
+  $('sample').hidden = Boolean(text);
+  $('ask-go').hidden = !text;
+  count();
+}
+
+let typing;
+$('said').addEventListener('input', () => {
+  clearInterval(typing);
+  write($('said').value);
+});
+$('sample').addEventListener('click', () => {
+  $('said').focus({ preventScroll: true });
+  if (still.matches) {
+    $('said').value = SAMPLE;
+    write(SAMPLE);
+    return;
+  }
+  let n = 0;
+  clearInterval(typing);
+  typing = setInterval(() => {
+    $('said').value = SAMPLE.slice(0, ++n);
+    write($('said').value);
+    if (n === SAMPLE.length) clearInterval(typing);
+  }, 24);
+});
+$('answer').addEventListener('submit', (ev) => ev.preventDefault());
+
+/* ---------- the other gaps ---------- */
+
+/* The model once every gap is closed, to draw what is under each piece of film. */
+const done = structuredClone(m);
+for (const { el, kind } of gaps) if (kind === 'command' || kind === 'readmodel') done.els[el].screen = done.els[el].suggest;
+done.front.empty[gapOf('empty').el] = EMPTY;
+done.front.stale = [];
+
+function partHtml({ el, kind, screen }) {
+  const host = document.createElement('div');
+  host.innerHTML = screenHtml(done, screen, { ...DESIGN, state: kind === 'empty' ? `empty:${el}` : 'normal' });
+  const part = host.querySelector(`[data-el="${el}"]`);
+  if (kind === 'stale') for (const row of [...part.querySelectorAll('tbody tr')].slice(1)) row.remove();
+  host.firstElementChild.replaceChildren(part);
+  return host.innerHTML;
+}
+
+const trigger = ({ el, screen }) => `@trigger(type=ui, name="${screen}", part="${m.els[el].part}")`;
+const WORDS = {
+  command: (c) => [`No screen offers ${c.el}`, `The ${m.els[c.el].actor.toLowerCase()} can do it in the model, and has no button for it anywhere.`, 'One line puts it on a screen:', trigger(c)],
+  stale: (c) => [`${c.stale.name} is not in the model`, `Someone renamed it, and ${c.screen} still has the old button.`, 'The old button goes, and the rest of the layout stays:', `${c.stale.name} is now ${c.stale.now}`],
+  empty: (c) => [`${c.el} is blank when it's empty`, 'A list with no rows looks broken unless it says why.', 'One sentence, kept beside the model:', EMPTY],
+  readmodel: (c) => [`No screen shows ${c.el}`, 'The model works it out, and nobody ever sees it.', 'One line puts it on a screen:', trigger(c)],
 };
-$('gaps').innerHTML = checks(m).filter((c) => !c.ok).map((c) => {
-  const [title, why] = TITLES[c.kind](c);
-  const state = c.kind === 'message' ? `&state=reject:${c.code}` : c.kind === 'empty' ? `&state=empty:${c.el}` : '';
-  return `<li><a href="app/?model=tool-library&amp;screen=${c.screen}${esc(state)}"><span>Line ${c.line}</span><b>${esc(title)}</b><i>${esc(why)}</i></a></li>`;
+
+const tiles = new Map();
+$('tiles').innerHTML = Object.keys(WORDS).map((kind) => {
+  const c = gapOf(kind);
+  const [title, why, how, text] = WORDS[kind](c);
+  return `<li class="tile" data-kind="${kind}">
+    <div class="tile__under" tabindex="-1" inert><p class="tile__fix">${esc(how)}<code>${esc(text)}</code></p><div class="sheet" inert>${partHtml(c)}</div></div>
+    ${LAYERS.replace('<div class="flap">', `<button type="button" class="film film--say"><span class="tile__line">Line ${c.line}</span><b>${esc(title)}</b><span class="tile__why">${esc(why)}</span></button><div class="flap">`)}
+  </li>`;
 }).join('');
+for (const tile of $('tiles').children) {
+  const it = film(tile, 0.5);
+  const button = tile.querySelector('button');
+  tiles.set(tile.dataset.kind, { tile, it, button });
+  it.set(0.05);
+  const nudge = (k) => () => { if (!closed.has(tile.dataset.kind)) it.to(k, 260); };
+  button.addEventListener('pointerenter', nudge(0.13));
+  button.addEventListener('pointerleave', nudge(0.05));
+  button.addEventListener('focus', nudge(0.13));
+  button.addEventListener('blur', nudge(0.05));
+  button.addEventListener('click', () => {
+    close(tile.dataset.kind);
+    tile.querySelector('.tile__under').focus({ preventScroll: true });
+  });
+}
 
-const LOOKS = [['Wireframe', { level: 'wire' }], ['Full design, plain default', { level: 'design' }], ['Full design, with tokens.json', { level: 'design', theme: true }]];
-$('same').innerHTML = LOOKS.map(([name, o]) => `<figure><figcaption>${name}</figcaption><div class="sheet" inert>${screenHtml(m, 'CataloguePage', o)}</div></figure>`).join('');
+function close(kind) {
+  if (closed.has(kind)) return;
+  const { tile, it, button } = tiles.get(kind);
+  closed.set(kind, { kind, name: gapOf(kind).el, text: kind === 'empty' ? EMPTY : '' });
+  tile.querySelector('.tile__under').inert = false;
+  button.inert = true;
+  tile.classList.add('is-moving');
+  it.to(1, 1150).then(() => tile.classList.remove('is-moving'));
+  count();
+}
 
-draw();
+/* ---------- wireframe and full design ---------- */
+
+$('look-wire').innerHTML = screenHtml(m, 'CataloguePage', { level: 'wire' });
+$('look-dressed').innerHTML = screenHtml(m, 'CataloguePage', DESIGN);
+let sweep;
+const cutAt = (n) => {
+  $('cut').value = n;
+  $('table').style.setProperty('--cut', `${n}%`);
+};
+$('cut').addEventListener('input', () => {
+  cancelAnimationFrame(sweep);
+  cutAt($('cut').value);
+});
+if (!still.matches) {
+  cutAt(100);
+  new IntersectionObserver(([entry], seen) => {
+    if (!entry.isIntersecting) return;
+    seen.disconnect();
+    const start = performance.now();
+    const run = (now) => {
+      const p = Math.min(1, Math.max(0, (now - start) / 1600));
+      cutAt(100 - 55 * (1 - (1 - p) ** 4));
+      if (p < 1) sweep = requestAnimationFrame(run);
+    };
+    sweep = requestAnimationFrame(run);
+  }, { threshold: 0.45 }).observe($('table'));
+}
+
+/* ---------- the end, and the count ---------- */
+
+$('strips').innerHTML = gaps.map((c) => `<div class="strip" data-kind="${c.kind}">${LAYERS}</div>`).join('');
+const strips = [...$('strips').children].map((el) => ({ kind: el.dataset.kind, it: film(el, 0.9), off: false }));
+let atEnd = false;
+
+/* Each closed gap takes a strip off the last line, but only while someone is there to see it. */
+function settle() {
+  if (!atEnd) return;
+  let turn = 0;
+  for (const s of strips) {
+    const off = closed.has(s.kind);
+    if (off === s.off) continue;
+    s.off = off;
+    if (off) setTimeout(() => { if (s.off) s.it.to(1, 1100); }, 140 * turn++);
+    else s.it.to(0, 1);
+  }
+}
+new IntersectionObserver(([entry]) => {
+  atEnd = entry.isIntersecting;
+  settle();
+  showTally();
+}, { threshold: 0.4 }).observe($('last').querySelector('.last__top'));
+
+const leftNow = () => gaps.length - closed.size;
+function showTally() {
+  $('tally').hidden = sheet.k < 0.9 || atEnd || !leftNow();
+}
+
+function count() {
+  sessionStorage.setItem('frontline.kept', JSON.stringify([...closed.values()]));
+  const left = leftNow();
+  const words = `${left} ${left === 1 ? 'gap' : 'gaps'} left`;
+  $('tally').textContent = words;
+  $('left').textContent = left ? `${words} in the tool library. They stay red until someone answers them.` : 'Every gap in the tool library has an answer, and the app opens with yours in it.';
+  $('all').hidden = !left;
+  const told = !closed.size ? '' : left ? `${words}.` : 'Nothing left out.';
+  if ($('told').textContent !== told) $('told').textContent = told;
+  showTally();
+  settle();
+}
+
+$('tally').addEventListener('click', () => {
+  const next = [...tiles].find(([kind]) => !closed.has(kind));
+  if (!next) {
+    reveal();
+    $('said').focus({ preventScroll: true });
+    return;
+  }
+  next[1].button.focus({ preventScroll: true });
+  next[1].tile.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
+});
+$('all').addEventListener('click', () => {
+  if (!closed.has('message')) {
+    $('said').value = SAMPLE;
+    write(SAMPLE);
+  }
+  for (const kind of tiles.keys()) close(kind);
+  $('last').querySelector('a.btn').focus({ preventScroll: true });
+});
+
+$('ask-line').textContent = `Line ${gapOf('message').line}: reject ${CODE}`;
+drawScreen();
+fit();
+count();
+kick();
+document.fonts.ready.then(fit);
