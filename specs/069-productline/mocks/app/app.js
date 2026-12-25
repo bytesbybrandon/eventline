@@ -1,5 +1,5 @@
 // The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
-import { camera, clamp } from '../camera.js';
+import { camera, clamp, still } from '../camera.js';
 import { esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
 import { archSvg, loadArchline } from './arch.js';
 import { layout } from './layout.js';
@@ -20,6 +20,7 @@ const SIDES = {
 const CORNER = { turn: 45, tilt: -32 };
 const KINDS = { command: 'a command', event: 'an event', view: 'a read model', worker: 'an automation' };
 const PAUSE = 140; // eventline's own pause before it redraws
+const FADE = 200; // how long .sheetover takes to fade in app.css
 // open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
 const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, zoom: 1, chosen: 'refundInvoice', screen: null, cached: new Set() });
 
@@ -30,8 +31,13 @@ let plan; // where its blocks are
 let behind = '';
 let timer;
 let kick = () => {};
+let away = false; // the full drawing is out of sight: you are in the room, or it isn't facing that wall yet
+let held = null; // the wall the room still faces while the full drawing fades away
+let leaving;
 
 /* ---------- where the room stands ---------- */
+
+const facing = () => (ui.open ? ui.stand : held || ui.stand);
 
 /* The scale that shows the whole room, and the one to start from, which keeps the names readable in a large model. */
 function scales() {
@@ -40,7 +46,8 @@ function scales() {
   const { hx, hy, hz } = plan;
   let wide = (hx - 45 + hz - 180) * 1.414;
   let tall = 640 + wide * 0.53;
-  if (ui.stand) [wide, tall] = { model: [hx * 2, hy * 2], arch: [hz * 2, hy * 2], screens: [hx * 2, hz * 2] }[ui.stand];
+  const side = facing();
+  if (side) [wide, tall] = { model: [hx * 2, hy * 2], arch: [hz * 2, hy * 2], screens: [hx * 2, hz * 2] }[side];
   const whole = Math.min(1.2, (w * 0.95) / wide, (h * 0.84) / tall);
   return { whole, first: narrow.matches ? whole : Math.max(whole, 0.5) };
 }
@@ -52,10 +59,30 @@ function place() {
   const near = plan.blocks.get(ui.chosen);
   const k = near ? clamp((scale / whole - 1) / 0.6, 0, 1) : 0;
   return {
-    ...(ui.stand ? SIDES[ui.stand] : CORNER), scale,
+    ...(SIDES[facing()] || CORNER), scale,
     x: view.clientWidth / 2, y: view.clientHeight * 0.47,
     fx: k * (near?.x ?? 0), fy: k * (near?.y ?? 0), fz: k * (near?.z ?? 0),
   };
+}
+
+/* Brings the full drawing in once the room faces its wall. */
+function arrive(now) {
+  if (!away || !ui.open) return;
+  const { turn, tilt } = SIDES[ui.stand];
+  if (Math.max(Math.abs(now.turn - turn), Math.abs(now.tilt - tilt)) > 1.5) return;
+  away = false;
+  $('full').classList.remove('is-away');
+}
+
+/* Lets the full drawing fade while the room still faces its wall, and then turns. */
+function leave(side) {
+  away = true;
+  held = side;
+  clearTimeout(leaving);
+  leaving = setTimeout(() => {
+    held = null;
+    kick();
+  }, still.matches ? 0 : FADE);
 }
 
 function zoomBy(by) {
@@ -123,11 +150,12 @@ function drawText() {
 
 /* The working drawing of the side you face, from each part's own renderer. */
 function drawFull() {
-  $('full').hidden = !ui.open;
+  $('full').hidden = false;
+  $('full').classList.toggle('is-away', away);
   room.inert = ui.open;
   if (!ui.open) return;
   const s = SIDES[ui.stand];
-  $('full').className = `pane sheetover ${s.look}`;
+  $('full').className = `pane sheetover ${s.look}${away ? ' is-away' : ''}`;
   $('full-h').textContent = s.name;
   $('full-say').textContent = s.asks;
   $('tabs').hidden = ui.stand !== 'screens';
@@ -169,11 +197,16 @@ function drawAround() {
   $('state').textContent = behind;
 }
 
-function draw() {
-  drawText();
+/* Everything but the text, which stays the same when only the view changes. */
+function drawView() {
   drawAround();
   drawFull();
   kick();
+}
+
+function draw() {
+  drawText();
+  drawView();
 }
 
 function drawRoom() {
@@ -208,8 +241,8 @@ function stand(side) {
   ui.zoom = 1;
   ui.screen = null;
   arch.reset();
-  $('drawing').scrollTo(0, 0);
-  draw();
+  if (ui.open) $('drawing').scrollTo(0, 0); // otherwise it is fading, and would jump
+  drawView();
   if (ui.open) showChosen();
 }
 
@@ -269,6 +302,7 @@ $('sides').addEventListener('click', (ev) => {
 $('ways').addEventListener('click', (ev) => {
   const way = ev.target.closest('[data-way]')?.dataset.way;
   if (!way) return;
+  if (way === 'room' && ui.open) leave(ui.stand);
   ui.open = way === 'drawing';
   stand(ui.open ? (ui.on[ui.last] ? ui.last : 'model') : null);
 });
@@ -391,7 +425,7 @@ Promise.all([start(), loadArchline()]).then(([text]) => {
   build(room);
   drawRoom();
   draw();
-  kick = camera(view, room, place, { press: choose, ease: 0.13 });
+  kick = camera(view, room, place, { after: arrive, press: choose, pace: 10 });
   if (ui.chosen) {
     reveal($('editor'), ui.chosen);
     reveal($('drawing'), ui.chosen);

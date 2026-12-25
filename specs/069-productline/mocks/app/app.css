@@ -49,7 +49,9 @@ body { background: var(--navy); }
 .view:not(.no-screens) .is-loose .face--top { border: 4px dashed var(--film); }
 
 /* ---------- the full drawing ---------- */
-.sheetover { grid-area: view; position: relative; z-index: 4; }
+/* It fades over the wall it belongs to, and stays laid out while it is away so it is ready to come back. */
+.sheetover { grid-area: view; position: relative; z-index: 4; transition: opacity 200ms ease-out, visibility 200ms; }
+.sheetover.is-away { opacity: 0; visibility: hidden; pointer-events: none; }
 .sheetover .pane__head { padding: 1.3rem 1.6rem 1rem; }
 .sheetover h2 { font: 740 2.2rem/1 var(--sans); font-stretch: 72%; letter-spacing: -0.03em; }
 .sheetover #drawing { padding-bottom: 5rem; }
@@ -137,4 +139,4 @@ body { background: var(--navy); }
   .told b { margin-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 420px) { .top .mark svg { display: none; } }
-@media (prefers-reduced-motion: reduce) { .is-live .block { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .is-live .block, .sheetover { transition: none; } }

@@ -36,6 +36,7 @@ Each block has a front, a side and a top, and each wall shows the drawing you ge
 
 - Nothing moves between the views; only the camera does, and it has no perspective, so the blocks cover their own drawing exactly.
 - Scrolling moves between six stops, the buttons go straight to one, and dragging turns the room until you let go.
+- The camera speeds up and settles like a spring that never overshoots, at the same pace on any screen, and can be sent elsewhere mid-turn.
 - With reduced motion on, the camera cuts from stop to stop.
 - `room.js` and `room.css` hold the blocks and walls, `camera.js` turns them, and `home.js` holds the stops and the first sentence.
 - The last section turns a sentence into a model and opens it in the app through eventline's `#play=` link.
@@ -59,6 +60,7 @@ On a phone it is a band above the text.
 
 The text is on the left, and what is on the right is built from it as you type.
 It opens on the full drawing of the model, and **Room** switches to the blocks.
+The drawing fades while the room faces its wall, and then the room turns; going back does the reverse.
 Under that, the selected block is unfolded into its three sides, which are also how you change side and add or hide a part.
 
 - Drag the edge of the text to resize it, or focus it and use the arrow keys; double-clicking resets it.

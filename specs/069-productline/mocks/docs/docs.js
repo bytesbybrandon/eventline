@@ -104,7 +104,7 @@ $('paint').addEventListener('change', () => {
 
 build(room);
 set();
-kick = camera(view, room, place, { press: choose, ease: 0.09 });
+kick = camera(view, room, place, { press: choose, pace: 8 });
 addEventListener('scroll', follow, { passive: true });
 addEventListener('resize', follow);
 follow();

@@ -1,9 +1,9 @@
 // Architecture as archline draws it: its engine works out the parts, and its own layout places and joins them.
 // Both come from archline's dev server, which `npm run dev` runs on the same port, and the look is its theme.css.
 // Only the SVG is written here, after DiagramCanvas.tsx, because this page has no React.
-import { esc } from '../shared.js';
+import { at, esc } from '../shared.js';
 
-const from = (path) => import(/* @vite-ignore */ new URL(`../../archline/src/lib/${path}`, import.meta.url).href);
+const from = (file) => import(/* @vite-ignore */ at(`../archline/src/lib/${file}`));
 const KIND_MAX = 21; // letters of the bottom line that fit beside the count
 
 let lib;

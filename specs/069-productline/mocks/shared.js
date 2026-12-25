@@ -1,7 +1,8 @@
 // What the home page and the app share: reading the model, drawing each aspect, and marking what is selected.
 // The model is parsed and its board drawn by eventline itself. Screens are drawn by the frontline mock.
 
-const at = (path) => new URL(path, import.meta.url).href;
+/* The address of a file, from this folder. Vite rewrites `new URL` when the path is written inside it, so it is always passed in. */
+export const at = (path) => new URL(path, import.meta.url).href;
 const ENTITY = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENTITY[c]);
 
