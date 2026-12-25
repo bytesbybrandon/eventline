@@ -88,6 +88,7 @@ Several people editing one project at once needs a server or a peer connection, 
   Its app screen, text editor, practice screens and playground are rebuilt, roughly 2,200 lines of JavaScript.
 - Browser first and deterministic, with no hosted storage, sign-in or AI provider.
 - The engines and command-line tools are MIT, and the app is AGPL-3.0-only, as both apps are today.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 
 ## Order of work
 

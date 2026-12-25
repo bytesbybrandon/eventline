@@ -24,6 +24,7 @@ Decisions 1 to 8 were taken on 2026-12-22 and decision 9 on 2026-12-23; decision
 3. Dyad is UI and UX guidance; its code may be reused where it fits `docs/guardrails/FRONTEND.md` and `docs/guardrails/ARCHITECTURE.md`.
 4. Dyad's engine (`src/engine/`) is not used; the UI calls archline's engine through `src/index.js` only.
 5. The in-browser app is AGPL-3.0-only and the engine stays MIT, shaped like `products/eventline` (MIT package, AGPL-3.0-only `site/app/` with its own `LICENSE`, and a License exception line in the README).
+   Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 6. The engine is re-adopted from Dyad in parallel (spec 009, issue #226); this UI depends on it and lands after the engine phases.
 7. Running the engine in the browser is allowed for archline: every productline product is open source, and the browser core is fine (owner memory "productline open source").
 8. Go-live is approved: the owner said "keep going until we're deployed" on 2026-12-22, which is the go-live approval `docs/guardrails/RELEASE.md` requires for the publishing pull request (FR-023).
@@ -131,6 +132,7 @@ The owner compares archline's app with the frozen Dyad design and sees the same 
 
 - **FR-001 Location and package**: The app lives in `products/archline/app/` as its own npm workspace package (private, named `archline-app`), added to the root `package.json` `workspaces`, so the MIT engine package stays separate.
 - **FR-002 License**: `products/archline/app/LICENSE` is the AGPL-3.0-only text, the app's `package.json` says `"license": "AGPL-3.0-only"`, and the License section of `products/archline/README.md` (which spec 009 FR-024 writes for `site/`) names the app in `app/` as the AGPL-3.0-only exception, worded like eventline's README.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 - **FR-003 Engine boundary**: App code reaches the engine only through the package name `archline` (no subpath, no relative path out of `app/`), and only from `app/src/lib/archline.ts` and `app/src/lib/engine.ts`; views reach the engine and storage through hooks, as Dyad's `eslint.config.js` enforces.
   The ESLint rule restricts the bare name `archline` with `paths` (a pattern would also match `@/lib/archline` and `@/components/archline/*`), and `test/dependencies.test.js` reads `.ts` and `.tsx` files under `app/src`, resolves the `@/` alias, and fails on any import that leaves `app/` or names `archline/<subpath>`.
 - **FR-004 No Dyad engine**: Nothing from Dyad's `src/engine/`, `src/types/archline-engine.d.ts` as an engine copy, or `ENGINE-CHANGES.md` is copied into the app; engine behavior the app lacks is a defect for the engine.

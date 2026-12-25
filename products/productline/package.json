@@ -9,7 +9,7 @@
     "./package.json": "./package.json"
   },
   "description": "The productline project store: one eventline model and its aspects, saved, merged, linked and exported in the browser.",
-  "license": "AGPL-3.0-only",
+  "license": "FSL-1.1-MIT",
   "author": "Brandon D. Phillips",
   "homepage": "https://github.com/bytesbybrandon/productline/tree/main/products/productline#readme",
   "repository": {

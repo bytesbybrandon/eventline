@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "productline's browser app, and archline's: the landing page, the workspace and the docs.",
-  "license": "AGPL-3.0-only",
+  "license": "FSL-1.1-MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

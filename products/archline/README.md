@@ -71,5 +71,5 @@ The language is described in [docs/design/archline-extension.md](docs/design/arc
 
 MIT. See [LICENSE](./LICENSE).
 
-Exception: the browser app, now in [`products/productline/app/`](../productline/app/), is AGPL-3.0-only.
+Exception: the browser app, now in [`products/productline/app/`](../productline/app/), is FSL-1.1-MIT.
 See [its LICENSE](../productline/app/LICENSE).

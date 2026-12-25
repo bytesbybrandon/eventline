@@ -157,6 +157,7 @@ Spec review, 2026-12-25 (team lead):
 ### The move and the two builds
 
 - **FR-001**: The app MUST move from `products/archline/app/` to `products/productline/app/` with its history (`git mv`), as the private package `productline-app`, AGPL-3.0-only, listed in the root `package.json` workspaces in place of the old path.
+  Note 2026-12-25: the owner changed this license to FSL-1.1-MIT (Functional Source License 1.1, MIT future license); the line above is history.
 - **FR-002**: `npm run build` in the app MUST build archline's app into `dist/` at the address `pages.json` names `archline`, with today's routes, and productline's app into `dist-productline/` at a new `pages.json` key `productline`, `/productline/app/`, whose only route is `/`.
 - **FR-003**: The archline build MUST behave as before the move: its e2e specs change only in paths, and this feature MUST NOT add, remove or rewrite any file under `e2e/visual/references/`.
   If the pixel checks fail after the move, the work MUST stop and be reported to the team lead, who decides what happens next, before anything else is built on it.
