@@ -37,7 +37,7 @@ Read from the code and probed on 2026-12-25.
 
 - eventline's app is `products/eventline/site/app/`: `app.js` 494 lines, `editor.js` 214, `practice-ui.js` 428, `index.html` 151, `app.css` 132, and the logic files `store.js` 185, `session.js` 247, `editing.js` 211, `complete.js` 120, `practice.js` 147 and `zip.js` 108.
 - The logic files are UMD: Node tests `require` them, and the page loads them by script tag, where they read `window.eventline` from the `site/eventline.js` bundle.
-- `site/app/` has its own AGPL-3.0 LICENSE inside the MIT package `eventline-axi`, and is not in that package's `files` or `exports`.
+- `site/app/` has its own LICENSE, the app's license, inside the MIT package `eventline-axi`, and is not in that package's `files` or `exports`.
 - `complete.js` and `editing.js` need only `KEYWORDS`, `SERVICE_KINDS` and `blockComments`, which `eventline-axi` exports; in Node they `require('../../lib/keywords.js')` and `require('../../lib/comments.js')` by path.
 - A probe imported both files into a Vite 8 app: the build bundles them as CommonJS and pulls `lib/keywords.js` and `lib/comments.js` from eventline's source by path; the dev server serves them unchanged as ES modules, where `root.eventline` is undefined and they throw.
   With `optimizeDeps.include` the dev server prebundles them as CommonJS too, so dev and build agree.
@@ -181,7 +181,7 @@ Owner decisions given with the lane, applied here:
 - Q: Practice mode in the first release? → A: No, it moves after the first release, so it is in no slice here.
 - Q: What is the app built with? → A: React and Vite, in the productline app of spec 071.
 - Q: Which look? → A: archline's current theme and components as a placeholder; no new look, no visual reference re-baselined, archline's app unchanged.
-- Q: Licensing? → A: The app stays AGPL-3.0-only and this lane does not touch licensing.
+- Q: Licensing? → A: The app keeps the app's license, set in its own lane, and this lane does not touch licensing.
 - Q: A context picker for large models? → A: Yes, with `eventline-axi` 1.30.0's `contexts`, `contextOf` and `render` with a context (spec 072); this spec places it in slice 2 (D7), for the team lead to confirm in question 1.
 
 Open for the team lead at spec review: questions 1 to 4 below.
