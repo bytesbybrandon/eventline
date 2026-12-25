@@ -1,5 +1,7 @@
 'use strict';
 
+const { scalar } = require('./output');
+
 /* The overview shown by the home page and by `parse`. One place, so the counts agree. */
 /**
  * Counts per statement kind.
@@ -41,10 +43,10 @@ function summarize(model) {
 function systemLines(model) {
   const s = model.system;
   if (!s) return [];
-  const lines = ['system:', `  name: ${s.name}`];
-  if (s.externals.length) lines.push(`  external: ${s.externals.map((e) => (e.role ? `${e.name} (${e.role})` : e.name)).join(', ')}`);
-  if (s.dataClassification.length) lines.push(`  data-classification: ${s.dataClassification.join(', ')}`);
-  for (const c of s.constraints) lines.push(`  constraint: ${c}`);
+  const lines = ['system:', `  name: ${scalar(s.name)}`];
+  if (s.externals.length) lines.push(`  external: ${scalar(s.externals.map((e) => (e.role ? `${e.name} (${e.role})` : e.name)).join(', '))}`);
+  if (s.dataClassification.length) lines.push(`  data-classification: ${scalar(s.dataClassification.join(', '))}`);
+  if (s.constraints.length) lines.push(`  constraints[${s.constraints.length}]:`, ...s.constraints.map((c) => `    - ${scalar(c)}`)); // a list: one key per constraint would repeat it
   return lines;
 }
 
@@ -62,7 +64,7 @@ function systemLines(model) {
 function countLines(model) {
   const { counts } = summarize(model);
   const rows = Object.entries(counts);
-  return [`counts[${rows.length}]:`, ...rows.map(([k, v]) => `  ${k}: ${v}`)];
+  return ['counts:', ...rows.map(([k, v]) => `  ${k}: ${v}`)];
 }
 
 /* The team that owns a service, or '' when it has none; a bare `team` or an empty `team:` is none. */

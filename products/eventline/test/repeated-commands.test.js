@@ -174,7 +174,7 @@ test('#62: deps and policies treat the name as one command', () => {
   fs.writeFileSync(file, REPRO);
   const out = execFileSync(process.execPath, [path.join(root, 'bin', 'eventline-axi'), 'deps', file, 'save'], { encoding: 'utf8' });
   assert.match(out, /kind: command/);
-  assert.match(out, /event:item-saved,event:other-saved/);
+  assert.match(out, /"event:item-saved","event:other-saved"/);
 });
 
 test('#62: missing-default and scenario-then-mismatch still look a command up per caller', () => {

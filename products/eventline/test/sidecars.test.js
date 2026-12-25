@@ -170,7 +170,7 @@ test('--extension loads a module by package name and by path, repeatably', () =>
   const dir = tmp({ 'shop.dsl': SAVE, [EXT]: 'own save\n' });
   const byName = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']);
   assert.equal(byName.status, 1);
-  assert.match(byName.stdout, /error,example\.parse,"Expected ""owner <element> <team>"" or ""note <text>""",shop\.example:1\n/);
+  assert.match(byName.stdout, /error,example\.parse,"Expected \\"owner <element> <team>\\" or \\"note <text>\\"","shop\.example:1"\n/);
   const mod = tmp({ 'ext/arch.js': `module.exports = require(${JSON.stringify(require.resolve('@productline/kernel/example'))});\n`, 'ext/other.js': `const { defineExtension } = require(${JSON.stringify(require.resolve('@productline/kernel'))});\nmodule.exports = { default: defineExtension({ namespace: 'other', version: '1.0.0', requires: { eventline: '^1.22' } }) };\n` });
   const byPath = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', './ext/arch.js', '--extension', './ext/other.js', '-f', 'json'], mod);
   assert.equal(byPath.status, 1, byPath.stderr); // -f json exits 1 on the same error as the text output (#177)
@@ -231,8 +231,8 @@ test('text output prints file:line when more than one file was read, and plain l
   const plain = cli(['validate', path.join(dir, 'shop.dsl')]).stdout;
   assert.match(plain, /command-inputs,.*,1\n/);
   const both = cli(['validate', path.join(dir, 'shop.dsl'), '--extension', '@productline/kernel/example']).stdout;
-  assert.match(both, /command-inputs,.*,shop\.dsl:1\n/);
-  assert.match(both, /error,example\.parse,.*,shop\.example:1\n/);
+  assert.match(both, /command-inputs,.*,"shop\.dsl:1"\n/);
+  assert.match(both, /error,example\.parse,.*,"shop\.example:1"\n/);
 });
 
 /* ------------------------------------------------------------------ User Story 5: eventline-axi/node -- */
