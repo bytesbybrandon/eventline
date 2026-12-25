@@ -14,3 +14,6 @@ export const ROUTES: readonly string[] = [
 
 // productline's known routes below its address (spec 071 research R2).
 export const PRODUCTLINE_ROUTES: readonly string[] = ["/"];
+
+// frontline's known routes below its address (spec 075 FR-003).
+export const FRONTLINE_ROUTES: readonly string[] = ["/"];

@@ -1,0 +1,80 @@
+// Spec 075 FR-016: the page shows what frontline-axi prints. runFrontline, as the page calls it, against frontline() and its rows
+// on the eventline-axi that frontline-axi itself resolves, the CLI's, on every fixture; and the binary itself on one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
+import { runFrontline, FILE } from '../src/lib/frontline.ts';
+import { statesOf, gapsOn, readAddress, writeAddress } from '../src/lib/frontline-view.ts';
+
+const require = createRequire(import.meta.url);
+const entry = require.resolve('frontline-axi');
+const cliEventline = createRequire(entry)('eventline-axi');
+const pkg = path.dirname(require.resolve('frontline-axi/package.json'));
+const fixtures = path.join(pkg, 'test', 'fixtures');
+const bin = path.join(pkg, 'bin', 'frontline-axi.mjs');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const read = (f) => fs.readFileSync(path.join(fixtures, f), 'utf8');
+const strip = (data) => JSON.parse(JSON.stringify(data, (k, v) => (['command', 'view', 'element', 'policy'].includes(k) ? undefined : v)));
+
+for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
+  test(`${file}: the page's result is frontline() and its rows on the CLI's eventline (FR-016)`, () => {
+    const text = read(file);
+    const r = frontline(text, { parse: cliEventline.parse, check: cliEventline.check, file: FILE });
+    const got = runFrontline(text);
+    assert.equal(got.ok, true);
+    assert.deepEqual(got, {
+      ok: true, counts: countsOf(r), ...screenRows(r), findings: findingRows(r), html: r.html,
+      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null,
+    });
+  });
+}
+
+test('billing.dsl: the frontline-axi binary prints the same counts and draws the same wireframe (FR-016)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-page-'));
+  fs.copyFileSync(path.join(fixtures, 'billing.dsl'), path.join(dir, FILE));
+  const run = (...args) => spawnSync(process.execPath, [bin, ...args], { cwd: dir, encoding: 'utf8' });
+  const got = runFrontline(read('billing.dsl'));
+  assert.deepEqual(JSON.parse(run(FILE, '-f', 'json').stdout).counts, got.counts);
+  assert.equal(run('draw', FILE, '-o', 'out.html').status, 0);
+  assert.equal(fs.readFileSync(path.join(dir, 'out.html'), 'utf8'), got.html);
+  const broken = 'system A {\n  actor\n';
+  fs.writeFileSync(path.join(dir, FILE), broken);
+  assert.equal(`error: ${runFrontline(broken).message}\n`, run(FILE).stderr);
+});
+
+test('an error that is not a parse error is worded as the CLI words its exit 70', () => {
+  assert.deepEqual(runFrontline('', () => { throw new Error('boom'); }), { ok: false, message: 'frontline hit an unexpected error: boom' });
+});
+
+test('the examples are the fixtures, byte for byte (FR-012)', () => {
+  for (const f of ['billing.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl']) {
+    assert.equal(fs.readFileSync(path.join(here, '..', 'src', 'examples', 'frontline', f), 'utf8'), read(f), f);
+  }
+});
+
+test('a screen\'s states and gap count come from the engine\'s data', () => {
+  const got = runFrontline(read('billing.dsl'));
+  const invoices = got.drawn.find((s) => s.name === 'InvoicesPage');
+  assert.deepEqual(statesOf(invoices), [{ id: 'normal', label: 'Normal', gap: false }, { id: 'reject:AMOUNT_INVALID', label: 'AMOUNT_INVALID', gap: true }]);
+  // AMOUNT_INVALID with no message, accountId typed by the person, and nothing shown on success.
+  assert.equal(gapsOn(got.coverage, invoices), 3);
+  const ui = runFrontline(read('twitter-ui.dsl')).drawn;
+  const states = ui.flatMap(statesOf).map((s) => s.id);
+  assert.ok(states.some((s) => s.startsWith('empty:')), states.join(' '));
+});
+
+test('the address keeps the example, the size, the screen and the state, and drops the defaults', () => {
+  const models = ['billing', 'twitter-pure', 'twitter-ui'];
+  assert.deepEqual(readAddress('', models), { model: 'billing', screen: null, state: 'normal', size: 'desktop' });
+  assert.deepEqual(readAddress('?model=nope&size=huge', models), { model: 'billing', screen: null, state: 'normal', size: 'desktop' });
+  const a = { model: 'twitter-ui', screen: 'TimelineScreen', state: 'empty:Timeline', size: 'phone' };
+  assert.equal(writeAddress(a), '?model=twitter-ui&size=phone&screen=TimelineScreen&state=empty%3ATimeline');
+  assert.deepEqual(readAddress(writeAddress(a), models), a);
+  assert.equal(writeAddress({ ...a, size: 'desktop', screen: null, state: 'normal' }), '?model=twitter-ui');
+});

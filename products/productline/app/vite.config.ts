@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import fs from "node:fs";
 import path from "node:path";
-import { ROUTES, PRODUCTLINE_ROUTES } from "./src/routes.ts";
+import { ROUTES, PRODUCTLINE_ROUTES, FRONTLINE_ROUTES } from "./src/routes.ts";
 
 // The addresses below the Pages site, written only in pages.json (spec 010 FR-009, spec 071).
 const pages = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../pages.json"), "utf8"));
@@ -10,6 +10,21 @@ const pages = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../.
 const src = (p: string) => path.resolve(import.meta.dirname, "src", p);
 // productline's store, as Vite resolves it through the workspace link: its real path, never the package name.
 const store = fs.realpathSync(path.resolve(import.meta.dirname, "../src"));
+// archline's engine and frontline's, the same way (spec 075 FR-007).
+const archlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../../archline"));
+const frontlineEngine = fs.realpathSync(path.resolve(import.meta.dirname, "../../frontline"));
+// What only frontline's build may hold (spec 075 FR-007).
+const FRONTLINE_ONLY = [
+  src("route-tables/frontline.tsx"),
+  src("frontline-main.tsx"),
+  src("pages/Frontline.tsx"),
+  src("pages/FrontlineNotFound.tsx"),
+  src("components/frontline"),
+  src("lib/frontline.ts"),
+  src("lib/frontline-view.ts"),
+  src("styles/frontline.css"),
+  frontlineEngine,
+];
 
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
 const FORBIDDEN: Record<string, string[]> = {
@@ -24,6 +39,7 @@ const FORBIDDEN: Record<string, string[]> = {
     src("lib/share-link.ts"),
     src("hooks/use-archline-document.ts"),
     src("hooks/use-share-links.ts"),
+    ...FRONTLINE_ONLY,
   ],
   archline: [
     src("route-tables/productline.tsx"),
@@ -31,6 +47,22 @@ const FORBIDDEN: Record<string, string[]> = {
     src("hooks/use-project.ts"),
     src("lib/project.ts"),
     src("lib/project-store.ts"),
+    store,
+    ...FRONTLINE_ONLY,
+  ],
+  frontline: [
+    src("route-tables/archline.tsx"),
+    src("route-tables/productline.tsx"),
+    src("pages/Landing.tsx"),
+    src("pages/Docs.tsx"),
+    src("pages/Index.tsx"),
+    src("pages/Project.tsx"),
+    src("main.tsx"),
+    src("lib/engine.ts"),
+    src("lib/archline.ts"),
+    src("lib/project.ts"),
+    src("lib/project-store.ts"),
+    archlineEngine,
     store,
   ],
 };
@@ -62,6 +94,15 @@ function moduleGraphCheck(mode: string): Plugin {
   };
 }
 
+// frontline's build starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
+// "pre", so the swap happens before Vite reads the entry from the page.
+function frontlineEntry(): Plugin {
+  return {
+    name: "frontline-entry",
+    transformIndexHtml: { order: "pre", handler: (html) => html.replace("/src/main.tsx", "/src/frontline-main.tsx") },
+  };
+}
+
 // GitHub Pages has no fallback to index.html, so the build writes a copy for every known route (spec 010 FR-010).
 function routeCopies(routes: readonly string[]): Plugin {
   let outDir = "";
@@ -83,22 +124,30 @@ function routeCopies(routes: readonly string[]): Plugin {
 }
 
 /**
- * The Vite config. `vite build` is archline's build and `vite build --mode productline` is productline's (spec 071 research R2):
- * the mode picks the base, the route copies, the output folder and the route table.
+ * The Vite config. `vite build` is archline's build, `vite build --mode productline` is productline's (spec 071 research R2)
+ * and `vite build --mode frontline` is frontline's (spec 075): the mode picks the base, the route copies, the output folder,
+ * the route table and, for frontline, the entry.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (build config, run once per build or dev start)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
- * - Branch Coverage: both modes run in every app build; build config is not in the node --test lcov; target >= 70%
- * - CRAP Score: 2.0 computed; threshold <= 25
+ * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Branch Coverage: every mode runs in every app build; build config is not in the node --test lcov; target >= 70%
+ * - CRAP Score: 3.0 computed; threshold <= 25
  * - Caching: none
  */
+// Each build's base, route copies and output folder.
+const BUILDS = {
+  archline: { base: pages.archline, routes: ROUTES, outDir: "dist" },
+  productline: { base: pages.productline, routes: PRODUCTLINE_ROUTES, outDir: "dist-productline" },
+  frontline: { base: pages.frontline, routes: FRONTLINE_ROUTES, outDir: "dist-frontline" },
+};
+
 export default defineConfig(({ mode }) => {
-  const productline = mode === "productline";
-  const build = productline ? "productline" : "archline";
+  const build = mode === "productline" || mode === "frontline" ? mode : "archline";
+  const { base, routes, outDir } = BUILDS[build];
   return {
-    base: productline ? pages.productline : pages.archline,
+    base,
     server: {
       host: "::",
       port: 8080,
@@ -106,8 +155,8 @@ export default defineConfig(({ mode }) => {
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
     define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
-    build: { manifest: true, outDir: productline ? "dist-productline" : "dist" },
-    plugins: [react(), routeCopies(productline ? PRODUCTLINE_ROUTES : ROUTES), moduleGraphCheck(build)],
+    build: { manifest: true, outDir },
+    plugins: [...(build === "frontline" ? [frontlineEntry()] : []), react(), routeCopies(routes), moduleGraphCheck(build)],
     resolve: {
       // The route table comes before "@", which would otherwise take "@/route-table" as a file in src/.
       alias: [

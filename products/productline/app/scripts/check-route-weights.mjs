@@ -1,6 +1,6 @@
-// Spec 010 SC-007 and spec 071 FR-005: the compressed JavaScript each route loads, read from the production builds (#276).
-// It runs after both builds and fails when a route is over its ceiling: the shared frontend guide's for a public page,
-// its own for archline's /app, and the same for productline's /, which is a workspace too.
+// Spec 010 SC-007, spec 071 FR-005 and spec 075 FR-017: the compressed JavaScript each route loads, read from the production builds (#276).
+// It runs after the three builds and fails when a route is over its ceiling: the shared frontend guide's for a public page,
+// its own for archline's /app, and the same for productline's / and frontline's /, which are workspaces too.
 import fs from "node:fs";
 import { gzipSync } from "node:zlib";
 
@@ -18,6 +18,8 @@ const BUILDS = [
     ],
   },
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }] },
+  // frontline's / runs the engine on the model, a workspace too (spec 075 FR-017, the team lead's answer to Q1).
+  { name: "frontline", dist: "../dist-frontline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }] },
 ];
 
 /**
