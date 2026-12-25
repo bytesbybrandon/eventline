@@ -27,7 +27,7 @@
 
 ## Phase 5: Polish
 
-- [ ] T011 Add one line on `npm run dev` to `CONTRIBUTING.md` and refresh `.documentation/project.json` through docs-steward maintain mode, after the owner approves the plan
+- [X] T011 Add one line on `npm run dev` to `CONTRIBUTING.md` and refresh `.documentation/project.json` through docs-steward maintain mode, after the owner approves the plan
 - [ ] T012 Run `node scripts/build-site.js` (no diff), `npm test` from the root, the measure commands from CI, the pack list and bundle sizes, a busy port check, and the quickstart in Chromium with reload counts
 
 ## Dependencies
