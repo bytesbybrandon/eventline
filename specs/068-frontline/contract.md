@@ -50,7 +50,11 @@ These follow from the brief's mapping table and from eventline's rule that a dia
 9. `@update(async)` draws a "not caught up yet" state on the read model block.
 10. Who sees a screen is the union of the actors of its commands; eventline matches actors without regard to case, so `user` is the declared `User` (LANGUAGE.md line 1246).
 11. Movement between screens comes only from a `flow`; the prototype walks its steps in order.
-12. Commands run by a worker or policy, and triggers of type endpoint, cli or agent, get no screen.
+12. Commands run by an automation, and triggers of type endpoint, cli or agent, get no screen.
+    A name is an automation, not a person, if a policy runs it or if it is declared as a worker or a service, even where it is written in an actor's place, as in `waf-bot -> applyRateLimit`.
+    Names are matched without regard to case, as in rule 10.
+    An automation's command is never suggested a screen and never reported as missing one; it is on a screen only where a `@trigger(type=ui, name=...)` puts it there.
+    A name that is neither declared as a worker or a service nor run by a policy counts as a person, because nothing in the model says otherwise.
 13. Anything the model leaves unsaid is drawn in the marked gap style and listed, never filled in.
 
 **Refines the brief, decision 7:** two states are frontline conventions, not model facts, and are drawn with a "convention" tag:
@@ -67,9 +71,9 @@ On twitter-pure that gives one screen holding all five commands and no read mode
 The rule frontline uses reads the read models instead, for elements with no ui trigger:
 
 1. Every read model not marked `@projection` gets a suggested screen named `<ReadModel>Screen`.
-2. A command started by an actor goes on the suggested screen of every read model whose key names are all among the command's parameters.
+2. A command started by a person, which excludes the automations of rule 12 in 1.1, goes on the suggested screen of every read model whose key names are all among the command's parameters.
 3. Its other parameters become inputs on that screen.
-4. A command that matches no read model gets its own form screen, `<Command>Screen`.
+4. A person's command that matches no read model gets its own form screen, `<Command>Screen`.
 5. Every suggestion shows the exact `@trigger` line that would make it real, for the user to copy into the model.
 
 It matches by exact name only, so it never guesses that `targetUserId` means a profile's `userId`.
@@ -390,6 +394,7 @@ Each decision below is decided by the owner on 2026-12-25.
 1. **Suggested screens rule.**
    The brief's "one per actor and context" gives twitter-pure one screen with five commands and no data.
    Decided: the read-model rule in 1.2.
+   Added by the owner later on 2026-12-25: an automation's commands get no suggested screen, with automations defined in rule 12 of 1.1; the rule for read models stays as it was.
 2. **Where frontline's own facts live.**
    Decided: screens stay as eventline's own `@trigger` lines, and messages, empty-state text and layout choices go in a `.front` sidecar beside the model, such as `billing.front`, which the kernel already reads, so the model stays clean.
 3. **`*-rejected` events are not refusals.**

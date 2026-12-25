@@ -37,7 +37,7 @@
       <caption class="sr">The five checks</caption>
       <thead><tr><th scope="col">Check</th><th scope="col">Reads</th><th scope="col">Clears when</th></tr></thead>
       <tbody>
-        <tr><th scope="row"><a href="#command">Command with no screen</a></th><td>A command an <code>actor</code> starts</td><td>It has a <code>type=ui</code> trigger</td></tr>
+        <tr><th scope="row"><a href="#command">Command with no screen</a></th><td>A command a person starts</td><td>It has a <code>type=ui</code> trigger</td></tr>
         <tr><th scope="row"><a href="#readmodel">Read model with no screen</a></th><td><code>readmodel</code></td><td>It has a trigger, or is a <code>@projection</code></td></tr>
         <tr><th scope="row"><a href="#message">Refusal with no message</a></th><td><code>reject CODE</code></td><td>The code has a message</td></tr>
         <tr><th scope="row"><a href="#empty">List with no empty state</a></th><td><code>@query(returns=list)</code></td><td>The list has empty text</td></tr>
@@ -51,7 +51,13 @@
   --[default]--&gt; [damage-reported { toolId, note }]</pre>
     <p>frontline suggests a screen for the same actor. Accept it, and this line is added to your model:</p>
     <pre class="code" tabindex="0" aria-label="The trigger frontline writes"><span class="new">@trigger(type=ui, name="RepairsPage", part="Report form")</span></pre>
-    <p>Commands reached only by an endpoint, a command line tool, an agent or a worker need no screen, so they are never reported.</p>
+    <p>Commands reached only by an endpoint, a command line tool, an agent or an automation need no screen, so they are never reported.</p>
+    <p>A name is an automation if a policy runs it, or if you declare it as a worker or a service. If a bot's command is reported here, declare the bot as a service and the gap clears:</p>
+    <pre class="code" tabindex="0" aria-label="A bot declared as a service"><span class="new">service waf-bot { kind: worker }</span>
+
+waf-bot -&gt; applyRateLimit(ip: text)
+  --[default]--&gt; [rate-limit-applied { ip }]</pre>
+    <p>To show an automation's command on a screen anyway, give it a <code>type=ui</code> trigger.</p>
 
     <h2 id="readmodel">Read model with no screen</h2>
     <p>A read model may be meant for people, or only for other parts of the system. The model can say which. If no person reads it, mark it <code>@projection</code> and the gap clears:</p>
