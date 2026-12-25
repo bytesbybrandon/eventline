@@ -86,7 +86,7 @@ export function parseArch(text, { services = null, readModels = null, workers = 
     ...STYLE_DEFAULTS, groupings: [], scaling: {}, compute: {}, target: null, zones: null, stores: [], primaries: {}, caches: {}, cdn: {}, tenancy: null,
     operations: { fallback: null, lines: [] }, workflows: {}, undos: [], deadLetter: null,
   };
-  for (const m of MODULES) if (active.has(m.name)) m.resolve(overlay[m.name], fields, { scoped });
+  for (const m of MODULES) if (active.has(m.name)) m.resolve(overlay[m.name], fields, { scoped, ids });
   fields.groupings = fields.groupings.sort((a, b) => a.line - b.line).map(({ line, ...g }) => g);
 
   return { ok: !diagnostics.some((d) => d.severity === 'error'), diagnostics, overlay: { ...overlay, core: { ...overlay.core, active } }, fields };

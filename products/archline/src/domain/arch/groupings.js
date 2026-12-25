@@ -1,5 +1,5 @@
 // What `group` (style: services share one store) and `unit` (deploy: services ship as one) have in common.
-import { elementKey } from '../keys.js';
+import { namedKey } from '../keys.js';
 import { isName } from './lexer.js';
 
 export const GROUP_LABEL_MAX = 40;
@@ -17,17 +17,17 @@ export const GROUP_LABEL_MAX = 40;
  */
 export const slug = (label) => String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 /**
- * The key of the microservice with this name.
+ * The key of the microservice with this name: by the @id the draft's ids give it, else by the name (spec 011).
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(1)
+ * - Complexity: O(i) where i = ids, from namedKey
  * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-export const serviceKey = (name) => elementKey('microservice', name);
+export const serviceKey = (name, ids) => namedKey('microservice', ['service'], name, ids);
 
 /**
  * Reads a group or unit statement into a grouping with its id, label and unique services, or reports what is wrong.
@@ -61,13 +61,13 @@ export function parseGrouping(st, ctx, share, into) {
  *
  * # Performance & Risk Budget
  * - Tier: P0 (edit loop < 50 ms at 10x)
- * - Complexity: O(v) where v = its services
+ * - Complexity: O(v · i) where v = its services, i = ids, a serviceKey per service
  * - Cyclomatic Complexity (CC): 1 measured; target <= 8
  * - Branch Coverage: 100% measured; target >= 90%
  * - CRAP Score: 1.0 measured; threshold <= 10
  * - Caching: none
  */
-export const toGrouping = (g) => ({ id: g.id, label: g.label, share: g.share, services: g.services.map(serviceKey), line: g.line });
+export const toGrouping = (g, ids) => ({ id: g.id, label: g.label, share: g.share, services: g.services.map((s) => serviceKey(s, ids)), line: g.line });
 
 /**
  * Names must differ, and a service can be in one grouping only. Each conflict is reported on the later statement.
