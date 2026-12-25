@@ -1,6 +1,6 @@
 # Feature Specification: frontline engine and CLI, the first end-to-end slice
 
-**Feature Directory**: `specs/069-frontline-engine`
+**Feature Directory**: `specs/070-frontline-engine`
 
 **Created**: 2026-12-25
 
@@ -127,7 +127,7 @@ Every other element and gap of contract 1.4 is accepted in a later slice.
   The file MUST load nothing external: no external script, style, font, image or iframe, and every link points into its own source section (`#L<n>`); a test MUST assert the output holds no `http://` or `https://` URL and no `src`, `href` or `url()` that is not a `#` fragment.
 - **FR-008**: Given the same model text, the CLI MUST write byte-identical HTML and print identical text.
 - **FR-009**: The root workspace (already `products/*`) and `package-lock.json` MUST include frontline, and CI MUST run frontline's tests (through the root `npm test`) and `npm run measure` in `products/frontline`, which MUST pass at each function's tier limit with no allow list, and the disclosure-guard job's `packages` list in `ci.yml` MUST include `products/frontline`.
-- **FR-010**: The contract MUST be committed as `specs/068-frontline/contract.md`, unchanged, its worked-example folder under `specs/068-frontline/examples/`, unchanged, and the four models as frontline test fixtures, unchanged.
+- **FR-010**: The contract MUST be committed as `specs/068-frontline/contract.md`, unchanged except for the owner's note that the productline brief supersedes its section 3 and decisions 8 and 9, its worked-example folder under `specs/068-frontline/examples/`, unchanged, and the four models as frontline test fixtures, unchanged.
 - **FR-011**: This feature MUST NOT change `products/eventline/`, `products/archline/`, `pages.json`, `scripts/build-pages.js`, `pages/index.html` or the Pages workflow.
 
 ### Key Entities
@@ -151,6 +151,6 @@ Every other element and gap of contract 1.4 is accepted in a later slice.
 ## Assumptions
 
 - The `.front` sidecar (contract 2.3, decision 2) is not in this slice; it comes in a later slice with the layout choices, and the inline form read here is read the same way.
-- The flows, the prototype, token import, the app, the site, the docs site and Pages wiring are later slices (contract 3.4).
+- The flows, the prototype and token import are later slices; frontline has no app, site or docs site of its own, because the productline brief (specs/069-productline/brief.md) makes its engine the Screens aspect of the productline app, superseding contract section 3 and decisions 8 and 9.
 - Every element of the wireframe is plain grey, as `wireframes.html` draws it; no visual identity.
-- `specs/constitution.md` is eventline's; frontline keeps its first three principles by analogy (pure engine, draws only what the model states, one engine for CLI and app) and needs no constitution change.
+- `specs/constitution.md` is eventline's; frontline keeps its first three principles by analogy (pure engine, draws only what the model states, one engine for the CLI and the productline app) and needs no constitution change.

@@ -16,7 +16,7 @@ CI gains a frontline measure step and a disclosure-guard entry; the lockfile gai
 **Primary Dependencies**: `eventline-axi` 1.29.0 and `@productline/kernel` 0.1.2, each pinned to its npm tarball as in `products/archline/package.json`; no others.
 **Storage**: none; the CLI reads one `.dsl` file and writes one `.html` file.
 **Testing**: `node --test` in `products/frontline/test/`, run by the root `npm test` through the workspaces; CLI tests spawn `bin/frontline.mjs`, whose coverage `scripts/measure.js` collects through `NODE_V8_COVERAGE`.
-**Target Platform**: a terminal and any browser opening a local file; the engine also runs unchanged in the browser app of the next slice.
+**Target Platform**: a terminal and any browser opening a local file; the engine also runs unchanged as the Screens aspect of the productline app (specs/069-productline/brief.md).
 **Project Type**: a library engine plus a CLI in one workspace package.
 **Performance Goals**: a run on any of the four fixtures under 200 ms on a developer machine; the engine is linear in model size.
 **Constraints**: the engine touches no file system or network (spec FR-002); the HTML loads nothing external (FR-007); output byte-identical for the same input (FR-008); every function within its tier's CRAP limit with no allow list (FR-009); docs one sentence per line, no em dashes.
@@ -30,7 +30,7 @@ CI gains a frontline measure step and a disclosure-guard entry; the lockfile gai
 |---|---|---|
 | I. Pure Library Core | the engine (`src/`) imports only the kernel (default import, as archline) and takes `parse` and `check` as arguments; a test asserts `src/` imports no `eventline-axi` and no `node:` module; only `bin/` reads and writes files; a test asserts `src/` imports no `node:` module | pass |
 | II. The Model Is the Only Source of Truth | every drawn element comes from a model line or is a gap or a tagged convention; nothing is filled in (contract 1.1 rule 13) | pass |
-| III. One Implementation | the CLI and the later app share the engine; `@front` is read only by `check()`, whose overlay the engine captures (FR-003a) | pass |
+| III. One Implementation | the CLI and the productline app's Screens aspect share the engine; `@front` is read only by `check()`, whose overlay the engine captures (FR-003a) | pass |
 | IV. Performance | no eventline bundle changes; frontline's functions held to their tier's CRAP limit in CI | pass |
 | V. Generated docs | `products/frontline/README.md` written through docs-steward; no file added to `products/eventline/docs/` | pass |
 | VI. Verified changes | root `npm test`, frontline `npm run measure`, the CLI on four fixtures, Chromium screenshots | pass |
@@ -45,7 +45,7 @@ After design: unchanged.
 specs/068-frontline/
 ├── contract.md            # the owner's locked contract, verbatim
 └── examples/              # its worked-example folder, verbatim
-specs/069-frontline-engine/
+specs/070-frontline-engine/
 ├── spec.md
 ├── plan.md
 ├── research.md

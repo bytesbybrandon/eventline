@@ -1,6 +1,7 @@
 # frontline build contract
 
 Status: locked 2026-12-25, after the owner accepted every recommendation ("accept recs").
+Section 3 and decisions 8 and 9 are superseded by the productline brief (specs/069-productline/brief.md): frontline's engine becomes the Screens aspect of the productline app and has no app of its own.
 Drafted 2026-12-24.
 Source of truth: `specs/068-frontline/brief.md` on `chore/dev-all-products`.
 Language: `products/eventline/docs/LANGUAGE.md` on `main`.

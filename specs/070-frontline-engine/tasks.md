@@ -1,6 +1,6 @@
 # Tasks: frontline engine and CLI, the first end-to-end slice
 
-**Input**: `specs/069-frontline-engine/`
+**Input**: `specs/070-frontline-engine/`
 **Tests**: in `products/frontline/test/`, required by SC-001 to SC-005; written before the code they test.
 **Scope**: the engine, the CLI, CI wiring and the README; no app, site, docs site or Pages change.
 
