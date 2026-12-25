@@ -1,59 +1,10 @@
 // Architecture as archline draws it: its engine works out the parts, and its own layout places and joins them.
-// Both come from archline's dev server, which `npm run dev` runs on the same port, and the look is its theme.css.
+// Both come through archdoc.js, and the look is archline's theme.css.
 // Only the SVG is written here, after DiagramCanvas.tsx, because this page has no React.
-import { at, esc } from '../shared.js';
+import { esc } from '../shared.js';
+import { design, lib, place, traffic, trouble } from './archdoc.js';
 
-const from = (file) => import(/* @vite-ignore */ at(`../archline/src/lib/${file}`));
 const KIND_MAX = 21; // letters of the bottom line that fit beside the count
-
-let lib;
-let place;
-let traffic;
-let engine;
-let last = {}; // the design made last, because one redraw asks for it more than once
-
-export async function loadArchline() {
-  const [archline, layout, dots, { createEngine }] = await Promise.all([from('archline.ts'), from('layout.ts'), from('traffic.ts'), from('engine.ts')]);
-  lib = archline;
-  place = layout;
-  traffic = dots;
-  engine = createEngine();
-}
-
-function must(result) {
-  if (!result.ok) throw new Error(result.error.message);
-  return result.value;
-}
-
-/* The three choices in archline's header, with its own names for them. */
-export function styles() {
-  const named = (values, labels) => values.map((v) => [v, labels[v]]);
-  return [
-    ['mode', 'Communication', named(lib.MODES, lib.MODE_LABELS)],
-    ['persistence', 'Persistence', named(lib.PERSISTENCES, lib.PERSISTENCE_LABELS)],
-    ['topology', 'Topology', named(lib.TOPOLOGIES, lib.TOPOLOGY_LABELS)],
-  ];
-}
-
-/* The design archline makes of the text, in the chosen style and with the chosen caches. */
-function design(text, { cached, style }) {
-  const key = JSON.stringify([text, [...cached], style]);
-  if (last.key === key) return last;
-  let doc = must(engine.importDraft(engine.initialState(), must(lib.importEventline(text))));
-  doc = must(engine.changeStyle(doc, style.mode));
-  doc = must(engine.changePersistence(doc, style.persistence));
-  doc = must(engine.changeTopology(doc, style.topology));
-  for (const name of cached) {
-    const found = lib.readModelsOf(doc.draft).find((rm) => rm.label === name);
-    if (found) doc = must(engine.setCache(doc, { readModel: found.key, engine: 'redis', ttl: '5m' }));
-  }
-  const view = lib.project(doc);
-  last = { key, view, traffic: traffic.trafficOf(view, lib.metrics(doc, view)) };
-  return last;
-}
-
-/* The names of the parts that a name of the model runs in. */
-export const partsFor = (text, choices, name) => [...new Set(design(text, choices).view.nodes.filter((n) => n.sourceRefs.includes(name)).map((n) => n.label))];
 
 /* The lucide icons archline gives each kind. */
 const path = (...ds) => ds.map((d) => `<path d="${d}"/>`).join('');
@@ -93,11 +44,12 @@ function nodeSvg(n, p, chosen, names) {
 }
 
 /* `known(name)` says whether a name can be selected. A part that stands for such names is something to press. */
-export function archSvg(text, choices, chosen, known) {
-  const { view, traffic: load } = design(text, choices);
+export function archSvg(animate, chosen, known) {
+  if (trouble) throw new Error(trouble);
+  const { view, traffic: load } = design();
   const partAt = new Map(view.nodes.map((n) => [n.id, traffic.partOf(n)]));
   const dots = (edge, d) => {
-    const count = choices.animate ? traffic.dotsBetween(partAt.get(edge.from), partAt.get(edge.to), edge.pull, load) : 0;
+    const count = animate ? traffic.dotsBetween(partAt.get(edge.from), partAt.get(edge.to), edge.pull, load) : 0;
     return Array.from({ length: count }, (_, i) => `<circle r="3" class="al-edge-dot"><animateMotion path="${d}" dur="2.4s" begin="${(-2.4 * i) / count}s" repeatCount="indefinite"/></circle>`).join('');
   };
   const { GRID, bounds, layoutNodes, routeEdges } = place;

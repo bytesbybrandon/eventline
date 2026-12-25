@@ -67,6 +67,12 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - **Hide DSL**, beside the file name, gives the whole width to the drawing, and **Show DSL** brings the text back at the same width, on the lines of what is selected.
 - **Fit** shows all of the Model drawing at once, and pressing it again goes back to full size.
 - A page in Screens stays in the middle at a normal page width, however wide the window is.
+- **billing.arch**, beside `billing.dsl`, is archline's Arch tab: the architecture as text, with its problems under it.
+  The drawing follows as you type, so there is no Apply; with an error in the text, it keeps its last good version and says so.
+- **Add a line** lists archline's statements, written with the names of this model, and pressing one puts it in the text.
+- That text is the only record of the choices: the controls and the cache button write lines in it, and typing a line sets them.
+- Selecting a name marks its lines in the `.arch` text too, and clicking a name there selects it everywhere.
+- Hiding Architecture takes its text away with it, and adding it again brings both back.
 - Architecture has archline's own controls: communication, persistence, topology, and **Animate** for the traffic.
 - Screens has frontline's: all screens at once, wireframe or full design, identity, phone width, and every state a screen can be in.
 - The arrow beside the three sides folds them down to their headings, and a heading then says how many warnings it is hiding.
@@ -80,7 +86,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - A block that is still in the model glides to its new place, and one whose name was retyped stays the same block.
 - A large model starts zoomed in on the selected block, so its names stay readable.
 - **Full drawing** is the working drawing of one side, which holds more than a block can.
-- `app/arch.js` draws Architecture with archline's engine, layout and theme, loaded from the archline address on the same port.
+- `app/archdoc.js` keeps archline's document, with its engine and layout loaded from the archline address on the same port, and `app/arch.js` draws it with archline's theme.
 - Pressing any part of a drawing lights its lines in the text, with eventline's rules: all of a definition, the lines where an actor acts, and every line that writes an event.
 - A part of the Architecture drawing can stand for several names: their lines are all lit, one of them more strongly, and pressing it again goes on to the next.
 - `app/pan.js` lets you drag that drawing from anywhere, and zoom it with the wheel, a pinch or the buttons; **Fit** shows all of it.
@@ -90,7 +96,7 @@ Under that, the selected block is unfolded into its three sides, which are also 
 
 - The blocks on the home page and in the docs are placed by hand for `billing.dsl`; in the app they are placed by rules, which have not been tried on a large model.
 - In the app, the model is parsed, and its full drawing made, by eventline's own browser bundle.
-- Architecture in the full drawing is archline's own; its Load, Services, Data and Arch tabs, moving parts, the timeline and the metrics are left out, apart from the cache on a read model.
+- Architecture in the full drawing is archline's own; its Load, Services and Data tabs, moving parts, the timeline and the metrics are left out, but every line those tabs write can be typed in `billing.arch`.
 - Architecture in the room is a simpler drawing made for the blocks, not archline's, and always shows the default style.
 - Frontline's coverage list, its fixes and playing a flow are left out; a state with no message written for it says so in red.
 - Screens are drawn by the renderer in the [frontline mocks](../../068-frontline/mocks/README.md), from the parsed model.
@@ -104,6 +110,8 @@ Under that, the selected block is unfolded into its three sides, which are also 
 2. Delete a closing bracket: the drawing keeps its last good version and says it is behind.
 3. Select `OverdueInvoices`, cache it, then rename it in the text: the choice is kept and flagged.
 4. With that cache in place, add Screens and select the read model: a check appears that needs both aspects.
+5. Open `billing.arch`, change `monolith` to `microservices` and watch the drawing and its controls follow, then press **Monolith** and watch the text change back.
+6. Add `zones 3` from **Add a line**, then misspell it: the drawing stays, and the line is marked with the reason.
 
 ## Questions it raises
 

@@ -76,7 +76,7 @@ function topOf(b, r) {
 
 function dress(el, b, r, cached, i) {
   const [seen, runs] = KIND[b.kind];
-  const hot = cached.has(b.id);
+  const hot = cached.get(b.id);
   const loose = b.page && !r.screens.els[b.id].screen;
   el.className = `block block--${b.kind}${b.page ? ' has-top' : ''}${loose ? ' is-loose' : ''}${hot ? ' is-cached' : ''}${el.classList.contains('is-new') ? ' is-new' : ''}`;
   el.dataset.block = b.id;
@@ -85,7 +85,7 @@ function dress(el, b, r, cached, i) {
   for (const axis of ['x', 'y', 'z']) el.style.setProperty(`--${axis}`, `${b[axis]}px`);
   el.style.setProperty('--i', Math.max(0, 7 - i)); // the lowest tier lands first
   el.innerHTML = `<div class="face face--front"><b style="${fit(b.id, 216, 20)}">${esc(b.id)}</b><i>${seen}</i></div>
-    <div class="face face--left"><b style="${fit(b.id, 190, 20)}">${esc(b.id)}</b><i>${hot ? `${runs}, redis 5m` : runs}</i></div>
+    <div class="face face--left"><b style="${fit(b.id, 190, 20)}">${esc(b.id)}</b><i>${hot ? `${runs}, ${esc([hot.name.toLowerCase(), hot.ttl].filter(Boolean).join(' '))}` : runs}</i></div>
     <div class="face face--top"><div class="ui">${topOf(b, r)}</div></div>`;
 }
 

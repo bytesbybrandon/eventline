@@ -1,7 +1,8 @@
 // The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp, still } from '../camera.js';
 import { esc, light, linesOf, paint, read, reveal, screenHtml, screenWith, start, statesOf } from '../shared.js';
-import { archSvg, loadArchline, partsFor, styles } from './arch.js';
+import { archSvg } from './arch.js';
+import { archText, caches, examples, followModel, loadArchline, newDocument, partsFor, problems, restyle, styleNow, styles, toggleCache, writeArch } from './archdoc.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
 import { panArch } from './pan.js';
@@ -24,9 +25,10 @@ const FADE = 200; // how long .sheetover takes to fade in app.css
 // open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
 // also is the other names that the pressed part of the architecture stands for.
 // fit shrinks the drawing of the model until all of it is on screen.
-// style and animate are archline's controls; level, identity, state and phone are frontline's. A screen of '' is all of them.
+// animate is archline's; level, identity, state and phone are frontline's. A screen of '' is all of them.
+// What is chosen about the architecture is not here but in its text, which archdoc.js keeps.
 const PLAIN = { mode: 'eda', persistence: 'event-sourced', topology: 'monolith' }; // archline's default style
-const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, cached: new Set(), style: { ...PLAIN }, animate: !still.matches, level: 'design', identity: 'tokens', state: 'normal', phone: false });
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, fit: false, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, animate: !still.matches, level: 'design', identity: 'tokens', state: 'normal', phone: false });
 
 let example = '';
 let ui = fresh();
@@ -34,6 +36,9 @@ let r; // the last version of the model that could be read
 let plan; // where its blocks are
 let behind = '';
 let timer;
+let archTimer;
+let file = 'dsl'; // which of the two texts is on the left
+let base = 'billing'; // what both are called
 let kick = () => {};
 let away = false; // the full drawing is out of sight: you are in the room, or it isn't facing that wall yet
 let held = null; // the wall the room still faces while the full drawing fades away
@@ -116,26 +121,44 @@ function modelSays(b) {
   return `${b.after.length ? `Runs after ${names(b.after)}.` : 'Runs on a timer.'}${sends.length ? ` Sends ${names(sends)}.` : ''}`;
 }
 
+const UNITS = { ms: 'millisecond', s: 'second', m: 'minute', h: 'hour', d: 'day' };
+
+/* A time to live such as 5m, in words. */
+function span(ttl) {
+  const [, n, unit] = /^(\d+)(\w+)$/.exec(ttl);
+  return `${n} ${UNITS[unit]}${n === '1' ? '' : 's'}`;
+}
+
 function archSays(b) {
-  if (Object.keys(PLAIN).some((key) => ui.style[key] !== PLAIN[key])) {
-    try {
-      const parts = partsFor(r.text, ui, b.id);
-      return parts.length ? `In this style it is part of: ${parts.map(esc).join(', ')}.` : 'This style draws no part for it.';
-    } catch {
-      return "archline can't draw this model."; // the drawing says why
-    }
+  const style = styleNow();
+  if (Object.keys(PLAIN).some((key) => style[key] !== PLAIN[key])) {
+    const parts = partsFor(b.id);
+    return parts.length ? `In this style it is part of: ${parts.map(esc).join(', ')}.` : 'This style draws no part for it.';
   }
   if (b.kind === 'command') return 'Handled by the API Server.';
   if (b.kind === 'event') return 'Kept in the event store.';
   if (b.kind === 'worker') return 'Runs in the background as a worker.';
-  return ui.cached.has(b.id) ? 'A read model filled from the event store, with a copy in Redis for 5 minutes.' : 'A read model filled from the event store.';
+  const copy = caches().get(b.id);
+  return `A read model filled from the event store${copy ? `, with a copy in ${esc(copy.name)}${copy.ttl ? ` for ${span(copy.ttl)}` : ''}` : ''}.`;
 }
 
 function screensSay(b) {
   if (!b.page) return '<p>It is on no screen, and it needs none.</p>';
   const said = r.screens.els[b.id].screen ? `<p>On ${code(b.page)}.</p>` : `<p class="warn">On no screen yet. Suggested for ${code(b.page)}.</p>`;
   // A check that needs two sides runs only when both are on.
-  return said + (ui.on.arch && ui.cached.has(b.id) ? '<p class="warn">It can be 5 minutes old, and no screen says so.</p>' : '');
+  const copy = ui.on.arch && caches().get(b.id);
+  return said + (copy ? `<p class="warn">It can be ${copy.ttl ? `${span(copy.ttl)} old` : 'out of date'}, and no screen says so.</p>` : '');
+}
+
+/* The lines of the architecture's text that name something the model doesn't have. They are kept until someone changes them. */
+function lostLines() {
+  const lines = $('arch-text').value.split('\n');
+  const lost = archProblems().filter((d) => d.rule === 'unknown-reference' && d.source.line).map((d) => d.source.line);
+  return [...new Set(lost)].map((n) => {
+    const line = lines[n - 1].trim();
+    const act = /^cache\b/.test(line) ? `<button type="button" data-forget="${n}">remove it</button>` : `<button type="button" data-line="${n}">change it</button>`;
+    return `<p class="lost"><code>${esc(line)}</code> names something the model doesn't have now. It is kept until you ${act}.</p>`;
+  }).join('');
 }
 
 function sideHtml(id) {
@@ -144,11 +167,10 @@ function sideHtml(id) {
   const b = plan.blocks.get(ui.chosen);
   let body = `<p>${s.asks}</p>`;
   if (b) body = id === 'model' ? `<p>${modelSays(b)}</p>` : id === 'arch' ? `<p>${archSays(b)}</p>` : screensSay(b);
-  const lost = id === 'arch' ? [...ui.cached].filter((name) => !r.els.has(name)) : [];
-  body += lost.map((name) => `<p class="lost"><code>cache ${esc(name)}</code> names nothing in the model now. It is kept until you <button type="button" data-forget="${esc(name)}">remove it</button>.</p>`).join('');
+  if (id === 'arch') body += lostLines();
   const checks = (body.match(/class="(warn|lost)"/g) || []).length;
   const flag = checks ? ` <span class="flag">${checks} to check</span>` : '';
-  const cache = id === 'arch' && b?.kind === 'view' ? `<button type="button" class="main" data-cache>${ui.cached.has(b.id) ? 'Remove the cache' : 'Cache it for 5 minutes'}</button>` : '';
+  const cache = id === 'arch' && b?.kind === 'view' ? `<button type="button" class="main" data-cache${archError() ? ' disabled' : ''}>${caches().has(b.id) ? 'Remove the cache' : 'Cache it for 5 minutes'}</button>` : '';
   const hide = id === 'model' ? '' : `<button type="button" data-hide="${id}">Hide from project</button>`;
   return `<section class="side side--${id}"><h2><button type="button" data-side="${id}" aria-pressed="${ui.stand === id}">${s.name}${flag}</button></h2>${body}<div class="do">${cache}${hide}</div></section>`;
 }
@@ -193,6 +215,120 @@ function drawText() {
   light($('editor'), ui.chosen);
 }
 
+/* ---------- the architecture's text ---------- */
+
+const archProblems = () => problems($('arch-text').value);
+const archError = () => archProblems().find((d) => d.severity === 'error');
+const SEVERITY = { error: 'Error', warn: 'Warning', info: 'Note' };
+
+/* One line as HTML, with the statement and the names of the model marked. */
+function paintArch(line) {
+  let out = '';
+  let from = 0;
+  for (const m of line.matchAll(/(\/\/.*$)|([A-Za-z_][\w-]*)/g)) {
+    const [text, comment, word] = m;
+    const look = comment ? 'c-soft' : r.events.has(word) ? 'c-event' : known(word) ? 'c-name' : '';
+    const first = !comment && !line.slice(0, m.index).trim();
+    out += esc(line.slice(from, m.index)) + (first ? `<b>${text}</b>` : look ? `<span class="${look}">${esc(text)}</span>` : text);
+    from = m.index + text.length;
+  }
+  return out + esc(line.slice(from));
+}
+
+function drawArchText() {
+  const found = archProblems();
+  const wrong = found.filter((d) => d.severity === 'error').map((d) => d.source);
+  const names = (line) => (line.replace(/\/\/.*$/, '').match(/[\w-]+/g) || []).includes(ui.chosen);
+  $('arch-mirror').innerHTML = $('arch-text').value.split('\n').map((line, i) => {
+    const look = wrong.some((s) => s.line <= i + 1 && i + 1 <= (s.endLine ?? s.line)) ? ' is-wrong' : names(line) ? ' is-lit' : '';
+    return `<span class="row${look}">${paintArch(line)}\n</span>`;
+  }).join('');
+
+  const list = found.map(({ severity, message, source: { line } }) => `<button type="button" class="is-${severity}" data-line="${line ?? 1}"><b>${SEVERITY[severity]}${line ? `, line ${line}` : ''}</b> ${esc(message)}</button>`).join('') || '<p>No problems found.</p>';
+  if ($('problems').dataset.list !== list) { // the same list again would take the focus from it, and be read out twice
+    $('problems').innerHTML = list;
+    $('problems').dataset.list = list;
+  }
+  const checks = found.filter((d) => d.severity !== 'info').length;
+  const [dsl, archFile] = $('files').children;
+  dsl.textContent = `${base}.dsl`;
+  archFile.innerHTML = `${base}.arch${checks ? `<b>${checks} to check</b>` : ''}`;
+}
+
+/* Reads the text again. With an error in it, the drawing keeps what it had. */
+function followArch() {
+  clearTimeout(archTimer);
+  writeArch($('arch-text').value);
+  drawRoom();
+  draw();
+}
+
+/* Lets a control write in the text. What was typed goes in first, and a control can't write in text with an error. */
+function change(edit) {
+  clearTimeout(archTimer);
+  if (writeArch($('arch-text').value) && !archError()) {
+    edit();
+    $('arch-text').value = archText();
+  }
+  drawRoom();
+  draw();
+}
+
+function rowIntoView(row) {
+  if (!row) return;
+  const pane = $('arch-pane');
+  const p = pane.getBoundingClientRect();
+  const { top, bottom } = row.getBoundingClientRect();
+  if (top < p.top || bottom > p.bottom) pane.scrollTop += top - p.top - p.height / 3;
+}
+
+/* Opens the text with one line selected. */
+function goToLine(n) {
+  showText(true, 'arch');
+  const lines = $('arch-text').value.split('\n');
+  const start = lines.slice(0, n - 1).reduce((sum, line) => sum + line.length + 1, 0);
+  $('arch-text').focus({ preventScroll: true });
+  $('arch-text').setSelectionRange(start, start + (lines[n - 1]?.length ?? 0));
+  rowIntoView($('arch-mirror').children[n - 1]);
+}
+
+$('arch-text').addEventListener('input', () => {
+  if (!r) return;
+  drawArchText();
+  clearTimeout(archTimer);
+  archTimer = setTimeout(followArch, PAUSE);
+});
+
+/* A name of the model is the same selection here as anywhere else. */
+function atArchCaret() {
+  const { value, selectionStart, selectionEnd } = $('arch-text');
+  if (!r || selectionStart !== selectionEnd) return;
+  const word = /[\w-]*$/.exec(value.slice(0, selectionStart))[0] + /^[\w-]*/.exec(value.slice(selectionStart))[0];
+  if (word !== ui.chosen || ui.also.length) choose(word, 'arch');
+}
+$('arch-text').addEventListener('click', atArchCaret);
+$('arch-text').addEventListener('keyup', (ev) => { if (/^(Arrow|Page|Home|End)/.test(ev.key)) atArchCaret(); });
+
+$('problems').addEventListener('click', (ev) => {
+  const line = ev.target.closest('[data-line]')?.dataset.line;
+  if (line) goToLine(Number(line));
+});
+
+$('lines').addEventListener('toggle', () => {
+  if (!$('lines').open || !r) return;
+  $('examples').innerHTML = examples().map(([title, lines]) => `<h3>${title}</h3>${lines.map(([code, note]) => `<button type="button" data-add="${esc(code)}"><code>${esc(code)}</code><span>${esc(note)}</span></button>`).join('')}`).join('');
+});
+$('examples').addEventListener('click', (ev) => {
+  const line = ev.target.closest('[data-add]')?.dataset.add;
+  if (!line) return;
+  const text = $('arch-text').value;
+  const before = text && !text.endsWith('\n') ? `${text}\n` : text;
+  $('arch-text').value = `${before}${line}\n`;
+  $('lines').open = false;
+  followArch();
+  goToLine(before.split('\n').length);
+});
+
 /* The name a box on eventline's board selects. A repeat stands for its original, and a named policy for its worker. */
 function nameOf(box) {
   const { id, kind, label } = box.dataset;
@@ -204,10 +340,10 @@ function nameOf(box) {
 
 /* ---------- the controls of each drawing ---------- */
 
-const pick = (key, label, options, now) => `<div class="pick" role="group" aria-label="${label}">${options.map(([value, words]) => `<button type="button" data-tune="${key}" data-value="${esc(value)}" aria-pressed="${value === now}">${esc(words)}</button>`).join('')}</div>`;
+const pick = (key, label, options, now, off = false) => `<div class="pick" role="group" aria-label="${label}">${options.map(([value, words]) => `<button type="button" data-tune="${key}" data-value="${esc(value)}" aria-pressed="${value === now}"${off ? ' disabled' : ''}>${esc(words)}</button>`).join('')}</div>`;
 const toggle = (key, words) => `<button type="button" data-tune="${key}" aria-pressed="${ui[key]}">${words}</button>`;
 
-const archControls = () => styles().map(([key, label, options]) => pick(key, label, options, ui.style[key])).join('') + toggle('animate', 'Animate');
+const archControls = () => styles().map(([key, label, options]) => pick(key, label, options, styleNow()[key], Boolean(archError()))).join('') + toggle('animate', 'Animate');
 
 function screenControls() {
   const level = pick('level', 'Level of detail', [['wire', 'Wireframe'], ['design', 'Full design']], ui.level);
@@ -226,10 +362,12 @@ function putControls(html) {
 $('tune').addEventListener('click', (ev) => {
   const { tune, value } = ev.target.closest('button')?.dataset || {};
   if (!tune) return;
-  if (tune in ui.style) {
-    ui.style[tune] = value;
+  if (tune in PLAIN) {
     arch.reset(); // another style is another drawing
-  } else ui[tune] = value ?? !ui[tune];
+    change(() => restyle(tune, value));
+    return;
+  }
+  ui[tune] = value ?? !ui[tune];
   drawView();
 });
 
@@ -266,7 +404,7 @@ function drawFull() {
   } else if (ui.stand === 'arch') {
     putControls(archControls());
     try {
-      $('drawing').innerHTML = archSvg(r.text, ui, ui.chosen, known);
+      $('drawing').innerHTML = archSvg(ui.animate, ui.chosen, known);
       arch.place();
     } catch (err) {
       $('drawing').innerHTML = `<p class="nothing">archline can't draw this model. ${esc(err.message)}</p>`;
@@ -297,8 +435,11 @@ function drawAround() {
   // On the model it stays on until it is pressed again; the architecture has zoom buttons to get back with.
   if (ui.stand === 'model') $('fit').setAttribute('aria-pressed', String(ui.fit));
   else $('fit').removeAttribute('aria-pressed');
-  $('state').hidden = !behind;
-  $('state').textContent = behind;
+  $('files').children[1].hidden = !ui.on.arch;
+  const wrong = ui.stand === 'arch' && archError();
+  const late = behind || (wrong ? `Behind: showing the last architecture text without an error. ${wrong.source.line ? `Line ${wrong.source.line}: ` : ''}${wrong.message}` : '');
+  $('state').hidden = !late;
+  $('state').textContent = late;
 }
 
 /* Everything but the text, which stays the same when only the view changes. */
@@ -310,12 +451,13 @@ function drawView() {
 
 function draw() {
   drawText();
+  drawArchText();
   drawView();
 }
 
 function drawRoom() {
   plan = layout(r);
-  const renamed = lay(room, plan, r, ui.cached);
+  const renamed = lay(room, plan, r, caches());
   if (!plan.blocks.has(ui.chosen) && !known(ui.chosen)) ui.chosen = renamed.get(ui.chosen) || null;
 }
 
@@ -347,6 +489,7 @@ function choose(id, from, also = []) {
   if (ui.stand === 'screens') ui.screen = screenWith(r, id)?.id || ui.screen;
   draw();
   if (from !== 'editor') showLines();
+  if (from !== 'arch') rowIntoView($('arch-mirror').querySelector('.is-lit'));
   if (ui.open) showChosen();
 }
 
@@ -376,6 +519,8 @@ function follow() {
   }
   if (next) {
     r = next;
+    followModel(r.text);
+    writeArch($('arch-text').value); // a line that was wrong can be right with this model
     drawRoom();
   }
   const { scrollTop, scrollLeft } = $('drawing');
@@ -406,22 +551,24 @@ $('text').addEventListener('click', atCaret);
 $('text').addEventListener('keyup', (ev) => { if (/^(Arrow|Page|Home|End)/.test(ev.key)) atCaret(); });
 
 $('sides').addEventListener('click', (ev) => {
-  const { side, hide, forget, cache } = ev.target.closest('button')?.dataset || {};
+  const { side, hide, forget, cache, line } = ev.target.closest('button')?.dataset || {};
   if (side) {
     stand(ui.stand === side && !ui.open ? null : side);
     $('sides').querySelector(`[data-side="${side}"]`).focus();
   } else if (hide) {
     ui.on[hide] = false;
+    if (hide === file) showText(!$('work').classList.contains('is-textless'), 'dsl'); // its text goes with it
     if (ui.stand === hide) stand(ui.open ? 'model' : null);
     else draw();
     $('sides').querySelector(`[data-side="${hide}"]`).focus();
-  } else if (forget !== undefined || cache !== undefined) {
-    const name = forget ?? ui.chosen;
-    if (!ui.cached.delete(name)) ui.cached.add(name);
-    drawRoom();
-    draw();
-    $('sides').querySelector(forget === undefined ? '[data-cache]' : '[data-side="arch"]')?.focus();
-  }
+  } else if (forget) {
+    $('arch-text').value = $('arch-text').value.split('\n').toSpliced(Number(forget) - 1, 1).join('\n');
+    followArch();
+    $('sides').querySelector('[data-side="arch"]').focus();
+  } else if (cache !== undefined) {
+    change(() => toggleCache(ui.chosen));
+    $('sides').querySelector('[data-cache]')?.focus();
+  } else if (line) goToLine(Number(line));
 });
 $('ways').addEventListener('click', (ev) => {
   const way = ev.target.closest('[data-way]')?.dataset.way;
@@ -437,19 +584,34 @@ $('fold').addEventListener('click', () => {
 
 /* ---------- the text: shown or hidden, and its width ---------- */
 
-function showText(on) {
+function showText(on, which = file) {
+  file = which;
   $('work').classList.toggle('is-textless', !on);
-  $('editor').hidden = !on;
+  $('editor').hidden = !on || file !== 'dsl';
+  $('arch-editor').hidden = !on || file !== 'arch';
   $('split').hidden = !on;
   $('hide').textContent = on ? 'Hide DSL' : 'Show DSL';
-  if (on && r && ui.chosen) showLines(); // hiding it lost where it was scrolled to
+  for (const b of $('files').children) b.setAttribute('aria-pressed', String(b.dataset.file === file));
+  if (!on || !r || !ui.chosen) return;
+  // Hiding it lost where it was scrolled to.
+  if (file === 'dsl') showLines();
+  else rowIntoView($('arch-mirror').querySelector('.is-lit'));
 }
-$('hide').addEventListener('click', () => showText($('editor').hidden));
-document.querySelector('.skip').addEventListener('click', () => showText(true));
+$('hide').addEventListener('click', () => showText($('work').classList.contains('is-textless')));
+document.querySelector('.skip').addEventListener('click', () => showText(true, 'dsl'));
+
+/* Opening the architecture's text also brings up its drawing, so you can see what a line does. */
+$('files').addEventListener('click', (ev) => {
+  const which = ev.target.closest('[data-file]')?.dataset.file;
+  if (!which || !r) return;
+  showText(true, which);
+  if (which === 'arch' && ui.open && ui.stand !== 'arch') stand('arch');
+  if (narrow.matches) $(which === 'arch' ? 'arch-editor' : 'editor').scrollIntoView();
+});
 
 /* Asks for a share of the window, then keeps what the limits in app.css allowed. */
 function split(percent) {
-  const share = () => ($('editor').offsetWidth / $('work').offsetWidth) * 100;
+  const share = () => (document.querySelector('.top').offsetWidth / $('work').offsetWidth) * 100; // as wide as either text
   if (percent === null) $('work').style.removeProperty('--split');
   else {
     $('work').style.setProperty('--split', `${clamp(percent, 0, 100)}%`);
@@ -541,11 +703,16 @@ $('drawing').addEventListener('submit', (ev) => ev.preventDefault());
 $('reset').addEventListener('click', () => {
   if (!example) return;
   clearTimeout(timer);
+  clearTimeout(archTimer);
   ui = fresh();
+  base = 'billing';
+  newDocument();
   $('project').textContent = 'billing';
-  $('file').textContent = 'billing.dsl';
+  $('saved').hidden = true;
   $('reset').textContent = 'Start again';
   $('text').value = example;
+  $('arch-text').value = archText();
+  showText(!$('work').classList.contains('is-textless'), 'dsl');
   follow();
   choose('refundInvoice');
 });
@@ -564,9 +731,12 @@ Promise.all([start(), loadArchline()]).then(([text]) => {
   const own = linked();
   $('text').value = own || text;
   r = read($('text').value);
+  followModel(r.text);
+  $('arch-text').value = archText();
   if (own) {
+    base = 'model';
     $('project').textContent = r.model.system?.name || 'Untitled';
-    $('file').textContent = 'Not saved';
+    $('saved').hidden = false;
     $('reset').textContent = 'Open the billing example';
     ui.chosen = [...r.els.keys()][0] || null;
   }

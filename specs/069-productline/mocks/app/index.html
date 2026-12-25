@@ -20,8 +20,12 @@
   <header class="top">
     <a class="mark" href="../"><svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 20h7c6 0 6-14 13-14s7 14 13 14h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="4" fill="#ffd400"/><circle cx="22" cy="6" r="4" fill="#2f62c9"/><circle cx="35" cy="20" r="4" fill="#c8152f"/></g></svg>productline</a>
     <h1 id="project">billing</h1>
-    <p id="file">billing.dsl</p>
-    <button type="button" class="hide" id="hide" aria-controls="editor">Hide DSL</button>
+    <div class="files" id="files" role="group" aria-label="Which text to write in">
+      <button type="button" data-file="dsl" aria-pressed="true">billing.dsl</button>
+      <button type="button" data-file="arch" aria-pressed="false">billing.arch</button>
+    </div>
+    <p id="saved" hidden>Not saved</p>
+    <button type="button" class="hide" id="hide" aria-controls="editor arch-editor">Hide DSL</button>
   </header>
   <nav class="bar site" aria-label="Project"><button type="button" id="reset">Start again</button><a href="../docs/">Docs</a></nav>
 
@@ -32,7 +36,24 @@
     </div>
   </main>
 
-  <div class="split" id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editor" aria-valuenow="38" aria-label="Width of the text" title="Drag to resize. Double-click to reset."></div>
+  <!-- The architecture as text. Only one of the two texts is shown at a time. -->
+  <main class="text text--arch" id="arch-editor" hidden>
+    <div class="scroll" id="arch-pane">
+      <div class="edit">
+        <pre id="arch-mirror" aria-hidden="true"></pre>
+        <textarea id="arch-text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="The architecture. The drawing and its controls follow as you type." aria-describedby="problems"></textarea>
+      </div>
+    </div>
+    <div class="foot">
+      <div class="problems" id="problems" role="status"></div>
+      <details class="lines" id="lines">
+        <summary>Add a line</summary>
+        <div id="examples"></div>
+      </details>
+    </div>
+  </main>
+
+  <div class="split" id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editor arch-editor" aria-valuenow="38" aria-label="Width of the text" title="Drag to resize. Double-click to reset."></div>
 
   <section class="view" id="view" aria-label="The model as a room">
     <div class="room" id="room"></div>
