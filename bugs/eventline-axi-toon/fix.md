@@ -110,7 +110,7 @@ The scratch decoder script, kept here because the scratch folder may be cleared 
 // Usage: node decode-all.mjs <worktree> [extra .dsl files or folders...]
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { decode } from '/tmp/claude-1002/s/330854478502/scratchpad/toon-dec/node_modules/@toon-format/toon/dist/index.mjs';
+import { decode } from '@toon-format/toon'; // run it from a folder where @toon-format/toon is installed;
 const [root, ...extra] = process.argv.slice(2);
 const ev = `${root}/products/eventline`;
 const bin = `${ev}/bin/eventline-axi`;
