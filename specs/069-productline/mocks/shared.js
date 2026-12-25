@@ -123,6 +123,22 @@ export const screenHtml = (r, id) => frontline.screenHtml({ ...r.screens, tokens
 
 /* ---------- what is selected ---------- */
 
+/* The lines of the model that a name stands for, as [first, last] pairs, with eventline's own rules:
+   all of a definition, the lines where an actor acts, and every line that writes an event. */
+export function linesOf({ text, model }, name) {
+  if (!name) return [];
+  const same = (x) => x.name === name;
+  const runs = (p) => p.name === name || p.trigger.schedule === name || p.rules.some((rule) => rule.worker === name);
+  const defined = [...model.commands.filter(same), ...model.views.filter(same), ...model.workers.filter(same), ...model.policies.filter(runs)];
+  if (defined.length) return defined.map((x) => [x.line, x.endLine || x.line]);
+  if (model.events.has(name)) {
+    const written = new RegExp(`(^|[^\\w-])${name.replace(/[.*+?^|()[\]\\{}$]/g, '\\$&')}(?![\\w-])`);
+    return text.split('\n').flatMap((line, i) => (written.test(line.replace(/\/\/.*$/, '')) ? [[i + 1, i + 1]] : []));
+  }
+  const acts = (who) => who?.toLowerCase() === name.toLowerCase();
+  return [...model.actors.filter((a) => acts(a.name)), ...model.commands.filter((c) => acts(c.actor))].map((x) => [x.line, x.line]);
+}
+
 export function light(host, name) {
   for (const el of host.querySelectorAll('.is-on')) el.classList.remove('is-on');
   if (name) for (const el of host.querySelectorAll(`[data-el="${CSS.escape(name)}"]`)) el.classList.add('is-on');

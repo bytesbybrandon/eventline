@@ -1,6 +1,6 @@
 // The app: the text, the drawings and the room built from it, and the selected block unfolded into its three sides.
 import { camera, clamp, still } from '../camera.js';
-import { esc, light, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
+import { esc, light, linesOf, paint, read, reveal, screenHtml, screenWith, start } from '../shared.js';
 import { archSvg, loadArchline } from './arch.js';
 import { layout } from './layout.js';
 import { build, lay, mark } from './live.js';
@@ -18,11 +18,12 @@ const SIDES = {
   screens: { name: 'Screens', asks: 'What do people see?', look: 'pane--screens', turn: 0, tilt: -90 },
 };
 const CORNER = { turn: 45, tilt: -32 };
-const KINDS = { command: 'a command', event: 'an event', view: 'a read model', worker: 'an automation' };
+const KINDS = { command: 'a command', event: 'an event', view: 'a read model', worker: 'an automation', policy: 'a policy', timer: 'a timer', actor: 'an actor' };
 const PAUSE = 140; // eventline's own pause before it redraws
 const FADE = 200; // how long .sheetover takes to fade in app.css
 // open is the full drawing, which always has a side; without it you are in the room, where no side is the corner.
-const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, zoom: 1, chosen: 'refundInvoice', screen: null, cached: new Set() });
+// also is the other names that the pressed part of the architecture stands for.
+const fresh = () => ({ on: { model: true, arch: true, screens: false }, stand: 'model', last: 'model', open: true, zoom: 1, chosen: 'refundInvoice', also: [], screen: null, cached: new Set() });
 
 let example = '';
 let ui = fresh();
@@ -143,9 +144,51 @@ function sideHtml(id) {
 
 /* ---------- drawing ---------- */
 
+const known = (name) => linesOf(r, name).length > 0;
+
+/* What a name is. An actor, a timer and a policy are in the drawings but have no block in the room. */
+function kindOf(name) {
+  const block = plan.blocks.get(name);
+  if (block) return block.kind;
+  if (r.model.workers.some((w) => w.name === name)) return 'worker'; // declared, but run by nothing
+  if (r.model.policies.some((p) => p.trigger.schedule === name)) return 'timer';
+  return r.model.policies.some((p) => p.name === name) ? 'policy' : 'actor';
+}
+
+/* Finds each line's number in the version that was last read, so the highlight stays on its lines while you type. */
+function lineBefore(now, was) {
+  const most = Math.min(now.length, was.length);
+  let top = 0;
+  while (top < most && now[top] === was[top]) top++;
+  let end = 0;
+  while (end < most - top && now[now.length - 1 - end] === was[was.length - 1 - end]) end++;
+  return (i) => {
+    if (i < top) return i + 1;
+    return i >= now.length - end ? i + 1 + was.length - now.length : top + 1;
+  };
+}
+
 function drawText() {
-  $('mirror').innerHTML = `${$('text').value.split('\n').map((l) => paint(l, r)).join('\n')}\n`;
+  const now = $('text').value.split('\n');
+  const before = lineBefore(now, r.text.split('\n'));
+  const within = (ranges, n) => ranges.some(([from, to]) => from <= n && n <= to);
+  const lit = linesOf(r, ui.chosen);
+  const also = ui.also.flatMap((name) => linesOf(r, name));
+  $('mirror').innerHTML = now.map((line, i) => {
+    const n = before(i);
+    const look = within(lit, n) ? ' is-lit' : within(also, n) ? ' is-also' : '';
+    return `<span class="row${look}">${paint(line, r)}\n</span>`;
+  }).join('');
   light($('editor'), ui.chosen);
+}
+
+/* The name a box on eventline's board selects. A repeat stands for its original, and a named policy for its worker. */
+function nameOf(box) {
+  const { id, kind, label } = box.dataset;
+  if (/^(actor|external|timer)$/.test(kind)) return label;
+  const [, what, name] = /^(?:rep:\d+:)?(\w+):(.*)$/.exec(id) || [];
+  if (what !== 'policy') return name;
+  return r.model.policies.find((p) => p.name === name)?.rules.find((rule) => rule.worker)?.worker || name;
 }
 
 /* The working drawing of the side you face, from each part's own renderer. */
@@ -163,12 +206,12 @@ function drawFull() {
   if (ui.stand === 'model') {
     $('drawing').innerHTML = r.board;
     for (const box of $('drawing').querySelectorAll('.nd[data-id]')) {
-      const [kind, name] = box.dataset.id.split(':');
-      if ((kind === 'cmd' || kind === 'view') && r.els.has(name)) box.dataset.el = name;
+      const name = nameOf(box);
+      if (known(name)) box.dataset.el = name;
     }
   } else if (ui.stand === 'arch') {
     try {
-      $('drawing').innerHTML = archSvg(r.text, ui.cached, ui.chosen, (name) => plan.blocks.has(name));
+      $('drawing').innerHTML = archSvg(r.text, ui.cached, ui.chosen, known);
       arch.place();
     } catch (err) {
       $('drawing').innerHTML = `<p class="nothing">archline can't draw this model. ${esc(err.message)}</p>`;
@@ -183,11 +226,10 @@ function drawFull() {
 }
 
 function drawAround() {
-  const b = plan.blocks.get(ui.chosen);
   view.classList.toggle('no-arch', !ui.on.arch);
   view.classList.toggle('no-screens', !ui.on.screens);
   mark(room, plan, ui.chosen);
-  $('told').innerHTML = b ? `<b>${esc(b.id)}</b><span>${KINDS[b.kind]}</span>` : 'Select a name to see its three sides.';
+  $('told').innerHTML = ui.chosen ? `<b>${esc(ui.chosen)}</b><span>${KINDS[kindOf(ui.chosen)]}</span>` : 'Select a name to see its three sides.';
   $('sides').innerHTML = Object.keys(SIDES).map(sideHtml).join('');
   $('ways').hidden = false;
   for (const w of $('ways').querySelectorAll('[data-way]')) w.setAttribute('aria-pressed', String((w.dataset.way === 'drawing') === ui.open));
@@ -212,7 +254,7 @@ function draw() {
 function drawRoom() {
   plan = layout(r);
   const renamed = lay(room, plan, r, ui.cached);
-  if (!plan.blocks.has(ui.chosen)) ui.chosen = renamed.get(ui.chosen) || null;
+  if (!plan.blocks.has(ui.chosen) && !known(ui.chosen)) ui.chosen = renamed.get(ui.chosen) || null;
 }
 
 /* ---------- moving around ---------- */
@@ -222,12 +264,27 @@ function showChosen() {
   else if (ui.chosen) reveal($('drawing'), ui.chosen);
 }
 
-function choose(id, from) {
-  if (!plan.blocks.has(id)) return;
+/* Scrolls the text to the selected name, and then far enough to see the whole block it is in. */
+function showLines() {
+  const pane = $('editor');
+  reveal(pane, ui.chosen);
+  let first = pane.querySelector('.is-lit:has(.is-on)') || pane.querySelector('.is-lit');
+  if (!first) return;
+  let last = first;
+  while (first.previousElementSibling?.classList.contains('is-lit')) first = first.previousElementSibling;
+  while (last.nextElementSibling?.classList.contains('is-lit')) last = last.nextElementSibling;
+  const p = pane.getBoundingClientRect();
+  const { top } = first.getBoundingClientRect();
+  if (top < p.top || last.getBoundingClientRect().bottom > p.bottom) pane.scrollTop += top - p.top - p.height / 5;
+}
+
+function choose(id, from, also = []) {
+  if (!known(id)) return;
   ui.chosen = id;
+  ui.also = also;
   if (ui.stand === 'screens') ui.screen = screenWith(r, id)?.id || ui.screen;
   draw();
-  if (from !== 'editor') reveal($('editor'), id);
+  if (from !== 'editor') showLines();
   if (ui.open) showChosen();
 }
 
@@ -273,10 +330,15 @@ $('text').addEventListener('input', () => {
 
 function atCaret() {
   if (!r || behind) return;
-  const n = $('text').value.slice(0, $('text').selectionStart).split('\n').length;
+  const { value, selectionStart } = $('text');
+  const left = value.slice(0, selectionStart);
+  const n = left.split('\n').length;
   const inside = (e) => e.line <= n && n <= e.endLine;
-  const id = [...r.els].find(([, e]) => inside(e))?.[0] || r.model.policies.find(inside)?.rules.find((rule) => rule.worker)?.worker;
-  if (id && id !== ui.chosen) choose(id, 'editor');
+  // An event's name selects the event, and anywhere else the block it is in, as in eventline.
+  const word = /[\w-]*$/.exec(left)[0] + /^[\w-]*/.exec(value.slice(selectionStart))[0];
+  const id = r.events.has(word) ? word
+    : [...r.els].find(([, e]) => inside(e))?.[0] || r.model.policies.find(inside)?.rules.find((rule) => rule.worker)?.worker || r.model.actors.find((a) => a.line === n)?.name;
+  if (id && (id !== ui.chosen || ui.also.length)) choose(id, 'editor');
 }
 $('text').addEventListener('click', atCaret);
 $('text').addEventListener('keyup', (ev) => { if (/^(Arrow|Page|Home|End)/.test(ev.key)) atCaret(); });
@@ -361,10 +423,12 @@ $('tabs').addEventListener('click', (ev) => {
   draw();
   $('tabs').querySelector('[aria-pressed="true"]')?.focus();
 });
-/* A part of the architecture can stand for several names, so pressing it again goes on to the next one. */
+/* A part of the architecture can stand for several names. Pressing it lights the lines of all of one kind,
+   and pressing it again goes on to the next name. */
 function press(part) {
-  const all = part.dataset.names.split(' ');
-  choose(all[(all.indexOf(ui.chosen) + 1) % all.length]);
+  const all = part.dataset.names.split('\n');
+  const id = all[(all.indexOf(ui.chosen) + 1) % all.length];
+  choose(id, 'drawing', all.filter((name) => name !== id && kindOf(name) === kindOf(id)));
 }
 $('drawing').addEventListener('click', (ev) => {
   const part = ev.target.closest('.al-node');
@@ -379,7 +443,9 @@ $('drawing').addEventListener('click', (ev) => {
     return;
   }
   const name = ev.target.closest('[data-el]')?.dataset.el;
-  if (name && name !== ui.chosen) choose(name);
+  if (!name) return;
+  if (name !== ui.chosen || ui.also.length) choose(name);
+  else showLines(); // drawing it again would take the focus from a field on a screen
 });
 $('drawing').addEventListener('keydown', (ev) => {
   const part = ev.target.closest('.al-node[data-names]');
@@ -414,8 +480,8 @@ function linked() {
 Promise.all([start(), loadArchline()]).then(([text]) => {
   example = text;
   const own = linked();
-  r = read(own || text);
   $('text').value = own || text;
+  r = read($('text').value);
   if (own) {
     $('project').textContent = r.model.system?.name || 'Untitled';
     $('file').textContent = 'Not saved';
@@ -427,7 +493,7 @@ Promise.all([start(), loadArchline()]).then(([text]) => {
   draw();
   kick = camera(view, room, place, { after: arrive, press: choose, pace: 10 });
   if (ui.chosen) {
-    reveal($('editor'), ui.chosen);
+    showLines();
     reveal($('drawing'), ui.chosen);
   }
   setTimeout(() => view.classList.add('is-live'), 1700); // once the first blocks have dropped in

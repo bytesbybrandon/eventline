@@ -57,7 +57,7 @@ function nodeSvg(n, p, chosen, names) {
   const lines = wrapLabel(n.label);
   const kind = n.detail ?? lib.KIND_LABELS[n.kind] ?? n.kind;
   const traced = n.sourceRefs.includes(chosen);
-  const press = names.length ? ` tabindex="0" role="button" aria-pressed="${traced}" aria-label="${esc(`${n.label}, ${kind}, stands for ${names.join(', ')}`)}" data-names="${esc(names.join(' '))}"` : '';
+  const press = names.length ? ` tabindex="0" role="button" aria-pressed="${traced}" aria-label="${esc(`${n.label}, ${kind}, stands for ${names.join(', ')}`)}" data-names="${esc(names.join('\n'))}"` : '';
   return `<g class="al-node al-kind-${n.kind}${traced ? ' is-traced' : ''}" data-node="${esc(n.id)}"${press}${traced ? ` data-el="${esc(chosen)}"` : ''}>
     <title>${esc(`${n.label} (${kind})${names.length ? `: ${names.join(', ')}` : ''}`)}</title>
     <rect x="${p.x}" y="${p.y}" width="${NODE_W}" height="${NODE_H}" rx="12" class="al-node-box"/>

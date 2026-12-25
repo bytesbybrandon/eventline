@@ -18,6 +18,10 @@ body { background: var(--navy); }
 .edit textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--event); outline: none; }
 .edit textarea::selection { background: rgb(120 150 230 / 0.4); }
 .edit b, .edit .c-name { font-weight: 400; color: #fff; } /* one weight, so the two layers never drift apart */
+/* The lines of what is selected, and more softly, of the rest of what a part of the drawing stands for. */
+#mirror .row { display: block; margin: 0 -1.6rem; padding: 0 1.6rem; }
+#mirror .is-also { background: #1a2759; }
+#mirror .is-lit { background: #293a7a; box-shadow: inset 4px 0 0 #fff; }
 #mirror .is-on { background: #fff; color: var(--ink); box-shadow: 0 0 0 3px #fff; }
 #editor:has(textarea:focus-visible) { box-shadow: inset 0 0 0 2px #86b3ff; }
 

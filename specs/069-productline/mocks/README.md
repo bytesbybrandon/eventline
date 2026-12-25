@@ -17,7 +17,7 @@ Each aspect keeps the look of the tool it came from, and productline is the plai
 
 Three things hold them together:
 
-1. **One selection:** selecting a name highlights it in the model, and marks its block and its place on each wall.
+1. **One selection:** selecting a name highlights its lines in the model, and marks its block and its place on each wall.
 2. **One event color:** an event is `#ffd400` in every aspect that draws one.
 3. **One code font:** names are in IBM Plex Mono everywhere except eventline's own board, which sets its own font.
 
@@ -76,7 +76,8 @@ Under that, the selected block is unfolded into its three sides, which are also 
 - A large model starts zoomed in on the selected block, so its names stay readable.
 - **Full drawing** is the working drawing of one side, which holds more than a block can.
 - `app/arch.js` draws Architecture with archline's engine, layout and theme, loaded from the archline address on the same port.
-- A part of that drawing can stand for several names, so pressing it again selects the next one.
+- Pressing any part of a drawing lights its lines in the text, with eventline's rules: all of a definition, the lines where an actor acts, and every line that writes an event.
+- A part of the Architecture drawing can stand for several names: their lines are all lit, one of them more strongly, and pressing it again goes on to the next.
 - `app/pan.js` lets you drag that drawing from anywhere, and zoom it with the wheel, a pinch or the buttons; **Fit** shows all of it.
 - `app/live.js` draws the blocks and walls, with the helpers in `room.js`.
 
