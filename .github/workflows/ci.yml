@@ -113,16 +113,35 @@ jobs:
           if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@bundle-sizes.md > /dev/null
           else gh api "repos/$REPO/issues/$PR/comments" -F body=@bundle-sizes.md > /dev/null; fi
 
-  archline-app:
-    name: archline app
-    # Lint, types, both builds and both Playwright suites of products/productline/app against its production builds (spec 010 FR-015,
-    # spec 071 FR-007), in the pinned Playwright image the pixel references were captured in (FR-018); its tag is the lockfile's
-    # @playwright/test. The job keeps its name, which branch protection and the pull request history refer to.
+  app-suites:
+    name: Pick the app's browser suites
+    # A pull request skips a suite only when no changed path can reach its app; scripts/app-suites.js has the rule, and a push to main runs them all.
+    # On a pull request HEAD is the merge commit, so HEAD^1 is the base; --no-renames lists both sides of a move.
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
-      options: --ipc=host
-    timeout-minutes: 30
+    outputs:
+      jobs: ${{ steps.pick.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          changed=
+          if [ "$EVENT" = pull_request ]; then
+            changed="$RUNNER_TEMP/changed.txt"
+            git diff --name-only --no-renames HEAD^1 HEAD > "$changed"
+            cat "$changed"
+          fi
+          jobs=$(node scripts/app-suites.js ${changed:+"$changed"})
+          echo "jobs=$jobs" | tee -a "$GITHUB_OUTPUT"
+
+  app-checks:
+    name: App lint, types and builds
+    # Runs on every change: lint, types, the three builds with their module-graph check, and the route weights.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -138,29 +157,65 @@ jobs:
         working-directory: products/productline/app
       - run: npm run build
         working-directory: products/productline/app
-      - run: npm run e2e
+
+  app-e2e:
+    name: App browser tests (${{ matrix.name }})
+    # The Playwright suites of products/productline/app against its production builds (spec 010 FR-015, spec 071 FR-007), in the pinned
+    # Playwright image the pixel references were captured in (FR-018); its tag is the lockfile's @playwright/test.
+    # Each entry has its own runner and one worker, so the budget specs share a machine with nothing. Each builds the app itself:
+    # the build takes 4 seconds, less than passing it between jobs.
+    needs: app-suites
+    if: ${{ needs.app-suites.outputs.jobs != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.app-suites.outputs.jobs) }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
         working-directory: products/productline/app
-        env:
-          CI: true
-      - run: npm run e2e:productline
-        working-directory: products/productline/app
-        env:
-          CI: true
-      - run: npm run e2e:frontline
+      - run: ${{ matrix.run }}
         working-directory: products/productline/app
         env:
           CI: true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: archline-app-playwright-report
+          name: app-playwright-report-${{ matrix.name }}
           path: |
-            products/productline/app/playwright-report
-            products/productline/app/test-results
-            products/productline/app/playwright-report-productline
-            products/productline/app/test-results-productline
-            products/productline/app/playwright-report-frontline
-            products/productline/app/test-results-frontline
+            products/productline/app/playwright-report*
+            products/productline/app/test-results*
+
+  archline-app:
+    name: archline app
+    # One result for the three jobs above, under the name the docs and the pull request history use.
+    # Skipped browser tests pass only when app-suites picked none; a failed or cancelled job fails this one.
+    needs: [app-suites, app-checks, app-e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PICK: ${{ needs.app-suites.result }}
+          JOBS: ${{ needs.app-suites.outputs.jobs }}
+          CHECKS: ${{ needs.app-checks.result }}
+          E2E: ${{ needs.app-e2e.result }}
+        run: |
+          echo "suites picked: $PICK, checks: $CHECKS, browser tests: $E2E"
+          [ "$PICK" = success ]
+          [ "$CHECKS" = success ]
+          [ "$E2E" = success ] || { [ "$E2E" = skipped ] && [ "$JOBS" = '[]' ]; }
 
   accessibility:
     name: WCAG 2.2 AA check of the published pages

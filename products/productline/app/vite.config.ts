@@ -35,7 +35,7 @@ const KEPT = {
 };
 
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
-const FORBIDDEN: Record<string, string[]> = {
+export const FORBIDDEN: Record<string, string[]> = {
   productline: [
     src("route-tables/archline.tsx"),
     src("pages/Landing.tsx"),
