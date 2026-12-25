@@ -77,7 +77,7 @@ jobs:
       - run: npm run build
         working-directory: products/productline/app
       - name: Stage what GitHub Pages serves for the disclosure scan
-        # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, its docs under eventline/docs/, and archline's app under archline/.
+        # Same script as pages.yml: the products page, eventline's landing page and app under eventline/, its docs under eventline/docs/, archline's app under archline/ and productline's under app/.
         run: node scripts/build-pages.js disclosure/pages
       - uses: actions/upload-artifact@v4
         with:
@@ -110,8 +110,9 @@ jobs:
 
   archline-app:
     name: archline app
-    # Lint, types, build and the Playwright suite of products/productline/app against its production build (spec 010 FR-015),
-    # in the pinned Playwright image the pixel references were captured in (FR-018); its tag is the lockfile's @playwright/test.
+    # Lint, types, both builds and both Playwright suites of products/productline/app against its production builds (spec 010 FR-015,
+    # spec 071 FR-007), in the pinned Playwright image the pixel references were captured in (FR-018); its tag is the lockfile's
+    # @playwright/test. The job keeps its name, which branch protection and the pull request history refer to.
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
@@ -136,6 +137,10 @@ jobs:
         working-directory: products/productline/app
         env:
           CI: true
+      - run: npm run e2e:productline
+        working-directory: products/productline/app
+        env:
+          CI: true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -143,6 +148,8 @@ jobs:
           path: |
             products/productline/app/playwright-report
             products/productline/app/test-results
+            products/productline/app/playwright-report-productline
+            products/productline/app/test-results-productline
 
   accessibility:
     name: WCAG 2.2 AA check of the published pages

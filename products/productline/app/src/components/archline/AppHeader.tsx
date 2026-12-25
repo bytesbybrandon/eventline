@@ -52,10 +52,15 @@ interface Props {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  onReset: () => void;
-  onExport: () => void;
-  onImportFile: () => void;
-  onShare: () => void;
+  /** Reset, Export JSON, Open JSON, Share and the docs item are archline's; each is hidden when absent (spec 071 FR-050). */
+  onReset?: () => void;
+  onExport?: () => void;
+  onImportFile?: () => void;
+  onShare?: () => void;
+  docs?: boolean;
+  /** The logo link's name, "archline home" unless given, and the wordmark, archline's unless given. */
+  homeLabel?: string;
+  wordmark?: [string, string];
   onFocus: () => void;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -71,9 +76,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(S) per render where S = style options (7)
- * - Cyclomatic Complexity (CC): 4 counted by hand (1, plus the two panel-label ternaries and the storage warning); target <= 15
+ * - Cyclomatic Complexity (CC): 13 counted by hand (1, plus the two panel-label ternaries, the storage warning, the label default and the eight optional items and separators); target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e header-fit.spec.ts (320 to 1024 px), accessibility.spec.ts and style-and-reset.spec.ts reach every branch; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function AppHeader(p: Props) {
@@ -121,8 +126,8 @@ export function AppHeader(p: Props) {
       <IconAction label={p.leftOpen ? "Hide design panel" : "Show design panel"} pressed={p.leftOpen} onClick={p.onToggleLeft}>
         <ListChecks className="h-4 w-4" />
       </IconAction>
-      <Link to="/" aria-label="archline home" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <Logo />
+      <Link to="/" aria-label={p.homeLabel ?? "archline home"} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Logo name={p.wordmark} />
       </Link>
       {!p.storageOk && (
         <Tooltip>
@@ -153,10 +158,12 @@ export function AppHeader(p: Props) {
           <Redo2 className="h-4 w-4" />
         </IconAction>
 
-        <Button variant="outline" size="sm" className="hidden h-9 rounded-xl md:inline-flex" onClick={p.onShare}>
-          <Link2 className="mr-1.5 h-4 w-4" />
-          Share link
-        </Button>
+        {p.onShare && (
+          <Button variant="outline" size="sm" className="hidden h-9 rounded-xl md:inline-flex" onClick={p.onShare}>
+            <Link2 className="mr-1.5 h-4 w-4" />
+            Share link
+          </Button>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -168,28 +175,40 @@ export function AppHeader(p: Props) {
             {styles.map((s) => (
               <StyleMenuGroup key={s.label} {...s} />
             ))}
-            <DropdownMenuItem onSelect={p.onShare} className="rounded-lg">
-              <Link2 className="mr-2 h-4 w-4" /> Copy share link
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={p.onExport} className="rounded-lg">
-              <Download className="mr-2 h-4 w-4" /> Export JSON
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={p.onImportFile} className="rounded-lg">
-              <FolderOpen className="mr-2 h-4 w-4" /> Import JSON…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {p.onShare && (
+              <DropdownMenuItem onSelect={p.onShare} className="rounded-lg">
+                <Link2 className="mr-2 h-4 w-4" /> Copy share link
+              </DropdownMenuItem>
+            )}
+            {p.onExport && (
+              <DropdownMenuItem onSelect={p.onExport} className="rounded-lg">
+                <Download className="mr-2 h-4 w-4" /> Export JSON
+              </DropdownMenuItem>
+            )}
+            {p.onImportFile && (
+              <DropdownMenuItem onSelect={p.onImportFile} className="rounded-lg">
+                <FolderOpen className="mr-2 h-4 w-4" /> Import JSON…
+              </DropdownMenuItem>
+            )}
+            {(p.onShare || p.onExport || p.onImportFile) && <DropdownMenuSeparator />}
             <DropdownMenuItem onSelect={p.onFocus} className="rounded-lg">
               <Presentation className="mr-2 h-4 w-4" /> Focus mode
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={p.onReset} className="rounded-lg text-destructive focus:text-destructive">
-              <RotateCcw className="mr-2 h-4 w-4" /> Reset to baseline…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="rounded-lg">
-              <a href={`${import.meta.env.BASE_URL}docs`} target="_blank" rel="noreferrer">
-                <BookOpen className="mr-2 h-4 w-4" /> Documentation
-              </a>
-            </DropdownMenuItem>
+            {p.onReset && (
+              <DropdownMenuItem onSelect={p.onReset} className="rounded-lg text-destructive focus:text-destructive">
+                <RotateCcw className="mr-2 h-4 w-4" /> Reset to baseline…
+              </DropdownMenuItem>
+            )}
+            {p.docs && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="rounded-lg">
+                  <a href={`${import.meta.env.BASE_URL}docs`} target="_blank" rel="noreferrer">
+                    <BookOpen className="mr-2 h-4 w-4" /> Documentation
+                  </a>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 

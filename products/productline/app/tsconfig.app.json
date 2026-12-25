@@ -22,6 +22,7 @@
 
     "baseUrl": ".",
     "paths": {
+      "@/route-table": ["./src/route-tables/archline.tsx"],
       "@/*": ["./src/*"]
     }
   },

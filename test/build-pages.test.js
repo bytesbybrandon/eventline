@@ -9,24 +9,27 @@ const { spawnSync } = require('node:child_process');
 const { layout, copy } = require('../scripts/build-pages.js');
 const pages = require('../pages.json');
 
-test('the artifact puts the products page on top, eventline and archline below site, and the docs under eventline', () => {
+test('the artifact puts the products page on top, eventline, archline and productline below site, and the docs under eventline', () => {
   assert.deepEqual(layout(pages), [
     ['pages', '.'],
     ['products/eventline/site', 'eventline'],
     ['docs-site/dist', 'eventline/docs'],
     ['products/productline/app/dist', 'archline'],
+    ['products/productline/app/dist-productline', 'app'],
   ]);
 });
 
-test('the layout refuses a root or archline that is not a folder below site', () => {
+test('the layout refuses a root, archline or productline that is not a folder below site', () => {
   const { site, root, archline } = pages;
-  for (const key of ['root', 'archline']) {
-    for (const bad of [site, '/elsewhere/', pages[key].slice(0, -1)]) {
-      const json = { site, root, archline, [key]: bad };
+  for (const key of ['root', 'archline', 'productline']) {
+    for (const bad of [site, '/elsewhere/', pages[key].slice(0, -1), undefined]) {
+      const json = { ...pages, [key]: bad };
       assert.throws(() => layout(json), new RegExp(`${key} .* below site`), JSON.stringify(json));
     }
   }
-  assert.throws(() => layout({ site, root, archline: root }), /archline .* same folder/);
+  assert.throws(() => layout({ ...pages, archline: root }), /archline .* same folder/);
+  assert.throws(() => layout({ ...pages, productline: root }), /json productline .* same folder as root or archline/);
+  assert.throws(() => layout({ ...pages, productline: archline }), /json productline .* same folder as root or archline/);
 });
 
 test('the products page links to eventline and archline and names no other product', () => {
@@ -58,7 +61,7 @@ const script = path.join(__dirname, '..', 'scripts', 'build-pages.js');
 function tree(json = pages) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-main-'));
   fs.writeFileSync(path.join(tmp, 'pages.json'), JSON.stringify(json));
-  for (const src of ['pages', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist']) {
+  for (const src of ['pages', 'products/eventline/site', 'docs-site/dist', 'products/productline/app/dist', 'products/productline/app/dist-productline']) {
     fs.mkdirSync(path.join(tmp, src), { recursive: true });
     fs.writeFileSync(path.join(tmp, src, 'index.html'), src);
   }
@@ -74,7 +77,7 @@ test('main writes every source to its folder under <out> and says so', () => {
     const r = run(tmp, 'out');
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, 'build-pages: wrote out\n');
-    for (const [src, to] of [['pages', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/productline/app/dist', 'archline']]) {
+    for (const [src, to] of [['pages', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/productline/app/dist', 'archline'], ['products/productline/app/dist-productline', 'app']]) {
       assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), src);
     }
   } finally {

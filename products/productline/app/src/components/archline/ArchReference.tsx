@@ -162,7 +162,7 @@ export function ArchReference({ services, onAdd, onAdded }: Props) {
           {groups.length === 0 && <p className="text-sm text-muted-foreground">No statement matches “{query.trim()}”.</p>}
 
           <a
-            href={`${import.meta.env.BASE_URL}docs/arch-language`}
+            href={`${__ARCHLINE_BASE__}docs/arch-language`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"

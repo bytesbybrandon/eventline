@@ -2,6 +2,7 @@ import { decodeShare, encodeDocument, parse, webDocumentStore, type ArchDocument
 import { keepRejected } from "@/lib/rejected-document";
 import { reportError } from "@/lib/report-error";
 import { SHARE_PREFIX, shareHash } from "@/lib/share-link";
+import type { Notice } from "@/lib/notice";
 
 export const STORAGE_KEY = "archline.document";
 
@@ -9,10 +10,7 @@ export const STORAGE_KEY = "archline.document";
 const store = webDocumentStore(() => localStorage, { parse });
 const STORAGE_FAILURES = ["storage-unavailable", "storage-full"];
 
-export interface Notice {
-  tone: "info" | "error";
-  message: string;
-}
+export type { Notice };
 
 export interface InitialLoad {
   doc: ArchDocument;

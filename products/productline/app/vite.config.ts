@@ -2,13 +2,68 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import fs from "node:fs";
 import path from "node:path";
-import { ROUTES } from "./src/routes.ts";
+import { ROUTES, PRODUCTLINE_ROUTES } from "./src/routes.ts";
 
-// The archline address below the Pages site, written only in pages.json (spec 010 FR-009).
-const { archline: base } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../pages.json"), "utf8"));
+// The addresses below the Pages site, written only in pages.json (spec 010 FR-009, spec 071).
+const pages = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../pages.json"), "utf8"));
+
+const src = (p: string) => path.resolve(import.meta.dirname, "src", p);
+// productline's store, as Vite resolves it through the workspace link: its real path, never the package name.
+const store = fs.realpathSync(path.resolve(import.meta.dirname, "../src"));
+
+// What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
+const FORBIDDEN: Record<string, string[]> = {
+  productline: [
+    src("route-tables/archline.tsx"),
+    src("pages/Landing.tsx"),
+    src("pages/Docs.tsx"),
+    src("components/site"),
+    src("components/docs"),
+    src("lib/persistence.ts"),
+    src("lib/rejected-document.ts"),
+    src("lib/share-link.ts"),
+    src("hooks/use-archline-document.ts"),
+    src("hooks/use-share-links.ts"),
+  ],
+  archline: [
+    src("route-tables/productline.tsx"),
+    src("pages/Project.tsx"),
+    src("hooks/use-project.ts"),
+    src("lib/project.ts"),
+    src("lib/project-store.ts"),
+    store,
+  ],
+};
+
+const inside = (id: string, p: string) => id === p || id.startsWith(p + path.sep);
+
+/**
+ * Fails the build when its module graph holds a module the other build owns (spec 071 FR-004).
+ * With PRINT_MODULE_GRAPH=1 it also prints every module id in the graph, for the pull request.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P2 (build check, run once per build)
+ * - Complexity: O(M * F) where M, F = modules in the graph and forbidden paths
+ * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Branch Coverage: not in the node --test lcov; every app build runs it, and the lane's leak experiment made it fail; target >= 70%
+ * - CRAP Score: 3.0 computed; threshold <= 25
+ * - Caching: none
+ */
+function moduleGraphCheck(mode: string): Plugin {
+  return {
+    name: "productline-module-graph-check",
+    apply: "build",
+    generateBundle() {
+      const ids = [...this.getModuleIds()].map((id) => id.split("?")[0]);
+      if (process.env.PRINT_MODULE_GRAPH) process.stderr.write(`module graph of the ${mode} build:\n${ids.sort().join("\n")}\n`);
+      const leaks = ids.filter((id) => FORBIDDEN[mode].some((p) => inside(id, p)));
+      if (leaks.length) this.error(`the ${mode} build holds modules it must not (spec 071 FR-004):\n${leaks.join("\n")}`);
+    },
+  };
+}
 
 // GitHub Pages has no fallback to index.html, so the build writes a copy for every known route (spec 010 FR-010).
-function routeCopies(): Plugin {
+function routeCopies(routes: readonly string[]): Plugin {
   let outDir = "";
   return {
     name: "archline-route-copies",
@@ -18,7 +73,7 @@ function routeCopies(): Plugin {
     },
     writeBundle() {
       const index = path.join(outDir, "index.html");
-      for (const route of ROUTES) {
+      for (const route of routes) {
         const dir = path.join(outDir, route);
         fs.mkdirSync(dir, { recursive: true });
         fs.copyFileSync(index, path.join(dir, "index.html"));
@@ -28,28 +83,37 @@ function routeCopies(): Plugin {
 }
 
 /**
- * The Vite config: the Pages base, the dev server, the manifest, the route copies and the @ alias.
+ * The Vite config. `vite build` is archline's build and `vite build --mode productline` is productline's (spec 071 research R2):
+ * the mode picks the base, the route copies, the output folder and the route table.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (build config, run once per build or dev start)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 1 counted by hand; target <= 15
- * - Branch Coverage: no branches, so 100%; build config is not in the node --test lcov, every app build runs it; target >= 70%
- * - CRAP Score: 1.0 computed; threshold <= 25
+ * - Cyclomatic Complexity (CC): 2 counted by hand; target <= 15
+ * - Branch Coverage: both modes run in every app build; build config is not in the node --test lcov; target >= 70%
+ * - CRAP Score: 2.0 computed; threshold <= 25
  * - Caching: none
  */
-export default defineConfig(() => ({
-  base,
-  server: {
-    host: "::",
-    port: 8080,
-  },
-  // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
-  build: { manifest: true },
-  plugins: [react(), routeCopies()],
-  resolve: {
-    alias: [
-      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
-    ],
-  },
-}));
+export default defineConfig(({ mode }) => {
+  const productline = mode === "productline";
+  const build = productline ? "productline" : "archline";
+  return {
+    base: productline ? pages.productline : pages.archline,
+    server: {
+      host: "::",
+      port: 8080,
+    },
+    // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
+    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline) },
+    // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
+    build: { manifest: true, outDir: productline ? "dist-productline" : "dist" },
+    plugins: [react(), routeCopies(productline ? PRODUCTLINE_ROUTES : ROUTES), moduleGraphCheck(build)],
+    resolve: {
+      // The route table comes before "@", which would otherwise take "@/route-table" as a file in src/.
+      alias: [
+        { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
+        { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+      ],
+    },
+  };
+});

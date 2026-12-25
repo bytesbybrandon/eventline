@@ -1,4 +1,5 @@
-export function Logo() {
+// The wordmark is the build's name in archline's style; the design tool owns any other look (spec 071).
+export function Logo({ name = ["arch", "line"] }: { name?: [string, string] }) {
   return (
     <span className="flex items-center gap-2">
       <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -10,7 +11,8 @@ export function Logo() {
         <rect x="22" y="19.5" width="7" height="7" rx="2" />
       </svg>
       <span className="font-mono text-lg font-semibold tracking-tight text-foreground">
-        arch<span className="text-primary">line</span>
+        {name[0]}
+        <span className="text-primary">{name[1]}</span>
       </span>
     </span>
   );

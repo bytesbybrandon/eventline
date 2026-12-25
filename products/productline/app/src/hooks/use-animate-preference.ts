@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { reportError } from "@/lib/report-error";
+import { prefKey } from "@/lib/preferences";
 
-const KEY = "archline.animate";
+const KEY = prefKey("animate");
 
 function initial() {
   try {

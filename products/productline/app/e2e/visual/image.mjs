@@ -10,7 +10,7 @@ const lock = JSON.parse(fs.readFileSync(path.join(REPO, "package-lock.json"), "u
 export const IMAGE = `mcr.microsoft.com/playwright:v${lock.packages["node_modules/@playwright/test"].version}-noble`;
 
 /** Copies the repository to /work without its installs and builds, and installs it there. */
-export const COPY_REPO = `mkdir -p /work && cd /repo && tar --exclude=node_modules --exclude=./.git --exclude=dist --exclude=test-results --exclude=playwright-report -cf - . | tar -xf - -C /work
+export const COPY_REPO = `mkdir -p /work && cd /repo && tar --exclude=node_modules --exclude=./.git --exclude=dist --exclude=dist-productline --exclude=test-results --exclude=playwright-report -cf - . | tar -xf - -C /work
 cd /work && npm ci --no-audit --no-fund`;
 
 /** mounts: [host path, container path, "ro" | "rw"]. Exits with the script's code. */

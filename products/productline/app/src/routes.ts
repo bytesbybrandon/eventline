@@ -11,3 +11,6 @@ export const ROUTES: readonly string[] = [
   "/docs/arch-language",
   "/docs/rules",
 ];
+
+// productline's known routes below its address (spec 071 research R2).
+export const PRODUCTLINE_ROUTES: readonly string[] = ["/"];

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { reportError } from "@/lib/report-error";
+import { prefKey } from "@/lib/preferences";
 
 // In rem, so the drawers follow the text size. The narrowest is the default width, w-drawer in tailwind.config.ts.
 export const DRAWER_MIN = 22.5;
@@ -19,7 +20,7 @@ function initial(key: string) {
 
 /** The width of a side drawer on wide screens, in rem, as last set in this browser. `save` stores it. */
 export function useDrawerWidth(side: "left" | "right") {
-  const key = `archline.drawer.${side}`;
+  const key = prefKey(`drawer.${side}`);
   const [width, setWidth] = useState(() => initial(key));
   const change = (rem: number) => setWidth(clamp(rem));
   const save = (rem: number) => {

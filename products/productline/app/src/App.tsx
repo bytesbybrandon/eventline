@@ -1,15 +1,11 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import Landing from "./pages/Landing";
-import NotFound from "./pages/NotFound";
-
-// The workspace and the docs load when they are opened, so the landing page stays light.
-const Index = lazy(() => import("./pages/Index"));
-const Docs = lazy(() => import("./pages/Docs"));
+import { BrowserRouter, useLocation } from "react-router-dom";
+// archline's or productline's routes, picked by the build's mode in vite.config.ts (spec 071 research R2).
+import { RouteTable } from "@/route-table";
 
 /**
- * Each known route and its page.
+ * The build's routes inside the error boundary.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
@@ -22,20 +18,13 @@ const Docs = lazy(() => import("./pages/Docs"));
 const Pages = () => (
   <ErrorBoundary resetKey={useLocation().pathname}>
     <Suspense fallback={<div className="min-h-screen bg-background" />}>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/app" element={<Index />} />
-        {/* Docs sends /docs to its first page, so the docs pages stay out of the landing page's script. */}
-        <Route path="/docs/:slug?" element={<Docs />} />
-        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <RouteTable />
     </Suspense>
   </ErrorBoundary>
 );
 
 /**
- * The router below the archline address.
+ * The router below the build's address.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)

@@ -9,10 +9,17 @@ const engineOnly = {
   name: "archline-axi",
   message: "Only src/lib/archline.ts and src/lib/engine.ts import the engine. Import from @/lib/archline.",
 };
-const adapters = {
-  group: ["@/lib/persistence", "@/lib/engine"],
-  message: "Views reach storage and the engine through hooks (use-archline-document, use-share-links, use-engine).",
+const storeOnly = {
+  name: "productline-project",
+  message: "Only src/lib/project.ts and src/lib/project-store.ts import the project store. Import from @/lib/project.",
 };
+const adapters = {
+  group: ["@/lib/persistence", "@/lib/engine", "@/lib/project-store"],
+  message: "Views reach storage and the engine through hooks (use-archline-document, use-share-links, use-engine, use-project).",
+};
+// The adapters of the two packages: each imports its own package and not the other (spec 071 research R10).
+const engineAdapters = ["src/lib/archline.ts", "src/lib/engine.ts"];
+const storeAdapters = ["src/lib/project.ts", "src/lib/project-store.ts"];
 
 // The app is served below the Pages site, so an href that starts with / skips the base path (spec 010 FR-009).
 const rootHref = "Start the address from import.meta.env.BASE_URL, or use a router Link, which adds the base path.";
@@ -27,7 +34,7 @@ const inText = (pattern, message) =>
   [`Literal[value=/${pattern}/]`, `TemplateElement[value.raw=/${pattern}/]`].map((selector) => ({ selector, message }));
 
 export default tseslint.config(
-  { ignores: ["dist", "playwright-report", "test-results"] },
+  { ignores: ["dist", "dist-productline", "playwright-report", "test-results", "playwright-report-productline", "test-results-productline"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -49,8 +56,17 @@ export default tseslint.config(
     },
   },
   {
+    // Flat config replaces a rule's options per block, so there is one block per group of files (spec 071 research R10).
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/archline.ts", "src/lib/engine.ts"],
+    ignores: [...engineAdapters, ...storeAdapters],
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly] }] },
+  },
+  {
+    files: engineAdapters,
+    rules: { "no-restricted-imports": ["error", { paths: [storeOnly] }] },
+  },
+  {
+    files: storeAdapters,
     rules: { "no-restricted-imports": ["error", { paths: [engineOnly] }] },
   },
   {
@@ -62,7 +78,7 @@ export default tseslint.config(
     files: ["src/{components,pages,docs}/**/*.{ts,tsx}"],
     ignores: ["src/components/ui/**"],
     rules: {
-      "no-restricted-imports": ["error", { paths: [engineOnly], patterns: [adapters] }],
+      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly], patterns: [adapters] }],
       "no-restricted-syntax": [
         "error",
         { selector: "ExportAllDeclaration", message: "Name what is exported." },
