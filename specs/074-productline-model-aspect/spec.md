@@ -292,6 +292,7 @@ Owner answers at spec review, accepting each recommendation:
 - **SC-004**: `npm test` at the root, and `npm run lint`, `npm run typecheck`, `npm run build`, `npm run e2e` and `npm run e2e:productline` in `products/productline/app`, pass.
 - **SC-005**: The accessibility check of the published pages (`scripts/a11y.js`) passes, and axe in the productline e2e suite finds no serious or critical violation with the projects menu open and with the completion list open, since `scripts/a11y.js` checks each page as it loads.
 - **SC-006**: productline's `/` stays under 285 kB of compressed JavaScript, and archline's routes do not change weight.
+  Decided 2026-12-25 by the team lead: archline `/app` grows by 0.02 kB (260.25 to 260.27 kB), the cost of FR-008's `projectBar` slot, and that is accepted; archline's other routes do not change.
 
 ## Assumptions
 
