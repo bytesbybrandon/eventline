@@ -1,8 +1,9 @@
-models[6]{file}:
+models[7]{file}:
   accepted.dsl
   billing-front.dsl
   billing.dsl
   dup.dsl
+  flows.dsl
   twitter-pure.dsl
   twitter-ui.dsl
 

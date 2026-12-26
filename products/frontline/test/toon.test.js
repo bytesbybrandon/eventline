@@ -83,12 +83,12 @@ test('the checker refuses a fault', () => {
   assert.equal(faults('t[1]{a,b}:\n  region: eu,1\n').length, 1, 'unquoted colon');
 });
 
-const MODELS = ['billing.dsl', 'billing-front.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl', 'dup.dsl', 'accepted.dsl'];
+const MODELS = ['billing.dsl', 'billing-front.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl', 'dup.dsl', 'accepted.dsl', 'flows.dsl'];
 
 test('SC-007: every command\'s TOON output on every fixture reads as TOON', () => {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-toon-')), 'w.html');
   const views = [[], ['rules'], ['--help'], ['help', 'draw']];
-  for (const m of MODELS) views.push([m], ['screens', m], ['check', m], ['draw', m, '-o', out]);
+  for (const m of MODELS) views.push([m], ['screens', m], ['play', m], ['check', m], ['draw', m, '-o', out]);
   for (const args of views) {
     const r = run(...args);
     assert.ok(r.status === 0 || (args[0] === 'check' && r.status === 1), `${args.join(' ')}: ${r.stderr}`);

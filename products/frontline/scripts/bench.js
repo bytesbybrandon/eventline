@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-// Times one engine run, the report and the wireframe on the largest fixture (twitter-ui.dsl) and on 10x and 50x renamed copies of it.
+// Times one engine run, the report, the wireframe and the flows on the largest fixture (twitter-ui.dsl) and on 10x and 50x renamed copies of it.
 // Run: node scripts/bench.js
 
 const base = fs.readFileSync(new URL('../test/fixtures/twitter-ui.dsl', import.meta.url), 'utf8');
@@ -97,27 +97,27 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const req = createRequire(new URL('../package.json', import.meta.url));
   const { parse } = req('eventline-axi/parser');
   const { check } = req('eventline-axi');
-  const { frontline } = await import(new URL('../src/index.js', import.meta.url));
+  const { frontline, flowsOf } = await import(new URL('../src/index.js', import.meta.url));
   const { reportText } = await import(new URL('../src/report.js', import.meta.url));
   const { wireframeHtml } = await import(new URL('../src/html.js', import.meta.url));
   // Each sample is a batch of calls that takes about 2 ms, so a fast call is not timed at the clock's resolution.
   const ms = (f) => +time(f, 15, Math.ceil(2 / Math.max(time(f, 3), 0.001))).toFixed(3);
   const rows = [];
-  const paths = new Map(); // n -> the three calls, for the ratio
+  const paths = new Map(); // n -> the four calls, for the ratio
   for (const n of [1, 10, 25, 50]) {
     const text = scaled(n);
     const r = frontline(text, { parse, check });
     const args = { file: 'model.dsl', out: null, text, model: r.model, screens: r.screens, noScreen: r.noScreen, gaps: r.otherGaps, items: r.coverage, findings: r.findings };
-    const f = { engine: () => frontline(text, { parse, check }), report: () => reportText(args), html: () => wireframeHtml(args) };
+    const f = { engine: () => frontline(text, { parse, check }), report: () => reportText(args), html: () => wireframeHtml(args), flows: () => flowsOf(r) };
     paths.set(n, f);
     rows.push({ n, kB: +(text.length / 1024).toFixed(1), screens: r.screens.length, findings: r.findings.length,
-      engine_ms: ms(f.engine), report_ms: ms(f.report), html_ms: ms(f.html) });
+      engine_ms: ms(f.engine), report_ms: ms(f.report), html_ms: ms(f.html), flows_ms: ms(f.flows) });
   }
   console.log(JSON.stringify(rows, null, 1));
   // The near-linear check (PERFORMANCE-STANDARDS.md): the 50x/10x ratio is at most 1.1 times the model's growth in screens.
   const growth = rows[3].screens / rows[1].screens;
   console.log(`model growth 50x/10x: ${growth.toFixed(2)}x in screens; target <= ${(1.1 * growth).toFixed(2)}x`);
-  for (const [k, batch] of [['engine', 1], ['report', 40], ['html', 4]]) {
+  for (const [k, batch] of [['engine', 1], ['report', 40], ['html', 4], ['flows', 40]]) {
     const s = ratio(paths.get(10)[k], paths.get(50)[k], 15, 15, batch);
     console.log(`50x/10x ${k}, median of 15 rounds: ${s.median.toFixed(2)}x (IQR ${s.q1.toFixed(2)} to ${s.q3.toFixed(2)}) ${nearLinear(s.median, growth)}`);
   }
