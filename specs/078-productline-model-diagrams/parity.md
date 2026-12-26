@@ -55,13 +55,13 @@ Its colours, type, header and project heading come in pull request **D** (spec D
 
 | # | In the mock | When | On the page, and why where it differs |
 |---|---|---|---|
-| M26 | The overview as cards, for more than 60 names in several contexts | B | Same; the count is in spec D8 |
-| M27 | The Context list: Overview, each context, Everything; the text scrolls to the context | B | Same |
+| M26 | The overview as cards, for more than 60 names in several contexts | B | Same; the count is in spec D8. The four diagrams stay above the cards, and pressing one opens it of everything |
+| M27 | The Context list: Overview, each context, Everything; the text scrolls to the context | B | Same; the text goes to the context even when the selected name is in it, and the drawing goes to the name |
 | M28 | "Outside any context" drawn by itself | Not buildable today | The engine refuses to draw it (`UNKNOWN_CONTEXT`); its card opens Everything |
 | M29 | "Uses events from" and "Used by" as buttons; left out on a phone | B | Same |
 | M30 | Find a name: 8 names, those that start with the letters first, arrows, Enter takes the first, Escape closes, "No name has it" | B | Same |
-| M31 | Selecting a name of another context goes there | B | Same |
-| M32 | A context that is renamed stays drawn | B | Same |
+| M31 | Selecting a name of another context goes there | B | Same; the caret on a statement in no context changes nothing |
+| M32 | A context that is renamed stays drawn | B | Same; a pasted model that shares no context with the last opens as a new one |
 | M33 | One context by filtering the model | B | Same to the reader, but with the engine's own option; spec 072 rejected the filter |
 | M34 | Architecture and Screens narrowed to the context too | Wanted, own spec, after PR D; Screens' part after Screens | As M23, and needs Screens |
 
@@ -72,7 +72,7 @@ Its colours, type, header and project heading come in pull request **D** (spec D
 | M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it: `canvasNotice`, above the canvas, is the only place the workspace gives productline; Screens joins with C4 |
 | M36 | A project opens on Model | A | Same; until now it opened on Architecture when that was on |
 | M37 | The panel under the drawing that folds down to its headings | B | Same, with the Model's part; the sides' own spec adds Architecture's |
-| M38 | The Model's part: its line, what it records, refuses, is built from, and what follows | B | Same |
+| M38 | The Model's part: its line, what it records, refuses, is built from, and what follows | B | Same facts; after a command it names what uses its events, because "Records" already names the events |
 | M39 | Architecture's part: what stands for the name | Wanted, own spec, after PR D | archline's engine can say it; it needs its place beside M40 to M42 |
 | M40 | **Fix:** "Cache it for 5 minutes" and "Remove the cache" on a read model | Wanted, own spec, after PR D | Today the workspace's own cache control does it |
 | M41 | **Fix:** "remove it" on a cache line whose name is gone | Wanted, own spec, after PR D | Today the page names the line, and the reader removes it in the Arch tab |
@@ -128,7 +128,7 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P13 | The caret to its box; the processor wins over an implied read model | `nodeAtCaret`, `closer` | A | same | done, six places | the same boxes and lines |
 | P14 | The selection survives a redraw; the caret wins while typing | `restoreSelection` | A | same | done | done |
 | P15 | Show loose ends, kept in this browser | `SHOW_UNUSED_KEY` | A | same, under productline's own key | 26 boxes, then 27 | 26 boxes, then 27 |
-| P16 | Light board, kept in this browser | `app.js` `THEME_KEY` | A | same, under productline's own key | done, kept after a reload | done, kept after a reload |
+| P16 | Light board, kept in this browser | `app.js` `THEME_KEY` | A | same, called "Light drawing", under productline's own key | done, kept after a reload | done, kept after a reload |
 | P17 | Download the diagram as SVG, named after it | `#pg-svg` | A | same | `event-model.svg` | the same file, byte for byte |
 | P18 | The starter model on a first visit | `START`, `app.js` | A | same | done | the same boxes |
 | P19 | Editor, Split and Board, Alt+1 to Alt+3, kept for the session | `app.js` `LAYOUTS` | A | different on purpose: one Hide text button and the edge, and no Alt+1 to Alt+3 (D6) | in the code | one button |
@@ -136,16 +136,16 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P21 | A narrow window shows only the text at first | `app.js` `paintLayout` | A | different: the drawing is above the text, at under half the height (M04) | in the code | done |
 | P22 | A diagram file that does not load is said, with no loop; an edit does not retry it | `loadDiagrams` | A | different: one chunk for everything, and a "Try again" button | in the code | done |
 | P23 | "Parsed and drawn in your browser." | `drawBoard` | A | same once the drawing is up | done | the same words |
-| P24 | Links between diagrams, with the target selected or flashed | `goTo`, `drawBoard` | B | same, except the browser's back button, which needs the view in the address (slice 3) | | |
-| P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | in the code | the rule is in the code and its unit test; no diagram has an address to press until the links of pull request B |
+| P24 | Links between diagrams, with the target selected or flashed | `goTo`, `drawBoard` | B | same, except the browser's back button, which needs the view in the address (slice 3); here Enter on a link follows it, and in eventline it selects the box | five links by pointer, in three diagrams | the same five targets, and by Enter too |
+| P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | a web address opens in a new tab; a script's address leaves a badge that does nothing | the same address and tab; a script's address leaves no badge |
 | P26 | Four profiles | `.pg__check` | C | same | | |
 | P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053) | | |
 | P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | | |
 | P29 | A badge for each box with errors or warnings | `paintBadges` | C | same | | |
 | P30 | From a finding to its lines and box | `focusIssue` | C | same | | |
-| P33 | Nothing shows what a box records or refuses in words | | B | different: the folding panel (M37, M38) | | |
+| P33 | Nothing shows what a box records or refuses in words | | B | different: the folding panel (M37, M38) | not there | done |
 | P31 | The address holds the diagram, box, links and profile | `app.js` `addressHash` | | later: slice 3 | | |
-| P32 | No context list | | B | different: M26 to M34 | | |
+| P32 | No context list | | B | different: M26 to M33 | not there | done |
 
 ## 3. Where slice 1 differs from the latest mocks
 

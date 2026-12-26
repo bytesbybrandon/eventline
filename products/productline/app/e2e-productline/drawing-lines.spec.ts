@@ -85,7 +85,7 @@ test("pointing at a box or focusing it lights what leads to and from it, and say
   await expect(box(page, "evt:invoice-refunded")).toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).not.toHaveClass(/is-on/);
   await expect(box(page, "cmd:sendInvoiceEmail")).toHaveCSS("opacity", "0.14");
-  await page.getByRole("heading", { name: "Model" }).hover();
+  await page.getByRole("heading", { name: "Model", exact: true }).hover();
   await expect(trace).toContainText("Point at a box");
   await box(page, "evt:invoice-refunded").focus();
   await expect(trace).toContainText("invoice-refunded is an event.");
