@@ -19,7 +19,7 @@ Tests come before the code they check.
 - [ ] T007 [P] Test, then write `src/lib/model/board-trace.ts`: lineage and the words of the trace line (FR-021)
 - [ ] T008 [P] Test, then write `src/lib/model/board-zoom.ts`: scale for a mode, limits, the wheel's axis, `data-model.md` `View.zoom` (FR-013)
 - [ ] T009 [P] Test, then write `src/lib/model/starter.ts` against the text in eventline's `playground.js` (FR-018)
-- [ ] T010 Test that `render` leaves the shared model unchanged in `test/board-model.test.ts` (FR-006)
+- [ ] T010 Test that `render` leaves the shared model unchanged in `test/board-view.test.ts` (FR-006)
 - [ ] T011 `loadEngine` in `src/lib/eventline-app.ts` with its types (FR-001, FR-002, FR-003)
 
 ## Phase 3: User Story 1 - See the model while writing it (P1)
