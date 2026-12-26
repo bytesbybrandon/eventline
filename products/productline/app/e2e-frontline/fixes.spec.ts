@@ -57,7 +57,7 @@ test("the tool library's five gaps close from the panel, and Undo and Ctrl+Z tak
 
 test("a suggested screen goes in whole, and the page says what it uncovered", async ({ page }) => {
   await open(page, "billing", "7 gaps");
-  await press(page, "Put it on InvoiceStatusScreen, with InvoiceStatus");
+  await press(page, "Put it on InvoiceStatusScreen, 2 parts");
   await expect(said(page)).toHaveText("Wrote 2 lines. 7 gaps before, 5 now. 1 new gap: ALREADY_REFUNDED on InvoiceStatusScreen has no message.");
   await expect(count(page)).toHaveText("5 gaps");
   await expect(page.locator(".tabs").getByRole("button", { name: /^InvoiceStatusScreen/ })).toHaveCount(1);
@@ -130,7 +130,7 @@ test("with no safe place the text stays and the line to copy is shown", async ({
 
 test("another example and back keeps the text, and one example's undo never reaches another's", async ({ page }) => {
   await open(page, "billing", "7 gaps");
-  await press(page, "Put it on InvoiceStatusScreen, with InvoiceStatus");
+  await press(page, "Put it on InvoiceStatusScreen, 2 parts");
   await expect(count(page)).toHaveText("5 gaps");
   const mine = await model(page).inputValue();
   await page.getByRole("radio", { name: "tool-library.dsl" }).check();

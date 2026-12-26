@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { runFrontline } from '../src/lib/frontline.ts';
-import { gapsOn } from '../src/lib/frontline-view.ts';
+import { gapsByScreen } from '../src/lib/frontline-fix.ts';
 import { EXAMPLE_ANSWERS, answerWith, answered, fixText, inWords, leftWords, linesIn, openGaps, partOf, stateFor, wordsFor } from '../src/lib/frontline-gaps.ts';
 
 const text = fs.readFileSync(new URL('../src/examples/frontline/tool-library.dsl', import.meta.url), 'utf8');
@@ -31,7 +31,7 @@ test('the five example answers leave no gap anywhere, by the engine (FR-005)', (
   assert.deepEqual(openGaps(r), []);
   const { coverage, gaps, errors, warnings, suggested_screens } = r.counts;
   assert.deepEqual({ coverage, gaps, errors, warnings, suggested_screens }, { coverage: 0, gaps: 0, errors: 0, warnings: 0, suggested_screens: 0 });
-  for (const s of r.drawn) assert.equal(gapsOn(r.coverage, s), 0, s.name);
+  assert.ok([...gapsByScreen(r).values()].every((n) => n === 0));
 });
 
 test('each answer closes its own gap and no other (FR-007)', () => {

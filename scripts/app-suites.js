@@ -47,6 +47,8 @@ const ONLY = {
     'src/lib/frontline-film.ts',
     'src/lib/frontline-gaps.ts',
     'src/lib/frontline-fix.ts',
+    'src/lib/frontline-lines.ts',
+    'src/hooks/use-light.ts',
     'src/hooks/use-fixes.ts',
     'src/hooks/use-model-pane.ts',
     'src/styles/frontline-landing.css',
