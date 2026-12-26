@@ -10,7 +10,7 @@ const billing = fs.readFileSync(new URL("../../../eventline/examples/billing.dsl
 test("a model that parses gives its counts, singular and plural", () => {
   const s = statusOf(billing, parse);
   assert.equal(s.kind, "ok");
-  assert.match(s.message, /^\d+ commands?, \d+ events?, \d+ read models?, \d+ polic(y|ies)\. Parsed in your browser\.$/);
+  assert.match(s.message, /^\d+ commands?, \d+ events?, \d+ read models?, \d+ polic(y|ies)\.$/);
   assert.ok(s.model);
 });
 

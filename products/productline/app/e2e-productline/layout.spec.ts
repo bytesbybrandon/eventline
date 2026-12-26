@@ -1,0 +1,180 @@
+import { test, expect, type Page } from "@playwright/test";
+import { addArchitecture, billing, board, box, hideArchitecture, modelText, nodes, record, seed, selected, stored, undoButton, withArchitecture } from "./helpers";
+
+// Spec 078 User Story 4 and FR-034: room for the text or the drawing, and the two sides.
+const edge = (page: Page) => page.getByRole("separator", { name: "Width of the text" });
+const side = (page: Page, name: string) => page.getByTestId("side-switch").getByRole("button", { name }).filter({ visible: true }).first();
+const open = async (page: Page) => {
+  await seed(page, [record("a", billing)], "#project=a");
+  await expect(board(page)).toBeVisible();
+};
+
+test("the edge moves by dragging and by key, a double click resets it, and its place survives a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await open(page);
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "38");
+  const at = (await edge(page).boundingBox())!;
+  expect(at.width).toBeGreaterThanOrEqual(24);
+  await page.mouse.move(at.x + 12, 300);
+  await page.mouse.down();
+  await page.mouse.move(550, 300, { steps: 3 });
+  await page.mouse.up();
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "55");
+  const moved = (await edge(page).boundingBox())!;
+  expect(Math.abs(moved.x + 12 - 550)).toBeLessThan(6);
+  await edge(page).press("ArrowLeft");
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "53");
+  await edge(page).press("Shift+ArrowRight");
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "63");
+  await edge(page).press("Home");
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "20");
+  await edge(page).press("End");
+  await page.reload();
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "70");
+  await edge(page).dblclick();
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "38");
+});
+
+test("side by side, the page fills the window and each side scrolls on its own", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await open(page);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  const [text, drawing] = [(await modelText(page).boundingBox())!, (await board(page).boundingBox())!];
+  expect(text.x + text.width).toBeLessThan(drawing.x);
+  await modelText(page).evaluate((t) => t.scrollTo(0, 200));
+  expect(await board(page).evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("on a phone the drawing is above the text and stays while the text scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(edge(page)).toBeHidden();
+  const pane = page.locator(".mp-drawing");
+  const [drawing, text] = [(await pane.boundingBox())!, (await modelText(page).boundingBox())!];
+  expect(Math.abs(drawing.height - 844 * 0.46)).toBeLessThan(2);
+  expect(text.y).toBeGreaterThanOrEqual(drawing.y + drawing.height);
+  expect(text.y).toBeLessThan(844 - 100); // in view without scrolling
+  await page.evaluate(() => scrollTo(0, 1e6));
+  await expect(board(page)).toBeInViewport();
+  expect((await pane.boundingBox())!.y).toBeLessThanOrEqual(56);
+});
+
+test("the text can be hidden and shown, keeps its width and caret, and a reload keeps the choice", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 500 });
+  await seed(page, [record("a", `${"// a note\n".repeat(80)}${billing}`)], "#project=a");
+  await edge(page).press("ArrowRight");
+  await modelText(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(7, 7));
+  const narrow = (await board(page).boundingBox())!.width;
+  await page.getByRole("button", { name: "Hide text" }).click();
+  await expect(modelText(page)).toBeHidden();
+  await expect(edge(page)).toHaveCount(0);
+  expect((await board(page).boundingBox())!.width).toBeGreaterThan(narrow + 300);
+  await box(page, "cmd:refundInvoice").click();
+  await page.getByRole("button", { name: "Show text" }).click();
+  await expect(edge(page)).toHaveAttribute("aria-valuenow", "40");
+  await expect(page.getByTestId("lit-line").first()).toBeInViewport();
+  expect(await modelText(page).evaluate((t: HTMLTextAreaElement) => t.selectionStart)).toBe(7);
+  await page.getByRole("button", { name: "Hide text" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show text" })).toBeVisible();
+  await expect(modelText(page)).toBeHidden();
+});
+
+test("the skip link goes to the text, and shows it when it is hidden", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Hide text" }).click();
+  await page.reload();
+  await expect(board(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the model" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(modelText(page)).toBeVisible();
+  await expect(page.locator("#model")).toBeFocused();
+  await expect(page).toHaveURL(/#project=a/);
+});
+
+test("the switch shows the Model or archline's workspace, with the same text and choices", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("side-switch")).toHaveCount(0);
+  await page.getByRole("button", { name: "Light board" }).click();
+  await box(page, "cmd:refundInvoice").click();
+  await addArchitecture(page).click();
+  await expect(nodes(page).first()).toBeVisible();
+  await expect(side(page, "Architecture")).toHaveAttribute("aria-pressed", "true");
+  await expect(board(page)).toHaveCount(0);
+  await expect(modelText(page)).toHaveValue(billing);
+  await side(page, "Model").click();
+  await expect(side(page, "Model")).toBeFocused();
+  await expect(board(page)).toBeVisible();
+  await expect(nodes(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Light board" })).toHaveAttribute("aria-pressed", "true");
+  expect(await selected(page)).toEqual(["cmd:refundInvoice"]);
+  await expect(page.getByTestId("saved-state")).toHaveAttribute("data-state", "Saved");
+});
+
+test("hiding Architecture shows the Model, without a switch", async ({ page }) => {
+  await withArchitecture(page);
+  await hideArchitecture(page).click();
+  await expect(board(page)).toBeVisible();
+  await expect(page.getByTestId("side-switch")).toHaveCount(0);
+});
+
+test("a reload and Back return to the side, and an address without one, or with an unknown one, shows the Model", async ({ page }) => {
+  const id = await withArchitecture(page);
+  await expect(page).toHaveURL(/&side=architecture$/);
+  await page.reload();
+  await expect(nodes(page).first()).toBeVisible();
+  await side(page, "Model").click();
+  await expect(page).toHaveURL(/&side=model$/);
+  await page.goBack();
+  await expect(nodes(page).first()).toBeVisible();
+  await page.goForward();
+  await expect(board(page)).toBeVisible();
+  for (const hash of [`#project=${id}`, `#project=${id}&side=screens`]) {
+    await page.goto("about:blank");
+    await page.goto(`./${hash}`);
+    await expect(board(page)).toBeVisible();
+    await expect(side(page, "Model")).toHaveAttribute("aria-pressed", "true");
+  }
+});
+
+test("a side the project does not have shows the Model", async ({ page }) => {
+  await seed(page, [record("a", billing)], "#project=a&side=architecture");
+  await expect(board(page)).toBeVisible();
+});
+
+test("a switch ends the typing, saves it, and the header's Undo takes it back on the other side", async ({ page }) => {
+  const id = await withArchitecture(page);
+  await modelText(page).fill(`${billing}\n// typed here\n`);
+  await side(page, "Model").click();
+  expect((await stored(page, id)).text).toBe(`${billing}\n// typed here\n`);
+  await expect(modelText(page)).toHaveValue(`${billing}\n// typed here\n`);
+  await undoButton(page).click();
+  await expect(modelText(page)).toHaveValue(billing);
+});
+
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test(`every control fits a ${width} px screen, on both sides`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await seed(page, [record("a", billing, { name: "A rather long project name for a phone" })], "#project=a");
+    await addArchitecture(page).click();
+    await expect(nodes(page).first()).toBeVisible();
+    const fits = async (controls: ReturnType<Page["locator"]>) => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      for (const c of await controls.all()) {
+        await c.scrollIntoViewIfNeeded();
+        const b = (await c.boundingBox())!;
+        const name = (await c.getAttribute("aria-label")) ?? (await c.textContent()) ?? "";
+        expect(Math.min(b.width, b.height), name).toBeGreaterThanOrEqual(24);
+        expect(b.x, name).toBeGreaterThanOrEqual(-1);
+        expect(b.x + b.width, name).toBeLessThanOrEqual(width + 1);
+      }
+    };
+    await fits(page.locator("[data-testid=side-switch] button:visible"));
+    await side(page, "Model").click();
+    await expect(board(page)).toBeVisible();
+    await fits(page.locator("main button:visible, main [role=separator]:visible"));
+    await page.getByRole("button", { name: "Hide text" }).click();
+    await fits(page.locator("main button:visible"));
+  });
+}

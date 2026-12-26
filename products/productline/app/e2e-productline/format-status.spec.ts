@@ -40,7 +40,7 @@ test("the status line counts what parsed, says when there is nothing to read, an
   await page.goto("./");
   await expect(status(page)).toHaveRole("status");
   await modelText(page).fill(billing);
-  await expect(status(page)).toHaveText(/^\d+ commands?, \d+ events?, \d+ read models?, \d+ polic(y|ies)\. Parsed in your browser\.$/);
+  await expect(status(page)).toHaveText(/^\d+ commands?, \d+ events?, \d+ read models?, \d+ polic(y|ies)\. Parsed and drawn in your browser\.$/);
   await modelText(page).fill("");
   await expect(status(page)).toHaveText("Nothing to read yet. Add a command, an event, a read model or a policy.");
   await modelText(page).fill("system Shop {\n}\nUser -> \n");

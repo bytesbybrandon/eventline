@@ -6,7 +6,7 @@ test("the second tab follows typing in the first within 2.5 s of the last key, r
   const a = await context.newPage();
   const id = await withArchitecture(a);
   const b = await context.newPage();
-  await b.goto(`./#project=${id}`);
+  await b.goto(`./#project=${id}&side=architecture`);
   await expect(nodeNamed(b, "InvoiceStatus")).toBeVisible();
 
   const typed = `${billing}\nactor Guest { auth: session }\n`;
@@ -24,7 +24,7 @@ test("a box moved in one tab moves in the other, and the other's undo list is ke
   const a = await context.newPage();
   const id = await withArchitecture(a);
   const b = await context.newPage();
-  await b.goto(`./#project=${id}`);
+  await b.goto(`./#project=${id}&side=architecture`);
   // A step on b's list first.
   await b.getByRole("radio", { name: "Microservices" }).click();
   await expect(undoButton(b)).toBeEnabled();
@@ -44,7 +44,7 @@ test("both tabs typing gives the dialog, with this tab's text kept on screen", a
   const a = await context.newPage();
   const id = await withArchitecture(a);
   const b = await context.newPage();
-  await b.goto(`./#project=${id}`);
+  await b.goto(`./#project=${id}&side=architecture`);
   await expect(modelText(b)).toHaveValue(billing);
 
   // a types first, so a saves first; b's save ends its burst when a's record arrives, and conflicts.
@@ -65,7 +65,7 @@ test("the undo list empties when the other tab changes the .arch text during a s
   const a = await context.newPage();
   const id = await withArchitecture(a);
   const b = await context.newPage();
-  await b.goto(`./#project=${id}`);
+  await b.goto(`./#project=${id}&side=architecture`);
   await expect(modelText(b)).toHaveValue(billing);
 
   // A step on a's list, then a burst under way in a.

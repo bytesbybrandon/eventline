@@ -39,6 +39,6 @@ declare module "frontline-axi" {
 }
 
 declare module "eventline-axi" {
-  const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): unknown[] };
+  const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): unknown[]; render(model: unknown, diagram: string, format: "svg", theme: "dark" | "light", options: { showUnused: boolean; profile: string }): string };
   export default eventline;
 }

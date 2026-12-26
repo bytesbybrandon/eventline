@@ -24,6 +24,7 @@ const ONLY = {
     'src/route-tables/productline.tsx',
     'src/pages/Project.tsx',
     'src/hooks/use-project.ts',
+    'src/hooks/use-model-view.ts',
     'src/lib/project.ts',
     'src/lib/project-store.ts',
     'src/lib/eventline-app.ts',
