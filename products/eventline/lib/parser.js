@@ -22,6 +22,7 @@
 const Model = require('./model');
 const { pick } = require('./scopes');
 const { blockComments, maskComments } = require('./comments');
+const { ANNOTATION_TABLE } = require('./keywords');
 
 class ParseError extends Error {
   constructor(msg, line, first) {
@@ -890,7 +891,7 @@ function updateFrom(ann, line) {
   const u = takeOnce(ann, 'update', UPDATE_FORM, line);
   if (u === undefined) return {};
   const raw = u && typeof u === 'object' && typeof u.raw === 'string' ? u.raw.trim() : '';
-  if (raw !== 'inline' && raw !== 'async') throw new ParseError(UPDATE_FORM, line);
+  if (!ANNOTATION_TABLE.update.values._.includes(raw)) throw new ParseError(UPDATE_FORM, line);
   return { update: raw };
 }
 
@@ -928,7 +929,7 @@ function splitFrom(ann, line) {
   const v = takeOnce(ann, 'split', SPLIT_FORM, line);
   if (v === undefined) return {};
   const raw = v && typeof v === 'object' && typeof v.raw === 'string' ? v.raw.trim() : '';
-  if (raw !== 'refuse' && raw !== 'accept') throw new ParseError(SPLIT_FORM, line);
+  if (!ANNOTATION_TABLE.split.values._.includes(raw)) throw new ParseError(SPLIT_FORM, line);
   return { split: raw };
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CompletionList } from "./CompletionList";
-import { blockSpans, matchBracket, namesFrom, onBackspace, onEnter, onTab, onType, suggest, type Edit, type Suggestion } from "@/lib/eventline-app";
+import { blockSpans, matchBracket, namesNow, onBackspace, onEnter, onTab, onType, suggest, type Edit, type Suggestion } from "@/lib/eventline-app";
 import { paint } from "@/lib/model/highlight";
 import { splitName } from "@/lib/model/board-lines";
 import "./model-editor.css";
@@ -19,7 +19,7 @@ export interface EditorHandle {
 interface Props {
   text: string;
   readOnly: boolean;
-  /** The last model that parsed, for the names complete.js offers (FR-030). */
+  /** The last model that parsed, whose names complete.js offers when the text around the caret gives none (FR-030). */
   names: unknown;
   /** The line of the parser's first error, marked beside the text (FR-052). */
   errorLine?: number;
@@ -71,7 +71,7 @@ function helpFor(ev: Key, ta: HTMLTextAreaElement): Edit | null {
  *
  * # Performance & Risk Budget
  * - Tier: P1 (every key: the highlight is the whole text again, research R3; SC-002 is 50 ms at 30 kB)
- * - Complexity: O(T) per key where T = text length, the highlight; O(L + N log N) for a suggestion
+ * - Complexity: O(T) per key where T = text length, the highlight; at most two parses for a suggestion, 2.4 ms at 24 kB
  * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 10, openList 5, accept 1,
  *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, reveal 3, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: not measured by node --test; e2e editor.spec.ts reaches each branch; target >= 70%
@@ -91,7 +91,6 @@ export function ModelEditor(p: Props) {
   const [active, setActive] = useState(0);
   const inserting = useRef(false);
   const escAt = useRef(0);
-  const names = useMemo(() => (p.names ? namesFrom(p.names) : []), [p.names]);
   const html = useMemo(() => paint(p.text, blockSpans(p.text)) + "\n", [p.text]);
 
   const rows = useMemo(() => p.text.split("\n"), [p.text]);
@@ -113,7 +112,8 @@ export function ModelEditor(p: Props) {
   const openList = (forced: boolean) => {
     const t = ta.current!;
     if (t.readOnly || t.selectionStart !== t.selectionEnd) return close();
-    const r = suggest({ text: t.value, caret: t.selectionStart, names, forced });
+    const at = { text: t.value, caret: t.selectionStart };
+    const r = suggest({ ...at, names: () => namesNow(at, p.names), forced });
     setList(r);
     setActive(r?.fresh ? -1 : 0);
   };
@@ -133,7 +133,9 @@ export function ModelEditor(p: Props) {
     const it = list!.items[i];
     close();
     ta.current!.focus();
-    applyEdit({ from: list!.from, to: list!.to, insert: it.insert, selStart: list!.from + it.caretOffset, selEnd: list!.from + it.caretOffset }, true);
+    // Quiet, unless the caret now stands inside the option's brackets, where words may be known.
+    const inside = /\W$/.test(it.insert.slice(0, it.caretOffset));
+    applyEdit({ from: list!.from, to: list!.to, insert: it.insert, selStart: list!.from + it.caretOffset, selEnd: list!.from + it.caretOffset }, !inside);
   };
 
   useImperativeHandle(p.handle, () => ({

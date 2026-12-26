@@ -52,6 +52,8 @@ eventline's four profiles are written there too, as kernel profile definitions (
 `check(model, { profile })` or `check(model, { profiles })` runs the core rules, then the rule sets the resolved list turns on, takes each finding's severity from it, and gives each finding its category, namespace, tier, the statement it is about and where that statement ends.
 `@accept` rule text is read with the kernel's `acceptRule`, so `rule`, `eventline.rule` and `ns.rule` all work.
 `docs/RULES.md` is generated from the catalogue: run `node scripts/build-rules-doc.js` after changing it.
+`lib/keywords.js` holds the keywords and the annotation table: what each annotation goes on, its shortest form and its fixed words, which the parser, the rules and completion read.
+`lib/explanations.js` holds one sentence for each; run `node scripts/build-words-doc.js` after changing either, and it writes the two tables in `docs/LANGUAGE.md`.
 Tests fail if a rule reports an id that is not in the catalogue, if a catalogue example does not behave as it says, or if the page is stale.
 The editor shows the findings as marks beside the lines, badges on the boxes and a list; the profile is part of the shared address as `&p=`.
 
@@ -132,7 +134,7 @@ It reuses `site/playground.js`, so it parses, checks and draws exactly as the ho
 `store.js` keeps models in the browser's `localStorage`, and nowhere else.
 `session.js` holds the state of the open model, reads the page address and checks imported files.
 `editor.js` attaches the completion popup and the editing help to the editor.
-`complete.js` suggests completions as you type.
+`complete.js` suggests completions as you type; an app can pass it the annotations of an extension.
 `editing.js` handles indentation, Tab, bracket pairs and bracket matching.
 `zip.js` writes the zip a set of models is exported as.
 `practice.js` holds the rules of a practice attempt: its timer, pausing, finishing and past attempts.

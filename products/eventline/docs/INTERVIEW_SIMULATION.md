@@ -20,6 +20,8 @@ Here's the context:
 
 ### Interviewee
 
+> "Before drawing infrastructure boxes, I like to write a quick event model to nail down our state transitions, business invariants, concurrency boundaries, and read projections."
+>
 > "Before I model the event flow, let me name the actors and set the system context."
 
 ```text

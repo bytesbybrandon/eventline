@@ -20,7 +20,8 @@ declare module "eventline-app/complete" {
   }
   const complete: {
     namesFrom(model: unknown): Name[];
-    suggest(o: { text: string; caret: number; names: Name[]; forced?: boolean }): Suggestion | null;
+    namesAt(o: { text: string; caret: number; parse: (text: string) => unknown; last: unknown }): Name[];
+    suggest(o: { text: string; caret: number; names: Name[] | (() => Name[]); forced?: boolean }): Suggestion | null;
   };
   export default complete;
 }
