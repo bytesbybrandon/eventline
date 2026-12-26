@@ -187,6 +187,7 @@ test('the styles stay inside .gen--design and read every value of the plain them
   assert.match(CSS.trim(), /^\.gen--design \{[\s\S]*\n\}$/);
   assert.equal(all(CSS, /^(\S.*)\{/gm).length, 1);
   const set = all(CSS, /(--t-[\w-]+): /g);
-  assert.equal(set.length, Object.keys(PLAIN).length);
+  assert.deepEqual([...new Set(set)], set, 'each is set once');
+  assert.equal(set.length, Object.keys(PLAIN).length + 1, 'the text on the canvas has its own');
   for (const p of set) assert.ok(CSS.includes(`var(${p})`), `${p} is used`);
 });
