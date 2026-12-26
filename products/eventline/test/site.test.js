@@ -239,17 +239,17 @@ test('block nodes on the board carry the source lines the parser found, so a cli
   }
 });
 
-test('the playground and app mount with fit-height zoom by default and keep Fit width/height available', () => {
+test('the playground and app mount with fit-width zoom by default and keep Fit width/height available', () => {
   const html = read('site/index.html');
   const app = read('site/app/index.html');
   const playground = read('site/playground.js');
   for (const page of [html, app]) {
-    assert.ok(page.includes('id="pg-zv" aria-live="polite">Fit height</output>'), 'zoom badge defaults to fit height');
-    assert.ok(page.includes('id="pg-fit-width" aria-pressed="false">Fit width</button>'), 'fit width starts unpressed');
-    assert.ok(page.includes('id="pg-fit-height" aria-pressed="true">Fit height</button>'), 'fit height starts pressed');
-    assert.match(page, /<div class="pg__board is-fit-height" id="pg-board"/, 'board starts in fit-height class');
+    assert.ok(page.includes('id="pg-zv" aria-live="polite">Fit width</output>'), 'zoom badge defaults to fit width');
+    assert.ok(page.includes('id="pg-fit-width" aria-pressed="true">Fit width</button>'), 'fit width starts pressed');
+    assert.ok(page.includes('id="pg-fit-height" aria-pressed="false">Fit height</button>'), 'fit height starts unpressed');
+    assert.match(page, /<div class="pg__board is-fit" id="pg-board"/, 'board starts in fit-width class');
   }
-  assert.match(playground, /const zoom = \{ mode: 'fit-height', scale: 1 \};/);
+  assert.match(playground, /const zoom = \{ mode: 'fit-width', scale: 1 \};/);
   assert.match(playground, /zoom\.mode = 'fit-width'/);
   assert.match(playground, /zoom\.mode = 'fit-height'/);
   assert.match(playground, /ev\.key === '9'/);
