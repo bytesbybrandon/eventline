@@ -543,12 +543,13 @@
   function named(kinds, keyed) {
     return function (c) {
       return c.names.filter(function (n) { return kinds.indexOf(n.kind) >= 0; }).reduce(function (out, n) {
-        return out.concat(reachable(c, n).map(function (label) {
+        reachable(c, n).forEach(function (label) {
           var keys = keyed && !/^[\w-]*\s*\(/.test(c.after) ? '(' + n.keys.join(', ').replace(/\?/g, '') + ')' : '';
           var o = option(label + keys, n.line ? n.kind + ', line ' + n.line : n.kind);
           o.name = n.label;
-          return o;
-        }));
+          out.push(o);
+        });
+        return out;
       }, []).sort(byLabel);
     };
   }
