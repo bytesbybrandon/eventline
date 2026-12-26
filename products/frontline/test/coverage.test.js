@@ -101,3 +101,28 @@ test('FR-008: a command only a service starts or only a cli trigger reaches is n
   const bot = run('service Bot\nBot -> sweep(x: id)\n  @trigger(type=ui, name="Desk")\n  --[default]--> [swept]\n', 'm.dsl');
   assert.deepEqual([item(bot, 'unoffered-command').passed, item(bot, 'unoffered-command').entries], [[], []]);
 });
+
+test('FR-008: what each check counts, and how each passing row reads', () => {
+  const ui = (name) => `  @trigger(type=ui, name="${name}")\n`;
+  const out = run(`actor Ann
+Ann -> pay(x: id)
+  @planned
+${ui('A')}${ui('B')}  @trigger(type=cli, name="c")
+  @front.message(NO="Not now")
+  --[late]--> reject NO
+  --[default]--> [paid { x }]
+readmodel Feed(x: id) = [paid(x)] => { n: text } @query(returns=list)
+  @trigger(type=endpoint, name="GET /feed")
+readmodel Total(x: id) = [paid(x)] => { n: number } @projection @query(returns=list)
+${ui('A')}  @front.empty("Nothing yet")
+readmodel Inner(x: id) = [paid(x)] => { n: number } @projection
+`, 'm.dsl');
+  assert.deepEqual(checkRows(out).map((x) => x.message), [
+    'pay (Ann, planned) is started by a person and a screen offers it',
+    'Total is shown on a screen',
+    'NO on A has a message', 'NO on B has a message',
+    'Total on A has empty-state text',
+    'the message on pay names NO, which the model has',
+  ]);
+  assert.deepEqual([totals(out), item(out, 'unshown-read-model').entries.map((e) => e.name)], [[5, 6], ['Feed']]);
+});

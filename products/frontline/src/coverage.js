@@ -60,7 +60,7 @@ function stale(model, overlay) {
 
 /**
  * The five items in contract order, each with the entries that fail it and those that pass (spec 080 FR-008).
- * stale-front-fact gives the names the model has as found, which no count uses: closing a gap never adds a check. opts.text lets the screens find a policy's from line; opts.file names citations in finding messages.
+ * stale-front-fact gives the names the model has as found, which no count uses, so writing a message adds a pass and not a check. opts.text lets the screens find a policy's from line; opts.file names citations in finding messages.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (engine run < 50 ms at 10x)

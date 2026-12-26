@@ -82,7 +82,7 @@ export function flowRows(flows) {
 }
 
 const PASSES = {
-  'unoffered-command': (e) => `${e.name} (${e.actor}) is started by a person and a screen offers it`,
+  'unoffered-command': (e) => `${e.name} (${e.actor}${e.planned ? ', planned' : ''}) is started by a person and a screen offers it`,
   'unshown-read-model': (e) => `${e.name} is shown on a screen`,
   'unmessaged-refusal': (e) => `${e.code} on ${e.screen} has a message`,
   'list-without-empty': (e) => `${e.name} on ${e.screen} has empty-state text`,
