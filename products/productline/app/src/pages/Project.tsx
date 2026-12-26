@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Redo2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SkipLink } from "@/components/SkipLink";
-import { Logo } from "@/components/archline/Logo";
+import { Logo } from "@/components/productline/Logo";
 import { Workspace, type DocumentController } from "@/components/archline/Workspace";
 import { AppToaster } from "@/components/AppToaster";
 import { ModelPanel } from "@/components/productline/ModelPanel";
