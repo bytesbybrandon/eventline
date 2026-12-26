@@ -14,7 +14,7 @@ This plan covers pull request A. B gets its own when the engine's full design is
 6. **The menu is a plain button and panel** in frontline's own style, closed by Esc, by a click outside and by a choice. productline's menu brings a library that frontline's build does not hold today.
 7. **An id cannot be mistaken for an example**: ids are UUIDs, and examples keep their names in the address.
 8. **The landing page keeps its session key.** The app reads it once, makes the copy, and clears it, so the same edit is not copied twice. The landing page already starts afresh on every visit, so going Back shows what it shows today.
-9. **The store has no lock**, so two tabs that save in the same instant still meet, as in eventline's app, and the later text stays in storage. eventline's session compares the texts as well as the revisions, so the tab whose text was overwritten asks, as for any other clash.
+9. **The store has no lock**, so two tabs that save in the same instant can still meet, as in eventline's app. The later text would stay.
 
 No dependency is added, and nothing changes in `products/frontline`.
 
