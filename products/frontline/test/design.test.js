@@ -13,7 +13,7 @@ const draw = (r, name, more) => drawScreen(r, { screen: r.screens.find((s) => s.
 const all = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
 
 test('FR-012: a name is a label by one rule, and one with nothing left is kept', () => {
-  const made = { MyLoansPage: 'My loans', RemindScreen: 'Remind', toolId: 'Tool', 'loan-extended': 'Loan extended', due_on: 'Due on', APIKey: 'API key', HTTPServerPage: 'HTTP server', userID: 'User ID', 'Front desk': 'Front desk', ÉtatOuvert: 'État ouvert', Page: 'Page', Id: 'Id', _: '_' };
+  const made = { MyLoansPage: 'My loans', RemindScreen: 'Remind', toolId: 'Tool', 'loan-extended': 'Loan extended', due_on: 'Due on', APIKey: 'API key', HTTPServerPage: 'HTTP server', userID: 'User ID', userIDs: 'User IDs', 'Front desk': 'Front desk', ÉtatOuvert: 'État ouvert', Page: 'Page', Id: 'Id', _: '_' };
   assert.deepEqual(Object.fromEntries(Object.keys(made).map((n) => [n, human(n)])), made);
 });
 
@@ -81,6 +81,51 @@ test('US3.3: each stop marks the button to press, which opens the next stop, and
   assert.match(page.split('<section id="f1-end">')[1], /Borrow tool is complete/);
 });
 
+const section = (page, id) => page.split(`<section id="${id}">`)[1].split('<section id="')[0];
+const cmd = (who, name, param, more = '') => `${who} -> ${name}(${param})\n${more}  --[default]--> [${name}-${param.split(':')[0]} { ${param.split(':')[0]} }]\n`;
+const UI = (name, part) => `  @trigger(type=ui, name="${name}"${part ? `, part="${part}"` : ''})\n`;
+
+test('a stop is drawn on its own screen and marks its own button, whatever shares their names', () => {
+  // A read model Pay and a command pay both suggest a PayScreen.
+  const clash = drawPage(run(`actor Ann\n${cmd('Ann', 'pay', 'amount: number')}readmodel Pay(id: id) = [pay-amount] => { total: number }\nflow F { pay, Pay }\n`));
+  assert.match(section(clash, 'f1-1'), /class="g-btn is-next" href="#f1-2">Pay</);
+  assert.match(section(clash, 'f1-end'), /2 stop\(s\) on 2 screen\(s\)/);
+  const two = (a, b) => `actor Ann\nactor Bob\ncontext A {\n${cmd('Ann', 'pay', 'fromA: text', a)}}\ncontext B {\n${cmd('Bob', 'pay', 'fromB: text', b)}}\nflow F { B.pay }\n`;
+  assert.match(section(drawPage(run(two('', ''))), 'f1-1'), /From b/);
+  const marked = (text) => section(drawPage(run(text)), 'f1-1').split('<section class="g-part').slice(1).map((p) => p.includes('is-next'));
+  assert.deepEqual(marked(two(UI('P'), UI('P'))), [false, true]);
+  assert.deepEqual(marked(`actor Ann\n${cmd('Ann', 'pay', 'x: text', UI('P', 'top') + UI('P', 'bottom'))}flow F { pay }\n`), [true, false]);
+});
+
+test('a ui trigger with no name still has a screen to walk through, called unnamed', () => {
+  const page = drawPage(run(`actor Ann\n${cmd('Ann', 'pay', 'x: text', '  @trigger(type=ui)\n')}flow F { pay }\n`));
+  assert.match(section(page, 'f1-1'), /<h2 class="g-title">Unnamed screen<[\s\S]*is-next/);
+  assert.doesNotMatch(page, /null/i);
+});
+
+test('a state of one read model is not drawn on another of its name', () => {
+  const r = run(`context A {\nreadmodel L() = [x] => { a: text } @query(returns=list) @update(async)\n${UI('P')}}\ncontext B {\nreadmodel L() = [x] => { b: text } @query(returns=one)\n${UI('P')}}\n`);
+  assert.equal(all(draw(r, 'P', { state: 'lag:L' }), /(g-lag)/g).length, 1);
+  const empty = draw(r, 'P', { state: 'empty:L' });
+  assert.deepEqual([all(empty, /(has no empty state)/g).length, all(empty, /<dt>([^<]*)/g)], [1, ['B']]);
+});
+
+test('a type named like a property of every object is an ordinary type, and a name that is an id is kept', () => {
+  const r = run(`actor Ann\n${cmd('Ann', 'pay', 'x: constructor', UI('P'))}readmodel O() = [pay-x] => { name: id, o: id, t: toString } @query(returns=list)\n${UI('P')}`);
+  assert.doesNotMatch(draw(r, 'P'), /native code/);
+  assert.deepEqual(all(draw(r, 'P'), /<th scope="col">([^<]*)/g), ['Name', 'T']);
+});
+
+// The whole page of two fixtures, recorded with UPDATE_GOLDENS=1 and read before it is committed: one with a flow and async lists, one with messages and suggestions.
+for (const name of ['twitter-ui', 'billing-front']) {
+  test(`${name}: the page is the recorded one`, () => {
+    const file = path.join(here, 'golden', 'design', `${name}.html`);
+    const page = drawPage(run(fixture(`${name}.dsl`)), { file: `${name}.dsl` });
+    if (process.env.UPDATE_GOLDENS) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, page); }
+    assert.equal(page, fs.readFileSync(file, 'utf8'));
+  });
+}
+
 test('a stop with no screen says why and still leads on', () => {
   const page = drawPage(run('actor Ann\nAnn -> remind(x: id)\n  @trigger(type=cli, name="r")\n  --[default]--> [reminded { x }]\nflow F { remind }\n'));
   assert.match(page, /Not stated: no screen: remind has a trigger of type cli/);
@@ -124,6 +169,7 @@ test('FR-014 and FR-017: the overview names the theme and counts the gaps it doe
   assert.match(text(library), /No tokens file was given, so this is frontline's plain theme/);
   assert.match(text(library), new RegExp(`${library.otherGaps.length + 1} other gap\\(s\\) are not drawn here. Run <code>frontline-axi check m\\.dsl`));
   const none = text(run('actor Ann\n'));
+  assert.match(none, /1 other gap/, 'Ann has no screen; the missing flow is said once');
   assert.match(none, /The model has no screens/);
   assert.match(none, /The model has no flow/);
   assert.match(none, /<h1>Untitled</);

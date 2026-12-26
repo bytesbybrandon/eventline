@@ -16,9 +16,18 @@ const { check } = createRequire(import.meta.url)('eventline-axi');
 const at = (file) => fileURLToPath(new URL(file, import.meta.url));
 const MODELS = ['../../productline/app/src/examples/frontline/tool-library.dsl', '../test/fixtures/billing-front.dsl', '../test/fixtures/flows.dsl'];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-design-'));
-const pages = MODELS.map((m) => {
+// Names longer than a phone is wide.
+const LONG = `actor Ann
+Ann -> verifySubscriptionPaymentMethod(subscriptionPaymentMethodVerificationReference: text)
+  @trigger(type=ui, name="SubscriptionPaymentMethodVerificationRequiredPage")
+  --[p]--> reject SUBSCRIPTION_PAYMENT_METHOD_VERIFICATION_REQUIRED
+  --[default]--> [verified { subscriptionPaymentMethodVerificationReference }]
+flow VerifySubscriptionPaymentMethodVerification { verifySubscriptionPaymentMethod }
+`;
+fs.writeFileSync(path.join(dir, 'long.dsl'), LONG);
+const pages = [...MODELS.map(at), path.join(dir, 'long.dsl')].map((m) => {
   const file = path.basename(m);
-  const r = frontline(fs.readFileSync(at(m), 'utf8'), { parse, check, file });
+  const r = frontline(fs.readFileSync(m, 'utf8'), { parse, check, file });
   const out = path.join(dir, `${file}.html`);
   fs.writeFileSync(out, drawPage(r, { file }));
   return { file, r, url: pathToFileURL(out).href };
@@ -34,6 +43,7 @@ const open = async (url, options) => {
   return page;
 };
 const shown = (page) => page.locator('main > section:visible');
+const outline = (link, act) => link.evaluate((e, a) => { e[a](); const s = getComputedStyle(e); return `${s.outline} ${s.boxShadow}`; }, act);
 const idOf = async (page) => { assert.equal(await shown(page).count(), 1); return shown(page).getAttribute('id'); };
 
 for (const { file, r, url } of pages) {
@@ -71,7 +81,8 @@ for (const { file, r, url } of pages) {
       for (let stop = 1; stop <= flow.stops.length; stop++) {
         const next = shown(page).locator('.is-next, .p-next').first();
         for (let tabs = 0; tabs < 60 && !(await next.evaluate((e) => e === document.activeElement)); tabs++) await page.keyboard.press('Tab');
-        assert.equal(await next.evaluate((e) => getComputedStyle(e).outlineStyle), 'solid');
+        assert.notEqual(await outline(next, 'focus'), await outline(next, 'blur'), `stop ${stop}: the focus shows`);
+        await next.focus();
         await page.keyboard.press('Enter');
         assert.equal(await idOf(page), stop < flow.stops.length ? `f${i + 1}-${stop + 1}` : `f${i + 1}-end`);
       }

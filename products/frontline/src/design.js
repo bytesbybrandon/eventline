@@ -1,7 +1,7 @@
 // The full design (spec 080 FR-011 to FR-017): the wireframe's screens as people would see them, and one page to click through them.
 // Its own entry, frontline-axi/design, so that a page which only runs the engine does not load it.
 import { esc } from './html.js';
-import { flowsOf } from './flows.js';
+import { walk } from './flows.js';
 import { TOKENS, PLAIN } from './tokens.js';
 
 export { PLAIN };
@@ -19,11 +19,13 @@ export { PLAIN };
  * - Caching: none
  */
 export function human(name) {
-  const words = String(name).replace(/(Page|Screen|Id)$/, '').replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2').split(/[\s_-]+/).filter(Boolean);
-  const text = words.map((w) => (/^\p{Lu}[\p{Lu}\d]+$/u.test(w) ? w : w.toLowerCase())).join(' ');
+  const words = String(name).replace(/(Page|Screen|Id)$/, '').replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(?!\p{Lu}s(?!\p{Ll}))(\p{Lu}\p{Ll})/gu, '$1 $2').split(/[\s_-]+/).filter(Boolean);
+  const text = words.map((w) => (/^\p{Lu}[\p{Lu}\d]+s?$/u.test(w) ? w : w.toLowerCase())).join(' ');
   return text ? text[0].toUpperCase() + text.slice(1) : String(name);
 }
 
+// A ui trigger can leave its screen's name out, which eventline warns about.
+const titleOf = (screen) => (screen.name ? human(screen.name) : 'Unnamed screen');
 const isList = (p) => p.returns === 'list' || p.returns === 'page';
 
 /**
@@ -51,14 +53,14 @@ export function statesOf(screen) {
 /* ---------- one screen ---------- */
 
 const film = (text) => `<p class="f-film">${esc(text)}</p>`;
-const INPUT = { date: 'type="date"', number: 'type="text" inputmode="decimal"' };
-const WIDTH = { id: 8, date: 10, number: 5, boolean: 3 };
-const bar = (type) => `<span class="g-bar" style="width:${WIDTH[type] || 14}ch"></span>`;
+const INPUT = new Map([['date', 'type="date"'], ['number', 'type="text" inputmode="decimal"']]);
+const WIDTH = new Map([['id', 8], ['date', 10], ['number', 5], ['boolean', 3]]);
+const bar = (type) => `<span class="g-bar" style="width:${WIDTH.get(type) || 14}ch"></span>`;
 
 function input({ name, type, optional }) {
   const label = `<span>${esc(human(name))}${optional ? ' <i>(optional)</i>' : ''}</span>`;
   if (type === 'boolean') return `<label class="g-check"><input type="checkbox">${label}</label>`;
-  return `<label class="g-field">${label}<input ${INPUT[type] || 'type="text"'} autocomplete="off"></label>`;
+  return `<label class="g-field">${label}<input ${INPUT.get(type) || 'type="text"'} autocomplete="off"></label>`;
 }
 
 const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : `<p class="g-error" role="alert">${esc(r.message)}</p>`);
@@ -66,14 +68,14 @@ const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : 
 function form(p, { state, press, next }) {
   const refused = p.refusals.filter((r) => state === `reject:${r.code}`).map(refusal).join('');
   const label = esc(human(p.name));
-  const button = press === p.name ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
+  const button = press === p ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
   return `<div class="g-form"><h3>${label}</h3>${p.inputs.map(input).join('')}${refused}${button}</div>`;
 }
 
 function table(p) {
   // An id is left out when the row has a name to go by.
   const named = p.fields.some((f) => f.name === 'name');
-  const fields = p.fields.filter((f) => !named || f.type !== 'id');
+  const fields = p.fields.filter((f) => !named || f.name === 'name' || f.type !== 'id');
   const row = `<tr>${fields.map((f) => `<td data-label="${esc(human(f.name))}">${bar(f.type)}</td>`).join('')}</tr>`;
   const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
   return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}</tr></thead><tbody>${row.repeat(3)}</tbody></table>${pages}`;
@@ -82,13 +84,13 @@ function table(p) {
 const detail = (p) => `<dl class="g-detail">${p.fields.map((f) => `<div><dt>${esc(human(f.name))}</dt><dd>${bar(f.type)}</dd></div>`).join('')}</dl>`;
 
 function rows(p, state) {
-  if (state === `empty:${p.name}`) return p.empty === null ? film(`${p.name} has no empty state`) : `<p class="g-empty">${esc(p.empty)}</p>`;
+  if (isList(p) && state === `empty:${p.name}`) return p.empty === null ? film(`${p.name} has no empty state`) : `<p class="g-empty">${esc(p.empty)}</p>`;
   if (!p.fields.length) return '<p class="g-empty">The model names no fields for this.</p>';
   return isList(p) ? table(p) : detail(p);
 }
 
 function view(p, { state }) {
-  const lag = state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
+  const lag = p.async && state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
   return `<h3>${esc(human(p.name))}</h3>${lag}${rows(p, state)}`;
 }
 
@@ -110,7 +112,7 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
 
 /**
  * One screen of frontline()'s result as the full design, for a state of statesOf(screen).
- * press names the command to mark, which links to next; to(screen) gives the address of another screen.
+ * press is the part of the screen to mark, whose button links to next; to(screen) gives the address of another screen.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
@@ -121,11 +123,11 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
  * - Caching: the navigation index, in a WeakMap keyed by the result
  */
 export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', to = (s) => `#${encodeURIComponent(s.name)}` }) {
-  const links = navOf(r, screen).map((s) => `<a href="${esc(to(s))}"${s === screen ? ' aria-current="page"' : ''}>${esc(human(s.name))}</a>`).join('');
+  const links = navOf(r, screen).map((s) => `<a href="${esc(to(s))}"${s === screen ? ' aria-current="page"' : ''}>${esc(titleOf(s))}</a>`).join('');
   const parts = screen.parts.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
     + `${p.kind === 'command' ? form(p, { state, press, next }) : view(p, { state })}</section>`).join('');
   return `<div class="gen gen--design"><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${links}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
-    + `<div class="g-body"><h2 class="g-title">${esc(human(screen.name))}</h2>${parts}</div></div>`;
+    + `<div class="g-body"><h2 class="g-title">${esc(titleOf(screen))}</h2>${parts}</div></div>`;
 }
 
 /* ---------- the page ---------- */
@@ -138,31 +140,30 @@ function screenSections(r, { screen, id, to }) {
   const at = (i) => (i ? `${id}-${i}` : id);
   return states.map(({ id: state, label }, i) => {
     const links = states.map((s, n) => `<a href="#${at(n)}"${n === i ? ' aria-current="true"' : ''}>${esc(s.label)}</a>`).join('');
-    const title = `${esc(screen.name)}${i ? `, ${esc(label)}` : ''}`;
+    const title = `${esc(screen.name || titleOf(screen))}${i ? `, ${esc(label)}` : ''}`;
     return section(at(i), title, `<nav class="p-links" aria-label="States">${links}</nav>`, drawScreen(r, { screen, state, to }));
   }).join('\n');
 }
 
 const said = (label, names) => (names.length ? `<li>${label} ${names.map(esc).join(', ')}</li>` : '');
 
-function flowSections(r, flow, id, { find, to }) {
+function flowSections(r, { flow, stops }, id, to) {
   const end = `${id}-end`;
-  const stops = flow.stops.map((s, i) => {
-    const next = i + 1 < flow.stops.length ? `${id}-${i + 2}` : end;
+  const drawn = stops.map((s, i) => {
+    const next = i + 1 < stops.length ? `${id}-${i + 2}` : end;
     const told = [said('Who:', s.who), said('Sees:', s.sees), said('Presses:', s.press ? [s.press] : []), said('Records:', s.records), ...s.gaps.map((g) => `<li>Not stated: ${esc(g.text)}</li>`)].join('');
-    const go = s.press ? '' : `<a class="p-next" href="#${next}">${next === end ? 'Finish' : 'Next stop'}</a>`;
-    const screen = s.screen && find(s);
-    return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${flow.stops.length}`, `<ul>${told}</ul>${go}`, screen ? drawScreen(r, { screen, press: s.press, next: `#${next}`, to }) : '');
+    const go = s.pressed ? '' : `<a class="p-next" href="#${next}">${next === end ? 'Finish' : 'Next stop'}</a>`;
+    return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${stops.length}`, `<ul>${told}</ul>${go}`, s.screen ? drawScreen(r, { screen: s.screen, press: s.pressed, next: `#${next}`, to }) : '');
   });
-  return [...stops, section(end, `${esc(human(flow.name))} is complete`, `<p>${flow.stops.length} stop(s) on ${flow.screens.length} screen(s).</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
+  return [...drawn, section(end, `${esc(human(flow.name))} is complete`, `<p>${stops.length} stop(s) on ${new Set(stops.map((s) => s.screen).filter(Boolean)).size} screen(s).</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
 }
 
 function overview(r, { file, flows, idOf }) {
-  const other = r.otherGaps.length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
-  const flowList = flows.map((f, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${f.stops.length} stop(s))</li>`);
+  const other = r.otherGaps.filter((g) => g.id !== 'no-flow').length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
+  const flowList = flows.map(({ flow: f, stops }, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${stops.length} stop(s))</li>`);
   const screens = r.screens.map((s) => {
     const states = statesOf(s).slice(1).map((x, i) => `<a href="#${idOf.get(s)}-${i + 1}">${esc(x.label)}</a>`).join('');
-    return `<li><a href="#${idOf.get(s)}">${esc(human(s.name))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
+    return `<li><a href="#${idOf.get(s)}">${esc(titleOf(s))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
   });
   return `<section id="top"><h1>${esc(systemOf(r))}</h1>
 <p>The full design of ${esc(file)}, drawn from the model. Grey bars stand where a value would be, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
@@ -184,11 +185,8 @@ ${other ? `<p>${other} other gap(s) are not drawn here. Run <code>frontline-axi 
  * - Caching: none
  */
 export function drawPage(r, { file = 'model.dsl' } = {}) {
-  const flows = flowsOf(r);
+  const flows = walk(r);
   const idOf = new Map(r.screens.map((s, i) => [s, `s${i + 1}`]));
-  // The first screen of a name is the one a stop means, as flowsOf gives it.
-  const named = new Map([...r.screens].reverse().map((s) => [`${s.stated} ${s.name}`, s]));
-  const find = (stop) => named.get(`${stop.stated} ${stop.screen}`);
   const to = (s) => `#${idOf.get(s)}`;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -202,7 +200,7 @@ export function drawPage(r, { file = 'model.dsl' } = {}) {
 <body>
 <main>
 ${r.screens.map((screen) => screenSections(r, { screen, id: idOf.get(screen), to })).join('\n')}
-${flows.map((f, i) => flowSections(r, f, `f${i + 1}`, { find, to })).join('\n')}
+${flows.map((f, i) => flowSections(r, f, `f${i + 1}`, to)).join('\n')}
 ${overview(r, { file, flows, idOf })}
 </main>
 </body>
@@ -218,7 +216,7 @@ const RING = 'outline: 3px solid #111; outline-offset: 3px; box-shadow: 0 0 0 3p
 export const CSS = `
 .gen--design {
   ${TOKENS.map(([name, , , property]) => `${property}: ${PLAIN[name]};`).join(' ')}
-  container-type: inline-size; background: var(--t-canvas); color: var(--t-text); font: var(--t-weight) var(--t-size)/var(--t-line) var(--t-font); text-align: left;
+  container-type: inline-size; background: var(--t-canvas); color: var(--t-text); font: var(--t-weight) var(--t-size)/var(--t-line) var(--t-font); text-align: left; overflow-wrap: anywhere;
   & *, & *::before { box-sizing: border-box; }
   & :is(h2, h3, p, dl, dd) { margin: 0; padding: 0; }
   & :is(button, input) { font: inherit; color: inherit; }
@@ -258,6 +256,7 @@ export const CSS = `
   .f-tag { position: absolute; top: -0.8rem; right: 0.8rem; padding: 0.1rem 0.6rem; }
   .is-pending { border: 2px dashed #c8152f; }
   :is(:focus-visible, .is-next) { ${RING} }
+  .is-next:focus-visible { outline-width: 7px; }
   @container (max-width: 40rem) {
     .g-table :is(tbody, tr, td), .g-table { display: block; }
     .g-table thead { display: none; }
@@ -269,7 +268,7 @@ export const CSS = `
 `;
 
 const PAGE = `
-body { margin: 0; background: #fff; color: #1c1c1c; font: 1rem/1.5 system-ui, sans-serif; }
+body { margin: 0; background: #fff; color: #1c1c1c; font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
 main > section { display: none; }
 main > section:target { display: flex; flex-direction: column; min-height: 100vh; }
 main .gen--design { flex: 1; }
