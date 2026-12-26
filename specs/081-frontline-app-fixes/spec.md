@@ -147,7 +147,7 @@ Compared control by control with `index.html`, `app.js`, `resize.js`, `source.js
 | 16 | Rows with names and numbers | Grey bars | Engine: values from scenarios; else grey bars stay | Waits for the engine |
 | 17 | "date, from the row" or "from the session" on an input | "from the screen", or a gap | Engine: row and session facts | Waits for the engine |
 | 18 | Suggestions that name an existing screen and a part, such as FrontDeskPage, "Damage form" | The engine names a new screen after the element | The model does not say it; the select in FR-002 lets the visitor choose | **A**, by choice |
-| 19 | Saving an empty text also guesses `@query(returns=list)` | Not guessed | The model does not say it; it stays the gap "one, list or page not stated" | Stays out, unless the owner asks |
+| 19 | "Put it on" also writes `@query(returns=list)` on a read model the mock guessed is a list | Not guessed | The model does not say it; it stays the gap "one, list or page not stated" | Stays out, unless the owner asks |
 | 20 | Short gap titles, such as "No screen offers reportDamage", with a line of why | The engine's sentence | Nothing new: the landing page's words | **A** |
 | 21 | Long model lines wrap | They wrap today; in the shared editor they scroll sideways | A change to the editor, and productline's build | Stays out |
 
