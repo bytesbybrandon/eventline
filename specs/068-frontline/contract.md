@@ -48,10 +48,10 @@ These follow from the brief's mapping table and from eventline's rule that a dia
 7. A read model with no `@query` is drawn as a plain field list and flagged "one, list or page not stated".
 8. Each `reject CODE` branch draws an error state on every screen that offers that command, showing the code, the guard text as the reason, and the written message or a "no message" flag.
 9. `@update(async)` draws a "not caught up yet" state on the read model block.
-10. Who sees a screen is the union of the actors of its commands, without the declared services, which are not people; eventline matches actors without regard to case, so `user` is the declared `User` (LANGUAGE.md line 1246).
+10. Who sees a screen is the union of the actors of its commands, without the declared services and workers, which are not people; eventline matches actors without regard to case, so `user` is the declared `User` (LANGUAGE.md line 1246).
 11. Movement between screens comes only from a `flow`; the prototype walks its steps in order.
-12. Commands run by a worker or policy, commands whose actor is a declared `service`, and triggers of type endpoint, cli or agent, get no screen.
-    A name declared both as an actor and as a service is an actor, and a command with a ui trigger still gets the screen that trigger names.
+12. Commands run by a worker or policy, commands whose actor is a declared `service` or `worker`, and triggers of type endpoint, cli or agent, get no screen.
+    A name declared both as an actor and as a service or worker is an actor, and a command with a ui trigger still gets the screen that trigger names.
 13. Anything the model leaves unsaid is drawn in the marked gap style and listed, never filled in.
 
 **Refines the brief, decision 7:** two states are frontline conventions, not model facts, and are drawn with a "convention" tag:
@@ -68,7 +68,7 @@ On twitter-pure that gives one screen holding all five commands and no read mode
 The rule frontline uses reads the read models instead, for elements with no ui trigger:
 
 1. Every read model not marked `@projection` gets a suggested screen named `<ReadModel>Screen`.
-2. A command started by an actor that is not a declared service goes on the suggested screen of every read model whose key names are all among the command's parameters.
+2. A command started by an actor that is not a declared service or worker goes on the suggested screen of every read model whose key names are all among the command's parameters.
 3. Its other parameters become inputs on that screen.
 4. A command that matches no read model gets its own form screen, `<Command>Screen`.
 5. Every suggestion shows the exact `@trigger` line that would make it real, for the user to copy into the model.
