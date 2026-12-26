@@ -14,24 +14,27 @@ The mock is `specs/068-frontline/mocks/app` on `origin/chore/dev-all-products`.
 
 ## What was measured first
 
-Nothing here is assumed; each was tried on 2026-12-25 on the engine or in Chromium.
+Each was tried on 2026-12-25, on the engine or in Chromium.
 
 1. **Spec 074's editor fits.** `/app` goes from 189.03 kB to 197.73 kB of its 285 kB. No file of the editor changes, so productline's build stays the same. The list of modules frontline's build may hold must allow it, which is a deliberate change to `vite.config.ts`.
 2. **Undo works through it.** An edit made with the editor's `apply` is one step of the browser's Ctrl+Z, also when the focus is on the button that made it, and redo brings it back.
 3. **A hidden pane can break undo.** With the pane at `display: none` or `inert`, the edit is lost or Ctrl+Z damages the text. With the pane clipped but still laid out, both work.
+   Full screen makes the pane `inert` today, and Ctrl+Z there damaged the next undo; when the page ignores Ctrl+Z in full screen, it does not.
 4. **Today's gap writer is not safe on every model.** It settled every gap in the 17 fixtures and examples except one, in `dup.dsl`, and failed on these shapes:
 
 | Shape | What today's writer does |
 |---|---|
 | Parameters over several lines, or a block comment after the command's name | writes the line inside them, so nothing changes |
 | `in Boundary(key)` on its own line | writes above it, and the model no longer parses |
-| `@front.message(...)` over several lines | does not see its codes, and adds a second annotation |
+| `@front.message(...)` over several lines | does not see its codes, so nothing changes |
 | Two commands with the same refusal code | answers both when one is meant |
-| Two commands with the same name | edits the first one |
+| Two commands with the same name, as in `dup.dsl` | clears nothing: the engine gives them one set of messages and names the other command's line |
 
-The engine reads only the first `@front.message` of a command, so a second one added above it hides messages that were there.
+The engine reads only the first `@front.message` of a command, so a second one added above it hides messages that were there: the prototype did this until it checked for it.
 
 5. **Letting the engine judge each edit fixes most of them.** A prototype tried each line of the command in turn and kept the first place the engine accepts. It settled the first two shapes. A whole command on one line has no safe place, so it shows the line to copy.
+6. **Putting only one part of a suggested screen on it breaks the suggestion.** billing suggests InvoiceStatusScreen with InvoiceStatus and refundInvoice. After the read model's line alone, refundInvoice moves to a RefundInvoiceScreen of its own; after the command's line alone, there are two screens called InvoiceStatusScreen. twitter-pure's TweetDetailsScreen falls into four screens the same way.
+7. **On stacked panes an edit scrolls the page to the editor**, by 1,600 px and more at 1150 px and 390 px wide.
 
 ## User Scenarios & Testing
 
@@ -42,7 +45,7 @@ The engine reads only the first `@front.message` of a command, so a second one a
 1. **Given** a command no screen offers, **When** the visitor presses "Put it on ReportDamageScreen", **Then** the `@trigger` line is in the model, the screen opens, the text scrolls to the new line, and the gap is gone because the engine no longer reports it.
 2. **Given** a read model no screen shows, **When** the visitor presses "No one reads it", **Then** `@projection` is in the model and its suggested screen is gone.
 3. **Given** a refusal with no message, **When** the visitor types words and saves, **Then** that state opens and shows the words.
-4. **Given** an action that uncovers more, such as a command whose refusals have no message, **When** it is done, **Then** the page says so, for example "Wrote the line. 1 new gap: ALREADY_REFUNDED has no message."
+4. **Given** an action that uncovers more, such as a command whose refusals have no message, **When** it is done, **Then** the page says so, for example "Wrote 2 lines. 1 new gap: ALREADY_REFUNDED has no message."
 5. **Given** a model the visitor typed or pasted, **When** they use any action, **Then** it works as on an example.
 6. **Given** a gap with no safe single edit, **When** the visitor presses its action, **Then** the text stays as it was, and the page shows the line to copy and which element it belongs to.
 
@@ -67,6 +70,7 @@ The engine reads only the first `@front.message` of a command, so a second one a
 - The text changed less than 300 ms ago: the actions wait for the engine's new result.
 - Two gaps on one element, and two elements with the same name or code: each action settles its own gap.
 - A width saved on a wide window, opened on a narrow one: the limit of 45% still holds.
+- Two screens have one name, one stated and one suggested, because the visitor copied one line by hand: both can be opened.
 - Storage is blocked: everything works until the page closes.
 
 ## Requirements
@@ -74,7 +78,7 @@ The engine reads only the first `@front.message` of a command, so a second one a
 ### Pull request A: corrective actions
 
 - **FR-001**: Under each coverage finding the panel MUST offer the mock's control: "Put it on <screen>", "No one reads it", "Message people see" with Save, "What the empty list says" with Save, or "Remove the message".
-- **FR-002**: "Put it on" MUST write the engine's own `@trigger` line for the suggested screen. Where the model has stated screens, a select beside it MUST offer those too (question 1).
+- **FR-002**: "Put it on" MUST write the engine's own `@trigger` lines for the whole suggested screen, and name the other parts it brings: "Put it on InvoiceStatusScreen, with refundInvoice" (question 1). Where the model has stated screens, a select beside it MUST offer those too, for this one element (question 2).
 - **FR-003**: An action MUST NOT be written unless the engine, run on the new text, shows all of this:
   - the text parses, and this gap is gone;
   - there is no new error;
@@ -84,8 +88,8 @@ The engine reads only the first `@front.message` of a command, so a second one a
 - **FR-005**: When no place passes FR-003, the text MUST stay as it is, and the page MUST show the line to copy and the element it belongs to.
 - **FR-006**: The gap count MUST come only from the engine's next result. The page MUST NOT remove a gap itself.
 - **FR-007**: The actions MUST be off while the text does not parse, with the reason beside them, and while a result is pending.
-- **FR-008**: The page MUST say what it wrote and name any gaps the change uncovered, in a live region. Focus MUST go to the next gap's control, or to the panel's heading when none is left.
-- **FR-009**: Each action MUST have an Undo that steps back through the actions one at a time. Typing in the model ends the button's list; Ctrl+Z still goes back through everything.
+- **FR-008**: The page MUST say what it wrote and name any coverage gaps the change uncovered, in a live region. It does not count eventline's own notes: the first trigger in a model adds one for every command without a trigger. Focus MUST go to the next gap's control, or to the panel's heading when none is left.
+- **FR-009**: Each action MUST have an Undo that steps back through the actions one at a time. Any change to the text that the button did not make, Ctrl+Z included, ends its list, and it never edits text other than what its action left. Ctrl+Z goes back through everything, typing and actions alike.
 - **FR-010**: The tests MUST run each action on every gap of every fixture and example, on the shapes in "What was measured first", and on text edited by hand, and check FR-003 and FR-004 on each.
 - **FR-011**: The landing page MUST use the same writer and look and behave as it does today.
 
@@ -96,9 +100,9 @@ The engine reads only the first `@front.message` of a command, so a second one a
   - drag it; arrow keys move it 24 px; Home and End go to the limits; a double-click resets it;
   - the limits are 200 px and 45% of the window;
   - the width is remembered in this browser.
-- **FR-014**: "Hide model" and "Show model" MUST be remembered. The hidden pane MUST leave the tab order and the accessibility tree, and MUST stay laid out so that undo works.
-- **FR-015**: Where the panes stack (1150 px and narrower) the handle MUST be off. "Hide model" stays, as in the mock.
-- **FR-016**: Picking another example and coming back MUST show the text as the visitor left it, until the page closes. Today the pick throws edits away. Keeping work across reloads belongs to the create and import spec.
+- **FR-014**: "Hide model" and "Show model" MUST be remembered. The hidden pane MUST leave the tab order and the accessibility tree, and MUST stay laid out so that undo works. In full screen the page MUST ignore undo and redo keys, because the pane is off there.
+- **FR-015**: Where the panes stack (1150 px and narrower) the handle MUST be off. "Hide model" stays, as in the mock. An action there MUST leave the page scrolled where it was.
+- **FR-016** (my proposal, not in the request): Picking another example and coming back MUST show the text as the visitor left it, until the page closes. Today the pick throws edits away. Keeping work across reloads belongs to the create and import spec.
 - **FR-017**: The docs page's "frontline never changes your model file" MUST become true for both: the command line never changes the file, and the app writes only into the text on the page, which the reader copies back.
 
 ### Pull request B: marks and lighting
@@ -156,5 +160,6 @@ The "other gaps", such as "accountId typed by the person", have no action in the
 
 ## Questions
 
-1. **Which screens may "Put it on" offer?** The mock's button names an existing screen that was chosen by hand; the engine can only suggest a new one. Recommended: the button uses the engine's suggestion, and a small select beside it offers the model's stated screens. Without the select, a visitor who wants the button on an existing page must edit the line by hand.
-2. **Is a button enough in place of clicking a line (FR-022)?** Recommended: yes, because a click must place the caret in an editor.
+1. **What does one press put on a suggested screen?** Recommended: the whole suggestion, all its lines in one step with one Undo, because measurement 6 shows that one part alone breaks it up. The button names every part. The other choice is one line per press, as in the mock, and then the leftover parts are suggested elsewhere.
+2. **Which screens may "Put it on" offer?** The mock's button names an existing screen that was chosen by hand; the engine can only suggest a new one. Recommended: the button uses the engine's suggestion, and a small select beside it offers the model's stated screens. Without the select, a visitor who wants the button on an existing page must edit the line by hand.
+3. **Is a button enough in place of clicking a line (FR-022)?** Recommended: yes, because a click must place the caret in an editor.
