@@ -104,6 +104,6 @@ html .model-editor .t-ev { color: var(--al-event); }
 html .model-editor :is(.t-an, .t-cm) { color: #9ba9cf; font-style: normal; }
 
 /* The drawing. Its colours are the engine's own dark and light. */
-html .mp-drawing h2 { font-size: 1.75rem; font-weight: 740; font-stretch: 72%; line-height: 1; letter-spacing: -0.03em; }
+html :is(h1, h2):has(+ .mp-asks) { font-size: 1.75rem; font-weight: 740; font-stretch: 72%; line-height: 1; letter-spacing: -0.03em; }
 html .board { --board-mark: hsl(var(--foreground)); background: hsl(var(--background)); }
 html .board.is-light { --board-mark: #15171c; background: #fff; }
