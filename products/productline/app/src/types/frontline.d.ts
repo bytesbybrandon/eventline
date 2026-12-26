@@ -1,5 +1,5 @@
 // Type declarations for frontline's engine (the workspace package frontline-axi, plain JavaScript) and eventline's checker:
-// only what src/lib/frontline.ts uses (spec 075 FR-005).
+// only what src/lib/frontline.ts and frontline-docs.ts use (spec 075 FR-005).
 declare module "frontline-axi" {
   export interface Actor { name: string; line?: number | null }
   export interface Gap { text: string; line?: number | null }
@@ -30,6 +30,8 @@ declare module "frontline-axi" {
   export interface CopyRow { screen: string; trigger: string }
   export interface NoScreenRow { name: string; by: string; line: number | null }
   export interface FindingRow { kind: "coverage" | "gap" | "finding"; severity: string; rule: string; message: string; line: number | null }
+  /** Each rule as [id, title, why, fix]. */
+  export const RULES: [string, string, string, string][];
   export function frontline(text: string, o: { parse: (text: string) => unknown; check: (model: unknown, o: unknown) => unknown[]; file?: string }): Result;
   export function countsOf(r: Result): Counts;
   export function screenRows(r: Result): { screens: ScreenRow[]; copy: CopyRow[]; noScreen: NoScreenRow[] };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Hero } from "@/components/frontline/landing/Hero";
 import { Last } from "@/components/frontline/landing/Last";
 import { Wall } from "@/components/frontline/landing/Wall";
@@ -11,16 +12,14 @@ import "@/styles/frontline-landing.css";
 
 // frontline's front door (spec 076): the real version of the design mock's landing page. The engine says which gaps are open.
 
-const REPO = "https://github.com/bytesbybrandon/productline/blob/main/products/";
-const README = `${REPO}frontline/README.md`; // until frontline has a docs page
-const MODEL = `${REPO}productline/app/src/examples/frontline/tool-library.dsl`;
+const MODEL = "https://github.com/bytesbybrandon/productline/blob/main/products/productline/app/src/examples/frontline/tool-library.dsl";
 const MESSAGE = "unmessaged-refusal";
 // The wall's order, as in the mock.
 const ORDER = ["unoffered-command", "stale-front-fact", "list-without-empty", "unshown-read-model"];
 
 const Links = ({ className }: { className?: string }) => (
   <>
-    <a className={className} href={README}>Docs</a>
+    <Link className={className} to="/docs/">Docs</Link>
     <a className={className} href={__EVENTLINE_BASE__}>eventline</a>
     <a className={className} href={__ARCHLINE_BASE__}>archline</a>
   </>
@@ -90,7 +89,7 @@ const FrontlineLanding = () => {
       <a className="skip" href="#gaps">Skip to the gaps</a>
       <header className="head">
         <Link className="mark is-on-film" to="/">
-          <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" strokeWidth="2" /><path className="mark__film" d="M15 2h9v16h-9z" /></svg>
+          <MarkIcon />
           frontline
         </Link>
         <nav aria-label="Site"><Links className="is-on-film" /></nav>

@@ -1,0 +1,56 @@
+/* The docs page (spec 077), from the design mock's docs.css in specs/068-frontline/mocks/docs/.
+   Everything is below .docs, because frontline's pages share one document. */
+.docs {
+  --pad: clamp(1.25rem, 3vw, 2.5rem);
+  min-height: 100vh;
+  background: var(--sheet);
+
+  .head { display: flex; align-items: center; gap: 1rem; padding: 0.7rem var(--pad); background: var(--board); border-bottom: 1px solid var(--ink); }
+  .head .btn { margin-left: auto; }
+
+  .docs__page { display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: clamp(2rem, 6vw, 6rem); max-width: 76rem; margin: 0 auto; padding: 2.5rem var(--pad) 5rem; }
+  .side { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; font-size: 0.9375rem; }
+  .side h2 { margin-bottom: 0.3rem; font-size: 0.9375rem; font-weight: 700; }
+  .side ul { list-style: none; }
+  .side ul ul { margin-left: 0.9rem; }
+  .side a { display: block; padding: 0.3rem 0; line-height: 1.35; text-decoration: none; }
+  .side a:hover { text-decoration: underline; }
+
+  main:focus { outline: none; }
+  h1 { font-size: clamp(2.4rem, 4.6vw, 3.8rem); font-weight: 720; font-stretch: 116%; letter-spacing: -0.035em; line-height: 1; }
+  .lede { margin: 1.2rem 0 2.2rem; font-size: 1.25rem; line-height: 1.5; }
+  main :is(h2, h3) { scroll-margin-top: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  main h2 { margin: 3.6rem 0 0.8rem; font-size: 2rem; font-stretch: 108%; }
+  main h3 { margin: 2.6rem 0 0.6rem; font-size: 1.3rem; }
+  main p { margin-bottom: 1rem; }
+  main a, .foot a { text-decoration: underline; }
+  main :is(p, td) code { padding: 0.1em 0.3em; background: var(--board); overflow-wrap: anywhere; }
+
+  .sum { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+  .sum :is(th, td) { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  .sum thead th { border-bottom: 2px solid var(--ink); font-weight: 700; }
+  .sum tbody th { font-weight: 600; }
+
+  .shell { margin-bottom: 1.2rem; padding: 1rem 1.1rem; overflow-x: auto; background: var(--board); font-size: 0.875rem; line-height: 1.7; }
+  .src { margin-bottom: 1rem; }
+  .src li { padding: 0.5rem 0; background: var(--board); }
+  .src li:not(:has(.no)) { grid-template-columns: minmax(0, 1fr); padding-left: 0.8rem; }
+  .src .is-gap { background: var(--film-wash); }
+  .src .no { color: var(--ink); }
+  .ex p { margin-bottom: 0.5rem; }
+
+  .foot { padding: 2rem var(--pad); border-top: 1px solid var(--ink); font-size: 0.9375rem; }
+  .foot a { margin-right: 1.2rem; }
+
+  @media (max-width: 60rem) {
+    .docs__page { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; max-height: none; }
+    .side ul ul { display: none; } /* the table links to the checks */
+  }
+  @media (max-width: 36rem) {
+    .sum thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .sum :is(tr, th, td) { display: block; }
+    .sum tbody tr { padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+    .sum tbody :is(th, td) { padding: 0.1rem 0; border: 0; }
+  }
+}

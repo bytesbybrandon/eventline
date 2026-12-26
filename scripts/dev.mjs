@@ -28,7 +28,8 @@ const parts = [
   { base: productline, config: { configFile: path.join(app, 'vite.config.ts'), root: app, mode: 'productline', cacheDir: path.join(app, 'node_modules/.vite-productline') } },
   // The app's frontline mode, with its own cache too (spec 075 FR-022).
   { base: frontline, config: { configFile: path.join(app, 'vite.config.ts'), root: app, mode: 'frontline', cacheDir: path.join(app, 'node_modules/.vite-frontline') } },
-  { base: site, config: { configFile: false, root: path.join(repo, 'pages'), base: site, appType: 'mpa' } },
+  // publicDir gives the products page productline.svg, which build-pages.js copies beside it.
+  { base: site, config: { configFile: false, root: path.join(repo, 'pages'), publicDir: path.join(app, 'src/icons'), base: site, appType: 'mpa' } },
 ];
 
 const server = http.createServer((req, res) => {

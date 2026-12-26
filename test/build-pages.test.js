@@ -12,6 +12,7 @@ const pages = require('../pages.json');
 test('the artifact puts the products page on top, eventline, archline, productline and frontline below site, and the docs under eventline', () => {
   assert.deepEqual(layout(pages), [
     ['pages', '.'],
+    ['products/productline/app/src/icons/productline.svg', 'productline.svg'],
     ['products/eventline/site', 'eventline'],
     ['docs-site/dist', 'eventline/docs'],
     ['products/productline/app/dist', 'archline'],
@@ -62,6 +63,8 @@ test('the copy leaves out the .vite folder, so the Vite manifest stays in the bu
 
 const script = path.join(__dirname, '..', 'scripts', 'build-pages.js');
 
+const ICON = 'products/productline/app/src/icons/productline.svg';
+
 // A repository tree with pages.json and one file in each source, so main runs without the real builds.
 function tree(json = pages) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-pages-main-'));
@@ -70,6 +73,8 @@ function tree(json = pages) {
     fs.mkdirSync(path.join(tmp, src), { recursive: true });
     fs.writeFileSync(path.join(tmp, src, 'index.html'), src);
   }
+  fs.mkdirSync(path.join(tmp, path.dirname(ICON)), { recursive: true });
+  fs.writeFileSync(path.join(tmp, ICON), 'the icon');
   return tmp;
 }
 
@@ -85,6 +90,21 @@ test('main writes every source to its folder under <out> and says so', () => {
     for (const [src, to] of [['pages', '.'], ['products/eventline/site', 'eventline'], ['docs-site/dist', 'eventline/docs'], ['products/productline/app/dist', 'archline'], ['products/productline/app/dist-productline', 'app'], ['products/productline/app/dist-frontline', 'frontline']]) {
       assert.equal(fs.readFileSync(path.join(tmp, 'out', to, 'index.html'), 'utf8'), src);
     }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("the products page's icon is productline's own, copied from the app's one source file", () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'pages', 'index.html'), 'utf8');
+  const [, icon] = /<link rel="icon" href="([^"]*)"/.exec(html);
+  assert.equal(fs.existsSync(path.join(__dirname, '..', 'pages', icon)), false, 'pages/ keeps no second copy');
+  const tmp = tree();
+  try {
+    fs.copyFileSync(path.join(__dirname, '..', ICON), path.join(tmp, ICON));
+    const r = run(tmp, 'out');
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(fs.readFileSync(path.join(tmp, 'out', icon)), fs.readFileSync(path.join(__dirname, '..', ICON)));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
