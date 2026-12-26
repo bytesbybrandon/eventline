@@ -18,7 +18,7 @@
     },
     "clause": { "name": "keyword.control.eventline", "match": "\\bon(?=\\s*\\[)|\\bfrom(?=\\s*\\[)|\\bin(?=\\s+[A-Z])|\\bdefault\\b|\\balways\\b|\\breject\\b|\\bas\\b(?=\\s+[a-z])" },
     "arrow": { "name": "keyword.operator.arrow.eventline", "match": "--?\\[|\\]--?>|-->|->|=>" },
-    "event": { "name": "variable.other.event.eventline", "match": "\\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\\*?" },
+    "event": { "name": "variable.other.event.eventline", "match": "\\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\\*?(?![\\w-]*\\s*:)" },
     "number": { "name": "constant.numeric.eventline", "match": "\\b\\d+(?:\\.\\d+)?\\b" }
   }
 }

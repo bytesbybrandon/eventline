@@ -97,6 +97,74 @@ test.describe("completion", () => {
     expect((await sel(page)).value).toBe("actor Member\nMember -> take(id) @split(accept)");
   });
 
+  test("the active option says what it is for, and it is every option's description", async ({ page }) => {
+    await withText(page, "actor Member\n");
+    await page.keyboard.type("Member -> take(id) @");
+    await expect(options(page).first()).toHaveAccessibleDescription(/^The team keeps/);
+    await expect(options(page).first()).toHaveAccessibleName("accept annotation");
+    await expect(page.locator(".me-about:visible")).toHaveCount(1);
+    await page.keyboard.type("acc");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("command-b");
+    await expect(options(page)).toHaveText([/^command-boundary\s*rule\s*A command states no boundary/]);
+  });
+
+  test("frontline's annotations are offered, with the codes the command refuses with", async ({ page }) => {
+    await withText(page, "actor Member\n\nMember -> take(id) \n  --[id]--> reject TAKEN\n  --[default]--> [tool-taken { id }]\n");
+    const at = "actor Member\n\nMember -> take(id) ".length;
+    await caretTo(page, at);
+    await page.keyboard.type("@front.");
+    await expect(options(page)).toHaveText([/^front\.message/]);
+    await page.keyboard.press("Tab");
+    await expect(options(page)).toHaveText([/^TAKEN/]);
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Someone has it.");
+    expect((await sel(page)).value).toContain('Member -> take(id) @front.message(TAKEN="Someone has it.")\n');
+  });
+
+  for (const [when, last, shown] of [["asks for its list then", "", true], ["leaves the list closed after Escape", "Escape", false]] as const) {
+    test(`typing before suggestions have loaded keeps every key, and ${when}`, async ({ page }) => {
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      await page.route(/\/completion-[^/]*\.js$/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto("./");
+      await modelText(page).fill("");
+      await page.keyboard.type("actor Member\nboundary Loan(id)\nMember -> take(id) in L");
+      if (last) await page.keyboard.press(last);
+      await expect(list(page)).toBeHidden();
+      expect((await sel(page)).value).toBe("actor Member\nboundary Loan(id)\nMember -> take(id) in L");
+      const arrived = page.waitForResponse(/\/completion-[^/]*\.js$/);
+      release();
+      await arrived;
+      if (shown) {
+        await expect(options(page)).toHaveText([/^Loan\(id\)/]);
+        await page.keyboard.press("Tab");
+        expect((await sel(page)).value).toBe("actor Member\nboundary Loan(id)\nMember -> take(id) in Loan(id)");
+      } else {
+        await page.waitForTimeout(300);
+        await expect(list(page)).toBeHidden();
+      }
+    });
+  }
+
+  test("when suggestions cannot load, the text still works, and the next focus tries again", async ({ page }) => {
+    await page.route(/\/completion-[^/]*\.js$/, (route) => route.abort());
+    await page.goto("./");
+    await modelText(page).fill("");
+    await page.keyboard.type("actor M");
+    await expect(modelText(page)).toHaveValue("actor M");
+    await expect(list(page)).toBeHidden();
+    await page.unroute(/\/completion-[^/]*\.js$/);
+    await modelText(page).blur();
+    await modelText(page).focus();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("\nb");
+    await expect(options(page)).toHaveText([/^boundary/]);
+  });
+
   test("Enter inserts a chosen snippet with its caret, and Ctrl+Z takes the insertion back in one step", async ({ page }) => {
     await withText(page, "");
     await page.keyboard.type("act");

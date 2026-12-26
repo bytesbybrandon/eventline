@@ -1,11 +1,13 @@
 // eventline's kept app logic, reached by the aliases in vite.config.ts (spec 074 FR-001, research R1): only what
-// src/lib/eventline-app.ts uses.
+// src/lib/eventline-app.ts and completion.ts use.
 declare module "eventline-app/complete" {
   export interface Item {
     label: string;
     kind: string;
     insert: string;
     caretOffset: number;
+    /** One sentence on what it is for, once the app passes the sentences. */
+    about?: string;
   }
   export interface Suggestion {
     from: number;
@@ -14,6 +16,8 @@ declare module "eventline-app/complete" {
     /** The typed word may be a new name, so no option is chosen until an arrow key chooses one. */
     fresh: boolean;
   }
+  /** An annotation of another tool, such as frontline's. */
+  export interface Annotation { namespace: string; name: string; on: string[]; form: string; about: string; values: string | string[] }
   export interface Name {
     label: string;
     kind: string;
@@ -21,9 +25,18 @@ declare module "eventline-app/complete" {
   const complete: {
     namesFrom(model: unknown): Name[];
     namesAt(o: { text: string; caret: number; parse: (text: string) => unknown; last: unknown }): Name[];
-    suggest(o: { text: string; caret: number; names: Name[] | (() => Name[]); forced?: boolean }): Suggestion | null;
+    suggest(o: { text: string; caret: number; names: Name[] | (() => Name[]); forced?: boolean; about?: unknown; extensions?: Annotation[]; rules?: { id: string; title: string }[] }): Suggestion | null;
   };
   export default complete;
+}
+
+declare module "eventline-app/explanations" {
+  export const EXPLANATIONS: { keywords: Record<string, string>; annotations: Record<string, string> };
+}
+
+declare module "frontline-axi/annotations" {
+  import type { Annotation } from "eventline-app/complete";
+  export const ANNOTATIONS: Annotation[];
 }
 
 declare module "eventline-app/editing" {

@@ -22,9 +22,9 @@
 
 ## PR C: productline (User Story 3)
 
-- [ ] T013 [US3] frontline's data file, data-model.md's `An extension's annotations`, read by its own rules (FR-024)
-- [ ] T014 [US3] The build's one exception and its check (FR-025)
-- [ ] T015 [US3] Explanations and half-typed names in `ModelEditor.tsx`, and the test against the published parser
+- [x] T013 [US3] frontline's data file, data-model.md's `An extension's annotations`, read by its own rules (FR-024)
+- [x] T014 [US3] The build's one exception and its check (FR-025)
+- [x] T015 [US3] Explanations and half-typed names in `ModelEditor.tsx`, and the test against the published parser
 
 ## PR D and E: help and fixes (User Stories 4 and 5)
 

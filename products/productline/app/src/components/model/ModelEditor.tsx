@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CompletionList } from "./CompletionList";
-import { blockSpans, matchBracket, namesNow, onBackspace, onEnter, onTab, onType, suggest, type Edit, type Suggestion } from "@/lib/eventline-app";
+import { blockSpans, loadCompletion, matchBracket, onBackspace, onEnter, onTab, onType, type Ask, type Edit, type Suggestion } from "@/lib/eventline-app";
 import { paint } from "@/lib/model/highlight";
 import { splitName } from "@/lib/model/board-lines";
+import { reportError } from "@/lib/report-error";
 import "./model-editor.css";
 
 /** What the Model panel asks of the editor: one whole-text edit, such as Format, as one undo step (spec 074 FR-050). */
@@ -65,6 +66,18 @@ function helpFor(ev: Key, ta: HTMLTextAreaElement): Edit | null {
   return ev.key.length === 1 && OPENERS.includes(ev.key) ? onType(t, s, e, ev.key) : null;
 }
 
+// Completion, once per page; after a failure, again at the next focus.
+let suggestAt: Ask | null = null;
+let loading: Promise<void> | null = null;
+const loadOnce = () =>
+  (loading ??= loadCompletion().then(
+    (m) => { suggestAt = m.suggestAt; },
+    (error) => {
+      loading = null;
+      reportError(error, "suggestions couldn't be loaded");
+    },
+  ));
+
 /**
  * The Model's text editor (spec 074 FR-020 to FR-042): a text box over its highlighted copy, with eventline's completion
  * and editing help from complete.js and editing.js, each edit one step of the browser's undo.
@@ -72,7 +85,7 @@ function helpFor(ev: Key, ta: HTMLTextAreaElement): Edit | null {
  * # Performance & Risk Budget
  * - Tier: P1 (every key: the highlight is the whole text again, research R3; SC-002 is 50 ms at 30 kB)
  * - Complexity: O(T) per key where T = text length, the highlight; at most two parses for a suggestion, 2.4 ms at 24 kB
- * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 10, openList 5, accept 1,
+ * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 10, openList 6, accept 1,
  *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, reveal 3, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: not measured by node --test; e2e editor.spec.ts reaches each branch; target >= 70%
  * - CRAP Score: at most 12.0 at full coverage; threshold <= 15
@@ -95,7 +108,13 @@ export function ModelEditor(p: Props) {
 
   const rows = useMemo(() => p.text.split("\n"), [p.text]);
 
-  const close = useCallback(() => setList(null), []);
+  // A list asked for before completion arrived: whether by Ctrl+Space, or null for none.
+  const awaited = useRef<boolean | null>(null);
+  const openNow = useRef<(forced: boolean) => void>(() => {});
+  const close = useCallback(() => {
+    awaited.current = null;
+    setList(null);
+  }, []);
 
   // Where character `at` lands in the text box, laid out in the hidden probe, which is emptied after.
   const measureAt = (at: number, ch: string) => {
@@ -112,11 +131,23 @@ export function ModelEditor(p: Props) {
   const openList = (forced: boolean) => {
     const t = ta.current!;
     if (t.readOnly || t.selectionStart !== t.selectionEnd) return close();
-    const at = { text: t.value, caret: t.selectionStart };
-    const r = suggest({ ...at, names: () => namesNow(at, p.names), forced });
+    if (!suggestAt) {
+      awaited.current = forced;
+      return void loadOnce().then(() => {
+        // Not after Escape, which is the last key while escAt is set.
+        if (suggestAt && awaited.current !== null && !escAt.current) openNow.current(awaited.current);
+      });
+    }
+    awaited.current = null;
+    const r = suggestAt({ text: t.value, caret: t.selectionStart }, p.names, forced);
     setList(r);
     setActive(r?.fresh ? -1 : 0);
   };
+
+  // The list as this render opens it, for completion that arrives later.
+  useLayoutEffect(() => {
+    openNow.current = openList;
+  });
 
   // Each edit goes through execCommand, so it is one step of the browser's undo and an input event for the project (FR-023).
   const applyEdit = (e: Edit, quiet = false) => {
@@ -297,7 +328,7 @@ export function ModelEditor(p: Props) {
         }}
         onKeyDown={onKeyDown}
         onKeyUp={(e) => {
-          if (list && MOVES.test(e.key)) close();
+          if (MOVES.test(e.key)) close();
           paintMatch();
           if (MOVES.test(e.key)) p.onCaret?.();
         }}
@@ -305,7 +336,10 @@ export function ModelEditor(p: Props) {
         onMouseUp={paintMatch}
         onClick={p.onCaret}
         onSelect={paintMatch}
-        onFocus={paintMatch}
+        onFocus={() => {
+          void loadOnce();
+          paintMatch();
+        }}
         onBlur={() => {
           close();
           hideMatch();

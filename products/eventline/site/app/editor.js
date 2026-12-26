@@ -95,14 +95,12 @@
       result.items.forEach(function (it, i) {
         var li = document.createElement('li');
         li.id = id + '-' + i; li.setAttribute('role', 'option');
-        var name = part('ap-pop__name', it.label), kind = part('ap-pop__kind', it.kind);
-        name.id = li.id + '-name'; kind.id = li.id + '-kind';
-        li.append(name, kind);
+        li.append(part('ap-pop__name', it.label), part('ap-pop__kind', it.kind));
         if (it.about) {
-          // shown for the active option only; named apart, so it is the option's description and not part of its name
+          // shown for the active option only; hidden from the option's name, because it is its description
           var about = part('ap-pop__about', it.about);
           about.id = li.id + '-about';
-          li.setAttribute('aria-labelledby', name.id + ' ' + kind.id);
+          about.setAttribute('aria-hidden', 'true');
           li.setAttribute('aria-describedby', about.id);
           li.append(about);
         }

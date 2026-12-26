@@ -1,5 +1,6 @@
 // The front namespace (contract 2.3): refusal messages and empty-state text as annotations, and the five coverage checks as rules.
 import kernel from '@productline/kernel';
+import { ANNOTATIONS, NAMESPACE } from './annotations.js';
 import { coverage } from './coverage.js';
 
 const QUOTED = '"((?:[^"\\\\]|\\\\.)*)"';
@@ -21,6 +22,8 @@ function empty(raw, ctx) {
   return m ? unquote(m[1]) : ctx.report({ message: 'Expected @front.empty("text")' });
 }
 
+const PARSE = { message, empty };
+
 export const RULES = [
   ['unoffered-command', 'A command a person starts that no screen offers', 'A person can only start a command from a screen.', 'Add @trigger(type=ui, name="...") to the command, or copy the line its suggested screen shows.'],
   ['unshown-read-model', 'A read model meant for people that no screen shows', 'A read model a person reads needs a screen; one that only code reads should say so.', 'Add @trigger(type=ui, name="...") to show it, @query to say how it is read, or @projection if no person reads it.'],
@@ -40,9 +43,9 @@ export function frontExtension(capture, { file } = {}) {
     return coverage(view.model, overlay, { file }).flatMap((item) => item.findings.map((f) => ({ ...f, rule: item.id })));
   };
   return kernel.defineExtension({
-    namespace: 'front',
+    namespace: NAMESPACE,
     version: '0.0.1',
-    annotations: { message: { on: ['command'], parse: message }, empty: { on: ['view'], parse: empty } },
+    annotations: Object.fromEntries(ANNOTATIONS.map((a) => [a.name, { on: a.on, parse: PARSE[a.name] }])),
     rules: RULES.map(([id, title, why, fix], i) => ({ id, tier: 'extension', severity: 'info', category: 'coverage', title, why, fix, check: i === 0 ? all : () => [] })),
   });
 }

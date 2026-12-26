@@ -114,3 +114,5 @@
 .model-editor .me-list li[aria-selected="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
 .model-editor .me-list .me-kind { color: hsl(var(--muted-foreground)); font-family: var(--font-sans); }
 .model-editor .me-list li[aria-selected="true"] .me-kind { color: inherit; }
+/* never widens the list */
+.model-editor .me-about { width: 0; min-width: 100%; font-family: var(--font-sans); line-height: 1.4; }
