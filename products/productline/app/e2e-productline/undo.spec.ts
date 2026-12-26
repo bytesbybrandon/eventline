@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { billing, burstWritten, modelText, stored, undoButton, withArchitecture } from "./helpers";
 
 // Spec 071 US2 scenario 6 and FR-040: one undo list for the project; a burst is one step.
@@ -53,3 +53,50 @@ test("typing and deleting back to the same text records no step: one undo takes 
   await undoButton(page).click();
   await expect(page.getByRole("button", { name: "Add Architecture" })).toBeVisible();
 });
+
+// Spec 078 User Story 4 scenario 7: a switch rebuilds the text box, and what follows at once is its own step.
+const switchTo = (page: Page, side: string) => page.getByTestId("side-switch").getByRole("button", { name: side }).filter({ visible: true }).first().click();
+const typed = `${billing}\n// typed\n`;
+const typeThenSwitch = async (page: Page, side: string) => {
+  await modelText(page).fill(typed);
+  await switchTo(page, side);
+  await modelText(page).focus();
+  await page.keyboard.press("Control+End");
+};
+const steps = async (page: Page, texts: string[]) => {
+  for (const text of texts) {
+    await undoButton(page).click();
+    await expect(modelText(page)).toHaveValue(text);
+  }
+};
+
+for (const [from, to] of [["Architecture", "Model"], ["Model", "Architecture"]]) {
+  test(`a paste right after switching from ${from} to ${to} is undone alone, then the typing before it`, async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const id = await withArchitecture(page);
+    if (from === "Model") await switchTo(page, "Model");
+    await page.evaluate(() => navigator.clipboard.writeText("// pasted\n"));
+    await typeThenSwitch(page, to);
+    await page.keyboard.press("Control+v");
+    await expect(modelText(page)).toHaveValue(`${typed}// pasted\n`);
+    // The editor's own undo takes back the paste, and nothing from the other side.
+    await page.keyboard.press("Control+z");
+    await expect(modelText(page)).toHaveValue(typed);
+    await page.keyboard.press("Control+z");
+    await expect(modelText(page)).toHaveValue(typed);
+    await page.keyboard.press("Control+v");
+    await steps(page, [typed, billing]);
+    await expect.poll(async () => (await stored(page, id)).text).toBe(billing);
+  });
+
+  test(`a completion right after switching from ${from} to ${to} is undone alone, then the typing before it`, async ({ page }) => {
+    await withArchitecture(page);
+    if (from === "Model") await switchTo(page, "Model");
+    await typeThenSwitch(page, to);
+    await page.keyboard.type("rea");
+    await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(modelText(page)).toHaveValue(new RegExp("// typed\\nreadmodel"));
+    await steps(page, [typed, billing]);
+  });
+}

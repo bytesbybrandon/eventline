@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
-import { addArchitecture, billing, modelText, openProjects, record, seed } from "./helpers";
+import { addArchitecture, billing, blank, modelText, openProjects, record, seed } from "./helpers";
 
 // Spec 074 User Stories 2 and 3, FR-020 to FR-042, and the ten behaviours of eventline's app-editor.test.js.
 const editing = createRequire(import.meta.url)("../../../eventline/site/app/editing.js");
@@ -13,7 +13,7 @@ const caretTo = (page: Page, start: number, end = start) =>
 const parsed = (page: Page) => expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "ok");
 
 async function withText(page: Page, text: string) {
-  await page.goto("./");
+  await blank(page);
   await modelText(page).fill(text);
   await modelText(page).focus();
   // A fill may open the list; End closes it without starting Escape then Tab.

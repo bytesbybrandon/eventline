@@ -10,7 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
 import { runFrontline, FILE } from '../src/lib/frontline.ts';
-import { statesOf, gapsOn, readAddress, writeAddress } from '../src/lib/frontline-view.ts';
+import { openGaps } from '../src/lib/frontline-gaps.ts';
+import { idOf, statesOf, gapsOn, readAddress, writeAddress } from '../src/lib/frontline-view.ts';
 
 const require = createRequire(import.meta.url);
 const entry = require.resolve('frontline-axi');
@@ -28,9 +29,12 @@ for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
     const r = frontline(text, { parse: cliEventline.parse, check: cliEventline.check, file: FILE });
     const got = runFrontline(text);
     assert.equal(got.ok, true);
-    assert.deepEqual(got, {
+    // The model is the parser's own, which the editor's completion reads.
+    assert.deepEqual(got.model.commands.map((c) => [c.name, c.line]), r.model.commands.map((c) => [c.name, c.line]));
+    assert.equal(openGaps(got).length, got.counts.coverage, 'a gap in the panel for each coverage finding it counts');
+    assert.deepEqual({ ...got, model: null }, {
       ok: true, counts: countsOf(r), ...screenRows(r), findings: findingRows(r), html: r.html,
-      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null,
+      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null, model: null,
     });
   });
 }
@@ -67,6 +71,12 @@ test('a screen\'s states and gap count come from the engine\'s data', () => {
   const ui = runFrontline(read('twitter-ui.dsl')).drawn;
   const states = ui.flatMap(statesOf).map((s) => s.id);
   assert.ok(states.some((s) => s.startsWith('empty:')), states.join(' '));
+});
+
+test('a suggestion named like a stated screen has an id of its own', () => {
+  const text = read('billing.dsl').replace(/(\n.*-> refundInvoice\(.*\n)/, '$1    @trigger(type=ui, name="InvoiceStatusScreen")\n');
+  const { drawn } = runFrontline(text);
+  assert.deepEqual(drawn.map((s) => idOf(drawn, s)), ['InvoicesPage', 'InvoiceStatusScreen', 'InvoiceStatusScreen (suggested)', 'OverdueInvoicesScreen']);
 });
 
 test('the address keeps the example, the size, the screen and the state, and drops the defaults', () => {

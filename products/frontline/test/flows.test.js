@@ -11,6 +11,10 @@ const desk = flowsOf(run(fixture('flows.dsl')));
 const stops = (name) => desk.find((f) => f.name === name).stops;
 const texts = (stop) => stop.gaps.map((g) => g.text);
 
+// One flow over a small model, for the cases that need elements defined more than once or worded oddly.
+const small = (body, steps) => flowsOf(run(`system S { event-naming: none }\nactor Ann\nactor Ben\nservice Bot\n${body}\nflow F { ${steps} }\n`))[0].stops;
+const ui = (...names) => names.map((n) => `  @trigger(type=ui, name="${n}", part="p")\n`).join('');
+
 test('US1.1: the tool library\'s flow has two stops, on ToolPage and MyLoansPage', () => {
   const text = fs.readFileSync(path.join(here, '../../productline/app/src/examples/frontline/tool-library.dsl'), 'utf8');
   const [flow, ...more] = flowsOf(run(text));
@@ -62,6 +66,11 @@ test('FR-004: a stop with no screen says why, and holds no person and no press',
   assert.deepEqual(none.map((s) => s.records), [['tickets-swept'], ['tickets-imported'], ['reply-drafted'], [], [], [], []]);
 });
 
+test('FR-004: a step is named as the flow writes it', () => {
+  const [stop] = small(`Ann -> act(x: id)\n${ui('Desk')}  --[default]--> [done]`, 'nowhere.act');
+  assert.deepEqual(texts(stop), ['no screen: nowhere.act does not lead to one element of the model']);
+});
+
 test('US1.5: a stop only a suggested screen offers names it as suggested, and a name written with its context is found', () => {
   const shared = stops('Unclear')[2];
   assert.deepEqual([shared.screen, shared.stated, shared.sees, shared.steps], ['SharedScreen', false, ['Shared'], ['Tickets.Shared']]);
@@ -87,10 +96,6 @@ test('FR-006: a key is missing only when it is an id or untyped and nothing earl
   assert.deepEqual(flowsOf(optional).find((f) => f.name === 'Keys').stops.map(texts), [[], []]);
 });
 
-// One flow over a small model, for the cases that need elements defined more than once or worded oddly.
-const small = (body, steps) => flowsOf(run(`system S { event-naming: none }\nactor Ann\nactor Ben\nservice Bot\n${body}\nflow F { ${steps} }\n`))[0].stops;
-const ui = (...names) => names.map((n) => `  @trigger(type=ui, name="${n}", part="p")\n`).join('');
-
 test('FR-003: a step with no screen does not leave the screen the flow is on', () => {
   const stops = small(`Ann -> act(x: id)\n${ui('Two')}  --[default]--> [done { x }]
 readmodel V(x: id) = [done(x)] => { n: text } @query(returns=one)\n${ui('One', 'Two')}policy P = done { x } -> w -> [noted { x }]`, 'act, P, V');
@@ -108,7 +113,7 @@ test('a command two people have is pressed by the one whose block the screen sho
 
 test('a block with a stated screen is used before one with a suggested screen', () => {
   const [stop] = small(`readmodel Look(y: id) = [paid] => { n: text } @query(returns=one)\nBen -> pay(y: id)\n  --[default]--> [paid]\nAnn -> pay(x: id)\n${ui('Desk')}  --[default]--> [paid]`, 'pay');
-  assert.deepEqual([stop.screen, stop.stated, stop.who], ['Desk', true, ['Ann']]);
+  assert.deepEqual([stop.screen, stop.stated, stop.who, stop.gaps], ['Desk', true, ['Ann'], []]);
 });
 
 test('a service\'s command on a screen is pressed by nobody the model names', () => {
@@ -123,6 +128,8 @@ test('FR-006: parameters, declared event fields and a policy\'s own arguments gi
   assert.equal(gap('x'), 0);
   assert.equal(gap('z'), 1);
   assert.equal(gap('z', 'event done { z: id }\n'), 0);
+  // Ben's block of the same command, on the same screen, gives its parameter too.
+  assert.equal(gap('z', `Ann -> act(y: id)\n${ui('Desk')}  --[default]--> [done]\nBen -> act(z: id)\n${ui('Desk')}  --[default]--> [done]\n`), 0);
   const policy = 'policy P = done -> w -> mail(to: id, note: f(a, g(b), c), "d, e")\n';
   assert.deepEqual(['to', 'note', 'b', 'c', 'e'].map((k) => gap(k, policy, 'act, P, V')), [0, 0, 1, 1, 1]);
 });

@@ -7,6 +7,8 @@ import { gzipSync } from "node:zlib";
 // 200 kB for a public page; /app, the workspace, has its own 285 kB, about 10% over what it loads today (260 kB).
 const CEILING = 200_000;
 const APP_CEILING = 285_000;
+// What productline's page loads after itself for the drawing: the drawing pane and eventline's engine (spec 078 FR-004).
+const DRAWING_CEILING = 80_000;
 const BUILDS = [
   {
     name: "archline",
@@ -17,7 +19,7 @@ const BUILDS = [
       { route: "/app", pages: ["src/pages/Index.tsx"], ceiling: APP_CEILING },
     ],
   },
-  { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }] },
+  { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }], later: { name: "the drawing", ceiling: DRAWING_CEILING } },
   // frontline's / and /docs are public pages that carry the engine; /app is a workspace (spec 075 FR-017, spec 076 FR-019, spec 077 FR-010).
   {
     name: "frontline",
@@ -52,17 +54,25 @@ function chunksOf(manifest, keys, seen = new Set()) {
 }
 
 let over = false;
-for (const { name, dist: folder, routes } of BUILDS) {
+function report(what, bytes, ceiling) {
+  const fits = bytes <= ceiling;
+  over ||= !fits;
+  console.log(`${what}: ${(bytes / 1000).toFixed(2)} kB of compressed JavaScript (ceiling ${ceiling / 1000} kB)${fits ? "" : " OVER"}`);
+}
+for (const { name, dist: folder, routes, later } of BUILDS) {
   const dist = new URL(folder, import.meta.url);
   const manifest = JSON.parse(fs.readFileSync(new URL(".vite/manifest.json", dist), "utf8"));
   const entry = Object.keys(manifest).find((key) => manifest[key].isEntry);
   // Each file is compressed alone, as it is served; Vite's own report differs by about 1%.
   const gzipped = (key) => gzipSync(fs.readFileSync(new URL(manifest[key].file, dist)), { level: 9 }).length;
-  for (const { route, pages, ceiling } of routes) {
-    const bytes = [...chunksOf(manifest, [entry, ...pages])].reduce((sum, key) => sum + gzipped(key), 0);
-    const fits = bytes <= ceiling;
-    over ||= !fits;
-    console.log(`${name} ${route}: ${(bytes / 1000).toFixed(2)} kB of compressed JavaScript (ceiling ${ceiling / 1000} kB)${fits ? "" : " OVER"}`);
+  const weigh = (keys) => keys.reduce((sum, key) => sum + gzipped(key), 0);
+  for (const { route, pages, ceiling } of routes) report(`${name} ${route}`, weigh([...chunksOf(manifest, [entry, ...pages])]), ceiling);
+  if (later) {
+    // Every chunk the page can still ask for, so a new one counts too.
+    const first = chunksOf(manifest, [entry]);
+    const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []);
+    if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
+    report(`${name}, ${later.name}`, weigh([...chunksOf(manifest, asked)].filter((key) => !first.has(key))), later.ceiling);
   }
 }
 if (over) {

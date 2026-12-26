@@ -21,6 +21,8 @@ import {
 import { projectStore as store, storeDeps, schedule, MODEL_KEY, INDEX_KEY } from "@/lib/project-store";
 import { createParseCache } from "@/lib/model/parse-cache";
 import { statusOf, type Status } from "@/lib/model/status";
+import { readAddress, writeAddress, type Side } from "@/lib/model/side";
+import { STARTER } from "@/lib/model/starter";
 
 // One parse per text for the status line, the diagram and its error (spec 074 FR-053, research R2); callers only read the model.
 const cachedParse = createParseCache(parse);
@@ -62,6 +64,10 @@ interface Tab {
   status: Status;
   /** The last model that parsed in this project, for the completion names (spec 074 FR-030). */
   names: unknown;
+  /** The text that model was read from (spec 078 FR-011). */
+  namesText: string;
+  /** The side the address asks for (spec 078 FR-035). */
+  side: string | null;
   /** Counts the projects opened in this tab, so the editor starts afresh for each (spec 074 FR-030, FR-031). */
   serial: number;
 }
@@ -119,11 +125,10 @@ function savedState(t: Tab): SavedState {
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
-const projectHash = (id: string) => `#project=${encodeURIComponent(id)}`;
-const hashId = () => {
-  const m = /^#project=(.+)$/.exec(window.location.hash);
-  return m ? decodeURIComponent(m[1]) : null;
-};
+// A browser with nothing saved starts from eventline's small model (spec 078 FR-018).
+const firstDraft = (): Draft => (store.list().length ? emptyDraft() : { name: modelName(STARTER), text: STARTER });
+const address = () => readAddress(window.location.hash);
+const hashId = () => address().id;
 
 /**
  * One tab's project: the record on screen, the base every write starts from, the diagram and the one undo list,
@@ -168,7 +173,10 @@ export function useProject() {
     redrawTimer.current = null;
     t.behind = null;
     t.status = statusOf(t.record.text, cachedParse);
-    if (t.status.model) t.names = t.status.model;
+    if (t.status.model) {
+      t.names = t.status.model;
+      t.namesText = t.record.text;
+    }
     if (!architectureOn(t.record) || t.unreadable) {
       t.opened = null;
       return;
@@ -219,6 +227,8 @@ export function useProject() {
     (record: ProjectRecord | Draft, opts: { readOnly?: boolean; unreadable?: "newer" | "damaged" | null } = {}) => {
       const t = tab.current;
       if (t?.history) t.history.flush();
+      const here = address();
+      const side = here.id === record.id ? here.side : null;
       tab.current = {
         record,
         base: saved(record) ? record : null,
@@ -234,11 +244,13 @@ export function useProject() {
         redoable: 0,
         status: { kind: "empty", message: "" },
         names: null,
+        namesText: "",
+        side,
         serial: ++serial.current,
       };
       if (saved(record)) {
         store.setMeta({ last: record.id });
-        window.history.replaceState(null, "", projectHash(record.id));
+        window.history.replaceState(null, "", writeAddress(record.id, side));
       } else if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       redraw();
     },
@@ -265,7 +277,7 @@ export function useProject() {
 
   if (!tab.current) {
     const last = store.meta().last;
-    if (!open(hashId(), true) && !open(typeof last === "string" ? last : null, false)) show(emptyDraft());
+    if (!open(hashId(), true) && !open(typeof last === "string" ? last : null, false)) show(firstDraft());
   }
 
   // Every action that ends a burst flushes it first and stops on a failed write (research R7).
@@ -294,7 +306,7 @@ export function useProject() {
     t.base = r.record;
     t.storageOk = true;
     store.setMeta({ last: r.record.id });
-    window.history.replaceState(null, "", projectHash(r.record.id));
+    window.history.replaceState(null, "", writeAddress(r.record.id, t.side));
     return r.record;
   }, [fail]);
 
@@ -345,7 +357,23 @@ export function useProject() {
     [flushFirst, ensureSaved, adopt, fail, sync],
   );
 
-  const addArchitecture = useCallback(() => change((r) => turnOn(r)), [change]);
+  // Shows a side of the open project, one press of Back from the side before it (spec 078 FR-035, FR-036).
+  const showSide = useCallback(
+    (side: Side) => {
+      flushFirst();
+      const t = tab.current!;
+      if (saved(t.record) && t.side !== side) {
+        t.side = side;
+        window.history.pushState(null, "", writeAddress(t.record.id, side));
+      }
+      sync();
+    },
+    [flushFirst, sync],
+  );
+
+  const addArchitecture = useCallback(() => {
+    if (change((r) => turnOn(r))?.ok) showSide("architecture");
+  }, [change, showSide]);
   const hideArchitecture = useCallback(() => change((r) => hide(r)), [change]);
 
   // An Architecture change from the workspace, mapped onto the project (research R6, data-model.md).
@@ -544,10 +572,13 @@ export function useProject() {
     const onHide = () => tab.current?.history.flush();
     // A #project= typed or followed in this tab opens that project (FR-020); the app's own address writes fire no event.
     const onHash = () => {
-      const id = hashId();
+      const { id, side } = address();
       const t = tab.current!;
-      if (!id || (saved(t.record) && t.record.id === id)) return;
-      if (flushFirst() && !open(id, true)) show(emptyDraft());
+      if (!id) return;
+      if (t.record.id === id) {
+        t.side = side;
+        flushFirst();
+      } else if (flushFirst() && !open(id, true)) show(emptyDraft());
       sync();
     };
     window.addEventListener("hashchange", onHash);
@@ -594,6 +625,9 @@ export function useProject() {
     savedState: savedState(t),
     status: t.status,
     names: t.names,
+    namesText: t.namesText,
+    side: t.side,
+    showSide,
     serial: t.serial,
     focus: focus.current,
     tookFocus,

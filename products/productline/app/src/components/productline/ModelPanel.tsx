@@ -8,6 +8,15 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { formatEdit } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
 
+interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "onCaret"> {
+  p: ProjectTab;
+  className?: string;
+  /** The editor, for the drawing beside it (spec 078 FR-024). */
+  editor?: React.RefObject<EditorHandle | null>;
+  /** The model is drawn beside the text. */
+  drawn?: boolean;
+}
+
 /**
  * The Model: the editor, its status line with Format, and the button that adds or hides Architecture (spec 071 FR-021
  * to FR-024, spec 074 FR-018 to FR-053). It is the page alone while Architecture is off, and the workspace's Model tab while on.
@@ -15,14 +24,15 @@ import { cn } from "@/lib/utils";
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from the editor
- * - Cyclomatic Complexity (CC): 5, and 7 in format, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 6, and 7 in format, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e-productline covers each branch; target >= 70%
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ModelPanel({ p, className }: { p: ProjectTab; className?: string }) {
+export function ModelPanel({ p, className, editor: given, drawn, ...marks }: Props) {
   const statusId = useId();
-  const editor = useRef<EditorHandle>(null);
+  const own = useRef<EditorHandle>(null);
+  const editor = given ?? own;
   const format = () => {
     const r = formatEdit(p.record.text, editor.current?.selection() ?? [0, 0]);
     if (r && "refused" in r) toast.error(r.refused, { duration: 10000 });
@@ -42,8 +52,9 @@ export function ModelPanel({ p, className }: { p: ProjectTab; className?: string
         onFocused={p.tookFocus}
         onType={p.type}
         onLeave={p.flush}
+        {...marks}
       />
-      <StatusLine id={statusId} status={p.status} readOnly={p.readOnly} onFormat={format} />
+      <StatusLine id={statusId} status={p.status} drawn={drawn} readOnly={p.readOnly} onFormat={format} />
 
       {!p.readOnly && !p.unreadable && (
         p.on ? (
