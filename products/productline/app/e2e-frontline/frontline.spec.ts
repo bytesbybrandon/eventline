@@ -82,3 +82,21 @@ test("the page has no axe violation, on the board and on one screen", async ({ p
     expect(violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(" ")}`))).toEqual([]);
   }
 });
+
+for (const width of [390, 320]) {
+  test(`at ${width} px the app does not scroll sideways, and every example can be picked`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("./app/");
+    const examples = page.getByRole("group", { name: "Example model" }).getByRole("radio");
+    await expect(examples).toHaveCount(4);
+    for (const example of await examples.all()) {
+      await example.click();
+      await expect(example).toBeChecked();
+      const box = (await example.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await expect(page.locator(".board .cap").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
+}
