@@ -170,15 +170,15 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(L) where L = line length (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
-   * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 66.7% measured; target >= 90%
+   * - CRAP Score: 5.9 measured; threshold <= 10
    * - Caching: none
    */
   function enterContext(st, line) {
     var i = line.indexOf('{');
     if (i < 0) return;
-    st.context = (/^context\s+([\w-]+)/.exec(st.text.slice(st.open.start, st.at + i)) || [])[1] || '?'; // its name may be on the line above, or not typed yet
+    st.context = /^context\s+([\w-]+)/.exec(st.text.slice(st.open.start, st.at + i))[1]; // its name may be on the line above
     endOpen(st, st.at + i + 1);
     if (line.slice(i + 1).trim()) readLine(st, line.slice(0, i + 1).replace(/./g, ' ') + line.slice(i + 1));
   }
@@ -376,17 +376,17 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(1) (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 7.0 measured; threshold <= 10
+   * - CRAP Score: 8.0 measured; threshold <= 10
    * - Caching: none
    */
   function noteFact(st, t) {
     var f = st.frame, fact = st.facts[st.facts.length - 1];
     if (f.what !== 'facts' && f.what !== 'reads') return;
-    if (!f.item.length && isWord(t)) st.facts.push({ name: t, alias: null, many: false });
-    else if (!fact || !f.item.length) return; // a star or an alias with no name before it
-    else if (t === '*') fact.many = true;
+    if (!f.item.length) { if (isWord(t)) st.facts.push({ name: t, alias: null, many: false }); return; }
+    if (!fact) return; // a star or an alias with no name before it
+    if (t === '*') fact.many = true;
     else if (last(f) === 'as') fact.alias = t;
   }
 
@@ -444,15 +444,15 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(1) (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - CRAP Score: 6.0 measured; threshold <= 10
    * - Caching: none
    */
   function afterArrow(f) {
     if (f.item.length === 2) return 'arrow';
     if (isCommand(f)) return null;
-    return last(f) === '->' && /^--?>$/.test(last(f, 3)) ? 'command' : 'worker';
+    return last(f) === '->' && isWord(last(f, 2)) && /^--?>$/.test(last(f, 3)) ? 'command' : 'worker';
   }
 
   /* What goes between two brackets or commas, by frame: the place when nothing of the item is written yet. */
@@ -987,6 +987,23 @@
   }
 
   /**
+   * Whether the typed word is a whole name already: Enter then ends the line, and does not swap in a longer name that starts the same.
+   * The word counts only when it stands elsewhere too, because names read from the text hold the half-typed one.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(o + t) where o = options of the place and t = characters (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 83.3% measured; target >= 90%
+   * - CRAP Score: 4.1 measured; threshold <= 10
+   * - Caching: none
+   */
+  function finished(options, typed, text) {
+    if (!typed || !options.some(function (o) { return o.label === typed || o.name === typed; })) return false;
+    return (text.match(new RegExp('(?:^|[^\\w-])' + typed.replace(/[^\w-]/g, '\\$&') + '(?![\\w-])', 'g')) || []).length > 1;
+  }
+
+  /**
    * Whether a list opens: in a known place, once a word is begun, on Ctrl+Space, or at once where every value is known.
    *
    * # Performance & Risk Budget
@@ -1009,9 +1026,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(t + N log N) where t = characters and N = names (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
-   * - Branch Coverage: 91.7% measured; target >= 90%
-   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 93.3% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
    * - Caching: none beyond namesAt
    */
   function suggest(o) {
@@ -1019,9 +1036,11 @@
     p.text = o.text;
     p.after = o.text.slice(o.caret);
     if (!opens(p, o.forced)) return null;
-    p.own = o.text.slice(p.statement.start, p.statement.end);
+    p.own = uncommented(o.text).slice(p.statement.start, p.statement.end).replace(/\/\/[^\n]*/g, blank);
     p.names = (typeof o.names === 'function' ? o.names() : o.names) || [];
-    var items = matching(SOURCES[p.place](p), p.typed).slice(0, ALL[p.place] ? Infinity : MAX);
+    var options = SOURCES[p.place](p);
+    if (!o.forced && finished(options, p.typed, o.text)) return null;
+    var items = matching(options, p.typed).slice(0, ALL[p.place] ? Infinity : MAX);
     return items.length ? { from: p.from, to: o.caret, items: items } : null;
   }
 

@@ -227,10 +227,31 @@ test('text that is half there never breaks the list', () => {
   // a context whose bracket is on the next line still holds its members
   const text = 'context Tools\n{\n  Member -> swap(a)\n}\n';
   assert.equal(statementAt(text, text.indexOf('swap')).context, 'Tools');
+  assert.equal(ask('context\n{\n  Member -> swap(a)', 12), null);
+  assert.equal(ask('Member -> swap(a: idx)', 20), null); // the caret inside a word
   for (const [name, model] of MODELS) {
     for (let i = 0; i < model.length; i += 7) {
       const cut = model.slice(0, i) + model.slice(i + 11);
       assert.doesNotThrow(() => ask(cut, i), `${name} without ${JSON.stringify(model.slice(i, i + 11))}`);
     }
   }
+});
+
+test('a name that is finished keeps no list open for a longer one, unless it is asked for', () => {
+  const model = 'Member -> a(b)\n  --[x]--> reject TAKEN_BY_OTHER\nMember -> c(b)\n  --[x]--> reject TAKEN\nMember -> d(b)\n  --[x]--> reject ';
+  const ask = (word, forced) => suggest({ text: model + word, caret: (model + word).length, forced, names: () => namesAt({ text: model + word, caret: (model + word).length, parse, last: null }) });
+  assert.equal(ask('TAKEN'), null);
+  assert.deepEqual(ask('TAKE').items.map((i) => i.label), ['TAKEN', 'TAKEN_BY_OTHER']);
+  assert.deepEqual(ask('TAKEN', true).items.map((i) => i.label), ['TAKEN_BY_OTHER']);
+  assert.deepEqual(ask('TAKEN_').items.map((i) => i.label), ['TAKEN_BY_OTHER']);
+});
+
+test('a rule after one that records events starts with a worker', () => {
+  const place = (text) => placeAt(text, text.length).place;
+  assert.equal(place('tool-reserved { a }\n  -> [audited { a }]\n  -> '), 'worker');
+  assert.equal(place('tool-reserved { a }\n  -> mailer -> '), 'command');
+});
+
+test('words of a comment among the parameters are not offered', () => {
+  assert.deepEqual(at('Member -> swap(\n  toolId, // the tool, the one that was lent (its barcode)\n  day /* the day */\n)\n  --[default]--> [tool-swapped { t|'), ['toolId']);
 });
