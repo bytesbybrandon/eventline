@@ -178,3 +178,27 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await fits(page.locator("main button:visible"));
   });
 }
+
+test.describe("on a phone with its keyboard open", () => {
+  // A 390 by 844 phone less the browser's bars. The keyboard covers the page without resizing it, so its height is taken off here.
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+  const keyboard = 336;
+
+  test("at least four lines of text stay in view while typing, and the drawing is pinned again after", async ({ page }) => {
+    await open(page);
+    const lines = async () => {
+      const drawing = (await page.locator(".mp-drawing").boundingBox())!;
+      const text = (await modelText(page).boundingBox())!;
+      const from = Math.max(0, text.y + 12, drawing.y + drawing.height);
+      return Math.floor((Math.min(664 - keyboard, text.y + text.height) - from) / 20);
+    };
+    const end = () => page.evaluate(() => scrollTo(0, 1e6));
+    await modelText(page).tap();
+    await end();
+    expect(await lines()).toBeGreaterThanOrEqual(4);
+    await modelText(page).blur();
+    await end();
+    await expect(board(page)).toBeInViewport();
+    console.log(`lines above the keyboard with the drawing pinned: ${await lines()}`);
+  });
+});

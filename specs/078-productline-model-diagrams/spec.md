@@ -129,7 +129,7 @@ The engineer drags the edge between the two, hides the text, and switches to Arc
 **Acceptance Scenarios**:
 
 1. **Given** a window at least 900 px wide, **Then** text and drawing are side by side and each scrolls on its own; the edge moves by dragging, by arrow keys, and by Home and End, a double click resets it, and its place survives a reload.
-2. **Given** a narrower window, **Then** the drawing is above the text at 46% of the window's height and stays there while the text scrolls, the text is in view without scrolling, and there is no edge to drag.
+2. **Given** a narrower window, **Then** the drawing is above the text at 46% of the window's height and stays there while the text scrolls, the text is in view without scrolling, and there is no edge to drag. On a touch screen it scrolls away while the text has the focus, so at least four lines stay above the phone's keyboard.
 3. **Given** the text shown, **When** "Hide text" is pressed, **Then** the drawing has the whole width and the button says "Show text"; showing it again brings back its width and scrolls to the selected lines; a reload keeps it hidden or shown.
 4. **Given** a project with Architecture, **Then** a "Model" and "Architecture" switch is above the drawing; Model is the page above, Architecture is archline's workspace as it is today, and the text, every saved choice and the saved state are the same in both.
 5. **Given** "Add Architecture" is pressed, **Then** Architecture is shown; **When** it is hidden, **Then** the Model page is shown and there is no switch.

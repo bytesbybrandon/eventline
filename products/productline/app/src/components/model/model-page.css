@@ -35,6 +35,10 @@
 @media (max-width: 479px) {
   .mp-asks { display: none; }
 }
+/* With the on-screen keyboard open a pinned drawing would leave about three lines of text. */
+@media (max-width: 899px) and (pointer: coarse) {
+  .model-page:has(.mp-text textarea:focus) .mp-drawing { position: static; }
+}
 @media (min-width: 900px) {
   .model-alone { display: flex; flex-direction: column; height: 100dvh; }
   .model-alone > main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
