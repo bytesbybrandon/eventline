@@ -45,7 +45,8 @@ What the app cannot show yet, because no model states it, is listed in [specs/07
 | `frontline-axi check <model> [--all]` | How many checks pass, then every coverage finding, other gap and eventline finding, one row each, in the report's order; `--all` adds the checks that pass. |
 | `frontline-axi play <model> [<flow>]` | Each flow of the model, or the one named: its stops with the screen, who is there, what they see and press, the events recorded and what the model leaves unsaid. |
 | `frontline-axi draw <model> -o <file.html>` | Writes the wireframe page to the file and says what it wrote. |
-| `frontline-axi design <model> -o <file.html>` | Writes the full design to the file and says what it wrote: one page to click through every screen, state and flow. |
+| `frontline-axi design <model> -o <file.html> [--tokens <tokens.json>]` | Writes the full design to the file and says what it wrote: one page to click through every screen, state and flow, in the look of the tokens file when one is given. |
+| `frontline-axi tokens [<tokens.json>] [-o <tokens.json>]` | The names a tokens file can set, with their plain values; with a file, its values, the contrast of its text and what was not used; with `-o`, writes a file to start from and never replaces one. |
 | `frontline-axi rules` | The five coverage rules. |
 | `frontline-axi help [<command>]` | The commands, or one command's flags. |
 
@@ -73,8 +74,8 @@ Open a drawn file in any browser: it loads nothing from the network, and every e
 | Code | When |
 | :--- | :--- |
 | 0 | The command ran, whatever the coverage findings say. |
-| 1 | The model does not parse, or `check` found an error that no `@accept` covers. |
-| 2 | Wrong arguments: an unknown command, flag, format or flow, a missing model, `draw` without `-o`, or an `-o` that would overwrite the model. |
+| 1 | The model does not parse, `check` found an error that no `@accept` covers, or a tokens file has a problem. |
+| 2 | Wrong arguments: an unknown command, flag, format or flow, a missing model, `draw` or `design` without `-o`, or an `-o` that would overwrite the model or the tokens file. |
 | 70 | A bug in frontline-axi. |
 | 74 | A file cannot be read or written. |
 
@@ -105,7 +106,7 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
 
 ## The full design
 
-`design` draws the same screens as people would see them, in frontline's plain theme, on one page that runs no script and loads nothing.
+`design` draws the same screens as people would see them, in frontline's plain theme or your own look, on one page that runs no script and loads nothing.
 
 - Every screen has a link for its normal state, each refusal, each empty list and each `@update(async)` read model that has not caught up.
 - Each flow can be clicked through: the button to press next is marked, and it opens the next stop.
@@ -115,6 +116,29 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
 - Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
 
 The library exports `drawPage(result)`, `drawScreen(result, { screen, state })`, `statesOf(screen)` and the styles as `CSS` from `frontline-axi/design`.
+
+## Your own look
+
+`design --tokens` takes a design tokens file, in the W3C design tokens format (2025.10) or in a short form that is easy to write by hand:
+
+```json
+{
+  "color": { "accent": { "$value": "#0a6349" }, "on-accent": { "$value": "#ffffff" } },
+  "font": { "body": { "$value": ["Inter", "sans-serif"] }, "title-size": { "$value": "2rem" } },
+  "radius": { "card": { "$value": "12px" } }
+}
+```
+
+- `frontline-axi tokens` lists the 29 names a file can set: colours, fonts, sizes, spacing, corners, borders and a card's shadow. A name the file leaves out keeps its plain value.
+- `frontline-axi tokens -o tokens.json` writes all 29 as a file to change.
+- A value can be an alias, such as `{brand.green}`, so tokens with other names can be pointed at frontline's.
+- When all of frontline's names sit in one group at the top of the file, that group is read as the file.
+- Every problem is reported at once, with the name, what was found and what to write; with any problem, nothing is drawn.
+- Text with a contrast under 4.5 to 1 is drawn in black or white, and the output says where.
+- Fonts are named and never loaded, so they show only where they are installed.
+- Only values frontline has read and written out again reach the page, so a tokens file cannot add a style, a script or an address.
+
+`readTokens(text)` returns `{ ok, theme, problems }` and more, `drawPage` and `drawScreen` take that `theme`, and `writeTokens(values)` writes a file; both are in `frontline-axi/design`.
 
 ## The coverage report
 
