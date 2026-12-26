@@ -8,6 +8,7 @@ import { StatusLine } from "@/components/model/StatusLine";
 import type { ProjectTab } from "@/hooks/use-project";
 import { formatEdit } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
+import "./model-panel.css";
 
 interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "onCaret"> {
   p: ProjectTab;

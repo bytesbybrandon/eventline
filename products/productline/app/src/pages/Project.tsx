@@ -131,13 +131,13 @@ const Project = () => {
       }
       projectBar={<ProjectBar p={p} tight="sm" />}
       modelPanel={
-        <div className="space-y-4">
+        <div className="flex grow flex-col space-y-4">
           {/* Below 1024 px this panel lies over the drawing and the switch above it. */}
           <div className="lg:hidden">
             <SideSwitch v={v} />
           </div>
           <ProjectNotices p={p} />
-          <ModelPanel p={p} />
+          <ModelPanel p={p} className="model-panel-fill" />
         </div>
       }
     />

@@ -66,7 +66,7 @@ export function ImportPanel({ current, onImport, onUpdate }: Props) {
   const errorLineText = error?.line ? text.split(/\r?\n/)[error.line - 1] : undefined;
 
   return (
-    <div className="space-y-4" data-testid="import-panel">
+    <div className="flex grow flex-col space-y-4" data-testid="import-panel">
       <p className="text-sm text-muted-foreground">
         Start from an{" "}
         <a
@@ -107,7 +107,7 @@ export function ImportPanel({ current, onImport, onUpdate }: Props) {
         <input ref={fileRef} type="file" accept=".dsl,.txt,text/plain" className="sr-only" tabIndex={-1} onChange={openFile} aria-hidden="true" />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="flex grow flex-col space-y-1.5">
         <div className="flex items-baseline justify-between">
           <Label htmlFor={`${id}-text`}>eventline model</Label>
           {name && <span className="font-mono text-2xs text-muted-foreground">{name}</span>}
@@ -122,7 +122,7 @@ export function ImportPanel({ current, onImport, onUpdate }: Props) {
           rows={text ? 14 : 6}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="rounded-xl bg-card font-mono text-xs leading-relaxed"
+          className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
           data-testid="eventline-text"
         />
       </div>
