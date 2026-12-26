@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { JOBS, ONLY, jobsFor } = require('../scripts/app-suites.js');
+const { JOBS, ONLY, EDITOR, jobsFor } = require('../scripts/app-suites.js');
 
 const app = path.join(__dirname, '../products/productline/app');
 const APP = 'products/productline/app/';
@@ -15,7 +15,8 @@ const suites = (...paths) => [...new Set(jobsFor(paths).map((job) => job.suite))
 
 test('a change to one app runs only its suite', () => {
   assert.deepEqual(suites(`${APP}src/pages/Landing.tsx`, `${APP}e2e/site.spec.ts`, `${APP}e2e/visual/scenes.ts`), ['archline']);
-  assert.deepEqual(suites(`${APP}src/lib/model/status.ts`, `${APP}e2e-productline/helpers.ts`), ['productline']);
+  assert.deepEqual(suites(`${APP}src/lib/project.ts`, `${APP}e2e-productline/helpers.ts`), ['productline']);
+  assert.deepEqual(suites(`${APP}src/lib/model/status.ts`), ['productline', 'frontline'], 'the editor they share');
   assert.deepEqual(suites(`${APP}src/components/frontline/Board.tsx`, `${APP}e2e-frontline/budget.spec.ts`, 'README.md'), ['frontline']);
   assert.deepEqual(suites(`${APP}src/pages/Project.tsx`, `${APP}src/pages/Frontline.tsx`), ['productline', 'frontline']);
   assert.equal(jobsFor([`${APP}src/pages/Landing.tsx`]).length, 3, 'every shard of the suite');
@@ -62,6 +63,14 @@ test('each path held to one app is forbidden in the other two builds', async () 
         assert.ok(FORBIDDEN[other].includes(path.join(app, p).replace(/\/$/, '')), `${p} is forbidden in ${other}'s build`);
       }
     }
+  }
+});
+
+test('the shared editor is forbidden in archline\'s build only', async () => {
+  const { FORBIDDEN } = await import('../products/productline/app/vite.config.ts');
+  for (const p of EDITOR) {
+    assert.ok(fs.existsSync(path.join(app, p)), `${p} exists`);
+    assert.deepEqual(ALL.filter((s) => FORBIDDEN[s].includes(path.join(app, p).replace(/\/$/, ''))), ['archline']);
   }
 });
 

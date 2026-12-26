@@ -4,7 +4,7 @@ Draws the screens an eventline event model states as a plain wireframe, and repo
 It is for engineers who have an event model and no designer.
 
 It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings, walks its flows and writes one self-contained HTML wireframe.
-It also has an app at https://bytesbybrandon.github.io/productline/frontline/app/ that runs the same engine on a model as you type, and a landing page at https://bytesbybrandon.github.io/productline/frontline/ that shows what the engine finds in one example model.
+It also has an app at https://bytesbybrandon.github.io/productline/frontline/app/ that runs the same engine on a model as you type and can write the lines that close a gap into that text, and a landing page at https://bytesbybrandon.github.io/productline/frontline/ that shows what the engine finds in one example model.
 The docs, at https://bytesbybrandon.github.io/productline/frontline/docs/, take each finding from the report to the line that clears it.
 In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
 

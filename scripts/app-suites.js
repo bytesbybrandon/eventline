@@ -27,9 +27,6 @@ const ONLY = {
     'src/hooks/use-model-view.ts',
     'src/lib/project.ts',
     'src/lib/project-store.ts',
-    'src/lib/eventline-app.ts',
-    'src/lib/model/',
-    'src/components/model/',
     'src/components/productline/',
   ],
   frontline: [
@@ -49,18 +46,24 @@ const ONLY = {
     'src/hooks/use-peeling.ts',
     'src/lib/frontline-film.ts',
     'src/lib/frontline-gaps.ts',
+    'src/lib/frontline-fix.ts',
+    'src/hooks/use-fixes.ts',
+    'src/hooks/use-model-pane.ts',
     'src/styles/frontline-landing.css',
     'src/pages/FrontlineDocs.tsx',
     'src/lib/frontline-docs.ts',
     'src/styles/frontline-docs.css',
   ],
 };
+// The model editor, which productline and frontline share: a change starts both of their suites, and archline's build may not hold it.
+const EDITOR = ['src/lib/eventline-app.ts', 'src/lib/model/', 'src/components/model/'];
 // Each suite's own tests. e2e/serve.mjs is not here: every suite runs it.
 const TESTS = { archline: /^e2e\/([^/]+\.spec\.ts$|visual\/)/, productline: /^e2e-productline\//, frontline: /^e2e-frontline\// };
 // Prose and the docs records, which no build reads.
 const DOCS = /^(?!products\/productline\/app\/(src|public)\/).*\.md$|(^|\/)\.documentation\//;
 
-const owns = (suite, file) => TESTS[suite].test(file) || ONLY[suite].some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
+const under = (paths, file) => paths.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
+const owns = (suite, file) => TESTS[suite].test(file) || under(ONLY[suite], file) || (suite !== 'archline' && under(EDITOR, file));
 
 /**
  * The matrix entries to run for the changed paths; every entry when there are none to judge by.
@@ -77,9 +80,9 @@ function jobsFor(paths) {
   if (!paths.length) return JOBS;
   const needed = new Set();
   for (const p of paths.filter((x) => !DOCS.test(x))) {
-    const owner = p.startsWith(APP) && Object.keys(ONLY).find((suite) => owns(suite, p.slice(APP.length)));
-    if (!owner) return JOBS;
-    needed.add(owner);
+    const owners = p.startsWith(APP) ? Object.keys(ONLY).filter((suite) => owns(suite, p.slice(APP.length))) : [];
+    if (!owners.length) return JOBS;
+    owners.forEach((suite) => needed.add(suite));
   }
   return JOBS.filter((job) => needed.has(job.suite));
 }
@@ -89,4 +92,4 @@ if (require.main === module) {
   console.log(JSON.stringify(jobsFor(file ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [])));
 }
 
-module.exports = { JOBS, ONLY, jobsFor };
+module.exports = { JOBS, ONLY, EDITOR, jobsFor };
