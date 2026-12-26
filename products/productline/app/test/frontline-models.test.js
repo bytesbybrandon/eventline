@@ -9,8 +9,8 @@ import { openGaps } from '../src/lib/frontline-gaps.ts';
 import { settle } from '../src/lib/frontline-fix.ts';
 import { runFrontline } from '../src/lib/frontline.ts';
 
-const require = createRequire(import.meta.url);
-// The workspace package's own files, as productline's tests load them (products/productline/test/helpers.js).
+// From the repository root, for the workspace package's own files, as products/productline/test/helpers.js does.
+const require = createRequire(new URL('../../../../package.json', import.meta.url));
 const eventline = path.dirname(require.resolve('eventline-axi/package.json'));
 const { createStore, uuidv7, modelName } = require(path.join(eventline, 'site/app/store.js'));
 const { createSession, acceptImport } = require(path.join(eventline, 'site/app/session.js'));
