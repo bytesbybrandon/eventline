@@ -1,3 +1,317 @@
 # Feature Specification: frontline plays a flow and draws the full design
 
-**Status**: Draft, in progress (2026-12-25)
+**Feature Directory**: `specs/080-frontline-flow-design`
+
+**Created**: 2026-12-25
+
+**Status**: Draft, waiting for spec review
+
+**Input**: The owner decided on 2026-12-25 to build everything in frontline's mocks that was left out to keep the first version small.
+This spec is the engine's side, `products/frontline` (`frontline-axi`, MIT): what the mock's app and landing page show and the engine cannot give yet.
+The app's side comes after it, in a spec of its own.
+
+## Summary
+
+frontline can already say which screens a model has and what they lack.
+After this work it can also:
+
+1. play a declared flow, stop by stop;
+2. say how many of its checks pass, not only which fail;
+3. draw the same screens as a clickable full design, with labels made for people;
+4. draw that design in a brand read from a `tokens.json`;
+5. place cards, side-by-side parts, filters, row buttons and links between screens;
+6. show example values where the model's scenarios hold some.
+
+Nothing is guessed silently.
+Each thing drawn comes from a line of the model, from the tokens file, or from a frontline convention that this spec names.
+
+## What the model already states
+
+This table answers, for each part of the mock, what feeds it.
+
+| In the mock | What the model states today | What this spec adds |
+|---|---|---|
+| Play a flow | `flow` lists the steps; `@trigger` puts each step on a screen; a branch lists what is recorded | nothing in the language |
+| "N of M checks pass" | everything the five checks look at | nothing in the language |
+| Labels for people | the names of screens, commands, read models and fields | a naming convention |
+| Brand | nothing | a `tokens.json` beside the model |
+| Cards instead of a table | nothing | `@front.cards` on the list |
+| Two parts side by side | nothing | `@front.aside` on the part that goes in the side column |
+| A filter above a list | the list's own key, as in `ToolCatalogue(category: text)` | nothing in the language |
+| A button on each row | the command's boundary key and the list's fields | nothing in the language |
+| Open a screen from a row | nothing | `@front.opens("ToolPage")` on the list |
+| A back link | nothing | nothing more: it is the other end of `@front.opens` |
+| Example rows and values | only what a scenario written as steps holds | nothing in the language |
+
+`front` is the namespace frontline already owns, and contract 068 (decision 2) already puts layout choices there.
+
+## User Scenarios & Testing
+
+### User Story 1 - Walk a flow from start to finish (Priority: P1)
+
+An engineer with a model that declares a flow wants to see the order in which people meet its screens, what each person presses and what that records.
+
+**Why this priority**: it is the part of the prototype that needs no design choice, and it finds missing screens and missing keys on its own.
+
+**Independent Test**: run `frontline-axi play` on the tool library example and compare the stops with the flow in the model.
+
+**Acceptance Scenarios**:
+
+1. **Given** the tool library example with `flow BorrowTool { ToolDetails, reserveTool, MyLoans }`, **When** it is played, **Then** there are two stops: ToolPage, where the Member sees ToolDetails, presses reserveTool and `tool-reserved` is recorded, and MyLoansPage, where MyLoans is seen and nothing is pressed.
+2. **Given** `twitter-ui.dsl` with `flow PostATweet { postTweet, TweetDetails }`, **When** it is played, **Then** the second stop is TweetScreen with the gap "which TweetDetails to open is not stated: nothing before it gives tweetId", as contract 068 section 1.4 says.
+3. **Given** `billing.dsl`, which declares no flow, **When** it is played, **Then** the answer is that the model has no flow, with the form of the line to add, and the command succeeds.
+4. **Given** a flow with a step that a policy runs, **When** it is played, **Then** that stop has no screen and says a policy runs it.
+5. **Given** a flow with a step that only a suggested screen offers, **When** it is played, **Then** the stop names the suggested screen, marked as suggested.
+
+---
+
+### User Story 2 - See how much is covered (Priority: P2)
+
+An engineer wants to see progress, such as "22 of 27 checks pass" for the tool library example, instead of only the list of what is missing.
+
+**Why this priority**: it is small, and the mock's coverage panel is built around it.
+
+**Independent Test**: on every fixture, the passing and failing checks add up, and the failing ones equal today's findings.
+
+**Acceptance Scenarios**:
+
+1. **Given** `billing.dsl`, **When** it is checked, **Then** the result says 1 of 5 checks pass.
+2. **Given** the missing message for `AMOUNT_INVALID` is written, **When** it is checked again, **Then** 3 of 6 pass: the refusal has its message, and the code the message names is itself checked against the model.
+
+---
+
+### User Story 3 - Click through the full design (Priority: P1)
+
+An engineer without a designer wants the same screens as people would see them, to click through and show to someone else.
+
+**Why this priority**: it is the second of the two levels the brief decided.
+
+**Independent Test**: write the design page for the tool library example, open it with the network off, and reach every screen, every state and every stop of the flow by clicking.
+
+**Acceptance Scenarios**:
+
+1. **Given** a model and no tokens file, **When** the design is drawn, **Then** the page uses frontline's plain theme and says that no tokens file was given.
+2. **Given** a screen with a refusal that has no message, **When** its refused state is opened, **Then** the gap is shown in red where the message would be, never made-up words.
+3. **Given** a model with a flow, **When** the reader starts it, **Then** the button to press next is marked, pressing it opens the next stop, and the last stop says the flow is complete.
+
+---
+
+### User Story 4 - Use the brand (Priority: P2)
+
+A team has a `tokens.json` from its design tool and wants the design in its own colours, type, spacing and corners.
+
+**Why this priority**: it changes how the design looks and not what it says, so the plain theme is useful before it.
+
+**Independent Test**: draw one model with no tokens, with each of the mock's two token files, and with a file full of mistakes.
+
+**Acceptance Scenarios**:
+
+1. **Given** the mock's tool library tokens, **When** the design is drawn, **Then** every value in the file is used and no element moves to another screen or another place in the order.
+2. **Given** a file whose text on its accent colour is too faint to read, **When** the design is drawn, **Then** that text is drawn in black or white, whichever reads better, and the result names the pair, its contrast and the change.
+3. **Given** a file with a wrong value, **When** the design is drawn, **Then** nothing is written and every wrong token is named with what was expected.
+4. **Given** a file that sets only the accent colour, **When** the design is drawn, **Then** the rest stays plain, and the result lists which values are plain.
+
+---
+
+### User Story 5 - Say how screens are laid out and joined (Priority: P2)
+
+An engineer wants the catalogue as cards, the reserve form beside the details, and a tool to open from its card.
+
+**Why this priority**: most of it needs one word from the author each, and the design is readable without it.
+
+**Independent Test**: add the three front facts to the tool library example and compare the drawn screens with the mock.
+
+**Acceptance Scenarios**:
+
+1. **Given** `@front.opens("ToolPage")` on ToolCatalogue, **When** the design is drawn, **Then** each catalogue row opens ToolPage, and ToolPage has a link back to CataloguePage.
+2. **Given** `@front.opens("ToolPge")`, which no screen is called, **When** the model is checked, **Then** the check for names the model no longer has reports it.
+3. **Given** `ToolCatalogue(category: text)` as a list, **When** the design is drawn, **Then** a Category filter stands above it.
+4. **Given** `twitter-ui.dsl`, **When** HomeScreen is drawn, **Then** each Timeline row has a likeTweet button that takes the row's tweetId, as contract 068 section 1.4 says.
+
+---
+
+### User Story 6 - See the model's own examples (Priority: P3)
+
+An engineer who has written scenarios as steps wants their values on the screens in place of grey bars.
+
+**Why this priority**: no example model in the repository has such a scenario today, so few readers would see it at first.
+
+**Independent Test**: draw a model with one such scenario and find its values, each with the scenario it came from, and nothing else.
+
+**Acceptance Scenarios**:
+
+1. **Given** `when reserveTool(toolId: "t-014", pickupOn: "2027-01-08")` in a scenario, **When** the form is drawn, **Then** the pickup input holds 2027-01-08 and names the scenario.
+2. **Given** a model with no such scenario, **When** the design is drawn, **Then** values are grey bars, and the page says once that the model holds no examples.
+
+### Edge Cases
+
+- A flow step on two screens: the stop stays on the screen the flow is already on when that is one of them; otherwise it takes the first one the model names and says the others are possible.
+- Two steps in a row on one screen, a read model and then a command, are one stop.
+- A flow step that names nothing, or names two things: the stop has no screen and says so.
+- A command with `@trigger(type=cli)` in a flow: the stop has no screen and names the trigger's type.
+- Two flows, or a flow name given on the command line that the model lacks.
+- A command two lists on one screen could each supply: no row button is drawn, and it stays a form.
+- A tokens file that is not JSON, that uses a loop of aliases, a colour with transparency, a colour space other than sRGB without a hex value, or text that would break out of a style.
+- A tokens file in which none of frontline's names appear.
+- A name that becomes empty once its ending is removed, such as a screen called `Page`.
+- A model with no screens at all.
+
+## Requirements
+
+### Functional Requirements
+
+**Playing a flow**
+
+- **FR-001**: The engine MUST give, for each declared flow, its ordered stops.
+  Each stop holds its screen and whether the model states or frontline suggests that screen, who is there, the read models seen, the command pressed or none, the events recorded, the flow steps it covers, and its gaps.
+- **FR-002**: Steps MUST be joined into one stop only when a screen holds them all and at most one command is pressed, and that command is the last of them.
+- **FR-003**: When a stop could be on several screens, the engine MUST use the previous stop's screen if it is one of them, else the first one named in the model, and in that second case MUST add a gap that names the others.
+- **FR-004**: A stop with no screen MUST say why: a policy, worker or service runs it, only another kind of trigger reaches it, it is marked `@projection`, or the name does not lead to one element of the model.
+- **FR-005**: The events recorded MUST be those of the command's success branch, as the wireframe already chooses it, and its `always` events; a refusal records nothing.
+- **FR-006**: When a stop after the first shows a read model whose key is an id, or has no stated type, and nothing earlier in the flow gives that key, the stop MUST carry the gap that which one to open is not stated.
+  Earlier read models give their key and fields, commands give their parameters and the fields they record, and policies give what they pass on.
+- **FR-007**: `frontline-axi play <model> [<flow>]` MUST print the flows and their stops.
+  With no flow it says so, shows the form of a flow line and exits 0; an unknown flow name exits 2 and lists the names there are.
+
+**Checks that pass**
+
+- **FR-008**: Each of the five checks MUST give what it looked at and passed beside what failed, with the same details for both.
+  What each one looks at:
+
+  | Check | Looks at |
+  |---|---|
+  | A command a person starts that no screen offers | every command a person starts, except those only another kind of trigger reaches |
+  | A read model meant for people that no screen shows | every read model not marked `@projection`, and any on a screen; "cannot tell" counts as not passing |
+  | A refusal code with no message | every refusal of a command, on each stated screen that offers it |
+  | A list with no empty state | every list or page, on each stated screen that shows it |
+  | A screen element that names something the model no longer has | every name a front fact uses |
+
+- **FR-009**: On every model, checks looked at minus checks passed MUST equal the number of coverage findings the engine reports.
+- **FR-010**: `check` MUST print "N of M checks pass", its JSON MUST carry both numbers for each check, and `check --all` MUST also list the passing checks.
+  The home view's counts MUST carry both numbers.
+  `check -f text` stays the contract's report, word for word.
+
+**The full design**
+
+- **FR-011**: The engine MUST draw any one screen as the full design, for a given state and a given flow stop, and MUST draw a whole page from them, from the same screen data the wireframe uses.
+- **FR-012**: Labels MUST be made from the model's names by one stated convention: drop an ending `Page`, `Screen` or `Id`, split words at capitals, `-` and `_`, and write them as a sentence.
+  When nothing would be left, the name is kept as written.
+- **FR-013**: The states drawn MUST be the normal one, one for each refusal, one for each list when empty, and one for each `@update(async)` read model that has not caught up.
+  The words for the last one are a frontline convention.
+- **FR-014**: A missing message or empty state, and a suggested screen, MUST be marked in red on the design as they are in the mock.
+  Every other gap stays in `check`, and the page says how many there are and how to list them.
+- **FR-015**: The page MUST be one file that loads nothing from the network and runs no script, and every screen, state and flow stop MUST be reachable by clicking links in it.
+- **FR-016**: `frontline-axi design <model> -o <file.html>` MUST write that page and say what it wrote, which theme it used and what it changed.
+  It takes `--tokens <tokens.json>` once FR-018 lands, and it MUST refuse to overwrite the model or the tokens file.
+- **FR-017**: With no tokens file, the design MUST use frontline's plain theme, whose values are the mock's defaults, and MUST say that no tokens file was given.
+
+**The tokens file**
+
+- **FR-018**: The engine MUST read a W3C design tokens file for these 18 names, the ones the mock uses, and no others:
+
+  | Name | Kind |
+  |---|---|
+  | `color.canvas`, `color.surface`, `color.text`, `color.muted`, `color.border`, `color.accent`, `color.on-accent`, `color.nav`, `color.on-nav`, `color.danger`, `color.danger-soft` | color |
+  | `font.body`, `font.heading` | fontFamily |
+  | `font.heading-weight` | fontWeight |
+  | `font.title-size`, `radius.control`, `radius.card`, `space.unit` | dimension |
+
+- **FR-019**: It MUST accept a value in the format's stable form (2025.10) and in the older short form the mock uses.
+  A colour is an sRGB object, any other colour object that carries a `hex`, or `#rrggbb`.
+  A size is `{ value, unit }` or a string, in `px` or `rem`, and not negative; a plain `number` is read as `px`, because Figma's documented example writes a radius that way.
+  A font is one name or a list, and a weight is a number from 1 to 1000 or one of the format's names.
+- **FR-020**: A value MAY be an alias such as `{brand.green}`, so any tool's export can be pointed at frontline's names without renaming its tokens.
+  A `$type` MAY come from an enclosing group.
+  `$extends` and `$ref` are not read; where one stands in the way of a name, it is reported.
+- **FR-021**: Every problem MUST be reported in one run, each with its name, what was found and what was expected: not JSON, none of the 18 names present, a wrong kind or no `$type`, a value outside FR-019, a colour that is not opaque, an alias to nothing and a loop of aliases.
+  Any problem means nothing is drawn, and the command exits 1.
+- **FR-022**: Only values that passed FR-019 MUST reach the page, written out again by frontline and never copied through, so a tokens file can add no other style, script or network address.
+- **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them and count the tokens frontline did not use.
+- **FR-024**: The page MUST name the fonts and MUST NOT load them; the result says they show only where they are installed.
+- **FR-025**: Text MUST reach a contrast of 4.5 to 1 with what is behind it, for text and muted text on the canvas, for both on the surface, and for on-accent on accent, on-nav on nav and danger on danger-soft.
+  A text colour that falls short on one of those MUST be drawn there in black or white, whichever contrasts more, and the result MUST name the pair, its contrast and the colour used.
+  A brand's background colours are never changed.
+- **FR-026**: The marks frontline adds, for focus and for the next button to press, MUST be visible on any brand colour.
+
+**Layout and links**
+
+- **FR-027**: `@front.cards` on a list read model MUST draw it as cards in the design; without it, a list is a table.
+- **FR-028**: `@front.aside` on a command or read model MUST place it in a side column on its screens; a screen with no such part is one column, and on a narrow screen every part is in one column.
+- **FR-029**: `@front.opens("<screen>")` on a list read model MUST make each row open that screen, and that screen MUST show a link back to each screen that opens it.
+  A screen opened this way is left out of the navigation, as in the mock.
+- **FR-030**: Movement between screens MUST come only from a flow, from `@front.opens` and from the navigation among one person's screens.
+  This extends contract 068's rule 11, which named the flow alone, and follows the owner's decision of 2026-12-25.
+  frontline MUST NOT infer a link from matching key names.
+- **FR-031**: A list's key whose type is stated and is not `id` MUST be drawn as a filter above it, since the model says the list is asked for by that value; an id is not typed by a person, so it is not a filter.
+- **FR-032**: A command MUST be drawn as a button on each row of a list on its screen when the parameter that names its boundary is an id, or has no stated type, and is a field of that list.
+  Among several such lists, the one the command reads with `from [...]` is used; if that does not leave exactly one, the command stays a form.
+  The row gives the command that parameter and its other id parameters that are fields of the list; a person types the rest.
+- **FR-033**: The check for names the model no longer has MUST also cover `@front.opens`.
+  `@front.cards` or `@front.opens` on a read model that is not a list, and a row that lacks the key of the screen it opens, MUST be reported among the other gaps.
+
+**Example values**
+
+- **FR-034**: The design MUST take example values only from scenarios written as steps.
+  The arguments of `when` fill the inputs of that command.
+  A list or record is filled from the example events of one source it reads, the one that gives most of its fields, and only for fields of the same name.
+- **FR-035**: An example MUST name the scenario it comes from, and MUST NOT be computed, merged with another event or invented.
+  Every value with no example is a grey bar, and the page says once whether the model holds examples.
+
+**Everything**
+
+- **FR-036**: The engine MUST stay free of file and network access, and only the command line reads and writes files.
+- **FR-037**: What the engine and `frontline-axi` give today MUST stay the same, with these exceptions, each for the reason given:
+  1. `check` gains the line and JSON numbers of FR-010, and the home view gains two counts, because "N of M" is asked for.
+  2. `help` lists `play` and `design`, because they are new.
+  3. An id that a row supplies is no longer reported as typed by a person, and the wireframe says it is keyed, because of FR-032 and contract 1.4; of the fixtures, only the wireframe of `twitter-ui.dsl` changes, in its HomeScreen part.
+- **FR-038**: The performance standards in `products/frontline/PERFORMANCE-STANDARDS.md` MUST hold, with rows added for playing the flows and for drawing the design page.
+- **FR-039**: The README and frontline's docs MUST describe each capability in the pull request that adds it, through docs-steward in maintain mode.
+
+### Key Entities
+
+- **Flow**: a name, a description, its stops, and how many steps, screens and people it has.
+- **Stop**: one place in a flow, as FR-001 lists it.
+- **Check**: one thing one of the five checks looked at, and whether it passed.
+- **Theme**: the 18 values used, each with where it came from: the tokens file, the plain theme, or the contrast rule.
+- **Front fact**: an annotation in the `front` namespace; this spec adds `cards`, `aside` and `opens` to `message` and `empty`.
+
+## Success Criteria
+
+- **SC-001**: On the tool library example and `twitter-ui.dsl`, the stops match user story 1 exactly.
+- **SC-002**: FR-009 holds on every fixture and on every example model in the repository.
+- **SC-003**: The recorded reports and wireframes of the five fixtures stay the same byte for byte, except for the one part FR-037 names.
+- **SC-004**: With the network off, every screen, state and stop of the tool library's design page can be reached by clicking, from the keyboard too, and an accessibility scan finds no serious problem with the plain theme and with each of the mock's two token files.
+- **SC-005**: A set of hostile and broken token files each give the expected message and write nothing.
+- **SC-006**: One engine run stays under its budget at 1, 10 and 50 times the largest fixture, with tables from before and after in each pull request.
+- **SC-007**: The app's landing page stays under its 200 kB limit, with its size from before and after in each pull request; today it is 183.10 kB, and it does not load the design drawing.
+- **SC-008**: Every new view of the command line is valid TOON and says what to run next where that helps.
+
+## Out of Scope
+
+- The app: its Play button, its coverage cells, the level switch, loading a tokens file, filtering rows as someone types, and writing front facts back into the model.
+- Reading `DESIGN.md`; the brief says it is shown as text, which only the app does.
+- The `.front` file beside the model; the new facts are written inline, as `message` and `empty` are today, and the kernel will read them the same way from the file.
+- Finding a check for a button whose command was renamed: frontline draws buttons from commands, so such a button cannot exist here.
+- Units and currencies, and a way to write a label by hand.
+- Dark mode, more than one theme in a run, and loading fonts.
+- Rows that change as a flow is played, such as a pickup that leaves the list once it is handed over.
+- React or other production code.
+
+## Assumptions
+
+- The first design tool to test against is Figma, whose documented form FR-019 accepts.
+  This is owner question 1 below, and only user story 4 waits for it.
+- `font.heading-weight` is read although contract 068, decision 4, lists only colour, dimension and font family, because the mock the owner approved uses it.
+- The mock marks the current screen in the navigation with a tint of the text colour, which lowers its contrast; the design marks it with weight and a bar instead.
+- The mock's rows are invented; this spec replaces them with examples from the model or grey bars.
+- A command a declared service starts is not a person's, as the fix now in review on `fix/frontline-service-actor` has it.
+
+## Clarifications
+
+### Session 2026-12-25
+
+The clarify, checklist, analyze and converge steps are skipped: owner-approved lean run.
+
+- Q1, open, sent to the owner through the team lead: which design tool's export is tested first?
+  Recommended: Figma, in the format's stable form, and the mock's short form too.
+- Decided from the mock and the team lead's instructions, and recorded here: the 18 token names, the plain theme's values, the wording of the convention for labels, `@front.opens` as a second source of movement (FR-030), and no brand without a tokens file.
