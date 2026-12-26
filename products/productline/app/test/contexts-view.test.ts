@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import eventline from "eventline-axi";
 import type { Drawable } from "../src/lib/model/board-view.ts";
-import { contextAt, contextsIn, drawnHere, EVERYTHING, isLarge, keptBox, matches, namesOf, OVERVIEW, placeOf, shownIn, titleOf, type ContextRow } from "../src/lib/model/contexts-view.ts";
+import { contextAt, contextsIn, drawnHere, EVERYTHING, isLarge, keptBox, matches, namesOf, OVERVIEW, placeOf, shownIn, statementNames, titleOf, type ContextRow } from "../src/lib/model/contexts-view.ts";
 
 const ev = eventline as unknown as {
   parse: (t: string) => Drawable;
@@ -52,16 +52,31 @@ test("a large model has two contexts and over 60 commands, read models and event
 test("a model opens on its overview or on everything, and keeps the reader's choice", () => {
   const large = [row("A", 60), row("B"), row("C")];
   const small = [row("A"), row("B")];
-  assert.equal(shownIn(large), OVERVIEW);
-  assert.equal(shownIn(small), EVERYTHING);
-  assert.equal(shownIn([row("A", 90)], { shown: OVERVIEW, among: ["A", "B"] }), EVERYTHING, "no list to leave the overview with");
-  assert.equal(shownIn(small, { shown: "B", among: ["A", "B"] }), "B");
-  assert.equal(shownIn(large, { shown: EVERYTHING, among: ["A"] }), EVERYTHING, "a model that grows stays as it is drawn");
-  assert.equal(shownIn(large, { shown: EVERYTHING, among: ["X", "Y"] }), OVERVIEW, "another model opens as a new one");
-  assert.equal(shownIn(large, { shown: EVERYTHING, among: [] }), OVERVIEW);
-  assert.equal(shownIn([row("A"), row("Bee")], { shown: "B", among: ["A", "B"] }), "Bee", "renamed");
-  assert.equal(shownIn(large, { shown: "D", among: ["A", "B", "C", "D"] }), OVERVIEW, "removed");
-  assert.equal(shownIn(small, { shown: "D", among: ["A", "B", "D"] }), EVERYTHING);
+  const names = ["a", "b", "c"];
+  const kept = (rows: ContextRow[], shown: string | null, among: string[]) => shownIn(rows, names, { shown, among, names });
+  assert.equal(shownIn(large, names), OVERVIEW);
+  assert.equal(shownIn(small, names), EVERYTHING);
+  assert.equal(kept([row("A", 90)], OVERVIEW, ["A", "B"]), EVERYTHING, "no list to leave the overview with");
+  assert.equal(kept(small, "B", ["A", "B"]), "B");
+  assert.equal(kept(large, EVERYTHING, ["A"]), EVERYTHING, "a model that grows stays as it is drawn");
+  assert.equal(kept([row("A"), row("Bee")], "B", ["A", "B"]), "Bee", "renamed");
+  assert.equal(kept(large, "D", ["A", "B", "C", "D"]), OVERVIEW, "removed");
+  assert.equal(kept(small, "D", ["A", "B", "D"]), EVERYTHING);
+});
+
+test("another model pasted over the first opens as a new one, even when they share a context", () => {
+  const large = [row("A", 60), row("B")];
+  const was = { among: ["A", "B"], names: ["a", "b"] };
+  assert.equal(shownIn(large, ["x", "y", "a"], { ...was, shown: EVERYTHING }), OVERVIEW);
+  assert.equal(shownIn(large, ["x", "y", "a"], { ...was, shown: "A" }), OVERVIEW);
+  assert.equal(shownIn(large, ["x", "y"], { shown: EVERYTHING, among: [], names: [] }), OVERVIEW, "over nothing");
+  assert.equal(shownIn(large, ["a", "x"], { ...was, shown: "A" }), "A", "half of it was there: an edit");
+  assert.equal(shownIn(large, ["a"], { ...was, shown: "A" }), "A", "a part was deleted");
+  const billing = ev.parse(fs.readFileSync(new URL("../../../eventline/examples/billing.dsl", import.meta.url), "utf8"));
+  const shop = ev.parse(fs.readFileSync(new URL("../e2e-productline/fixtures/model-large.dsl", import.meta.url), "utf8"));
+  const [before, now] = [billing, shop].map((m) => ({ rows: ev.contexts(m), names: statementNames(m) }));
+  assert.ok(contextsIn(before.rows).some((c) => contextsIn(now.rows).includes(c)));
+  assert.equal(shownIn(now.rows, now.names, { shown: EVERYTHING, among: contextsIn(before.rows), names: before.names }), OVERVIEW);
 });
 
 test("what is in no context has a name for people and is no context to draw", () => {

@@ -10,7 +10,7 @@ No saved project changes.
 | `selected` | a box id, or none | none | A |
 | `zoom` | fit, fit width, fit height, or a scale from 0.2 to 3 | 1, full size | A |
 | `unfolded` | yes or no | no | B |
-| `context` | undecided, or overview, everything or a context's name, with the names of the contexts there were then | undecided: a large model gives overview, others everything | B |
+| `context` | undecided, or overview, everything or a context's name, with the names of the contexts and statements there were then; another model, one with under half of its names from before, is undecided again | undecided: a large model gives overview, others everything | B |
 | `links` | on or off; off while a context is drawn | off | B |
 | `profile` | `core`, `workshop`, `eventmodeling`, `slicerm` | `core` | C |
 

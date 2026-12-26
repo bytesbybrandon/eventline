@@ -176,8 +176,12 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await fits(page.locator("main button:visible, main [role=separator]:visible"));
     await page.getByRole("button", { name: "Hide text" }).click();
     await fits(page.locator("main button:visible"));
-    // The Context list, the contexts beside one, and the open panel (spec 078 User Story 5).
+    // The findings, open (User Story 7).
     await page.getByRole("button", { name: "Show text" }).click();
+    await page.getByTestId("findings").locator("summary").click();
+    await fits(page.locator("[data-testid=findings] :is(button, a):visible"));
+    await page.getByTestId("findings").locator("summary").click();
+    // The Context list, the contexts beside one, and the open panel (spec 078 User Story 5).
     await fits(page.locator("main select:visible, main input:visible"));
     await page.getByTestId("context").selectOption("Overview");
     await fits(page.locator("main button:visible"));

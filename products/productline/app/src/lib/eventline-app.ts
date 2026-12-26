@@ -19,5 +19,8 @@ export type DrawingEngine = Awaited<ReturnType<typeof loadEngine>>;
 // eventline's app, for a practice attempt under way, which productline does not open (spec 074 FR-012).
 export const eventlineAppHref = (id: string) => `${__EVENTLINE_BASE__}app/#m=${encodeURIComponent(id)}`;
 
+// Where eventline's docs explain a rule (spec 078 FR-051).
+export const ruleHref = (rule: string) => `${__EVENTLINE_BASE__}docs/rules/#${rule}`;
+
 // Format with eventline's formatter and editing.js's whole-text edit (spec 074 FR-050).
 export const formatEdit = (text: string, selection: [number, number]) => planFormat(text, selection, { format, replaceAll: editing.replaceAll });

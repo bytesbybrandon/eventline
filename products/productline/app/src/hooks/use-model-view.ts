@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ProjectTab } from "@/hooks/use-project";
 import type { Diagram } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
+import type { Profile } from "@/lib/model/findings";
 import type { Choice } from "@/lib/model/contexts-view";
 import { sideOf } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
@@ -19,8 +20,10 @@ export interface View {
   links: boolean;
   /** The panel under the drawing is open. */
   unfolded: boolean;
+  /** Which of eventline's checks run. */
+  profile: Profile;
 }
-const START: View = { selected: null, diagram: "eventmodel", zoom: 1, links: false, unfolded: false };
+const START: View = { selected: null, diagram: "eventmodel", zoom: 1, links: false, unfolded: false, profile: "core" };
 
 export type ModelView = ReturnType<typeof useModelView>;
 
