@@ -39,6 +39,6 @@ declare module "frontline-axi" {
 }
 
 declare module "eventline-axi" {
-  const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): unknown[]; render(model: unknown, diagram: string, format: "svg", theme: "dark" | "light", options: { showUnused: boolean; profile: string }): string };
+  const eventline: { parse(text: string): unknown; check(model: unknown, o?: unknown): unknown[]; render(model: unknown, diagram: string, format: "svg", theme: "dark" | "light", options: { showUnused: boolean; profile: string; context?: string; links?: boolean; href?: (target: { diagram: "eventmodel" | "context" | "contextmap" | "flow" | null; node: string | null; url: string | null }) => string }): string; contexts(model: unknown): { name: string; role: string; description: string; commands: number; readmodels: number; events: number; uses: string[]; usedBy: string[] }[]; contextOf(model: unknown, name: string): string };
   export default eventline;
 }

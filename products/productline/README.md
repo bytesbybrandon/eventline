@@ -24,12 +24,13 @@ A project opens whatever state its parts are in: a problem in Architecture never
 
 ## The app
 
-`app/` is archline's React app, built twice from one source.
-`npm run build` there writes archline's app to `dist/` and productline's to `dist-productline/`.
+`app/` is archline's React app, built three times from one source.
+`npm run build` there writes archline's app to `dist/`, productline's to `dist-productline/` and frontline's to `dist-frontline/`.
 productline's build opens a project from this store and shows its Model: the text beside its drawing.
+A model with several contexts and more than 60 names opens on a card for each context, and is then drawn one context at a time.
 Once Architecture is added, a switch shows either the Model or archline's workspace, and the address keeps the side as `&side=model` or `&side=architecture`.
 The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
-A build check fails either build when it holds the other's modules, and productline never writes the keys archline's app saves.
+A build check fails a build when it holds another's modules, and productline never writes the keys archline's app saves.
 [Spec 071](../../specs/071-productline-app-shell/spec.md) and [spec 078](../../specs/078-productline-model-diagrams/spec.md) give the details.
 
 ## Using the store

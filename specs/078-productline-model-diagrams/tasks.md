@@ -68,6 +68,23 @@ Tests come before the code they check.
 - [ ] T029 Compare every file of `dist/` and `dist-frontline/` with T001 (FR-005)
 - [ ] T030 Walk pull request A's rows in `specs/078-productline-model-diagrams/parity.md` in both apps, with pictures beside the mock (FR-062)
 
+## Phase 8: User Stories 5 and 6 (PR B)
+
+**Goal**: one context at a time, a name wherever it is, and links between diagrams.
+**Independent test**: open Stock from the overview of the generated large model, then find `addShipment`; follow a link in `billing.dsl`.
+
+- [ ] T031 [P] `scripts/make-model-large.mjs` and its fixture (SC-003)
+- [ ] T032 [P] Tests, then `src/lib/model/contexts-view.ts` (FR-040 to FR-042)
+- [ ] T033 [P] Tests, then `src/lib/model/name-facts.ts` (FR-044)
+- [ ] T034 [P] Tests, then the options and link targets in `src/lib/model/board-view.ts` (FR-043)
+- [ ] T035 `src/components/model/use-places.ts` and the view's new fields, `data-model.md` View
+- [ ] T036 [US5] `ContextBar.tsx`, `ContextOverview.tsx` and `NamePanel.tsx` in `src/components/model/`
+- [ ] T037 [US6] Links in `src/components/model/BoardCanvas.tsx` and the toggle in `ModelBoard.tsx`
+- [ ] T038 `e2e-productline/contexts.spec.ts` with SC-003, `links.spec.ts`, and axe with the overview, the list, one context and links (FR-061)
+- [ ] T039 One word for the drawing, one message for an empty model, and the saved state heard once
+- [ ] T040 docs-steward in maintain mode, plan hash sent first
+- [ ] T041 Walk pull request B's rows in `parity.md`, with pictures beside the mock (FR-062)
+
 ## Dependencies
 
 Phase 2 blocks every story.

@@ -23,6 +23,8 @@ for (const [name, text] of Object.entries(models)) {
   test(`on ${name}, a key is drawn within 300 ms`, async ({ page }) => {
     const line = "Guest -> askTiming";
     await seed(page, [record("a", `${line}(id)\n  --[default]--> [timing-asked { id }]\n${text}`)], "#project=a");
+    // The larger one opens on its overview (User Story 5); SC-001 is about all of it.
+    if (name === "model-30k.dsl") await page.getByTestId("context").selectOption("Everything");
     await expect(board(page)).toBeVisible();
     await modelText(page).evaluate((t: HTMLTextAreaElement, n) => {
       t.focus();
