@@ -149,11 +149,11 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
- * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S) index per result
- * - Cyclomatic Complexity (CC): 7 measured, its helpers at most 6; target <= 12
+ * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S + P) index per result
+ * - Cyclomatic Complexity (CC): 9 measured, its helpers at most 11; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 7.0 measured; threshold <= 15
- * - Caching: the navigation index, in a WeakMap keyed by the result
+ * - CRAP Score: 11.0 measured, its highest helper; threshold <= 15
+ * - Caching: the index of links, in a WeakMap keyed by the result
  */
 export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', theme = null, to = (s) => `#${encodeURIComponent(s.name)}` }) {
   const links = linksOf(r, screen);
