@@ -53,6 +53,7 @@ These follow from the brief's mapping table and from eventline's rule that a dia
 12. Commands run by a worker or policy, commands whose actor is a declared `service` or `worker`, and triggers of type endpoint, cli or agent, get no screen.
     A name declared both as an actor and as a service or worker is an actor, and a command with a ui trigger still gets the screen that trigger names.
 13. Anything the model leaves unsaid is drawn in the marked gap style and listed, never filled in.
+    An element that several triggers put on one screen has each of its findings once for that screen.
 
 **Refines the brief, decision 7:** two states are frontline conventions, not model facts, and are drawn with a "convention" tag:
 
