@@ -36,6 +36,9 @@ export function statesOf(screen: Screen): State[] {
   return out;
 }
 
+/** A screen's name in the address and the tabs. A suggestion can have the name of a stated screen, so it says that it is one. */
+export const idOf = (all: Screen[], s: Screen): string => (s.stated || !all.some((o) => o.stated && o.name === s.name) ? s.name : `${s.name} (suggested)`);
+
 /** How many red marks a screen carries: the coverage findings that name it, and its own and its parts' gaps. */
 export function gapsOn(coverage: CoverageItem[], screen: Screen): number {
   const named = coverage.reduce((n, i) => n + i.entries.filter((e) => e.screen === screen.name).length, 0);

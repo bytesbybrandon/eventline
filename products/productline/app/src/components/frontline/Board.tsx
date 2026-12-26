@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { SIZES, gapsOn, type Size } from "@/lib/frontline-view";
+import { SIZES, gapsOn, idOf, type Size } from "@/lib/frontline-view";
 import type { Shown } from "@/lib/frontline";
 import { Screen } from "@/components/frontline/Screen";
 
@@ -55,9 +55,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule, its thumbnail callback 7; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule, its thumbnail callback 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function Board({ shown, screen, state, size, full, onOpen, onLeave }: Props) {
@@ -71,9 +71,9 @@ export function Board({ shown, screen, state, size, full, onOpen, onLeave }: Pro
     watch.observe(board.closest(".stage")!);
     return () => watch.disconnect();
   }, [size, full, screen, shown]);
-  const rows = new Map(shown.screens.map((r) => [r.name, r]));
-  const open = shown.drawn.find((s) => s.name === screen);
-  const copyOf = (name: string) => shown.copy.filter((c) => c.screen === name);
+  const id = (s: (typeof shown.drawn)[number]) => idOf(shown.drawn, s);
+  const usedBy = (s: (typeof shown.drawn)[number]) => shown.screens[shown.drawn.indexOf(s)].used_by || "who reads it not stated";
+  const open = shown.drawn.find((s) => id(s) === screen);
   const draw = (s: (typeof shown.drawn)[number], st: string) => <Screen screen={s} all={shown.drawn} system={shown.system} state={st} onGo={onOpen} />;
   if (!open) {
     return (
@@ -82,10 +82,10 @@ export function Board({ shown, screen, state, size, full, onOpen, onLeave }: Pro
           {shown.drawn.map((s) => {
             const gaps = gapsOn(shown.coverage, s);
             return (
-              <figure key={s.name} className={`thumb${s.stated ? "" : " is-suggested"}`}>
+              <figure key={id(s)} className={`thumb${s.stated ? "" : " is-suggested"}`}>
                 <figcaption className="cap">
-                  <button type="button" className="open" onClick={() => onOpen(s.name)}>{s.name}</button>
-                  <span>{rows.get(s.name)?.used_by || "who reads it not stated"}</span>
+                  <button type="button" className="open" onClick={() => onOpen(id(s))}>{s.name}</button>
+                  <span>{usedBy(s)}</span>
                   {!s.stated ? <em>Suggested</em> : gaps > 0 && <em>{gaps} {gaps === 1 ? "gap" : "gaps"}</em>}
                 </figcaption>
                 <div className="sheet" inert><div className="view">{draw(s, "normal")}</div></div>
@@ -96,18 +96,18 @@ export function Board({ shown, screen, state, size, full, onOpen, onLeave }: Pro
       </div>
     );
   }
-  const copy = copyOf(open.name);
+  const copy = open.copy ?? [];
   return (
     <div ref={ref} className="board">
       <div className="cap">
         <b>{open.name}</b>
-        <span>{rows.get(open.name)?.used_by || "who reads it not stated"} sees this</span>
+        <span>{usedBy(open)} sees this</span>
         <span>{scale}</span>
         {!open.stated && <em>Suggested: no line in the model names this screen yet</em>}
       </div>
       {copy.length > 0 && (
         <ul className="copy" aria-label="The @trigger lines to copy into the model">
-          {copy.map((c) => <li key={c.trigger}>{c.trigger}</li>)}
+          {copy.map((c) => <li key={c}>{c}</li>)}
         </ul>
       )}
       <div className="one guides">

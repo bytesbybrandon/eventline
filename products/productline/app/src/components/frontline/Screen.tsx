@@ -1,3 +1,4 @@
+import { idOf } from "@/lib/frontline-view";
 import type { CommandPart, Part, Screen as EngineScreen, ViewPart } from "@/lib/frontline";
 
 // One screen at the mock's wireframe level (gen.css .gen--wire), drawn from the engine's screen data (spec 075 FR-010).
@@ -135,7 +136,7 @@ export function Screen({ screen, all, system, state, onGo }: { screen: EngineScr
         <b>{system ?? "model"}</b>
         <span className="g-links">
           {nav.map((s) => (
-            <button type="button" key={s.name} aria-current={s === screen ? "true" : undefined} onClick={() => onGo(s.name)}>{s.name}</button>
+            <button type="button" key={idOf(all, s)} aria-current={s === screen ? "true" : undefined} onClick={() => onGo(idOf(all, s))}>{s.name}</button>
           ))}
         </span>
         <span className="g-who">{who.join(", ") || "who reads it not stated"}</span>
