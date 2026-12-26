@@ -5,8 +5,9 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { FRONT } from '../src/index.js';
-import { here, golden as reportGolden, renamed } from './helpers.js';
+import { FRONT, frontline } from '../src/index.js';
+import { drawPage } from '../src/design.js';
+import { here, parse, check, golden as reportGolden, renamed } from './helpers.js';
 
 const root = path.join(here, '..');
 const repo = path.join(root, '..', '..');
@@ -199,6 +200,19 @@ test('FR-021 and SC-004: draw writes the recorded wireframe and says so; another
   assert.equal(fs.existsSync(path.join(dir, 'never.html')), false);
 });
 
+test('spec 080 FR-016: design writes the page and says what it wrote and in which theme; it needs -o and never writes over the model', () => {
+  const dir = tmp();
+  const out = path.join(dir, 'b.html');
+  assert.equal(ok(run(['design', 'billing.dsl', '-o', out])), `design:\n  wrote: ${out}\n  screens: 3\n  states: 5\n  flows: 0\n  theme: "plain: no tokens file was given"\n`);
+  const text = fs.readFileSync(path.join(fixtures, 'billing.dsl'), 'utf8');
+  assert.equal(fs.readFileSync(out, 'utf8'), drawPage(frontline(text, { parse, check, file: 'billing.dsl' }), { file: 'billing.dsl' }));
+  assert.equal(JSON.parse(ok(run(['design', 'billing.dsl', '-o', out, '-f', 'json']))).states, 5);
+  failed(run(['design', 'billing.dsl']), 2, /^error: design needs -o <file\.html>\nhelp\[1\]:\n {2}- "Usage: frontline-axi design <model> -o <file\.html>"\n$/);
+  failed(run(['design', 'billing.dsl', '-o', './billing.dsl']), 2, /^error: -o \.\/billing\.dsl would overwrite the model\nhelp\[1\]:\n {2}- Write the design to a \.html file\n$/);
+  const ro = path.join(dir, 'no', 'x.html');
+  failed(run(['design', 'billing.dsl', '-o', ro]), 74, `error: cannot write ${ro}: ENOENT\n`);
+});
+
 test('SC-001 and FR-022: rules lists the five front rules; JSON adds why and fix', () => {
   golden('rules', ok(run(['rules'])));
   const json = JSON.parse(ok(run(['rules', '-f', 'json'])));
@@ -209,7 +223,7 @@ test('SC-001 and FR-022: rules lists the five front rules; JSON adds why and fix
 test('FR-008: --help, -h and help list the commands; help draw and draw --help list its flags', () => {
   golden('help', ok(run(['--help'])));
   for (const args of [['-h'], ['help']]) assert.equal(ok(run(args)), ok(run(['--help'])));
-  assert.match(ok(run(['--help'])), /^commands\[7\]\{usage,does\}:\n {2}"frontline-axi \[<model>\]",/m);
+  assert.match(ok(run(['--help'])), /^commands\[8\]\{usage,does\}:\n {2}"frontline-axi \[<model>\]",/m);
   const draw = ok(run(['help', 'draw']));
   assert.match(draw, /^usage: frontline-axi draw <model> -o <file\.html>$/m);
   assert.match(draw, /- "-o, --out <file\.html>"/);
@@ -236,7 +250,7 @@ test('FR-006, FR-009 and FR-010: bad invocations exit 2 with the valid values, b
 });
 
 test('FR-011 and FR-012: unknown command words, model paths and folders', () => {
-  failed(run(['nosuch']), 2, /^error: unknown command 'nosuch'\nhelp\[1\]:\n {2}- "Commands: screens, check, play, draw, rules, help"\n$/);
+  failed(run(['nosuch']), 2, /^error: unknown command 'nosuch'\nhelp\[1\]:\n {2}- "Commands: screens, check, play, draw, design, rules, help"\n$/);
   failed(run(['missing.dsl']), 74, 'error: cannot read missing.dsl: ENOENT\n');
   failed(run(['no/such']), 74, 'error: cannot read no/such: ENOENT\n');
   failed(run(['.']), 2, /^error: \. is a folder; frontline-axi reads one \.dsl file\nhelp\[1\]:\n/);

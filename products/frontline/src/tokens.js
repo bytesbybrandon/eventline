@@ -1,0 +1,35 @@
+// The names a tokens file can set (spec 080 FR-018), each with its kind, its value in frontline's plain theme, and the CSS property the design reads it from.
+export const TOKENS = [
+  ['color.canvas', 'color', '#f4f4f4', '--t-canvas'],
+  ['color.surface', 'color', '#ffffff', '--t-surface'],
+  ['color.text', 'color', '#1c1c1c', '--t-text'],
+  ['color.muted', 'color', '#5a5a5a', '--t-muted'],
+  ['color.border', 'color', '#cfcfcf', '--t-border'],
+  ['color.accent', 'color', '#1c1c1c', '--t-accent'],
+  ['color.on-accent', 'color', '#ffffff', '--t-on-accent'],
+  ['color.nav', 'color', '#ffffff', '--t-nav'],
+  ['color.on-nav', 'color', '#1c1c1c', '--t-on-nav'],
+  ['color.danger', 'color', '#9b1c1c', '--t-danger'],
+  ['color.danger-soft', 'color', '#f9e9e9', '--t-danger-soft'],
+  ['font.body', 'fontFamily', 'system-ui, sans-serif', '--t-font'],
+  ['font.body-size', 'dimension', '1rem', '--t-size'],
+  ['font.body-weight', 'fontWeight', '400', '--t-weight'],
+  ['font.strong-weight', 'fontWeight', '600', '--t-strong'],
+  ['font.small-size', 'dimension', '0.875rem', '--t-small'],
+  ['font.line-height', 'number', '1.5', '--t-line'],
+  ['font.heading', 'fontFamily', 'system-ui, sans-serif', '--t-heading'],
+  ['font.heading-weight', 'fontWeight', '600', '--t-heading-weight'],
+  ['font.title-size', 'dimension', '1.75rem', '--t-title'],
+  ['font.section-size', 'dimension', '1.15rem', '--t-section'],
+  ['font.title-spacing', 'dimension', '-0.4px', '--t-title-spacing'],
+  ['radius.control', 'dimension', '6px', '--t-radius'],
+  ['radius.card', 'dimension', '8px', '--t-card'],
+  ['border.width', 'dimension', '1px', '--t-line-width'],
+  ['shadow.card', 'shadow', 'none', '--t-shadow'],
+  ['size.control', 'dimension', '2.75rem', '--t-control'],
+  ['size.content', 'dimension', '80rem', '--t-content'],
+  ['space.unit', 'dimension', '1rem', '--t-space'],
+];
+
+/** The plain theme: the look of a design with no tokens file. */
+export const PLAIN = Object.fromEntries(TOKENS.map(([name, , value]) => [name, value]));
