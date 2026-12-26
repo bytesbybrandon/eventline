@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { billing, blank, board, box, burstWritten, modelText, projectId, record, seed, storage } from "./helpers";
 
 // Spec 078 User Story 1 and its edge cases: the drawing beside the text.
-const cli = fileURLToPath(new URL("../../../eventline/bin/eventline-axi", import.meta.url));
+const cli = fileURLToPath(new URL("../../node_modules/eventline-axi/bin/eventline-axi", import.meta.url));
 const file = (name: string) => fileURLToPath(new URL(`../../../eventline/examples/${name}`, import.meta.url));
 const ids = (svg: string) => [...svg.matchAll(/<g class="nd" data-id="([^"]*)"/g)].map((m) => m[1]);
 const drawnIds = (page: Page) => board(page).locator(".nd").evaluateAll((els) => els.map((e) => (e as SVGGElement).dataset.id));
@@ -94,11 +94,11 @@ test("a first visit shows eventline's starter model as a draft; New project stay
   await expect(modelText(page)).toHaveValue("");
 });
 
-test("markup in a model is text, and a script address is no link", async ({ page }) => {
+test("markup in a model is text", async ({ page }) => {
   await blank(page);
-  await modelText(page).fill('User -> open(id) @link("javascript:window.hit=1")\n  @trigger(type=ui, name="<img src=x onerror=window.hit=1>")\n  --[default]--> [opened { id }]\n');
+  await modelText(page).fill('User -> open(id)\n  @trigger(type=ui, name="<img src=x onerror=window.hit=1>")\n  --[default]--> [opened { id }]\n');
   await expect(box(page, "cmd:open")).toBeVisible();
-  expect(await board(page).evaluate((el) => [el.querySelectorAll("img, script").length, [...el.querySelectorAll("a[href]")].filter((a) => /script/.test(a.getAttribute("href")!)).length])).toEqual([0, 0]);
+  expect(await board(page).evaluate((el) => el.querySelectorAll("img, script").length)).toBe(0);
   expect(await page.evaluate(() => (window as unknown as { hit?: number }).hit)).toBeUndefined();
 });
 

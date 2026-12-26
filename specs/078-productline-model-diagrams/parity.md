@@ -137,7 +137,7 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P22 | A diagram file that does not load is said, with no loop; an edit does not retry it | `loadDiagrams` | A | different: one chunk for everything, and a "Try again" button | in the code | done |
 | P23 | "Parsed and drawn in your browser." | `drawBoard` | A | same once the drawing is up | done | the same words |
 | P24 | Links between diagrams, with the target selected or flashed | `goTo`, `drawBoard` | B | same, except the browser's back button, which needs the view in the address (slice 3) | | |
-| P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | in the code | done |
+| P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | in the code | the rule is in the code and its unit test; no diagram has an address to press until the links of pull request B |
 | P26 | Four profiles | `.pg__check` | C | same | | |
 | P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053) | | |
 | P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | | |
