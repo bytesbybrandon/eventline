@@ -8,8 +8,8 @@
 - [x] T004 [US1] `namesFrom` with lines, keys, fields and contexts; `namesAt` for half-typed text, tested at 98% (FR-007, SC-002)
 - [x] T005 [US1] `editor.js` passes its parser and shows where a name is declared (FR-010 for names, FR-030, FR-031)
 - [x] T006 [US1] The bench column, the measured path and its tier (SC-003, SC-005)
-- [ ] T007 [US1] PERFORMANCE-STANDARDS.md through docs-steward
-- [ ] T008 [US1] productline's editor suite and page weight, the pull request, and a demo in both apps (SC-006)
+- [x] T007 [US1] PERFORMANCE-STANDARDS.md through docs-steward
+- [x] T008 [US1] productline's editor suite and page weight, the pull request, and a demo in both apps (SC-006)
 
 ## PR B: annotations and the word table (User Story 2)
 

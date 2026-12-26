@@ -10,7 +10,7 @@ Domain: a developer tool, so the internal-tools tiers apply, with a tighter P0 b
 
 | Tier | Budget | Operations here |
 |---|---|---|
-| P0 Interactive | < 50 ms at 30 kB of DSL | `parse`, `check` and one `render` together: the Write one section and app edit loop |
+| P0 Interactive | < 50 ms at 30 kB of DSL | `parse`, `check` and one `render` together: the Write one section and app edit loop. One suggestion of the editor's completion, names included, takes < 10 ms at 26 kB while the text does not parse |
 | P1 Responsive | < 300 ms | one CLI command end to end, Node start included (`validate`, `commands`, `deps`, `diagram`, `format`); `format` on the 50x model, one press of Format in the app |
 | P2 Background | < 2 s | `diagrams` (all six), `node scripts/build-site.js`, `node scripts/build-rules-doc.js` |
 | P3 Batch | < 5 min | `npm test`, the docs site build, a CI run |
@@ -49,7 +49,7 @@ A bundle may grow under its limit with no one's OK; crossing a limit, raising on
 
 | Budget | Command | Notes |
 |---|---|---|
-| P0 and scaling | `node scripts/bench.js` | Prints parse, check, board and edit loop time at 1x, 10x and 50x, parse and board time on the large fixture of 20 contexts whole (`large`) and for its Stock context (`large-ctx`), and each bundle's gzip size and limit. The check and board columns include a parse; the loop column is the P0 number. The format column is the P1 time of `format`, its two parses included. |
+| P0 and scaling | `node scripts/bench.js` | Prints parse, check, board and edit loop time at 1x, 10x and 50x, parse and board time on the large fixture of 20 contexts whole (`large`) and for its Stock context (`large-ctx`), and each bundle's gzip size and limit. The check and board columns include a parse; the loop column is the P0 number. The format column is the P1 time of `format`, its two parses included. The complete column is one suggestion, with its names, on a last line that does not parse. |
 | Bundles | `node scripts/bundle-sizes.js [--base <commit>]` | Prints each bundle's gzip size, its limit in `bundle-limits.json` and its change against the commit; exits 1 when a bundle is over its limit. CI runs it on every pull request and push to `main`. |
 | P1 | `/usr/bin/time -f %e node bin/eventline-axi validate examples/twitter-pure.dsl` | Take the slowest of three runs. |
 | P2 | `/usr/bin/time -f %e node bin/eventline-axi diagrams examples/twitter-pure.dsl -o <dir>` | Same for the two build scripts. |
@@ -57,7 +57,7 @@ A bundle may grow under its limit with no one's OK; crossing a limit, raising on
 | CC, branch coverage and CRAP per function | `npm run measure` | Runs the repository's `scripts/measure.js` on this package, with the paths and tiers from the `measure` field of `package.json`. Lists every function over its tier's limits, worst CRAP first; `--all` lists every function, `--json` prints JSON, `--max-cc N` exits 1 above N, `--max-crap N` exits 1 above N and `--max-crap tier` exits 1 above each function's tier limit, compared at one decimal; a function named in `measure.allow` passes up to the CRAP its entry records. This package's `npm run measure` passes `--max-cc 30 --max-crap tier`. It runs ESLint 9 through `npx` and `npm test` with V8 coverage. |
 
 Timings are not asserted in `npm test`, because shared CI runners make them flaky.
-Run the bench before and after a change to `lib/parser.js`, `lib/rules/` or `lib/diagram/`, and put both tables in the PR.
+Run the bench before and after a change to `lib/parser.js`, `lib/rules/`, `lib/diagram/` or `site/app/complete.js`, and put both tables in the PR.
 
 ## Complexity budget
 
@@ -73,12 +73,12 @@ CRAP(m) = comp(m)² × (1 − cov(m))³ + comp(m), where comp is cyclomatic comp
 
 | Tier | Max CC | Min branch coverage | Max CRAP |
 |---|---|---|---|
-| P0 (`lib/parser.js`, `lib/rules/`, `lib/diagram/`) | 8 | 90% | 10 |
+| P0 (`lib/parser.js`, `lib/rules/`, `lib/diagram/`, `site/app/complete.js`) | 8 | 90% | 10 |
 | P1 (`lib/commands/`, `bin/`) | 12 | 80% | 15 |
 | P2 (`scripts/`, `lib/folder.js`) | 15 | 70% | 25 |
 
 The hard ceiling is CRAP 30 everywhere, so any function with CC above 30 must be split.
-CI enforces the ceiling and the tier limits for `lib/` and `scripts/`: the build job runs `npm run measure` in this package, which fails on a function above CC 30, on a function over its tier's CRAP limit, and on an allowed function above the CRAP its entry records.
+CI enforces the ceiling and the tier limits for `lib/`, `scripts/` and `site/app/complete.js`: the build job runs `npm run measure` in this package, which fails on a function above CC 30, on a function over its tier's CRAP limit, and on an allowed function above the CRAP its entry records.
 The build job pins Node 22.24.0, because V8 coverage, and with it every recorded CRAP, can change between Node releases.
 Functions that were over their limit when the check began are in the `measure.allow` field of `package.json`, each as `{ "crap": <recorded CRAP>, "why": <the batch of specs/067 that removes it> }`.
 A change that brings an allowed function under its limit deletes its entry, and one that only lowers its CRAP lowers the entry; the check prints a note for each entry to remove or lower.
@@ -125,11 +125,12 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | `check` | P0 | 2026-12-14 | 0.4 to 0.5 ms at 3 kB, 1.6 to 1.7 ms at 30 kB, 8 to 9.5 ms at 130 kB (no `@link`) | Pass |
 | edit loop (parse, check, board on one model) | P0 | 2026-12-16 | 1.6 to 1.9 ms at 3 kB, 13 to 13.2 ms at 30 kB, 124 to 139 ms at 130 kB (with or without `@link`) | Pass; the route search of arrows that cannot keep the bracket rule stops at a proven floor (#133) |
 | flows (`resolveSteps`, `flow-step`, `flow-gap`, `render` flow) | P0 | 2026-12-19 | the folder fixture `test/fixtures/flows` (two files, one five-step flow), warm: load 0.96 ms, check 0.40 ms, flow diagram 0.70 ms; a model with no flows skips all of it, and `parse` at 130 kB moved 3.4% (median of 50 alternating runs, under the 5% gate) (#34) | Pass |
+| completion (`suggest` with `namesAt`) | P0 | 2026-12-25 | 0.4 ms at 2.4 kB, 2 ms at 24 kB, 7 to 14 ms at 121 kB, on a last line that does not parse | Pass |
 | `format` | P1 | 2026-12-19 | 1 ms at 3 kB, 5.5 ms at 26 kB, 22 to 26 ms at 132 kB (two parses included) | Pass |
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
-| Per-function CC and CRAP | All | 2026-12-25 | `node scripts/measure.js`: 1,400 functions in `lib/` and `scripts/`, 168 over their tier's limits, 51 over their tier's CRAP limit (49 P0, 2 P1) and all of those on the allow list, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass in CI with the allow list; tier CRAP limits still exceeded until specs/067 batches B1 to B10 land |
+| Per-function CC and CRAP | All | 2026-12-25 | `node scripts/measure.js`: 1,619 functions in `lib/`, `scripts/` and `site/app/complete.js`, 174 over their tier's limits, 50 over their tier's CRAP limit (49 P0, 1 P1) and all of those on the allow list, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass in CI with the allow list; tier CRAP limits still exceeded until specs/067 batches B1 to B10 land |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.
 `check` builds a diagram only for an `@link` that names it.
