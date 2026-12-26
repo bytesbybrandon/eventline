@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { pick } from "./models";
 
 // Spec 081: the corrective actions, their Undo and Ctrl+Z, on the examples and on a model typed from nothing.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -133,14 +134,15 @@ test("another example and back keeps the text, and one example's undo never reac
   await press(page, "Put it on InvoiceStatusScreen, 2 parts");
   await expect(count(page)).toHaveText("5 gaps");
   const mine = await model(page).inputValue();
-  await page.getByRole("radio", { name: "tool-library.dsl" }).check();
+  await pick(page, "tool-library");
   await expect(count(page)).toHaveText("5 gaps");
   await expect(page.locator("li.gap").filter({ hasText: "reportDamage" })).toHaveCount(1);
   const other = await model(page).inputValue();
   await model(page).focus();
   await page.keyboard.press("Control+z");
   await expect(model(page)).toHaveValue(other);
-  await page.getByRole("radio", { name: "billing.dsl" }).check();
+  await page.locator(".models__button").click();
+  await page.locator("#models-menu").getByRole("button", { name: /^billing copy/ }).click();
   await expect(model(page)).toHaveValue(mine);
 });
 

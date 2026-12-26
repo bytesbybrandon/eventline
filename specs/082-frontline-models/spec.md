@@ -38,9 +38,10 @@ The name box and Download go above the model text.
 
 1. **An empty model parses.** It has no screens and one gap, "The model has no flow, so the prototype has no path".
 2. **A 20-line starter works.** It draws one screen, NotesPage, with no errors, and leaves two gaps that the coverage panel can close: a refusal with no message and a list with no empty text. Both were closed with the panel's own code.
-3. **Big files work, and then get slow.** After the wait for typing to stop, the page showed 80 screens from 48 kB in 0.1 s, 160 from 97 kB in 0.2 s, 320 from 194 kB in 0.5 s, and 640 from 389 kB in 2.9 s. Nothing larger was timed.
+3. **Big files work, and then get slow.** After the wait for typing to stop, the page showed 80 screens from 48 kB in 0.1 s, 160 from 97 kB in 0.2 s, 320 from 194 kB in 0.5 s, and 640 from 389 kB in 2.9 s.
+   In the finished build, opening 385 kB took 3.2 s and each key 0.3 s; 596 kB took 7.2 s and 0.6 to 5.4 s; 988 kB took 31 s and 2.4 to 4.1 s.
 4. **The page can take a file dropped on the model text**, and the text stays as it was. Tried on today's app in Chromium with a drop made by a script, not by hand.
-5. **Browsers keep about 5 MB for an address, and all our apps share one.** eventline's, archline's and productline's saved work counts against the same 5 MB. The tool library is 4.7 kB, so there is room for hundreds of models, but only for a few of 1 MB.
+5. **Browsers keep about 5 MB for an address, and all our apps share one.** eventline's, archline's and productline's saved work counts against the same 5 MB. The tool library is 4.7 kB, so there is room for hundreds of models, but only for about a dozen of 400 kB.
 6. **eventline's app already keeps models safely**, and its store and session code work under frontline's own keys. A trial kept a copy only after a change, kept both texts when two tabs met, put a deleted model back, and left eventline's keys as they were.
 
 ## User Scenarios & Testing
@@ -59,7 +60,7 @@ The name box and Download go above the model text.
 
 1. **Given** a `.dsl` file, **When** it is opened or dropped anywhere on the page, **Then** it opens as a new model named after the file.
 2. **Given** a file that does not parse, **When** it is opened, **Then** its text is kept and shown with the engine's error and its line, as for typed text.
-3. **Given** a file that is empty, larger than 1 MB, or not text, **When** it is opened, **Then** nothing changes, and the page names the file and the reason.
+3. **Given** a file that is empty, larger than 400 kB, or not text, **When** it is opened, **Then** nothing changes, and the page names the file and the reason.
 4. **Given** several files, **When** they are dropped together, **Then** each is kept, the first one opens, and the page says how many were added.
 
 ### User Story 3 - Take it away (Priority: P1)
@@ -99,7 +100,7 @@ The name box and Download go above the model text.
 - **FR-001**: The top bar MUST have one menu, named after the open model, in place of the example buttons. It holds New model, Open a .dsl file, the kept models with the last changed first, and the examples. The open one MUST be marked.
 - **FR-002**: New model MUST open the starter in this spec's plan, and keep it from its first change or its first name. A test MUST pin its one screen, its two gaps and no errors.
 - **FR-003**: Open MUST take one or more `.dsl` or `.txt` files, and a drop anywhere on the page MUST do the same. While a file is over the page, the page MUST say what a drop does.
-- **FR-004**: A file MUST be refused when it is empty, over 1 MB, or not UTF-8 text, by the same rule as eventline's app. Windows line ends become plain ones.
+- **FR-004**: A file MUST be refused when it is empty, over 400 kB, not UTF-8 text, or neither a `.dsl` nor a `.txt` file. eventline's app takes up to 1 MB, but at that size typing here stops for seconds (measurement 3). Windows line ends become plain ones.
 - **FR-005**: The model pane MUST have a box for the name and a Download button. On an example the name is read-only.
 - **FR-006**: Each change MUST be kept in this browser within half a second, and at once when the page is hidden or closed.
 - **FR-007**: The first change to an example MUST make a copy and leave the example as it ships. This replaces spec 081's FR-016, which kept an example's edits until the page closed. The copy MUST be kept only while its text differs from the example's: when the two are the same again and the person has not named the copy, it is dropped and the example is shown, with the caret and the browser's undo as they were.
