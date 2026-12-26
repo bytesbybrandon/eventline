@@ -59,8 +59,8 @@ const isService = (model, name) => !actorOf(model, name) && indexOf(model).servi
  * - Tier: P0 (engine run < 50 ms at 10x)
  * - Complexity: O(C) in the commands, after the per-model index
  * - Cyclomatic Complexity (CC): 1 measured, its callback 4; target <= 12
- * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 4.0 measured; threshold <= 15
+ * - Branch Coverage: 66.7% measured; target >= 80%, below target (the fallback for a command without a triggers list never runs)
+ * - CRAP Score: 4.6 measured; threshold <= 15
  * - Caching: the per-model index
  */
 export const unreached = (model) => model.commands.filter((c) => c.actor && !(c.triggers || []).length && !isService(model, c.actor));

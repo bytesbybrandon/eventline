@@ -1,7 +1,7 @@
 // A declared service is a component inside the system, not a person (contract 1.1 rules 10 and 12, 1.2 rule 2): every place that reads a command's actor.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frontline, countsOf, screenRows } from '../src/index.js';
+import { frontline, countsOf, screenRows, FRONT } from '../src/index.js';
 import { parse, check } from './helpers.js';
 
 const run = (body, more = '') => {
@@ -19,11 +19,15 @@ test('a service\'s command is not reported, suggested or counted, and is listed 
   assert.deepEqual(r.screens, []);
   assert.deepEqual(screenRows(r).noScreen, [{ name: 'sweep', by: 'Bot', line: 6 }]);
   assert.deepEqual([countsOf(r).coverage, countsOf(r).suggested_screens], [0, 0]);
-  assert.ok(!r.findings.some((f) => f.rule === 'front/unoffered-command'));
   assert.match(r.report, /^frontline m\.dsl: 0 stated screens, 0 suggested\n/);
   assert.match(r.report, /1\. A command a person starts that no screen offers: none\./);
   assert.match(r.html, /<b>No screen<\/b><br>sweep \(Bot, /);
   assert.ok(!r.html.includes('SweepScreen'));
+});
+
+test('the rule check() runs skips a service\'s command and reports a person\'s', () => {
+  const lines = (actor) => check(parse(`system S { event-naming: kebab }\nactor Ann { auth: session }\nservice Bot { kind: worker }\n${command(actor, 'sweep')}`), { extensions: [FRONT] }).filter((f) => f.rule.endsWith('unoffered-command')).map((f) => f.line);
+  assert.deepEqual([lines('Ann'), lines('Bot')], [[4], []]);
 });
 
 test('eventline matches the names without regard to case, and so does this', () => {
@@ -52,6 +56,9 @@ test('a ui trigger still makes the screen it names, and a service is not who use
   assert.deepEqual(r.screens.map((s) => [s.name, s.stated, s.actors, s.parts.map((p) => p.name)]), [['Page', true, [], ['sweep']]]);
   assert.deepEqual(r.noScreen, []);
   assert.ok(!r.html.includes('actor Bot'));
+  // Beside a read model, nothing says which person reads it.
+  const read = run(`${command('Bot', 'sweep', UI)}  readmodel Jobs(id: id) = [job-sweep(id)] => { id: id } @query(returns=one)\n${UI}`);
+  assert.deepEqual(read.screens.map((x) => [x.name, x.actors, x.gaps.map((g) => g.text)]), [['Page', [], ['who reads it not stated']]]);
   const both = run(command('Bot', 'sweep', UI) + command('Ann', 'start', UI));
   assert.deepEqual(screenRows(both).screens.map((s) => [s.used_by, s.parts]), [['Ann', 2]]);
 });
