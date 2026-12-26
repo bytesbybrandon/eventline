@@ -238,6 +238,39 @@ test('a failed save with an outside change becomes a conflict', () => {
   assert.equal(s.state.status, 'conflict'); assert.equal(s.state.text, 'mine');
 });
 
+// Two tabs that save in the same instant both write the same revision, and the later text is the one that stays.
+const clash = (m, text) => storage.setItem('eventline.app.v1.model.' + m.id, JSON.stringify({ ...store.get(m.id), text, rev: m.rev + 1 }));
+
+test('a text overwritten in the same instant is a conflict, and both texts are kept', () => {
+  const m = openSaved(); s.edit('mine'); run500ms();
+  assert.equal(s.state.status, 'saved');
+  clash(m, 'theirs'); s.storageChanged();
+  assert.equal(s.state.status, 'conflict'); assert.equal(s.state.text, 'mine'); assert.equal(s.state.theirs.text, 'theirs');
+  s.keepMine();
+  assert.equal(store.get(m.id).text, 'mine'); assert.deepEqual(copies().map((c) => store.get(c.id).text), ['theirs']);
+});
+
+test('typing on after a text was overwritten in the same instant never writes over the other text', () => {
+  const m = openSaved(); s.edit('mine'); run500ms();
+  clash(m, 'theirs');
+  s.edit('mine 2'); run500ms(); // before the storage event arrives
+  assert.equal(s.state.status, 'conflict'); assert.equal(store.get(m.id).text, 'theirs');
+  s.storageChanged();
+  assert.equal(s.state.text, 'mine 2'); assert.equal(s.state.theirs.text, 'theirs');
+});
+
+test('keep mine that could not be written is retried as an ordinary save', () => {
+  const m = openSaved(); s.edit('mine'); run500ms();
+  clash(m, 'theirs'); s.storageChanged();
+  const set = storage.setItem;
+  storage.setItem = (k, v) => { if (k.endsWith(m.id)) throw new Error('quota'); set(k, v); };
+  s.keepMine();
+  assert.equal(s.state.status, 'failed');
+  storage.setItem = set;
+  s.edit('mine 2'); run500ms();
+  assert.equal(s.state.status, 'saved'); assert.equal(store.get(m.id).text, 'mine 2'); assert.equal(copies().length, 1);
+});
+
 test('two tabs arriving at the same text is not a conflict', () => {
   const m = openSaved(); s.edit('same');
   other.save(m.id, 'same', m.rev); s.storageChanged();

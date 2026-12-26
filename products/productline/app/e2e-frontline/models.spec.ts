@@ -162,6 +162,32 @@ test("two tabs: one follows the other, and a clash keeps both texts", async ({ p
   await expect(model(loser)).toHaveValue(text);
 });
 
+test("two tabs that save in the same instant: the overwritten text is still there and the page asks", async ({ page, context }) => {
+  await page.goto("./app/?model=billing");
+  await model(page).fill("system Mine { }");
+  const id = new URL(page.url()).searchParams.get("model");
+  const two = await context.newPage();
+  await two.goto("./docs/");
+  // What the other tab writes when it read the model before this tab saved: the same revision with another text.
+  const clash = (text: string) => two.evaluate(([key, text]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), text })), [`frontline.app.v1.model.${id}`, text]);
+  await clash("system Theirs { }");
+  await expect(notice(page)).toContainText("Another tab changed this model too.");
+  // Typing goes on, and a reload is refused: the text stays until the person chooses, and the other one stays in storage.
+  await model(page).press("End");
+  await page.keyboard.type(" // more");
+  const asked = page.waitForEvent("dialog");
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  await (await asked).dismiss();
+  await expect(model(page)).toHaveValue("system Mine { } // more");
+  expect(await two.evaluate((key) => JSON.parse(localStorage.getItem(key)!).text, `frontline.app.v1.model.${id}`)).toBe("system Theirs { }");
+  await notice(page).getByRole("button", { name: "Keep mine" }).click();
+  await expect(notice(page)).toBeEmpty();
+  expect((await kept(page)).sort()).toEqual(["billing copy", "billing copy (other tab)"]);
+  await clash("system Again { }");
+  await notice(page).getByRole("button", { name: "Load the other" }).click();
+  await expect(model(page)).toHaveValue("system Again { }");
+});
+
 test("a text the browser can't keep says so, downloads, and asks before it is left", async ({ page }) => {
   await page.goto("./app/?model=billing");
   await fill(page);
