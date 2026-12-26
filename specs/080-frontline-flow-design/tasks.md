@@ -39,7 +39,7 @@ Every phase is one pull request and ends the same way (E):
 - [x] T018 The page's size and time at 1, 10 and 50 times; send them to the team lead before cutting anything if the page is large; bench row and budget.
 - [x] T019 A route weight run shows the landing page does not load `src/design.js`; then E.
 
-## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3; its release waits for the owner on decision 4
+## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3
 
 - [ ] T020 `test/tokens.test.js`: the mock's two files; the standard's form; each accepted short form; aliases, a loop, a missing target; `$type` from a group, left out, and wrong; a set name on top, and two; every problem of FR-042 with its message; style-breaking text; a round trip of `writeTokens`.
 - [ ] T021 `src/tokens.js`: `readTokens`, `writeTokens` and the contrast rule, from one table of names.

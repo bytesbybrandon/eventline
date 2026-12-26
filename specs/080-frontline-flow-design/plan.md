@@ -66,7 +66,7 @@ r.coverage[i].passed          // the same shape as entries; stale-front-fact giv
 // from 'frontline-axi/design'
 readTokens(text)              // { ok, theme, rows: [{ name, kind, value, from }], set, unused, contrast, problems: [{ name, message }] }
 writeTokens(values)           // the text of a tokens file in the short form; writeTokens(PLAIN) is the starter
-PLAIN                         // the plain theme's 18 values
+PLAIN                         // the plain theme's 29 values
 statesOf(screen)              // [{ id, label }], ids as the app writes them: normal, lag:X, empty:X, reject:CODE
 drawScreen(r, { screen, theme, state, press })   // the HTML of one screen, class names as in the mock
 drawPage(r, { file, theme })  // the whole page
@@ -103,7 +103,7 @@ A flow stop is its own copy of the screen, whose marked button links to the next
 Inputs and filters can be typed in but do nothing in the page; the app makes them live.
 
 **Tokens.**
-The file is parsed, each of the 18 names is found by walking its path, aliases are followed with the names already seen kept to find loops, and the value is parsed into numbers, a hex colour or a list of checked font names.
+The file is parsed, each of the 29 names is found by walking its path, aliases are followed with the names already seen kept to find loops, and the value is parsed into numbers, a hex colour or a list of checked font names.
 The page's styles are written from those parsed values only.
 One table holds each name with its kind and plain value, and the reader, the writer, the starter and the `tokens` command all use it.
 The starter uses the short form because a person cannot easily write `components`; a tool that reads only the standard's form will not take it, and the docs say so.
@@ -125,7 +125,7 @@ Everything they cause is worked out in `screens.js`, once per screen, from the i
 | 1 | Flow play: `flowsOf`, `play` (FR-001 to FR-007) | shows a flow's path, its missing screens and its missing keys | nothing |
 | 2 | Passing checks: `passed`, "N of M", `check --all` (FR-008 to FR-010) | shows progress | nothing |
 | 3 | The full design in the plain theme: labels, states, navigation and a flow to click through (FR-011 to FR-017, FR-026) | a prototype to click and share | 1 |
-| 4 | The brand: reading, checking and writing tokens, the starter, contrast, `--tokens` (FR-018 to FR-025, FR-041 to FR-045) | the prototype in the team's own look | 3; its release waits for the owner on decision 4 |
+| 4 | The brand: reading, checking and writing tokens, the starter, contrast, `--tokens` (FR-018 to FR-025, FR-041 to FR-045) | the prototype in the team's own look | 3 |
 | 5 | Layout facts, filters, row buttons, session values and links (FR-027 to FR-034, FR-038 item 4) | screens arranged and joined as meant | 3 |
 | 6 | Examples from scenarios (FR-035, FR-036) | real values in place of bars | 3 |
 
@@ -156,7 +156,7 @@ Nothing in `products/productline/app` is edited here, and its type declarations 
 |---|---|
 | The design page gets large, since each state and stop is a drawn screen | measured in pull request 3 at 1, 10 and 50 times, and the numbers go to the team lead before anything is cut; it is not on the engine run |
 | Class names shared with the app's wireframe styles | every rule in `CSS` starts with `.gen--design` |
-| No real Figma export at hand | the fixture is Figma's own documented example, pointed at the 18 names, until the owner gives one, and no text claims support for a tool before that; Penpot is free to run, so its export can be checked first |
+| No real Figma export at hand | the fixture is Figma's own documented example, pointed at frontline's names, until the owner gives one, and no text claims support for a tool before that; Penpot is free to run, so its export can be checked first |
 | The `twitter-ui.dsl` wireframe golden has no update path by design | pull request 5 records that one file again by hand and shows the changed part |
 
 ## Complexity Tracking

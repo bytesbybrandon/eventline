@@ -91,7 +91,7 @@ test('a stop is drawn on its own screen and marks its own button, whatever share
   // A read model Pay and a command pay both suggest a PayScreen.
   const clash = drawPage(run(`actor Ann\n${cmd('Ann', 'pay', 'amount: number')}readmodel Pay(id: id) = [pay-amount] => { total: number }\nflow F { pay, Pay }\n`));
   assert.match(section(clash, 'f1-1'), /class="g-btn is-next" href="#f1-2">Pay</);
-  assert.match(section(clash, 'f1-end'), /2 stop\(s\) on 2 screen\(s\)/);
+  assert.match(section(clash, 'f1-end'), /2 stops on 2 screens\./);
   const two = (a, b) => `actor Ann\nactor Bob\ncontext A {\n${cmd('Ann', 'pay', 'fromA: text', a)}}\ncontext B {\n${cmd('Bob', 'pay', 'fromB: text', b)}}\nflow F { B.pay }\n`;
   assert.match(section(drawPage(run(two('', ''))), 'f1-1'), /From b/);
   const marked = (text) => section(drawPage(run(text)), 'f1-1').split('<section class="g-part').slice(1).map((p) => p.includes('is-next'));
@@ -169,12 +169,18 @@ flow F "${bad}" { Feed, pay }
 test('FR-014 and FR-017: the overview names the theme and counts the gaps it does not draw', () => {
   const text = (r) => drawPage(r, { file: 'm.dsl' }).split('<section id="top">')[1];
   assert.match(text(library), /No tokens file was given, so this is frontline's plain theme/);
-  assert.match(text(library), new RegExp(`${library.otherGaps.length + 1} other gap\\(s\\) are not drawn here. Run <code>frontline-axi check m\\.dsl`));
+  assert.match(text(library), /1 other gap is not drawn here\. Run <code>frontline-axi check m\.dsl<\/code> to list it\./);
   const none = text(run('actor Ann\n'));
-  assert.match(none, /1 other gap/, 'Ann has no screen; the missing flow is said once');
+  assert.match(none, /1 other gap is /, 'Ann has no screen; the missing flow is said once');
   assert.match(none, /The model has no screens/);
   assert.match(none, /The model has no flow/);
   assert.match(none, /<h1>Untitled</);
+});
+
+test('counts read as words: one stop, two gaps', () => {
+  const page = drawPage(run(`actor Ann\nactor Bob\nactor Cal\n${cmd('Ann', 'pay', 'x: text', UI('P'))}flow F { pay }\n`));
+  assert.match(page, /\(1 stop\)[\s\S]*2 other gaps are not drawn here\.[\s\S]*to list them\./);
+  assert.match(section(page, 'f1-end'), /1 stop on 1 screen\./);
 });
 
 test('the styles stay inside .gen--design and read every value of the plain theme from its property', () => {

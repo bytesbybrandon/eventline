@@ -221,14 +221,16 @@ An engineer who has written scenarios as steps wants their values on the screens
 
 **The tokens file**
 
-- **FR-018**: The engine MUST read a W3C design tokens file for these 18 names, the ones the mock uses, and no others:
+- **FR-018**: The engine MUST read a W3C design tokens file for these 29 names, the mock's 18 and the 11 the owner's answer to decision 4 made room for, and no others:
 
   | Name | Kind |
   |---|---|
   | `color.canvas`, `color.surface`, `color.text`, `color.muted`, `color.border`, `color.accent`, `color.on-accent`, `color.nav`, `color.on-nav`, `color.danger`, `color.danger-soft` | color |
   | `font.body`, `font.heading` | fontFamily |
-  | `font.heading-weight` | fontWeight |
-  | `font.title-size`, `radius.control`, `radius.card`, `space.unit` | dimension |
+  | `font.heading-weight`, `font.body-weight`, `font.strong-weight` | fontWeight |
+  | `font.title-size`, `font.body-size`, `font.small-size`, `font.section-size`, `font.title-spacing`, `radius.control`, `radius.card`, `border.width`, `size.control`, `size.content`, `space.unit` | dimension |
+  | `font.line-height` | number |
+  | `shadow.card` | shadow |
 
 - **FR-019**: It MUST accept each value in the standard's form (2025.10), and in a short form a person can write by hand, which is the one the mock's files use:
 
@@ -238,29 +240,31 @@ An engineer who has written scenarios as steps wants their values on the screens
   | dimension | `{ "value": 16, "unit": "px" }`, in `px` or `rem` | `"16px"`, `"1rem"`, and a plain number, read as `px` |
   | fontFamily | one name, or a list of names | nothing more |
   | fontWeight | a number from 1 to 1000, or one of the standard's names, in its exact case | nothing more |
+  | number | a number | nothing more |
+  | shadow | one object with `color`, `offsetX`, `offsetY`, `blur` and `spread` | `"none"` |
 
   The "also accepted" column is frontline's own addition: the standard defines only the first form.
-  Sizes MUST NOT be negative, and a colour MUST be opaque.
+  Sizes MUST NOT be negative, but for `font.title-spacing`, and a colour MUST be opaque, but for a shadow's.
 - **FR-020**: The kind of a token MUST come from its `$type`, its own or its nearest group's, and never from its value, as the standard says.
-  frontline adds one thing: at its own 18 names `$type` MAY be left out, because the name already says the kind.
+  frontline adds one thing: at its own names `$type` MAY be left out, because the name already says the kind.
   A stated `$type` that differs is a problem, except that `number` is taken for a dimension or a weight.
 - **FR-021**: A value MAY be an alias in curly braces, such as `{brand.green}`, through any number of steps, so a tool's own names can be pointed at frontline's names.
   An aliased token with a `$type` MUST have the kind the name needs.
-- **FR-041**: When none of the 18 names stands at the top of the file and exactly one top-level group holds some of them, that group MUST be read as the whole file, and the result MUST name it.
+- **FR-041**: When none of frontline's names stands at the top of the file and exactly one top-level group holds some of them, that group MUST be read as the whole file, and the result MUST name it.
   Penpot's documentation shows such a set name on top.
   When several groups hold some, that is a problem that lists them.
 - **FR-042**: Every problem MUST be reported in one run, and each message MUST name the key, what was found there and what to write instead, with an example of the right form.
-  The problems are: not JSON; none of the 18 names present; a name with no `$value`, such as `"accent": "#0a6349"`; a wrong kind; a value in a form FR-019 does not list, such as `rgb(...)`, `#abc`, an eight-digit hex or `2em`; an alias to nothing, a loop of aliases; and `$ref` or `$extends` on the way to a name, which are part of the standard and which frontline says it does not read.
+  The problems are: not JSON; none of frontline's names present; a name with no `$value`, such as `"accent": "#0a6349"`; a wrong kind; a value in a form FR-019 does not list, such as `rgb(...)`, `#abc`, an eight-digit hex or `2em`; an alias to nothing, a loop of aliases; and `$ref` or `$extends` on the way to a name, which are part of the standard and which frontline says it does not read.
   Any problem means nothing is drawn, and the command exits 1.
-- **FR-043**: The engine MUST give a starter file, which is the plain theme written with all 18 names in the short form, and MUST write any set of the 18 values as such a file.
+- **FR-043**: The engine MUST give a starter file, which is the plain theme written with all 29 names in the short form, and MUST write any set of the 29 values as such a file.
   Reading back a file it wrote MUST give the same values.
-- **FR-044**: `frontline-axi tokens` MUST list the 18 names with their kinds and plain values.
+- **FR-044**: `frontline-axi tokens` MUST list the 29 names with their kinds and plain values.
   With a file it checks that file, and prints each value, where it came from, and the contrast of each pair; with `-o <tokens.json>` it writes the starter, and it MUST refuse to write over a file that exists.
 - **FR-045**: No text that readers see, such as the README, the docs or help, may say that a design tool is supported until a test reads a real export from it.
 - **FR-022**: Only values that passed FR-019 MUST reach the page, written out again by frontline and never copied through, so a tokens file can add no other style, script or network address.
   Every text that comes from the model, such as a name, a message, an empty state, a flow's description or an example value, MUST be escaped wherever the design puts it, for a drawn screen as for the whole page.
 - **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them.
-  Tokens frontline does not use MUST be counted, and the ones inside `color`, `font`, `radius` and `space` MUST be named, so a misspelt `color.acent` is seen.
+  Tokens frontline does not use MUST be counted, and the ones inside `color`, `font`, `radius`, `border`, `shadow`, `size` and `space` MUST be named, so a misspelt `color.acent` is seen.
 - **FR-024**: The page MUST name the fonts and MUST NOT load them; the result says they show only where they are installed.
 - **FR-025**: Text MUST reach a contrast of 4.5 to 1 with what is behind it, for text and muted text on the canvas, for both on the surface, and for on-accent on accent, on-nav on nav and danger on danger-soft.
   A text colour that falls short on one of those MUST be drawn there in black or white, whichever contrasts more, and the result MUST name the pair, its contrast and the colour used.
@@ -312,7 +316,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **Flow**: a name, a description, its stops, and how many steps, screens and people it has.
 - **Stop**: one place in a flow, as FR-001 lists it.
 - **Check**: one thing one of the five checks looked at, whether it passed, and whether it is counted.
-- **Theme**: the 18 values used, each with where it came from: the tokens file, the plain theme, or the contrast rule.
+- **Theme**: the 29 values used, each with where it came from: the tokens file, the plain theme, or the contrast rule.
 - **Front fact**: an annotation in the `front` namespace; this spec adds `cards`, `aside`, `opens` and `session` to `message` and `empty`.
 
 ## Success Criteria
@@ -334,7 +338,8 @@ An engineer who has written scenarios as steps wants their values on the screens
 - Finding a check for a button whose command was renamed: frontline draws buttons from commands, so such a button cannot exist here.
 - Units and currencies, and a way to write a label by hand.
 - Writing a tokens file in the standard's own form, which a design tool that reads only that form would need; a follow-up if someone wants to take a file made in the app into such a tool.
-- Dark mode, more than one theme in a run, and loading fonts.
+- Dark mode, more than one theme in a run, loading fonts, and motion.
+- Tokens for success and warning colours, since no screen draws either, and for heading sizes beyond the title and the section heading.
 - Rows that change as a flow is played, such as a pickup that leaves the list once it is handed over.
 - React or other production code.
 
@@ -356,7 +361,8 @@ The clarify, checklist, analyze and converge steps are skipped: owner-approved l
   Assumed until answered: Figma.
 - Decided by the owner, 2026-12-25: people can create and import token files in frontline's app, so the format can be written by hand from a starter (FR-019, FR-042 to FR-044); the app's side is not in this spec.
 - Agreed with the team lead, 2026-12-25: read the standard's form and the short form, use the mock's 18 names, reach other names by aliases, and name every form that is not read.
-- Taken from the mock and the team lead's instructions: the 18 token names, the plain theme's values, the label convention, and no brand without a tokens file.
+- Agreed with the team lead, 2026-12-25: 11 more names, after the owner said of decision 4 "yes. the sky is the limit on what they can do within what's feasible (if it is easy to do)."
+- Taken from the mock and the team lead's instructions: the first 18 token names, the plain theme's values, the label convention, and no brand without a tokens file.
 
 Changes to what contract 068 or the mock says:
 

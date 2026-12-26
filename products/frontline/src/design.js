@@ -26,6 +26,7 @@ export function human(name) {
 
 // A ui trigger can leave its screen's name out, which eventline warns about.
 const titleOf = (screen) => (screen.name ? human(screen.name) : 'Unnamed screen');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const isList = (p) => p.returns === 'list' || p.returns === 'page';
 
 /**
@@ -155,12 +156,12 @@ function flowSections(r, { flow, stops }, id, to) {
     const go = s.pressed ? '' : `<a class="p-next" href="#${next}">${next === end ? 'Finish' : 'Next stop'}</a>`;
     return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${stops.length}`, `<ul>${told}</ul>${go}`, s.screen ? drawScreen(r, { screen: s.screen, press: s.pressed, next: `#${next}`, to }) : '');
   });
-  return [...drawn, section(end, `${esc(human(flow.name))} is complete`, `<p>${stops.length} stop(s) on ${new Set(stops.map((s) => s.screen).filter(Boolean)).size} screen(s).</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
+  return [...drawn, section(end, `${esc(human(flow.name))} is complete`, `<p>${count(stops.length, 'stop')} on ${count(new Set(stops.map((s) => s.screen).filter(Boolean)).size, 'screen')}.</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
 }
 
 function overview(r, { file, flows, idOf }) {
   const other = r.otherGaps.filter((g) => g.id !== 'no-flow').length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
-  const flowList = flows.map(({ flow: f, stops }, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${stops.length} stop(s))</li>`);
+  const flowList = flows.map(({ flow: f, stops }, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${count(stops.length, 'stop')})</li>`);
   const screens = r.screens.map((s) => {
     const states = statesOf(s).slice(1).map((x, i) => `<a href="#${idOf.get(s)}-${i + 1}">${esc(x.label)}</a>`).join('');
     return `<li><a href="#${idOf.get(s)}">${esc(titleOf(s))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
@@ -170,7 +171,7 @@ function overview(r, { file, flows, idOf }) {
 <p>No tokens file was given, so this is frontline's plain theme.</p>
 <h2>Flows</h2>${flowList.length ? `<ul>${flowList.join('')}</ul>` : '<p>The model has no flow, so there is no path to walk through.</p>'}
 <h2>Screens</h2>${screens.length ? `<ul>${screens.join('')}</ul>` : '<p>The model has no screens.</p>'}
-${other ? `<p>${other} other gap(s) are not drawn here. Run <code>frontline-axi check ${esc(file)}</code> to list them.</p>` : ''}</section>`;
+${other ? `<p>${count(other, 'other gap')} ${other === 1 ? 'is' : 'are'} not drawn here. Run <code>frontline-axi check ${esc(file)}</code> to list ${other === 1 ? 'it' : 'them'}.</p>` : ''}</section>`;
 }
 
 /**
