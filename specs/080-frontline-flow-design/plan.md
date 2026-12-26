@@ -30,6 +30,7 @@ The design drawing gets its own entry, `frontline-axi/design`, so the app's land
 
 From the owner's architecture guide: `tokens.json` is an external payload, so it enters through one translation (`readTokens`) that validates once and hands on only plain values.
 Expected failures are returned as a list, not thrown.
+Every text of the model is escaped by one function where the design writes it.
 No interface or adapter layer is added, since nothing here has a second implementation.
 
 ## Files
@@ -42,7 +43,7 @@ products/frontline/
   src/tokens.js       # new: PLAIN, readTokens(text), the contrast rule
   src/examples.js     # new: examplesOf(model)
   src/design.js       # new entry: drawScreen, drawPage, statesOf, human, CSS, readTokens
-  src/front.js        # cards, aside, opens
+  src/front.js        # cards, aside, opens, session
   src/screens.js      # row, filters, opens, openedFrom, aside, cards on the parts and screens
   src/report.js       # the new other gaps and the opens sentence of check 5
   src/index.js        # exports flowsOf and the new rows
@@ -109,7 +110,7 @@ Black or white always reaches 4.58 to 1 or more on any opaque colour, so the rul
 Focus and the next button get a ring of white and near-black together, one of which shows on any colour.
 
 **Layout facts.**
-`@front.cards` and `@front.aside` take no value, and `@front.opens` takes one quoted name, so each parser is a line.
+`@front.cards` and `@front.aside` take no value, and `@front.opens` takes one quoted name, so each parser is a line; `@front.session` takes a list of parameter names.
 Everything they cause is worked out in `screens.js`, once per screen, from the indexes that exist.
 
 ## Pull requests
@@ -120,8 +121,8 @@ Everything they cause is worked out in `screens.js`, once per screen, from the i
 | 2 | Passing checks: `passed`, "N of M", `check --all` (FR-008 to FR-010) | shows progress | nothing |
 | 3 | The full design in the plain theme: labels, states, navigation and a flow to click through (FR-011 to FR-017, FR-026) | a prototype to click and share | 1 |
 | 4 | The brand: tokens, contrast, `--tokens` (FR-018 to FR-025) | the prototype in the team's own look | 3, owner question 1 |
-| 5 | Layout facts, filters, row buttons and links (FR-027 to FR-033, FR-037 item 3) | screens arranged and joined as meant | 3 |
-| 6 | Examples from scenarios (FR-034, FR-035) | real values in place of bars | 3 |
+| 5 | Layout facts, filters, row buttons, session values and links (FR-027 to FR-034, FR-038 item 4) | screens arranged and joined as meant | 3 |
+| 6 | Examples from scenarios (FR-035, FR-036) | real values in place of bars | 3 |
 
 1 and 2 do not depend on each other, and neither do 4, 5 and 6.
 Each one carries its README and docs text through docs-steward, bench and route weights from before and after, and a release note in its body; versions are set at merge.
@@ -131,7 +132,16 @@ The app's docs page prints `frontline-axi help`, so it changes with pull request
 
 `fix/frontline-service-actor` changes `src/coverage.js` and `src/screens.js` and adds who counts as a person.
 Pull request 1 starts after it merges, so stops and passing checks use its rule rather than a second one.
+That branch also edits `specs/068-frontline/contract.md`.
+If the owner agrees to the changes to rule 11 and decision 4, pull request 5 and pull request 4 each make their edit there, after it has merged.
 Nothing in `products/productline/app` is edited here, and its type declarations grow when the app starts using the new functions.
+
+## What pins today's output
+
+- `test/golden/engine/`: unchanged, but for the `twitter-ui.dsl` wireframe in pull request 5.
+- `test/golden/cli/`: `home.txt` and `check.txt` change in pull request 2, `help.txt` in 1 and 3, each recorded from the real run.
+- `test/readme.test.js` holds the README's command table to `help`, so both change together.
+- The smoke step in `publish.yml` runs `check billing.dsl`; the first line of `check` stays as it is, and the new count is a line of its own after it.
 
 ## Risks
 

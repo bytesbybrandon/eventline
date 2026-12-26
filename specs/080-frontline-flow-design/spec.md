@@ -39,11 +39,24 @@ This table answers, for each part of the mock, what feeds it.
 | Two parts side by side | nothing | `@front.aside` on the part that goes in the side column |
 | A filter above a list | the list's own key, as in `ToolCatalogue(category: text)` | nothing in the language |
 | A button on each row | the command's boundary key and the list's fields | nothing in the language |
+| A value from the signed-in person | nothing | `@front.session(accountId)` on the command or read model |
 | Open a screen from a row | nothing | `@front.opens("ToolPage")` on the list |
 | A back link | nothing | nothing more: it is the other end of `@front.opens` |
 | Example rows and values | only what a scenario written as steps holds | nothing in the language |
 
 `front` is the namespace frontline already owns, and contract 068 (decision 2) already puts layout choices there.
+
+The mock's README lists seven questions its hand-written screens left open; these are the answers.
+
+| Left open by the mock | Answer |
+|---|---|
+| 1. Who reads a read model | Not stated by the model, and it stays the gap "who reads it not stated"; such a screen is in nobody's navigation and is reached from the overview, a flow or a row |
+| 2. A parameter that comes from the session | Not stated; `@front.session(accountId)` on the command or read model says it (FR-034). A parameter that comes from a row is FR-032 |
+| 3. An id with no source, as in `refundInvoice(invoiceId)` | Stays an input the person types and a reported gap, since nothing in the model supplies it |
+| 4. A list with no `@query` | Stays the gap "one, list or page not stated", drawn as a record; the mock's guess is not copied |
+| 5. A model with no flow | `play` says so and shows the form of the line (FR-007) |
+| 6. Units and labels | Labels follow one convention (FR-012); units stay out |
+| 7. No example data | Examples come from scenarios, else grey bars (FR-035, FR-036) |
 
 ## User Scenarios & Testing
 
@@ -75,8 +88,8 @@ An engineer wants to see progress, such as "22 of 27 checks pass" for the tool l
 
 **Acceptance Scenarios**:
 
-1. **Given** `billing.dsl`, **When** it is checked, **Then** the result says 1 of 5 checks pass.
-2. **Given** the missing message for `AMOUNT_INVALID` is written, **When** it is checked again, **Then** 3 of 6 pass: the refusal has its message, and the code the message names is itself checked against the model.
+1. **Given** the tool library example, **When** it is checked, **Then** the result says 22 of 27 checks pass, and its five findings are the other five.
+2. **Given** `billing.dsl` with the message for `AMOUNT_INVALID` written, **When** it is checked, **Then** 3 of 6 pass where 1 of 5 did: the refusal has its message, and the code the message names is itself checked against the model.
 
 ---
 
@@ -119,7 +132,7 @@ An engineer wants the catalogue as cards, the reserve form beside the details, a
 
 **Why this priority**: most of it needs one word from the author each, and the design is readable without it.
 
-**Independent Test**: add the three front facts to the tool library example and compare the drawn screens with the mock.
+**Independent Test**: add the front facts to the tool library example and compare the drawn screens with the mock.
 
 **Acceptance Scenarios**:
 
@@ -187,7 +200,7 @@ An engineer who has written scenarios as steps wants their values on the screens
   | A screen element that names something the model no longer has | every name a front fact uses |
 
 - **FR-009**: On every model, checks looked at minus checks passed MUST equal the number of coverage findings the engine reports.
-- **FR-010**: `check` MUST print "N of M checks pass", its JSON MUST carry both numbers for each check, and `check --all` MUST also list the passing checks.
+- **FR-010**: `check` MUST print "N of M checks pass" for everything looked at, its JSON MUST carry both numbers for each of the five, and `check --all` MUST also list the passing checks.
   The home view's counts MUST carry both numbers.
   `check -f text` stays the contract's report, word for word.
 
@@ -219,13 +232,14 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **FR-019**: It MUST accept a value in the format's stable form (2025.10) and in the older short form the mock uses.
   A colour is an sRGB object, any other colour object that carries a `hex`, or `#rrggbb`.
   A size is `{ value, unit }` or a string, in `px` or `rem`, and not negative; a plain `number` is read as `px`, because Figma's documented example writes a radius that way.
-  A font is one name or a list, and a weight is a number from 1 to 1000 or one of the format's names.
+  A font is one name or a list, and a weight is a number from 1 to 1000 or one of the format's names; its kind may also be `number`, because Figma has no kind for a weight.
 - **FR-020**: A value MAY be an alias such as `{brand.green}`, so any tool's export can be pointed at frontline's names without renaming its tokens.
   A `$type` MAY come from an enclosing group.
   `$extends` and `$ref` are not read; where one stands in the way of a name, it is reported.
 - **FR-021**: Every problem MUST be reported in one run, each with its name, what was found and what was expected: not JSON, none of the 18 names present, a wrong kind or no `$type`, a value outside FR-019, a colour that is not opaque, an alias to nothing and a loop of aliases.
   Any problem means nothing is drawn, and the command exits 1.
 - **FR-022**: Only values that passed FR-019 MUST reach the page, written out again by frontline and never copied through, so a tokens file can add no other style, script or network address.
+  Every text that comes from the model, such as a name, a message, an empty state, a flow's description or an example value, MUST be escaped wherever the design puts it, for a drawn screen as for the whole page.
 - **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them and count the tokens frontline did not use.
 - **FR-024**: The page MUST name the fonts and MUST NOT load them; the result says they show only where they are installed.
 - **FR-025**: Text MUST reach a contrast of 4.5 to 1 with what is behind it, for text and muted text on the canvas, for both on the surface, and for on-accent on accent, on-nav on nav and danger on danger-soft.
@@ -240,32 +254,38 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **FR-029**: `@front.opens("<screen>")` on a list read model MUST make each row open that screen, and that screen MUST show a link back to each screen that opens it.
   A screen opened this way is left out of the navigation, as in the mock.
 - **FR-030**: Movement between screens MUST come only from a flow, from `@front.opens` and from the navigation among one person's screens.
-  This extends contract 068's rule 11, which named the flow alone, and follows the owner's decision of 2026-12-25.
+  This is a proposed change to contract 068's rule 11, which names the flow alone.
   frontline MUST NOT infer a link from matching key names.
 - **FR-031**: A list's key whose type is stated and is not `id` MUST be drawn as a filter above it, since the model says the list is asked for by that value; an id is not typed by a person, so it is not a filter.
 - **FR-032**: A command MUST be drawn as a button on each row of a list on its screen when the parameter that names its boundary is an id, or has no stated type, and is a field of that list.
   Among several such lists, the one the command reads with `from [...]` is used; if that does not leave exactly one, the command stays a form.
   The row gives the command that parameter and its other id parameters that are fields of the list; a person types the rest.
-- **FR-033**: The check for names the model no longer has MUST also cover `@front.opens`.
+- **FR-033**: The check for names the model no longer has MUST also cover the screen in `@front.opens` and the parameters in `@front.session`.
   `@front.cards` or `@front.opens` on a read model that is not a list, and a row that lacks the key of the screen it opens, MUST be reported among the other gaps.
+
+- **FR-034**: `@front.session(<parameter>, ...)` on a command or read model MUST say that those parameters come from the signed-in person.
+  They are not drawn as inputs, are not reported as typed, and are not asked for by FR-006.
 
 **Example values**
 
-- **FR-034**: The design MUST take example values only from scenarios written as steps.
+- **FR-035**: The design MUST take example values only from scenarios written as steps.
   The arguments of `when` fill the inputs of that command.
-  A list or record is filled from the example events of one source it reads, the one that gives most of its fields, and only for fields of the same name.
-- **FR-035**: An example MUST name the scenario it comes from, and MUST NOT be computed, merged with another event or invented.
+  A list or record shows the example events of one source it reads, and only for fields of the same name.
+  That source is the one whose examples give most of its fields, and the first one the read model names when two give as many.
+  Showing an event's values as a row is a frontline convention, since a scenario states events and not rows, and the page says so where it does it.
+- **FR-036**: An example MUST name the scenario it comes from, and MUST NOT be computed, merged with another event or invented.
   Every value with no example is a grey bar, and the page says once whether the model holds examples.
 
 **Everything**
 
-- **FR-036**: The engine MUST stay free of file and network access, and only the command line reads and writes files.
-- **FR-037**: What the engine and `frontline-axi` give today MUST stay the same, with these exceptions, each for the reason given:
-  1. `check` gains the line and JSON numbers of FR-010, and the home view gains two counts, because "N of M" is asked for.
+- **FR-037**: The engine MUST stay free of file and network access, and only the command line reads and writes files.
+- **FR-038**: What the engine and `frontline-axi` give today MUST stay the same, with these exceptions, each for the reason given:
+  1. `check` gains a line after its first one and the JSON numbers of FR-010, and the home view gains two counts, because "N of M" is asked for.
   2. `help` lists `play` and `design`, because they are new.
-  3. An id that a row supplies is no longer reported as typed by a person, and the wireframe says it is keyed, because of FR-032 and contract 1.4; of the fixtures, only the wireframe of `twitter-ui.dsl` changes, in its HomeScreen part.
-- **FR-038**: The performance standards in `products/frontline/PERFORMANCE-STANDARDS.md` MUST hold, with rows added for playing the flows and for drawing the design page.
-- **FR-039**: The README and frontline's docs MUST describe each capability in the pull request that adds it, through docs-steward in maintain mode.
+  3. `screens -f json` gains fields on parts and screens, and loses none.
+  4. An id that a row supplies is no longer reported as typed by a person, and the wireframe says it is keyed, because of FR-032 and contract 1.4; of the fixtures, only the wireframe of `twitter-ui.dsl` changes, in its HomeScreen part.
+- **FR-039**: The performance standards in `products/frontline/PERFORMANCE-STANDARDS.md` MUST hold, with rows added for playing the flows and for drawing the design page.
+- **FR-040**: The README and frontline's docs MUST describe each capability in the pull request that adds it, through docs-steward in maintain mode.
 
 ### Key Entities
 
@@ -273,15 +293,15 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **Stop**: one place in a flow, as FR-001 lists it.
 - **Check**: one thing one of the five checks looked at, and whether it passed.
 - **Theme**: the 18 values used, each with where it came from: the tokens file, the plain theme, or the contrast rule.
-- **Front fact**: an annotation in the `front` namespace; this spec adds `cards`, `aside` and `opens` to `message` and `empty`.
+- **Front fact**: an annotation in the `front` namespace; this spec adds `cards`, `aside`, `opens` and `session` to `message` and `empty`.
 
 ## Success Criteria
 
 - **SC-001**: On the tool library example and `twitter-ui.dsl`, the stops match user story 1 exactly.
 - **SC-002**: FR-009 holds on every fixture and on every example model in the repository.
-- **SC-003**: The recorded reports and wireframes of the five fixtures stay the same byte for byte, except for the one part FR-037 names.
+- **SC-003**: The recorded reports and wireframes of the five fixtures stay the same byte for byte, except for the one part FR-038 names.
 - **SC-004**: With the network off, every screen, state and stop of the tool library's design page can be reached by clicking, from the keyboard too, and an accessibility scan finds no serious problem with the plain theme and with each of the mock's two token files.
-- **SC-005**: A set of hostile and broken token files each give the expected message and write nothing.
+- **SC-005**: A set of hostile and broken token files each give the expected message and write nothing, and a model whose names, messages, flow description and examples hold markup is drawn with that markup shown as text.
 - **SC-006**: One engine run stays under its budget at 1, 10 and 50 times the largest fixture, with tables from before and after in each pull request.
 - **SC-007**: The app's landing page stays under its 200 kB limit, with its size from before and after in each pull request; today it is 183.10 kB, and it does not load the design drawing.
 - **SC-008**: Every new view of the command line is valid TOON and says what to run next where that helps.
@@ -301,8 +321,6 @@ An engineer who has written scenarios as steps wants their values on the screens
 
 - The first design tool to test against is Figma, whose documented form FR-019 accepts.
   This is owner question 1 below, and only user story 4 waits for it.
-- `font.heading-weight` is read although contract 068, decision 4, lists only colour, dimension and font family, because the mock the owner approved uses it.
-- The mock marks the current screen in the navigation with a tint of the text colour, which lowers its contrast; the design marks it with weight and a bar instead.
 - The mock's rows are invented; this spec replaces them with examples from the model or grey bars.
 - A command a declared service starts is not a person's, as the fix now in review on `fix/frontline-service-actor` has it.
 
@@ -314,4 +332,15 @@ The clarify, checklist, analyze and converge steps are skipped: owner-approved l
 
 - Q1, open, sent to the owner through the team lead: which design tool's export is tested first?
   Recommended: Figma, in the format's stable form, and the mock's short form too.
-- Decided from the mock and the team lead's instructions, and recorded here: the 18 token names, the plain theme's values, the wording of the convention for labels, `@front.opens` as a second source of movement (FR-030), and no brand without a tokens file.
+- Taken from the mock and the team lead's instructions: the 18 token names, the plain theme's values, the label convention, and no brand without a tokens file.
+
+Proposed changes that need the owner's yes, because contract 068 or the mock says otherwise:
+
+1. **Rule 11 of the contract**: people also move between screens through `@front.opens` and the navigation, not only through a flow (FR-030).
+2. **Decision 4 of the contract**: `font.heading-weight` is read too, as in the mock, and a plain number is read as a size in `px` or as a weight (FR-018, FR-019).
+3. **The mock's navigation**: the current screen is marked by weight and a bar, not by a tint, because the tint lowers the contrast of a brand's own colours.
+
+Choices with a fair alternative:
+
+4. **Faint brand text** is drawn in black or white and the change is named (FR-025); the alternative is to refuse such a file.
+5. **A written message is two checks**, that the refusal has one and that the code it names exists (FR-008); the mock counts the second only when it fails, so its totals are lower.
