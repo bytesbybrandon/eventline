@@ -1,51 +1,23 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "3757fbd12cda28662b567443460ae868ef77dea58551bcdf8cfc7be0e341e4a6",
-  "source_fingerprint": "f2a17cb7fbbd31a7f38d6907ed2c7735f147275ba89faa1262257973319cde58",
-  "checkpoint_hash": "b425f4f5680b3801dc1388afff91a7b2d4fe33df4da4dd0fa959aef11c3be87a",
+  "plan_hash": "d3f1f49772b992b704f4e1d04bde74970a8859c61107abef80380f032fa6e70e",
+  "source_fingerprint": "b0053f6fddb6d496b00a837262874c404ec2772e95feb8429476e245b6abcb64",
+  "checkpoint_hash": "82d74733ec5082f43d85cca308947168f24261f26110a071c878bbb67100614b",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
+      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "87bc10479702c612939fdb0e4bad93b2f5e4a69f500906da13299a6ca6b4f0da"
+      "output_hash": "4a7dbeae75a604f25dbedced01bde4560078f74091baf5a42ab8c5bc921bbf35"
     },
     {
       "id": "OP-002",
       "type": "edit",
-      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
-      "status": "completed",
-      "output_hash": "2ad09433a462c422ea360b4e18e19ef4cfb625bd49edcf09ff1da5fc645f0c6c"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "c753b9b174b5c76af52d306badc87d81d059a1927e4471c79ecd24e41965035a"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "CONTRIBUTING.md",
-      "status": "completed",
-      "output_hash": "8faa8b224da03c3f0c0ecb666ccc328fbc4764f1a64604119f00fcec04fae74e"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "4843582667d4101a99d2dca31fb0b65db3647b788f56bfc5209202324b30b271"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "52b46a51b6af54960f2a66b14ea48942122ba70a09f90b15236c5359a324b539"
+      "output_hash": "1c2410adf74d5d299c6288004dd958c446f0a76794654c07b0d0b39734dd8337"
     }
   ]
 }

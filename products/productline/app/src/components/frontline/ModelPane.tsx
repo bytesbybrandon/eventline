@@ -3,6 +3,7 @@ import { ModelEditor, type EditorHandle } from "@/components/model/ModelEditor";
 import { ModelLines } from "@/components/frontline/ModelLines";
 import { useLight, type Target } from "@/hooks/use-light";
 import type { Shown } from "@/lib/frontline";
+import { MOST } from "@/lib/frontline-models";
 import { MIN_WIDTH, maxWidth, type useModelPane } from "@/hooks/use-model-pane";
 
 // The model beside the screens (spec 081): spec 074's editor as it is, dressed by frontline.css, and the handle that sizes its pane.
@@ -121,12 +122,15 @@ function lineUnder(e: React.PointerEvent): number {
  * # Performance & Risk Budget
  * - Tier: P1 (holds the editor, which runs on every key)
  * - Complexity: O(l) per render where l = lines, plus the editor's
- * - Cyclomatic Complexity (CC): 12 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 14 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 80%
- * - CRAP Score: 12.0 at full coverage; threshold <= 15
+ * - CRAP Score: 14.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ModelPane({ name, example, id, onName, onDownload, text, shown, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
+export function ModelPane({ name, example, id, onName, onDownload, text, shown: drawn, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
+  const large = text.length > MOST;
+  // A text too large to draw is plain: no colours, marks or names, whose work on every key would freeze the page.
+  const shown = large ? null : drawn;
   const el = useRef<HTMLElement>(null);
   const size = useRef(() => Math.round(el.current!.getBoundingClientRect().width)).current;
   useEffect(() => { el.current!.querySelector("textarea")!.tabIndex = pane.hidden ? -1 : 0; }, [pane.hidden, id]);
@@ -144,7 +148,7 @@ export function ModelPane({ name, example, id, onName, onDownload, text, shown, 
           Show {place?.name ?? "this line's screen"}
         </button>
         {/* The editor says where the caret is for some keys only, so these listen around it. */}
-        <div key={id} className="numbered" onKeyUp={caret} onClick={caret} onFocus={caret} onPointerMove={(e) => { if (e.target instanceof HTMLTextAreaElement) point(lineUnder(e)); }}>
+        <div key={id} className={`numbered${large ? " is-plain" : ""}`} onKeyUp={caret} onClick={caret} onFocus={caret} onPointerMove={(e) => { if (e.target instanceof HTMLTextAreaElement) point(lineUnder(e)); }}>
           <ModelLines text={text} count={count} runs={runs} wrote={wrote} />
           <ModelEditor
             text={text}

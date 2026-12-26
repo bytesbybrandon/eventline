@@ -16,4 +16,9 @@ test("a new name is offered as soon as the model parses, and @ offers what a com
   await expect(options).toHaveText([/^position/]);
   await page.keyboard.press("Tab");
   await expect(text).toHaveValue("actor Member\nboundary Shelf(toolId)\nMember -> take(toolId) in Shelf(toolId) @position");
+  // A closing character typed while the list is open is there once.
+  await page.keyboard.type(" @split(");
+  await expect(options).toHaveText([/^refuse/, /^accept/]);
+  await page.keyboard.type(")");
+  await expect(text).toHaveValue(/@position @split\(\)$/);
 });
