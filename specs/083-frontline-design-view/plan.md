@@ -33,5 +33,5 @@ No dependency is added.
 ## Risks
 
 - `Frontline.tsx` is at the complexity limit, so the switch and the tokens live in their own components and hook.
-- Every thumbnail is drawn again when the theme changes. The engine draws a screen in well under a millisecond; the 80-screen model is timed before and after.
+- Every thumbnail is drawn again when the theme changes. In Node the engine drew 80 screens in 6 ms; the browser's share is not measured yet, so the 80-screen model is timed before and after.
 - A page of an old version in another tab leaves the tokens key behind when it deletes a model. It is small, and the next visit clears keys with no model.
