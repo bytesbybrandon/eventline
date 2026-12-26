@@ -8,7 +8,7 @@ import { useModelPane } from "@/hooks/use-model-pane";
 import { runFrontline, type Part, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsByScreen } from "@/lib/frontline-fix";
 import { idOf, readAddress, statesOf, wouldRecord, writeAddress, type Address, type Size } from "@/lib/frontline-view";
-import { NEW, type Models } from "@/lib/frontline-models";
+import { MOST, NEW, type Models } from "@/lib/frontline-models";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
@@ -211,16 +211,16 @@ function Shown({ shown, open, page, ui, full, error, onShow, onPress, onLeave }:
 }
 
 /** The page's header: the way home and to the docs, the models, and the model pane's switch. */
-function Top({ models, full, pane, onPick, onFiles, onDelete }: { models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
+function Top({ models, full, pane, onLeave, onPick, onFiles, onDelete }: { models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
       <header className="top" inert={full}>
-        <Link className="mark" to="/">
+        <Link className="mark" to="/" onClick={onLeave}>
           <MarkIcon />
           frontline
         </Link>
-        <Link className="top__docs" to="/docs/">Docs</Link>
+        <Link className="top__docs" to="/docs/" onClick={onLeave}>Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
@@ -235,9 +235,9 @@ function Top({ models, full, pane, onPick, onFiles, onDelete }: { models: Models
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 14 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 15 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 14.0 at full coverage; threshold <= 25
+ * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const Frontline = () => {
@@ -280,7 +280,7 @@ const Frontline = () => {
   const swap = (open: () => void) => { if (!sure()) return false; const was = models.view.key; open(); if (models.view.key !== was) show(null); return true; };
   const pick = (to: string) => { if (swap(() => models.pick(to)) && to === NEW && !pane.hidden) requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#model-name")!.select()); };
   const files = async (chosen: File[]) => {
-    const read = await Promise.all(chosen.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer().catch(() => new ArrayBuffer(0))) })));
+    const read = await Promise.all(chosen.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0))) })));
     if (read.length) swap(() => models.add(read));
   };
   const drop = useRef(files);
@@ -298,8 +298,8 @@ const Frontline = () => {
   const save = () => download(name, text);
   return (
     <>
-      <Top models={models} full={full} pane={pane} onPick={pick} onFiles={onFiles} onDelete={remove} />
-      <DropFile onFiles={onFiles} />
+      <Top models={models} full={full} pane={pane} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
+      {!full && <DropFile onFiles={onFiles} />}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}`}
         id="content"

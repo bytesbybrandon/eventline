@@ -174,9 +174,15 @@ test("a text the browser can't keep says so, downloads, and asks before it is le
   page.once("dialog", (d) => { asked.push(d.type()); void d.dismiss(); });
   await pick(page, "twitter-ui");
   await expect(model(page)).toHaveValue("system Precious { }");
+  // The page's own links leave it without a beforeunload.
+  for (const link of ["Docs", "frontline"]) {
+    page.once("dialog", (d) => { asked.push(d.type()); void d.dismiss(); });
+    await page.locator(".top").getByRole("link", { name: link, exact: true }).click();
+    await expect(model(page)).toHaveValue("system Precious { }");
+  }
   page.once("dialog", (d) => { asked.push(d.type()); void d.accept(); });
   await page.reload();
-  expect(asked).toEqual(["confirm", "beforeunload"]);
+  expect(asked).toEqual(["confirm", "confirm", "confirm", "beforeunload"]);
 });
 
 test("with storage blocked the page works and says the model is not kept", async ({ page }) => {
