@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 const { parse, check, KEYWORDS } = require('../lib');
-const { placeAt, suggest, namesFrom, namesAt, SNIPPETS } = require('../site/app/complete.js');
+const { statementAt, placeAt, suggest, namesFrom, namesAt, SNIPPETS } = require('../site/app/complete.js');
 
 const examples = path.join(__dirname, '..', 'examples');
 const EVERY = fs.readFileSync(path.join(__dirname, 'fixtures', 'every-place.dsl'), 'utf8');
@@ -216,6 +216,21 @@ test('no line of any example opens a list where it ends, so Enter always starts 
       end += line.length + 1;
       const soFar = text.slice(0, end);
       if (line.trim()) assert.equal(suggest({ text: soFar, caret: end, names: () => namesAt({ text: soFar, caret: end, parse, last: null }) }), null, `${name}: ${line}`);
+    }
+  }
+});
+
+test('text that is half there never breaks the list', () => {
+  const ask = (text, caret) => suggest({ text, caret, names: () => namesAt({ text, caret, parse, last: null }) });
+  assert.equal(ask('on [* a', 7), null);
+  assert.equal(ask('Member -> swap(a)\n  on [* as b', 30), null);
+  // a context whose name is on the next line still holds its members
+  const text = 'context\n  Tools {\n  Member -> swap(a)\n}\n';
+  assert.equal(statementAt(text, text.indexOf('swap')).context, 'Tools');
+  for (const [name, model] of MODELS) {
+    for (let i = 0; i < model.length; i += 7) {
+      const cut = model.slice(0, i) + model.slice(i + 11);
+      assert.doesNotThrow(() => ask(cut, i), `${name} without ${JSON.stringify(model.slice(i, i + 11))}`);
     }
   }
 });

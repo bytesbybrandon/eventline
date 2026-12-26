@@ -106,8 +106,8 @@
     return head ? head[1] : st.context && ATTRIBUTE.test(line) ? 'attribute' : '';
   }
 
-  /* The open statement still has a bracket or a scenario to close. */
-  function unfinished(st) { return st.depth > 0 || (st.open.word === 'scenario' && !st.open.closed); }
+  /* The open statement still has a bracket or a scenario to close, or a context's "{" to come. */
+  function unfinished(st) { return st.depth > 0 || st.open.word === 'context' || (st.open.word === 'scenario' && !st.open.closed); }
 
   /**
    * Whether a line deeper than the open statement can start another: after a command or policy that has an outcome, or by its look.
@@ -178,7 +178,7 @@
   function enterContext(st, line) {
     var i = line.indexOf('{');
     if (i < 0) return;
-    st.context = /context\s+([\w-]+)/.exec(line)[1];
+    st.context = (/^context\s+([\w-]+)/.exec(st.text.slice(st.open.start, st.at + i)) || [])[1] || '?'; // its name may be on the line above, or not typed yet
     endOpen(st, st.at + i + 1);
     if (line.slice(i + 1).trim()) readLine(st, line.slice(0, i + 1).replace(/./g, ' ') + line.slice(i + 1));
   }
@@ -385,6 +385,7 @@
     var f = st.frame, fact = st.facts[st.facts.length - 1];
     if (f.what !== 'facts' && f.what !== 'reads') return;
     if (!f.item.length && isWord(t)) st.facts.push({ name: t, alias: null, many: false });
+    else if (!fact || !f.item.length) return; // a star or an alias with no name before it
     else if (t === '*') fact.many = true;
     else if (last(f) === 'as') fact.alias = t;
   }
