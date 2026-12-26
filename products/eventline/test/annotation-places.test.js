@@ -13,9 +13,10 @@ const examples = path.join(__dirname, '..', 'examples');
 const TEXTS = [...fs.readdirSync(examples).filter((f) => f.endsWith('.dsl')).map((f) => path.join(examples, f)), path.join(__dirname, 'fixtures', 'every-place.dsl')].map((f) => [path.basename(f), fs.readFileSync(f, 'utf8')]);
 const MODEL = 'boundary B(id)\nevent went { id }\nreadmodel V(id) = [went*(id)] => {\n  n: count(went*(id))\n} @arch.op(x=1) @arch.flag\n';
 
-/* The suggestion at | in a text after MODEL. */
+/* The suggestion at | in a text after MODEL, or at ~ where the text itself holds a |. */
 function at(tail, more = {}) {
-  const text = (MODEL + tail).replace('|', ''), caret = MODEL.length + tail.indexOf('|');
+  const mark = tail.includes('~') ? '~' : '|';
+  const text = (MODEL + tail).replace(mark, ''), caret = MODEL.length + tail.indexOf(mark);
   return suggest({ text, caret, names: () => namesAt({ text, caret, parse, last: null }), ...more });
 }
 const labels = (tail, more) => { const r = at(tail, more); return r && r.items.map((i) => i.label); };
@@ -78,6 +79,40 @@ test('inside an annotation stand its words, its keys not yet written, and a key\
   assert.deepEqual(labels('u -> go(id) @trigger(type=|)'), ANNOTATION_TABLE.trigger.values.type);
   assert.deepEqual(labels('u -> go(id) @trigger(type="|")'), ANNOTATION_TABLE.trigger.values.type);
   for (const free of ['@note(|)', '@note("|")', '@trigger(name=|)', '@nothing(|)', '@nothing(a=|)', '@constructor(|)']) assert.equal(labels(`u -> go(id) ${free}`, { forced: true }), null, free);
+});
+
+test('@awaits, @append and @returns offer the names that work there, and the checks accept each', () => {
+  const back = 'u -> back(id) @position\n  --[default]--> [went { id }]\nu -> idle(id) @position\n  --[default]--> []\nu -> plain(id)\n  --[default]--> [went { id }]\n';
+  const W = (a) => `${back}readmodel W(id) = [went*(id)] => {\n  n: count(went*(id))\n} ${a}`;
+  assert.deepEqual(labels(W('@awaits(|)')), ['back']);
+  assert.equal(item(W('@awaits(b|)'), 'back').kind, 'command with @position, line 6');
+  assert.equal(labels(W('@awaits(back, |)')), null, 'the parser refuses a name twice');
+  const own = (a) => `event left { id } @tags(who: id)\nu -> go(id) in B(id) ${a}\n  on [went*(id) as recent, went(id) as twice, left(id) as twice, left*(#who: id)]\n  from [V(id) as v]\n  --[count(recent) > 0]--> [left { id, at: max(id, 1) }, went { id } @confidence(level="low", by="x")]\n  --[id]--> reject NO\n  --[default]--> [done]`;
+  assert.deepEqual(labels(own('@append(|)')), ['#who', 'recent', 'went', 'left', 'B']);
+  assert.deepEqual(labels(own('@append(#|)')), ['who']);
+  assert.deepEqual(at(own('@append(#who, w|)')).items.map((i) => i.insert), ['went']);
+  assert.deepEqual(labels('context C {\n  description: x\n  boundary D(id)\n}\nu -> go(id) in C.D(id) @append(|)'), ['D']);
+  assert.equal(labels('u -> go(id) @append(|)'), null, 'a command that reads nothing');
+  assert.equal(labels('u -> go(id) @returns(|)'), null, 'a command with no branch yet');
+  assert.equal(labels('u -> go(id) @append(|)\n  on [went(id)] @note("open'), null, 'a statement whose end cannot be read');
+  for (const place of ['~', 'left | ~', 'Gone { id } from ~']) assert.deepEqual(labels(own(`@returns(${place})`)), ['left', 'went', 'done'], place);
+  assert.equal(labels(own('@returns(L~ { id } from left)')), null, 'the name of a shape is new');
+  for (const [note, rule] of [['append', 'unknown-append-item'], ['returns', 'unknown-return']]) {
+    for (const l of labels(own(`@${note}(|)`))) assert.deepEqual(check(parse(MODEL + own(`@${note}(${l})`))).filter((f) => f.rule === rule), [], l);
+  }
+});
+
+test('@accept offers the rules the app passes, and @trigger and @slice the names used elsewhere', () => {
+  const rules = [{ id: 'own-rule', title: 'What it finds' }, { id: 'other', title: 'x' }];
+  assert.deepEqual(at('u -> go(id) @accept(rule="ow|", reason="")', { rules }).items.map((i) => [i.insert, i.about]), [['own-rule', 'What it finds']]);
+  assert.equal(at('u -> go(id) @accept(rule="|")'), null, 'an app without the rules');
+  assert.equal(labels('u -> go(id) @slice(|"'), null);
+  assert.equal(labels('u -> go(id) @slice("|'), null, 'a model with no slices');
+  const used = 'u -> a(id) @slice("Lend a tool") @trigger(type=ui, name="Desk")\n  --[default]--> [went { id }]\nu -> go(id) ';
+  assert.deepEqual(labels(`${used}@slice("|")`), ['Lend a tool']);
+  assert.deepEqual(labels(`${used}@trigger(type=ui, name="|")`), ['Desk']);
+  assert.equal(at(`${used}@slice("L|")`).fresh, true, 'a slice may be new, so Enter keeps what is typed');
+  for (const none of ['@trigger(type=job, name="|")', '@trigger(type=ui, name=|)', '@slice("Lend a|")', '@story("|")']) assert.equal(labels(used + none, { forced: true }), null, none);
 });
 
 test('a namespaced annotation the model uses is offered on the same kind of statement (FR-023)', () => {

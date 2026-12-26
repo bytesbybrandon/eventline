@@ -403,7 +403,7 @@
   function noteFact(st, t) {
     var f = st.frame, fact = st.facts[st.facts.length - 1];
     if (!/^(?:facts|reads)$/.test(f.what)) return;
-    if (!f.item.length) { if (isWord(t)) st.facts.push({ name: t, alias: null, many: false }); return; }
+    if (!f.item.length) { if (isWord(t)) st.facts.push({ name: t, alias: null, many: false, on: f.what === 'facts' }); return; }
     if (!fact) return; // a star or an alias with no name before it
     if (last(f) === '.') fact.name += '.' + t; // Context.View, as a guard writes it
     else if (t === '*') fact.many = true;
@@ -432,8 +432,13 @@
   }
 
   var UNCLOSED = /^"(?!(?:[^"\\]|\\.)*"$)/;
-  /* A quote just opened after `key=` holds that key's value; any other open string is free text. */
-  function quotedValue(st, t) { return t === '"' && inValue(st.frame) ? st : null; }
+  /* A quote just opened after `key=` holds that key's value, and one that opens @slice( a slice's name; any other open string is free text. */
+  function quotedValue(st, t) {
+    var f = st.frame;
+    if (t !== '"') return null;
+    if (f.name === 'slice' && !f.item.length) f.item.push(t);
+    return inValue(f) || last(f) === t ? st : null;
+  }
 
   /**
    * The frames open at the end of a statement's text, or null when that end is in a string or a comment.
@@ -487,6 +492,8 @@
     reject: function (f) { return last(f, 2) === '-->' && isCommand(f) ? 'refusal' : null; },
     in: function (f, st) { return f.item.length === 5 && isCommand(f) && !st.noted ? 'boundary' : null; },
   });
+  /* After these an annotation takes one more name: a tag's "#", the next response and the event of a shape. */
+  var GOES_ON = table({ append: /^#$/, returns: /^(?:\||from)$/ });
   /* What goes after something of the item is written. */
   var PLACES = {
     top: function (f, st) {
@@ -497,7 +504,11 @@
     args: function (f) { return last(f) === '#' ? (f.tags ? 'tag' : null) : f.item[0] === '#' && last(f) === ':' ? 'parameter' : null; },
     params: function (f) { return last(f) === ':' ? 'type' : null; },
     service: function (f) { return last(f, 2) === 'kind' && last(f) === ':' ? 'service kind' : null; },
-    annotation: function (f) { return inValue(f) ? 'annotation value' : null; },
+    annotation: function (f) {
+      if (last(f) === '"' || (f.name === 'trigger' && inValue(f) && f.item[0] === 'name')) return 'annotation name';
+      if (inValue(f)) return 'annotation value';
+      return GOES_ON[f.name] && GOES_ON[f.name].test(last(f)) ? 'annotation key' : null;
+    },
     guard: function (f) { return /^[!<>=&|+*/%-]$/.test(last(f)) ? 'guard' : null; },
   };
 
@@ -779,6 +790,14 @@
     });
   }
 
+  /* The commands a read model can await: those that return a position (the unknown-await rule). */
+  function addAwaited(add, model) {
+    (model.commands || []).forEach(function (c) {
+      var records = c.always || (c.branches || []).some(function (b) { return b.emits && b.emits.length; });
+      if (c.position && records) add('command with @position', c.name, c.context, { line: c.line });
+    });
+  }
+
   /* The namespaced annotations the model writes, by what they go on (FR-023). */
   function addNamespaced(add, on, x) {
     (x.namespaced || []).forEach(function (a) { add('@' + on, a.namespace + '.' + a.name, null, { brackets: a.raw !== null }); });
@@ -809,6 +828,7 @@
     });
     addPolicies(names.add, model);
     addCommandParts(names.add, model);
+    addAwaited(names.add, model);
     return names.out;
   }
 
@@ -1189,23 +1209,74 @@
     return FILLS[e.values] ? FILLS[e.values](c) : [];
   }
 
+  /* What the caret's annotation holds, and what follows it in its statement: a command's own on [...] and branches. */
+  function insideNote(c) { return /[^(]*$/.exec(c.text.slice(0, c.from))[0] + /^[^)]*/.exec(c.after)[0]; }
+  function afterNote(c) { return c.own.slice(c.from + c.typed.length - c.statement.start).replace(/^[^)\n]*\)?/, ''); }
+
+  /**
+   * What @append can name: the tags, aliases and events the command reads in on [...], and its boundary (the unknown-append-item rule).
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement after the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function appendable(c) {
+    var text = afterNote(c), st = frameAt(text), head = c.frame.up.item, times = table();
+    var facts = (st ? st.facts : []).filter(function (f) { return f.on; });
+    var tag = c.text[c.from - 1] === '#';
+    var out = (text.match(/#[A-Za-z_][\w-]*(?=\s*:)/g) || []).map(function (t) { return Object.assign(option(tag ? t.slice(1) : t, 'tag read here'), { name: t.slice(1) }); });
+    if (tag) return out;
+    facts.forEach(function (f) { times[f.alias] = (times[f.alias] || 0) + 1; });
+    facts.forEach(function (f) { if (f.alias && times[f.alias] === 1) out.push(option(f.alias, 'alias of ' + f.name)); });
+    facts.forEach(function (f) { if (!times[f.name]) out.push(option(f.name, 'read here')); });
+    return head[4] === 'in' ? out.concat(option(head[6] === '.' ? head[7] : head[5], 'boundary')) : out;
+  }
+
+  /* What @returns can name: the events the command's own branches record (the unknown-return rule). */
+  function returnable(c) {
+    if (/^\s*\{/.test(c.after)) return []; // the name of a shape
+    return (afterNote(c).match(/-->\s*\[[^\]]*/g) || []).reduce(function (out, list) {
+      return out.concat(firstWords(list.replace(/^[^[]*\[/, '').replace(/\{[^}]*\}|\([^)]*\)/g, '')));
+    }, []).map(function (e) { return option(e, 'recorded here'); });
+  }
+
+  /* Names not in the brackets already: the parser refuses one written twice in @awaits. */
+  function notInside(source) {
+    return function (c) {
+      var there = insideNote(c).split(',').map(function (x) { return x.trim(); });
+      return source(c).filter(function (o) { return there.indexOf(o.label) < 0; });
+    };
+  }
+  var MODEL_NAMES = table({ awaits: notInside(named(['command with @position'])), append: notInside(appendable), returns: returnable });
+
+  /* The screens or slices the model names already, where one of them goes between quotes. */
+  function noteNames(c) {
+    if (c.frame.name === 'trigger') return c.text[c.from - 1] === '"' && /\btype\s*=\s*"?ui\b/.test(insideNote(c)) ? screens(c) : [];
+    return (uncommented(c.text).match(/@slice\(\s*"[^"\n]+(?=")/g) || []).map(function (t) { return option(t.slice(t.indexOf('"') + 1), 'slice'); }).sort(byLabel);
+  }
+
   /**
    * The bare values of an annotation, or its keys that are not written yet.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - CRAP Score: 5.0 measured; threshold <= 10
    * - Caching: none
    */
   function noteKeys(c) {
     var name = c.frame.name, a = table(ANNOTATIONS)[name];
     if (!a) return extensionValues(c, name);
+    if (MODEL_NAMES[name]) return MODEL_NAMES[name](c);
     var keyed = /^\s*=/.test(c.after); // the word before an "=" is a key, so only a value written as one fits
     if (a.values._) return a.values._.filter(function (v) { return !keyed || v.indexOf('=') > 0; }).map(function (v) { return option(keyed ? v.split('=')[0] : v, 'value of @' + name); });
-    var inside = /[^(]*$/.exec(c.text.slice(0, c.from))[0] + /^[^)]*/.exec(c.after)[0], seen = table();
+    var inside = insideNote(c), seen = table();
     return (a.form.match(KEY) || []).concat(Object.keys(a.values).map(function (k) { return k + '='; })).filter(function (k) {
       return !seen[k] && (seen[k] = true) && inside.indexOf(k) < 0;
     }).map(function (k) {
@@ -1214,8 +1285,9 @@
     });
   }
 
-  /* The fixed words of the key before the caret. */
+  /* The fixed words of the key before the caret, or the rules @accept can name, where the app passes them. */
   function noteValues(c) {
+    if (c.frame.name === 'accept' && c.frame.item[0] === 'rule') return (c.rules || []).map(function (r) { return Object.assign(option(r.id, 'rule'), { about: r.title }); });
     var a = table(ANNOTATIONS)[c.frame.name], key = c.frame.item[0];
     return ((a && table(a.values)[key]) || []).map(function (v) { return option(v, 'value of ' + key); });
   }
@@ -1244,15 +1316,16 @@
     annotation: annotations,
     'annotation key': noteKeys,
     'annotation value': noteValues,
+    'annotation name': noteNames,
     guard: guards,
     refusal: refusals,
     type: types,
     'service kind': function () { return SERVICE_KINDS.map(function (k) { return option(k, 'service kind'); }).sort(byLabel); },
   };
-  var FIXED = { 'service kind': 1, annotation: 1, 'annotation key': 1, 'annotation value': 1 }; // every value is offered, at once
+  var FIXED = { 'service kind': 1, annotation: 1, 'annotation key': 1, 'annotation value': 1, 'annotation name': 1 }; // every value is offered, at once
   var ALL = { 'service kind': 1, type: 1, annotation: 1, 'annotation key': 1, 'annotation value': 1 }; // short lists that are never cut
   // places where the typed word may be a name nothing has yet, so Enter must not swap in one that exists
-  var FRESH = { start: 1, event: 1, trigger: 1, published: 1, refusal: 1, type: 1, field: 1, worker: 1, arrow: 1 };
+  var FRESH = { start: 1, event: 1, trigger: 1, published: 1, refusal: 1, type: 1, field: 1, worker: 1, arrow: 1, 'annotation name': 1 };
 
   /**
    * The options that go on from the typed word, each text once.
@@ -1320,7 +1393,7 @@
   /**
    * Autocomplete suggestions at the caret: what its place takes, or null. `names` is a list from namesFrom, or a function that gives one,
    * called only where names can be offered. `about` is the library's EXPLANATIONS, once the app has them, and `extensions` the
-   * annotations of other tools. `fresh` says the typed word may be a new name: Enter then accepts only an option the arrows chose.
+   * annotations of other tools, and `rules` the library's RULES for @accept. `fresh` says the typed word may be a new name: Enter then accepts only an option the arrows chose.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -1336,6 +1409,7 @@
     p.after = o.text.slice(o.caret);
     if (!opens(p, o.forced)) return null;
     p.extensions = o.extensions;
+    p.rules = o.rules;
     p.own = uncommented(o.text).slice(p.statement.start, p.statement.end).replace(/\/\/[^\n]*/g, blank);
     p.names = (typeof o.names === 'function' ? o.names() : o.names) || [];
     var options = SOURCES[p.place](p);

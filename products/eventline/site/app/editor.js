@@ -119,7 +119,7 @@
       if (textarea.readOnly || textarea.selectionStart !== textarea.selectionEnd) return close();
       last = getModel() || last;
       var at = { text: textarea.value, caret: textarea.selectionStart, parse: root.eventline.parse, last: last };
-      var r = complete.suggest({ text: at.text, caret: at.caret, names: function () { return complete.namesAt(at); }, forced: forced, about: root.eventline.EXPLANATIONS });
+      var r = complete.suggest({ text: at.text, caret: at.caret, names: function () { return complete.namesAt(at); }, forced: forced, about: root.eventline.EXPLANATIONS, rules: root.eventline.RULES });
       if (!r) return close();
       result = r; active = r.fresh ? -1 : 0; paint();
     }

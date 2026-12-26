@@ -21,7 +21,7 @@ const KINDS = {
   start: NAME('actor', 'service', 'event', 'snippet'), arrow: NAME('worker', 'service'), trigger: NAME('event'), event: NAME('event'), published: NAME('event'),
   'read model': NAME('read model'), boundary: NAME('boundary'), command: NAME('command'), worker: NAME('worker', 'service'),
   step: NAME('command', 'read model', 'policy'), parameter: /^parameter$/, field: /^(?:field of [\w-]+|parameter)$/, tag: /^tag of [\w-]+$/,
-  guard: /^(?:alias of [\w-]+|read here|parameter|guard)$/, refusal: /^refusal$/, annotation: /^(?:annotation|used in this model)$/, 'annotation key': /^(?:key|value) of @[\w.-]+$/, 'annotation value': /^value of \w+$/, type: /^type$/, 'service kind': /^service kind$/,
+  guard: /^(?:alias of [\w-]+|read here|parameter|guard)$/, refusal: /^refusal$/, annotation: /^(?:annotation|used in this model)$/, 'annotation key': /^(?:(?:key|value) of @[\w.-]+|command with @position(?:, line \d+)?|tag read here|alias of [\w-]+|read here|boundary|recorded here)$/, 'annotation value': /^value of \w+$/, 'annotation name': /^(?:screen|slice)$/, type: /^type$/, 'service kind': /^service kind$/,
 };
 const WRONG_KIND = new Set(['on-facts', 'from-facts', 'view-from-view', 'unknown-boundary', 'unknown-context', 'flow-step', 'unknown-await', 'scenario-unknown-event', 'ambiguous-name']);
 const wrongKind = (model) => check(model).filter((f) => WRONG_KIND.has(f.rule)).map((f) => f.message).sort();
@@ -55,6 +55,7 @@ for (const [name, text] of MODELS) {
         let model;
         assert.doesNotThrow(() => { model = parse(next); }, what);
         assert.deepEqual(wrongKind(model).filter((m) => !base.includes(m)), [], what);
+        if (p.place === 'annotation key') assert.deepEqual(check(model).filter((f) => /^unknown-(?:append-item|return)$/.test(f.rule)), [], what);
         tried++;
       }
     }
