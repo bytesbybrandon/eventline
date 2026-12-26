@@ -26,6 +26,7 @@ The landing page covers five gaps in an example model written for it, [tool-libr
 The app opens that model with the answers given on the landing page in the same browser tab.
 
 In the app, pick an example or paste a model, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
+Beside the text, a blue mark means that a screen shows the line, and a red mark means that nothing covers it yet.
 The address keeps the example, the screen size, the open screen and its state, so a link opens the same view.
 The docs page takes the text of the checks and the output of `frontline-axi help` from this package, so a change here changes the page.
 All three are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
