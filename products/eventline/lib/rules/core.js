@@ -3,7 +3,7 @@
 const Model = require('../model');
 const { linkIssues } = require('../diagram/links');
 const { names: argNames, keys: sourceKeys } = require('./profile');
-const { SERVICE_KINDS } = require('../keywords');
+const { SERVICE_KINDS, ANNOTATION_TABLE } = require('../keywords');
 const { serviceKind } = require('../summary');
 const { splitTop } = require('../parser');
 const { idIssues, policyWho } = require('./ids');
@@ -13,7 +13,7 @@ const NAMING = {
   pascal: { re: /^[A-Z][A-Za-z0-9]*$/, hint: 'PascalCase, like AccountCreated' },
 };
 
-const TRIGGER_TYPES = ['ui', 'endpoint', 'cli', 'agent'];
+const TRIGGER_TYPES = ANNOTATION_TABLE.trigger.values.type;
 const ROUTE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/\S*$/;
 
 const finding = (severity, rule, message, line) => ({ severity, rule, message, line: line || '' });
@@ -262,7 +262,7 @@ const commandIssues = (model, f) => model.commands.flatMap((cmd) => {
 /* query-returns and projection-trigger. */
 function queryIssues(view) {
   const out = [];
-  if (view.query && !['one', 'list', 'page'].includes(view.query.returns)) out.push(finding('warn', 'query-returns', `Read model "${view.name}" has @query returns "${view.query.returns || ''}". Use one, list or page.`, view.line));
+  if (view.query && !ANNOTATION_TABLE.query.values.returns.includes(view.query.returns)) out.push(finding('warn', 'query-returns', `Read model "${view.name}" has @query returns "${view.query.returns || ''}". Use one, list or page.`, view.line));
   if (view.annotations.projection && view.triggers.length) out.push(finding('warn', 'projection-trigger', `Read model "${view.name}" is a @projection, which is never shown, but has a @trigger`, view.line));
   return out;
 }
@@ -422,7 +422,7 @@ function tagIssues(model) {
   return out;
 }
 
-const CONFIDENCE_LEVELS = ['high', 'medium', 'low'];
+const CONFIDENCE_LEVELS = ANNOTATION_TABLE.confidence.values.level;
 const CONFIDENCE_KEYS = new Set(['level', 'reason', 'asOf', '_']);
 
 /**

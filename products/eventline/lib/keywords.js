@@ -35,8 +35,47 @@ const SERVICE_KINDS = Object.freeze(['api', 'worker', 'scheduler', 'gateway']);
    The playground (via scripts/build-site.js), the docs grammar and the docs code recognizer all build from it. */
 const declarationPattern = (list = KEYWORDS) => `^(\\s*)(${list.map((k) => `${k.word}(?=${k.after})`).join('|')})`;
 
-/* The annotations eventline knows: every one the library reads, every one the language reference documents, and the free ones the docs name.
-   unknown-annotation warns on any other un-namespaced name; test/annotations-known.test.js keeps the list in step with lib/. */
-const ANNOTATIONS = Object.freeze(['accept', 'append', 'awaits', 'confidence', 'conflict', 'correlate', 'dedupe', 'description', 'eventual', 'fresh', 'hotspot', 'id', 'link', 'note', 'optional', 'planned', 'position', 'projection', 'query', 'returns', 'slice', 'source', 'split', 'state', 'story', 'strong', 'tags', 'time', 'trigger', 'update']);
+/* One annotation: what it goes on, the shortest form the parser takes ("|" is the caret's position), and the fixed words of its keys,
+   where `_` is the bare value. `on` holds the kernel's element names, plus `read` (a fact in from [...]) and `recorded` (an event where
+   it is recorded). The parser and the rules read their allowed values from here, and editor completion offers them. */
+const entry = (on, form = '', values = {}) => Object.freeze({ on: Object.freeze(on.split(' ')), form, values: Object.freeze(values) });
+const MODELED = 'command view policy boundary';
+const SLICED = 'command view policy';
 
-module.exports = { KEYWORDS, SERVICE_KINDS, ANNOTATIONS, declarationPattern };
+/* Every annotation the library reads, every one the language reference documents, and the free ones the docs name.
+   unknown-annotation warns on any other un-namespaced name; test/annotations-known.test.js keeps the list in step with lib/. */
+const ANNOTATION_TABLE = Object.freeze({
+  accept: entry(`${MODELED} worker`, '(rule="|", reason="")'),
+  append: entry('command', '(|name)'),
+  awaits: entry('view', '(|command)'),
+  confidence: entry('recorded', '(level="|")', { level: ['high', 'medium', 'low'] }),
+  conflict: entry('command', '(|fail)', { _: ['fail', 'retry=3'] }),
+  correlate: entry(SLICED, '(|field)'),
+  dedupe: entry(SLICED, '(|field)'),
+  description: entry('command view', '("|")'),
+  eventual: entry('read'),
+  fresh: entry('read', '<|5s>'),
+  hotspot: entry(MODELED, '("|")', { kind: ['question', 'assumption', 'request'], category: ['action', 'data', 'next', 'rule', 'example', 'view', 'who', 'time'], status: ['open', 'resolved'] }),
+  id: entry(`${MODELED} event context actor service worker`, '(|name)'),
+  link: entry(MODELED, '(url="|")'),
+  note: entry(`${MODELED} actor service worker context`, '("|")'),
+  optional: entry('read'),
+  planned: entry(SLICED),
+  position: entry('command'),
+  projection: entry('view'),
+  query: entry('view', '(returns=|one)', { returns: ['one', 'list', 'page'] }),
+  returns: entry('command', '(|event)'),
+  slice: entry(SLICED, '("|")'),
+  source: entry('command', '(system="|")'),
+  split: entry('boundary command', '(|refuse)', { _: ['refuse', 'accept'] }),
+  state: entry(SLICED, '("|")'),
+  story: entry(SLICED, '("|")'),
+  strong: entry('read'),
+  tags: entry('event', '(|name: field)'),
+  time: entry('boundary', '(window="|")'),
+  trigger: entry('command view', '(type=|ui, name="")', { type: ['ui', 'endpoint', 'cli', 'agent'] }),
+  update: entry('view', '(|inline)', { _: ['inline', 'async'] }),
+});
+const ANNOTATIONS = Object.freeze(Object.keys(ANNOTATION_TABLE));
+
+module.exports = { KEYWORDS, SERVICE_KINDS, ANNOTATION_TABLE, ANNOTATIONS, declarationPattern };

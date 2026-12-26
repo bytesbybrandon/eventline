@@ -13,7 +13,7 @@
 
 ## PR B: annotations and the word table (User Story 2)
 
-- [ ] T009 [US2] The table in `lib/keywords.js`, data-model.md's `One entry of the annotation table`; the rules and the parser read their values from it, and completion its usual types and the words that stand only outside a context (FR-003, FR-004, FR-012)
+- [x] T009 [US2] The table in `lib/keywords.js`, data-model.md's `One entry of the annotation table`; the rules and the parser read their values from it, and completion its usual types and the words that stand only outside a context (FR-003, FR-004, FR-012)
 - [ ] T019 [US2] Four review findings: a top-level name that a context also defines, an event list with no indentation, a dotted read model in a guard, and a "{" in a note in a context's header
 - [ ] T018 [US2] The sentences in their own file, loaded after productline's page, with the main script's growth measured before anything is cut (FR-014, SC-006)
 - [ ] T010 [US2] The places after `@` and in an annotation, with FR-022's list and FR-023's names from the model
