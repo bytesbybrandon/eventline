@@ -21,18 +21,18 @@ test("the four diagrams are the engine's, in its order, with eventline's reasons
 });
 
 test("options and file names are eventline's", () => {
-  assert.deepEqual(engineOptions(true, "", false), { showUnused: true, profile: "core" });
+  assert.deepEqual(engineOptions(true, "", false, "core"), { showUnused: true, profile: "core" });
   assert.deepEqual(DIAGRAMS.map((d) => fileName(d.kind)), ["event-model.svg", "context.svg", "context-map.svg", "flow.svg"]);
   assert.ok(isEmpty(ev.parse("system A {}\n")));
   assert.ok(!isEmpty(ev.parse("A -> open(id)\n  --[default]--> [opened { id }]\n")));
 });
 
 test("one context and links exclude each other, as the engine asks", () => {
-  assert.deepEqual(engineOptions(false, "A", true), { showUnused: false, profile: "core", context: "A" });
-  assert.equal(engineOptions(false, "", true).links, true);
+  assert.deepEqual(engineOptions(false, "A", true, "core"), { showUnused: false, profile: "core", context: "A" });
+  assert.equal(engineOptions(false, "", true, "core").links, true);
   const m = ev.parse("context A {\n  U -> a(id)\n    @link(url=\"https://example.com/a\")\n    --[default]--> [a-done { id }]\n}\ncontext B {\n  U -> b(id)\n    --[default]--> [b-done { id }]\n}\nflow F { b, b-done }\n");
-  for (const links of [true, false]) for (const context of ["A", ""]) ev.render(m, "eventmodel", "svg", "dark", engineOptions(false, context, links));
-  const hrefs = [...ev.render(m, "eventmodel", "svg", "dark", engineOptions(false, "", true)).matchAll(/class="lnk-badge" href="([^"]*)"/g)].map((x) => x[1]);
+  for (const links of [true, false]) for (const context of ["A", ""]) ev.render(m, "eventmodel", "svg", "dark", engineOptions(false, context, links, "core"));
+  const hrefs = [...ev.render(m, "eventmodel", "svg", "dark", engineOptions(false, "", true, "core")).matchAll(/class="lnk-badge" href="([^"]*)"/g)].map((x) => x[1]);
   assert.deepEqual(hrefs.map(linkedBox).map((to) => to?.node), ["actor:u", undefined, "actor:u", "flow:F:1"]);
   assert.ok(hrefs.every(safeHref) && hrefs.includes("https://example.com/a"));
   assert.deepEqual(linkedBox("./context-map.svg"), { diagram: "contextmap", node: null });
@@ -48,7 +48,7 @@ test("one parsed model serves every diagram: rendering leaves it as a fresh pars
   for (const f of fs.readdirSync(new URL("examples/", root)).filter((n) => n.endsWith(".dsl"))) {
     const text = fs.readFileSync(new URL(`examples/${f}`, root), "utf8");
     const model = ev.parse(text);
-    for (const d of diagramsOf(model)) if (!d.reason) for (const loose of [false, true]) ev.render(model, d.kind, "svg", "dark", engineOptions(loose));
+    for (const d of diagramsOf(model)) if (!d.reason) for (const loose of [false, true]) ev.render(model, d.kind, "svg", "dark", engineOptions(loose, "", false, "core"));
     assert.deepEqual(model, ev.parse(text), f);
   }
 });

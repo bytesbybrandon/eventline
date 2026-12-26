@@ -22,10 +22,10 @@ async function withText(page: Page, text: string) {
 }
 
 test.describe("completion", () => {
-  test("two letters open at most 8 suggestions, names first with their kind; one letter opens nothing", async ({ page }) => {
+  test("one letter opens at most 8 suggestions where a word can go, names first with their kind, and an empty word opens nothing", async ({ page }) => {
     await withText(page, billing);
     await parsed(page);
-    await page.keyboard.type("\nCu");
+    await page.keyboard.type("\nC");
     await expect(list(page)).toBeVisible();
     expect(await options(page).count()).toBeLessThanOrEqual(8);
     await expect(options(page).first()).toContainText("Customer");
@@ -41,7 +41,8 @@ test.describe("completion", () => {
     const n = await options(page).count();
     const active = () => modelText(page).getAttribute("aria-activedescendant");
     const id = await list(page).getAttribute("id");
-    await expect.poll(active).toBe(`${id}-0`);
+    await expect.poll(active).toBeNull(); // none is chosen where the word may be a new name (spec 079 FR-031)
+    await expect(options(page).first()).toHaveAttribute("aria-selected", "false");
     await page.keyboard.press("ArrowUp");
     await expect.poll(active).toBe(`${id}-${n - 1}`);
     await expect(options(page).nth(n - 1)).toHaveAttribute("aria-selected", "true");
@@ -49,10 +50,27 @@ test.describe("completion", () => {
     await expect.poll(active).toBe(`${id}-0`);
   });
 
-  test("Enter inserts a snippet with its caret, and Ctrl+Z takes the insertion back in one step", async ({ page }) => {
+  test("where the word may be a new name, Enter is a new line and Tab still takes the first option", async ({ page }) => {
+    await withText(page, billing);
+    await parsed(page);
+    await page.keyboard.type("\nCustomer -> cancel(invoiceId)\n--[default]--> [\ninvoice");
+    await expect(list(page)).toBeVisible();
+    await expect(modelText(page)).not.toHaveAttribute("aria-activedescendant", /./);
+    await page.keyboard.press("Enter");
+    await expect(list(page)).toBeHidden();
+    expect((await sel(page)).value).toMatch(/\n\s*invoice\n\s*\n?\s*\]$/);
+    await withText(page, billing);
+    await parsed(page);
+    await page.keyboard.type("\nCustomer -> cancel(invoiceId)\n--[default]--> [\ninvoice");
+    await page.keyboard.press("Tab");
+    expect((await sel(page)).value).toMatch(/invoice-[a-z-]+\s*\]$/);
+  });
+
+  test("Enter inserts a chosen snippet with its caret, and Ctrl+Z takes the insertion back in one step", async ({ page }) => {
     await withText(page, "");
     await page.keyboard.type("act");
     await expect(options(page).first()).toContainText("actor");
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     expect(await sel(page)).toEqual({ value: "actor  { auth: session }", start: 6, end: 6 });
     await page.keyboard.press("Control+z");
@@ -109,12 +127,34 @@ test.describe("completion", () => {
     await parsed(page);
     await page.keyboard.type("\nCustomer -> \n");
     await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "error");
-    await page.keyboard.type("InvoiceS");
+    await page.keyboard.type("from [InvoiceS");
     await expect(options(page).filter({ hasText: "InvoiceStatus" })).toHaveCount(1);
     await (await openProjects(page)).getByRole("menuitem", { name: "New project" }).click();
     await expect(modelText(page)).toBeFocused();
-    await page.keyboard.type("InvoiceS");
+    await page.keyboard.type("from [InvoiceS");
     await expect(options(page).filter({ hasText: "InvoiceStatus" })).toHaveCount(0);
+  });
+
+  // Spec 079 rows 1 to 4: the list holds what the caret's place takes.
+  test("a boundary comes with its keys after in, and each list offers only its own kind", async ({ page }) => {
+    await withText(page, billing);
+    await parsed(page);
+    await page.keyboard.type("\nCustomer -> cancel(invoiceId) in I");
+    await expect(options(page)).toHaveCount(1);
+    await expect(options(page).first()).toContainText("Invoice(invoiceId)");
+    await expect(options(page).first()).toContainText("boundary, line");
+    await page.keyboard.press("Enter");
+    expect((await sel(page)).value).toMatch(/ in Invoice\(invoiceId\)$/);
+    await page.keyboard.type("\nfrom [i");
+    await expect(options(page).first()).toContainText("InvoiceStatus");
+    for (const o of await options(page).all()) await expect(o).toContainText("read model");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("End");
+    await page.keyboard.type("nvoiceStatus(invoiceId)");
+    await page.keyboard.press("End");
+    await page.keyboard.type("\n--[default]--> [invoice-opened { a");
+    await expect(options(page).first()).toContainText("accountId");
+    await expect(options(page).first()).toContainText("field of invoice-opened");
   });
 
   test("the editor is a labelled combobox that owns its listbox and says how to leave it", async ({ page }) => {
@@ -129,7 +169,7 @@ test.describe("completion", () => {
 
   test("when the editor goes, as Add Architecture moves it, no list or outline is left and one key types one character", async ({ page }) => {
     await withText(page, billing);
-    await page.keyboard.type("\nsy");
+    await page.keyboard.type("\nac");
     await expect(list(page)).toBeVisible();
     await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "error");
     await addArchitecture(page).click();

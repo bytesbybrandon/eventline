@@ -2,6 +2,7 @@ import { useId, useRef } from "react";
 import { toast } from "sonner";
 import { Layers, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FindingMarks } from "@/components/model/FindingMarks";
 import { ModelEditor, type EditorHandle } from "@/components/model/ModelEditor";
 import { StatusLine } from "@/components/model/StatusLine";
 import type { ProjectTab } from "@/hooks/use-project";
@@ -15,6 +16,10 @@ interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "
   editor?: React.RefObject<EditorHandle | null>;
   /** The model is drawn beside the text. */
   drawn?: boolean;
+  /** The worst finding on each line that has one. */
+  found?: React.ComponentProps<typeof FindingMarks>["found"];
+  /** What stands under the status line. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -24,12 +29,12 @@ interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render apart from the editor
- * - Cyclomatic Complexity (CC): 6, and 7 in format, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 7, and 7 in format, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e-productline covers each branch; target >= 70%
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ModelPanel({ p, className, editor: given, drawn, ...marks }: Props) {
+export function ModelPanel({ p, className, editor: given, drawn, found, children, ...marks }: Props) {
   const statusId = useId();
   const own = useRef<EditorHandle>(null);
   const editor = given ?? own;
@@ -54,7 +59,9 @@ export function ModelPanel({ p, className, editor: given, drawn, ...marks }: Pro
         onLeave={p.flush}
         {...marks}
       />
+      {found && <FindingMarks key={`marks-${p.serial}`} found={found} />}
       <StatusLine id={statusId} status={p.status} drawn={drawn} readOnly={p.readOnly} onFormat={format} />
+      {children}
 
       {!p.readOnly && !p.unreadable && (
         p.on ? (

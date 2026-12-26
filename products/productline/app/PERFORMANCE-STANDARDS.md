@@ -16,15 +16,15 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/` | public page | 200 kB | 160.14 kB |
 | archline | `/docs/<slug>` | public page | 200 kB | 173.45 kB |
 | archline | `/app` | tool page | 285 kB | 260.27 kB |
-| productline | `/` | tool page | 285 kB | 271.82 kB |
-| productline | the drawing, loaded after `/` | chunk | 80 kB | 68.06 kB |
+| productline | `/` | tool page | 285 kB | 277.76 kB |
+| productline | the drawing, loaded after `/` | chunk | 80 kB | 69.36 kB |
 | frontline | `/` | public page | 200 kB | 184.35 kB |
 | frontline | `/docs` | public page | 200 kB | 187.36 kB |
-| frontline | `/app` | tool page | 285 kB | 204.76 kB |
+| frontline | `/app` | tool page | 285 kB | 209.53 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
-The drawing is the pane beside the Model's text and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
+The drawing is the pane beside the Model's text, the list of what the checks find, and eventline's engine; `/` works without it, and its limit is its own (spec 078 FR-004).
 A new build or route is added to `BUILDS` in that script with one of these two ceilings.
 A pull request that changes a route's weight reports each route before and after.
 
@@ -38,9 +38,9 @@ A budget is the pause before the work plus the work, written as both, so a longe
 | archline, productline | the redrawn architecture diagram | 140 ms | < 160 ms | < 300 ms | `e2e-productline/follow.spec.ts` (spec 071 SC-001) | 146 to 155 ms on `billing.dsl` and `twitter-pure.dsl` |
 | archline, productline | the second tab's text and diagram | 2 s store burst | < 500 ms | < 2.5 s | `e2e-productline/tabs.spec.ts` (spec 071) | not recorded |
 | productline | the editor's text and highlighting | none | < 50 ms | < 50 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-002) | 2.4 to 23.1 ms on both models |
-| productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-003) | 141.9 to 149.2 ms on both models |
-| productline | the redrawn model | 140 ms | < 160 ms | < 300 ms | `e2e-productline/drawing-timing.spec.ts` (spec 078 SC-001) | 147.6 to 152.9 ms on `twitter-pure.dsl`, 186.9 to 233.3 ms on `model-30k.dsl` |
-| productline | one context of a large model, from the press on its card | none | < 100 ms | < 100 ms | `e2e-productline/contexts.spec.ts` (spec 078 SC-003) | 11.0 to 18.7 ms on `model-large.dsl` |
+| productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-003) | 141.9 to 150.2 ms on both models |
+| productline | the redrawn model | 140 ms | < 160 ms | < 300 ms | `e2e-productline/drawing-timing.spec.ts` (spec 078 SC-001) | 147.6 to 152.9 ms on `twitter-pure.dsl`, 183.0 to 233.3 ms on `model-30k.dsl` |
+| productline | one context of a large model, from the press on its card | none | < 100 ms | < 100 ms | `e2e-productline/contexts.spec.ts` (spec 078 SC-003) | 10.4 to 25.9 ms on `model-large.dsl` |
 | frontline | the report and the wireframe | 300 ms | < 200 ms | < 500 ms | `e2e-frontline/budget.spec.ts` (spec 075) | 303.5 to 321.2 ms on `twitter-ui.dsl` |
 | frontline | the screens, after an action in the coverage panel | none | < 300 ms | < 300 ms | `e2e-frontline/budget.spec.ts` (spec 081 FR-027) | 69 to 137 ms on `tool-library.dsl` ten times over, 45 kB |
 | frontline | the message on the landing page's screen | none | < 100 ms | < 100 ms | `e2e-frontline/landing.spec.ts` (spec 076 FR-020) | 13.8 to 26.4 ms on `tool-library.dsl` |

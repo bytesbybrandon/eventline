@@ -32,14 +32,14 @@ Every phase is one pull request and ends the same way (E):
 
 ## Phase 3: The full design in the plain theme (FR-011 to FR-017, FR-026), after phase 1
 
-- [ ] T014 `test/design.test.js`: labels (FR-012, with `Page` alone and an acronym); states; red marks; every text of a hostile model shown as text; no script and no address in the page; every link has its target.
-- [ ] T015 `src/tokens.js` with `PLAIN` only; `src/design.js` with `human`, `statesOf`, `drawScreen`, `drawPage` and `CSS`; the `./design` entry in `package.json`.
-- [ ] T016 `bin/cli.mjs`: `design`, its `-o` guards, its result; goldens and README.
-- [ ] T017 A Playwright test with the network off and scripts off: every screen, state and stop by click and by keyboard, the back button, axe with no serious finding.
-- [ ] T018 The page's size and time at 1, 10 and 50 times; send them to the team lead before cutting anything if the page is large; bench row and budget.
-- [ ] T019 A route weight run shows the landing page does not load `src/design.js`; then E.
+- [x] T014 `test/design.test.js`: labels (FR-012, with `Page` alone and an acronym); states; red marks; every text of a hostile model shown as text; no script and no address in the page; every link has its target.
+- [x] T015 `src/tokens.js` with `PLAIN` only; `src/design.js` with `human`, `statesOf`, `drawScreen`, `drawPage` and `CSS`; the `./design` entry in `package.json`.
+- [x] T016 `bin/cli.mjs`: `design`, its `-o` guards, its result; goldens and README.
+- [x] T017 A Playwright test with the network off and scripts off: every screen, state and stop by click and by keyboard, the back button, axe with no serious finding.
+- [x] T018 The page's size and time at 1, 10 and 50 times; send them to the team lead before cutting anything if the page is large; bench row and budget.
+- [x] T019 A route weight run shows the landing page does not load `src/design.js`; then E.
 
-## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3; its release waits for the owner on decision 4
+## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3
 
 - [ ] T020 `test/tokens.test.js`: the mock's two files; the standard's form; each accepted short form; aliases, a loop, a missing target; `$type` from a group, left out, and wrong; a set name on top, and two; every problem of FR-042 with its message; style-breaking text; a round trip of `writeTokens`.
 - [ ] T021 `src/tokens.js`: `readTokens`, `writeTokens` and the contrast rule, from one table of names.

@@ -1,7 +1,7 @@
 // The wireframe page: one self-contained HTML file, plain grey as contract 1 draws it, every citation a link into the numbered model.
 import { coverageItems, gapLine, findingLine, usedBy } from './report.js';
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cite = (a, b) => `<a class="cite" href="#L${a}">:${a}${b && b !== a ? `-${b}` : ''}</a>`;
 const gap = (text, line) => `<div class="gap">${esc(text)}${line ? ` ${cite(line)}` : ''}</div>`;
 const tag = (t) => `<span class="tag">${t}</span>`;

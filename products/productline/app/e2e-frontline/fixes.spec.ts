@@ -171,12 +171,12 @@ for (const width of [1150, 390]) {
 test("the editor offers the model's own names, under the caret", async ({ page }) => {
   await open(page, "billing", "7 gaps");
   await model(page).press("Control+End");
-  await page.keyboard.type("// Invoice\nOverdue");
+  await page.keyboard.type("// Invoice\nfrom [Overdue");
   const list = page.getByRole("listbox");
   await expect(list.getByRole("option", { name: /OverdueInvoices/ })).toBeVisible();
   const [box, pane] = await Promise.all([list.boundingBox(), model(page).boundingBox()]);
   expect(box!.y).toBeGreaterThan(pane!.y);
   expect(box!.y + box!.height).toBeLessThanOrEqual(pane!.y + pane!.height + 1);
   await page.keyboard.press("Enter");
-  await expect(model(page)).toHaveValue(/OverdueInvoices$/);
+  await expect(model(page)).toHaveValue(/from \[OverdueInvoices\]$/);
 });

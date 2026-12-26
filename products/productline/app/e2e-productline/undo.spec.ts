@@ -95,7 +95,7 @@ for (const [from, to] of [["Architecture", "Model"], ["Model", "Architecture"]])
     await typeThenSwitch(page, to);
     await page.keyboard.type("rea");
     await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeVisible();
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
     await expect(modelText(page)).toHaveValue(new RegExp("// typed\\nreadmodel"));
     await steps(page, [typed, billing]);
   });
