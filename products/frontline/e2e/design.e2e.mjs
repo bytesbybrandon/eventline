@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { frontline, flowsOf } from '../src/index.js';
-import { drawPage } from '../src/design.js';
+import { drawPage, readTokens, writeTokens, TOKENS, PLAIN } from '../src/design.js';
 
 const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
 const { check } = createRequire(import.meta.url)('eventline-axi');
@@ -25,11 +25,18 @@ Ann -> verifySubscriptionPaymentMethod(subscriptionPaymentMethodVerificationRefe
 flow VerifySubscriptionPaymentMethodVerification { verifySubscriptionPaymentMethod }
 `;
 fs.writeFileSync(path.join(dir, 'long.dsl'), LONG);
-const pages = [...MODELS.map(at), path.join(dir, 'long.dsl')].map((m) => {
-  const file = path.basename(m);
-  const r = frontline(fs.readFileSync(m, 'utf8'), { parse, check, file });
+// The mock's two brands, and one with every size at its largest and text that needs the contrast rule.
+const MOCKS = '../../../specs/068-frontline/mocks/models/';
+const largest = { ...PLAIN, ...Object.fromEntries(TOKENS.filter(([, kind]) => kind === 'dimension').map(([name, , , , [, max]]) => [name, `${max}px`])), 'color.canvas': '#777777', 'color.accent': '#ffee00', 'color.nav': '#808080' };
+const brand = (name) => fs.readFileSync(at(`${MOCKS}${name}.tokens.json`), 'utf8');
+const pages = [...MODELS.map((m) => [at(m)]), [path.join(dir, 'long.dsl')], [at(MODELS[0]), 'tool-library', brand('tool-library')], [at(MODELS[1]), 'billing', brand('billing')], [at(MODELS[0]), 'largest', writeTokens(largest)]].map(([m, tokens, text]) => {
+  const model = path.basename(m);
+  const file = tokens ? `${model} in ${tokens}` : model;
+  const r = frontline(fs.readFileSync(m, 'utf8'), { parse, check, file: model });
   const out = path.join(dir, `${file}.html`);
-  fs.writeFileSync(out, drawPage(r, { file }));
+  const read = tokens && readTokens(text);
+  if (read) assert.deepEqual(read.problems, []);
+  fs.writeFileSync(out, drawPage(r, { file: model, ...(read && { theme: read.theme, tokens }) }));
   return { file, r, url: pathToFileURL(out).href };
 });
 
@@ -81,7 +88,9 @@ for (const { file, r, url } of pages) {
       for (let stop = 1; stop <= flow.stops.length; stop++) {
         const next = shown(page).locator('.is-next, .p-next').first();
         for (let tabs = 0; tabs < 60 && !(await next.evaluate((e) => e === document.activeElement)); tabs++) await page.keyboard.press('Tab');
-        assert.notEqual(await outline(next, 'focus'), await outline(next, 'blur'), `stop ${stop}: the focus shows`);
+        // Focus adds a light ring, to the one the next button has too, so it shows on a dark brand.
+        const light = async (act) => (await outline(next, act)).split('rgb(255, 255, 255)').length - 1;
+        assert.equal(await light('focus') - await light('blur'), 1, `stop ${stop}: the focus shows`);
         await next.focus();
         await page.keyboard.press('Enter');
         assert.equal(await idOf(page), stop < flow.stops.length ? `f${i + 1}-${stop + 1}` : `f${i + 1}-end`);

@@ -1,51 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "3757fbd12cda28662b567443460ae868ef77dea58551bcdf8cfc7be0e341e4a6",
-  "source_fingerprint": "f2a17cb7fbbd31a7f38d6907ed2c7735f147275ba89faa1262257973319cde58",
-  "checkpoint_hash": "b425f4f5680b3801dc1388afff91a7b2d4fe33df4da4dd0fa959aef11c3be87a",
+  "plan_hash": "4eca84b14b0aa0e3f845986bce5b1ec80135fa1e7df97cd1a504e5627cd9350b",
+  "source_fingerprint": "68781a53c96d5024e5622dffcb91f593454ef06b5b02bdcf80a34d0b7b6cbda4",
+  "checkpoint_hash": "b2a42c343209988ce80c16fffe9ea9f41c3609f97adf88f74c67fc1572cfb675",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/eventline/docs/LANGUAGE.md",
-      "status": "completed",
-      "output_hash": "87bc10479702c612939fdb0e4bad93b2f5e4a69f500906da13299a6ca6b4f0da"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/eventline/docs/INTERVIEW_SIMULATION.md",
-      "status": "completed",
-      "output_hash": "2ad09433a462c422ea360b4e18e19ef4cfb625bd49edcf09ff1da5fc645f0c6c"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "products/eventline/docs/ARCHITECTURE.md",
-      "status": "completed",
-      "output_hash": "c753b9b174b5c76af52d306badc87d81d059a1927e4471c79ecd24e41965035a"
-    },
-    {
-      "id": "OP-004",
-      "type": "edit",
-      "path": "CONTRIBUTING.md",
-      "status": "completed",
-      "output_hash": "8faa8b224da03c3f0c0ecb666ccc328fbc4764f1a64604119f00fcec04fae74e"
-    },
-    {
-      "id": "OP-005",
-      "type": "edit",
-      "path": "products/eventline/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "4843582667d4101a99d2dca31fb0b65db3647b788f56bfc5209202324b30b271"
-    },
-    {
-      "id": "OP-006",
-      "type": "edit",
       "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "52b46a51b6af54960f2a66b14ea48942122ba70a09f90b15236c5359a324b539"
+      "output_hash": "73c1a61e7306089cc7f93a2484e3e6947646df9ac0cdbf9bf73b12635dfb632c"
     }
   ]
 }

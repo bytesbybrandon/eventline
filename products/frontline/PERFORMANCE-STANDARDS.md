@@ -37,7 +37,7 @@ Near-linear means the 50x over 10x time ratio is at most 1.1 times the model's o
 The engine run passes, at 5.04 to 5.08 times, and the report passes, at 4.92 to 5.21 times.
 The flows miss it narrowly, at 5.66 to 5.68 times over three runs, with no scan in a loop: the time for each copy of the model rises by about a third from 10x to 200x, as the indexes outgrow the processor's cache, where a scan would multiply it by 20.
 The wireframe misses, at 6.67 to 7.13 times, as a memory effect of building a large page and not a loop in frontline; the target stays (see the audit).
-The design page misses, at 17.65 to 18.42 times, because each screen links to every screen the same person uses, and at 50x one person uses all 150: those links are 1.9 of the page's 2.6 MB, and the rest of the page grows 4.8 times.
+The design page misses, at 17.65 to 18.85 times, because each screen links to every screen the same person uses, and at 50x one person uses all 150: those links are 1.9 of the page's 2.6 MB, and the rest of the page grows 4.8 times.
 
 ## Complexity budget
 
@@ -139,7 +139,7 @@ for (const s of screens) for (const part of s.parts) show(model.readModels.find(
 | Engine run | P0 | 2026-12-25 | meets; near-linear at 5.04 to 5.08 times against 5.5, where it was 7.99 to 8.10 times before `actorOf` and `readersOf` used indexes built once per model and `fromLine` split the text once (see the appendix) |
 | Wireframe | P0 | 2026-12-25 | meets the time budgets; misses near-linear at 6.67 to 7.13 times, a memory effect at size (see the appendix) |
 | Report | P0 | 2026-12-25 | meets |
-| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 427 functions, `scripts/` included, highest CC 12, highest CRAP 12 (`stopOf`), 22 below their tier's branch coverage, none over the CRAP limit that fails CI |
+| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 507 functions, `scripts/` included, highest CC 12, highest CRAP 12 (`stopOf`), 22 below their tier's branch coverage, none over the CRAP limit that fails CI |
 
 ## Appendix: scaling fix, before and after, 2026-12-25
 

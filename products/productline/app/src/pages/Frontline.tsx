@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFixes } from "@/hooks/use-fixes";
+import { useBack } from "@/hooks/use-back";
 import { download, useModels } from "@/hooks/use-models";
 import type { Target } from "@/hooks/use-light";
 import { useModelPane } from "@/hooks/use-model-pane";
@@ -26,8 +28,10 @@ import twitterUi from "@/examples/frontline/twitter-ui.dsl?raw";
 const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi, "tool-library": toolLibrary };
 const MODELS = Object.keys(EXAMPLES);
 const PAGE = "Wireframe page";
+const TOO_LARGE = { ok: false, message: "This model is too large to draw", line: undefined } as const;
 // The status line: the CLI's error, and that the screens shown are older when there are any; else what a pressed button would record.
-const say = (error: string, kept: boolean, said: string) => (error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
+// ModelNotice says that a model is too large.
+const say = (error: string, kept: boolean, said: string) => (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
 
 const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: string; values: [string, string][]; value: string; onPick: (v: string) => void }) => (
   <fieldset className="pick">
@@ -43,14 +47,15 @@ const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: s
 
 /**
  * Runs the engine on the text, at once for an example and 300 ms after typing stops, and keeps the last result that parsed.
+ * A text over the limit for files is not run: at 988 kB the engine and the board hold the page for half a minute.
  * Marks pl:status and pl:painted after each run, for the keypress budget (e2e-frontline/budget.spec.ts).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per run in the model's size
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its run effect 2, its timer 4 and its mark effect 2; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its run effect 2, its timer 5 and its mark effect 2; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useRun(text: string, typed: React.MutableRefObject<boolean>) {
@@ -62,7 +67,7 @@ function useRun(text: string, typed: React.MutableRefObject<boolean>) {
   const [runs, setRuns] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => {
-      const r = runFrontline(text);
+      const r = text.length > MOST ? TOO_LARGE : runFrontline(text);
       if (r.ok) { setShown(r); setFrom(text); }
       setError(r.ok ? "" : r.message);
       setLine(r.ok ? undefined : r.line);
@@ -164,12 +169,12 @@ function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull 
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function StateBar({ shown, open, ui, full, onShow }: Bar & { open: Screen | null }) {
+function StateBar({ shown, open, ui, full, error, onShow }: Bar & { open: Screen | null; error: string }) {
   const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
   return (
           <div className="bar" inert={full}>
@@ -181,7 +186,7 @@ function StateBar({ shown, open, ui, full, onShow }: Bar & { open: Screen | null
                 ))}
               </>
             ) : (
-              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.` : "Reading the model."}</span>
+              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.` : error ? "No screens to show." : "Reading the model."}</span>
             )}
           </div>
   );
@@ -276,9 +281,12 @@ const Frontline = () => {
     clear();
   }, [key, text, clear]);
   // The text on the page would be lost: it is not kept, or another tab holds another one (spec 082 FR-012).
-  const sure = () => !models.atRisk() || confirm(`${name} is not kept with your last changes. Leave it anyway?`);
+  // A change is saved half a second later, so it is saved now to learn whether it can be.
+  const sure = () => { models.flush(); return !models.atRisk() || confirm(`${name} is not kept with your last changes. Leave it anyway?`); };
+  useBack(sure);
   const swap = (open: () => void) => { if (!sure()) return false; const was = models.view.key; open(); if (models.view.key !== was) show(null); return true; };
-  const pick = (to: string) => { if (swap(() => models.pick(to)) && to === NEW && !pane.hidden) requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#model-name")!.select()); };
+  // The focus moves before the press ends (flushSync): a frame later, it would take the words of a person who already types elsewhere.
+  const pick = (to: string) => { if (flushSync(() => swap(() => models.pick(to))) && to === NEW && !pane.hidden) document.querySelector<HTMLInputElement>("#model-name")!.select(); };
   const files = async (chosen: File[]) => {
     const read = await Promise.all(chosen.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0))) })));
     if (read.length) swap(() => models.add(read));
@@ -289,9 +297,11 @@ const Frontline = () => {
   const remove = (id: string) => {
     if (id === at && !sure()) return;
     const was = key;
-    models.remove(id);
-    if (models.view.key !== was) show(null);
-    requestAnimationFrame(() => document.getElementById("undo-delete")?.focus());
+    flushSync(() => {
+      models.remove(id);
+      if (models.view.key !== was) show(null);
+    });
+    document.getElementById("undo-delete")?.focus();
   };
   // Undo goes away with its message, so the focus goes to the menu.
   const restore = () => { if (swap(models.restore)) document.querySelector<HTMLElement>(".models__button")!.focus(); };
@@ -307,7 +317,7 @@ const Frontline = () => {
       >
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
           <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
-          <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} onShow={show} />
+          <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} error={error} onShow={show} />
           {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">

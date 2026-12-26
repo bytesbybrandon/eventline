@@ -2,9 +2,9 @@
 // Its own entry, frontline-axi/design, so that a page which only runs the engine does not load it.
 import { esc } from './html.js';
 import { walk } from './flows.js';
-import { TOKENS, PLAIN } from './tokens.js';
+import { PLAIN, styleOf } from './tokens.js';
 
-export { PLAIN };
+export { TOKENS, PLAIN, readTokens, writeTokens } from './tokens.js';
 
 /**
  * A model's name as a label (FR-012): an ending Page, Screen or Id dropped, split at capitals, - and _, written as a sentence.
@@ -113,21 +113,22 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
 
 /**
  * One screen of frontline()'s result as the full design, for a state of statesOf(screen).
+ * theme is what readTokens gave, left out for the plain one.
  * press is the part of the screen to mark, whose button links to next; to(screen) gives the address of another screen.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S) index per result
- * - Cyclomatic Complexity (CC): 5 measured, its helpers at most 6; target <= 12
+ * - Cyclomatic Complexity (CC): 7 measured, its helpers at most 6; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 6.0 measured, its highest helper; threshold <= 15
+ * - CRAP Score: 7.0 measured; threshold <= 15
  * - Caching: the navigation index, in a WeakMap keyed by the result
  */
-export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', to = (s) => `#${encodeURIComponent(s.name)}` }) {
+export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', theme = null, to = (s) => `#${encodeURIComponent(s.name)}` }) {
   const links = navOf(r, screen).map((s) => `<a href="${esc(to(s))}"${s === screen ? ' aria-current="page"' : ''}>${esc(titleOf(s))}</a>`).join('');
   const parts = screen.parts.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
     + `${p.kind === 'command' ? form(p, { state, press, next }) : view(p, { state })}</section>`).join('');
-  return `<div class="gen gen--design"><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${links}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
+  return `<div class="gen gen--design"${theme ? ` style="${esc(styleOf(theme))}"` : ''}><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${links}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
     + `<div class="g-body"><h2 class="g-title">${esc(titleOf(screen))}</h2>${parts}</div></div>`;
 }
 
@@ -159,7 +160,7 @@ function flowSections(r, { flow, stops }, id, to) {
   return [...drawn, section(end, `${esc(human(flow.name))} is complete`, `<p>${count(stops.length, 'stop')} on ${count(new Set(stops.map((s) => s.screen).filter(Boolean)).size, 'screen')}.</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
 }
 
-function overview(r, { file, flows, idOf }) {
+function overview(r, { file, theme, tokens, flows, idOf }) {
   const other = r.otherGaps.filter((g) => g.id !== 'no-flow').length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
   const flowList = flows.map(({ flow: f, stops }, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${count(stops.length, 'stop')})</li>`);
   const screens = r.screens.map((s) => {
@@ -168,24 +169,24 @@ function overview(r, { file, flows, idOf }) {
   });
   return `<section id="top"><h1>${esc(systemOf(r))}</h1>
 <p>The full design of ${esc(file)}, drawn from the model. Grey bars stand where a value would be, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
-<p>No tokens file was given, so this is frontline's plain theme.</p>
+<p>${theme ? `The look comes from ${esc(tokens)}. A font shows only where it is installed.` : "No tokens file was given, so this is frontline's plain theme."}</p>
 <h2>Flows</h2>${flowList.length ? `<ul>${flowList.join('')}</ul>` : '<p>The model has no flow, so there is no path to walk through.</p>'}
 <h2>Screens</h2>${screens.length ? `<ul>${screens.join('')}</ul>` : '<p>The model has no screens.</p>'}
 ${other ? `<p>${count(other, 'other gap')} ${other === 1 ? 'is' : 'are'} not drawn here. Run <code>frontline-axi check ${esc(file)}</code> to list ${other === 1 ? 'it' : 'them'}.</p>` : ''}</section>`;
 }
 
 /**
- * The whole design as one page (FR-015): every screen in every state and every stop of every flow, reached by links, with no script and nothing loaded.
+ * The whole design as one page, in the theme readTokens gave from the file named tokens, or in the plain one (FR-015): every screen in every state and every stop of every flow, reached by links, with no script and nothing loaded.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(D) in what is drawn: each screen once for each of its states and once for each flow stop on it
- * - Cyclomatic Complexity (CC): 3 measured, its helpers at most 6; target <= 12
+ * - Cyclomatic Complexity (CC): 6 measured, its helpers at most 7; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 6.0 measured, its highest helper; threshold <= 15
+ * - CRAP Score: 7.0 measured, its highest helper; threshold <= 15
  * - Caching: none
  */
-export function drawPage(r, { file = 'model.dsl' } = {}) {
+export function drawPage(r, { file = 'model.dsl', theme = null, tokens = 'the tokens file' } = {}) {
   const flows = walk(r);
   const idOf = new Map(r.screens.map((s, i) => [s, `s${i + 1}`]));
   const to = (s) => `#${idOf.get(s)}`;
@@ -196,13 +197,13 @@ export function drawPage(r, { file = 'model.dsl' } = {}) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>${esc(systemOf(r))}: the full design</title>
-<style>${CSS}${PAGE}</style>
+<style>${CSS}${theme ? `.gen--design { ${styleOf(theme)} }` : ''}${PAGE}</style>
 </head>
 <body>
 <main>
 ${r.screens.map((screen) => screenSections(r, { screen, id: idOf.get(screen), to })).join('\n')}
 ${flows.map((f, i) => flowSections(r, f, `f${i + 1}`, to)).join('\n')}
-${overview(r, { file, flows, idOf })}
+${overview(r, { file, theme, tokens, flows, idOf })}
 </main>
 </body>
 </html>
@@ -216,8 +217,8 @@ const RING = 'outline: 3px solid #111; outline-offset: 3px; box-shadow: 0 0 0 3p
 /** The styles of drawScreen's HTML, every one inside .gen--design, with the plain theme's values. */
 export const CSS = `
 .gen--design {
-  ${TOKENS.map(([name, , , property]) => `${property}: ${PLAIN[name]};`).join(' ')}
-  container-type: inline-size; background: var(--t-canvas); color: var(--t-text); font: var(--t-weight) var(--t-size)/var(--t-line) var(--t-font); text-align: left; overflow-wrap: anywhere;
+  ${styleOf(PLAIN)}
+  container-type: inline-size; background: var(--t-canvas); color: var(--t-on-canvas); font: var(--t-weight) var(--t-size)/var(--t-line) var(--t-font); text-align: left; overflow-wrap: anywhere;
   & *, & *::before { box-sizing: border-box; }
   & :is(h2, h3, p, dl, dd) { margin: 0; padding: 0; }
   & :is(button, input) { font: inherit; color: inherit; }
@@ -233,7 +234,7 @@ export const CSS = `
   .g-who { margin-left: auto; font-size: var(--t-small); }
   .g-body { display: grid; gap: calc(var(--t-space) * 1.4); width: 100%; max-width: var(--t-content); margin: 0 auto; padding: calc(var(--t-space) * 1.8) calc(var(--t-space) * 1.6) calc(var(--t-space) * 2.4); align-items: start; }
   .g-title { font-size: var(--t-title); line-height: 1.1; letter-spacing: var(--t-title-spacing); }
-  .g-part { position: relative; min-width: 0; padding: calc(var(--t-space) * 1.4); background: var(--t-surface); border: var(--t-line-width) solid var(--t-border); border-radius: var(--t-card); box-shadow: var(--t-shadow); }
+  .g-part { position: relative; color: var(--t-text); min-width: 0; padding: calc(var(--t-space) * 1.4); background: var(--t-surface); border: var(--t-line-width) solid var(--t-border); border-radius: var(--t-card); box-shadow: var(--t-shadow); }
   .g-form { display: grid; gap: var(--t-space); max-width: 30rem; }
   .g-field { display: grid; gap: 0.3rem; font-size: var(--t-small); font-weight: var(--t-strong); }
   .g-field input { width: 100%; min-width: 0; min-height: var(--t-control); padding: 0 0.75rem; background: var(--t-surface); border: max(1px, var(--t-line-width)) solid var(--t-muted); border-radius: var(--t-radius); font-size: var(--t-size); font-weight: var(--t-weight); }
@@ -241,6 +242,7 @@ export const CSS = `
   .g-check input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--t-accent); }
   .g-btn { display: inline-flex; align-items: center; justify-self: start; min-height: var(--t-control); padding: 0 1.2rem; border: max(1px, var(--t-line-width)) solid var(--t-accent); border-radius: var(--t-radius); background: var(--t-accent); color: var(--t-on-accent); font-weight: var(--t-strong); text-decoration: none; cursor: pointer; }
   .g-detail { display: flex; flex-wrap: wrap; gap: var(--t-space) calc(var(--t-space) * 2.4); margin-top: var(--t-space); }
+  .g-detail > div { max-width: 100%; }
   .g-detail dt { font-size: var(--t-small); color: var(--t-muted); }
   .g-detail dd { font-size: var(--t-section); font-weight: var(--t-strong); }
   .g-table { width: 100%; margin-top: var(--t-space); border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -257,7 +259,7 @@ export const CSS = `
   .f-tag { position: absolute; top: -0.8rem; right: 0.8rem; padding: 0.1rem 0.6rem; }
   .is-pending { border: 2px dashed #c8152f; }
   :is(:focus-visible, .is-next) { ${RING} }
-  .is-next:focus-visible { outline-width: 7px; }
+  .is-next:focus-visible { outline-offset: 9px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #111, 0 0 0 9px #fff; }
   @container (max-width: 40rem) {
     .g-table :is(tbody, tr, td), .g-table { display: block; }
     .g-table thead { display: none; }

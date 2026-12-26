@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,8 @@ export function ProjectBar({ p, tight }: { p: ProjectTab; tight?: "sm" }) {
     setRenaming(null);
   };
   const remove = (row: ProjectRow) => {
-    const r = p.remove(row.id);
+    // Deleting the open project can change the side, and each side has its own messages: the new one is there before the message is.
+    const r = flushSync(() => p.remove(row.id));
     if ("error" in r) return failed(`${row.name} was not deleted`, r.error);
     toast(`${row.name} deleted.`, {
       duration: UNDO_MS,
