@@ -1,0 +1,30 @@
+tokens[29]{name,kind,value}:
+  color.canvas,color,#f4f4f4
+  color.surface,color,#ffffff
+  color.text,color,#1c1c1c
+  color.muted,color,#5a5a5a
+  color.border,color,#cfcfcf
+  color.accent,color,#1c1c1c
+  color.on-accent,color,#ffffff
+  color.nav,color,#ffffff
+  color.on-nav,color,#1c1c1c
+  color.danger,color,#9b1c1c
+  color.danger-soft,color,#f9e9e9
+  font.body,fontFamily,"system-ui, sans-serif"
+  font.body-size,dimension,1rem
+  font.body-weight,fontWeight,"400"
+  font.strong-weight,fontWeight,"600"
+  font.small-size,dimension,0.875rem
+  font.line-height,number,"1.5"
+  font.heading,fontFamily,"system-ui, sans-serif"
+  font.heading-weight,fontWeight,"600"
+  font.title-size,dimension,1.75rem
+  font.section-size,dimension,1.15rem
+  font.title-spacing,dimension,"-0.4px"
+  radius.control,dimension,6px
+  radius.card,dimension,8px
+  border.width,dimension,1px
+  shadow.card,shadow,none
+  size.control,dimension,2.75rem
+  size.content,dimension,80rem
+  space.unit,dimension,1rem

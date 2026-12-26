@@ -46,7 +46,8 @@
 .ap .pg__grid[data-layout="editor"] .pg__bd, .ap .pg__grid[data-layout="board"] .pg__ed { position: absolute; inset: 0; visibility: hidden; }
 .ap .pg__grid[data-board="light"] .pg__bd { background: #ffffff; }
 /* Zoom sits in the board's tab bar here, not floating over the board as a second card. */
-.ap .pg__zoom { position: static; padding: 0; background: none; border: 0; box-shadow: none; }
+.ap .pg__zoom { position: static; flex-wrap: wrap; padding: 0; background: none; border: 0; box-shadow: none; }
+.ap .pg__zv { min-width: 15ch; } /* the longest label: its width must not decide where the bar wraps, which sizes the board */
 
 .ap-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--sc-2) var(--sc-4); align-items: start; padding: var(--sc-2) var(--sc-4); border-top: 1px solid var(--sc-hairline); }
 .ap-findings summary { cursor: pointer; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); min-height: 24px; }
