@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -17,12 +18,14 @@ export function ModeButton() {
   );
 }
 
-/** The same switch in the projects menu, shown only where the bar has no room for the button. */
+/** The same switch in the projects menu, there only while the bar has no room for the button. The menu is made each time it opens. */
 export function ModeItem() {
+  const [inBar] = useState(() => !!document.querySelector<HTMLElement>(".mode-button")?.offsetWidth);
   const { other, switchMode } = useMode();
   const Icon = ICON[other];
+  if (inBar) return null;
   return (
-    <DropdownMenuItem onSelect={switchMode} className="mode-item rounded-lg">
+    <DropdownMenuItem onSelect={switchMode} className="rounded-lg">
       <Icon className="mr-2 h-4 w-4" aria-hidden="true" /> Switch to {other} mode
     </DropdownMenuItem>
   );

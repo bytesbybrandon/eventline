@@ -40,6 +40,8 @@ html:root:not([data-mode="light"]) {
   --al-error-bg: #57202b;
   --al-ink: #ffffff;
   --al-ink-soft: #c2cadd;
+  --al-kind-cache: #ff9f6b; /* the two icons in the panel of the text */
+  --al-kind-cdn: #ff9dcb;
   --edit-quiet: #9ba9cf; /* comments and annotations */
   --edit-event: #ffd400;
   --on-edge: #ffffff; /* the line around a button that is on */
@@ -107,7 +109,9 @@ html :is(#diagram-region, aside.right-0) {
   --al-node-bg: #ffffff;
   --al-node-border: #9fb1c9;
   --al-label-bg: #fafaf7;
-  /* The node kinds keep theme.css's colours; a value here changes one. */
+  /* The other kinds keep theme.css's colours; a value here changes one. */
+  --al-kind-cache: #c2410c;
+  --al-kind-cdn: #a3195b;
 
   background: hsl(var(--background));
   color: hsl(var(--foreground));

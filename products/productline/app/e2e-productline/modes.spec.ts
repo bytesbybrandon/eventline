@@ -71,7 +71,10 @@ for (const [width, model, architecture] of [[320, "menu", "menu"], [390, "menu",
       const item = (await openProjects(page)).getByRole("menuitem", { name: "Switch to light mode" });
       await expect(item).toHaveCount(where === "menu" ? 1 : 0);
       if (where === "menu") {
-        await item.click();
+        await page.keyboard.press("ArrowDown"); // New project
+        await page.keyboard.press("ArrowDown");
+        await expect(item).toBeFocused();
+        await page.keyboard.press("Enter");
         expect(await paper(page)).toBe(PAPER);
         await (await openProjects(page)).getByRole("menuitem", { name: "Switch to dark mode" }).click();
       } else await page.keyboard.press("Escape");
