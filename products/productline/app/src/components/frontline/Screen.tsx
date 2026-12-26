@@ -1,11 +1,12 @@
-import { idOf } from "@/lib/frontline-view";
-import type { CommandPart, Part, Screen as EngineScreen, ViewPart } from "@/lib/frontline";
+import { idOf, inputFor, leftoversOf } from "@/lib/frontline-view";
+import type { CommandPart, CoverageItem, Input, Part, Screen as EngineScreen, ViewPart } from "@/lib/frontline";
 
 // One screen at the mock's wireframe level (gen.css .gen--wire), drawn from the engine's screen data (spec 075 FR-010).
 // The model holds no example data, so values are gray bars and lists two rows of them, never invented rows.
 
-const Film = ({ text }: { text: string }) => (
-  <p className="f-film">
+// data-said: what the chosen state changed, for the board to scroll to.
+const Film = ({ text, said }: { text: string; said?: boolean }) => (
+  <p className="f-film" data-said={said || undefined}>
     <span>{text}</span>
   </p>
 );
@@ -16,6 +17,12 @@ const Typed = ({ name, type }: { name: string; type: string | null }) => (
     <i>: {type ?? "type not stated"}</i>
   </>
 );
+
+const Field = ({ x }: { x: Input }) => {
+  const kind = inputFor(x.type);
+  const name = <span><Typed name={x.name} type={x.type} /></span>;
+  return kind.type === "checkbox" ? <label className="g-check"><input type="checkbox" />{name}</label> : <label className="g-field">{name}<input {...kind} autoComplete="off" /></label>;
+};
 
 /**
  * A command as a form: its inputs, its button, the chosen refusal's message or red film, and its gaps.
@@ -28,10 +35,10 @@ const Typed = ({ name, type }: { name: string; type: string | null }) => (
  * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Form({ p, state }: { p: CommandPart; state: string }) {
+function Form({ p, state, onPress }: { p: CommandPart; state: string; onPress?: (p: Part) => void }) {
   const refused = p.refusals.find((r) => state === `reject:${r.code}`);
   return (
-    <form className="g-form" noValidate onSubmit={(e) => e.preventDefault()}>
+    <form className="g-form" noValidate onSubmit={(e) => { e.preventDefault(); onPress?.(p); }}>
       <h3>{p.name}</h3>
       {p.label && <p className="g-note">{p.label}</p>}
       {p.keyedBy.map((k) => (
@@ -39,16 +46,9 @@ function Form({ p, state }: { p: CommandPart; state: string }) {
           {k}: from the screen
         </p>
       ))}
-      {p.inputs.map((x) => (
-        <label className="g-field" key={x.name}>
-          <span>
-            <Typed name={x.name} type={x.type} />
-          </span>
-          <input type="text" autoComplete="off" />
-        </label>
-      ))}
-      {refused && (refused.message === null ? <Film text={`${refused.code} has no message`} /> : <p className="g-error" role="alert"><b>{refused.code}</b> {refused.message}</p>)}
-      <button type="button" className="g-btn">
+      {p.inputs.map((x) => <Field key={x.name} x={x} />)}
+      {refused && (refused.message === null ? <Film text={`${refused.code} has no message`} said /> : <p className="g-error" role="alert" data-said><b>{refused.code}</b> {refused.message}</p>)}
+      <button type="submit" className="g-btn">
         {p.name}
       </button>
       {p.success && <Film text={p.success.text} />}
@@ -87,8 +87,8 @@ function View({ p, state }: { p: ViewPart; state: string }) {
   return (
     <>
       <div className="g-head"><h3>{p.name}</h3></div>
-      {state === `lag:${p.name}` && <p className="g-lag">@update(async): not caught up yet</p>}
-      {empty && (p.empty === null ? <Film text={`${p.name} has no empty state`} /> : <p className="g-empty">{p.empty}</p>)}
+      {state === `lag:${p.name}` && <p className="g-lag" data-said>@update(async): not caught up yet</p>}
+      {empty && (p.empty === null ? <Film text={`${p.name} has no empty state`} said /> : <p className="g-empty" data-said>{p.empty}</p>)}
       {!empty && <Table p={p} />}
     </>
   );
@@ -108,11 +108,13 @@ const Table = ({ p }: { p: ViewPart }) => (
   </table>
 );
 
-export const PartBox = ({ p, state, pending }: { p: Part; state: string; pending: boolean }) => (
-  <section className={`g-part g-part--${p.kind === "command" ? "form" : p.returns ?? "one"}${pending ? " is-pending" : ""}`}>
+interface BoxProps { p: Part; state: string; pending: boolean; coverage?: CoverageItem[]; onPress?: (p: Part) => void }
+export const PartBox = ({ p, state, pending, coverage = [], onPress }: BoxProps) => (
+  <section className={`g-part g-part--${p.kind === "command" ? "form" : p.returns ?? "one"}${pending ? " is-pending" : ""}`} data-line={p.line}>
     {pending && <p className="f-tag">Suggested, not in the model</p>}
-    {p.kind === "command" ? <Form p={p} state={state} /> : <View p={p} state={state} />}
+    {p.kind === "command" ? <Form p={p} state={state} onPress={onPress} /> : <View p={p} state={state} />}
     {p.gaps.map((g) => <Film key={g.text} text={g.text} />)}
+    {leftoversOf(coverage, p).map((code) => <Film key={code} text={`${code} is not in the model`} />)}
   </section>
 );
 
@@ -127,7 +129,8 @@ export const PartBox = ({ p, state, pending }: { p: Part; state: string; pending
  * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Screen({ screen, all, system, state, onGo }: { screen: EngineScreen; all: EngineScreen[]; system: string | null; state: string; onGo: (name: string) => void }) {
+interface Props extends Pick<BoxProps, "state" | "coverage" | "onPress"> { screen: EngineScreen; all: EngineScreen[]; system: string | null; onGo: (name: string) => void }
+export function Screen({ screen, all, system, state, coverage, onGo, onPress }: Props) {
   const who = screen.actors.map((a) => a.name);
   const nav = all.filter((s) => s === screen || s.actors.some((a) => who.includes(a.name)));
   return (
@@ -143,7 +146,7 @@ export function Screen({ screen, all, system, state, onGo }: { screen: EngineScr
       </div>
       <div className="g-body g-body--stack">
         <h2 className="g-title">{screen.name}</h2>
-        {screen.parts.map((p) => <PartBox key={`${p.kind}:${p.name}`} p={p} state={state} pending={!screen.stated} />)}
+        {screen.parts.map((p) => <PartBox key={`${p.kind}:${p.name}:${p.label}`} p={p} state={state} pending={!screen.stated} coverage={coverage} onPress={onPress} />)}
         {screen.gaps.map((g) => <Film key={g.text} text={g.text} />)}
       </div>
     </div>

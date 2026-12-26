@@ -1,6 +1,6 @@
 // What the frontline page works out from the engine's data, as the mock's render.js and app.js do from its hand-written models
 // (spec 075, data-model.md). Pure and type-strippable, so test/frontline.test.js runs it in node.
-import type { CoverageItem, Screen } from "./frontline.ts";
+import type { CoverageItem, Part, Screen } from "./frontline.ts";
 
 // The devices a screen is judged on, in CSS pixels, and how wide its thumbnail is (the mock's SIZES).
 export const SIZES = {
@@ -33,17 +33,34 @@ export function statesOf(screen: Screen): State[] {
   for (const p of screen.parts) {
     if (p.kind === "command") for (const r of p.refusals) out.push({ id: `reject:${r.code}`, label: r.code, gap: r.message === null });
   }
-  return out;
+  // Two triggers can put one element on the screen twice, and two commands can share a code: one state, a gap when any of them is.
+  return [...new Map(out.map((s) => [s.id, { ...s, gap: out.some((o) => o.id === s.id && o.gap) }])).values()];
 }
 
 /** A screen's name in the address and the tabs. A suggestion can have the name of a stated screen, so it says that it is one. */
 export const idOf = (all: Screen[], s: Screen): string => (s.stated || !all.some((o) => o.stated && o.name === s.name) ? s.name : `${s.name} (suggested)`);
 
-/** How many red marks a screen carries: the coverage findings that name it, and its own and its parts' gaps. */
-export function gapsOn(coverage: CoverageItem[], screen: Screen): number {
-  const named = coverage.reduce((n, i) => n + i.entries.filter((e) => e.screen === screen.name).length, 0);
-  const own = screen.parts.reduce((n, p) => n + p.gaps.length + (p.kind === "command" && p.success ? 1 : 0), 0);
-  return named + screen.gaps.length + own;
+/** The codes a part still has a message for and the model no longer has (spec 081 FR-024). */
+export const leftoversOf = (coverage: CoverageItem[], p: Part): string[] =>
+  coverage.filter((i) => i.id === "stale-front-fact").flatMap((i) => i.entries).filter((e) => p.line <= e.line! && e.line! <= p.endLine).map((e) => e.code!);
+
+interface Emits { event: string }
+interface Command { line: number; branches: { emits: Emits[] }[]; always: { emits: Emits[] } | null }
+const eventsOf = (edge: { emits: Emits[] }) => edge.emits.map((e) => e.event).join(" and ");
+
+/** What pressing a command's button would record: the events of each outcome that is not a refusal, and those that come with every one. */
+export function wouldRecord(model: unknown, p: Part): string {
+  const { branches, always } = (model as { commands: Command[] }).commands.find((c) => c.line === p.line)!;
+  const outcomes = [...new Set(branches.map(eventsOf).filter(Boolean))].join(", or ");
+  return `${p.name} would record ${outcomes || "nothing"}${always ? `, and always ${eventsOf(always)}` : ""}.`;
+}
+
+/** The input a type gets: the mock's checkbox, date and decimal keys, for the names LANGUAGE.md uses too. */
+export function inputFor(type: string | null): { type: string; inputMode?: "decimal" } {
+  if (type === "boolean" || type === "yesno") return { type: "checkbox" };
+  if (type === "date") return { type: "date" };
+  if (type === "datetime") return { type: "datetime-local" };
+  return type === "number" ? { type: "text", inputMode: "decimal" } : { type: "text" };
 }
 
 export interface Address { model: string; screen: string | null; state: string; size: Size }

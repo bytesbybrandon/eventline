@@ -26,6 +26,7 @@ The landing page covers five gaps in an example model written for it, [tool-libr
 The app opens that model with the answers given on the landing page in the same browser tab.
 
 In the app, pick an example or paste a model, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
+Beside the text, a blue mark means that a screen shows the line, and a red mark means that nothing covers it yet.
 The address keeps the example, the screen size, the open screen and its state, so a link opens the same view.
 The docs page takes the text of the checks and the output of `frontline-axi help` from this package, so a change here changes the page.
 All three are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
@@ -83,7 +84,7 @@ Every error is one `error:` line on stderr, and a wrong argument also gets a `he
 - A read model becomes a block of its fields, drawn as one record, rows, or rows with page controls, from its `@query(returns=...)`.
 - Loading and not-found states are frontline conventions, drawn with a "convention" tag.
 - Every read model with no ui trigger and no `@projection` gets a suggested screen, with the `@trigger` lines that would make it real.
-- Commands run by a worker, a policy or a declared `service`, or reached only by an endpoint, cli or agent trigger, get no screen.
+- Commands run by a policy, or by a declared `service` or `worker`, or reached only by an endpoint, cli or agent trigger, get no screen.
 - Anything the model leaves unsaid is drawn as a gap and listed, never filled in.
 
 ## Playing a flow
@@ -95,7 +96,7 @@ A flow line, such as `flow PostATweet "A user posts a tweet and opens it" { post
 - The person at a stop is the one whose command is pressed, else everyone the screen has.
 - A command records the events of its default branch, or of its last branch when none is the default, and its `always` events.
 - A read model after the first stop has a gap when nothing earlier in the flow gives its key, if that key is an `id` or has no type; parameters, fields, recorded events and what a policy passes on all give keys.
-- A step with no screen says why: a policy or a service runs it, its triggers are of another type than ui, it is marked `@projection`, or its name does not lead to one element.
+- A step with no screen says why: a policy, a service or a worker runs it, its triggers are of another type than ui, it is marked `@projection`, or its name does not lead to one element.
 
 The library exports the same stops as `flowsOf(result)`, which takes what `frontline()` returns.
 
