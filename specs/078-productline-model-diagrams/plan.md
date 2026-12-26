@@ -191,9 +191,13 @@ products/productline/app/
 | `ModelPage` | `ModelPage.tsx` | 14 | 15 |
 | `Findings` | `Findings.tsx` | 8 | 15 |
 
-## PR D in outline
+## PR D
 
-- **PR D, the mock's look**: the mock's colours, type, header and project heading, as token values and styles; A to C take colours only from tokens so D stays small.
+- **One file**: `src/styles/productline.css` gives the values of `theme.css` other values for the whole page, so eventline's and archline's parts, the menus and the dialogs follow; `Project.tsx` imports it, so no other build holds it.
+- **White paper on navy**: buttons, fields, groups of choices, menus and messages take a second set of the same values, as the mock's controls do. A dialog is navy, for the mock has none.
+- **A button that is on** is ink with a white outline, as ink alone does not show on navy.
+- **Architecture**: each kind of part keeps its hue in a lighter shade, at 5.7:1 or more on navy, and the event store is event yellow.
+- **Left out**: the mock's 24 px lines, which show less text, and all of D8.
 - B and C use the adapter, the hook and the pure files of PR A, and add no import of their own.
 
 ## Risks

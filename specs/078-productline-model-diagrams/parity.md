@@ -3,7 +3,7 @@
 ## 1. From the mock to the page, control by control
 
 The mock is `specs/069-productline/mocks/app` at `243b26f`; every control and every handler in its scripts has a row.
-Its colours, type, header and project heading come in pull request **D** (spec D7).
+Its colours, type and controls come in pull request **D** (spec D7); its header and project heading do not (spec D8).
 
 - **A**, **B**, **C**: in this spec, in that pull request.
 - **Today**: productline's page already has it.
@@ -154,8 +154,8 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | S1 | The editor is a 48rem column in the middle, 20rem high, resized by its corner | The text fills the left of the window | PR A |
 | S2 | Nothing marks the lines of what is selected | Marked, with a bar at the edge | PR A |
 | S3 | No way to hide the text | "Hide DSL" | PR A |
-| S4 | archline's paper colours | Navy, with yellow events | PR D, the mock's look |
-| S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | PR D, the mock's look; `.arch` beside `.dsl` is wanted (M08) |
+| S4 | archline's paper colours | Navy, with yellow events | PR D, on both sides |
+| S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | Kept: the app's navigation stays (spec D8); `.arch` beside `.dsl` is wanted (M08) |
 | S6 | eventline's highlighter | Marks only names the model has | Kept: spec 074 FR-021 is parity with eventline |
 | S9 | A project with Architecture opens on Architecture | Opens on Model | PR A (M36) |
 | S10 | Switching between Model and Architecture is not possible; the text is in archline's drawer | Sides to press | PR A (M35) |

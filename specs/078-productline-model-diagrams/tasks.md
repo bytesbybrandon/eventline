@@ -99,6 +99,14 @@ Tests come before the code they check.
 - [ ] T048 docs-steward in maintain mode, plan hash sent first
 - [ ] T049 Walk pull request C's rows in `parity.md` (FR-062)
 
+## Pull request D: the mock's look, on both sides
+
+- [ ] T050 `src/styles/productline.css`, imported by `src/pages/Project.tsx` (D7, D9, FR-064)
+- [ ] T051 `e2e-productline/accessibility.spec.ts`: every panel, menu, dialog and message of Architecture at 1440 and 390 px, and a button that is on under the pointer (FR-065)
+- [ ] T052 Both sides beside the build before it, at 1280 and 390 px: the layout and the lines of text (D8, FR-065)
+- [ ] T053 The builds of archline and frontline are the same as before (FR-065)
+- [ ] T054 docs-steward in maintain mode, plan hash sent first
+
 ## Dependencies
 
 Phase 2 blocks every story.
