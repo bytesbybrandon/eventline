@@ -113,7 +113,7 @@ The engineer switches between the event model, the context diagram, the context 
 4. **Given** a small drawing, **When** it is fitted, **Then** it is not enlarged beyond 125%.
 5. **Given** a zoomed drawing, **When** it is dragged with a mouse, **Then** it moves, and letting go selects nothing.
 6. **Given** "Show loose ends", **When** it is turned on, **Then** what nothing uses is drawn too, and the choice is kept in this browser.
-7. **Given** "Light board", **When** it is turned on, **Then** the drawing uses eventline's light colours, and the choice is kept in this browser.
+7. **Given** "Light drawing", **When** it is turned on, **Then** the drawing uses eventline's light colours, and the choice is kept in this browser.
 8. **Given** a drawing, **When** "Download SVG" is pressed, **Then** a file named after the diagram holds what the engine draws with the current choices, without selection or tracing.
 
 ---

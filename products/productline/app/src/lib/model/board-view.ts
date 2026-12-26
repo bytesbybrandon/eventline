@@ -2,15 +2,39 @@
 export type Diagram = "eventmodel" | "context" | "contextmap" | "flow";
 export type Theme = "dark" | "light";
 
-/** What the drawing reads of a parsed model. */
+type Named = { name: string };
+interface Statement {
+  line: number;
+  endLine?: number;
+  context?: string | null;
+}
+type Emits = { event: string }[];
+export interface Command extends Statement, Named {
+  actor?: string | null;
+  on: Named[];
+  from: Named[];
+  branches: { emits: Emits; reject: string | null }[];
+  always: { emits: Emits } | null;
+}
+export interface Policy extends Statement {
+  name: string | null;
+  trigger: { event: string | null; schedule?: string };
+  from: Named[];
+  rules: { worker: string | null; command: Named | null; emits: Emits }[];
+}
+
+/** What the page reads of a parsed model. */
 export interface Drawable {
-  commands: unknown[];
-  events: Map<string, unknown>;
-  views: unknown[];
-  policies: unknown[];
-  contexts: unknown[];
+  commands: Command[];
+  events: Map<string, { declared?: Statement | null }>;
+  views: (Statement & Named & { sources: Named[] })[];
+  policies: Policy[];
+  contexts: (Statement & Named)[];
+  boundaries: (Statement & Named)[];
+  workers: (Statement & Named)[];
+  services: (Statement & Named)[];
+  actors: (Statement & Named)[];
   flows: unknown[];
-  actors: { name: string; line: number }[];
 }
 
 /** eventline's diagrams, in its order: its name for each, the name of its file, and what a model without one must write. */
@@ -30,10 +54,30 @@ export const shownDiagram = (asked: Diagram, model: Drawable | null): Diagram =>
 
 export const isEmpty = (m: Drawable) => m.commands.length + m.events.size + m.views.length + m.policies.length === 0;
 
-/** The engine's options for the reader's choices. */
-export const engineOptions = (looseEnds: boolean) => ({ showUnused: looseEnds, profile: "core" });
-
 export const fileName = (kind: Diagram) => `${DIAGRAMS.find((d) => d.kind === kind)!.file}.svg`;
+
+/** Where a link of the engine goes: a box of a diagram, or an address written in the model. */
+export interface LinkTarget {
+  diagram: Diagram | null;
+  node: string | null;
+  url: string | null;
+}
+// The names of the downloads, so links between downloaded drawings work too.
+const hrefFor = (t: LinkTarget) => t.url ?? `./${fileName(t.diagram!)}${t.node ? `#${encodeURIComponent(t.node)}` : ""}`;
+
+/** The diagram and box an address leads to, or null for an address outside this page. */
+export function linkedBox(href: string): { diagram: Diagram; node: string | null } | null {
+  const [file, node] = href.split("#");
+  const diagram = DIAGRAMS.find((d) => `./${d.file}.svg` === file)?.kind;
+  return diagram ? { diagram, node: node ? decodeURIComponent(node) : null } : null;
+}
+
+/** The engine's options for the reader's choices. It draws no links in one context, so a context turns them off (FR-043). */
+export const engineOptions = (looseEnds: boolean, context: string | null, links: boolean) => ({
+  showUnused: looseEnds,
+  profile: "core",
+  ...(context ? { context } : links && { links, href: hrefFor }),
+});
 
 // eventline's rule for an address written in a model: only the web, or below this page. Browsers ignore leading control characters.
 // eslint-disable-next-line no-control-regex

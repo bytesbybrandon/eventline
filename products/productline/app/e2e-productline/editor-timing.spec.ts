@@ -29,6 +29,8 @@ for (const [name, text] of Object.entries(models)) {
     await page.goto("./");
     await modelText(page).fill(`${text}\n`);
     await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "ok");
+    // The larger one opens on its overview (spec 078); all of it drawn is the slower case.
+    if (name === "model-30k.dsl") await page.getByTestId("context").selectOption("Everything");
     await modelText(page).focus();
     await modelText(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(t.value.length, t.value.length));
     await oneKey(page); // warm up

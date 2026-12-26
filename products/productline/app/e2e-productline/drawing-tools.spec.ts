@@ -141,7 +141,7 @@ test("loose ends and the light board are drawn, and kept in this browser under p
   await expect(button(page, "Show loose ends")).toHaveAttribute("aria-pressed", "true");
   const paper = () => board(page).locator("svg > rect").first().getAttribute("fill");
   await expect.poll(paper).toBe("#0a0e1a");
-  await button(page, "Light board").click();
+  await button(page, "Light drawing").click();
   await expect.poll(paper).toBe("#ffffff");
   await page.reload();
   await expect.poll(now).toBeGreaterThan(few);
@@ -154,14 +154,14 @@ test("loose ends and the light board are drawn, and kept in this browser under p
 test("the choices last until the page closes when the browser stores nothing", async ({ page }) => {
   await open(page);
   await page.evaluate(() => (Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }));
-  await button(page, "Light board").click();
-  await expect(button(page, "Light board")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Light drawing").click();
+  await expect(button(page, "Light drawing")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Download SVG saves what the engine draws with the current choices, without selection or tracing", async ({ page }) => {
   await open(page);
   await box(page, "cmd:refundInvoice").click();
-  await button(page, "Light board").click();
+  await button(page, "Light drawing").click();
   for (const [name, kind, file] of [["Event model", "eventmodel", "event-model.svg"], ["Context map", "contextmap", "context-map.svg"]]) {
     await tab(page, name).click();
     const [download] = await Promise.all([page.waitForEvent("download"), button(page, "Download SVG").click()]);

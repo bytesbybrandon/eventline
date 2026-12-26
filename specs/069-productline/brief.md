@@ -101,6 +101,19 @@ Several people editing one project at once needs a server or a peer connection, 
 
 Steps 1 to 3 are the first release.
 
+Note 2026-12-25: the owner widened the first release to everything the owner's mocks show, so it now needs step 4 too.
+From step 3 on, the order is:
+
+1. The Model's drawing, in the four pull requests of [spec 078](../078-productline-model-diagrams/spec.md): the diagrams beside the text, links and large models, checks, and the mock's look.
+2. Share links, files and Export all.
+3. Screens, step 4 above.
+4. The sides together: the three unfolded sides with their fixes, one selection across them, and `billing.arch` beside `billing.dsl`.
+   The parts that concern only Architecture need not wait for Screens.
+   Its spec is one design with writing eventline directly in archline, where the architecture follows as you type and the load, service and data choices are kept.
+5. The Room: the model as blocks with a wall for each side.
+
+The last two each get a spec of their own.
+
 ## Success
 
 For the first release, a user can:
