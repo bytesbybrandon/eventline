@@ -399,9 +399,11 @@ Each decision below is decided by the owner on 2026-12-25.
 3. **`*-rejected` events are not refusals.**
    Decided: frontline flags them and points to `validate`'s `rejection-as-event`, since a recorded event is not a refusal.
 4. **tokens.json format.**
-   Decided: the W3C design tokens format, reading only colour, dimension and font family, settled against one real export.
+   Decided: the W3C design tokens format, settled against one real export.
+   Asked whether it may read more than colour, dimension and font family, the owner said on 2026-12-25: "yes. the sky is the limit on what they can do within what's feasible (if it is easy to do)."
+   So it also reads font weights, numbers and a card's shadow, for the 29 names in [spec 080](../080-frontline-flow-design/spec.md), and a short form of each value that a person can write by hand.
    Still open: which design tool's export comes first.
-   It is needed before token import (demo 6.4) is built, and not before the first slice.
+   Until a test reads a real export from a tool, no text says that tool is supported.
 5. **Keeping layout choices after a model change (brief success item 4) is in this round.**
    Decided: only as far as coverage check 5 needs: layout choices keyed by element name in the sidecar, reported when the name disappears.
 6. **CLI first.**

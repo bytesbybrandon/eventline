@@ -1,0 +1,46 @@
+tokens[29]{name,kind,value,from}:
+  color.canvas,color,#f4f4f4,plain
+  color.surface,color,#ffffff,plain
+  color.text,color,#1c1c1c,plain
+  color.muted,color,#5a5a5a,plain
+  color.border,color,#cfcfcf,plain
+  color.accent,color,#ffee00,file
+  color.on-accent,color,#ffffff,plain
+  color.nav,color,#ffffff,plain
+  color.on-nav,color,#1c1c1c,plain
+  color.danger,color,#9b1c1c,plain
+  color.danger-soft,color,#f9e9e9,plain
+  font.body,fontFamily,"\"Inter\", system-ui, sans-serif",file
+  font.body-size,dimension,1rem,plain
+  font.body-weight,fontWeight,"400",plain
+  font.strong-weight,fontWeight,"600",plain
+  font.small-size,dimension,0.875rem,plain
+  font.line-height,number,"1.5",plain
+  font.heading,fontFamily,"system-ui, sans-serif",plain
+  font.heading-weight,fontWeight,"600",plain
+  font.title-size,dimension,1.75rem,plain
+  font.section-size,dimension,1.15rem,plain
+  font.title-spacing,dimension,"-0.4px",plain
+  radius.control,dimension,6px,plain
+  radius.card,dimension,8px,plain
+  border.width,dimension,1px,plain
+  shadow.card,shadow,none,plain
+  size.control,dimension,2.75rem,plain
+  size.content,dimension,80rem,plain
+  space.unit,dimension,1rem,plain
+
+contrast[7]{text,on,contrast,drawn}:
+  color.text,color.canvas,15.49,#1c1c1c
+  color.muted,color.canvas,6.27,#5a5a5a
+  color.text,color.surface,17.04,#1c1c1c
+  color.muted,color.surface,6.89,#5a5a5a
+  color.on-accent,color.accent,1.2,#000000
+  color.on-nav,color.nav,17.04,#1c1c1c
+  color.danger,color.danger-soft,6.93,#9b1c1c
+
+notes[5]:
+  - The group brand was read as the whole file
+  - "Not in the file, so plain: color.canvas, color.surface, color.text, color.muted, color.border, color.on-accent, color.nav, color.on-nav, color.danger, color.danger-soft, font.body-size, font.body-weight, font.strong-weight, font.small-size, font.line-height, font.heading, font.heading-weight, font.title-size, font.section-size, font.title-spacing, radius.control, radius.card, border.width, shadow.card, size.control, size.content, space.unit"
+  - "Tokens frontline does not use: 1, among them brand.color.acent"
+  - "color.on-accent on color.accent has a contrast of 1.2 to 1, under 4.5, so it is drawn in #000000"
+  - "Fonts are named, not loaded: they show only where they are installed"

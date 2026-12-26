@@ -244,12 +244,31 @@ An engineer who has written scenarios as steps wants their values on the screens
   | shadow | one object with `color`, `offsetX`, `offsetY`, `blur` and `spread` | `"none"` |
 
   The "also accepted" column is frontline's own addition: the standard defines only the first form.
-  Sizes MUST NOT be negative, but for `font.title-spacing`, and a colour MUST be opaque, but for a shadow's.
+  Sizes MUST NOT be negative, but for `font.title-spacing` and a shadow's offsets and spread, and a colour MUST be opaque, but for a shadow's.
+  Each size and number MUST lie in a range that keeps the page usable, with `rem` counted as 16 px:
+
+  | Name | Range |
+  |---|---|
+  | `font.body-size`, `font.small-size` | 10 to 32 px |
+  | `font.section-size` | 10 to 64 px |
+  | `font.title-size` | 10 to 128 px |
+  | `font.title-spacing` | -8 to 32 px |
+  | `font.line-height` | 1 to 3 |
+  | `radius.control`, `radius.card` | 0 to 9999 px |
+  | `border.width` | 0 to 16 px |
+  | `size.control` | 24 to 96 px |
+  | `size.content` | 320 to 3840 px |
+  | `space.unit` | 0 to 32 px |
+  | a shadow's `offsetX`, `offsetY`, `spread` | -200 to 200 px |
+  | a shadow's `blur` | 0 to 200 px |
+
+  A font name MAY hold letters, digits, spaces and `. _ + ( ) ' & -`.
 - **FR-020**: The kind of a token MUST come from its `$type`, its own or its nearest group's, and never from its value, as the standard says.
   frontline adds one thing: at its own names `$type` MAY be left out, because the name already says the kind.
   A stated `$type` that differs is a problem, except that `number` is taken for a dimension or a weight.
 - **FR-021**: A value MAY be an alias in curly braces, such as `{brand.green}`, through any number of steps, so a tool's own names can be pointed at frontline's names.
   An aliased token with a `$type` MUST have the kind the name needs.
+  When one group is read as the whole file (FR-041), an alias MUST be looked up in that group first and then from the top of the file.
 - **FR-041**: When none of frontline's names stands at the top of the file and exactly one top-level group holds some of them, that group MUST be read as the whole file, and the result MUST name it.
   Penpot's documentation shows such a set name on top.
   When several groups hold some, that is a problem that lists them.
@@ -262,6 +281,7 @@ An engineer who has written scenarios as steps wants their values on the screens
   With a file it checks that file, and prints each value, where it came from, and the contrast of each pair; with `-o <tokens.json>` it writes the starter, and it MUST refuse to write over a file that exists.
 - **FR-045**: No text that readers see, such as the README, the docs or help, may say that a design tool is supported until a test reads a real export from it.
 - **FR-022**: Only values that passed FR-019 MUST reach the page, written out again by frontline and never copied through, so a tokens file can add no other style, script or network address.
+  A tokens file MUST style the drawn screens only, never the page or the app around them.
   Every text that comes from the model, such as a name, a message, an empty state, a flow's description or an example value, MUST be escaped wherever the design puts it, for a drawn screen as for the whole page.
 - **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them.
   Tokens frontline does not use MUST be counted, and the ones inside `color`, `font`, `radius`, `border`, `shadow`, `size` and `space` MUST be named, so a misspelt `color.acent` is seen.
