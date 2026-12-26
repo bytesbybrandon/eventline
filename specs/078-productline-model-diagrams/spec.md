@@ -35,10 +35,10 @@ This spec settles all three; the plan details A and outlines B and C, whose plan
 | D2 | The engine is the published `eventline-axi` 1.30.0 that slice 1 pinned, reached only through `src/lib/eventline-app.ts` | One adapter per engine; no new dependency |
 | D3 | One context is drawn with the engine's own `context` option, never by filtering the model as the mock does | Spec 072 rejected that filter: on the board it states things the model does not say |
 | D4 | A text that does not parse keeps the last good drawing of the same project and says it is behind | The mock and spec 069 do this; eventline's app clears the board so nobody sees another client's model, which "of the same project" also prevents |
-| D5 | With Architecture on, a switch chooses between the Model page and archline's workspace | The mock shows one side at a time; archline's shared workspace is not changed (owner question 1) |
-| D6 | The page has the mock's layout: text, a draggable edge, the drawing, and one button that hides the text | The mock is the design target; eventline's Editor, Split and Board buttons go (owner question 2) |
+| D5 (open, question 1) | With Architecture on, a switch chooses between the Model page and archline's workspace | The mock shows one side at a time; archline's shared workspace is not changed |
+| D6 (open, question 2) | The page has the mock's layout: text, a draggable edge, the drawing, and one button that hides the text | The mock is the design target; eventline's Editor, Split and Board buttons go |
 | D7 | The drawing keeps eventline's own colours, dark by default with a light choice; the controls around it use archline's current components | Both eventline and the mock draw the model on dark; spec 074 keeps archline's components as the placeholder until the owner's design arrives |
-| D8 | A model counts as large with at least two contexts and more than 60 commands, read models and events | It is the mock's rule and uses only what the engine exports; the command-line tool also counts named policies and workers, but does not export that rule |
+| D8 | A model counts as large with at least two contexts and more than 60 commands, read models and events | The mock and the command-line tool both use 60 names in several contexts, but count different names; this counts what the engine's `contexts` reports, because the tool's own rule, which adds named policies and workers, is not exported (research R4) |
 | D9 | Links between diagrams are off while one context is drawn | The engine refuses the two together (`CONTEXT_LINKS`, spec 072 FR-010) |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -126,7 +126,7 @@ The engineer drags the edge between the two, hides the text, and switches to Arc
 
 An architect opens a model of 20 contexts and 240 commands, sees every context, opens one, and finds a name wherever it is.
 
-**Why this priority**: the whole drawing of that model is over 700 kB of SVG and cannot be read; the owner asked for the picker.
+**Why this priority**: the whole drawing of that model is over 700 kB of SVG and cannot be read; the owner asked for the picker (spec 074 D7).
 
 **Independent Test**: Open the generated large model in the productline build, open Stock from the overview, then find `addShipment`.
 
@@ -199,7 +199,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-001**: Diagrams, contexts and findings MUST come from `eventline-axi`'s `render`, `contexts`, `contextOf` and `check`; the app MUST NOT hold a copy of a drawing rule or a check.
 - **FR-002**: Only `src/lib/eventline-app.ts` MAY load the engine's main entry, and only with a dynamic import; lint MUST fail a static import of it anywhere and a dynamic import of any engine outside its adapter, and `scripts/check-engine-rule.mjs` MUST hold a sample of each.
 - **FR-003**: The drawing pane MUST load with the engine, after the page and its editor are shown, and MUST be loaded once per page; a failed load MUST be retried only when the reader asks.
-- **FR-004**: productline's `/` MUST stay under 285 kB. The route weight check MUST also report the drawing's chunk and fail over 75 kB, and the pull request MUST state the sum a first visit downloads.
+- **FR-004**: productline's `/` MUST stay under 285 kB. The route weight check MUST also report the drawing's chunk and fail over 80 kB, and the pull request MUST state the sum a first visit downloads.
 - **FR-005**: archline's and frontline's builds MUST NOT change: every file of `dist` and `dist-frontline` MUST be byte-identical before and after the pull request, styles included.
 - **FR-006**: The drawing MUST use the model that the status line parsed (spec 074 FR-053); the app MUST NOT parse a text twice.
 
@@ -227,7 +227,8 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-030**: From 900 px the page MUST be two panes that fill the window, the text 38% wide at first and 20% to 70% by choice; below that, the drawing above the text.
 - **FR-031**: The edge MUST be a separator with a value, a label and the keys of User Story 4.
 - **FR-032**: Hiding the text MUST NOT unmount the editor, so its caret and the browser's undo stay.
-- **FR-033**: With Architecture on, the switch MUST be above the drawing on both sides; archline's `Workspace.tsx` and everything it imports MUST NOT change. It goes in the `canvasNotice` place spec 071 gave productline.
+- **FR-033**: With Architecture on, the switch MUST be above the drawing on both sides; archline's `Workspace.tsx` and everything it imports MUST NOT change.
+  It goes in the `canvasNotice` place spec 071 gave productline, which archline's focus mode hides with the rest of the page's controls until Escape.
 - **FR-034**: Every control MUST fit 320, 390, 768, 1024 and 1440 px with no page overflow, and be at least 24 px square.
 
 ### Large models and links (PR B)
@@ -245,7 +246,8 @@ The engineer reads what eventline's checks say about the model, beside the lines
 
 ### Guards and checks
 
-- **FR-060**: Every decision above MUST be a pure function in `src/lib/model/` under CC 12 with a `node --test` test; a component MUST only render and pass events on. No entry in `eslint.config.js` MAY be raised.
+- **FR-060**: Every decision above MUST be a pure function in `src/lib/model/` under CC 12 with a `node --test` test; a component MUST only render and pass events on.
+  No entry in `eslint.config.js` MAY be raised.
 - **FR-061**: Every acceptance scenario MUST have an e2e spec in the productline suite, and axe MUST find no serious or critical violation with the drawing, the overview and the findings open.
 - **FR-062**: The parity rows of a pull request MUST be walked in both apps on the same saved models before its merge ask.
 - **FR-063**: Nothing under `products/eventline/`, `products/archline/` or `products/frontline/` MAY change.
@@ -262,7 +264,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **SC-001**: From a key to the first frame with the new drawing is under 300 ms, 140 ms pause included, on `twitter-pure.dsl` and on all of the 30 kB fixture, measured with the page's clock in CI's pinned image.
 - **SC-002**: Spec 074's budgets still hold with the drawing on the page: 50 ms from key to text and 300 ms to the status line on the same two models.
 - **SC-003 (PR B)**: Opening a context of the generated large model (72 kB) is under 100 ms from press to first frame.
-- **SC-004**: productline's `/` is under 285 kB, the drawing's chunk under 75 kB, and archline's and frontline's builds are byte-identical.
+- **SC-004**: productline's `/` is under 285 kB, the drawing's chunk under 80 kB, and archline's and frontline's builds are byte-identical.
 - **SC-005**: Every parity row marked "same" for the pull request behaves the same in both apps, with the walk recorded.
 - **SC-006**: `npm test` at the root, and lint, typecheck, build and the productline e2e suite in the app, pass.
 
@@ -282,7 +284,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 
 ## Questions
 
-1. **Architecture on (D5), sent to the owner:** a switch between the two drawings (recommended and written here), both at once, or eventline's drawing only without Architecture.
-2. **Layouts (D6), sent to the owner:** the mock's one button and edge (recommended and written here), or eventline's three layouts with Alt+1 to Alt+3.
+1. [NEEDS CLARIFICATION: where the Model's drawing goes when Architecture is on (D5)] Sent to the owner: a switch between the two drawings (recommended and written here), both at once, or eventline's drawing only without Architecture.
+2. [NEEDS CLARIFICATION: which layouts the page has (D6)] Sent to the owner: the mock's one button and edge (recommended and written here), or eventline's three layouts with Alt+1 to Alt+3.
 3. **For the team lead, the chunk's own limit (FR-004):** the drawing shows by default, so a first visit downloads the chunk too, about 340 kB in all.
-   Recommended: a separate 75 kB limit, because the text can be read and edited before the chunk arrives and the 285 kB ceiling stays as it is; the other way is to load the drawing only when asked, which hides the main thing the page does.
+   Recommended: a separate 80 kB limit that holds for all three pull requests, because the text can be read and edited before the chunk arrives and the 285 kB ceiling stays as it is; the other way is to load the drawing only when asked, which hides the main thing the page does.

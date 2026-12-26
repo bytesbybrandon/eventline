@@ -43,8 +43,8 @@ PR B and PR C are outlined at the end and get their own detail when they start.
 | Engine and all of `playground.js`, an upper bound for the pane's code | 266.88 kB | 71.07 kB |
 
 Expected for PR A: `/` about 269 kB with the two-pane page, the switch and the view's state; the chunk 65 to 70 kB.
-PR B and PR C are expected to add 2 to 4 kB each, most of it to the chunk.
-Decision: load it lazily (spec D1), with the chunk's own limit of 75 kB (spec question 3).
+PR B and PR C are expected to add 2 to 4 kB each, most of it to the chunk, so it ends between 69 and 78 kB.
+Decision: load it lazily (spec D1), with the chunk's own limit of 80 kB for all three (spec question 3).
 
 ## Project Structure (PR A)
 
@@ -55,7 +55,7 @@ products/productline/app/
 ├── src/lib/model/board-lines.ts             lines of a box, box at the caret
 ├── src/lib/model/board-trace.ts             boxes and arrows by element, what is lit, the trace line's words
 ├── src/lib/model/board-zoom.ts              scale for a mode, the scroll that keeps a point still, the wheel's axis
-├── src/lib/model/starter.ts                 eventline's starter model
+├── src/lib/model/starter.ts                 eventline's starter model, and which draft a page without a project opens
 ├── src/lib/preferences.ts                   + "looseEnds", "lightBoard", "split" (types only, so no other build changes)
 ├── src/hooks/use-model-view.ts              the view choices, the engine's load state, the selection between text and drawing
 ├── src/hooks/use-project.ts                 the starter draft on a first visit
@@ -80,12 +80,15 @@ Tailwind reads all of `src/`, so a class no other file uses would change archlin
 ## How it works
 
 1. `use-project` already parses once per pause and keeps the last model that parsed in the open project (`names`) and the status; `ModelPage` passes both on, so the last good drawing needs no new state and cannot come from another project.
-2. `board-view.ts` turns the model and the view choices into the engine's arguments: diagram, theme, `showUnused`, and later context, links and profile. The exclusion of links and a context will be there and nowhere else.
+2. `board-view.ts` turns the model and the view choices into the engine's arguments: diagram, theme, `showUnused`, and later context, links and profile.
+   The exclusion of links and a context will be there and nowhere else.
 3. `ModelBoard` calls `render` when those arguments change, never in response to selection, hover or zoom.
 4. `BoardCanvas` parses the SVG as an SVG document, drops unsafe addresses, and puts it on the page; tracing and selection set classes on it through `board-trace.ts`.
-5. Pressing a box gives its lines to the editor through the hook; the editor's caret gives a box to the drawing the same way. While the text is behind, neither happens.
+5. Pressing a box gives its lines to the editor through the hook; the editor's caret gives a box to the drawing the same way.
+   While the text is behind, neither happens.
 6. `pl:board` is marked on the first frame after a new drawing, as `pl:painted` is for the text.
-7. `Project.tsx` keeps which side is shown. Architecture is `Workspace` exactly as today, with the switch and today's notices in its `canvasNotice` place.
+7. `Project.tsx` keeps which side is shown.
+   Architecture is `Workspace` exactly as today, with the switch and today's notices in its `canvasNotice` place.
 
 ## Complexity estimates
 
@@ -103,6 +106,7 @@ Counted from the design; measured with ESLint before the pull request.
 | `ModelBoard` | `ModelBoard.tsx` | 11 | 15 |
 | Largest handler of `BoardCanvas` | `BoardCanvas.tsx` | 9 | 15 |
 | `Project` | `Project.tsx` | 4, from 2 | 15 |
+| `useProject` | `use-project.ts` | 17, unchanged: `starter.ts` decides which draft a first visit gets | 17 |
 
 `playground.js` `drawBoard` measured CC 22 and `traceBoard`'s `show` CC 15; both are split above.
 

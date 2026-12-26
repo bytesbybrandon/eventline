@@ -32,10 +32,10 @@ Chromium, `eventline.js` and `diagrams.js` built from the same 1.30.0 source, me
 
 ## R4: Contexts (PR B)
 
-**Decision**: `render` with `context`; large by the mock's rule over the rows of `contexts(model)`.
+**Decision**: `render` with `context`; large with two contexts or more and over 60 commands, read models and events in the rows of `contexts(model)`.
 **Rationale**: probed in the published package: `largeModel` and the name of the outside row are not exported; a context with links throws `CONTEXT_LINKS`; the outside row's name throws `UNKNOWN_CONTEXT`.
 **Consequence**: a model near 60 names with many named policies or workers can count as large on the command line and not here; exporting the rule in a later engine release would remove the difference.
-**Alternatives considered**: reaching `lib/summary.js` through the alias of spec 074 (a second copy of the engine's code beside the package's); a release first (blocks the slice on a publish).
+**Alternatives considered**: a copy of the engine's rule with a test against the package's own (possible, but FR-001 keeps engine rules out of the app); reaching `lib/summary.js` through the alias of spec 074 (a second copy of the engine's code beside the package's); a release first (blocks the slice on a publish).
 
 ## R5: Where the drawing goes with Architecture on
 
