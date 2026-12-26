@@ -222,3 +222,16 @@ test('FR-029: a screen lists each screen that opens it once', () => {
   const both = tools((t) => t.replace('  readmodel ToolDetails(', '  readmodel NewTools() = [tool-added*] => { toolId: id } @query(returns=list)\n    @trigger(type=ui, name="CataloguePage") @front.opens("ToolPage")\n\n  readmodel ToolDetails('));
   assert.deepEqual(byName(both, 'ToolPage').openedFrom, ['CataloguePage']);
 });
+
+test('FR-032: with a boundary of two parameters the command stays a form, and the person is asked for both', () => {
+  const use = (fields) => frontline(`system S {}\nactor User {}\nboundary Tool(toolId, branchId)\nreadmodel L() = [e*] => { ${fields} }\n  @query(returns=list) @trigger(type=ui, name="P")\nUser -> use(toolId: id, branchId: id) in Tool(toolId, branchId)\n  @trigger(type=ui, name="P")\n  --[default]--> [e { toolId, branchId }]\n`, { parse, check }).screens[0].parts.find((p) => p.name === 'use');
+  for (const fields of ['toolId: id', 'toolId: id, branchId: id']) {
+    const command = use(fields);
+    assert.deepEqual([command.row, command.inputs.map((i) => i.name), command.gaps.map((g) => g.input)], [null, ['toolId', 'branchId'], ['toolId', 'branchId']]);
+  }
+});
+
+test('FR-034: a value the signed-in person gives is theirs, also when the row has a field of that name', () => {
+  const extend = part(byName(tools((t) => t.replace('part="Extend button")', 'part="Extend button") @front.session(reservationId)')), 'MyLoansPage'), 'extendLoan');
+  assert.deepEqual([extend.row.gives, extend.keyedBy, extend.session, extend.inputs.map((i) => i.name)], [['toolId'], ['toolId'], ['reservationId'], ['dueOn']]);
+});

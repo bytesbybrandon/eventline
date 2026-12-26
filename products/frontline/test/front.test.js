@@ -77,12 +77,13 @@ test('FR-027 to FR-034: cards and aside take no value, opens one quoted name, se
   }
 });
 
-test('the annotation file imports nothing, and the shortest form of each passes the parser', () => {
+test('the annotation file imports nothing, and the form of each passes the parser with a value where | stands', () => {
   assert.doesNotMatch(fs.readFileSync(path.join(here, '..', 'src', 'annotations.js'), 'utf8'), /\bimport\b.*\bfrom\b|\brequire\(/);
-  for (const { namespace, name, on, form, about } of ANNOTATIONS) {
+  const SAMPLE = { refusals: 'NO="x"', parameters: 'a', screens: 'Home', text: 'None' };
+  for (const { namespace, name, on, form, about, values } of ANNOTATIONS) {
     assert.deepEqual([namespace, FRONT.annotations[name].on], ['front', on]);
     assert.ok(about.endsWith('.'), name);
-    const value = FRONT.annotations[name].parse(form === '' ? null : form.slice(1, -1), { report: (r) => assert.fail(`${name}: ${r.message}`) });
+    const value = FRONT.annotations[name].parse(form === '' ? null : form.slice(1, -1).replace('|', SAMPLE[values]), { report: (r) => assert.fail(`${name}: ${r.message}`) });
     assert.notEqual(value, undefined, name);
   }
 });
