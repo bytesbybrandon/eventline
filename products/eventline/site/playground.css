@@ -124,6 +124,7 @@
 .pg__board svg .issue-badge { pointer-events: none; }
 .t-cm { color: #7f8aa8; font-style: italic; }
 .pg__board { min-height: 0; overflow: auto; display: grid; place-items: start; cursor: grab; overscroll-behavior: contain; }
+#pg-board { scrollbar-gutter: stable; } /* else a scrollbar narrows the pane, Fit width redraws smaller, and the bar goes and comes again */
 .pg__board.is-drag { cursor: grabbing; user-select: none; }
 .pg__board.is-fit, .pg__board.is-fit-height { cursor: default; }
 .pg__board svg { display: block; flex: none; max-width: none; }

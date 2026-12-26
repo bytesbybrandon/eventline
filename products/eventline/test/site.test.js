@@ -258,6 +258,19 @@ test('the playground and app mount with fit-width zoom by default and keep Fit w
   assert.match(playground, /document\.activeElement !== pgEl\.board/);
 });
 
+test('Fit width fills the pane, stops at a readable size, and enlarges only while the whole drawing shows', () => {
+  const sandbox = { window: {}, requestAnimationFrame() {} };
+  require('node:vm').runInNewContext(read('site/playground.js'), sandbox);
+  const { fitWidthScale } = sandbox.window.EventlinePlayground;
+  const pane = { w: 800, h: 600 };
+  assert.equal(fitWidthScale(pane, { w: 1000, h: 500 }), 0.8, 'as wide as the pane');
+  assert.equal(fitWidthScale(pane, { w: 5000, h: 500 }), 0.6, 'never below the smallest size');
+  assert.equal(fitWidthScale(pane, { w: 1000, h: 9000 }), 0.8, 'a tall drawing scrolls down, it does not shrink');
+  assert.equal(fitWidthScale(pane, { w: 200, h: 300 }), 2, 'enlarged as far as the height allows');
+  assert.equal(fitWidthScale(pane, { w: 700, h: 900 }), 1, 'and never shrunk for its height');
+  assert.equal(fitWidthScale({ w: 0, h: 0 }, { w: 1000, h: 500 }), 0.6, 'a hidden pane');
+});
+
 test('the contexts of a model are in site/eventline.js alone, and one context of every diagram draws once site/diagrams.js loads (#072)', () => {
   const text = read('test/fixtures/context-view/shop.dsl');
   const lib = require('../lib');
