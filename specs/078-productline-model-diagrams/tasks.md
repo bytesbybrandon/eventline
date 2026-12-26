@@ -101,11 +101,12 @@ Tests come before the code they check.
 
 ## Pull request D: the mock's look, on both sides
 
-- [ ] T050 `src/styles/productline.css`, imported by `src/pages/Project.tsx` (D7, D9, FR-064)
-- [ ] T051 `e2e-productline/accessibility.spec.ts`: every panel, menu, dialog and message of Architecture at 1440 and 390 px, and a button that is on under the pointer (FR-065)
-- [ ] T052 Both sides beside the build before it, at 1280 and 390 px: the layout and the lines of text (D8, FR-065)
+- [ ] T050 `src/styles/productline.css`, imported by `src/pages/Project.tsx` (D7, D13, D14, FR-064)
+- [ ] T051 `e2e-productline/accessibility.spec.ts`: every panel, menu, dialog and message of Architecture at 1440 and 390 px, the Model, and a button that is on under the pointer, all in both modes (FR-065)
+- [ ] T052 Both sides beside the build before it, at 1280 and 390 px: the layout and the lines of text (D12, FR-065)
 - [ ] T053 The builds of archline and frontline are the same as before (FR-065)
 - [ ] T054 docs-steward in maintain mode, plan hash sent first
+- [ ] T055 `src/hooks/use-mode.ts`, `ModeButton.tsx`, the script in the head, and `e2e-productline/modes.spec.ts` (D14, FR-066)
 
 ## Dependencies
 

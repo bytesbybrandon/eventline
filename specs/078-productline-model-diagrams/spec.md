@@ -39,12 +39,13 @@ This spec settles A to C and names D; the plan details A and outlines the rest, 
 | D5 | With Architecture on, a switch chooses between the Model page and archline's workspace | The mock shows one side at a time; archline's shared workspace is not changed (team lead's decision, 2026-12-25) |
 | D6 | The page has the mock's layout: text, a draggable edge, the drawing, and one button that hides the text | The mock is the design target; eventline's Editor, Split and Board buttons and Alt+1 to Alt+3 go (team lead's decision, 2026-12-25) |
 | D7 | The drawing keeps eventline's own colours, dark by default with a light choice; the controls around it use today's components, with colours only from tokens | The mocks at `243b26f` are the owner's design, look included; pull request D brings that look, and A to C stay reviewable without it |
-| D8 | The app keeps its own navigation and layout: the header, the project's name and menu, undo, redo and Hide text stay where they are, and each side keeps its product's controls. The mock's large project heading and its header over the text are left out | The owner prefers the app's navigation to the mock's (2026-12-25) |
-| D9 | One set of theme values covers every side, and its menus, dialogs and messages. A drawn screen is the exception: when the Screens side comes, the project's token file alone sets how a screen looks | The owner wants each side to feel like its own product in productline's theme (2026-12-25) |
 | D8 | A model counts as large with at least two contexts and more than 60 commands, read models and events | The mock and the command-line tool both use 60 names in several contexts, but count different names; this counts what the engine's `contexts` reports, because the tool's own rule, which adds named policies and workers, is not exported (research R4) |
 | D9 | Links between diagrams are off while one context is drawn | The engine refuses the two together (`CONTEXT_LINKS`, spec 072 FR-010) |
 | D10 | The side is in the address, as `&side=model` or `&side=architecture` after `#project=<id>` | A reload and Back return to it, and Screens can join as a third value |
 | D11 | A project whose address names no side opens on Model | The mock does; spec 071 opened it on Architecture |
+| D12 | The app keeps its own navigation and layout: the header, the project's name and menu, undo, redo and Hide text stay where they are, and each side keeps its product's controls. The mock's large project heading and its header over the text are left out | The owner prefers the app's navigation to the mock's (2026-12-25) |
+| D13 | One file of theme values covers every side, and its menus, dialogs and messages. A drawn screen is the exception: when the Screens side comes, the project's token file alone sets how a screen looks | The owner wants each side to feel like its own product in productline's theme (2026-12-25) |
+| D14 | The page has a dark and a light mode, and opens dark. Dark: the header and the text are navy on both sides, and so is the Model; Architecture's drawing and the panel beside it are ink on paper, close to archline's own colours. Light: everything is light, the Model's drawing included | The owner chose the mock's Architecture, and a light mode in which everything is light (2026-12-25) |
 
 ## Wanted, each in its own spec after pull request D
 
@@ -277,7 +278,10 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-062**: The parity rows of a pull request MUST be walked in both apps on the same saved models before its merge ask.
 - **FR-063**: Nothing under `products/eventline/`, `products/archline/` or `products/frontline/` MAY change.
 - **FR-064**: productline's theme MUST be one file of values that only productline's build loads; a part taken from eventline, archline or frontline MUST read them and MUST NOT fix a colour of its own, apart from the engine's light and dark drawing and the black behind a dialog.
-- **FR-065**: With the theme, the text MUST show at least as many lines as before at 1280 by 844, archline's own app MUST look as it did, and axe MUST find no violation in any panel, menu, dialog or message of either side.
+- **FR-065**: With the theme, the text MUST show at least as many lines as before at 1280 by 844, archline's own app MUST look as it did, and axe MUST find no violation in any panel, menu, dialog or message of either side in either mode.
+- **FR-066**: One button in the header MUST switch between the dark and the light mode, on both sides, by keyboard too; where the header has no room for it, the projects menu MUST hold it instead.
+  The choice MUST apply at once, be kept in this browser, and be on the page before its first paint; when storage is blocked it MUST last for the visit.
+  The Model's drawing MUST follow the mode until "Light drawing" is pressed, and from then on keep what was pressed.
 
 ## Key Entities
 
@@ -298,7 +302,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 ## Assumptions
 
 - The published 1.30.0 engine is enough: `render` with a context, `contexts` and `contextOf` were called from the app's own dependency on 2026-12-25.
-- The mocks at `243b26f` are the owner's design for productline, look included; pull request D brings their colours, type and controls, and D8 says what of them stays out.
+- The mocks at `243b26f` are the owner's design for productline, look included; pull request D brings their colours, type and controls, and D12 says what of them stays out.
 - The view is not in the address yet; `#play=` and `#share=` links with the view after them are slice 3.
 - Switching sides rebuilds the text box, as adding Architecture does today, so the editor's own Ctrl+Z starts afresh; the project's undo, in the header, spans both sides (research R8).
 

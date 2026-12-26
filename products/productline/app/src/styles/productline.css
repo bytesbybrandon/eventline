@@ -1,5 +1,5 @@
 /*
- * productline's theme (spec 078 D7, D9): the look of the owner's mock, over the values of theme.css. Only productline's build imports it.
+ * productline's theme (spec 078 D7, D13, D14): the look of the owner's mock, over the values of theme.css. Only productline's build imports it.
  * One block of values for each mode, and one for Architecture's drawing. The parts of eventline, archline and frontline that
  * productline shows read these values and hold no colours of their own. The one exception to come is a drawn screen, which follows the project's token file.
  * "html:root" wins over theme.css's ":root" in whichever order the two load.
