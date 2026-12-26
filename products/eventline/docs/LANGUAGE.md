@@ -434,10 +434,10 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 
 | Event Modeling Pattern       | Color Code                                        | DSL Representation                                | Architectural Role                                |
 | :--------------------------- | :------------------------------------------------ | :------------------------------------------------ | :------------------------------------------------ |
-| **State Change Slice** | Blue$\rightarrow$ Orange                        | `Actor -> Command() on [Events*] from [ReadModels] -> [Events]` | Authoritative write path & invariant enforcement  |
-| **State View Slice**   | Orange$\rightarrow$ Green                       | `readmodel ReadModelName = [Events*] => { State }` | Query optimization, caching, and read projections |
-| **Automation Slice**   | Orange$\rightarrow$ Purple $\rightarrow$ Blue | `event --[Guard]--> worker -> Command()`        | Background sagas, event-driven workflows          |
-| **Translation Slice**  | External$\leftrightarrow$ Domain                | `webhook -> adapter -> Command() -> [Event]`    | Inbound webhook ingest & outbound API push        |
+| **State Change Slice** | Blue → Orange                        | `Actor -> Command() on [Events*] from [ReadModels] -> [Events]` | Authoritative write path & invariant enforcement  |
+| **State View Slice**   | Orange → Green                       | `readmodel ReadModelName = [Events*] => { State }` | Query optimization, caching, and read projections |
+| **Automation Slice**   | Orange → Purple → Blue | `event --[Guard]--> worker -> Command()`        | Background sagas, event-driven workflows          |
+| **Translation Slice**  | External ↔ Domain                | `webhook -> adapter -> Command() -> [Event]`    | Inbound webhook ingest & outbound API push        |
 
 ---
 
