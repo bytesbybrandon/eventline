@@ -87,7 +87,7 @@ Checked on 2026-12-25 with `frontline-axi` 0.1.1 from npm, whose `src/` and `bin
 | Declaring the bot as a `service` clears its command | False: a command with a declared service as its actor and no trigger is still reported | Left out. The page gives what works: a policy that runs it, or the trigger that reaches it. |
 | A read model clears with a trigger or `@projection` | True | Yes |
 | A refusal clears when its code has a message | True. A refusal whose command is on no screen is reported with the command, not here. | Yes, with that detail |
-| A list clears when it has empty text | True, for `@query(returns=list)` | Yes. Paged lists are checked while building. |
+| A list clears when it has empty text | True, and for `@query(returns=page)` as well as `returns=list` | Yes, with both |
 | "Element the model lost" is about a saved layout | False: there are no saved layouts. The check finds a message for a refusal code the command no longer has. | Rewritten |
 | frontline adds the trigger line when you accept a suggested screen | False: it prints the line, and you copy it | Rewritten |
 | Messages and empty texts go in a file beside the model | False: they are `@front.message` and `@front.empty` in the `.dsl` | Rewritten |
