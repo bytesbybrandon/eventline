@@ -2,6 +2,7 @@
 // Its own entry, frontline-axi/design, so that a page which only runs the engine does not load it.
 import { esc } from './html.js';
 import { walk } from './flows.js';
+import { examplesOf, elementId } from './examples.js';
 import { elementsOn, isList } from './screens.js';
 import { PLAIN, styleOf } from './tokens.js';
 
@@ -57,11 +58,28 @@ const film = (text) => `<p class="f-film">${esc(text)}</p>`;
 const INPUT = new Map([['date', 'type="date"'], ['number', 'type="text" inputmode="decimal"']]);
 const WIDTH = new Map([['id', 8], ['date', 10], ['number', 5], ['boolean', 3]]);
 const bar = (type) => `<span class="g-bar" style="width:${WIDTH.get(type) || 14}ch"></span>`;
+const shownValue = (f, values) => (values?.has(f.name) ? esc(values.get(f.name)) : bar(f.type));
+const quote = (names) => [...new Set(names)].map((n) => `\u201c${esc(n)}\u201d`).join(', ');
+const note = (text) => `<p class="g-note">${text}</p>`;
 
-function input({ name, type, optional }) {
+// What an input starts with. A date input takes only a date written the ISO way.
+function filled(type, value) {
+  if (value === undefined || (type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(value))) return '';
+  if (type === 'boolean') return value === 'true' ? ' checked' : '';
+  return ` value="${esc(value)}"`;
+}
+
+function input({ name, type, optional }, value) {
   const label = `<span>${esc(human(name))}${optional ? ' <i>(optional)</i>' : ''}</span>`;
-  if (type === 'boolean') return `<label class="g-check"><input type="checkbox">${label}</label>`;
-  return `<label class="g-field">${label}<input ${INPUT.get(type) || 'type="text"'} autocomplete="off"></label>`;
+  if (type === 'boolean') return `<label class="g-check"><input type="checkbox"${filled(type, value)}>${label}</label>`;
+  return `<label class="g-field">${label}<input ${INPUT.get(type) || 'type="text"'} autocomplete="off"${filled(type, value)}></label>`;
+}
+
+// A command's inputs, filled from the scenario that states its values, which is named below them.
+function inputs(p, example) {
+  const drawn = p.inputs.map((i) => input(i, example?.values.get(i.name)));
+  const used = p.inputs.some((i, n) => drawn[n] !== input(i));
+  return drawn.join('') + (used ? note(`Example from the scenario ${quote([example.scenario])}`) : '');
 }
 
 const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : `<p class="g-error" role="alert">${esc(r.message)}</p>`);
@@ -73,48 +91,57 @@ function button(p, marked, next) {
   return marked ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
 }
 
-const form = (p, { state, press, next }) => `<div class="g-form"><h3>${esc(human(p.name))}</h3>${p.inputs.map(input).join('')}${refused(p, state)}${button(p, press === p, next)}</div>`;
+const form = (p, { state, press, next, examples }) => `<div class="g-form"><h3>${esc(human(p.name))}</h3>${inputs(p, examples.commands.get(elementId(p)))}${refused(p, state)}${button(p, press === p, next)}</div>`;
 
 // What a row has besides its fields: the link to the screen it opens, and its buttons. The first row stands for the one a flow or a refusal is about.
 const opened = (value, i, target, to) => (i === 0 && target ? `<a class="g-open" href="${esc(to(target))}" aria-label="Open ${esc(titleOf(target))}">${value}</a>` : value);
-const actions = (acts, first, { press, next }) => acts.map((a) => `<div class="g-act">${a.inputs.map(input).join('')}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
+const actions = (acts, first, { press, next, examples }) => acts.map((a) => `<div class="g-act">${inputs(a, first ? examples.commands.get(elementId(a)) : null)}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
 
-const ROWS = [true, false, false];
+const ROWS = [0, 1, 2];
+// Rows are a frontline convention: a scenario states events, so the note says which event a row is.
+const source = ({ event }, rows) => note(`${rows.length === 1 ? 'The values are' : 'Each row with values is'} one ${esc(event)} event, from the ${new Set(rows.map((r) => r.scenario)).size === 1 ? 'scenario' : 'scenarios'} ${quote(rows.map((r) => r.scenario))}`);
 
 function list(p, o) {
   // An id is left out when the row has a name to go by.
   const named = p.fields.some((f) => f.name === 'name');
   const fields = p.fields.filter((f) => !named || f.name === 'name' || f.type !== 'id');
-  const { first, acts } = o.rows.get(listId(p.name, p.line));
+  const { first, acts } = o.rows.get(elementId(p));
   const target = p.opens ? o.links.named.get(p.opens) : null;
   const errors = first === p ? acts.map((a) => refused(a, o.state)).join('') : '';
-  const value = (f, i) => opened(bar(f.type), i, target, o.to);
+  const example = o.examples.views.get(elementId(p));
+  const shown = (example?.rows || []).filter((r) => fields.some((f) => r.values.has(f.name))).slice(0, ROWS.length);
+  const value = (f, i, n) => opened(shownValue(f, shown[n]?.values), i, target, o.to);
   const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
-  return (p.cards ? cards : table)({ fields, acts, errors, value }, first === p ? o : { ...o, press: null }) + pages;
+  return (p.cards ? cards : table)({ fields, acts, errors, value }, first === p ? o : { ...o, press: null }) + (shown.length ? source(example, shown) : '') + pages;
 }
 
 function cards({ fields, acts, errors, value }, o) {
-  const card = (first) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, first, o)}</div>` : ''}${first ? errors : ''}</li>`;
+  const card = (n) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i, n)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, n === 0, o)}</div>` : ''}${n === 0 ? errors : ''}</li>`;
   return `<ul class="g-cards" role="list">${ROWS.map(card).join('')}</ul>`;
 }
 
 function table({ fields, acts, errors, value }, o) {
-  const cells = fields.map((f, i) => `<td data-label="${esc(human(f.name))}">${value(f, i)}</td>`).join('');
-  const row = (first) => `<tr>${cells}${acts.length ? `<td><div class="g-acts">${actions(acts, first, o)}</div></td>` : ''}</tr>${first && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
+  const cells = (n) => fields.map((f, i) => `<td data-label="${esc(human(f.name))}">${value(f, i, n)}</td>`).join('');
+  const row = (n) => `<tr>${cells(n)}${acts.length ? `<td><div class="g-acts">${actions(acts, n === 0, o)}</div></td>` : ''}</tr>${n === 0 && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
   return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}${acts.length ? '<th scope="col">Actions</th>' : ''}</tr></thead><tbody>${ROWS.map(row).join('')}</tbody></table>`;
 }
 
-const detail = (p) => `<dl class="g-detail">${p.fields.map((f) => `<div><dt>${esc(human(f.name))}</dt><dd>${bar(f.type)}</dd></div>`).join('')}</dl>`;
+// A record is one thing, so it shows the one example event that gives most of its fields.
+function detail(p, { examples }) {
+  const example = examples.views.get(elementId(p));
+  const [best] = [...(example?.rows || [])].sort((a, b) => b.values.size - a.values.size);
+  return `<dl class="g-detail">${p.fields.map((f) => `<div><dt>${esc(human(f.name))}</dt><dd>${shownValue(f, best?.values)}</dd></div>`).join('')}</dl>${best ? source(example, [best]) : ''}`;
+}
 
 function rows(p, o) {
   if (isList(p.returns) && o.state === `empty:${p.name}`) return p.empty === null ? film(`${p.name} has no empty state`) : `<p class="g-empty">${esc(p.empty)}</p>`;
   if (!p.fields.length) return '<p class="g-empty">The model names no fields for this.</p>';
-  return isList(p.returns) ? list(p, o) : detail(p);
+  return isList(p.returns) ? list(p, o) : detail(p, o);
 }
 
 function view(p, o) {
   const lag = p.async && o.state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
-  return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map(input).join('')}</div>${lag}${rows(p, o)}`;
+  return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map((f) => input(f)).join('')}</div>${lag}${rows(p, o)}`;
 }
 
 const indexes = new WeakMap();
@@ -169,23 +196,27 @@ function indexOf(r) {
   const used = new Map();
   for (const s of r.screens) for (const who of people.get(s)) used.set(who, used.get(who) || []).get(who).push(s);
   for (const [who, screens] of used) used.set(who, entries(screens, opens));
-  return { named, openers, people, used, at: new Map(r.screens.map((s, i) => [s, i])) };
+  return { named, openers, people, used, at: new Map(r.screens.map((s, i) => [s, i])), examples: examplesOf(r.model) };
 }
 
-// The screens a screen links to: those its people use, and those that open it. The index is built once per result.
-function linksOf(r, screen) {
+// Built once per result.
+function indexed(r) {
   if (!indexes.has(r)) indexes.set(r, indexOf(r));
-  const { named, openers, people, used, at } = indexes.get(r);
+  return indexes.get(r);
+}
+
+// The screens a screen links to: those its people use, and those that open it.
+function linksOf(r, screen) {
+  const { named, openers, people, used, at } = indexed(r);
   const nav = [...new Set(people.get(screen).flatMap((who) => [...used.get(who)]))].sort((a, b) => at.get(a) - at.get(b));
   return { nav, named, from: openers.get(screen) };
 }
 
-const listId = (name, line) => `${line} ${name}`;
 // The commands on the rows of each list, each once; a list that is on the screen twice is acted on in the first.
 function rowsOf(screen) {
   const on = new Map();
-  for (const p of screen.parts) if (isList(p.returns) && !on.has(listId(p.name, p.line))) on.set(listId(p.name, p.line), { first: p, acts: [] });
-  for (const a of elementsOn(screen, 'command')) if (a.row) on.get(listId(a.row.list, a.row.line)).acts.push(a);
+  for (const p of screen.parts) if (isList(p.returns) && !on.has(elementId(p))) on.set(elementId(p), { first: p, acts: [] });
+  for (const a of elementsOn(screen, 'command')) if (a.row) on.get(elementId({ name: a.row.list, line: a.row.line })).acts.push(a);
   return on;
 }
 
@@ -209,7 +240,7 @@ export function drawScreen(r, { screen, state = 'normal', press = null, next = '
   const here = (s) => (s === screen ? ' aria-current="page"' : links.from.includes(s) ? ' aria-current="true"' : '');
   const nav = links.nav.map((s) => `<a href="${esc(to(s))}"${here(s)}>${esc(titleOf(s))}</a>`).join('');
   const back = links.from.map((s) => `<a class="g-back" href="${esc(to(s))}">Back to ${esc(titleOf(s))}</a>`).join('');
-  const o = { state, press, next, to, links, rows: rowsOf(screen) };
+  const o = { state, press, next, to, links, rows: rowsOf(screen), examples: indexed(r).examples };
   const draw = (ps) => ps.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
     + `${p.kind === 'command' ? form(p, o) : view(p, o)}</section>`).join('');
   const parts = screen.parts.filter((p) => !p.row);
@@ -255,7 +286,7 @@ function overview(r, { file, theme, tokens, flows, idOf }) {
     return `<li><a href="#${idOf.get(s)}">${esc(titleOf(s))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
   });
   return `<section id="top"><h1>${esc(systemOf(r))}</h1>
-<p>The full design of ${esc(file)}, drawn from the model. Grey bars stand where a value would be, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
+<p>The full design of ${esc(file)}, drawn from the model. ${indexed(r).examples.any ? "Example values come from the model's scenarios, and grey bars stand where no scenario gives one" : 'The model holds no examples, so grey bars stand where a value would be'}, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
 <p>${theme ? `The look comes from ${esc(tokens)}. A font shows only where it is installed.` : "No tokens file was given, so this is frontline's plain theme."}</p>
 <h2>Flows</h2>${flowList.length ? `<ul>${flowList.join('')}</ul>` : '<p>The model has no flow, so there is no path to walk through.</p>'}
 <h2>Screens</h2>${screens.length ? `<ul>${screens.join('')}</ul>` : '<p>The model has no screens.</p>'}
@@ -356,6 +387,7 @@ export const CSS = `
   .g-bar { display: inline-block; max-width: 100%; height: 0.7em; background: var(--t-border); vertical-align: middle; }
   .g-error { padding: 0.7rem 0.9rem; background: var(--t-danger-soft); color: var(--t-danger); border-radius: var(--t-radius); font-weight: var(--t-strong); }
   .g-lag { margin-top: var(--t-space); padding: 0.6rem 0.9rem; border: 1px dashed var(--t-muted); border-radius: var(--t-radius); color: var(--t-muted); }
+  .g-note { margin-top: 0.5rem; font-size: var(--t-small); color: var(--t-muted); }
   .g-empty { max-width: 34rem; padding: calc(var(--t-space) * 1.5) 0; color: var(--t-muted); }
   .f-film, .f-tag { background: #c8152f; color: #fff; font: 600 0.875rem/1.4 system-ui, sans-serif; }
   .f-film { margin-top: 0.75rem; padding: 0.55rem 0.8rem; }

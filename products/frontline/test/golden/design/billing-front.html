@@ -59,6 +59,7 @@
   .g-bar { display: inline-block; max-width: 100%; height: 0.7em; background: var(--t-border); vertical-align: middle; }
   .g-error { padding: 0.7rem 0.9rem; background: var(--t-danger-soft); color: var(--t-danger); border-radius: var(--t-radius); font-weight: var(--t-strong); }
   .g-lag { margin-top: var(--t-space); padding: 0.6rem 0.9rem; border: 1px dashed var(--t-muted); border-radius: var(--t-radius); color: var(--t-muted); }
+  .g-note { margin-top: 0.5rem; font-size: var(--t-small); color: var(--t-muted); }
   .g-empty { max-width: 34rem; padding: calc(var(--t-space) * 1.5) 0; color: var(--t-muted); }
   .f-film, .f-tag { background: #c8152f; color: #fff; font: 600 0.875rem/1.4 system-ui, sans-serif; }
   .f-film { margin-top: 0.75rem; padding: 0.55rem 0.8rem; }
@@ -105,7 +106,7 @@ h1 { margin: 0; font-size: 1.1rem; } #top h1 { font-size: 1.75rem; } h2 { font-s
 <section id="s3"><header class="p-bar"><a href="#top">All screens and flows</a><h1>OverdueInvoicesScreen</h1><nav class="p-links" aria-label="States"><a href="#s3" aria-current="true">Normal</a></nav></header><div class="gen gen--design"><nav class="g-nav" aria-label="Screens"><b>Billing platform</b><span class="g-links"><a href="#s3" aria-current="page">Overdue invoices</a></span><span class="g-who"></span></nav><div class="g-body"><h2 class="g-title">Overdue invoices</h2><section class="g-part is-pending"><p class="f-tag">Suggested, not in the model</p><div class="g-head"><h3>Overdue invoices</h3></div><dl class="g-detail"><div><dt>Invoice</dt><dd><span class="g-bar" style="width:8ch"></span></dd></div><div><dt>Days late</dt><dd><span class="g-bar" style="width:5ch"></span></dd></div></dl></section></div></div></section>
 
 <section id="top"><h1>Billing platform</h1>
-<p>The full design of billing-front.dsl, drawn from the model. Grey bars stand where a value would be, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
+<p>The full design of billing-front.dsl, drawn from the model. The model holds no examples, so grey bars stand where a value would be, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
 <p>No tokens file was given, so this is frontline's plain theme.</p>
 <h2>Flows</h2><p>The model has no flow, so there is no path to walk through.</p>
 <h2>Screens</h2><ul><li><a href="#s1">Invoices</a><span class="p-links"><a href="#s1-1">AMOUNT_INVALID</a></span></li><li><a href="#s2">Invoice status</a> <b class="f-mark">Suggested, not in the model</b><span class="p-links"><a href="#s2-1">ALREADY_REFUNDED</a></span></li><li><a href="#s3">Overdue invoices</a> <b class="f-mark">Suggested, not in the model</b></li></ul>

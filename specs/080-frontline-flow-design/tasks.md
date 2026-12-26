@@ -58,5 +58,5 @@ Every phase is one pull request and ends the same way (E):
 
 ## Phase 6: Examples (FR-035, FR-036), after phase 3
 
-- [ ] T031 `test/fixtures/examples.dsl` and `test/examples.test.js`: `when` values in a form, one source for rows, a tie between two sources, a computed field left as a bar, prose scenarios ignored, markup in a value shown as text.
-- [ ] T032 `src/examples.js`, and its use in `src/design.js` with the scenario named and the page's one sentence; then E.
+- [x] T031 `test/fixtures/examples.dsl` and `test/examples.test.js`: `when` values in a form, one source for rows, a tie between two sources, a computed field left as a bar, prose scenarios ignored, markup in a value shown as text.
+- [x] T032 `src/examples.js`, and its use in `src/design.js` with the scenario named and the page's one sentence; then E.
