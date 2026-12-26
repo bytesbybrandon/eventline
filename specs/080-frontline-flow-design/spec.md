@@ -296,13 +296,16 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **FR-027**: `@front.cards` on a list read model MUST draw it as cards in the design; without it, a list is a table.
 - **FR-028**: `@front.aside` on a command or read model MUST place it in a side column on its screens; a screen with no such part is one column, and on a narrow screen every part is in one column.
 - **FR-029**: `@front.opens("<screen>")` on a list read model MUST make each row open that screen, and that screen MUST show a link back to each screen that opens it.
-  A screen opened this way is left out of the navigation, as in the mock.
+  A screen opened this way is left out of the navigation, as in the mock, when another screen in that person's navigation leads to it; otherwise it stays, so nobody loses the way to a screen of theirs.
+  A screen no one is said to use, with rows that open a person's screen, is in that person's navigation, as the mock's catalogue is in the member's.
 - **FR-030**: Movement between screens MUST come only from a flow, from `@front.opens` and from the navigation among one person's screens.
   This changes contract 068's rule 11, which names the flow alone.
   frontline MUST NOT infer a link from matching key names.
 - **FR-031**: A list's key whose type is stated and is not `id` MUST be drawn as a filter above it, since the model says the list is asked for by that value; an id is not typed by a person, so it is not a filter.
 - **FR-032**: A command MUST be drawn as a button on each row of a list on its screen when the parameter that names its boundary is an id, or has no stated type, and is a field of that list.
   Among several such lists, the one the command reads with `from [...]` is used; if that does not leave exactly one, the command stays a form.
+  It also stays a form when a record on the screen has that parameter as its key, since it acts on that record, and when the author marks it `@front.aside`.
+  A command that records an event the list is built from, and reads nothing first (no `on`, no `from`), stays a form too: it adds a row and does not act on one.
   The row gives the command that parameter and its other id parameters that are fields of the list; a person types the rest.
 - **FR-033**: The check for names the model no longer has MUST also cover the screen in `@front.opens` and the parameters in `@front.session`.
   `@front.cards` or `@front.opens` on a read model that is not a list, and a row that lacks the key of the screen it opens, MUST be reported among the other gaps.
@@ -327,7 +330,7 @@ An engineer who has written scenarios as steps wants their values on the screens
   1. `check` gains a line after its first one and the JSON numbers of FR-010, and the home view gains two counts, because "N of M" is asked for.
   2. `help` lists `play`, `design` and `tokens`, because they are new.
   3. `screens -f json` gains fields on parts and screens, and loses none.
-  4. An id that a row supplies is no longer reported as typed by a person, and the wireframe says it is keyed, because of FR-032 and contract 1.4; of the fixtures, only the wireframe of `twitter-ui.dsl` changes, in its HomeScreen part.
+  4. An id that a row supplies is no longer reported as typed by a person, and the wireframe says it is keyed, because of FR-032 and contract 1.4; of the recorded wireframes, only the one of `twitter-ui.dsl` changes, in its HomeScreen part.
 - **FR-039**: The performance standards in `products/frontline/PERFORMANCE-STANDARDS.md` MUST hold, with rows added for playing the flows and for drawing the design page.
 - **FR-040**: The README and frontline's docs MUST describe each capability in the pull request that adds it, through docs-steward in maintain mode.
 
