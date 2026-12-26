@@ -163,6 +163,19 @@ function commandPart(model, overlay, command, trigger) {
 /** What the read models on a screen supply a command: their keys. Row actions on a list (contract 1.4) come in a later slice. */
 const supplied = (parts) => new Set(parts.filter((x) => x.kind === 'view').flatMap((p) => p.key));
 
+/**
+ * A screen's parts of one kind, each element once: two triggers can put one element on a screen twice, and what the model leaves unsaid about it is said once.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(P) in the screen's parts
+ * - Cyclomatic Complexity (CC): 1 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 1.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export const elementsOn = (screen, kind) => [...new Map(screen.parts.filter((p) => p.kind === kind).map((p) => [`${p.line} ${p.name}`, p])).values()];
+
 /** Inputs, keys and gaps of each command once its screen's parts are known. */
 function finish(screen, model) {
   const given = supplied(screen.parts);

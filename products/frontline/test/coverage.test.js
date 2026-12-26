@@ -126,3 +126,18 @@ readmodel Inner(x: id) = [paid(x)] => { n: number } @projection
   ]);
   assert.deepEqual([totals(out), item(out, 'unshown-read-model').entries.map((e) => e.name)], [[5, 6], ['Feed']]);
 });
+
+test('two triggers that put one element on a screen twice give each finding once, and another screen gives its own', () => {
+  const ui = (name, part) => `  @trigger(type=ui, name="${name}", part="${part}")\n`;
+  const out = run(`actor Ann
+Ann -> pay(x: id)
+${ui('A', 'Top')}${ui('A', 'Bottom')}${ui('B', 'Top')}  --[late]--> reject LATE
+  --[poor]--> reject POOR
+  --[default]--> [paid { x }]
+readmodel Feed(x: id) = [paid(x)] => { n: text } @query(returns=list)
+${ui('C', 'Top')}${ui('C', 'Bottom')}`, 'm.dsl');
+  assert.deepEqual(item(out, 'unmessaged-refusal').entries.map((e) => `${e.code} ${e.screen}`), ['LATE A', 'POOR A', 'LATE B', 'POOR B']);
+  assert.deepEqual(item(out, 'list-without-empty').entries.map((e) => e.screen), ['C']);
+  assert.equal(out.otherGaps.filter((g) => g.id === 'typed-input').length, 2);
+  assert.equal(out.screens[0].parts.length, 2, 'the drawn screen keeps both parts');
+});
