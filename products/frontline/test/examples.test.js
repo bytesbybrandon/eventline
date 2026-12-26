@@ -37,7 +37,7 @@ test('FR-035: a list shows the events of the one source that gives most of its f
 
 test('FR-035: of two sources that give as many fields, the first the read model names is used', () => {
   assert.match(drawn('NamesPage'), /Handsaw/);
-  assert.doesNotMatch(drawn('NamesPage'), /Drill/);
+  assert.doesNotMatch(drawn('NamesPage'), />Drill<|Saw </);
 });
 
 test('FR-036: a record shows one event, and what it does not give stays a bar', () => {
@@ -53,8 +53,33 @@ test('FR-036: the page says once whether the model holds examples', () => {
   assert.deepEqual(says(text.replace(/^ *(given|when|then) .*\n/gm, '')), ['The model holds no examples']);
 });
 
+test('FR-035: a button on a row is filled in the row its scenario is about', () => {
+  const rows = bodyRows(drawn('ToolsPage'));
+  assert.deepEqual(rows.map((row) => /value="Drill two"/.test(row)), [false, true, false]);
+  assert.match(rows[1], /Example from the scenario “The clerk renames the drill”/);
+});
+
+const context = (name, value, shape = 'v: text', fields = '{ v }') => `context ${name} {\n  boundary T${name}(id)\n  A -> go${name}(id: id) in T${name}(id)\n    --[default]--> [e ${fields}]\n    scenario "s${name}" {\n      given [e { ${value} }]\n      when go${name}()\n      then [e]\n    }\n  readmodel L${name}() = [e*] => { ${shape} }\n    @query(returns=list)\n    @trigger(type=ui, name="P${name}")\n}\n`;
+const model = (...contexts) => `actor A { auth: session }\n${contexts.join('')}`;
+
 test('FR-036: only a stated value is an example', () => {
-  const one = (fields, shape = 'v: text') => examplesOf(parse(`actor A { auth: session }\ncontext C {\n  boundary T(id)\n  A -> go(id: id) in T(id)\n    --[default]--> [e { v }]\n    scenario "s" {\n      given [e { ${fields} }]\n      when go()\n      then [e]\n    }\n  readmodel L() = [e*] => { ${shape} }\n    @query(returns=list)\n}\n`)).views.values().next().value?.rows[0].values.get('v');
-  assert.deepEqual(['v: 4.50', 'v: true', "v: 'a b'", 'v: "" ', 'v', 'v: v', 'v: now()', 'v: ["a", "b"]'].map((f) => one(f)), ['4.50', 'true', 'a b', undefined, undefined, undefined, undefined, undefined]);
-  assert.deepEqual(['v', 'v: e.v', 'v: other.v', 'v: w', 'v: upper(v)'].map((shape) => one('v: 1, w: 2', shape)), ['1', '1', undefined, undefined, undefined]);
+  const one = (...args) => examplesOf(parse(model(context('C', ...args)))).views.values().next().value?.rows[0].values.get('v');
+  const none = ['v: ""', 'v', 'v: v', 'v: null', 'v: now()', 'v: ["a", "b"]', 'v: "a" + "b"', 'v: a+b', 'v: customer.name', 'v: w, w: 1'];
+  assert.deepEqual(none.map((f) => one(f)), none.map(() => undefined));
+  assert.deepEqual(['v: 4.50', 'v: true', 'v: tool-1', 'v: 2026-03-05', 'v: 2026-03-05T10:00:00Z', 'v: "a\\nb"', 'v: "C:\\dir"'].map((f) => one(f)), ['4.50', 'true', 'tool-1', '2026-03-05', '2026-03-05T10:00:00Z', 'a\nb', 'C:\\dir']);
+  assert.deepEqual(['v', 'v: e.v', 'v: other.v', 'v: w', 'v: upper(v)'].map((shape) => one('v: 1', shape, '{ v, w }')), ['1', '1', undefined, undefined, undefined], 'w is a field of the event, though the example does not state it');
+});
+
+test('FR-036: an event that two contexts record keeps its examples in each', () => {
+  const both = model(context('C', 'v: "from C"'), context('D', 'v: "from D"'));
+  assert.match(drawn('PC', both), /from C/);
+  assert.doesNotMatch(drawn('PC', both), /from D/);
+  assert.match(drawn('PD', both), /from D/);
+  assert.doesNotMatch(drawn('PD', both), /from C/);
+  const read = both.replace(/--\[default\]--> \[e \{ v \}\]\n    scenario "sD"[^}]*\}[^}]*\}\n/, '--[default]--> [other]\n');
+  assert.match(drawn('PD', read), /from C/, 'an event only one context records is read from anywhere');
+});
+
+test('FR-036: a model whose examples fit no field on a screen still holds examples', () => {
+  assert.match(drawPage(run(model(context('C', 'zz: "real"')))), /Example values come from/);
 });

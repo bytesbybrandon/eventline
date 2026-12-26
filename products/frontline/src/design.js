@@ -95,7 +95,9 @@ const form = (p, { state, press, next, examples }) => `<div class="g-form"><h3>$
 
 // What a row has besides its fields: the link to the screen it opens, and its buttons. The first row stands for the one a flow or a refusal is about.
 const opened = (value, i, target, to) => (i === 0 && target ? `<a class="g-open" href="${esc(to(target))}" aria-label="Open ${esc(titleOf(target))}">${value}</a>` : value);
-const actions = (acts, first, { press, next, examples }) => acts.map((a) => `<div class="g-act">${inputs(a, first ? examples.commands.get(elementId(a)) : null)}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
+// A scenario's values go in the row it is about: the one with the same key.
+const about = (a, example, row) => (example && row?.has(a.boundaryKey) && row.get(a.boundaryKey) === example.values.get(a.boundaryKey) ? example : null);
+const actions = (acts, first, row, { press, next, examples }) => acts.map((a) => `<div class="g-act">${inputs(a, about(a, examples.commands.get(elementId(a)), row))}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
 
 const ROWS = [0, 1, 2];
 // Rows are a frontline convention: a scenario states events, so the note says which event a row is.
@@ -112,17 +114,17 @@ function list(p, o) {
   const shown = (example?.rows || []).filter((r) => fields.some((f) => r.values.has(f.name))).slice(0, ROWS.length);
   const value = (f, i, n) => opened(shownValue(f, shown[n]?.values), i, target, o.to);
   const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
-  return (p.cards ? cards : table)({ fields, acts, errors, value }, first === p ? o : { ...o, press: null }) + (shown.length ? source(example, shown) : '') + pages;
+  return (p.cards ? cards : table)({ fields, acts, errors, shown, value }, first === p ? o : { ...o, press: null }) + (shown.length ? source(example, shown) : '') + pages;
 }
 
-function cards({ fields, acts, errors, value }, o) {
-  const card = (n) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i, n)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, n === 0, o)}</div>` : ''}${n === 0 ? errors : ''}</li>`;
+function cards({ fields, acts, errors, shown, value }, o) {
+  const card = (n) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i, n)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, n === 0, shown[n]?.values, o)}</div>` : ''}${n === 0 ? errors : ''}</li>`;
   return `<ul class="g-cards" role="list">${ROWS.map(card).join('')}</ul>`;
 }
 
-function table({ fields, acts, errors, value }, o) {
+function table({ fields, acts, errors, shown, value }, o) {
   const cells = (n) => fields.map((f, i) => `<td data-label="${esc(human(f.name))}">${value(f, i, n)}</td>`).join('');
-  const row = (n) => `<tr>${cells(n)}${acts.length ? `<td><div class="g-acts">${actions(acts, n === 0, o)}</div></td>` : ''}</tr>${n === 0 && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
+  const row = (n) => `<tr>${cells(n)}${acts.length ? `<td><div class="g-acts">${actions(acts, n === 0, shown[n]?.values, o)}</div></td>` : ''}</tr>${n === 0 && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
   return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}${acts.length ? '<th scope="col">Actions</th>' : ''}</tr></thead><tbody>${ROWS.map(row).join('')}</tbody></table>`;
 }
 

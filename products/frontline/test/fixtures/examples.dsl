@@ -29,6 +29,11 @@ context Tools {
     @trigger(type=ui, name="ToolsPage")
     on [tool-added(toolId)]
     --[default]--> [tool-renamed { toolId, name }]
+    scenario "The clerk renames the drill" {
+      given [tool-added { toolId: "t2", name: "Drill" }]
+      when renameTool(toolId: "t2", name: "Drill two")
+      then [tool-renamed { toolId: "t2", name: "Drill two" }]
+    }
 
   readmodel AllTools() = [tool-renamed*, tool-added*] => { toolId: id, name: text, deposit: sum(deposit), boughtOn: date }
     @query(returns=list)
