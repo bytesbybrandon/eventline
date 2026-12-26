@@ -164,23 +164,25 @@ export function readersOf(model, view) {
 
 // What only a list has. FR-031: its filters are the values a person asks it for; an id is not typed by a person.
 const listFacts = (view, { cards = false, opens = null, session = [] }) => ({
-  cards, opens, filters: view.paramDefs.filter((p) => p.type && p.type !== 'id' && !session.includes(p.name)).map((p) => ({ name: p.name, type: p.type })),
+  cards, opens, filters: view.paramDefs.filter((p) => p.type && p.type !== 'id' && !session.includes(p.name)).map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
 });
+// The names in @front.session that the element has; check 5 reports the others.
+const sessionOf = (el, { session = [] }) => session.filter((name) => el.paramDefs.some((p) => p.name === name));
 
 function viewPart(model, overlay, view, trigger, text) {
   const returns = view.query ? view.query.returns : null;
   const facts = factsOf(overlay, 'view', view);
-  const { empty = null, aside = false, session = [] } = facts;
+  const { empty = null, aside = false } = facts;
   const gaps = returns ? [] : [{ text: 'one, list or page not stated', line: view.line }];
   for (const { policy, timer } of readersOf(model, view)) {
     const line = fromLine(policy, view.name, text);
     gaps.push({ text: `also read by a ${timer ? 'timer ' : ''}policy (:${line}): meant for people?`, line });
   }
   return {
-    kind: 'view', name: view.name, label: trigger ? trigger.part : null, key: view.params,
+    kind: 'view', name: view.name, context: view.context ?? null, label: trigger ? trigger.part : null, key: view.params,
     fields: view.shape.map((f) => ({ name: f.name, type: typeOf(f.expr) })),
     returns, async: view.update === 'async', empty,
-    aside, session, ...(isList(returns) ? listFacts(view, facts) : { cards: false, opens: null, filters: [] }),
+    aside, session: sessionOf(view, facts), ...(isList(returns) ? listFacts(view, facts) : { cards: false, opens: null, filters: [] }),
     gaps, line: view.line, endLine: view.endLine,
   };
 }
@@ -208,14 +210,15 @@ export const successOf = (command) => command.branches.find((b) => b.default) ||
 
 function commandPart(model, overlay, command, trigger) {
   const success = successOf(command);
-  const { message = {}, aside = false, session = [] } = factsOf(overlay, 'command', command);
+  const facts = factsOf(overlay, 'command', command);
+  const { message = {}, aside = false } = facts;
   return {
     kind: 'command', name: command.name, actor: actorOf(model, command.actor)?.name ?? command.actor,
     label: trigger && [trigger.part, trigger.route].filter(Boolean).join(' · '),
     planned: command.annotations.planned === true, returns: Boolean(command.returns),
     params: command.paramDefs.map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
-    aside, session,
-    boundaryKey: command.boundary?.args || null, reads: (command.from || []).map((f) => f.name.slice(f.name.lastIndexOf('.') + 1)),
+    aside, session: sessionOf(command, facts),
+    boundaryKey: command.boundary?.args || null, reads: (command.from || []).map((f) => f.name),
     refusals: refusalsOf(command, message), successLine: success.line,
     line: command.line, endLine: command.endLine,
   };
@@ -246,13 +249,13 @@ function holdersOf(screen) {
   return holders;
 }
 
-/** FR-032: the one list whose rows a command is a button on, and the parameters a row gives it; null leaves it a form. A command the author puts in the side column stays one. */
-function rowOf(command, holders) {
+/** FR-032: the one list whose rows a command is a button on, and the parameters a row gives it; null leaves it a form. A command the author puts in the side column stays one, and so does one whose key a record on the screen has: it acts on that record. */
+function rowOf(command, holders, records) {
   const isId = (p) => !command.session.includes(p.name) && holders.has(p.name);
   const key = command.params.find((p) => p.name === command.boundaryKey && (!p.type || p.type === 'id') && isId(p));
-  if (!key || command.aside) return null;
+  if (!key || command.aside || records.has(key.name)) return null;
   const all = holders.get(key.name);
-  const [list, ...others] = all.length > 1 ? all.filter((l) => command.reads.includes(l.name)) : all;
+  const [list, ...others] = all.length > 1 ? all.filter((l) => command.reads.includes(l.name) || command.reads.includes(`${l.context}.${l.name}`)) : all;
   if (!list || others.length) return null;
   const gives = command.params.filter((p) => p === key || (p.type === 'id' && isId(p) && holders.get(p.name).includes(list))).map((p) => p.name);
   return { list: list.name, line: list.line, gives };
@@ -262,9 +265,10 @@ function rowOf(command, holders) {
 function finish(screen, model) {
   const given = supplied(screen.parts);
   const holders = holdersOf(screen);
+  const records = supplied(screen.parts.filter((p) => !isList(p.returns)));
   const hasView = screen.parts.some((p) => p.kind === 'view');
   for (const p of screen.parts.filter((x) => x.kind === 'command')) {
-    p.row = rowOf(p, holders);
+    p.row = rowOf(p, holders, records);
     const asked = p.params.filter((x) => !p.session.includes(x.name));
     const has = (x) => given.has(x.name) || Boolean(p.row?.gives.includes(x.name));
     p.keyedBy = asked.filter(has).map((x) => x.name);

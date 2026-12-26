@@ -156,8 +156,9 @@ test('FR-032: without exactly one list, an id boundary, or a row to give it, a c
 test('FR-027 to FR-031: cards, side column, filters by the type of the key, and the screens that open a screen', () => {
   const out = tools();
   const catalogue = part(byName(out, 'CataloguePage'), 'ToolCatalogue');
-  assert.deepEqual([catalogue.cards, catalogue.opens, catalogue.filters], [true, 'ToolPage', [{ name: 'category', type: 'text' }]]);
-  assert.deepEqual(part(byName(out, 'MyLoansPage'), 'MyLoans').filters, [], 'an id is not typed');
+  assert.deepEqual([catalogue.cards, catalogue.opens, catalogue.filters], [true, 'ToolPage', [{ name: 'category', type: 'text', optional: false }]]);
+  assert.deepEqual(part(byName(tools((t) => t.replace(' @front.session(memberId)', '')), 'MyLoansPage'), 'MyLoans').filters, [], 'an id is not typed');
+  assert.equal(part(byName(tools((t) => t.replace('ToolCatalogue(category: text)', 'ToolCatalogue(category?: text)')), 'CataloguePage'), 'ToolCatalogue').filters[0].optional, true);
   assert.deepEqual(part(byName(out, 'ToolPage'), 'ToolDetails').filters, []);
   assert.deepEqual(byName(out, 'ToolPage').parts.map((p) => p.aside), [false, true]);
   assert.deepEqual(out.screens.filter((s) => s.openedFrom.length).map((s) => [s.name, s.openedFrom]), [['ToolPage', ['CataloguePage']]]);
@@ -178,4 +179,46 @@ test('FR-034: what the signed-in person gives is not an input, not a gap, no fil
   const asks = 'which MemberStanding to open is not stated: nothing before it gives memberId';
   assert.ok(flow((t) => t).includes(asks));
   assert.ok(!flow((t) => t.replace('=> { lateReturns: number }', '=> { lateReturns: number } @front.session(memberId)')).includes(asks));
+});
+
+const two = (reads, more = '') => `system S {}
+actor User {}
+context A {
+  boundary Tool(toolId)
+  readmodel Items() = [e*] => { toolId: id } @query(returns=list) @id("a-items")
+    @trigger(type=ui, name="P")
+  User -> use(toolId: id) in Tool(toolId)
+    @trigger(type=ui, name="P")
+    from [${reads}]
+    --[default]--> [e { toolId }]
+}
+context B {
+  readmodel Items() = [e*] => { toolId: id } @query(returns=list) @id("b-items")
+    @trigger(type=ui, name="P")
+}
+${more}`;
+
+test('FR-032: of two lists with one name, the one read with its context is used', () => {
+  const at = (reads) => frontline(two(reads), { parse, check }).screens[0].parts.find((p) => p.name === 'use').row;
+  assert.equal(at('A.Items')?.line, 5);
+  assert.equal(at('B.Items')?.line, 13);
+  assert.equal(at('Items'), null);
+});
+
+test('FR-032: a command whose key a record on the screen has acts on that record, not on the rows beside it', () => {
+  const replies = 'readmodel Replies(tweetId) = [tweet-created*(tweetId)] => { tweetId, content }\n  @query(returns=list) @trigger(type=ui, name="TweetScreen")\n';
+  const out = frontline(`${fixture('twitter-ui.dsl')}\n${replies}`, { parse, check });
+  assert.deepEqual(byName(out, 'TweetScreen').parts.filter((p) => p.row), []);
+  assert.deepEqual(rowOn(out), [['likeTweet', 'UserTimeline', ['tweetId']]]);
+});
+
+test('FR-034: the wireframe names only the session values an element has, on a read model too', () => {
+  const html = (names) => tools((t) => t.replace('session(memberId)', `session(${names})`)).html;
+  assert.match(html('memberId'), /from the signed-in person: memberId</);
+  assert.doesNotMatch(html('membrId'), /from the signed-in person/);
+});
+
+test('FR-029: a screen lists each screen that opens it once', () => {
+  const both = tools((t) => t.replace('  readmodel ToolDetails(', '  readmodel NewTools() = [tool-added*] => { toolId: id } @query(returns=list)\n    @trigger(type=ui, name="CataloguePage") @front.opens("ToolPage")\n\n  readmodel ToolDetails('));
+  assert.deepEqual(byName(both, 'ToolPage').openedFrom, ['CataloguePage']);
 });

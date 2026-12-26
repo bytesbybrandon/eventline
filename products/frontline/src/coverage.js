@@ -1,5 +1,5 @@
 // The five coverage checks of contract 1.5, as data: the report prints them, and the front rules turn them into findings.
-import { screensOf, readersOf, actorOf, elementsOn, isComponent, isList, factsOf, lineOf, unreached } from './screens.js';
+import { screensOf, readersOf, actorOf, elementsOn, isComponent, isList, factsOf, keyOf, lineOf, unreached } from './screens.js';
 
 const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
 // What a check looked at, as [passes, entry] pairs, split into the entries that pass and those that do not.
@@ -62,11 +62,20 @@ function stale(model, overlay) {
   const names = [];
   const screens = new Set([...model.views, ...model.commands].flatMap(ui).map((t) => t.name));
   // FR-033: the screen a list opens, and the parameters that come from the session.
+  // Two blocks can define one element, and its facts are then those of both.
+  let params = null;
+  const has = (kind, el, name) => {
+    params ??= new Set([['view', model.views], ['command', model.commands]].flatMap(([k, els]) => els.flatMap((e) => { const key = keyOf(k, e); return e.paramDefs.map((p) => `${key} ${p.name}`); })));
+    return params.has(`${keyOf(kind, el)} ${name}`);
+  };
   const layout = (kind, el) => {
     const { opens = null, session = [], message = {} } = factsOf(overlay, kind, el);
-    const add = (fact, code, known) => names.push([known, { name: el.name, fact, code, line: lineOf(el, 'front', fact) }]);
+    const add = (fact, code, known) => {
+      const line = lineOf(el, 'front', fact);
+      if (line !== null) names.push([known, { name: el.name, fact, code, line }]);
+    };
     if (opens !== null) add('opens', opens, screens.has(opens));
-    for (const name of session) add('session', name, el.paramDefs.some((p) => p.name === name));
+    for (const name of session) add('session', name, has(kind, el, name));
     return message;
   };
   for (const v of model.views) layout('view', v);

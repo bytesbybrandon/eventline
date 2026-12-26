@@ -52,31 +52,31 @@ export function coverageItems(items, at, text) {
 /** The coverage items as numbered lines, each note indented under its item. */
 export const coverageLines = (items, at, text) => coverageItems(items, at, text).flatMap(([main, ...notes], i) => [`${i + 1}. ${main}`, ...notes.map((n) => `   ${n}`)]);
 
-// The read models on each screen the model names, by the screen's name.
-function viewsOn(model) {
-  const on = new Map();
+// The read models on each screen that a list opens, with their keys, by the screen's name.
+function openedViews(model, overlay) {
+  const on = new Map(model.views.map((v) => [factsOf(overlay, 'view', v).opens, []]));
   for (const v of model.views) {
-    for (const name of new Set(v.triggers.filter((t) => t.type === 'ui').map((t) => t.name))) on.set(name, [...(on.get(name) || []), v]);
+    const names = new Set(v.triggers.filter((t) => t.type === 'ui' && t.name).map((t) => t.name));
+    for (const name of names) on.get(name)?.push({ name: v.name, keys: keysOf(overlay, v) });
   }
   return on;
 }
 
 // The keys of the screen a list opens that no row, and nothing the list was asked for, gives.
-function keylessRows(v, overlay, on) {
-  const { opens: screen = null } = factsOf(overlay, 'view', v);
+function keylessRows(v, screen, on) {
   const known = new Set([...v.shape, ...v.paramDefs].map((f) => f.name));
-  return ((screen !== null && on.get(screen)) || []).flatMap((seen) => {
-    const missing = keysOf(overlay, seen).filter((name) => !known.has(name));
-    return missing.length ? [{ id: 'row-without-key', message: `A row of ${v.name} opens ${screen} and does not say which ${seen.name} to show: it has no ${missing.join(' or ')}`, line: lineOf(v, 'front', 'opens') }] : [];
+  return on.get(screen).flatMap(({ name, keys }) => {
+    const missing = keys.filter((key) => !known.has(key));
+    return missing.length ? [{ id: 'row-without-key', message: `A row of ${v.name} opens ${screen} and does not say which ${name} to show: it has no ${missing.join(' or ')}`, line: lineOf(v, 'front', 'opens') }] : [];
   });
 }
 
 /** FR-033: cards and opens on a read model with no rows, and a list whose row does not say which one of the screen it opens to show. */
 function layoutGaps(model, overlay) {
-  const on = viewsOn(model);
+  const on = openedViews(model, overlay);
   return model.views.flatMap((v) => {
-    if (isList(v.query?.returns)) return keylessRows(v, overlay, on);
     const facts = factsOf(overlay, 'view', v);
+    if (isList(v.query?.returns)) return facts.opens ? keylessRows(v, facts.opens, on) : [];
     return ['cards', 'opens'].filter((fact) => fact in facts)
       .map((fact) => ({ id: 'front-not-a-list', message: `@front.${fact} on ${v.name} is not drawn, since the model does not say it returns a list or page`, line: lineOf(v, 'front', fact) }));
   });

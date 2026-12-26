@@ -109,3 +109,15 @@ test('FR-033: cards and opens on a read model that is no list, and a row without
   assert.deepEqual(layout(lacks), [{ id: 'row-without-key', message: 'A row of V opens Detail and does not say which One to show: it has no b', line: 7 }]);
   assert.deepEqual(layout(lacks.replace('name="Detail")', 'name="Detail") @front.session(b)')), [], 'a key of the signed-in person is not asked of a row');
 });
+
+test('FR-033: two blocks of one command are one element, so what either has is known, and it is said on the line that says it', () => {
+  const block = (who, params, ann = '') => `${who} -> use(${params})\n  @trigger(type=ui, name="P${who}") ${ann}\n  --[default]--> [e { a }]\n`;
+  const text = (names) => `system S {}\nactor User {}\nactor Admin {}\n${block('User', 'a: id, m: id', `@front.session(${names})`)}${block('Admin', 'a: id')}`;
+  const stale = (names) => run(text(names)).coverage.find((i) => i.id === 'stale-front-fact').findings;
+  assert.deepEqual(stale('m'), []);
+  assert.deepEqual(stale('x'), [{ message: '@front.session on use names x, which the model no longer has', line: 5 }]);
+});
+
+test('a row knows what its own list was asked for', () => {
+  assert.deepEqual(layout(list('@front.opens("Detail")', seen).replace('=> { b: id }', '=> { c: id }').replace('readmodel V(a: id)', 'readmodel V(a: id, b: id)')), []);
+});

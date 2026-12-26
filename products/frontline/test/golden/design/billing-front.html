@@ -39,7 +39,7 @@
   .g-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr)); gap: var(--t-space); margin: var(--t-space) 0 0; padding: 0; }
   .g-cards li { position: relative; display: grid; align-content: start; gap: 0.4rem; min-width: 0; padding: var(--t-space); border: max(1px, var(--t-line-width)) solid var(--t-border); border-radius: var(--t-card); }
   .g-cards p { min-width: 0; }
-  .g-cards p span:first-child { display: block; font-size: var(--t-small); color: var(--t-muted); }
+  .g-cards p > span:first-child { display: block; font-size: var(--t-small); color: var(--t-muted); }
   .g-table tbody tr { position: relative; }
   .g-open { color: inherit; border-bottom: 2px solid; }
   .g-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }

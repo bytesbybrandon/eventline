@@ -2,7 +2,7 @@
 // Its own entry, frontline-axi/design, so that a page which only runs the engine does not load it.
 import { esc } from './html.js';
 import { walk } from './flows.js';
-import { isList } from './screens.js';
+import { elementsOn, isList } from './screens.js';
 import { PLAIN, styleOf } from './tokens.js';
 
 export { TOKENS, PLAIN, readTokens, writeTokens } from './tokens.js';
@@ -77,7 +77,7 @@ const form = (p, { state, press, next }) => `<div class="g-form"><h3>${esc(human
 
 // What a row has besides its fields: the link to the screen it opens, and its buttons. The first row stands for the one a flow or a refusal is about.
 const opened = (value, i, target, to) => (i === 0 && target ? `<a class="g-open" href="${esc(to(target))}" aria-label="Open ${esc(titleOf(target))}">${value}</a>` : value);
-const actions = (acts, first, { press, next }) => acts.map((a) => `<div class="g-act">${a.inputs.map(input).join('')}${button(a, first && press === a, next)}</div>`).join('');
+const actions = (acts, first, { press, next }) => acts.map((a) => `<div class="g-act">${a.inputs.map(input).join('')}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
 
 const ROWS = [true, false, false];
 
@@ -85,12 +85,12 @@ function list(p, o) {
   // An id is left out when the row has a name to go by.
   const named = p.fields.some((f) => f.name === 'name');
   const fields = p.fields.filter((f) => !named || f.name === 'name' || f.type !== 'id');
-  const acts = o.screen.parts.filter((a) => a.row && a.row.list === p.name && a.row.line === p.line);
-  const target = o.links.named.get(p.opens);
-  const errors = acts.map((a) => refused(a, o.state)).join('');
+  const { first, acts } = o.rows.get(p.line);
+  const target = p.opens ? o.links.named.get(p.opens) : null;
+  const errors = first === p ? acts.map((a) => refused(a, o.state)).join('') : '';
   const value = (f, i) => opened(bar(f.type), i, target, o.to);
   const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
-  return (p.cards ? cards : table)({ fields, acts, errors, value }, o) + pages;
+  return (p.cards ? cards : table)({ fields, acts, errors, value }, first === p ? o : { ...o, press: null }) + pages;
 }
 
 function cards({ fields, acts, errors, value }, o) {
@@ -117,27 +117,66 @@ function view(p, o) {
   return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map(input).join('')}</div>${lag}${rows(p, o)}`;
 }
 
-const navs = new WeakMap();
-// The screens each screen links to: those its people use, or for a screen no one is said to use, the others like it; the ones a row opens are left out.
-// With them, the screens a row can open by name, and the screens that open each one. Built once per result.
-function linksOf(r, screen) {
-  if (!navs.has(r)) {
-    const used = new Map();
-    const at = new Map(r.screens.map((s, i) => [s, i]));
-    const people = (s) => (s.actors.length ? s.actors.map((a) => a.name) : [null]);
-    const named = new Map(r.screens.filter((s) => s.stated).map((s) => [s.name, s]));
-    const openers = new Map();
-    for (const s of r.screens) {
-      for (const target of new Set(s.parts.filter((p) => typeof p.opens === 'string').map((p) => named.get(p.opens)))) {
-        if (target && target !== s) openers.set(target, [...(openers.get(target) || []), s]);
-      }
+const indexes = new WeakMap();
+const peopleOf = (s) => s.actors.map((a) => a.name);
+
+// The screens whose drawn rows open others: each with the ones it opens, itself left out.
+function opensOf(screens, named) {
+  const targets = (s) => s.parts.filter((p) => p.opens && p.fields.length).map((p) => named.get(p.opens)).filter((t) => t && t !== s);
+  return new Map(screens.map((s) => [s, [...new Set(targets(s))]]));
+}
+
+// FR-029: of one person's screens, those the navigation needs so that every other one is reached by opening rows.
+function entries(screens, opens) {
+  const mine = new Set(screens);
+  const opened = new Set(screens.flatMap((s) => opens.get(s)));
+  const reached = new Set();
+  const kept = new Set();
+  // First those no row of theirs opens; then, of screens that open each other, the first the model names.
+  for (const start of [...screens.filter((s) => !opened.has(s)), ...screens]) {
+    if (reached.has(start)) continue;
+    kept.add(start);
+    const next = [start];
+    while (next.length) {
+      const s = next.pop();
+      if (reached.has(s) || !mine.has(s)) continue;
+      reached.add(s);
+      next.push(...opens.get(s));
     }
-    for (const s of r.screens.filter((x) => !openers.has(x))) for (const who of people(s)) used.set(who, used.get(who) || []).get(who).push(s);
-    navs.set(r, { used, at, people, named, openers });
   }
-  const { used, at, people, named, openers } = navs.get(r);
-  const nav = [...new Set(people(screen).flatMap((who) => used.get(who) || []))].sort((a, b) => at.get(a) - at.get(b));
-  return { nav, named, from: openers.get(screen) || [] };
+  return kept;
+}
+
+function indexOf(r) {
+  const named = new Map(r.screens.filter((s) => s.stated).map((s) => [s.name, s]));
+  const opens = opensOf(r.screens, named);
+  // A screen no one is said to use belongs to the people whose screens its rows open, else with the others like it.
+  const people = new Map(r.screens.map((s) => [s, peopleOf(s).length ? peopleOf(s) : [...new Set(opens.get(s).flatMap(peopleOf))]]));
+  const used = new Map();
+  const openers = new Map(r.screens.map((s) => [s, []]));
+  for (const s of r.screens) {
+    if (!people.get(s).length) people.set(s, [null]);
+    for (const who of people.get(s)) used.set(who, used.get(who) || []).get(who).push(s);
+    for (const target of opens.get(s)) openers.get(target).push(s);
+  }
+  for (const [who, screens] of used) used.set(who, entries(screens, opens));
+  return { named, openers, people, used, at: new Map(r.screens.map((s, i) => [s, i])) };
+}
+
+// The screens a screen links to: those its people use, and those that open it. The index is built once per result.
+function linksOf(r, screen) {
+  if (!indexes.has(r)) indexes.set(r, indexOf(r));
+  const { named, openers, people, used, at } = indexes.get(r);
+  const nav = [...new Set(people.get(screen).flatMap((who) => [...used.get(who)]))].sort((a, b) => at.get(a) - at.get(b));
+  return { nav, named, from: openers.get(screen) };
+}
+
+// The commands on the rows of each list, by the list's line, each once; a list that is on the screen twice is acted on in the first.
+function rowsOf(screen) {
+  const on = new Map();
+  for (const p of screen.parts) if (isList(p.returns) && !on.has(p.line)) on.set(p.line, { first: p, acts: [] });
+  for (const a of elementsOn(screen, 'command')) if (a.row) on.get(a.row.line).acts.push(a);
+  return on;
 }
 
 const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Untitled');
@@ -160,7 +199,7 @@ export function drawScreen(r, { screen, state = 'normal', press = null, next = '
   const here = (s) => (s === screen ? ' aria-current="page"' : links.from.includes(s) ? ' aria-current="true"' : '');
   const nav = links.nav.map((s) => `<a href="${esc(to(s))}"${here(s)}>${esc(titleOf(s))}</a>`).join('');
   const back = links.from.map((s) => `<a class="g-back" href="${esc(to(s))}">Back to ${esc(titleOf(s))}</a>`).join('');
-  const o = { screen, state, press, next, to, links };
+  const o = { state, press, next, to, links, rows: rowsOf(screen) };
   const draw = (ps) => ps.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
     + `${p.kind === 'command' ? form(p, o) : view(p, o)}</section>`).join('');
   const parts = screen.parts.filter((p) => !p.row);
@@ -287,7 +326,7 @@ export const CSS = `
   .g-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr)); gap: var(--t-space); margin: var(--t-space) 0 0; padding: 0; }
   .g-cards li { position: relative; display: grid; align-content: start; gap: 0.4rem; min-width: 0; padding: var(--t-space); border: max(1px, var(--t-line-width)) solid var(--t-border); border-radius: var(--t-card); }
   .g-cards p { min-width: 0; }
-  .g-cards p span:first-child { display: block; font-size: var(--t-small); color: var(--t-muted); }
+  .g-cards p > span:first-child { display: block; font-size: var(--t-small); color: var(--t-muted); }
   .g-table tbody tr { position: relative; }
   .g-open { color: inherit; border-bottom: 2px solid; }
   .g-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
