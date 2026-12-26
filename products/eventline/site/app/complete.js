@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS, require('../../lib/keywords.js').SERVICE_KINDS, require('./editing.js').inBlock);
-  else root.EventlineComplete = factory(root.eventline.KEYWORDS, root.eventline.SERVICE_KINDS, function (text, caret) { return root.EventlineEditing.inBlock(text, caret); });
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS, SERVICE_KINDS, inBlock) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS, require('../../lib/keywords.js').SERVICE_KINDS, require('./editing.js').comments, require('./editing.js').inBlock);
+  else root.EventlineComplete = factory(root.eventline.KEYWORDS, root.eventline.SERVICE_KINDS, function (text) { return root.EventlineEditing.comments(text); }, function (text, caret) { return root.EventlineEditing.inBlock(text, caret); });
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS, SERVICE_KINDS, comments, inBlock) {
   'use strict';
 
   var MAX = 8;
@@ -29,92 +29,1026 @@
     if (!SNIPPETS.some(function (s) { return s.label === k.word; })) SNIPPETS.push(snip(k.word, k.word + ' ', k.word.length + 1));
   });
 
+  /* ---------------------------------------------------------------- the statement around the caret */
+
+  var HEAD = new RegExp('^\\s*(' + KEYWORDS.map(function (k) { return k.word + '(?=' + k.after + ')'; }).join('|') + ')');
+  var ATTRIBUTE = /^\s*[a-z][a-z-]*[ \t]*:/;
+  var FROM = /^\s*from\s*\[/;
+  var CLAUSE = /^\s*(?:on\s*\[|in\s+[A-Za-z_]|reject\s)/;
+  var ARROWED = /^\s*[A-Za-z_][\w-]*\s*(?:->|\{|--?\[|@)/;
+  // a command or policy that has an outcome: a list, a refusal, or a worker's command
+  var OUTCOME = /->\s*(?:\[[\s\S]*\]|reject\s+\w+|[\w-]+\s*->\s*[\w.-]+\s*\([\s\S]*\))\s*$/;
+  var REACTS = /^(?:|policy|every|cron|from)$/;
+  var BRACKET = /"(?:[^"\\]|\\.)*"?|\/\/|[([{\])}]/g;
+
+  var blank = function (text) { return text.replace(/[^\n]/g, ' '); };
+  var masked = { text: null, out: null }; // the last text read, with its block comments as spaces
+
   /**
-   * Names worth suggesting from a parsed model.
+   * The text with its block comments as spaces, every offset kept.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(e + c + v + b + a) where e = events, c = commands, v = read models, b = boundaries, a = actors (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Complexity: O(t) where t = characters (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 3.0 measured; threshold <= 10
-   * - Caching: none
+   * - CRAP Score: 2.0 measured; threshold <= 10
+   * - Caching: the last text read
    */
-  function namesFrom(model) {
-    if (!model) return [];
-    var seen = {};
-    var out = [];
-    function add(label, kind) {
-      if (seen[label]) return;
-      seen[label] = true;
-      out.push({ label: label, kind: kind });
-    }
-    if (model.events) model.events.forEach(function (_, name) { add(name, 'event'); });
-    [['commands', 'command'], ['views', 'read model'], ['boundaries', 'boundary'], ['actors', 'actor'], ['services', 'service']].forEach(function (p) {
-      (model[p[0]] || []).forEach(function (x) { add(x.name, p[1]); });
+  function uncommented(text) {
+    if (text === masked.text) return masked.out;
+    var at = 0, out = [];
+    comments(text).spans.forEach(function (s) {
+      out.push(text.slice(at, s[0]), blank(text.slice(s[0], s[1])));
+      at = s[1];
     });
-    return out;
+    masked = { text: text, out: out.join('') + text.slice(at) };
+    return masked.out;
   }
 
-  function byLabel(a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; }
-
-  // `before` is the caret line up to the typed word: still inside a service's braces, right after `kind:`
-  var KIND_VALUE = /^\s*service\s+[A-Za-z_][\w-]*\s*\{[^}]*\bkind\s*:\s*$/;
+  /* Inside brackets // opens a comment only after a space or an opener, as in the parser, so an address is no comment. */
+  function opensComment(text, i, depth) { return !depth || i === 0 || /[\s({[,]/.test(text[i - 1]); }
 
   /**
-   * At a service's kind value: the kinds that start with the typed word as a result, or null when none match or nothing is typed unforced.
-   * Anywhere else: undefined, so suggest goes on as usual.
+   * How many brackets are open after a line that starts with `depth` open; below 0 when it closes its context.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(L) where L = length of the caret line; four kinds to filter (derived by reading the code)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function depthAfter(line, depth) {
+    BRACKET.lastIndex = 0;
+    for (var m; (m = BRACKET.exec(line));) {
+      if (m[0] === '//') { if (opensComment(line, m.index, depth)) break; }
+      else if (/[([{]/.test(m[0][0])) depth++;
+      else if (m[0][0] !== '"') depth--;
+    }
+    return depth;
+  }
+
+  /**
+   * The statement's keyword, 'attribute' for a context's own line, or ''.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function wordOf(st, line) {
+    var head = HEAD.exec(line);
+    return head ? head[1] : st.context && ATTRIBUTE.test(line) ? 'attribute' : '';
+  }
+
+  /* The open statement still has a bracket or a scenario to close, or a context's "{" to come. */
+  function unfinished(st) { return st.depth > 0 || st.open.word === 'context' || (st.open.word === 'scenario' && !st.open.closed); }
+
+  /**
+   * Whether a line deeper than the open statement can start another: after a command or policy that has an outcome, or by its look.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the open statement (derived by reading the code)
    * - Cyclomatic Complexity (CC): 5 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 5.0 measured; threshold <= 10
    * - Caching: none
    */
-  function kindValues(before, word, forced, from, to) {
-    if (!KIND_VALUE.test(before)) return undefined;
-    var items = SERVICE_KINDS.filter(function (k) { return k.indexOf(word) === 0; }).sort()
-      .map(function (k) { return { label: k, kind: 'service kind', insert: k, caretOffset: k.length }; });
-    return (word || forced) && items.length ? { from: from, to: to, items: items } : null;
+  function follows(st, line) {
+    if (st.open.closed) return true;
+    if (!REACTS.test(st.open.word)) return !FROM.test(line) && (HEAD.test(line) || ARROWED.test(line));
+    return OUTCOME.test(st.text.slice(st.open.start, st.at).replace(/\/\/[^\n]*/g, ''));
   }
 
   /**
-   * Autocomplete suggestions at the caret.
+   * With a bracket still open, a line starts a statement only when it reads like one and is no deeper than the open one.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(L + N log N + log B) where L = length of the caret line, N = names, B = block comments, plus one O(t) scan per edit shared through editing.js's memo (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 12 measured; target <= 8, over budget (the service kind branch, the block comment check and the annotation name check add 1 each)
-   * - Branch Coverage: 94.7% measured; target >= 90%
-   * - CRAP Score: 12.0 measured; threshold <= 10, over budget
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
    * - Caching: none
    */
-  function suggest(o) {
-    var text = o.text, caret = o.caret;
-    var lineStart = text.lastIndexOf('\n', caret - 1) + 1;
-    var line = text.slice(lineStart, caret);
-    // a line comment or a string is read from the caret line; a block comment comes from the parser's scanner (editing.js)
-    if (line.indexOf('//') >= 0 || (line.split('"').length - 1) % 2 || inBlock(text, caret)) return null;
-    var from = caret;
-    while (from > 0 && /[A-Za-z0-9_-]/.test(text[from - 1])) from--;
-    var word = text.slice(from, caret);
-    // an annotation name, @name or @ns.name, is not a statement or an element: offer nothing there (#157)
-    if (/@(?:[a-z][a-z0-9-]*\.)?$/.test(text.slice(lineStart, from))) return null;
-    // a kind value needs only one typed character, and offers nothing but the kinds
-    var kinds = kindValues(text.slice(lineStart, from), word, o.forced, from, caret);
-    if (kinds !== undefined) return kinds;
-    if (word.length < 2 && !o.forced) return null;
-    var w = word.toLowerCase();
-    var starts = function (i) { return i.label.toLowerCase().indexOf(w) === 0; };
-    var names = (o.names || []).filter(function (n) { return starts(n) && n.label !== word; })
-      .sort(byLabel).map(function (n) {
-        return { label: n.label, kind: n.kind, insert: n.label, caretOffset: n.label.length };
-      });
-    var items = names.concat(SNIPPETS.filter(starts).sort(byLabel)).slice(0, MAX);
-    return items.length ? { from: from, to: caret, items: items } : null;
+  function recovers(st, line, indent) {
+    return indent <= st.open.indent && !FROM.test(line) && !CLAUSE.test(line) && (HEAD.test(line) || ARROWED.test(line));
   }
 
-  return { namesFrom: namesFrom, suggest: suggest, SNIPPETS: SNIPPETS };
+  /**
+   * Whether a line starts a statement, given the one that is open.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length; O(s) for the open statement when a line is deeper than it (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 7.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function begins(st, line, indent) {
+    if (!st.open) return /[A-Za-z_]/.test(line[indent]);
+    if (unfinished(st)) return recovers(st, line, indent);
+    if (!/[A-Za-z_]/.test(line[indent]) || CLAUSE.test(line)) return false;
+    return (indent <= st.open.indent && !FROM.test(line)) || follows(st, line);
+  }
+
+  function endOpen(st, at) {
+    if (st.open) st.open.end = at;
+    st.open = null; st.depth = 0;
+  }
+
+  /**
+   * After a context's "{": its members follow, on this line or the next.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function enterContext(st, line) {
+    var i = line.indexOf('{');
+    if (i < 0) return;
+    st.context = /^context\s+([\w-]+)/.exec(st.text.slice(st.open.start, st.at + i))[1]; // its name may be on the line above
+    endOpen(st, st.at + i + 1);
+    if (line.slice(i + 1).trim()) readLine(st, line.slice(0, i + 1).replace(/./g, ' ') + line.slice(i + 1));
+  }
+
+  /**
+   * Counts the line's brackets, unless its text is free: an attribute's value, or a scenario's lines.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 7.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function readBody(st, line) {
+    var word = st.open ? st.open.word : '';
+    if (word === 'context') { enterContext(st, line); return; }
+    if (word === 'scenario') { st.open.closed = line.trim() === '}'; return; }
+    if (word === 'attribute') return;
+    st.depth = depthAfter(line, st.depth);
+    if (st.depth < 0 && st.context) { endOpen(st, st.at + line.lastIndexOf('}')); st.context = null; }
+    st.depth = Math.max(0, st.depth); // a closer whose opener is not typed yet belongs to the open statement
+  }
+
+  /**
+   * Whether a line's closing bracket ends the context it is in.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function leavesContext(st, line, indent) {
+    if (!st.context || line[indent] !== '}') return false;
+    return !st.open || indent < st.open.indent || !unfinished(st);
+  }
+
+  /**
+   * Reads one line: it closes the context, starts a statement, or goes on with the open one.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function readLine(st, line) {
+    var indent = line.search(/\S/);
+    if (indent < 0) return;
+    if (leavesContext(st, line, indent)) { endOpen(st, st.at); st.context = null; return; }
+    if (begins(st, line, indent)) {
+      endOpen(st, st.at);
+      var before = st.all[st.all.length - 1];
+      st.open = { start: st.at + indent, end: st.text.length, indent: indent, word: wordOf(st, line), context: st.context, closed: false, before: before };
+      if (before) before.next = st.open;
+      st.all.push(st.open);
+    }
+    readBody(st, line);
+  }
+
+  /**
+   * The caret's line as if its first word were typed already, when the caret stands where that word goes.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function asTyped(line, col) {
+    if (col < 0 || col > line.length || line.slice(0, col).trim() || !/^(?:\s|$)/.test(line.slice(col))) return line;
+    return /^\s*(?:$|->|\{)/.test(line.slice(col)) ? line.slice(0, col) + 'x' + line.slice(col + 1) : line;
+  }
+
+  /**
+   * The statement around the caret: { start, end, word, context, before, next }, or null outside every statement.
+   * `word` is its keyword, 'attribute' for a context's own line, or ''; `before` and `next` are its neighbours.
+   * A bracket left open ends where a line no deeper starts a statement, so one missing bracket does not spoil the rest.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(t) where t = characters, one pass over the lines (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function statementAt(text, caret) {
+    var t = uncommented(text);
+    var st = { text: t, at: 0, all: [], open: null, depth: 0, context: null };
+    t.split('\n').forEach(function (line) {
+      readLine(st, asTyped(line, caret - st.at));
+      st.at += line.length + 1;
+    });
+    var i = st.all.length - 1;
+    while (i >= 0 && st.all[i].start > caret) i--;
+    return i >= 0 && caret <= st.all[i].end ? st.all[i] : null;
+  }
+
+  /* ---------------------------------------------------------------- the place of the caret */
+
+  var TOKEN = /"(?:[^"\\\n]|\\.)*"?|\/\/|@[A-Za-z][\w-]*(?:\.[\w-]+)?|--?\[|\]-?->|->|=>|[A-Za-z_]\w*(?:-\w+)*|\d[\w.]*|[^\s\w]/g;
+  var isWord = function (t) { return /^[A-Za-z_]/.test(t); };
+  var last = function (f, n) { return f.item[f.item.length - (n || 1)]; };
+  // actor -> name( ... ): a command, told from a policy by the bracket after its name
+  var isCommand = function (f) { return f.item[1] === '->' && f.item[3] === ')'; };
+  // a table looked up by a word of the text, so a name such as constructor finds nothing
+  var table = function (o) { return Object.assign(Object.create(null), o); };
+  var LISTS = table({ on: 'facts', '=': 'facts', from: 'reads', '-->': 'recorded', '->': 'recorded', given: 'recorded', then: 'recorded' });
+  var BLOCKS = { flow: 'steps', service: 'service', '': 'fields' };
+
+  /**
+   * What a "(" of the statement itself holds: a command's or read model's parameters, or its boundary's arguments.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function argsOf(f, word) {
+    if (word) return /^(?:view|readmodel)$/.test(word) ? 'params' : undefined;
+    return f.item.length === 3 ? 'params' : f.item[4] === 'in' ? 'keys' : undefined;
+  }
+
+  /* What an opening bracket holds, by the frame it opens in. A frame that is not here holds nothing completion knows. */
+  var OPENS = {
+    top: function (f, open, word) {
+      if (open === '[') return LISTS[last(f)];
+      if (open === '{') return word || f.item.length === 1 ? BLOCKS[word] : undefined;
+      return open === '(' ? argsOf(f, word) : 'guard';
+    },
+    facts: function (f, open) { return open === '(' ? 'args' : undefined; },
+    reads: function (f, open) { return open === '(' ? 'args' : undefined; },
+    args: function () { return 'args'; },
+    recorded: function (f, open) { return open === '{' ? 'fields' : undefined; },
+    params: function (f, open) { return open === '[' && last(f, 2) === ':' ? 'types' : undefined; },
+    guard: function () { return 'guard'; },
+  };
+
+  /* The event or read model a bracket belongs to: the name before it, also from inside sorted( ). */
+  function ownerOf(f) { return f.what === 'top' ? last(f) : f.what === 'args' ? f.of : f.item[0]; }
+
+  /**
+   * Opens the frame of a bracket.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function push(st, open) {
+    var f = st.frame, opens = !f.note && OPENS[f.what];
+    st.frame = {
+      what: f.note ? 'annotation' : opens && opens(f, open, st.word),
+      item: [], up: f, of: ownerOf(f), tags: f.what === 'facts' && !st.word, nested: f.what === 'guard',
+    };
+    f.note = false;
+  }
+
+  /**
+   * Closes the open frame; the one around it reads on after the bracket.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function pop(st, close) {
+    var f = st.frame;
+    if (!f.up) return;
+    st.frame = f.up;
+    if (f.what !== 'annotation') f.up.item.push(close.length > 1 ? '-->' : close);
+  }
+
+  /**
+   * An event or read model the statement reads, with its alias and whether it is a list.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function noteFact(st, t) {
+    var f = st.frame, fact = st.facts[st.facts.length - 1];
+    if (f.what !== 'facts' && f.what !== 'reads') return;
+    if (!f.item.length) { if (isWord(t)) st.facts.push({ name: t, alias: null, many: false }); return; }
+    if (!fact) return; // a star or an alias with no name before it
+    if (t === '*') fact.many = true;
+    else if (last(f) === 'as') fact.alias = t;
+  }
+
+  /**
+   * Reads one token onto the open frame.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function readToken(st, t) {
+    if (/[([{]$/.test(t)) return push(st, t);
+    if (/^[\])}]/.test(t)) return pop(st, t);
+    if (t[0] === '@') { st.frame.note = st.noted = true; return; }
+    st.frame.note = false;
+    if (t === ',' && st.frame.up) { st.frame.item = []; return; }
+    noteFact(st, t);
+    st.frame.item.push(t);
+  }
+
+  /**
+   * The frames open at the end of a statement's text, or null when that end is in a string or a comment.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function frameAt(text, word) {
+    var st = { word: word, frame: { what: 'top', item: [], up: null }, facts: [], noted: false };
+    TOKEN.lastIndex = 0;
+    for (var m; (m = TOKEN.exec(text));) {
+      var t = m[0];
+      if (t === '//' && opensComment(text, m.index, st.frame.up)) {
+        var eol = text.indexOf('\n', m.index);
+        if (eol < 0) return null;
+        TOKEN.lastIndex = eol;
+      } else if (t[0] === '"' && !/^"(?:[^"\\]|\\.)*"$/.test(t)) {
+        if (TOKEN.lastIndex === text.length) return null;
+      } else readToken(st, t);
+    }
+    return st;
+  }
+
+  /**
+   * After an arrow: a command's name after a worker, a worker after what a policy reacts to; `actor ->` names a new command.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function afterArrow(f) {
+    if (f.item.length === 2) return 'arrow';
+    if (isCommand(f)) return null;
+    return last(f) === '->' && isWord(last(f, 2)) && /^--?>$/.test(last(f, 3)) ? 'command' : 'worker';
+  }
+
+  /* What goes between two brackets or commas, by frame: the place when nothing of the item is written yet. */
+  var EMPTY = { facts: 'event', recorded: 'event', reads: 'read model', args: 'parameter', keys: 'parameter', fields: 'field', steps: 'step', types: 'type', guard: 'guard' };
+  /* What goes after a word or an arrow of the statement itself. */
+  var arrow = function (f, st) { return REACTS.test(st.word) ? afterArrow(f) : null; };
+  var AFTER = table({
+    '->': arrow, '-->': arrow,
+    reject: function (f) { return last(f, 2) === '-->' && isCommand(f) ? 'refusal' : null; },
+    in: function (f, st) { return f.item.length === 5 && isCommand(f) && !st.noted ? 'boundary' : null; },
+  });
+  /* What goes after something of the item is written. */
+  var PLACES = {
+    top: function (f, st) {
+      var t = last(f);
+      if (!t) return st.word ? null : 'start';
+      return AFTER[t] ? AFTER[t](f, st) : null;
+    },
+    args: function (f) { return last(f) === '#' ? (f.tags ? 'tag' : null) : f.item[0] === '#' && last(f) === ':' ? 'parameter' : null; },
+    params: function (f) { return last(f) === ':' ? 'type' : null; },
+    service: function (f) { return last(f, 2) === 'kind' && last(f) === ':' ? 'service kind' : null; },
+    guard: function (f) { return /^[!<>=&|+*/%-]$/.test(last(f)) ? 'guard' : null; },
+  };
+
+  /**
+   * The place at the end of the open frame.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function placeOf(st) {
+    var f = st.frame;
+    if (f.note) return null;
+    if (!f.item.length && EMPTY[f.what]) return EMPTY[f.what];
+    return PLACES[f.what] ? PLACES[f.what](f, st) : null;
+  }
+
+  /**
+   * A scenario's given, then and `then reject` lines; the rest of it is free text.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(L) where L = line length (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function stepPlace(line) {
+    if (/^\s*then\s+reject\s+$/.test(line)) return { place: 'refusal' };
+    var st = /^\s*(?:given|then)\s*\[/.test(line) && frameAt(line, 'scenario');
+    return st ? { place: placeOf(st), frame: st.frame, facts: [] } : { place: null };
+  }
+
+  /**
+   * policy Name = ...: the rest reads as the statement it names.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function afterPolicyName(text) {
+    var m = /^policy\s+[\w-]+\s*=\s*/.exec(text);
+    if (!m) return { text: text, word: undefined };
+    var rest = text.slice(m[0].length), head = HEAD.exec(rest);
+    return { text: rest, word: head ? head[1] : '' };
+  }
+
+  /**
+   * The place at the end of a statement's text, by the statement's kind.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function placeIn(s, text) {
+    if (s.word === 'attribute') return { place: /^publishes[ \t]*:(?:.*,)?\s*$/.test(text) ? 'published' : null };
+    if (s.word === 'scenario') return stepPlace(text.slice(text.lastIndexOf('\n') + 1));
+    var rest = afterPolicyName(text);
+    var st = frameAt(rest.text, rest.word === undefined ? s.word : rest.word);
+    if (!st) return { place: null };
+    var place = placeOf(st);
+    return { place: place === 'start' && rest.word === '' ? 'trigger' : place, frame: st.frame, facts: st.facts };
+  }
+
+  var DOTTED = { boundary: 1, 'read model': 1, command: 1, step: 1 };
+
+  /* The statement at the caret, unless what is typed there is in a block comment or a number. */
+  function statementTyped(text, caret, typed) {
+    return inBlock(text, caret) || /^[\d-]/.test(typed) ? null : statementAt(text, caret);
+  }
+
+  /**
+   * The place of the caret: { place, from, typed, statement, qualifier, frame, facts }; place is null where nothing belongs or it is not known.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(t) for statementAt, then O(s) where s = characters of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function placeAt(text, caret) {
+    var typed = /[\w-]*$/.exec(text.slice(Math.max(0, caret - 200), caret))[0];
+    var out = { place: null, from: caret - typed.length, typed: typed };
+    var s = statementTyped(text, caret, typed);
+    if (!s) return out;
+    var before = uncommented(text).slice(s.start, out.from);
+    var dot = /(?:^|[^\w.@-])([A-Za-z_][\w-]*)\.$/.exec(before);
+    if (/[@.]$/.test(before) && !dot) return out;
+    var p = placeIn(s, dot ? before.slice(0, -dot[1].length - 1) : before);
+    if (dot && !DOTTED[p.place]) return out;
+    return Object.assign(out, p, { statement: s, qualifier: dot ? dot[1] : null });
+  }
+
+  /* ---------------------------------------------------------------- the names of a model */
+
+  /* Adds a name once per kind; a name several contexts define keeps each context. */
+  function namer() {
+    var seen = table(), out = [];
+    function add(kind, label, context, more) {
+      var key = kind + ':' + label, n = seen[key];
+      if (!label) return;
+      if (!n) { n = seen[key] = Object.assign({ label: label, kind: kind, contexts: [], by: table() }, more); out.push(n); }
+      if (n.contexts.indexOf(context || null) >= 0) return;
+      n.contexts.push(context || null);
+      n.by[context || ''] = more; // each context's own line and keys
+    }
+    return { add: add, out: out };
+  }
+  var fieldNames = function (list) { return (list || []).map(function (f) { return f.name; }); };
+
+  /**
+   * Events, with the contexts that record them.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(e + r) where e = events and r = recordings (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function addEvents(add, model) {
+    var views = table();
+    (model.views || []).forEach(function (v) { views[v.name] = true; });
+    (model.events || new Map()).forEach(function (e, name) {
+      if (views[name]) return; // a read model listed in on [...] by mistake is no event
+      var d = e.declared || {};
+      (e.emittedBy && e.emittedBy.length ? e.emittedBy : [{}]).forEach(function (by) {
+        add('event', name, by.context, { line: d.line, fields: fieldNames(e.fields), tags: fieldNames(d.tags) });
+      });
+    });
+  }
+
+  /**
+   * Named policies, and the workers their rules run.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(p) where p = policy rules (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 2.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function addPolicies(add, model) {
+    (model.policies || []).forEach(function (p) {
+      add('policy', p.name, p.context, { line: p.line });
+      p.rules.forEach(function (r) { add('worker', r.worker, null, {}); });
+    });
+  }
+
+  /**
+   * Refusals and parameter types in use.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(b + p) where b = branches and p = parameters (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function addCommandParts(add, model) {
+    (model.commands || []).concat(model.views || []).forEach(function (c) {
+      (c.branches || []).forEach(function (b) { add('refusal', b.reject, null, {}); });
+      (c.paramDefs || []).forEach(function (p) { add('type', p.type, null, {}); });
+    });
+  }
+
+  var LISTED = [['commands', 'command'], ['views', 'read model'], ['boundaries', 'boundary'], ['actors', 'actor'], ['services', 'service'], ['workers', 'worker']];
+
+  /**
+   * Names worth suggesting from a parsed model, once per kind and name, with the line that declares each and its keys or fields.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(m) where m = elements, recordings and parameters of the model (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 2 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 2.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function namesFrom(model) {
+    if (!model) return [];
+    var names = namer();
+    addEvents(names.add, model);
+    LISTED.forEach(function (p) {
+      (model[p[0]] || []).forEach(function (x) { names.add(p[1], x.name, x.context, { line: x.line, keys: x.params }); });
+    });
+    addPolicies(names.add, model);
+    addCommandParts(names.add, model);
+    return names.out;
+  }
+
+  var kept = { text: null, names: null }; // the names of the last text read without its caret's statement
+
+  function tryNames(parse, text) {
+    try { return namesFrom(parse(text)); } catch (e) { return null; }
+  }
+
+  /**
+   * A statement with the scenarios that check it: they mean nothing without it.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(c) where c = scenarios after the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function endWithScenarios(s) {
+    while (s.next && s.next.word === 'scenario') s = s.next;
+    return s.end;
+  }
+
+  /**
+   * The names to complete from while a statement is half typed: the whole text's, else those of the text without the statement
+   * at the caret, else `last`'s, the last model that parsed. The app passes its own parser.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: at most two parses, O(t) each where t = characters (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: the names of the last text read without its caret statement
+   */
+  function namesAt(o) {
+    var whole = tryNames(o.parse, o.text);
+    var s = !whole && statementAt(o.text, o.caret);
+    if (!s) return whole || namesFrom(o.last);
+    var end = endWithScenarios(s);
+    var rest = o.text.slice(0, s.start) + blank(o.text.slice(s.start, end)) + o.text.slice(end);
+    if (rest !== kept.text) kept = { text: rest, names: tryNames(o.parse, rest) };
+    return kept.names || namesFrom(o.last);
+  }
+
+  /* ---------------------------------------------------------------- what each place offers */
+
+  var TYPES = ['text', 'number', 'id', 'datetime', 'yesno', 'list[T]'];
+  // what the parser takes only outside a context
+  var TOP_ONLY = { system: 1, context: 1, extension: 1, flow: 1 };
+  var byLabel = function (a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; };
+  var option = function (label, kind) { return { label: label, kind: kind, insert: label, caretOffset: label.length }; };
+  var firstWords = function (text) {
+    return text.split(',').map(function (p) { return (/[A-Za-z_][\w-]*/.exec(p) || [''])[0]; }).filter(Boolean);
+  };
+
+  /* The names of some kinds, sorted; `keyed` writes a name's keys after it unless a bracket is there already. */
+  function named(kinds, keyed) {
+    return function (c) {
+      return c.names.filter(function (n) { return kinds.indexOf(n.kind) >= 0; }).reduce(function (out, n) {
+        reachable(c, n).forEach(function (r) {
+          var its = (n.by && n.by[r.context || '']) || n;
+          var keys = keyed && !/^[\w-]*\s*\(/.test(c.after) ? '(' + its.keys.join(', ').replace(/\?/g, '') + ')' : '';
+          var o = option(r.label + keys, its.line ? n.kind + ', line ' + its.line : n.kind);
+          o.name = n.label;
+          out.push(o);
+        });
+        return out;
+      }, []).sort(byLabel);
+    };
+  }
+
+  /**
+   * How a name is written from here: bare, or Context.Name when other contexts each define it.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(x) where x = contexts that define the name (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function reachable(c, n) {
+    var contexts = n.contexts || [null], here = c.statement.context || null;
+    if (c.qualifier) return contexts.indexOf(c.qualifier) >= 0 ? [{ label: n.label, context: c.qualifier }] : [];
+    if (contexts.indexOf(here) >= 0) return [{ label: n.label, context: here }];
+    if (n.kind === 'event' || contexts.length < 2) return [{ label: n.label, context: contexts[0] }];
+    return contexts.filter(Boolean).map(function (x) { return { label: x + '.' + n.label, context: x }; });
+  }
+
+  /**
+   * The parameters of the caret's own command or read model, read from its text.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function parameters(c) {
+    if (/^\s*\(/.test(c.after)) return []; // a call such as sorted(...) is there already
+    var m = /^(?:[\w-]+\s*->\s*|(?:readmodel|view)\s+)[\w-]+\s*\(([^()]*)/.exec(c.own);
+    return m ? firstWords(m[1]).map(function (p) { return option(p, 'parameter'); }) : [];
+  }
+
+  /**
+   * An event's fields, then the parameters, without those its brackets hold already.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(N + f) where N = names and f = fields of the event (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function fields(c) {
+    var event = c.frame.of;
+    var known = c.names.filter(function (n) { return n.kind === 'event' && n.label === event; })[0];
+    var rest = /^[^{}]*/.exec(c.after)[0];
+    var open = c.text.slice(0, c.from), at = open.lastIndexOf('{');
+    var written = firstWords(open.slice(at + 1)).concat(firstWords(rest.slice(rest.indexOf(',') + 1 || rest.length)));
+    return (known ? known.fields : []).map(function (f) { return option(f, 'field of ' + event); })
+      .concat(parameters(c)).filter(function (o) { return written.indexOf(o.label) < 0; });
+  }
+
+  /**
+   * always stands once in a command, beside another branch, and records events.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function takesAlways(c) {
+    return isCommand({ item: c.frame.up.item }) && !/\[\s*always\s*\]/.test(c.own) && c.own.match(/-\[/g).length > 1
+      && !/^[^\]]*\]-*>\s*(?:reject\b|\[\s*\])/.test(c.after);
+  }
+
+  /**
+   * default and always, in a guard that holds nothing else.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function guardWords(c) {
+    if (c.frame.nested || c.frame.item.length || !/^[ \t]*(?:\]|\n|$)/.test(c.after)) return [];
+    var out = /\[\s*default\s*\]/.test(c.own) ? [] : [option('default', 'guard')];
+    return takesAlways(c) ? out.concat(option('always', 'guard')) : out;
+  }
+
+  /**
+   * What a guard can test: the facts read, the parameters, then default and always.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(f + p) where f = facts read and p = parameters (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function guards(c) {
+    return c.facts.map(function (f) {
+      var name = f.alias || f.name;
+      var o = option(f.many && !c.frame.nested ? 'count(' + name + ')' : name, f.alias ? 'alias of ' + f.name : 'read here');
+      o.name = name;
+      return o;
+    }).concat(parameters(c), guardWords(c));
+  }
+
+  /**
+   * The event's tags.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(N) where N = names (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function tags(c) {
+    return c.names.filter(function (n) { return n.kind === 'event' && n.label === c.frame.of; }).reduce(function (out, n) {
+      return out.concat(n.tags.map(function (t) { return option(t, 'tag of ' + n.label); }));
+    }, []);
+  }
+
+  /**
+   * The refusals of the model and of the statement itself, without the one being typed.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s + N log N) where s = characters of the statement and N = names (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function refusals(c) {
+    var out = named(['refusal'])(c);
+    c.own.replace(/\breject\s+([A-Za-z_]\w*)/g, function (m, code, i) {
+      if (c.statement.start + i + m.length - code.length !== c.from) out.push(option(code, 'refusal'));
+    });
+    return out;
+  }
+
+  function types(c) { return TYPES.map(function (t) { return option(t, 'type'); }).concat(named(['type'])(c)); }
+
+  /**
+   * A flow step names one thing, so a name that means two is left out.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(k) where k = commands, read models and policies (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function steps(c) {
+    var all = named(['command', 'read model', 'policy'])(c), times = table();
+    all.forEach(function (o) { times[o.name] = (times[o.name] || 0) + 1; });
+    return all.filter(function (o) { return times[o.name] === 1; });
+  }
+
+  /**
+   * Templates, where the line holds nothing else: a scenario only after what it checks, one system, and no context in a context.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(k) where k = templates (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function templates(c) {
+    if (c.after.split('\n')[0].trim()) return [];
+    var s = c.statement, before = s.before;
+    var checks = before && (/^(?:view|readmodel|scenario)$/.test(before.word) || (!before.word && /^[\w-]+\s*->\s*[\w-]+\s*\(/.test(c.text.slice(before.start, before.end))));
+    return SNIPPETS.filter(function (t) {
+      if (t.label === 'scenario' || (s.next && s.next.word === 'scenario')) return checks && t.label === 'scenario';
+      if (t.label === 'system' && /^\s*system\s+[A-Za-z_]/m.test(c.text)) return false;
+      return !(s.context && TOP_ONLY[t.label]);
+    }).sort(byLabel);
+  }
+
+  /* One entry per place: what it offers, in order. */
+  var SOURCES = {
+    start: function (c) { return named(['actor', 'service', 'event'])(c).concat(templates(c)); },
+    // `name ->` starts a policy when the name is an event; after an actor it names a new command
+    arrow: function (c) {
+      var is = function (kind) { return c.names.some(function (n) { return n.kind === kind && n.label === c.frame.item[0]; }); };
+      return is('event') && !is('actor') && !is('service') ? named(['worker', 'service'])(c) : [];
+    },
+    event: named(['event']),
+    trigger: function (c) { return /^\s*(?:$|[\n{@]|--?[>\[]|from\b)/.test(c.after) ? named(['event'])(c) : []; },
+    published: function (c) {
+      return named(['event'])(Object.assign({}, c, { names: c.names.filter(function (n) { return n.contexts.indexOf(c.statement.context) >= 0; }) }));
+    },
+    'read model': named(['read model']),
+    boundary: named(['boundary'], true),
+    command: named(['command'], true),
+    worker: named(['worker', 'service']),
+    step: steps,
+    parameter: parameters,
+    field: fields,
+    tag: tags,
+    guard: guards,
+    refusal: refusals,
+    type: types,
+    'service kind': function () { return SERVICE_KINDS.map(function (k) { return option(k, 'service kind'); }).sort(byLabel); },
+  };
+  var FIXED = { 'service kind': 1 }; // every value is offered, at once
+  var ALL = { 'service kind': 1, type: 1 }; // short lists that are never cut
+  // places where the typed word may be a name nothing has yet, so Enter must not swap in one that exists
+  var FRESH = { start: 1, event: 1, trigger: 1, published: 1, refusal: 1, type: 1, field: 1, worker: 1, arrow: 1 };
+
+  /**
+   * The options that go on from the typed word, each text once.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(o) where o = options of the place (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 1 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 1.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function matching(options, typed) {
+    var w = typed.toLowerCase(), seen = table();
+    return options.filter(function (o) {
+      var fits = o.label.toLowerCase().indexOf(w) === 0 || (o.name || '').toLowerCase().indexOf(w) === 0;
+      if (!fits || o.label === typed || o.name === typed || seen[o.insert]) return false;
+      return (seen[o.insert] = true);
+    });
+  }
+
+  /**
+   * Whether the typed word is a whole name already: Enter then ends the line, and does not swap in a longer name that starts the same.
+   * The word counts only when it stands elsewhere too, because names read from the text hold the half-typed one.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(o + t) where o = options of the place and t = characters (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function finished(options, typed, text) {
+    if (!typed || !options.some(function (o) { return o.label === typed || o.name === typed; })) return false;
+    return (text.match(new RegExp('(?:^|[^\\w-])' + typed.replace(/[^\w-]/g, '\\$&') + '(?![\\w-])', 'g')) || []).length > 1;
+  }
+
+  /**
+   * Whether a list opens: in a known place, once a word is begun, on Ctrl+Space, or at once where every value is known.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
+   */
+  function opens(p, forced) {
+    if (!p.place || (DOTTED[p.place] && /^[\w-]*\./.test(p.after))) return false; // before a dot stands a context's name
+    return !!(p.typed || forced || FIXED[p.place]);
+  }
+
+  /**
+   * Autocomplete suggestions at the caret: what its place takes, or null. `names` is a list from namesFrom, or a function that gives one,
+   * called only where names can be offered. `fresh` says the typed word may be a new name: Enter then accepts only an option the arrows chose.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(t + N log N) where t = characters and N = names (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 93.3% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none beyond namesAt
+   */
+  function suggest(o) {
+    var p = placeAt(o.text, o.caret);
+    p.text = o.text;
+    p.after = o.text.slice(o.caret);
+    if (!opens(p, o.forced)) return null;
+    p.own = uncommented(o.text).slice(p.statement.start, p.statement.end).replace(/\/\/[^\n]*/g, blank);
+    p.names = (typeof o.names === 'function' ? o.names() : o.names) || [];
+    var options = SOURCES[p.place](p);
+    if (!o.forced && finished(options, p.typed, o.text)) return null;
+    var items = matching(options, p.typed).slice(0, ALL[p.place] ? Infinity : MAX);
+    return items.length ? { from: p.from, to: o.caret, items: items, fresh: !!FRESH[p.place] } : null;
+  }
+
+  return { statementAt: statementAt, placeAt: placeAt, namesFrom: namesFrom, namesAt: namesAt, suggest: suggest, SNIPPETS: SNIPPETS };
 });

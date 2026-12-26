@@ -59,14 +59,16 @@
   "measure": {
     "paths": [
       "lib",
-      "scripts"
+      "scripts",
+      "site/app/complete.js"
     ],
     "tiers": {
       "scripts/": "P2",
       "lib/folder.js": "P2",
       "lib/commands/": "P1",
       "bin/": "P1",
-      "lib/": "P0"
+      "lib/": "P0",
+      "site/app/complete.js": "P0"
     },
     "allow": {
       "lib/rules/profile.js check #1": {
