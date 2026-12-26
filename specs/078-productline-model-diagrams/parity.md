@@ -118,7 +118,7 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P03 | The drawing follows 140 ms after the last key | `setText` | A | same | 140 ms in the code | 146 to 154 ms with the drawing, on `twitter-pure.dsl` |
 | P04 | A text that does not parse clears the drawing | `clearBoard` | A | different: the last good drawing of the project stays (D4) | cleared | stays, and says it is behind |
 | P05 | An empty model says how to start | `drawBoard` | A | same | done | done |
-| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: opens at full size, and Fit shows all of it, never above 125% (M13, M14); the rest is the same | opens at "Fit height 144%" | opens at 100%; both widths and 300% the same |
+| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: opens at full size, and Fit shows all of it, never above 125% (M13, M14); Fit width and Fit height stop at 55% (FR-013); the rest is the same | opens at "Fit height 144%" | opens at 100%; both widths and 300% the same |
 | P07 | Ctrl and wheel zooms at the pointer; a wheel scrolls one axis once the drawing has focus | `wheel` listener | A | same | done | done |
 | P08 | Keys `+`, `-`, `0`, `9` | `keydown` listener | A | same | done | the same steps |
 | P09 | A mouse drags a zoomed drawing without selecting | `endPan`, `panMoved` | A | same | in the code | done |

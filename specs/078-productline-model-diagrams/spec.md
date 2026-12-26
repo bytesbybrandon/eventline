@@ -225,6 +225,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-011**: While the text does not parse, the pane MUST keep the last good drawing of the project open in this tab, with a status message holding the parser's first error; it MUST hold nothing of a project that is no longer open.
 - **FR-012**: The four diagrams MUST be a tab list with eventline's names, in its order, with an unavailable one disabled and its reason available to assistive technology and on hover.
 - **FR-013**: Fit height, Fit width, zoom out, zoom in, the percent, wheel, keys and drag MUST act as `playground.js` does, apart from opening at full size and from Fit, which shows the whole drawing and never enlarges it beyond 125%.
+  Fit width and Fit height MUST start at the drawing's top left corner and MUST NOT draw smaller than 55%, the minimum of eventline's Fit width; a drawing larger than its pane scrolls inside it. Fit, minus and the wheel MAY go smaller.
 - **FR-014**: The drawing MUST be a focusable region that says its keys; its keys MUST NOT act while focus is in the text.
 - **FR-015**: The SVG MUST be parsed as an SVG document and imported; `href` values MUST pass eventline's `safeHref` rule.
 - **FR-016**: Loose ends, the light board, the edge's place and whether the text is hidden MUST be kept under productline's own preference keys; eventline's keys MUST NOT be read or written.
