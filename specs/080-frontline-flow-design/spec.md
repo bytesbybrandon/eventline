@@ -89,7 +89,7 @@ An engineer wants to see progress, such as "18 of 23 checks pass" for the tool l
 **Acceptance Scenarios**:
 
 1. **Given** the tool library example, **When** it is checked, **Then** the result says 18 of 23 checks pass, and its five findings are the other five.
-2. **Given** `billing.dsl` with the message for `AMOUNT_INVALID` written, **When** it is checked, **Then** 2 of 5 pass where 1 of 5 did: closing a gap never makes the total grow.
+2. **Given** `billing.dsl` with the message for `AMOUNT_INVALID` written, **When** it is checked, **Then** 2 of 5 pass where 1 of 5 did: writing a message never makes the total grow.
 
 ---
 

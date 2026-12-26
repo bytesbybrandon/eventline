@@ -85,7 +85,7 @@ test('SC-001 and FR-017: the home view, its JSON and text', () => {
   golden('home', ok(run(['billing.dsl'])));
   const json = JSON.parse(ok(run(['billing.dsl', '-f', 'json'])));
   assert.deepEqual(Object.keys(json), ['model', 'counts', 'next_step']);
-  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
+  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, checks: 5, checks_passed: 1, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
   assert.equal(ok(run(['billing.dsl', '-f', 'text'])), ok(run(['billing.dsl'])));
   // twitter-ui suggests no screen, so the screens hint names no @trigger lines.
   assert.match(ok(run(['twitter-ui.dsl'])), /- Run `frontline-axi screens twitter-ui\.dsl` to list the screens\n/);
@@ -148,6 +148,19 @@ test('FR-019 and US2.3: a renamed code gives a stale-front-fact row and an unmes
   assert.match(out, /\n {2}coverage,info,stale-front-fact,[^\n]*AMOUNT_INVALID[^\n]*,21\n/);
 });
 
+test('spec 080 FR-010: check says how many checks pass, for each check in JSON, and --all lists them', () => {
+  assert.match(ok(run(['check', 'billing.dsl'])), /^check: 10 finding\(s\) in billing\.dsl\ncoverage: 1 of 5 checks pass\n\n/);
+  const numbers = (r) => JSON.parse(ok(r)).coverage.map((c) => [c.checks, c.checks_passed]);
+  assert.deepEqual(numbers(run(['check', 'billing-front.dsl', '-f', 'json'])), [[2, 1], [2, 0], [1, 1], [0, 0], [0, 0]]);
+  assert.equal(JSON.parse(ok(run(['check', 'billing.dsl', '-f', 'json']))).coverage[0].passing, undefined);
+  golden('check-all', ok(run(['check', 'billing-front.dsl', '--all'])));
+  const json = JSON.parse(ok(run(['check', 'billing-front.dsl', '--all', '-f', 'json']))).coverage;
+  assert.deepEqual(json.map((c) => c.passing.map((p) => p.counted)), [[true], [], [true], [], [false]]);
+  // The text form stays the contract's report, with the list after it only when --all asks for one.
+  const text = ok(run(['check', 'billing-front.dsl', '-f', 'text']));
+  assert.ok(ok(run(['check', 'billing-front.dsl', '--all', '-f', 'text'])).startsWith(`${text}\npassing:\nrule: unoffered-command, `));
+});
+
 test('FR-020: check -f text prints contract 1.5\'s report without the wireframe line', () => {
   assert.equal(ok(run(['check', 'billing.dsl', '-f', 'text'])), withoutWireframe(reportGolden('billing.txt')));
   assert.equal(ok(run(['check', 'billing-front.dsl', '-f', 'text'])), withoutWireframe(reportGolden('billing-front.txt')));
@@ -208,11 +221,11 @@ test('FR-006, FR-009 and FR-010: bad invocations exit 2 with the valid values, b
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
   failed(run(['check', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  - \"Use -f toon, -f json or -f text\"\n");
-  failed(run(['check', 'bad.dsl', '--bogus'], { cwd: dir }), 2, /^error: unknown option '--bogus'\nhelp\[1\]:\n {2}- "Valid flags for check: -f, --format <toon\|json\|text>; -h, --help"\n$/);
+  failed(run(['check', 'bad.dsl', '--bogus'], { cwd: dir }), 2, /^error: unknown option '--bogus'\nhelp\[1\]:\n {2}- "Valid flags for check: -f, --format <toon\|json\|text>; -h, --help; --all"\n$/);
   failed(run(['check', 'billing.dsl', '-o', 'x.html']), 2, /^error: unknown option '-o'\n/);
   failed(run(['check', 'billing.dsl', '-f']), 2, /^error: option '-f, --format <value>' needs a value\n|^error: option '-f' needs a value\n/);
   failed(run(['check', 'billing.dsl', '--help=x']), 2, /^error: option '-h, --help' takes no value\n/);
-  failed(run(['check']), 2, /^error: check needs a model\nhelp\[1\]:\n {2}- "Usage: frontline-axi check <model>"\n$/);
+  failed(run(['check']), 2, /^error: check needs a model\nhelp\[1\]:\n {2}- "Usage: frontline-axi check <model> \[--all\]"\n$/);
   failed(run(['check', 'a.dsl', 'b.dsl']), 2, /^error: unexpected argument 'b\.dsl'\n/);
   failed(run(['draw', 'billing.dsl']), 2, /^error: draw needs -o <file\.html>\nhelp\[1\]:\n {2}- "Usage: frontline-axi draw <model> -o <file\.html>"\n$/);
   for (const spelling of ['billing.dsl', './billing.dsl', path.join(fixtures, 'billing.dsl')]) {
