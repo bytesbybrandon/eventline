@@ -13,6 +13,8 @@ export interface Gap {
   kind: Kind;
   actor: string;
   line: number;
+  // The stated screen the finding names, when it names one.
+  screen?: string;
 }
 interface Seen { drawn: Screen[]; coverage: CoverageItem[] }
 /** What the visitor settled, by gap key: a refusal's or an empty list's words, a whole @trigger line, or "" to drop a leftover. */
@@ -27,6 +29,12 @@ export function partOf(drawn: Screen[], kind: Kind, name: string): Part | undefi
   const all = [...drawn].sort((a, b) => Number(b.stated) - Number(a.stated)).flatMap((s) => s.parts);
   return all.find((p) => p.kind === kind && p.name === name);
 }
+
+/** The part a gap is about, by the lines it was read from, since two elements can share a name. */
+export const partAt = (drawn: Screen[], gap: Pick<Gap, "kind" | "line" | "element">): Part | undefined => {
+  const here = drawn.flatMap((s) => s.parts).filter((p) => p.kind === gap.kind && p.line <= gap.line && gap.line <= p.endLine);
+  return here.find((p) => p.name === gap.element) ?? here[0];
+};
 
 // The command a refusal or a message line belongs to: the engine gives the page the line, as the CLI's JSON does, and not the command.
 const commandAt = (drawn: Screen[], line: number) =>
@@ -49,7 +57,7 @@ export function openGaps({ drawn, coverage }: Seen): Gap[] {
     const line = e.line ?? 0;
     const element = e.name ?? commandAt(drawn, line);
     const name = e.code ?? element;
-    return { key: `${rule}:${name}`, rule, name, element, kind: KIND[rule], actor: e.actor ?? "", line };
+    return { key: `${rule}:${name}`, rule, name, element, kind: KIND[rule], actor: e.actor ?? "", line, ...(e.screen && { screen: e.screen }) };
   }));
 }
 
@@ -79,11 +87,11 @@ export function fixText(text: string, gap: Gap, answer: string): string {
 }
 
 // One change to the text: a line rewritten in place, or a new line after it.
-interface Edit { line: number; change?: (was: string) => string; add?: string }
+export interface Edit { line: number; change?: (was: string) => string; add?: string }
 
 /**
- * The edit that settles one gap, placed by the engine's own lines.
- * shortcut: a new line under a command goes after its first line; use the end of its signature when a model writes one over several lines.
+ * The edit that settles one gap, placed by the engine's own lines: a new line under a command goes after its first line.
+ * That place is right for the landing page's model; frontline-fix.ts tries the next ones on a model anyone wrote.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (as openGaps)
@@ -93,9 +101,9 @@ interface Edit { line: number; change?: (was: string) => string; add?: string }
  * - CRAP Score: 5.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-function editFor(text: string, drawn: Screen[], gap: Gap, answer: string): Edit {
+export function editFor(text: string, drawn: Screen[], gap: Gap, answer: string): Edit {
   if (gap.rule === "stale-front-fact") return { line: gap.line, change: (was) => withPairs(was, pairsOf(was).filter((p) => !names(gap.name)(p))) };
-  const part = partOf(drawn, gap.kind, gap.element)!;
+  const part = partAt(drawn, gap)!;
   const fix = fixText(text, gap, answer);
   if (part.kind === "view") return { line: part.endLine, add: fix };
   if (gap.rule === "unoffered-command") return { line: part.line, add: fix };
@@ -115,11 +123,19 @@ function editFor(text: string, drawn: Screen[], gap: Gap, answer: string): Edit 
  * - Caching: none
  */
 export function answered(text: string, seen: Seen, answers: Answers): string {
+  return edited(text, openGaps(seen).filter((g) => g.key in answers).map((g) => editFor(text, seen.drawn, g, answers[g.key])));
+}
+
+/** The text with the edits made. A line that an edit leaves empty goes, and every line no edit names stays as it is. */
+export function edited(text: string, edits: Edit[]): string {
   const lines = text.split("\n");
-  const edits = openGaps(seen).filter((g) => g.key in answers).map((g) => editFor(text, seen.drawn, g, answers[g.key]));
-  for (const e of edits) if (e.change) lines[e.line - 1] = e.change(lines[e.line - 1]);
-  // From the bottom up, so a new line does not move the ones still to come.
-  for (const e of edits.filter((x) => x.add).sort((a, b) => b.line - a.line)) lines.splice(e.line, 0, `    ${e.add}`);
+  // From the bottom up, so an edit does not move the lines still to come; a new line goes in before the one above it may leave.
+  for (const e of [...edits].sort((a, b) => b.line - a.line || Number(!!a.change) - Number(!!b.change))) {
+    const now = e.change?.(lines[e.line - 1]);
+    if (now === undefined) lines.splice(e.line, 0, `    ${e.add}`);
+    else if (now.trim()) lines[e.line - 1] = now;
+    else lines.splice(e.line - 1, 1);
+  }
   return lines.join("\n");
 }
 
@@ -134,8 +150,8 @@ export function answerWith(answers: Answers, gap: Gap, answer: string | null): A
 export function wordsFor(gap: Gap): { title: string; why: string; how: string } {
   const n = gap.name;
   const words: Record<Rule, [string, string, string]> = {
-    "unoffered-command": [`No screen offers ${n}`, `The ${gap.actor.toLowerCase()} can do it in the model, and has no button for it anywhere.`, "One line puts it on a screen:"],
-    "stale-front-fact": [`${n} is not in the model`, `${gap.element} still has a message for it, and nobody will ever read those words.`, "The leftover goes:"],
+    "unoffered-command": [`No screen offers ${n}`, `The ${gap.actor.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} can do it in the model, and has no button for it anywhere.`, "One line puts it on a screen:"],
+    "stale-front-fact": [`${n} is not in the model`, `${gap.element || "A command"} still has a message for it, and nobody will ever read those words.`, "The leftover goes:"],
     "list-without-empty": [`${n} is blank when it's empty`, "A list with no rows looks broken unless it says why.", "One line gives it words:"],
     "unshown-read-model": [`No screen shows ${n}`, "The model works it out, and nobody ever sees it.", "One line puts it on a screen:"],
     "unmessaged-refusal": [`${n} has no message`, "The model refuses, and nobody has written what the person reads.", "One message on the command:"],

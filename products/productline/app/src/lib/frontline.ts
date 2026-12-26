@@ -18,8 +18,10 @@ export interface Shown {
   drawn: Screen[];
   coverage: CoverageItem[];
   system: string | null;
+  /** The parsed model, for the names the editor's completion offers. */
+  model: unknown;
 }
-export type Run = Shown | { ok: false; message: string };
+export type Run = Shown | { ok: false; message: string; line?: number };
 
 export const FILE = "model.dsl";
 // Engine objects carry the parsed model's elements; the page keeps only the screen and part fields, as the CLI's JSON does.
@@ -41,10 +43,10 @@ export function runFrontline(text: string, run = frontline): Run {
   try {
     const r = run(text, { parse: eventline.parse, check: eventline.check, file: FILE });
     const { screens, copy, noScreen } = screenRows(r);
-    return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null };
+    return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null, model: r.model };
   } catch (e) {
     const err = e as { line?: unknown; message?: string };
-    if (typeof err?.line === "number") return { ok: false, message: `parse failed: ${FILE}:${err.line}: ${err.message}` };
+    if (typeof err?.line === "number") return { ok: false, message: `parse failed: ${FILE}:${err.line}: ${err.message}`, line: err.line };
     return { ok: false, message: `frontline hit an unexpected error: ${err?.message ?? e}` };
   }
 }

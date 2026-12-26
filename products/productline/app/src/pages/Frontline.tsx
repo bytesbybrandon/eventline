@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import type { EditorHandle } from "@/components/model/ModelEditor";
+import { useFixes } from "@/hooks/use-fixes";
 import { useKeptModel } from "@/hooks/use-kept-model";
+import { useModelPane } from "@/hooks/use-model-pane";
 import { runFrontline, type Screen, type Shown as Result } from "@/lib/frontline";
-import { gapsOn, readAddress, statesOf, writeAddress, type Address, type Size } from "@/lib/frontline-view";
+import { gapsOn, idOf, readAddress, statesOf, writeAddress, type Address, type Size } from "@/lib/frontline-view";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
+import { ModelPane } from "@/components/frontline/ModelPane";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
 import billing from "@/examples/frontline/billing.dsl?raw";
 import twitterPure from "@/examples/frontline/twitter-pure.dsl?raw";
@@ -38,20 +42,24 @@ const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: s
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(n) per run in the model's size
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its run effect 2, its timer 3 and its mark effect 2; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its run effect 2, its timer 4 and its mark effect 2; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 3.0 at full coverage; threshold <= 25
+ * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useRun(text: string, typed: React.MutableRefObject<boolean>) {
   const [shown, setShown] = useState<Result | null>(null);
   const [error, setError] = useState("");
+  const [line, setLine] = useState<number>();
+  const [read, setRead] = useState<string | null>(null);
   const [runs, setRuns] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => {
       const r = runFrontline(text);
       if (r.ok) setShown(r);
       setError(r.ok ? "" : r.message);
+      setLine(r.ok ? undefined : r.line);
+      setRead(text);
       setRuns((n) => n + 1);
     }, typed.current ? 300 : 0);
     typed.current = false;
@@ -65,7 +73,8 @@ function useRun(text: string, typed: React.MutableRefObject<boolean>) {
     const frame = requestAnimationFrame(() => { timer = window.setTimeout(() => performance.mark("pl:painted")); });
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [runs]);
-  return { shown, error };
+  // pending: the result is for an older text.
+  return { shown, error, line, pending: read !== text };
 }
 
 /**
@@ -74,9 +83,9 @@ function useRun(text: string, typed: React.MutableRefObject<boolean>) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 3 measured by ESLint's complexity rule, its handlers 2 each; target <= 15
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its effect 3 and its handlers 2 and 5; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 2.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function useFull(full: boolean, leave: () => void) {
@@ -84,7 +93,11 @@ function useFull(full: boolean, leave: () => void) {
     if (!full) return;
     document.documentElement.requestFullscreen?.().catch(() => {});
     const out = () => { if (!document.fullscreenElement) leave(); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") leave(); };
+    // The model pane is off here, and an undo key would still reach its text and damage the next undo (spec 081 FR-014).
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") leave();
+      if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) e.preventDefault();
+    };
     document.addEventListener("fullscreenchange", out);
     document.addEventListener("keydown", key);
     return () => {
@@ -121,7 +134,7 @@ function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull 
               {shown?.drawn.map((s) => {
                 const n = gapsOn(shown.coverage, s);
                 return (
-                  <button type="button" key={s.name} aria-pressed={!page && open === s} onClick={() => onShow(s.name)}>
+                  <button type="button" key={idOf(shown.drawn, s)} aria-pressed={!page && open === s} onClick={() => onShow(idOf(shown.drawn, s))}>
                     {s.name}
                     {n > 0 && <sup>{n}<span className="sr"> gaps</span></sup>}
                   </button>
@@ -156,7 +169,7 @@ function StateBar({ shown, open, ui, full, onShow }: Bar & { open: Screen | null
               <>
                 <span>State</span>
                 {statesOf(open).map((s) => (
-                  <button type="button" key={s.id} className={`state${s.gap ? " is-gap" : ""}`} aria-pressed={ui.state === s.id} onClick={() => onShow(open.name, s.id)}>{s.label}</button>
+                  <button type="button" key={s.id} className={`state${s.gap ? " is-gap" : ""}`} aria-pressed={ui.state === s.id} onClick={() => onShow(ui.screen, s.id)}>{s.label}</button>
                 ))}
               </>
             ) : (
@@ -172,9 +185,9 @@ function StateBar({ shown, open, ui, full, onShow }: Bar & { open: Screen | null
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus the board's
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 4 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function Shown({ shown, open, page, ui, full, error, onShow, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; error: string; onLeave: () => void }) {
@@ -183,9 +196,28 @@ function Shown({ shown, open, page, ui, full, error, onShow, onLeave }: Bar & { 
         {page ? (
           <iframe className="page" sandbox="" title={`frontline's wireframe page of ${ui.model}.dsl`} srcDoc={shown.html} />
         ) : (
-          <Board shown={shown} screen={open?.name ?? null} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onLeave={onLeave} />
+          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onLeave={onLeave} />
         )}
     </div>
+  );
+}
+
+/** The page's header: the way home and to the docs, the examples, and the model pane's switch. */
+function Top({ model, full, pane, onPick }: { model: string; full: boolean; pane: ReturnType<typeof useModelPane>; onPick: (model: string) => void }) {
+  return (
+    <>
+      <a className="skip" href="#stage">Skip to the screens</a>
+      <header className="top" inert={full}>
+        <Link className="mark" to="/">
+          <MarkIcon />
+          frontline
+        </Link>
+        <Link className="top__docs" to="/docs/">Docs</Link>
+        <h1 className="sr">frontline: the screens an eventline model states</h1>
+        <Pick legend="Example model" name="model" values={MODELS.map((m) => [m, `${m}.dsl`])} value={model} onPick={onPick} />
+        <button type="button" className="btn" aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
+      </header>
+    </>
   );
 }
 
@@ -195,9 +227,9 @@ function Shown({ shown, open, page, ui, full, error, onShow, onLeave }: Bar & { 
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 15 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const Frontline = () => {
@@ -209,39 +241,41 @@ const Frontline = () => {
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
   const typed = useRef(false);
-  const { shown, error } = useRun(text, typed);
+  const editor = useRef<EditorHandle>(null);
+  // Each example's text as the visitor left it, until the page closes (spec 081 FR-016).
+  const texts = useRef<Record<string, string>>({});
+  const pane = useModelPane();
+  const { shown, error, line, pending } = useRun(text, typed);
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
   useEffect(() => history.replaceState(history.state, "", writeAddress(ui)), [ui]);
   useEffect(() => { document.title = `${ui.model}.dsl - frontline`; }, [ui.model]);
-  const open = shown?.drawn.find((s) => s.name === ui.screen) ?? null;
+  const open = shown?.drawn.find((s) => idOf(shown.drawn, s) === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal") => { setPage(false); setUi((u) => ({ ...u, screen, state })); };
-  const pick = (model: string) => { setText(textOf(model)); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
+  const fixes = useFixes({
+    text,
+    shown: error || pending ? null : shown,
+    editor,
+    setText: (next, byHand) => { typed.current = byHand; setText(next); },
+    onShow: show,
+  });
+  const pick = (model: string) => { texts.current[ui.model] = text; fixes.clear(); setText(texts.current[model] ?? textOf(model)); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
   return (
     <>
-      <a className="skip" href="#stage">Skip to the screens</a>
-      <header className="top" inert={full}>
-        <Link className="mark" to="/">
-          <MarkIcon />
-          frontline
-        </Link>
-        <Link className="top__docs" to="/docs/">Docs</Link>
-        <h1 className="sr">frontline: the screens an eventline model states</h1>
-        <Pick legend="Example model" name="model" values={MODELS.map((m) => [m, `${m}.dsl`])} value={ui.model} onPick={pick} />
-      </header>
-      <main className={`work${full ? " is-full" : ""}`} id="content">
+      <Top model={ui.model} full={full} pane={pane} onPick={pick} />
+      <main
+        className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}`}
+        id="content"
+        style={(pane.width ? { "--model-width": `${pane.width}px` } : {}) as React.CSSProperties}
+      >
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
           <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
           <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} onShow={show} />
           {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onLeave={leave} />}
           <p className="say" role="status">{say(error, shown !== null)}</p>
         </section>
-        <section className="model" id="model-pane" aria-labelledby="model-h" inert={full}>
-          <h2 id="model-h">Model</h2>
-          <label className="note" htmlFor="model-text">Paste or edit an eventline model; frontline reads it as you type.</label>
-          <textarea id="model-text" spellCheck={false} value={text} onChange={(e) => { performance.mark("pl:key"); typed.current = true; setText(e.target.value); }} />
-        </section>
-        {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} onFind={show} /></div>}
+        <ModelPane name={ui.model} text={text} model={shown?.model ?? null} errorLine={line} pane={pane} off={full} onType={fixes.type} handle={editor} />
+        {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={pending || error !== ""} error={error !== ""} errorLine={line} onFind={show} /></div>}
       </main>
     </>
   );
