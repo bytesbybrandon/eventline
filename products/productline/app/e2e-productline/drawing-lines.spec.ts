@@ -96,10 +96,11 @@ test("a box drawn twice acts as one", async ({ page }) => {
   const repeat = board(page).locator(".nd[data-of]").first();
   await expect(repeat).toHaveAttribute("aria-label", /^repeat of /);
   const of = await repeat.getAttribute("data-of");
+  await repeat.hover();
+  await expect(page.getByTestId("trace")).toContainText("(repeat)");
   await repeat.click();
   const copies = await board(page).locator(`.nd[data-of="${of}"]`).count();
   expect(await selected(page)).toHaveLength(copies + 1);
-  await expect(page.getByTestId("trace")).toContainText("(repeat)");
 });
 
 test("the keyboard reaches each box, which says its kind and name, and Enter and Space find its lines", async ({ page }) => {

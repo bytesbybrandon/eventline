@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
-import { addArchitecture, billing, modelText } from "./helpers";
+import { blank, addArchitecture, billing, modelText } from "./helpers";
 
 // Spec 074 User Story 4, FR-050 to FR-053.
 const { format } = createRequire(import.meta.url)("eventline-axi/format");
@@ -76,4 +76,15 @@ test("with Architecture on, the status line and the canvas notice give the same 
   await expect(status(page)).toHaveAttribute("data-kind", "error");
   const message = await status(page).innerText();
   await expect(page.getByTestId("behind")).toContainText(message);
+});
+
+test("the line with the error stays readable under its mark", async ({ page }) => {
+  await blank(page);
+  const shot = async (text: string) => {
+    await modelText(page).fill(text);
+    await modelText(page).blur();
+    await expect(page.getByTestId("error-mark")).toBeVisible();
+    return (await page.getByTestId("error-mark").screenshot()).toString("base64");
+  };
+  expect(await shot("bogus one\n")).not.toBe(await shot("bogus two\n"));
 });

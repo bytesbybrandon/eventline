@@ -109,34 +109,35 @@ The mock has no links between diagrams, loose ends, light board, SVG download or
 
 Status: **same**, **different** on purpose, or **later**.
 The walk columns are filled before each pull request's merge ask.
+The same steps were run in both apps on 2026-12-25; "in the code" means read in eventline's source and not walked there.
 
 | # | Behaviour in eventline's app | Source | PR | Status | eventline walk | productline walk |
 |---|---|---|---|---|---|---|
-| P01 | Four diagrams as tabs, Left and Right move between them | `playground.js` `kindTabs` | A | same | | |
-| P02 | Context map and Flows are off without contexts or flows, with the reason; the event model replaces one that goes away | `drawBoard` `can`, `why` | A | same | | |
-| P03 | The drawing follows 140 ms after the last key | `setText` | A | same | | |
-| P04 | A text that does not parse clears the drawing | `clearBoard` | A | different: the last good drawing of the project stays (D4) | | |
-| P05 | An empty model says how to start | `drawBoard` | A | same | | |
-| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: opens at full size, and Fit shows all of it, never above 125% (M13, M14); the rest is the same | | |
-| P07 | Ctrl and wheel zooms at the pointer; a wheel scrolls one axis once the drawing has focus | `wheel` listener | A | same | | |
-| P08 | Keys `+`, `-`, `0`, `9` | `keydown` listener | A | same | | |
-| P09 | A mouse drags a zoomed drawing without selecting | `endPan`, `panMoved` | A | same | | |
-| P10 | Hover and focus trace, with the trace line | `traceBoard` | A | same | | |
-| P11 | Repeats act as their original | `boxIndex` | A | same | | |
-| P12 | A box to its lines; an event to every line that writes it, comments left out | `rangesOf`, `showLines` | A | same | | |
-| P13 | The caret to its box; the processor wins over an implied read model | `nodeAtCaret`, `closer` | A | same | | |
-| P14 | The selection survives a redraw; the caret wins while typing | `restoreSelection` | A | same | | |
-| P15 | Show loose ends, kept in this browser | `SHOW_UNUSED_KEY` | A | same, under productline's own key | | |
-| P16 | Light board, kept in this browser | `app.js` `THEME_KEY` | A | same, under productline's own key | | |
-| P17 | Download the diagram as SVG, named after it | `#pg-svg` | A | same | | |
-| P18 | The starter model on a first visit | `START`, `app.js` | A | same | | |
-| P19 | Editor, Split and Board, Alt+1 to Alt+3, kept for the session | `app.js` `LAYOUTS` | A | different on purpose: one Hide text button and the edge, and no Alt+1 to Alt+3 (D6) | | |
-| P20 | The split handle, 20% to 70%, arrows, Shift with arrows for bigger steps, Home, End, double click | `app.js` `setSplit` | A | same, starting at the mock's 38% and not 41% | | |
-| P21 | A narrow window shows only the text at first | `app.js` `paintLayout` | A | different: the drawing is above the text, at under half the height (M04) | | |
-| P22 | A diagram file that does not load is said, with no loop; an edit does not retry it | `loadDiagrams` | A | different: one chunk for everything, and a "Try again" button | | |
-| P23 | "Parsed and drawn in your browser." | `drawBoard` | A | same once the drawing is up | | |
+| P01 | Four diagrams as tabs, Left and Right move between them | `playground.js` `kindTabs` | A | same | done | done |
+| P02 | Context map and Flows are off without contexts or flows, with the reason; the event model replaces one that goes away | `drawBoard` `can`, `why` | A | same | done | done |
+| P03 | The drawing follows 140 ms after the last key | `setText` | A | same | 140 ms in the code | 146 to 154 ms with the drawing, on `twitter-pure.dsl` |
+| P04 | A text that does not parse clears the drawing | `clearBoard` | A | different: the last good drawing of the project stays (D4) | cleared | stays, and says it is behind |
+| P05 | An empty model says how to start | `drawBoard` | A | same | done | done |
+| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: opens at full size, and Fit shows all of it, never above 125% (M13, M14); the rest is the same | opens at "Fit height 144%" | opens at 100%; both widths and 300% the same |
+| P07 | Ctrl and wheel zooms at the pointer; a wheel scrolls one axis once the drawing has focus | `wheel` listener | A | same | done | done |
+| P08 | Keys `+`, `-`, `0`, `9` | `keydown` listener | A | same | done | the same steps |
+| P09 | A mouse drags a zoomed drawing without selecting | `endPan`, `panMoved` | A | same | in the code | done |
+| P10 | Hover and focus trace, with the trace line | `traceBoard` | A | same | done | done |
+| P11 | Repeats act as their original | `boxIndex` | A | same | done | done |
+| P12 | A box to its lines; an event to every line that writes it, comments left out | `rangesOf`, `showLines` | A | same | done, five boxes | the same lines |
+| P13 | The caret to its box; the processor wins over an implied read model | `nodeAtCaret`, `closer` | A | same | done, six places | the same boxes and lines |
+| P14 | The selection survives a redraw; the caret wins while typing | `restoreSelection` | A | same | done | done |
+| P15 | Show loose ends, kept in this browser | `SHOW_UNUSED_KEY` | A | same, under productline's own key | 26 boxes, then 27 | 26 boxes, then 27 |
+| P16 | Light board, kept in this browser | `app.js` `THEME_KEY` | A | same, under productline's own key | done, kept after a reload | done, kept after a reload |
+| P17 | Download the diagram as SVG, named after it | `#pg-svg` | A | same | `event-model.svg` | the same file, byte for byte |
+| P18 | The starter model on a first visit | `START`, `app.js` | A | same | done | the same boxes |
+| P19 | Editor, Split and Board, Alt+1 to Alt+3, kept for the session | `app.js` `LAYOUTS` | A | different on purpose: one Hide text button and the edge, and no Alt+1 to Alt+3 (D6) | in the code | one button |
+| P20 | The split handle, 20% to 70%, arrows, Shift with arrows for bigger steps, Home, End, double click | `app.js` `setSplit` | A | same, starting at the mock's 38% and not 41% | in the code | done |
+| P21 | A narrow window shows only the text at first | `app.js` `paintLayout` | A | different: the drawing is above the text, at under half the height (M04) | in the code | done |
+| P22 | A diagram file that does not load is said, with no loop; an edit does not retry it | `loadDiagrams` | A | different: one chunk for everything, and a "Try again" button | in the code | done |
+| P23 | "Parsed and drawn in your browser." | `drawBoard` | A | same once the drawing is up | done | the same words |
 | P24 | Links between diagrams, with the target selected or flashed | `goTo`, `drawBoard` | B | same, except the browser's back button, which needs the view in the address (slice 3) | | |
-| P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | | |
+| P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | in the code | done |
 | P26 | Four profiles | `.pg__check` | C | same | | |
 | P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053) | | |
 | P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | | |

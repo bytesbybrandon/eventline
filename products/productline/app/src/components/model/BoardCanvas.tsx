@@ -217,6 +217,7 @@ export function BoardCanvas(props: Props) {
 
   const press = (to: string | null) => {
     byPress.current = to !== selected;
+    setOver(null);
     props.onPress(to);
   };
   const onKeyDown = (ev: React.KeyboardEvent) => {

@@ -244,9 +244,7 @@ export function ModelEditor(p: Props) {
 
   return (
     <div className="model-editor">
-      <div className="me-hl" aria-hidden="true">
-        <div ref={hl} dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
+      {/* Before the text, so a mark lies under it: the error's colour is opaque. */}
       <div className="me-marks" aria-hidden="true">
         <div ref={marks}>
           {p.lit?.map((n) => (
@@ -260,6 +258,9 @@ export function ModelEditor(p: Props) {
             </span>
           )}
         </div>
+      </div>
+      <div className="me-hl" aria-hidden="true">
+        <div ref={hl} dangerouslySetInnerHTML={{ __html: html }} />
       </div>
       <div ref={probe} className="me-probe" aria-hidden="true" />
       <textarea
