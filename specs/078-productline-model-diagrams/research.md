@@ -55,9 +55,7 @@ Chromium, `eventline.js` and `diagrams.js` built from the same 1.30.0 source, me
 
 ## R8: Undo in the text across a switch
 
-**Decision**: a text box nobody has typed in since it appeared sends Ctrl+Z and its opposites to the project's undo.
+**Decision**: the project's undo spans the switch, and the editor's own Ctrl+Z starts afresh.
 **Rationale**: probed in Chromium 161 with a text box holding typed text: undo survives `display: none`, but nothing is undone after `appendChild`, `moveBefore`, or leaving the page and coming back, nor after the value is set by script.
-So one text box carried between the two sides loses its undo too, and keeping both mounted loses it as soon as the other one is typed in.
-The project's list already holds each burst of typing and is not unmounted.
-**Limit**: the project's steps are bursts and not single edits, and may include an Architecture choice, which the page then says.
-**Alternatives considered**: an undo list of the app's own for the text (it survives everything, but replaces the browser's undo that the owner chose in spec 069; a follow-up if the limit hurts); falling back to the project's undo when the browser's runs out (the project records the browser's undos as edits, so the next press would redo them).
+The project's list holds each burst of typing and is not unmounted, so the header's Undo reaches everything.
+**Alternatives considered**: sending Ctrl+Z to the project's undo until something is typed (offered, and not needed); an undo list of the app's own for the text (it replaces the browser's undo that spec 069 FR-021 chose).

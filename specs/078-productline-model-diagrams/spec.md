@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft, for spec review together with [plan.md](plan.md)
+**Status**: Approved on 2026-12-25 with [plan.md](plan.md)
 
 **Input**: Slice 2 of the Model aspect, as listed in the Slices table of [spec 074](../074-productline-model-aspect/spec.md): eventline's four diagrams, zoom and fit, loose ends, links between diagrams, finding a box and its lines from either side, the checks with their four profiles, line marks and badges, the layouts, the light board, the SVG download, the starter model, and the context picker for large models.
 
@@ -17,15 +17,16 @@ Today the page is a text box; eventline's app has had the drawing since its firs
 Where the latest productline mocks (`specs/069-productline/mocks` at commit `243b26f` of `chore/dev-all-products`) answer a question, the page follows them; everything they leave out behaves as in eventline's current app (`products/eventline/site/app` and `site/playground.js`).
 [parity.md](parity.md) compares both with the page, control by control.
 
-The slice is too large for one reviewable pull request, so it is split in three.
+The slice is too large for one reviewable pull request, so it is split in four.
 
 | PR | Holds | Useful alone because |
 |---|---|---|
 | A: the drawing | The two-pane page, the four diagrams, zoom and fit, loose ends, tracing, a box and its lines found from either side, the last good drawing, the light board, the SVG download, the starter model, the Model and Architecture switch | Someone can write a model and see it, which productline cannot do today |
 | B: large models | The context list, the overview, neighbouring contexts, Find a name, links between diagrams, and the panel under the drawing that unfolds what the selected name does | A model of hundreds of commands becomes readable |
 | C: checks | The findings with their four profiles and how to fix each, line marks, badges, from a finding to its lines and box | The page says what is wrong with a model that parses |
+| D: the mock's look | The mock's colours, type, header and project heading on the page | The page looks like the owner's design |
 
-This spec settles all three; the plan details A and outlines B and C, whose plans are completed when each starts.
+This spec settles A to C and names D; the plan details A and outlines the rest, whose plans are completed when each starts.
 
 ## Decisions
 
@@ -37,21 +38,20 @@ This spec settles all three; the plan details A and outlines B and C, whose plan
 | D4 | A text that does not parse keeps the last good drawing of the same project and says it is behind | The mock and spec 069 do this; eventline's app clears the board so nobody sees another client's model, which "of the same project" also prevents |
 | D5 | With Architecture on, a switch chooses between the Model page and archline's workspace | The mock shows one side at a time; archline's shared workspace is not changed (team lead's decision, 2026-12-25) |
 | D6 | The page has the mock's layout: text, a draggable edge, the drawing, and one button that hides the text | The mock is the design target; eventline's Editor, Split and Board buttons and Alt+1 to Alt+3 go (team lead's decision, 2026-12-25) |
-| D7 | The drawing keeps eventline's own colours, dark by default with a light choice; the controls around it use archline's current components | Both eventline and the mock draw the model on dark; spec 074 keeps archline's components as the placeholder until the owner's design arrives |
+| D7 | The drawing keeps eventline's own colours, dark by default with a light choice; the controls around it use today's components, with colours only from tokens | The mocks at `243b26f` are the owner's design, look included; pull request D brings that look, and A to C stay reviewable without it |
 | D8 | A model counts as large with at least two contexts and more than 60 commands, read models and events | The mock and the command-line tool both use 60 names in several contexts, but count different names; this counts what the engine's `contexts` reports, because the tool's own rule, which adds named policies and workers, is not exported (research R4) |
 | D9 | Links between diagrams are off while one context is drawn | The engine refuses the two together (`CONTEXT_LINKS`, spec 072 FR-010) |
 | D10 | The side is in the address, as `&side=model` or `&side=architecture` after `#project=<id>` | A reload and Back return to it, and Screens can join as a third value |
 | D11 | A project whose address names no side opens on Model | The mock does; spec 071 opened it on Architecture |
-| D12 | A text box nobody has typed in since it appeared uses the project's undo for Ctrl+Z | The browser drops its undo when a text box is moved or rebuilt (research R8), and the project's list already spans both sides |
 
-## Later slices
+## Wanted, each in its own spec after pull request D
 
-The comparison with the mock leaves two things with no slice in spec 074, so they are named here.
+Everything in the mocks that these pull requests leave out is wanted before the first release (owner's decision, 2026-12-25).
 
-| Slice | Holds | Needs first |
+| Spec | Holds | Needs first |
 |---|---|---|
-| 4: the sides together | Architecture's part of the folding panel with its fixes ("Cache it for 5 minutes", "remove it", "change it") and its count to check, one selection across Model, `.arch` and Architecture, `.arch` beside `.dsl` and followed as you type | A way into the workspace's selection and Arch text, which changes archline's build |
-| 5: the Room | The model as blocks with a wall for each side | Slice 4, the Screens aspect, and a trial of the placing rules on a large model |
+| The sides together | The three unfolded sides with their fixes ("Cache it for 5 minutes", "remove it", "change it") and their count to check, one selection across the sides, `billing.arch` beside `billing.dsl` and followed as you type | A way into the workspace's selection and Arch text; what concerns a screen waits for Screens |
+| The Room | The model as blocks with a wall for each side | Screens, and a trial of the placing rules on a large model |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -134,7 +134,7 @@ The engineer drags the edge between the two, hides the text, and switches to Arc
 4. **Given** a project with Architecture, **Then** a "Model" and "Architecture" switch is above the drawing; Model is the page above, Architecture is archline's workspace as it is today, and the text, every saved choice and the saved state are the same in both.
 5. **Given** "Add Architecture" is pressed, **Then** Architecture is shown; **When** it is hidden, **Then** the Model page is shown and there is no switch.
 6. **Given** a side was chosen, **When** the page is reloaded or Back is pressed after another choice, **Then** that side is shown; an address without a side, or with one the project does not have, shows Model.
-7. **Given** text typed on one side, **When** the engineer switches and presses Ctrl+Z in the text, **Then** that typing is undone, and Ctrl+Shift+Z brings it back.
+7. **Given** text typed on one side, **When** the engineer switches and presses Undo in the header, **Then** that typing is undone.
 
 ---
 
@@ -237,6 +237,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-021**: Tracing MUST light what `playground.js` `traceBoard` lights and say what it says; repeats MUST act as their original.
 - **FR-022**: The selection MUST survive a redraw while its box exists, and move to the box that took its place when only its name was retyped, and the caret MUST win while focus is in the text.
 - **FR-023**: The marked lines MUST be shown in the editor by more than colour, and MUST NOT change the editor's own selection, caret or undo.
+- **FR-024**: The selected name and the shown side MUST be kept in one hook with no dependency on the drawing, so another aspect can share them later.
 
 ### Layout (PR A)
 
@@ -248,7 +249,6 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **FR-034**: Every control MUST fit 320, 390, 768, 1024 and 1440 px with no page overflow, and be at least 24 px square.
 - **FR-035**: The chosen side MUST be in the address after the project; choosing a side MUST add a history entry, and a value the page does not know MUST show Model.
 - **FR-036**: Switching sides MUST end the typing burst first, so no text and no saved choice is lost.
-- **FR-037**: Until something is typed in a text box that has just appeared, Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in it MUST be the project's undo and redo; when that changes Architecture while Model is shown, a status message MUST say so.
 
 ### Large models and links (PR B)
 
@@ -292,23 +292,18 @@ The engineer reads what eventline's checks say about the model, beside the lines
 ## Assumptions
 
 - The published 1.30.0 engine is enough: `render` with a context, `contexts` and `contextOf` were called from the app's own dependency on 2026-12-25.
-- The mocks are a target for layout and behaviour; their colours, type and marks wait for the owner's design (spec 074 Assumptions).
+- The mocks at `243b26f` are the owner's design for productline, look included; pull request D brings their colours, type, header and project heading.
 - The view is not in the address yet; `#play=` and `#share=` links with the view after them are slice 3.
-- Switching sides rebuilds the text box, as adding Architecture does today; FR-037 covers what its undo would lose, up to one limit: after typing on the new side, Ctrl+Z in the text goes back only to the switch, and the header's Undo goes further.
-  One undo list for the text, whatever is mounted, is a named follow-up, because it replaces the browser's undo that spec 069 FR-021 chose.
+- Switching sides rebuilds the text box, as adding Architecture does today, so the editor's own Ctrl+Z starts afresh; the project's undo, in the header, spans both sides (research R8).
 
 ## Out of scope
 
-- What slices 4 and 5 hold, and the Screens aspect; [parity.md](parity.md) lists each control.
+- What the two wanted specs above hold, and the Screens aspect; [parity.md](parity.md) lists each control.
 - eventline's flow highlighter, which its app does not have either.
 - Share links, files and Export all (slice 3); practice mode; retiring eventline's app.
 - Any change to the engine, including exporting its rule for a large model.
 
 ## Questions
 
-Where the drawing goes with Architecture on (D5) and the layout (D6) are answered.
-
-1. **The chunk's own limit (FR-004):** the drawing shows by default, so a first visit downloads the chunk too, about 340 kB in all.
-   Recommended: a separate 80 kB limit that holds for all three pull requests, because the text can be read and edited before the chunk arrives and the 285 kB ceiling stays as it is; the other way is to load the drawing only when asked, which hides the main thing the page does.
-2. **The mock's fixes and Room (Later slices):** they are named as slices 4 and 5, and the owner should see that list, since neither has a place in the roadmap yet.
-   Recommended: slice 4 right after pull request C, since it holds every fix the mock has that the page lacks.
+None is open.
+The switch (D5), the layout (D6), the chunk's own 80 kB limit (FR-004), and the light board, SVG download and starter model in pull request A were approved by the team lead on 2026-12-25.

@@ -3,11 +3,11 @@
 ## 1. From the mock to the page, control by control
 
 The mock is `specs/069-productline/mocks/app` at `243b26f`; every control and every handler in its scripts has a row.
-Colours and type stay the placeholder's (spec D7).
+Its colours, type, header and project heading come in pull request **D** (spec D7).
 
 - **A**, **B**, **C**: in this spec, in that pull request.
 - **Today**: productline's page already has it.
-- **Slice 4** (the sides together) and **slice 5** (the Room): later slices this spec names for the first time, under "Later slices" in [spec.md](spec.md).
+- **Wanted**: wanted before the first release, in a spec of its own after pull request D; **after Screens** where it needs Screens (owner's decision, 2026-12-25).
 - **C4**: the lane that builds the Screens aspect.
 - **Not buildable today**: with the reason.
 
@@ -20,9 +20,9 @@ Colours and type stay the placeholder's (spec D7).
 | M03 | "Hide DSL" and "Show DSL"; showing it scrolls to the selected lines | A | Same, as "Hide text" and "Show text"; the choice survives a reload |
 | M04 | On a phone, the drawing above the text at 46% of the window's height, pinned while the text scrolls | A | Same; the text starts right under it, in view without scrolling |
 | M05 | "Skip to the model" goes to the text and shows it when hidden | A | Same |
-| M06 | The project's name as a heading; "Not saved" | Today | The header's project menu and saved state |
+| M06 | The project's name as a heading; "Not saved" | Today, and D | The header's project menu and saved state; the heading comes with pull request D |
 | M07 | The mark links home | Today | Same |
-| M08 | `billing.dsl` and `billing.arch` as two texts to switch between | Slice 4 | Today `.arch` is the workspace's Arch tab, on the Architecture side |
+| M08 | `billing.dsl` and `billing.arch` as two texts to switch between | Wanted, own spec, after PR D | Today `.arch` is the workspace's Arch tab, on the Architecture side |
 | M09 | "Large model", "Start again" | Left out | They load the mock's examples; projects come from the menu |
 | M10 | "Docs" | Not buildable today | productline has no docs page to link to |
 
@@ -47,8 +47,8 @@ Colours and type stay the placeholder's (spec D7).
 | M20 | Clicking in the text, or moving by key, selects the event under the caret or else the block, a policy's worker or an actor | A | Same, except that a policy selects its own box, as in eventline, where the drawing has one |
 | M21 | Lit lines stay on their text while it cannot be read; the caret selects nothing then | A | Same |
 | M22 | A selected name that is retyped stays selected | A | Same |
-| M23 | A part of Architecture lights the lines of all its names, one more strongly, and pressing again goes to the next | Slice 4 | archline's workspace keeps its own selection and gives no way to read or set it; opening one changes archline's build, which this lane must not |
-| M24 | The selection lights lines in `.arch`, and a click there selects | Slice 4 | As M23 |
+| M23 | A part of Architecture lights the lines of all its names, one more strongly, and pressing again goes to the next | Wanted, own spec, after PR D | archline's workspace keeps its own selection and gives no way to read or set it; opening one changes archline's build, which this lane must not |
+| M24 | The selection lights lines in `.arch`, and a click there selects | Wanted, own spec, after PR D | As M23 |
 | M25 | Pressing a name on a screen selects it | C4 | Needs Screens |
 
 ### Large models
@@ -63,7 +63,7 @@ Colours and type stay the placeholder's (spec D7).
 | M31 | Selecting a name of another context goes there | B | Same |
 | M32 | A context that is renamed stays drawn | B | Same |
 | M33 | One context by filtering the model | B | Same to the reader, but with the engine's own option; spec 072 rejected the filter |
-| M34 | Architecture and Screens narrowed to the context too | Slice 4, C4 | As M23, and needs Screens |
+| M34 | Architecture and Screens narrowed to the context too | Wanted, own spec, after PR D; Screens' part after Screens | As M23, and needs Screens |
 
 ### The sides and their corrective actions
 
@@ -71,16 +71,16 @@ Colours and type stay the placeholder's (spec D7).
 |---|---|---|---|
 | M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it: `canvasNotice`, above the canvas, is the only place the workspace gives productline; Screens joins with C4 |
 | M36 | A project opens on Model | A | Same; until now it opened on Architecture when that was on |
-| M37 | The panel under the drawing that folds down to its headings | B | Same, with the Model's part; slice 4 adds Architecture's |
+| M37 | The panel under the drawing that folds down to its headings | B | Same, with the Model's part; the sides' own spec adds Architecture's |
 | M38 | The Model's part: its line, what it records, refuses, is built from, and what follows | B | Same |
-| M39 | Architecture's part: what stands for the name | Slice 4 | archline's engine can say it; it needs its place beside M40 to M42 |
-| M40 | **Fix:** "Cache it for 5 minutes" and "Remove the cache" on a read model | Slice 4 | Today the workspace's own cache control does it |
-| M41 | **Fix:** "remove it" on a cache line whose name is gone | Slice 4 | Today the page names the line, and the reader removes it in the Arch tab |
-| M42 | **Fix:** "change it" on another line whose name is gone goes to that line | Slice 4 | As M41 |
-| M43 | "2 to check" on a folded heading and on `.arch` | Slice 4 | Counts M41, M42 and M44 |
-| M44 | A cached read model whose screen does not say it can be old | Not buildable today | Needs Architecture and Screens together, so after C4 |
+| M39 | Architecture's part: what stands for the name | Wanted, own spec, after PR D | archline's engine can say it; it needs its place beside M40 to M42 |
+| M40 | **Fix:** "Cache it for 5 minutes" and "Remove the cache" on a read model | Wanted, own spec, after PR D | Today the workspace's own cache control does it |
+| M41 | **Fix:** "remove it" on a cache line whose name is gone | Wanted, own spec, after PR D | Today the page names the line, and the reader removes it in the Arch tab |
+| M42 | **Fix:** "change it" on another line whose name is gone goes to that line | Wanted, own spec, after PR D | As M41 |
+| M43 | "2 to check" on a folded heading and on `.arch` | Wanted, own spec, after PR D | Counts M41, M42 and M44 |
+| M44 | A cached read model whose screen does not say it can be old | Wanted, own spec, after Screens | Needs Architecture and Screens together |
 | M45 | "Suggested for" a screen | C4 | Needs Screens |
-| M46 | "Hide from project" and "Add Architecture" | Today | Under the text; Hide moves to its side in slice 4 |
+| M46 | "Hide from project" and "Add Architecture" | Today | Under the text; Hide moves to its side with the sides' own spec |
 
 ### Architecture and Screens
 
@@ -90,14 +90,14 @@ Colours and type stay the placeholder's (spec D7).
 | M48 | Drag, wheel, pinch, minus, plus and Fit | Today | The workspace's own |
 | M49 | **Fix:** each problem in `.arch` goes to its line | Today | The Arch tab's list of problems |
 | M50 | "Add a line" with examples | Today | The Arch tab's reference, whose Add puts an example in the text; the examples do not use this model's names |
-| M51 | The drawing follows `.arch` as you type | Slice 4 | Today the Arch tab has Apply, which is archline's code |
+| M51 | The drawing follows `.arch` as you type | Wanted, own spec, after PR D | Today the Arch tab has Apply, which is archline's code |
 | M52 | All of the Screens controls | C4 | Needs Screens |
 
 ### The Room
 
 | # | In the mock | When | On the page, and why where it differs |
 |---|---|---|---|
-| M53 | "Full drawing" and "Room", minus and plus, wheel, dragging to turn, pressing a block | Slice 5 | Buildable, but its placing rules have not been tried on a large model, as the mock's README says, and two of its three walls need slice 4 and C4 |
+| M53 | "Full drawing" and "Room", minus and plus, wheel, dragging to turn, pressing a block | Wanted, own spec, after Screens | Buildable, but its placing rules have not been tried on a large model, as the mock's README says, and two of its three walls need the sides and Screens |
 
 **What this says about fixes:** the mock's Model side has none; all of its fixes are Architecture's (M40 to M42, M49).
 eventline's engine has one in words for each of its 92 rules, which neither eventline's app nor the mock shows, so pull request C puts it beside each finding (spec FR-053).
@@ -153,10 +153,10 @@ The walk columns are filled before each pull request's merge ask.
 | S1 | The editor is a 48rem column in the middle, 20rem high, resized by its corner | The text fills the left of the window | PR A |
 | S2 | Nothing marks the lines of what is selected | Marked, with a bar at the edge | PR A |
 | S3 | No way to hide the text | "Hide DSL" | PR A |
-| S4 | archline's paper colours | Navy, with yellow events | Waits for the owner's design (spec 074) |
-| S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | Waits for the owner's design; `.arch` beside `.dsl` is slice 4 |
+| S4 | archline's paper colours | Navy, with yellow events | PR D, the mock's look |
+| S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | PR D, the mock's look; `.arch` beside `.dsl` is wanted (M08) |
 | S6 | eventline's highlighter | Marks only names the model has | Kept: spec 074 FR-021 is parity with eventline |
 | S9 | A project with Architecture opens on Architecture | Opens on Model | PR A (M36) |
 | S10 | Switching between Model and Architecture is not possible; the text is in archline's drawer | Sides to press | PR A (M35) |
-| S7 | "Hide Architecture" is under the text | "Hide from project" is on the side itself | Kept until slice 4 (M46) |
+| S7 | "Hide Architecture" is under the text | "Hide from project" is on the side itself | Kept until the sides' own spec (M46) |
 | S8 | A status line with counts, Format, completion, projects menu, saved state, undo | None | Kept: the mock says it has none of them |

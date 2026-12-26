@@ -1,0 +1,80 @@
+# Tasks: The Model aspect, second slice, pull request A: the drawing
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [data-model.md](data-model.md), [parity.md](parity.md)
+
+Paths are below `products/productline/app/` unless they start with `specs/`, `scripts/` or `.documentation/`.
+Tests come before the code they check.
+
+## Phase 1: Setup
+
+- [ ] T001 Record the hash of every file in `dist/` and `dist-frontline/` built from `main` (FR-005)
+- [ ] T002 [P] Add failing samples of a dynamic and a static engine import to `scripts/check-engine-rule.mjs`, then the rules in `eslint.config.js` (FR-002)
+- [ ] T003 [P] Add the new hooks to both lists in `vite.config.ts` and to `scripts/app-suites.js` (FR-005)
+
+## Phase 2: Foundational
+
+- [ ] T004 [P] Test, then write `src/lib/model/side.ts`: the address and the side it shows, `data-model.md` `Address.side` (FR-035)
+- [ ] T005 [P] Test, then write `src/lib/model/board-view.ts`: which diagrams a model has, the engine's options, the download's name, `data-model.md` `View.diagram` (FR-012, FR-017)
+- [ ] T006 [P] Test, then write `src/lib/model/board-lines.ts`: lines of a box, box at the caret, lines followed while behind, the box after a rename, `data-model.md` `View.selected` (FR-020, FR-022)
+- [ ] T007 [P] Test, then write `src/lib/model/board-trace.ts`: lineage and the words of the trace line (FR-021)
+- [ ] T008 [P] Test, then write `src/lib/model/board-zoom.ts`: scale for a mode, limits, the wheel's axis, `data-model.md` `View.zoom` (FR-013)
+- [ ] T009 [P] Test, then write `src/lib/model/starter.ts` against the text in eventline's `playground.js` (FR-018)
+- [ ] T010 Test that `render` leaves the shared model unchanged in `test/board-model.test.ts` (FR-006)
+- [ ] T011 `loadEngine` in `src/lib/eventline-app.ts` with its types (FR-001, FR-002, FR-003)
+
+## Phase 3: User Story 1 - See the model while writing it (P1)
+
+**Goal**: the event model beside the text.
+**Independent test**: the boxes of `billing.dsl` equal those of the command-line tool.
+
+- [ ] T012 [US1] The last model read with its text, the starter draft and the side kept in the address, in `src/hooks/use-project.ts` (FR-010, FR-011, FR-018)
+- [ ] T013 [US1] `src/components/model/ModelBoard.tsx` and `BoardCanvas.tsx`: the drawing, its empty, behind and failed states (FR-010, FR-011, FR-015)
+- [ ] T014 [US1] `src/components/model/ModelPage.tsx` with the lazy drawing, in `src/pages/Project.tsx` (FR-003)
+- [ ] T015 [US1] `e2e-productline/drawing.spec.ts`: scenarios 1 to 7 (FR-061)
+
+## Phase 4: User Story 2 - Go between a box and its lines (P1)
+
+**Goal**: selection from either side.
+**Independent test**: press `refundInvoice`; click in `InvoiceStatus`.
+
+- [ ] T016 [US2] `src/hooks/use-model-view.ts`: the selected box and the shown side in one place (FR-022, FR-024)
+- [ ] T017 [US2] Marked lines, the name in them, the caret reported and reveal in `src/components/model/ModelEditor.tsx` (FR-023)
+- [ ] T018 [US2] Tracing, keys and names of boxes in `BoardCanvas.tsx` (FR-021)
+- [ ] T019 [US2] `e2e-productline/drawing-lines.spec.ts`: scenarios 1 to 9 (FR-061)
+
+## Phase 5: User Story 3 - Choose the diagram and how it is shown (P1)
+
+**Goal**: four diagrams, zoom, loose ends, light board, download.
+**Independent test**: each diagram, control and key.
+
+- [ ] T020 [US3] The tabs and tools in `ModelBoard.tsx`, the preferences in `src/lib/preferences.ts`, `data-model.md` `Choices.looseEnds` and `Choices.lightBoard` (FR-012 to FR-017)
+- [ ] T021 [US3] `e2e-productline/drawing-tools.spec.ts`: scenarios 1 to 8 (FR-061)
+
+## Phase 6: User Story 4 - Room for the text or for the drawing (P2)
+
+**Goal**: the edge, Hide text and the side switch.
+**Independent test**: drag, reload, hide, switch, reload, Back.
+
+- [ ] T022 [US4] The edge and Hide text in `ModelPage.tsx`, `data-model.md` `Choices.split` and `Choices.textHidden` (FR-030 to FR-032)
+- [ ] T023 [US4] `src/components/productline/SideSwitch.tsx` on both sides in `Project.tsx` (FR-033, FR-035, FR-036)
+- [ ] T024 [US4] `e2e-productline/layout.spec.ts`: scenarios 1 to 7 and the five widths (FR-034, FR-061)
+
+## Phase 7: Polish
+
+- [ ] T025 The drawing's chunk and its 80 kB limit in `scripts/check-route-weights.mjs` (FR-004)
+- [ ] T026 `pl:board` and its budget in `e2e-productline/drawing-timing.spec.ts` (SC-001, SC-002)
+- [ ] T027 axe with the drawing in both themes in `e2e-productline/accessibility.spec.ts` (FR-061)
+- [ ] T028 `PERFORMANCE-STANDARDS.md` through docs-steward in maintain mode, plan hash sent first
+- [ ] T029 Compare every file of `dist/` and `dist-frontline/` with T001 (FR-005)
+- [ ] T030 Walk pull request A's rows in `specs/078-productline-model-diagrams/parity.md` in both apps, with pictures beside the mock (FR-062)
+
+## Dependencies
+
+Phase 2 blocks every story.
+US2 and US3 need US1's drawing; US4 needs US1's page; US3 and US4 do not need each other.
+T002 to T009 touch different files and can run together; within a story the tasks run in order.
+
+## Strategy
+
+US1 is the smallest useful step.
+The pull request holds all four stories, because a drawing without zoom or lines is less than what eventline's app gives today.

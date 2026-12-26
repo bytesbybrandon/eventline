@@ -44,7 +44,7 @@ PR B and PR C are outlined at the end and get their own detail when they start.
 
 Expected for PR A: `/` about 269 kB with the two-pane page, the switch and the view's state; the chunk 65 to 70 kB.
 PR B and PR C are expected to add 2 to 4 kB each, most of it to the chunk, so it ends between 69 and 78 kB.
-Decision: load it lazily (spec D1), with the chunk's own limit of 80 kB for all three (spec question 3).
+Decision: load it lazily (spec D1), with the chunk's own limit of 80 kB for all three.
 
 ## Project Structure (PR A)
 
@@ -63,7 +63,7 @@ products/productline/app/
 ├── src/components/model/ModelPage.tsx       two panes, the edge, Hide text, the drawing pane loaded lazily
 ├── src/components/model/ModelBoard.tsx      lazy: tabs, tools, the drawing, the trace line, notices
 ├── src/components/model/BoardCanvas.tsx     lazy: the SVG, tracing, zoom, drag and keys on one element
-├── src/components/model/ModelEditor.tsx     marked lines and name, the caret reported, reveal, the project's undo until something is typed
+├── src/components/model/ModelEditor.tsx     marked lines and name, the caret reported, reveal
 ├── src/components/model/*.css               all new styles
 ├── src/components/productline/SideSwitch.tsx   Model and Architecture
 ├── src/pages/Project.tsx                    which side is shown; ModelPage in place of the 48rem column
@@ -91,8 +91,7 @@ Tailwind reads all of `src/`, so a class no other file uses would change archlin
 7. The address says which side is shown, and `Project.tsx` shows it.
    Architecture is `Workspace` exactly as today, with the switch and today's notices in its `canvasNotice` place.
 
-8. The project's undo list lives in `use-project`, above both sides, so it survives the switch; the editor sends Ctrl+Z there until its first input event, and to the browser after that.
-   This is about ten lines in the editor and needs nothing in archline's files.
+8. The project's undo list lives in `use-project`, above both sides, so the header's Undo spans the switch; the editor's own Ctrl+Z starts afresh.
 
 ## Complexity estimates
 
@@ -103,7 +102,6 @@ Counted from the design; measured with ESLint before the pull request.
 | `diagramsOf`, `engineOptions`, `fileName` | `board-view.ts` | 4, 4, 1 | 12 |
 | `linesOf`, `boxAt`, `eventAt`, `lineBefore`, `renamed` | `board-lines.ts` | 6, 9, 5, 7, 6 | 12 |
 | `readAddress`, `writeAddress`, `sideOf` | `side.ts` | 4, 2, 3 | 12 |
-| `projectUndo`, a key helper beside `helpFor` | `ModelEditor.tsx` | 7 | 15 |
 | `indexBoxes`, `lineage`, `traceWords` | `board-trace.ts` | 4, 6, 8 | 12 |
 | `scaleFor`, `zoomAt`, `wheelAxis` | `board-zoom.ts` | 5, 3, 9 | 12 |
 | `loadEngine` | `eventline-app.ts` | 2 | 12 |
@@ -129,15 +127,16 @@ Counted from the design; measured with ESLint before the pull request.
 About 1,000 lines of app code, 350 of unit tests and 450 of e2e in PR A, beside this spec.
 All of slice 2 in one pull request would be about twice that.
 
-## PR B and PR C in outline
+## PR B, C and D in outline
 
 - **PR B**: `src/lib/model/contexts-view.ts` (large or not, what to open on, what is drawn after an edit, neighbours, name matches), `ContextBar.tsx`, `ContextOverview.tsx`, `NamePanel.tsx` with its facts from `name-facts.ts`, links in `board-view.ts`, and a large fixture written by a script in the manner of `make-model-30k.mjs`.
 - **PR C**: `src/lib/model/findings.ts` (order, counts, worst severity by line, findings by box, each rule's fix), `Findings.tsx` under the text, marks in the editor's margin and badges on the drawing.
-- Both use the adapter, the hook and the pure files of PR A, and add no import of their own.
+- **PR D, the mock's look**: the mock's colours, type, header and project heading, as token values and styles; A to C take colours only from tokens so D stays small.
+- B and C use the adapter, the hook and the pure files of PR A, and add no import of their own.
 
 ## Risks
 
-1. **The first visit downloads the chunk too**, about 340 kB in all; the text works before it arrives. Spec question 3.
+1. **The first visit downloads the chunk too**, about 340 kB in all; the text works before it arrives. The team lead approved this.
 2. **All of a very large model before PR B**: 72 kB took 72 ms to parse, render and put on the page here, inside the budget, but it is unreadable until the picker lands. eventline's app has the same limit today.
 3. **Two drawings with Architecture on**: only the side that is shown draws, so a key never pays for both.
 4. **The starter model changes what an empty browser shows**, which many e2e specs start from; the helper that opens a blank project takes the change in one place.
