@@ -2,15 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFixes } from "@/hooks/use-fixes";
-import { useKeptModel } from "@/hooks/use-kept-model";
+import { download, useModels } from "@/hooks/use-models";
 import type { Target } from "@/hooks/use-light";
 import { useModelPane } from "@/hooks/use-model-pane";
 import { runFrontline, type Part, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsByScreen } from "@/lib/frontline-fix";
 import { idOf, readAddress, statesOf, wouldRecord, writeAddress, type Address, type Size } from "@/lib/frontline-view";
+import { MOST, NEW, type Models } from "@/lib/frontline-models";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
+import { DropFile } from "@/components/frontline/DropFile";
+import { ModelNotice } from "@/components/frontline/ModelNotice";
+import { ModelsMenu } from "@/components/frontline/ModelsMenu";
 import { ModelPane } from "@/components/frontline/ModelPane";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
 import billing from "@/examples/frontline/billing.dsl?raw";
@@ -198,7 +202,7 @@ function Shown({ shown, open, page, ui, full, error, onShow, onPress, onLeave }:
   return (
     <div className={error ? "is-stale" : ""}>
         {page ? (
-          <iframe className="page" sandbox="" title={`frontline's wireframe page of ${ui.model}.dsl`} srcDoc={shown.html} />
+          <iframe className="page" sandbox="" title="frontline's wireframe page of this model" srcDoc={shown.html} />
         ) : (
           <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
         )}
@@ -206,19 +210,19 @@ function Shown({ shown, open, page, ui, full, error, onShow, onPress, onLeave }:
   );
 }
 
-/** The page's header: the way home and to the docs, the examples, and the model pane's switch. */
-function Top({ model, full, pane, onPick }: { model: string; full: boolean; pane: ReturnType<typeof useModelPane>; onPick: (model: string) => void }) {
+/** The page's header: the way home and to the docs, the models, and the model pane's switch. */
+function Top({ models, full, pane, onLeave, onPick, onFiles, onDelete }: { models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
       <header className="top" inert={full}>
-        <Link className="mark" to="/">
+        <Link className="mark" to="/" onClick={onLeave}>
           <MarkIcon />
           frontline
         </Link>
-        <Link className="top__docs" to="/docs/">Docs</Link>
+        <Link className="top__docs" to="/docs/" onClick={onLeave}>Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
-        <Pick legend="Example model" name="model" values={MODELS.map((m) => [m, `${m}.dsl`])} value={model} onPick={onPick} />
+        <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
       </header>
     </>
@@ -226,49 +230,76 @@ function Top({ model, full, pane, onPick }: { model: string; full: boolean; pane
 }
 
 /**
- * The page: the example pick, the model, the screens stage and the coverage panel, with its place kept in the address.
+ * The page: the models menu, the model, the screens stage and the coverage panel, with its place kept in the address.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 13 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 15 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - CRAP Score: 15.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const Frontline = () => {
-  const kept = useKeptModel();
-  // The tool library opens as the landing page left it, when it did (spec 076 FR-017).
-  const textOf = (model: string) => (model === "tool-library" && kept.read()) || EXAMPLES[model];
-  const [ui, setUi] = useState<Address>(() => readAddress(location.search, MODELS));
-  const [text, setText] = useState(() => textOf(ui.model));
+  const [ui, setUi] = useState<Address>(() => readAddress(location.search));
+  const models = useModels(EXAMPLES, ui.model);
+  const { at, name, text, key, example } = models.view;
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
   const [said, setSaid] = useState("");
   const [target, setTarget] = useState<Target>({});
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
-  // Each example's text as the visitor left it, until the page closes (spec 081 FR-016).
-  const texts = useRef<Record<string, string>>({});
   const pane = useModelPane();
   const { shown, from, error, line, pending } = useRun(text, typed);
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
-  useEffect(() => history.replaceState(history.state, "", writeAddress(ui)), [ui]);
-  useEffect(() => { document.title = `${ui.model}.dsl - frontline`; }, [ui.model]);
+  useEffect(() => history.replaceState(history.state, "", writeAddress({ ...ui, model: at })), [ui, at]);
+  useEffect(() => { document.title = `${name}.dsl - frontline`; }, [name]);
   const open = shown?.drawn.find((s) => idOf(shown.drawn, s) === ui.screen) ?? null;
   const show = (screen: string | null, state = "normal", at: Target = {}) => { setPage(false); setSaid(""); setTarget(at); setUi((u) => ({ ...u, screen, state })); };
   const fixes = useFixes({
     text,
     shown: error || pending ? null : shown,
     editor,
-    setText: (next, byHand) => { typed.current = byHand; setSaid(""); setText(next); },
+    setText: (next, byHand) => { typed.current = byHand; mine.current = next; setSaid(""); models.type(next); },
     onShow: show,
   });
-  const pick = (model: string) => { texts.current[ui.model] = text; fixes.clear(); setText(texts.current[model] ?? textOf(model)); show(null); setUi((u) => ({ ...u, model })); };
+  // Another model, or another tab's text for this one: the actions' Undo would write an older text over it.
+  const mine = useRef(text);
+  const { clear } = fixes;
+  const seen = useRef(key);
+  useEffect(() => {
+    if (seen.current === key && mine.current === text) return;
+    seen.current = key;
+    mine.current = text;
+    clear();
+  }, [key, text, clear]);
+  // The text on the page would be lost: it is not kept, or another tab holds another one (spec 082 FR-012).
+  const sure = () => !models.atRisk() || confirm(`${name} is not kept with your last changes. Leave it anyway?`);
+  const swap = (open: () => void) => { if (!sure()) return false; const was = models.view.key; open(); if (models.view.key !== was) show(null); return true; };
+  const pick = (to: string) => { if (swap(() => models.pick(to)) && to === NEW && !pane.hidden) requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#model-name")!.select()); };
+  const files = async (chosen: File[]) => {
+    const read = await Promise.all(chosen.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0))) })));
+    if (read.length) swap(() => models.add(read));
+  };
+  const drop = useRef(files);
+  drop.current = files;
+  const onFiles = useRef((chosen: File[]) => void drop.current(chosen)).current;
+  const remove = (id: string) => {
+    if (id === at && !sure()) return;
+    const was = key;
+    models.remove(id);
+    if (models.view.key !== was) show(null);
+    requestAnimationFrame(() => document.getElementById("undo-delete")?.focus());
+  };
+  // Undo goes away with its message, so the focus goes to the menu.
+  const restore = () => { if (swap(models.restore)) document.querySelector<HTMLElement>(".models__button")!.focus(); };
+  const save = () => download(name, text);
   return (
     <>
-      <Top model={ui.model} full={full} pane={pane} onPick={pick} />
+      <Top models={models} full={full} pane={pane} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
+      {!full && <DropFile onFiles={onFiles} />}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}`}
         id="content"
@@ -278,9 +309,13 @@ const Frontline = () => {
           <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
           <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} onShow={show} />
           {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
-          <p className="say" role="status">{say(error, shown !== null, said)}</p>
+          {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
+          <div className="says">
+            <ModelNotice models={models} onDownload={save} onRestore={restore} />
+            <p className="say" role="status">{say(error, shown !== null, said)}</p>
+          </div>
         </section>
-        <ModelPane name={ui.model} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={pane} off={full} onType={fixes.type} onShow={show} handle={editor} />
+        <ModelPane name={name} example={example} id={key} onName={models.rename} onDownload={save} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={pane} off={full} onType={fixes.type} onShow={show} handle={editor} />
         {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={pending || error !== ""} error={error !== ""} errorLine={line} onFind={show} /></div>}
       </main>
     </>

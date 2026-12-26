@@ -63,14 +63,14 @@ export function inputFor(type: string | null): { type: string; inputMode?: "deci
   return type === "number" ? { type: "text", inputMode: "decimal" } : { type: "text" };
 }
 
-export interface Address { model: string; screen: string | null; state: string; size: Size }
+export interface Address { model: string | null; screen: string | null; state: string; size: Size }
 
-/** The page's place, read from the address; anything unknown falls back to the first example on desktop with no screen open. */
-export function readAddress(search: string, models: readonly string[]): Address {
+/** The page's place, read from the address; anything unknown falls back to desktop with no screen open. Which model it names is for createModels to find. */
+export function readAddress(search: string): Address {
   const q = new URLSearchParams(search);
   const size = q.get("size") ?? "";
   return {
-    model: models.includes(q.get("model") ?? "") ? (q.get("model") as string) : models[0],
+    model: q.get("model"),
     screen: q.get("screen"),
     state: q.get("state") ?? "normal",
     size: Object.keys(SIZES).includes(size) ? (size as Size) : "desktop",
@@ -79,7 +79,7 @@ export function readAddress(search: string, models: readonly string[]): Address 
 
 /** The address for a place, leaving out what is the default, as the mock does. */
 export function writeAddress(a: Address): string {
-  const q = new URLSearchParams({ model: a.model });
+  const q = new URLSearchParams(a.model === null ? {} : { model: a.model });
   if (a.size !== "desktop") q.set("size", a.size);
   if (a.screen) q.set("screen", a.screen);
   if (a.state !== "normal") q.set("state", a.state);

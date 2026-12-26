@@ -37,6 +37,9 @@ const FRONTLINE_ONLY = [
   src("hooks/use-light.ts"),
   src("hooks/use-fixes.ts"),
   src("hooks/use-model-pane.ts"),
+  src("lib/frontline-models.ts"),
+  src("lib/frontline-store.ts"),
+  src("hooks/use-models.ts"),
   src("styles/frontline-landing.css"),
   src("pages/FrontlineDocs.tsx"),
   src("lib/frontline-docs.ts"),
@@ -50,6 +53,8 @@ const KEPT = {
   "eventline-app/complete": eventline("site/app/complete.js"),
   "eventline-app/editing": eventline("site/app/editing.js"),
   "eventline-app/comments": eventline("lib/comments.js"),
+  "eventline-app/store": eventline("site/app/store.js"),
+  "eventline-app/session": eventline("site/app/session.js"),
 };
 
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
