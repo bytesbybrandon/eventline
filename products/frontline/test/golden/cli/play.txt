@@ -11,7 +11,7 @@ stops[22]{flow,stop,screen,who,sees,press,records,gap}:
   Handle,1,InboxPage,Agent,Inbox,openTicket,"ticket-opened, attempt-logged",
   Handle,2,TicketPage,Agent,TicketDetails,closeTicket,ticket-closed,
   Unattended,1,,,,,tickets-swept,"no screen: the service Bot runs sweepTickets"
-  Unattended,2,,,,,tickets-imported,"no screen: only a cli trigger reaches importTickets"
+  Unattended,2,,,,,tickets-imported,"no screen: importTickets has a trigger of type cli, none of type ui"
   Unattended,3,,,,,reply-drafted,"no screen: Draft is a policy, which no person runs"
   Unattended,4,,,,,,"no screen: a policy runs sendMail"
   Unattended,5,,,,,,"no screen: OpenCount is marked @projection"

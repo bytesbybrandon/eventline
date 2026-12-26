@@ -179,7 +179,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **FR-001**: The engine MUST give, for each declared flow, its ordered stops.
   Each stop holds its screen and whether the model states or frontline suggests that screen, who is there, the read models seen, the command pressed or none, the events recorded, the flow steps it covers, and its gaps.
 - **FR-002**: Steps MUST be joined into one stop only when a screen holds them all and at most one command is pressed, and that command is the last of them.
-- **FR-003**: When a stop could be on several screens, the engine MUST use the previous stop's screen if it is one of them, else the first one named in the model, and in that second case MUST add a gap that names the others.
+- **FR-003**: When a stop could be on several screens, the engine MUST use the screen the flow is already on, the last one a stop had, if it is one of them, else the first one named in the model, and in that second case MUST add a gap that names the others.
 - **FR-004**: A stop with no screen MUST say why: a policy, worker or service runs it, only another kind of trigger reaches it, it is marked `@projection`, or the name does not lead to one element of the model.
 - **FR-005**: The events recorded MUST be those of the command's success branch, as the wireframe already chooses it, and its `always` events; a refusal records nothing.
 - **FR-006**: When a stop after the first shows a read model whose key is an id, or has no stated type, and nothing earlier in the flow gives that key, the stop MUST carry the gap that which one to open is not stated.

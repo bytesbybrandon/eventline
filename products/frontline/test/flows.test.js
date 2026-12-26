@@ -51,7 +51,7 @@ test('FR-004: a stop with no screen says why, and holds no person and no press',
   const none = [...stops('Unattended'), ...stops('Unclear').slice(0, 2)];
   assert.deepEqual(none.map((s) => [s.steps[0], ...texts(s)]), [
     ['sweepTickets', 'no screen: the service Bot runs sweepTickets'],
-    ['importTickets', 'no screen: only a cli trigger reaches importTickets'],
+    ['importTickets', 'no screen: importTickets has a trigger of type cli, none of type ui'],
     ['Draft', 'no screen: Draft is a policy, which no person runs'],
     ['sendMail', 'no screen: a policy runs sendMail'],
     ['OpenCount', 'no screen: OpenCount is marked @projection'],
@@ -85,6 +85,46 @@ test('FR-006: a key is missing only when it is an id or untyped and nothing earl
   // Nor is a key the model marks optional.
   const optional = run(fixture('flows.dsl').replace('Audit(attemptId)', 'Audit(attemptId?: id)'));
   assert.deepEqual(flowsOf(optional).find((f) => f.name === 'Keys').stops.map(texts), [[], []]);
+});
+
+// One flow over a small model, for the cases that need elements defined more than once or worded oddly.
+const small = (body, steps) => flowsOf(run(`system S { event-naming: none }\nactor Ann\nactor Ben\nservice Bot\n${body}\nflow F { ${steps} }\n`))[0].stops;
+const ui = (...names) => names.map((n) => `  @trigger(type=ui, name="${n}", part="p")\n`).join('');
+
+test('FR-003: a step with no screen does not leave the screen the flow is on', () => {
+  const stops = small(`Ann -> act(x: id)\n${ui('Two')}  --[default]--> [done { x }]
+readmodel V(x: id) = [done(x)] => { n: text } @query(returns=one)\n${ui('One', 'Two')}policy P = done { x } -> w -> [noted { x }]`, 'act, P, V');
+  assert.deepEqual(stops.map((s) => [s.screen, s.gaps.length]), [['Two', 0], [null, 1], ['Two', 0]]);
+});
+
+test('a command two people have is pressed by the one whose block the screen shows, and records what that block does', () => {
+  const both = (a, b) => `Ann -> pay(x: id)\n${ui(a)}  --[default]--> [paid { x }]\nBen -> pay(x: id)\n${ui(b)}  --[default]--> [paid { x }, waived { x }]\nBen -> other(x: id)\n${ui('Desk')}  --[default]--> [done { x }]\n`;
+  assert.deepEqual(small(both('Desk', 'Late'), 'pay').map((s) => [s.screen, s.who, s.records]), [['Desk', ['Ann'], ['paid']]]);
+  assert.deepEqual(small(both('Desk', 'Desk'), 'pay').map((s) => [s.who, s.records]), [[['Ann', 'Ben'], ['paid', 'waived']]]);
+  // The first screen is the first the model names, not the first of the command's own blocks.
+  const named = `Ann -> first(x: id)\n${ui('A')}  --[default]--> [one]\nAnn -> pay(x: id)\n${ui('Late')}  --[default]--> [paid]\nBen -> pay(x: id)\n${ui('A')}  --[default]--> [paid]\n`;
+  assert.equal(small(named, 'pay')[0].screen, 'A');
+});
+
+test('a block with a stated screen is used before one with a suggested screen', () => {
+  const [stop] = small(`readmodel Look(y: id) = [paid] => { n: text } @query(returns=one)\nBen -> pay(y: id)\n  --[default]--> [paid]\nAnn -> pay(x: id)\n${ui('Desk')}  --[default]--> [paid]`, 'pay');
+  assert.deepEqual([stop.screen, stop.stated, stop.who], ['Desk', true, ['Ann']]);
+});
+
+test('a service\'s command on a screen is pressed by nobody the model names', () => {
+  const [stop] = small(`Bot -> sweep(x: id)\n${ui('Desk')}  --[default]--> [swept { x }]\nAnn -> other(x: id)\n${ui('Desk')}  --[default]--> [done { x }]`, 'sweep');
+  assert.deepEqual([stop.screen, stop.press, stop.who], ['Desk', 'sweep', []]);
+});
+
+test('FR-006: parameters, declared event fields and a policy\'s own arguments give keys, and names inside a call do not', () => {
+  const view = (key) => `readmodel V(${key}: id) = [done] => { n: text } @query(returns=one)\n${ui('Look')}`;
+  const act = `Ann -> act(x: id)\n${ui('Desk')}  --[default]--> [done]\n`;
+  const gap = (key, more = '', steps = 'act, V') => small(`${more}${act}${view(key)}`, steps).at(-1).gaps.length;
+  assert.equal(gap('x'), 0);
+  assert.equal(gap('z'), 1);
+  assert.equal(gap('z', 'event done { z: id }\n'), 0);
+  const policy = 'policy P = done -> w -> mail(to: id, note: f(a, g(b), c), "d, e")\n';
+  assert.deepEqual(['to', 'note', 'b', 'c', 'e'].map((k) => gap(k, policy, 'act, P, V')), [0, 0, 1, 1, 1]);
 });
 
 test('flowRows gives one row a flow and one a stop, with every gap in the last column', () => {

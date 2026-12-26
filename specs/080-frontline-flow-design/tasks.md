@@ -13,14 +13,14 @@ Every phase is one pull request and ends the same way (E):
 
 ## Phase 1: Flow play (FR-001 to FR-007), after pull request 336 is on `main`
 
-- [ ] T001 Merge `main`; bench and route weights before.
-- [ ] T002 `test/fixtures/flows.dsl`: one flow for each edge case of the spec: a policy's step, a service's, a cli command, `@projection`, an unknown name, a name two contexts have, two screens, a suggested screen, and a second flow.
-- [ ] T003 `test/flows.test.js`: user story 1 on the tool library example, `twitter-ui.dsl` and `billing.dsl`; every case of T002; the key gap of FR-006 with an id, an untyped key and a typed filter; `always` events and a refusing last branch.
-- [ ] T004 `src/flows.js` with `flowsOf(r)`, and `flowRows` in `src/rows.js`; both exported from `src/index.js`; purity test covers the file.
-- [ ] T005 `test/cli.test.js`: `play` in the three formats, with no flow, with a name, with an unknown name (exit 2); the home hint only for a model with a flow; `toon.test.js` covers its output.
-- [ ] T006 `bin/cli.mjs`: `play` and the hint; `help.txt` golden from the real run; README command table.
-- [ ] T007 `scripts/bench.js`: a `flowsOf` row, with its budget in `PERFORMANCE-STANDARDS.md`.
-- [ ] T008 The engine goldens show no diff; then E.
+- [X] T001 Merge `main`; bench and route weights before.
+- [X] T002 `test/fixtures/flows.dsl`: one flow for each edge case of the spec: a policy's step, a service's, a cli command, `@projection`, an unknown name, a name two contexts have, two screens, a suggested screen, and a second flow.
+- [X] T003 `test/flows.test.js`: user story 1 on the tool library example, `twitter-ui.dsl` and `billing.dsl`; every case of T002; the key gap of FR-006 with an id, an untyped key and a typed filter; `always` events and a refusing last branch.
+- [X] T004 `src/flows.js` with `flowsOf(r)`, and `flowRows` in `src/rows.js`; both exported from `src/index.js`; purity test covers the file.
+- [X] T005 `test/cli.test.js`: `play` in the three formats, with no flow, with a name, with an unknown name (exit 2); the home hint only for a model with a flow; `toon.test.js` covers its output.
+- [X] T006 `bin/cli.mjs`: `play` and the hint; `help.txt` golden from the real run; README command table.
+- [X] T007 `scripts/bench.js`: a `flowsOf` row, with its budget in `PERFORMANCE-STANDARDS.md`.
+- [X] T008 The engine goldens show no diff; then E.
 
 ## Phase 2: Passing checks (FR-008 to FR-010)
 
