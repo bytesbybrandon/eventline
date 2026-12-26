@@ -52,6 +52,12 @@ const METRICS: Mask = {
 };
 // The header's box is still compared; on a phone its controls differ, because archline moves the style toggles into the Document menu (#285).
 const HEADER: Mask = { selector: "header > *", reason: "the header's controls on a phone, which fit the screen in archline (#285)", viewport: "phone" };
+// Dyad's text boxes have a fixed height; at that height the rest of the panel is compared as before.
+const TEXT_HEIGHT: Mask = {
+  selector: '[data-testid="eventline-text"], [data-testid="arch-text"]',
+  reason: "the height of the text boxes, which fill the panel in archline",
+  css: "flex-grow: 0",
+};
 const LIVE_DRAWING: Mask = { selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" };
 const DRAWING: Mask = { selector: '[data-testid="doc-drawing"]', reason: "the docs drawings (decision 10)" };
 // Rules archline's engine has and Dyad's lacks (spec 009 B8, B12, B14, B16); without them the page lays out as Dyad's.
@@ -154,7 +160,7 @@ export const SCENES: Scene[] = [
       await twitterPure(page, viewport);
       await openTab(page, viewport, tab);
     },
-    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS, HEADER],
+    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS, HEADER, TEXT_HEIGHT],
   })),
   {
     name: "workspace-statements",
@@ -164,7 +170,7 @@ export const SCENES: Scene[] = [
       await page.getByTestId("arch-reference-open").click();
       await expect(page.getByTestId("arch-reference")).toBeVisible();
     },
-    masks: [...DIAGRAM, ...TRACE_NODES, HEADER],
+    masks: [...DIAGRAM, ...TRACE_NODES, HEADER, TEXT_HEIGHT],
   },
   {
     name: "workspace-share",
