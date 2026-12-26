@@ -95,7 +95,8 @@ const FrontlineDocs = () => {
           <p>Copy the line frontline suggests into your model, under the command or read model it names. The suggestion then becomes a screen of its own.</p>
           <p>In the tool library no screen offers <code>{CHECKS[0].name}</code>, so <code>frontline-axi screens</code> suggests <code>{SUGGESTED.screen}</code>:</p>
           <ol className="src"><li className="is-ok"><code className="tx">{SUGGESTED.trigger}</code></li></ol>
-          <p>To put it on a screen you already have, write that screen's name instead. frontline never changes your model file.</p>
+          <p>To put it on a screen you already have, write that screen's name instead.</p>
+          <p>Or let the app write the line: each gap has a button for it, and Undo beside it. The app writes only into the text on the page, so copy that text back to your file. The command line never changes your file.</p>
 
           <h2 id="cli">Command line</h2>
           <p>Run <code>frontline-axi help</code> to see every command, and <code>frontline-axi help draw</code> for the flags of one. This is what it prints in version {__FRONTLINE_VERSION__}:</p>

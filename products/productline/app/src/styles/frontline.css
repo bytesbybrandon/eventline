@@ -153,7 +153,20 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .cover .find { padding: 0; border: 0; background: none; text-align: left; font-weight: 600; line-height: 1.35; cursor: pointer; }
 .cover .find:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 .cover .find span { display: block; font-size: 0.875rem; font-weight: 400; color: var(--guide-ink); }
-.cover .btn { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.875rem; }
+.cover .btn { min-height: 2.25rem; padding: 0.3rem 0.75rem; font-size: 0.875rem; text-align: left; overflow-wrap: anywhere; }
+.cover .btn[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.cover .fixes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cover form { display: grid; gap: 0.4rem; width: 100%; justify-items: start; }
+.cover form label { width: 100%; font-size: 0.875rem; color: var(--soft); }
+.cover :is(input, select) { width: 100%; min-height: 2.5rem; padding: 0 0.6rem; border: 1px solid var(--soft); border-radius: 2px; background: #fff; color: var(--ink); font-size: 0.9375rem; }
+.cover .copy { display: grid; gap: 0.5rem; }
+.cover .copy li { display: block; padding: 0; border: 0; user-select: auto; }
+.cover .copy span { display: block; color: var(--soft); font-family: "Archivo", sans-serif; }
+.cover .copy code { user-select: all; }
+.did { position: sticky; top: 0; z-index: 3; display: grid; gap: 0.4rem; justify-items: start; background: var(--sheet); font-size: 0.9375rem; }
+.did:has(p:not(:empty)) { padding: 0.7rem 1rem; border-bottom: 1px solid var(--rule); }
+/* Room for .did, so it never covers the control that takes focus. */
+.cover :is(.btn, input, select, .find, h2) { scroll-margin-top: 12rem; }
 
 
 
@@ -161,6 +174,9 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
   #root:has(> .work) { height: auto; }
   .work { grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); grid-template-rows: auto; grid-template-areas: "stage cover" "model model"; }
   .model { border-right: 0; border-top: 1px solid var(--ink); }
+  .model .model-editor { height: 60vh; }
+  .resize { display: none; }
+  .cover { overflow: visible; }
 }
 @media (max-width: 760px) {
   .work { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "cover" "model"; }
@@ -255,7 +271,17 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .model { display: flex; flex-direction: column; gap: 0.6rem; padding-inline: 1rem; }
 .model h2, .cover h2 { font-size: 1.0625rem; font-weight: 700; }
 .cover h2, .cover h3 { padding: 0 1rem; }
-.model textarea { flex: 1; min-height: 20rem; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--soft); border-radius: 2px; background: #fff; color: var(--ink); font: 400 0.8125rem/1.65 var(--mono); resize: none; }
+/* The shared editor fills the pane, in this page's frame (spec 081 FR-012). */
+.model .model-editor { flex: 1; min-height: 20rem; border: 1px solid var(--soft); border-radius: 2px; background: #fff; font-family: var(--mono); font-size: 0.8125rem; --me-line: 1.35rem; --me-gutter: 1rem; }
+.model .model-editor:focus-within { box-shadow: none; outline: 3px solid #1b86ad; outline-offset: 2px; }
+.model .model-editor textarea { height: 100%; min-height: 0; resize: none; }
+/* The mock's handle and hidden pane. Clipped and still laid out, and not a scroller, which Tab would reach: display none or inert loses an edit or damages the browser's undo. */
+.resize { grid-area: stage; justify-self: start; position: relative; z-index: 4; width: 0.75rem; margin-left: -1px; cursor: col-resize; touch-action: none; user-select: none; }
+.resize::after { content: ""; position: absolute; top: 50%; left: 0; width: 4px; height: 2.75rem; transform: translateY(-50%); background: var(--soft); }
+.resize:is(:hover, :active, :focus-visible)::after { top: 0; height: 100%; transform: none; background: #1b86ad; }
+.resize:focus-visible { outline-offset: -3px; }
+.no-model { --model-width: 0px !important; }
+.no-model .model { position: absolute; overflow: hidden; width: 20rem; height: 20rem; clip-path: inset(100%); pointer-events: none; }
 .model .note { font-size: 0.875rem; color: var(--soft); }
 .cover h3 { margin-top: 1.4rem; font-size: 0.9375rem; font-weight: 700; }
 .cover .find:disabled { cursor: default; text-decoration: none; }

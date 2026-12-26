@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 // full screen and Esc, a parse error, the wireframe page and axe.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const tabs = (page: Page) => page.locator(".tabs");
-const model = (page: Page) => page.locator("#model-text");
+const model = (page: Page) => page.getByTestId("model-text");
 
 test("billing loads with its screens, tabs and coverage", async ({ page }) => {
   await page.goto("./app/");
@@ -30,7 +30,7 @@ test("picking twitter-pure shows its suggested screens and the lines to copy", a
 
 test("a red state opens from coverage, and the address keeps it and the size through a reload", async ({ page }) => {
   await page.goto("./app/");
-  await page.getByRole("button", { name: /AMOUNT_INVALID on InvoicesPage has no message/ }).click();
+  await page.getByRole("button", { name: /^AMOUNT_INVALID has no message/ }).click();
   await expect(page.getByRole("button", { name: "AMOUNT_INVALID", pressed: true })).toHaveClass(/is-gap/);
   await expect(page.locator(".one .f-film").first()).toHaveText("AMOUNT_INVALID has no message");
   await page.getByRole("radio", { name: "Phone" }).check();
@@ -57,7 +57,7 @@ test("a parse error says where, keeps the last screens, and clears when fixed", 
   await expect(page.locator(".thumb")).toHaveCount(3);
   const text = await model(page).inputValue();
   await model(page).fill(`${text}\nsystem {`);
-  await expect(page.getByRole("status")).toContainText("parse failed: model.dsl:");
+  await expect(page.locator(".say")).toContainText("parse failed: model.dsl:");
   await expect(page.locator(".thumb")).toHaveCount(3);
   await model(page).fill(text);
   await expect(page.locator(".say")).toBeEmpty();
@@ -105,7 +105,7 @@ test("on a desktop the app fills the window and each pane scrolls on its own", a
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("./app/?model=tool-library");
   const top = page.locator(".top");
-  const panes = [page.locator(".stage"), page.locator("#model-text"), page.locator(".cover")]; // the model scrolls in its text box
+  const panes = [page.locator(".stage"), page.getByTestId("model-text"), page.locator(".cover")]; // the model scrolls in its text box
   await expect(page.locator("#cover-h")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
   for (const pane of panes) {
