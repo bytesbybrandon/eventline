@@ -33,7 +33,8 @@ export function statesOf(screen: Screen): State[] {
   for (const p of screen.parts) {
     if (p.kind === "command") for (const r of p.refusals) out.push({ id: `reject:${r.code}`, label: r.code, gap: r.message === null });
   }
-  return out;
+  // Two triggers can put one element on the screen twice, and two commands can share a code: one state, a gap when any of them is.
+  return [...new Map(out.map((s) => [s.id, { ...s, gap: out.some((o) => o.id === s.id && o.gap) }])).values()];
 }
 
 /** A screen's name in the address and the tabs. A suggestion can have the name of a stated screen, so it says that it is one. */

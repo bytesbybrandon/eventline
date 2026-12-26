@@ -179,7 +179,8 @@ export function gapsByScreen(shown: Shown): Map<string, number> {
     if (screen) add(screen, 1);
   }
   // The engine lists a stated screen's typed ids among the other gaps, and gives them no screen there.
-  for (const s of shown.drawn) if (s.stated) for (const p of s.parts) if (p.kind === "command") add(idOf(shown.drawn, s), p.gaps.length);
+  // Two triggers can put one command on the screen twice; its gaps count once.
+  for (const s of shown.drawn) if (s.stated) for (const p of new Map(s.parts.map((p) => [p.line, p])).values()) if (p.kind === "command") add(idOf(shown.drawn, s), p.gaps.length);
   return out;
 }
 
