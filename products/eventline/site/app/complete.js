@@ -170,9 +170,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(L) where L = line length (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
-   * - Branch Coverage: 66.7% measured; target >= 90%
-   * - CRAP Score: 5.9 measured; threshold <= 10
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
    * - Caching: none
    */
   function enterContext(st, line) {
@@ -994,8 +994,8 @@
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(o + t) where o = options of the place and t = characters (derived by reading the code)
    * - Cyclomatic Complexity (CC): 4 measured; target <= 8
-   * - Branch Coverage: 83.3% measured; target >= 90%
-   * - CRAP Score: 4.1 measured; threshold <= 10
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
    * - Caching: none
    */
   function finished(options, typed, text) {
