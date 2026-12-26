@@ -1,6 +1,6 @@
 # Feature Specification: create and import models in frontline
 
-**Branch**: `feat/frontline-models` | **Created**: 2026-12-25 | **Status**: Draft for review, with [plan.md](./plan.md)
+**Branch**: `feat/frontline-models` | **Created**: 2026-12-25 | **Status**: Approved 2026-12-25 with [plan.md](./plan.md), after two changes (FR-007, FR-010)
 
 **Input**: The owner wants people to start a model in frontline's app, open their own `.dsl` file, name it, download it, and find it again after a reload, with the examples still there.
 Token files get the same treatment once the engine can draw the full design.
@@ -75,7 +75,8 @@ The name box and Download go above the model text.
 
 1. **Given** an example, **When** the visitor types or uses an action in the coverage panel, **Then** a copy named "billing copy" is kept and open, the caret stays where it was, and Undo still works.
 2. **Given** an example they changed before, **When** they open the example again, **Then** it is as it ships, and their copy is in the menu. Changing the example again makes a second copy.
-3. **Given** the landing page's edited tool library, **When** the visitor opens it in the app, **Then** it is kept the same way, as "tool-library copy", so the words they wrote are safe.
+3. **Given** a copy they have not named, **When** Undo or their own typing brings the text back to exactly the example's, **Then** the copy is gone from the menu and the example is open.
+4. **Given** the landing page's edited tool library, **When** the visitor opens it in the app, **Then** it is kept the same way, as "tool-library copy", so the words they wrote are safe.
 
 ### User Story 5 - Delete, and take it back (Priority: P2)
 
@@ -101,10 +102,10 @@ The name box and Download go above the model text.
 - **FR-004**: A file MUST be refused when it is empty, over 1 MB, or not UTF-8 text, by the same rule as eventline's app. Windows line ends become plain ones.
 - **FR-005**: The model pane MUST have a box for the name and a Download button. On an example the name is read-only.
 - **FR-006**: Each change MUST be kept in this browser within half a second, and at once when the page is hidden or closed.
-- **FR-007**: The first change to an example MUST make a copy and leave the example as it ships. This replaces spec 081's FR-016, which kept an example's edits until the page closed.
+- **FR-007**: The first change to an example MUST make a copy and leave the example as it ships. This replaces spec 081's FR-016, which kept an example's edits until the page closed. The copy MUST be kept only while its text differs from the example's: when the two are the same again and the person has not named the copy, it is dropped and the example is shown, with the caret and the browser's undo as they were.
 - **FR-008**: The address MUST name the open model, so a reload returns to it. The addresses of the examples MUST keep working, as the landing page and the docs page use them.
 - **FR-009**: Opening `/app/` with no model named MUST open the model that was open last, or the tool library.
-- **FR-010**: Delete MUST take effect at once and offer Undo, until the next model is opened or the page closes.
+- **FR-010**: Delete MUST take effect at once and offer Undo, until another model is deleted or the page closes. Opening another model MUST NOT take the offer away.
 - **FR-011**: Models MUST be kept under frontline's own storage keys. frontline MUST NOT read or write archline's or productline's.
 - **FR-012**: No text may be lost without the visitor asking for it, in every edge case above.
 - **FR-013**: Nothing MUST leave the browser.
@@ -129,10 +130,10 @@ The name box and Download go above the model text.
 - Shared projects across the products: the owner gave those to productline only.
 - Saving back into the file on disk. Only some browsers allow it; Download works in all.
 
-## Questions
+## Questions, answered 2026-12-25
 
-Each has a recommendation, and the spec is written with it.
+All three recommendations were accepted.
 
 1. **Does a new model start with a small working example or empty?** Recommended: the starter, because an empty page shows no screens and the starter shows one, with two gaps to close. Clearing it is one select-all and one key.
-2. **Does changing an example make a copy by itself?** Recommended: yes. It means that everyone who tries one fix on an example leaves a small copy in their own browser, and trying it again leaves another. The other choice is to throw the edits away on leaving, with a "Keep a copy" button, which is tidier but loses work when the button is missed.
-3. **Is Undo enough for Delete, with no question first?** Recommended: yes, as for the coverage actions. Undo ends when the next model opens or the page closes.
+2. **Does changing an example make a copy by itself?** Recommended: yes. It means that everyone who tries one fix on an example leaves a small copy in their own browser, and trying it again leaves another, unless they undo it (FR-007). The other choice is to throw the edits away on leaving, with a "Keep a copy" button, which is tidier but loses work when the button is missed.
+3. **Is Undo enough for Delete, with no question first?** Recommended: yes, as for the coverage actions. Undo ends when another model is deleted or the page closes.
