@@ -295,7 +295,7 @@
     } catch { return false; }
   }
 
-  const FIT_MIN = 0.6; // box names draw at 7 px; at 0.45 they were 5 px, too small to read
+  const FIT_MIN = 0.55; // names draw at 6.6 px, and the starter's boxes all show at 1280 px in the app and on the homepage
   /**
    * The scale of Fit width: as wide as the pane, but never below FIT_MIN, and past 100% only while the whole drawing shows.
    *
@@ -520,9 +520,11 @@
       pgBoard = { svg, kind: pgKind, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
       pgBoard.tracer.repaint();
       applyZoom();
-      if (was.kind === pgKind) pgEl.board.scrollTo(was.left, was.top); else pgEl.board.scrollTo(0, 0); // another model or diagram starts at its left edge
+      const same = was.kind === pgKind;
+      pgEl.board.scrollTo(same ? was.left : 0, same ? was.top : 0); // another model or diagram starts at its left edge
       const wanted = pgSel; // restoreSelection forgets a target that is a group, not a box
       restoreSelection();
+      if (!same && pgBoard.tracer.nodes.has(pgSel)) revealNode(pgBoard.tracer.nodes.get(pgSel)); // a redraw of the same diagram stays where it was scrolled to
       if (wanted && !pgBoard.tracer.nodes.has(wanted)) {
         const grp = $$('.gp', svg).find((g) => g.dataset.id === wanted);
         if (grp) { revealNode(grp); grp.classList.add('is-flash'); setTimeout(() => grp.classList.remove('is-flash'), 1400); }
@@ -785,7 +787,6 @@
       if (pgSel && pgBoard.tracer.nodes.has(pgSel)) {
         pgBoard.tracer.setBase(pgSel);
         showLines(rangesOf(pgBoard.tracer.nodes.get(pgSel)), false);
-        revealNode(pgBoard.tracer.nodes.get(pgSel));
       } else { pgSel = null; showLines([], false); }
     }
     ['keyup', 'click', 'focus'].forEach((t) => pgEl.text.addEventListener(t, followCaret));
