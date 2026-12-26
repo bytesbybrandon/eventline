@@ -146,7 +146,7 @@ export function Screen({ screen, all, system, state, coverage, onGo, onPress }: 
       </div>
       <div className="g-body g-body--stack">
         <h2 className="g-title">{screen.name}</h2>
-        {screen.parts.map((p) => <PartBox key={`${p.kind}:${p.name}`} p={p} state={state} pending={!screen.stated} coverage={coverage} onPress={onPress} />)}
+        {screen.parts.map((p) => <PartBox key={`${p.kind}:${p.name}:${p.label}`} p={p} state={state} pending={!screen.stated} coverage={coverage} onPress={onPress} />)}
         {screen.gaps.map((g) => <Film key={g.text} text={g.text} />)}
       </div>
     </div>
