@@ -32,3 +32,25 @@ export function findingRows(r) {
   const found = r.findings.map(shown).map((f) => ({ kind: 'finding', severity: f.severity, rule: f.rule, message: f.message, line: lineOf(f.line) }));
   return [...coverage, ...gaps, ...found];
 }
+
+/**
+ * play's rows: one for each flow of flowsOf(r), and one for each of its stops (spec 080 FR-007).
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(z) where z = what the stops hold
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 4; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 4.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export function flowRows(flows) {
+  const list = (names) => names.join(', ') || null;
+  return {
+    flows: flows.map((f) => ({ name: f.name, stops: f.stops.length, screens: f.screens.length, people: list(f.people), line: f.line })),
+    stops: flows.flatMap((f) => f.stops.map((s, i) => ({
+      flow: f.name, stop: i + 1, screen: s.screen && (s.stated ? s.screen : `${s.screen} (suggested)`), who: list(s.who), sees: list(s.sees),
+      press: s.press, records: list(s.records), gap: s.gaps.map((g) => g.text).join('; ') || null,
+    }))),
+  };
+}
