@@ -208,3 +208,14 @@ test('the file works as a script tag, with the parser\'s package and the editing
   const text = '/* a */ service S { kind: ';
   assert.deepEqual([...root.EventlineComplete.suggest({ text, caret: text.length, names: [] }).items].map((i) => i.label), ['api', 'gateway', 'scheduler', 'worker']);
 });
+
+test('no line of any example opens a list where it ends, so Enter always starts the next line', () => {
+  for (const [name, text] of MODELS) {
+    let end = -1;
+    for (const line of text.split('\n')) {
+      end += line.length + 1;
+      const soFar = text.slice(0, end);
+      if (line.trim()) assert.equal(suggest({ text: soFar, caret: end, names: () => namesAt({ text: soFar, caret: end, parse, last: null }) }), null, `${name}: ${line}`);
+    }
+  }
+});
