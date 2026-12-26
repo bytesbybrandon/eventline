@@ -1,0 +1,138 @@
+// The full design (spec 080 FR-011 to FR-017, FR-026): labels, states, red marks, links, and nothing in the page that runs or loads.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { frontline, flowsOf } from '../src/index.js';
+import { drawPage, drawScreen, statesOf, human, CSS, PLAIN } from '../src/design.js';
+import { parse, check, fixture, here } from './helpers.js';
+
+const run = (text) => frontline(text, { parse, check, file: 'm.dsl' });
+const library = run(fs.readFileSync(path.join(here, '../../productline/app/src/examples/frontline/tool-library.dsl'), 'utf8'));
+const draw = (r, name, more) => drawScreen(r, { screen: r.screens.find((s) => s.name === name), ...more });
+const all = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
+
+test('FR-012: a name is a label by one rule, and one with nothing left is kept', () => {
+  const made = { MyLoansPage: 'My loans', RemindScreen: 'Remind', toolId: 'Tool', 'loan-extended': 'Loan extended', due_on: 'Due on', APIKey: 'API key', HTTPServerPage: 'HTTP server', userID: 'User ID', 'Front desk': 'Front desk', ÉtatOuvert: 'État ouvert', Page: 'Page', Id: 'Id', _: '_' };
+  assert.deepEqual(Object.fromEntries(Object.keys(made).map((n) => [n, human(n)])), made);
+});
+
+test('FR-013: a state for each refusal, each list and each async read model, once each', () => {
+  const ids = (name) => statesOf(library.screens.find((s) => s.name === name)).map((s) => s.id);
+  assert.deepEqual(ids('MyLoansPage'), ['normal', 'lag:MyLoans', 'empty:MyLoans']);
+  assert.deepEqual(ids('ToolPage'), ['normal', 'reject:DATES_INVALID', 'reject:TOOL_TAKEN', 'reject:LOAN_LIMIT']);
+  const twice = run('actor Ann\nAnn -> a(x: id)\n  @trigger(type=ui, name="P")\n  --[p]--> reject NO\n  --[default]--> [b { x }]\nAnn -> c(x: id)\n  @trigger(type=ui, name="P")\n  --[p]--> reject NO\n  --[default]--> [d { x }]\n');
+  assert.deepEqual(statesOf(twice.screens[0]).map((s) => s.id), ['normal', 'reject:NO']);
+  assert.equal(all(draw(twice, 'P', { state: 'reject:NO' }), /(NO has no message)/g).length, 2);
+});
+
+test('US3.2 and FR-014: words the model has are shown, and words it lacks are a red mark', () => {
+  assert.match(draw(library, 'ToolPage', { state: 'reject:TOOL_TAKEN' }), /<p class="g-error" role="alert">[^<]+<\/p>/);
+  assert.match(draw(library, 'ToolPage', { state: 'reject:LOAN_LIMIT' }), /<p class="f-film">LOAN_LIMIT has no message<\/p>/);
+  assert.match(draw(library, 'RepairsPage', { state: 'empty:RepairQueue' }), /<p class="f-film">RepairQueue has no empty state<\/p>/);
+  assert.match(draw(library, 'CataloguePage', { state: 'empty:ToolCatalogue' }), /<p class="g-empty">[^<]+<\/p>/);
+  assert.match(draw(library, 'MyLoansPage', { state: 'lag:MyLoans' }), /<p class="g-lag">/);
+  for (const s of library.screens) {
+    const html = drawScreen(library, { screen: s });
+    assert.equal(html.includes('Suggested, not in the model'), !s.stated, s.name);
+    assert.doesNotMatch(html, /f-film|g-error|g-lag/, `${s.name} is drawn in its normal state`);
+  }
+});
+
+test('the parts: fields by type, an id left out beside a name, pages, and a read model with no fields', () => {
+  const r = run(`actor Ann
+Ann -> pay(amount: number, on: date, gift: boolean, note?: text)
+  @trigger(type=ui, name="A")
+  --[default]--> [paid { amount }]
+readmodel Feed() = [paid] => { feedId: id, name: text } @query(returns=page)
+  @trigger(type=ui, name="A")
+readmodel Ids() = [paid] => { feedId: id } @query(returns=list)
+  @trigger(type=ui, name="B")
+readmodel Bare() = [paid] => { }
+  @trigger(type=ui, name="C")
+`);
+  const a = draw(r, 'A');
+  assert.deepEqual(all(a, /<input ([^>]*?)(?: autocomplete="off")?>/g), ['type="text" inputmode="decimal"', 'type="date"', 'type="checkbox"', 'type="text"']);
+  assert.match(a, /Note <i>\(optional\)<\/i>/);
+  assert.deepEqual(all(a, /<th scope="col">([^<]*)/g), ['Name']);
+  assert.match(a, /Next page/);
+  assert.deepEqual([all(draw(r, 'B'), /<th scope="col">([^<]*)/g), draw(r, 'B').includes('Next page')], [['Feed'], false]);
+  assert.match(draw(r, 'C'), /The model names no fields for this/);
+});
+
+test('the navigation holds the screens the same people use, and for a screen of no one, the others of no one', () => {
+  const nav = (name) => all(draw(library, name).split('</nav>')[0], /<a href="#([^"]*)"/g);
+  assert.deepEqual(nav('ToolPage'), library.screens.filter((s) => s.actors.some((a) => a.name === 'Member')).map((s) => s.name));
+  assert.deepEqual(nav('MemberStandingScreen'), library.screens.filter((s) => !s.actors.length).map((s) => s.name));
+  const cmd = (who, name, on) => `${who} -> ${name}(x: id)\n${on.map((n) => `  @trigger(type=ui, name="${n}")\n`).join('')}  --[default]--> [${name}-done { x }]\n`;
+  const r = run(`actor Ann\nactor Bob\n${cmd('Bob', 'b', ['One', 'Both'])}${cmd('Ann', 'a', ['Both', 'Two'])}`);
+  assert.deepEqual(['One', 'Both', 'Two'].map((n) => all(draw(r, n).split('</nav>')[0], /<a href="#([^"]*)"/g)), [['One', 'Both'], ['One', 'Both', 'Two'], ['Both', 'Two']]);
+});
+
+test('US3.3: each stop marks the button to press, which opens the next stop, and the last one ends the flow', () => {
+  const page = drawPage(library, { file: 'tool-library.dsl' });
+  const [flow] = flowsOf(library);
+  flow.stops.forEach((s, i) => {
+    const body = page.split(`<section id="f1-${i + 1}">`)[1].split('<section id="')[0];
+    const next = `#f1-${i + 1 < flow.stops.length ? i + 2 : 'end'}`;
+    assert.deepEqual(all(body, /class="(?:g-btn is-next|p-next)" href="([^"]*)"/g), [next], `stop ${i + 1}`);
+    assert.equal(body.includes('is-next'), Boolean(s.press));
+  });
+  assert.match(page.split('<section id="f1-end">')[1], /Borrow tool is complete/);
+});
+
+test('a stop with no screen says why and still leads on', () => {
+  const page = drawPage(run('actor Ann\nAnn -> remind(x: id)\n  @trigger(type=cli, name="r")\n  --[default]--> [reminded { x }]\nflow F { remind }\n'));
+  assert.match(page, /Not stated: no screen: remind has a trigger of type cli/);
+  assert.match(page, /class="p-next" href="#f1-end">Finish/);
+});
+
+for (const name of ['tool-library', 'billing.dsl', 'billing-front.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl', 'flows.dsl', 'dup.dsl']) {
+  test(`FR-015: ${name}: every link has its target, every section but the overview is linked, and nothing runs or loads`, () => {
+    const page = drawPage(name === 'tool-library' ? library : run(fixture(name)), { file: name });
+    const ids = all(page, / id="([^"]*)"/g);
+    const links = new Set(all(page, /href="([^"]*)"/g));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.deepEqual([...links].filter((l) => !ids.includes(l.slice(1)) || l[0] !== '#'), []);
+    assert.deepEqual(ids.filter((id) => !links.has(`#${id}`)), []);
+    assert.doesNotMatch(page, /<script|<img|<link|<form|<iframe|\son\w+=|url\(|@import|https?:/i);
+  });
+}
+
+test('FR-022: hostile words of a model are shown as text, in the page and in one screen', () => {
+  const bad = '<img src=x onerror=alert(1)>';
+  const r = run(`actor Ann
+Ann -> pay(x: text)
+  @trigger(type=ui, name="${bad}")
+  @front.message(NO="${bad}")
+  --[p]--> reject NO
+  --[default]--> [paid { x }]
+readmodel Feed() = [paid] => { n: text } @query(returns=list)
+  @trigger(type=ui, name="${bad}")
+  @front.empty("${bad}")
+flow F "${bad}" { Feed, pay }
+`);
+  assert.equal(r.screens[0].name, bad);
+  for (const html of [drawPage(r, { file: `${bad}.dsl` }), ...statesOf(r.screens[0]).map((s) => drawScreen(r, { screen: r.screens[0], state: s.id }))]) {
+    assert.doesNotMatch(html, /<img/i);
+    assert.match(html, /&lt;img/i);
+  }
+});
+
+test('FR-014 and FR-017: the overview names the theme and counts the gaps it does not draw', () => {
+  const text = (r) => drawPage(r, { file: 'm.dsl' }).split('<section id="top">')[1];
+  assert.match(text(library), /No tokens file was given, so this is frontline's plain theme/);
+  assert.match(text(library), new RegExp(`${library.otherGaps.length + 1} other gap\\(s\\) are not drawn here. Run <code>frontline-axi check m\\.dsl`));
+  const none = text(run('actor Ann\n'));
+  assert.match(none, /The model has no screens/);
+  assert.match(none, /The model has no flow/);
+  assert.match(none, /<h1>Untitled</);
+});
+
+test('the styles stay inside .gen--design and read every value of the plain theme from its property', () => {
+  assert.match(CSS.trim(), /^\.gen--design \{[\s\S]*\n\}$/);
+  assert.equal(all(CSS, /^(\S.*)\{/gm).length, 1);
+  const set = all(CSS, /(--t-[\w-]+): /g);
+  assert.equal(set.length, Object.keys(PLAIN).length);
+  for (const p of set) assert.ok(CSS.includes(`var(${p})`), `${p} is used`);
+});
