@@ -118,9 +118,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(s) where s = characters of the open statement (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - CRAP Score: 4.0 measured; threshold <= 10
    * - Caching: none
    */
   function follows(st, line) {
@@ -140,9 +140,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(L) where L = line length (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - CRAP Score: 6.0 measured; threshold <= 10
    * - Caching: none
    */
   function recovers(st, line, indent) {
@@ -441,9 +441,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(s) where s = characters of the statement before the caret (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - CRAP Score: 7.0 measured; threshold <= 10
    * - Caching: none
    */
   function frameAt(text, word) {
@@ -590,15 +590,31 @@
 
   /**
    * The kind of element a statement declares so far.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
    */
   function kindAt(f, word) {
-    if (word) return f.item.length > 1 ? ELEMENTS[word] : null;
+    if (word) return ELEMENTS[word];
     if (isCommand(f)) return 'command';
     return f.item.length && !(f.item[0] in OUTSIDE) ? 'policy' : null; // a keyword with no name yet starts no policy
   }
 
   /**
    * That kind where the parser takes an annotation on it, or null.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(i) where i = tokens of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
    */
   function elementAt(f, word, after) {
     var on = kindAt(f, word);
@@ -609,6 +625,14 @@
 
   /**
    * What an annotation written here goes on: an element, a fact in from [...] or an event where it is recorded; null where it goes nowhere.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(i) where i = tokens of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - Caching: none
    */
   function annotated(st, after) {
     var f = st.frame;
@@ -619,6 +643,14 @@
 
   /**
    * The place after an "@": the frame it stands in and what it goes on.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
    */
   function annotationIn(s, text, after) {
     if (/^(?:attribute|scenario)$/.test(s.word)) return { place: null };
@@ -648,9 +680,9 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(t) for statementAt, then O(s) where s = characters of the statement before the caret (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 8 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 8.0 measured; threshold <= 10
+   * - CRAP Score: 6.0 measured; threshold <= 10
    * - Caching: none
    */
   function placeAt(text, caret) {
@@ -1040,6 +1072,14 @@
   var REPEATS = { accept: 1, correlate: 1, dedupe: 1, hotspot: 1, link: 1, note: 1, trigger: 1 };
   /**
    * Whether the statement cannot take this annotation: a boundary states its commands' split, and tags are fields of the event.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(i) where i = tokens of the statement before the caret (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
    */
   function refused(c, name) {
     if (name === 'split') return c.on === 'command' && c.frame.item[4] === 'in';
@@ -1053,6 +1093,14 @@
 
   /**
    * The annotations already written on what the caret's goes on: the statement's own, or those of its fact or event.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
    */
   function writtenNotes(c) {
     var at = c.from - c.statement.start - 1, own = c.own;
@@ -1063,6 +1111,14 @@
 
   /**
    * One annotation as an option: its name and its form, or the name alone before a bracket its form has too.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 6 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 6.0 measured; threshold <= 10
+   * - Caching: none
    */
   function noteOption(c, name, form, kind) {
     var open = (/^[(<]/.exec(c.after) || [''])[0];
@@ -1075,6 +1131,14 @@
 
   /**
    * The table's annotations for this place, then the app's extensions, then the namespaced ones the model already uses.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(a + N) where a = annotations and N = names (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 3.0 measured; threshold <= 10
+   * - Caching: none
    */
   function annotations(c) {
     if (startsCommand(c)) return [];
@@ -1109,6 +1173,14 @@
 
   /**
    * What an annotation of an extension the app passed in takes.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(e + s) where e = extensions and s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - Caching: none
    */
   function extensionValues(c, name) {
     var e = (c.extensions || []).filter(function (x) { return x.namespace + '.' + x.name === name; })[0];
@@ -1119,6 +1191,14 @@
 
   /**
    * The bare values of an annotation, or its keys that are not written yet.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
+   * - Complexity: O(s) where s = characters of the statement (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 4 measured; target <= 8
+   * - Branch Coverage: 100% measured; target >= 90%
+   * - CRAP Score: 4.0 measured; threshold <= 10
+   * - Caching: none
    */
   function noteKeys(c) {
     var name = c.frame.name, a = table(ANNOTATIONS)[name];
@@ -1194,6 +1274,9 @@
     });
   }
 
+  // text in plain words, where a name's word says nothing: strings, comments, guards and a context's own lines
+  var PROSE = /"(?:[^"\\\n]|\\.)*"|\/\/.*|--?\[[^\]\n]*\]|^[ \t]*[a-z][a-z-]*[ \t]*:.*/gm;
+
   /**
    * Whether the typed word is a whole name already: Enter then ends the line, and does not swap in a longer name that starts the same.
    * The word counts only when it stands elsewhere too, because names read from the text hold the half-typed one.
@@ -1208,7 +1291,7 @@
    */
   function finished(options, typed, text) {
     if (!typed || !options.some(function (o) { return o.label === typed || o.name === typed; })) return false;
-    return (text.match(new RegExp('(?:^|[^\\w-])' + typed.replace(/[^\w-]/g, '\\$&') + '(?![\\w-])', 'g')) || []).length > 1;
+    return (text.replace(PROSE, '').match(new RegExp('(?:^|[^\\w-])' + typed.replace(/[^\w-]/g, '\\$&') + '(?![\\w-])', 'g')) || []).length > 1;
   }
 
   /* The option with its sentence, when there is one: an extension's own, a keyword's or an annotation's. */

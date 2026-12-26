@@ -4,7 +4,7 @@
 // A small fake DOM stands in for the browser: just what editor.js touches, with execCommand editing the textarea's value.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parse } = require('../lib');
+const { parse, EXPLANATIONS } = require('../lib');
 
 class El {
   constructor(tag) { Object.assign(this, { tag, attrs: {}, style: {}, children: [], listeners: {}, hidden: false, textContent: '' }); }
@@ -80,7 +80,7 @@ test('tab or enter accepts the active option, and escape closes without editing'
   for (const k of ['Tab', 'Enter']) {
     const { ta, pop, key, open } = setup('item-a');
     key(' ', { ctrlKey: true });
-    const first = pop.children[0].children[0];
+    const first = pop.children[0].children[0].textContent;
     if (k === 'Enter') key('ArrowDown');
     assert.equal(key(k).prevented, true);
     assert.equal(open(), false);
@@ -218,11 +218,30 @@ test('typing opens the popup unless an input method is composing', () => {
 test('a text that never parsed offers the names of its other statements, and another model\'s names are gone (spec 079 row 11)', () => {
   const { ta, pop, key, open } = setup(`boundary Cart(cartId)\n${MODEL}user -> clearCart(cartId) in C`, undefined, null, parse);
   key(' ', { ctrlKey: true });
-  assert.deepEqual(pop.children.map((li) => li.children[0]), ['Cart(cartId)']);
+  assert.deepEqual(pop.children.map((li) => li.children[0].textContent), ['Cart(cartId)']);
   assert.equal(pop.children[0].children[1].textContent, 'boundary, line 1');
   ta.dispatch('eventline:replaced');
   ta.value = 'user -> clearCart(cartId) in C';
   ta.setSelectionRange(ta.value.length, ta.value.length);
   key(' ', { ctrlKey: true });
   assert.equal(open(), false);
+});
+
+test('an option with a sentence has it as its description, apart from its name (spec 079 FR-010, FR-030)', () => {
+  const { ta, pop } = setup('user -> go() @po');
+  window.eventline.EXPLANATIONS = EXPLANATIONS;
+  ta.dispatch('input', {});
+  const [li] = pop.children, [name, kind, about] = li.children;
+  assert.deepEqual([name.textContent, kind.textContent, about.textContent], ['position', 'annotation', EXPLANATIONS.annotations.position]);
+  assert.deepEqual([li.attrs['aria-labelledby'], li.attrs['aria-describedby']], [`${name.id} ${kind.id}`, about.id]);
+});
+
+test('after an annotation with brackets is accepted, its words are offered at once', () => {
+  const { ta, pop, key, open } = setup('user -> go() @spl');
+  ta.dispatch('input', {});
+  key('Tab');
+  assert.equal(ta.value, 'user -> go() @split()');
+  assert.deepEqual(pop.children.map((li) => li.children[0].textContent), ['refuse', 'accept']);
+  key('Tab');
+  assert.deepEqual([ta.value, open()], ['user -> go() @split(refuse)', false]);
 });

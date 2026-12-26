@@ -66,6 +66,37 @@ test.describe("completion", () => {
     expect((await sel(page)).value).toMatch(/invoice-[a-z-]+\s*\]$/);
   });
 
+  test("a new refusal that starts like another keeps its text on Enter", async ({ page }) => {
+    await withText(page, "actor Member\n\nMember -> take(id)\n  --[id]--> reject TAKEN_BY_OTHER\n  --[default]--> [tool-taken { id }]\n");
+    await parsed(page);
+    await page.keyboard.type("Member -> hold(id)\n--[id]--> reject TAKEN");
+    await expect(options(page)).toHaveText([/^TAKEN_BY_OTHER/]);
+    await page.keyboard.press("Enter");
+    await expect(list(page)).toBeHidden();
+    expect((await sel(page)).value).toMatch(/reject TAKEN\n\s*$/);
+  });
+
+  test("names a parse brings while the caret waits are offered without another key", async ({ page }) => {
+    await withText(page, "");
+    await page.keyboard.insertText("actor Member\nboundary Loan(toolId)\n");
+    await page.keyboard.type("Member -> take(toolId) in L");
+    await expect(options(page)).toHaveText([/^Loan\(toolId\)/]);
+  });
+
+  test("after @ stand the annotations of the statement, and accepting one opens its words", async ({ page }) => {
+    await withText(page, "actor Member\n");
+    await page.keyboard.type("Member -> take(id) @");
+    await expect(options(page).filter({ hasText: "position" })).toBeVisible();
+    expect(await options(page).count()).toBeGreaterThan(8);
+    await page.keyboard.type("spl");
+    await page.keyboard.press("Tab");
+    await expect(options(page)).toHaveText([/^refuse/, /^accept/]);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(list(page)).toBeHidden();
+    expect((await sel(page)).value).toBe("actor Member\nMember -> take(id) @split(accept)");
+  });
+
   test("Enter inserts a chosen snippet with its caret, and Ctrl+Z takes the insertion back in one step", async ({ page }) => {
     await withText(page, "");
     await page.keyboard.type("act");

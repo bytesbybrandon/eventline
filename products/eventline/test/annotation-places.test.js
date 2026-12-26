@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { parse, check, KEYWORDS, ANNOTATION_TABLE } = require('../lib');
+const { parse, check, KEYWORDS, ANNOTATION_TABLE, EXPLANATIONS } = require('../lib');
 const { placeAt, statementAt, suggest, namesFrom, namesAt } = require('../site/app/complete.js');
 const filled = require('./fixtures/annotation-forms.js');
 
@@ -99,6 +99,11 @@ test('an app passes the annotations of an extension, and where their values come
   assert.deepEqual(inside('@demo.opens("x", |)').items.map((i) => i.label), ['Home']);
   assert.deepEqual(inside('@demo.size(|)').items.map((i) => i.label), ['big', 'small']);
   assert.equal(inside('@demo.free(|)'), null);
+  assert.equal(at('u -> go(id) @demo.opens(|)', { extensions, forced: true }), null, 'a model with no screens');
+  assert.equal(at('u -> go(id) @demo.s|<5s>', { extensions }), null, 'not before a bracket it does not take');
+  assert.equal(at('u -> go(id) @demo.says(|)', { extensions, forced: true }), null, 'a command that refuses nothing');
+  assert.equal(at('u -> go(id) @trigger(type=ui) @demo.opens(|)', { extensions, forced: true }), null, 'a screen with no name');
+  assert.equal(at(own('@demo.sa|'), { extensions }).items[0].about, 'x', 'its sentence comes with it');
 });
 
 test('an extension the app passes takes the place of the same name used in the model', () => {
@@ -136,4 +141,22 @@ test('a dotted read model is written whole in a guard, and a "{" in a note does 
   assert.equal(statementAt(text, text.indexOf('go(')).context, 'C');
   assert.equal(statementAt(text, text.indexOf('b")')).word, 'context');
   assert.equal(placeAt('context C // {\n', 14).place, null);
+});
+
+test('a keyword and an annotation come with their sentence once the app has them, and every one has one', () => {
+  const about = EXPLANATIONS;
+  assert.deepEqual(Object.keys(about.annotations), Object.keys(ANNOTATION_TABLE));
+  assert.deepEqual(Object.keys(about.keywords).sort(), KEYWORDS.map((k) => k.word).sort());
+  assert.equal(item('u -> go(id) @po|', 'position', { about }).about, about.annotations.position);
+  assert.equal(item('\nflo|', 'flow', { about }).about, about.keywords.flow);
+  assert.equal(item('\nflo|', 'flow').about, undefined);
+  assert.equal(item('u -> go(id) in |', 'B(id)', { about, forced: true }).about, undefined);
+  for (const text of [...Object.values(about.annotations), ...Object.values(about.keywords)]) assert.match(text, /^[A-Z][^.]*[^.\s]\.$/, text);
+});
+
+test('a word that stands elsewhere only in prose is not a whole name yet', () => {
+  const text = 'event invoice-opened { id }\nu -> go(id) @slice("Refund an invoice")\n  --[the invoice is paid]--> reject PAID\n  --[default]--> [invoice]\n';
+  const ask = (t) => suggest({ text: t, caret: t.indexOf('> [invoice') + 10, names: namesFrom(parse(t)) });
+  assert.deepEqual(ask(text).items.map((i) => i.label), ['invoice-opened']);
+  assert.equal(ask(`${text}readmodel V(id) = [invoice] => { id }\n`), null, 'and it is one once something else names it');
 });

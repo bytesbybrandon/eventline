@@ -3,6 +3,7 @@
 // The annotation table (spec 079): every form parses on everything it goes on, and every fixed word passes its check.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { KINDS } = require('@productline/kernel').ids;
 const { parse, check, ANNOTATION_TABLE, ANNOTATIONS } = require('../lib/index.js');
 const filled = require('./fixtures/annotation-forms.js');
@@ -57,4 +58,11 @@ test('every fixed word passes the check that reads it, and another word does not
       assert.equal(outcome(name, key, 'nonsense'), 'refused', `${name} ${key}`);
     }
   }
+});
+
+test('the keyword and annotation tables in docs/LANGUAGE.md are the ones the library holds (spec 079 FR-011)', () => {
+  const { render, FILE } = require('../scripts/build-words-doc');
+  const text = fs.readFileSync(FILE, 'utf8');
+  assert.equal(text, render(text), 'run: node scripts/build-words-doc.js');
+  assert.throws(() => render('no marks'), /no marks for the keywords table/);
 });
