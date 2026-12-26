@@ -295,6 +295,25 @@
     } catch { return false; }
   }
 
+  const FIT_PAD = 24; // the margin above and below a drawing at Fit height
+  const FIT_MIN = 0.55; // names draw at 6.6 px, and the starter's boxes all show at 1280 px in the app and on the homepage
+  /**
+   * The scale of Fit width and Fit height, never below FIT_MIN. Fit width goes past 100% only while the whole drawing shows.
+   *
+   * # Performance & Risk Budget
+   * - Tier: P1 (< 300 ms)
+   * - Complexity: O(1) (derived by reading the code)
+   * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 12
+   * - Branch Coverage: not measured (tests run this file through node:vm, which c8 cannot see); target >= 80%
+   * - CRAP Score: target <= 15 (not measured: needs branch coverage)
+   * - Caching: none
+   */
+  function fitScale(mode, pane, drawing) {
+    if (mode === 'fit-height') return Math.max(FIT_MIN, (pane.h - FIT_PAD) / drawing.h);
+    const wide = pane.w / drawing.w;
+    return wide > 1 ? Math.max(1, Math.min(wide, pane.h / drawing.h)) : Math.max(FIT_MIN, wide);
+  }
+
   /**
    * Mounts the playground: editor, board, checks and diagram tabs.
    *
@@ -444,6 +463,7 @@
       const text = pgEl.text.value;
       pgEl.issues.replaceChildren();
       let model;
+      const was = lastModel && pgBoard ? { kind: pgBoard.kind, left: pgEl.board.scrollLeft, top: pgEl.board.scrollTop } : {};
       lastModel = null;
       try {
         model = eventline.parse(text);
@@ -499,14 +519,17 @@
       pgEl.board.replaceChildren(svg);
       pgEl.grid.dataset.state = 'ok';
       paintFlows(model);
-      pgBoard = { svg, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
+      pgBoard = { svg, kind: pgKind, tracer: traceBoard(svg, pgEl.trace, IDLE, { focusable: true, onSelect: onBoardSelect, suppressClick: () => panMoved, lit: () => pgFlowLit }) };
       pgBoard.tracer.repaint();
       applyZoom();
+      const same = was.kind === pgKind;
+      pgEl.board.scrollTo(same ? was.left : 0, same ? was.top : 0); // another model or diagram starts at its left edge
       const wanted = pgSel; // restoreSelection forgets a target that is a group, not a box
       restoreSelection();
+      if (!same && pgBoard.tracer.nodes.has(pgSel)) revealNode(pgBoard.tracer.nodes.get(pgSel)); // a redraw of the same diagram stays where it was scrolled to
       if (wanted && !pgBoard.tracer.nodes.has(wanted)) {
         const grp = $$('.gp', svg).find((g) => g.dataset.id === wanted);
-        if (grp) { grp.classList.add('is-flash'); setTimeout(() => grp.classList.remove('is-flash'), 1400); }
+        if (grp) { revealNode(grp); grp.classList.add('is-flash'); setTimeout(() => grp.classList.remove('is-flash'), 1400); }
       }
       pgEl.status.textContent = [plural(model.commands.length, 'command'), plural(model.events.size, 'event'), plural(model.views.length, 'read model'), plural(model.policies.length, 'policy')].join(', ') + '. Parsed and drawn in your browser.';
       paintModelChecks(model, failed);
@@ -596,6 +619,7 @@
         }
       }
       if (pgBoard) pgBoard.tracer.setBase(id);
+      if (id) revealNode(pgBoard.tracer.nodes.get(id));
       pgSel = id;
       showLines(ranges, true);
       viewChanged();
@@ -770,34 +794,37 @@
     ['keyup', 'click', 'focus'].forEach((t) => pgEl.text.addEventListener(t, followCaret));
 
     /* zoom and pan: the board scrolls inside its panel; zoom resizes the svg around the pointer */
-    const zoom = { mode: 'fit-width', scale: 1 };
+    const zoom = { mode: 'fit-height', scale: 1 };
     const fitWidthBtn = $('#pg-fit-width') || $('#pg-fit');
     const fitHeightBtn = $('#pg-fit-height');
     const zoomOut = $('#pg-zv');
     const natural = (svg) => { const vb = svg.viewBox.baseVal; return { w: vb.width, h: vb.height }; };
-    const FIT_PAD = 24;
     const curScale = () => {
       if (!pgBoard) return 1;
       if (zoom.mode === 'manual') return zoom.scale;
-      const n = natural(pgBoard.svg);
-      if (zoom.mode === 'fit-height') return Math.max(0, pgEl.board.clientHeight - FIT_PAD) / n.h;
-      return pgEl.board.clientWidth / n.w;
+      return fitScale(zoom.mode, { w: pgEl.board.clientWidth, h: pgEl.board.clientHeight }, natural(pgBoard.svg));
     };
     function applyZoom() {
       if (!pgBoard) return;
       const svg = pgBoard.svg;
       const fitW = zoom.mode === 'fit-width';
       const fitH = zoom.mode === 'fit-height';
-      pgEl.board.classList.toggle('is-fit', fitW);
       pgEl.board.classList.toggle('is-fit-height', fitH);
       if (fitWidthBtn) fitWidthBtn.setAttribute('aria-pressed', String(fitW));
       if (fitHeightBtn) fitHeightBtn.setAttribute('aria-pressed', String(fitH));
       const n = natural(svg);
-      if (fitW) { svg.style.width = ''; svg.style.height = ''; zoomOut.textContent = 'Fit width ' + Math.round(curScale() * 100) + '%'; return; }
-      if (fitH) { const h = Math.max(0, pgEl.board.clientHeight - FIT_PAD); svg.style.width = 'auto'; svg.style.height = h + 'px'; zoomOut.textContent = 'Fit height ' + Math.round((h / n.h) * 100) + '%'; return; }
-      svg.style.width = n.w * zoom.scale + 'px';
-      svg.style.height = n.h * zoom.scale + 'px';
-      zoomOut.textContent = Math.round(zoom.scale * 100) + '%';
+      const scale = curScale();
+      svg.style.width = n.w * scale + 'px';
+      svg.style.height = n.h * scale + 'px';
+      svg.style.maxHeight = 'none'; // .is-fit caps the practice drawings, which have no zoom
+      zoomOut.textContent = (fitW ? 'Fit width ' : fitH ? 'Fit height ' : '') + Math.round(scale * 100) + '%';
+      // is-fit centres the drawing and turns off dragging, so it is for a drawing that shows whole
+      pgEl.board.classList.toggle('is-fit', fitW && n.w * scale <= pgEl.board.clientWidth + 1 && n.h * scale <= pgEl.board.clientHeight + 1);
+    }
+    function fit(mode) {
+      zoom.mode = mode;
+      applyZoom();
+      pgEl.board.scrollTo(0, 0);
     }
     function zoomTo(next, clientX, clientY) {
       if (!pgBoard) return;
@@ -816,8 +843,8 @@
     const boardCentre = () => { const r = pgEl.board.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
     $('#pg-zin').addEventListener('click', () => { if (pgBoard) zoomTo(curScale() * 1.25, ...boardCentre()); });
     $('#pg-zout').addEventListener('click', () => { if (pgBoard) zoomTo(curScale() / 1.25, ...boardCentre()); });
-    if (fitWidthBtn) fitWidthBtn.addEventListener('click', () => { zoom.mode = 'fit-width'; applyZoom(); });
-    if (fitHeightBtn) fitHeightBtn.addEventListener('click', () => { zoom.mode = 'fit-height'; applyZoom(); });
+    if (fitWidthBtn) fitWidthBtn.addEventListener('click', () => fit('fit-width'));
+    if (fitHeightBtn) fitHeightBtn.addEventListener('click', () => fit('fit-height'));
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (zoom.mode === 'fit-width' || zoom.mode === 'fit-height') applyZoom(); }).observe(pgEl.board);
     const wheelState = { axis: null, lastTs: 0 };
     const normDelta = (ev) => {
@@ -869,15 +896,15 @@
       if (!pgBoard || ev.target.closest('.nd') || ev.ctrlKey || ev.metaKey) return;
       if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); zoomTo(curScale() * 1.25, ...boardCentre()); }
       else if (ev.key === '-') { ev.preventDefault(); zoomTo(curScale() / 1.25, ...boardCentre()); }
-      else if (ev.key === '0') { ev.preventDefault(); zoom.mode = 'fit-width'; applyZoom(); }
-      else if (ev.key === '9') { ev.preventDefault(); zoom.mode = 'fit-height'; applyZoom(); }
+      else if (ev.key === '0') { ev.preventDefault(); fit('fit-width'); }
+      else if (ev.key === '9') { ev.preventDefault(); fit('fit-height'); }
     });
     /* a mouse drags the board; touch scrolls it natively. A drag must not count as a click on the background. */
     let pan = null;
     let panMoved = false;
     pgEl.board.addEventListener('pointerdown', (ev) => {
       panMoved = false;
-      if (ev.pointerType !== 'mouse' || ev.button !== 0 || zoom.mode !== 'manual' || ev.target.closest('.nd')) return;
+      if (ev.pointerType !== 'mouse' || ev.button !== 0 || pgEl.board.classList.contains('is-fit') || ev.target.closest('.nd')) return;
       pan = { x: ev.clientX, y: ev.clientY, l: pgEl.board.scrollLeft, t: pgEl.board.scrollTop, id: ev.pointerId };
     });
     pgEl.board.addEventListener('pointermove', (ev) => {
@@ -889,9 +916,8 @@
     const endPan = () => { pan = null; pgEl.board.classList.remove('is-drag'); setTimeout(() => { panMoved = false; }, 0); };
     pgEl.board.addEventListener('pointerup', endPan);
     pgEl.board.addEventListener('pointercancel', endPan);
-    /* bring a box into view when the caret picks it and the board is zoomed in */
+    /* bring a box into view when it is picked away from the board and the drawing is larger than its pane */
     function revealNode(el) {
-      if (zoom.mode !== 'manual') return;
       const r = el.getBoundingClientRect();
       const b = pgEl.board.getBoundingClientRect();
       if (r.left < b.left || r.right > b.right) pgEl.board.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
@@ -1038,5 +1064,5 @@
     };
   }
 
-  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, REQUIRED_IDS };
+  window.EventlinePlayground = { mount, drawStatic, loadDiagrams, inlineSvg, traceBoard, copyText, b64, safeHref, paint, fitScale, REQUIRED_IDS };
 })();
