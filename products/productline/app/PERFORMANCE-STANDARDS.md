@@ -18,9 +18,9 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/app` | tool page | 285 kB | 260.27 kB |
 | productline | `/` | tool page | 285 kB | 270.40 kB |
 | productline | the drawing, loaded after `/` | chunk | 80 kB | 65.18 kB |
-| frontline | `/` | public page | 200 kB | 183.18 kB |
-| frontline | `/docs` | public page | 200 kB | 186.02 kB |
-| frontline | `/app` | tool page | 285 kB | 189.03 kB |
+| frontline | `/` | public page | 200 kB | 183.81 kB |
+| frontline | `/docs` | public page | 200 kB | 186.73 kB |
+| frontline | `/app` | tool page | 285 kB | 202.34 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
 frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
@@ -41,6 +41,7 @@ A budget is the pause before the work plus the work, written as both, so a longe
 | productline | the status line and the error mark | 140 ms | < 160 ms | < 300 ms | `e2e-productline/editor-timing.spec.ts` (spec 074 SC-003) | 141.9 to 148.3 ms on both models |
 | productline | the redrawn model | 140 ms | < 160 ms | < 300 ms | `e2e-productline/drawing-timing.spec.ts` (spec 078 SC-001) | 147.6 to 152.9 ms on `twitter-pure.dsl`, 187.1 to 233.3 ms on `model-30k.dsl` |
 | frontline | the report and the wireframe | 300 ms | < 200 ms | < 500 ms | `e2e-frontline/budget.spec.ts` (spec 075) | 303.5 to 321.2 ms on `twitter-ui.dsl` |
+| frontline | the screens, after an action in the coverage panel | none | < 300 ms | < 300 ms | `e2e-frontline/budget.spec.ts` (spec 081 FR-027) | 69 to 137 ms on `tool-library.dsl` ten times over, 45 kB |
 | frontline | the message on the landing page's screen | none | < 100 ms | < 100 ms | `e2e-frontline/landing.spec.ts` (spec 076 FR-020) | 13.8 to 26.4 ms on `tool-library.dsl` |
 
 Each timing spec runs on the largest example, `twitter-pure.dsl`, except frontline's, which run on the models in their rows; productline's editor and drawing also run on `e2e-productline/fixtures/model-30k.dsl`, a model of 30 kB.
