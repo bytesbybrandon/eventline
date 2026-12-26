@@ -6,7 +6,8 @@ import eventline from "eventline-axi";
 import { ANNOTATIONS } from "frontline-axi/annotations";
 
 const workspace = (file) => createRequire(import.meta.url)(new URL(file, new URL("../../../eventline/", import.meta.url)).pathname);
-const { ANNOTATION_TABLE } = workspace("lib/keywords.js");
+const { ANNOTATION_TABLE, KEYWORDS } = workspace("lib/keywords.js");
+const { EXPLANATIONS } = workspace("lib/explanations.js");
 const filled = workspace("test/fixtures/annotation-forms.js");
 
 const VIEW = "readmodel V(id) = [went*(id)] => {\n  n: count(went*(id))\n}";
@@ -31,6 +32,17 @@ test("every annotation completion offers is one the published eventline knows, o
       const found = eventline.check(eventline.parse(text)).filter((f) => f.rule === "unknown-annotation");
       assert.deepEqual(found, [], `@${name} on ${element}`);
     }
+  }
+});
+
+test("every sentence describes a word the published eventline takes", () => {
+  for (const word of Object.keys(EXPLANATIONS.annotations)) assert.ok(ANNOTATION_TABLE[word], `@${word}, checked above`);
+  for (const word of Object.keys(EXPLANATIONS.keywords)) {
+    const { setup = "", sample, declares } = KEYWORDS.find((k) => k.word === word);
+    const model = eventline.parse(`${setup}${setup && "\n"}${sample}\n`);
+    assert.deepEqual(eventline.check(model).filter((f) => f.severity === "error"), [], word);
+    const made = declares.split(".").reduce((at, key) => at?.[key], model);
+    assert.ok(Array.isArray(made) ? made.length : made, word);
   }
 });
 
