@@ -3,12 +3,15 @@ import complete from "eventline-app/complete";
 import editing from "eventline-app/editing";
 import comments from "eventline-app/comments";
 import { format } from "eventline-axi/format";
+import eventline from "eventline-axi/parser";
 import { planFormat } from "@/lib/model/format-edit";
 
 export type { Item, Name, Suggestion } from "eventline-app/complete";
 export type { Edit } from "eventline-app/editing";
 
 export const { namesFrom, suggest } = complete;
+// The names for a suggestion while its statement is half typed (spec 079 FR-007), read with the page's own parser.
+export const namesNow = (at: { text: string; caret: number }, last: unknown) => complete.namesAt({ ...at, parse: eventline.parse, last });
 export const { onEnter, onTab, onType, onBackspace, matchBracket, replaceAll } = editing;
 export const blockSpans = (text: string) => comments.blockComments(text).spans;
 
