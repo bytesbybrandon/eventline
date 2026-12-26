@@ -5,6 +5,7 @@
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./design": "./src/design.js",
     "./package.json": "./package.json"
   },
   "description": "Draws the screens an eventline event model states as a wireframe, and reports what the model leaves unsaid about them.",
