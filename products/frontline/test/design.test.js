@@ -238,7 +238,7 @@ test('FR-031 and FR-032: filters above a list, and a command on each row with wh
 
 const small = (body) => run(`system S {}\nactor User {}\nactor Admin {}\nboundary Tool(toolId)\n${body}`);
 const listOn = (name, screen, opens, fields = 'toolId: id') => `readmodel ${name}() = [e*] => { ${fields} }\n  @query(returns=list) @trigger(type=ui, name="${screen}")${opens ? ` @front.opens("${opens}")` : ''}\n`;
-const doer = (who, name, ...screens) => `${who} -> ${name}(toolId: id) in Tool(toolId)\n${screens.map((s) => `  @trigger(type=ui${s && `, name="${s}"`})\n`).join('')}  --[no]--> reject NO\n  --[default]--> [e { toolId }]\n`;
+const doer = (who, name, ...screens) => `${who} -> ${name}(toolId: id) in Tool(toolId)\n${screens.map((s) => `  @trigger(type=ui${s && `, name="${s}"`})\n`).join('')}  on [e(toolId)]\n  --[no]--> reject NO\n  --[default]--> [e { toolId }]\n`;
 const nav = (r, name) => all(draw(r, name).split('</nav>')[0], /<a href="#([^"]+)"/g);
 
 test('FR-030: a list that opens nothing links nowhere, also beside a screen with no name', () => {

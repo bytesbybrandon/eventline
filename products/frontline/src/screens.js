@@ -179,7 +179,7 @@ function viewPart(model, overlay, view, trigger, text) {
     gaps.push({ text: `also read by a ${timer ? 'timer ' : ''}policy (:${line}): meant for people?`, line });
   }
   return {
-    kind: 'view', name: view.name, context: view.context ?? null, label: trigger ? trigger.part : null, key: view.params,
+    kind: 'view', name: view.name, context: view.context ?? null, events: (view.sources || []).map((s) => bare(s.name)), label: trigger ? trigger.part : null, key: view.params,
     fields: view.shape.map((f) => ({ name: f.name, type: typeOf(f.expr) })),
     returns, async: view.update === 'async', empty,
     aside, session: sessionOf(view, facts), ...(isList(returns) ? listFacts(view, facts) : { cards: false, opens: null, filters: [] }),
@@ -208,6 +208,10 @@ function refusalsOf(command, messages) {
  */
 export const successOf = (command) => command.branches.find((b) => b.default) || command.branches[command.branches.length - 1];
 
+const bare = (name) => name.slice(name.lastIndexOf('.') + 1);
+// The events a command records when it reads nothing first: it adds a row to a list built from one of them, and acts on none.
+const addsOf = (c) => (c.on?.length || c.from?.length ? [] : [...c.branches, ...(c.always ? [c.always] : [])].flatMap((b) => b.emits.map((e) => bare(e.event))));
+
 function commandPart(model, overlay, command, trigger) {
   const success = successOf(command);
   const facts = factsOf(overlay, 'command', command);
@@ -218,7 +222,7 @@ function commandPart(model, overlay, command, trigger) {
     planned: command.annotations.planned === true, returns: Boolean(command.returns),
     params: command.paramDefs.map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
     aside, session: sessionOf(command, facts),
-    boundaryKey: command.boundary?.args || null, reads: (command.from || []).map((f) => f.name),
+    boundaryKey: command.boundary?.args || null, reads: (command.from || []).map((f) => f.name), adds: addsOf(command),
     refusals: refusalsOf(command, message), successLine: success.line,
     line: command.line, endLine: command.endLine,
   };
@@ -249,14 +253,14 @@ function holdersOf(screen) {
   return holders;
 }
 
-/** FR-032: the one list whose rows a command is a button on, and the parameters a row gives it; null leaves it a form. A command the author puts in the side column stays one, and so does one whose key a record on the screen has: it acts on that record. */
+/** FR-032: the one list whose rows a command is a button on, and the parameters a row gives it; null leaves it a form. A command the author puts in the side column stays one, and so does one whose key a record on the screen has: it acts on that record. One that adds a row stays one too. */
 function rowOf(command, holders, records) {
   const isId = (p) => !command.session.includes(p.name) && holders.has(p.name);
   const key = command.params.find((p) => p.name === command.boundaryKey && (!p.type || p.type === 'id') && isId(p));
   if (!key || command.aside || records.has(key.name)) return null;
   const all = holders.get(key.name);
   const [list, ...others] = all.length > 1 ? all.filter((l) => command.reads.includes(l.name) || command.reads.includes(`${l.context}.${l.name}`)) : all;
-  if (!list || others.length) return null;
+  if (!list || others.length || command.adds.some((event) => list.events.includes(event))) return null;
   const gives = command.params.filter((p) => p === key || (p.type === 'id' && isId(p) && holders.get(p.name).includes(list))).map((p) => p.name);
   return { list: list.name, line: list.line, gives };
 }

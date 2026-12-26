@@ -237,11 +237,19 @@ test('FR-034: a value the signed-in person gives is theirs, also when the row ha
 });
 
 test('FR-032: a record of the signed-in person does not take a command off the rows', () => {
-  const out = frontline(`system S {}\nactor Admin {}\nboundary Member(memberId)\nreadmodel Members() = [e*] => { memberId: id, name: text }\n  @query(returns=list) @trigger(type=ui, name="P")\nreadmodel Mine(memberId: id) = [e(memberId)] => { name: text }\n  @query(returns=one) @trigger(type=ui, name="P") @front.session(memberId)\nAdmin -> suspend(memberId: id) in Member(memberId)\n  @trigger(type=ui, name="P")\n  --[default]--> [e { memberId }]\n`, { parse, check });
+  const out = frontline(`system S {}\nactor Admin {}\nboundary Member(memberId)\nreadmodel Members() = [e*] => { memberId: id, name: text }\n  @query(returns=list) @trigger(type=ui, name="P")\nreadmodel Mine(memberId: id) = [e(memberId)] => { name: text }\n  @query(returns=one) @trigger(type=ui, name="P") @front.session(memberId)\nAdmin -> suspend(memberId: id) in Member(memberId)\n  @trigger(type=ui, name="P")\n  on [e(memberId)]\n  --[default]--> [e { memberId }]\n`, { parse, check });
   assert.deepEqual(rowOn(out), [['suspend', 'Members', ['memberId']]]);
 });
 
 test('FR-029: a list with no fields has no row, so it opens nothing', () => {
   const out = tools((t) => t.replace('toolId: id, name: text, category: text, deposit: number\n', '\n'));
   assert.deepEqual(byName(out, 'ToolPage').openedFrom, []);
+});
+
+test('FR-032: a command that adds a row stays a form, and one that acts on a row is on it', () => {
+  const inbox = byName(run('flows.dsl'), 'InboxPage');
+  const open = part(inbox, 'openTicket');
+  assert.deepEqual([open.row, open.inputs.map((i) => i.name), open.gaps.map((g) => g.input)], [null, ['ticketId', 'subject'], ['ticketId']]);
+  const close = part(inbox, 'closeTicket');
+  assert.deepEqual([close.row.list, close.inputs, close.gaps], ['Inbox', [], []], 'the row has the id, so nobody types it');
 });
