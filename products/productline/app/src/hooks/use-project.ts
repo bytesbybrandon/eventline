@@ -123,6 +123,13 @@ function savedState(t: Tab): SavedState {
 }
 
 const saved = (r: ProjectRecord | Draft): r is ProjectRecord => typeof r.id === "string";
+
+/** What another tab did to this tab's last save that only the person can settle: deleted it, or saved over it in the same instant. */
+function takenFrom(mine: ProjectRecord): ProjectNotice {
+  if (!store.get(mine.id)) return { kind: "deleted", held: mine };
+  const parts = store.lost(mine);
+  return parts.length ? { kind: "conflict", parts, mine } : null;
+}
 const architectureOn = (r: ProjectRecord | Draft) => r.project?.architecture?.on === true;
 const emptyDraft = (): Draft => ({ name: modelName(""), text: "" });
 // A browser with nothing saved starts from eventline's small model (spec 078 FR-018).
@@ -556,11 +563,12 @@ export function useProject() {
         fail(r, before);
         return sync();
       }
-      const stored = store.get(before.id!);
-      if (!stored) {
-        t.notice = { kind: "deleted", held: before as ProjectRecord };
+      const taken = takenFrom(before);
+      if (taken) {
+        t.notice = taken;
         return sync();
       }
+      const stored = store.get(before.id)!;
       const [a, b] = [before.project?.architecture, stored.project?.architecture];
       const parts: Part[] = stored.text !== before.text ? ["model"] : a?.text !== b?.text ? ["architecture"] : ["positions"];
       t.history.external(stored, parts);
@@ -570,6 +578,11 @@ export function useProject() {
       sync();
     };
     const onHide = () => tab.current?.history.flush();
+    // Closing or reloading on a text that is not saved asks first, as long as the person has not chosen.
+    const onLeave = (e: BeforeUnloadEvent) => {
+      onHide();
+      if (["conflict", "deleted", "storage"].includes(tab.current?.notice?.kind ?? "")) e.preventDefault();
+    };
     // A #project= typed or followed in this tab opens that project (FR-020); the app's own address writes fire no event.
     const onHash = () => {
       const { id, side } = address();
@@ -584,9 +597,11 @@ export function useProject() {
     window.addEventListener("hashchange", onHash);
     window.addEventListener("storage", onStorage);
     window.addEventListener("pagehide", onHide);
+    window.addEventListener("beforeunload", onLeave);
     return () => {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("hashchange", onHash);
     };
   }, [adopt, fail, sync, flushFirst, open, show]);

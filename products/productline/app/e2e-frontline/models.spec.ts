@@ -172,7 +172,14 @@ test("two tabs that save in the same instant: the overwritten text is still ther
   const clash = (text: string) => two.evaluate(([key, text]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), text })), [`frontline.app.v1.model.${id}`, text]);
   await clash("system Theirs { }");
   await expect(notice(page)).toContainText("Another tab changed this model too.");
-  await expect(model(page)).toHaveValue("system Mine { }");
+  // Typing goes on, and a reload is refused: the text stays until the person chooses, and the other one stays in storage.
+  await model(page).press("End");
+  await page.keyboard.type(" // more");
+  const asked = page.waitForEvent("dialog");
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  await (await asked).dismiss();
+  await expect(model(page)).toHaveValue("system Mine { } // more");
+  expect(await two.evaluate((key) => JSON.parse(localStorage.getItem(key)!).text, `frontline.app.v1.model.${id}`)).toBe("system Theirs { }");
   await notice(page).getByRole("button", { name: "Keep mine" }).click();
   await expect(notice(page)).toBeEmpty();
   expect((await kept(page)).sort()).toEqual(["billing copy", "billing copy (other tab)"]);
