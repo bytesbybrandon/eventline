@@ -100,3 +100,34 @@ for (const width of [390, 320]) {
     }
   });
 }
+
+test("on a desktop the app fills the window and each pane scrolls on its own", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("./app/?model=tool-library");
+  const top = page.locator(".top");
+  const panes = [page.locator(".stage"), page.locator("#model-text"), page.locator(".cover")]; // the model scrolls in its text box
+  await expect(page.locator("#cover-h")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
+  for (const pane of panes) {
+    await pane.hover();
+    await page.mouse.wheel(0, 150);
+    await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    const others = panes.filter((p) => p !== pane);
+    expect(await Promise.all(others.map((p) => p.evaluate((el) => el.scrollTop)))).toEqual([0, 0]);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(top).toBeInViewport({ ratio: 1 });
+    await pane.evaluate((el) => { el.scrollTop = 0; });
+  }
+});
+
+test("on a phone the app scrolls as one page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./app/?model=tool-library");
+  await expect(page.locator("#cover-h")).toBeAttached();
+  for (const pane of [".stage", ".model", ".cover"]) {
+    expect(await page.locator(pane).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  }
+  await page.mouse.move(200, 500);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+});
