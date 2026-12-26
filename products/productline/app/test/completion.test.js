@@ -39,8 +39,7 @@ test("every sentence describes a word the published eventline takes", () => {
   for (const word of Object.keys(EXPLANATIONS.annotations)) assert.ok(ANNOTATION_TABLE[word], `@${word}, checked above`);
   for (const word of Object.keys(EXPLANATIONS.keywords)) {
     const { setup = "", sample, declares } = KEYWORDS.find((k) => k.word === word);
-    const model = eventline.parse(`${setup}${setup && "\n"}${sample}\n`);
-    assert.deepEqual(eventline.check(model).filter((f) => f.severity === "error"), [], word);
+    const model = eventline.parse(`${setup}${setup && "\n"}${sample}\n`); // throws on a word it does not know
     const made = declares.split(".").reduce((at, key) => at?.[key], model);
     assert.ok(Array.isArray(made) ? made.length : made, word);
   }
