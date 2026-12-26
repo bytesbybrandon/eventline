@@ -4,7 +4,7 @@ import { successOf } from './screens.js';
 const idOf = (kind, context, name) => `${kind} ${context || ''} ${name}`;
 const listIn = (map, key) => map.get(key) || map.set(key, []).get(key);
 
-// Built once per call: the blocks that define each element, the screens each block is on, those screens' order, and the fields each declared event has.
+// Built once per call: the blocks that define each element, the screens each block is on, those screens' order, the fields each declared event has, and the declared workers.
 function indexOf({ model, screens }) {
   const blocks = new Map();
   for (const [kind, els] of [['view', model.views], ['command', model.commands], ['policy', model.policies]]) {
@@ -12,7 +12,7 @@ function indexOf({ model, screens }) {
   }
   const on = new Map();
   for (const s of screens) for (const p of s.parts) listIn(on, idOf(p.kind, p.line, p.name)).push(s);
-  return { blocks, on, order: new Map(screens.map((s, i) => [s, i])), declared: new Map(model.declarations.map((d) => [d.name, d.fields])) };
+  return { blocks, on, order: new Map(screens.map((s, i) => [s, i])), declared: new Map(model.declarations.map((d) => [d.name, d.fields])), workers: new Set(model.workers.map((w) => w.name.toLowerCase())) };
 }
 
 const eventsOf = (kind, el) => {
@@ -31,13 +31,13 @@ function gives(kind, el, { declared }) {
   return [...args, ...[...(el.paramDefs || []), ...(el.shape || []), ...recorded].map((x) => x.name)];
 }
 
-function whyNone({ written, kind, els: [el] }) {
+function whyNone({ written, kind, els: [el] }, { workers }) {
   if (!kind) return `${written} does not lead to one element of the model`;
   if (kind === 'view') return `${written} is marked @projection`;
   if (kind === 'policy') return `${written} is a policy, which no person runs`;
   if (!el) return `a policy runs ${written}`;
   if (el.triggers.length) return `${written} has a trigger of type ${[...new Set(el.triggers.map((t) => t.type))].join(' and ')}, none of type ui`;
-  return `the service ${el.actor} runs ${written}`;
+  return `the ${workers.has(el.actor.toLowerCase()) ? 'worker' : 'service'} ${el.actor} runs ${written}`;
 }
 
 /** One step with the blocks that define the element it names, and the screens that hold it, the stated ones when there are any. */
@@ -68,18 +68,18 @@ function unopened({ name, line, els: [el] }, known) {
 }
 
 // FR-003 and FR-004: the screen the flow is on already, else the first one the model names; and what is unsaid about it.
-function placeOf({ steps: [first], screens }, here) {
+function placeOf({ steps: [first], screens }, here, index) {
   if (screens.includes(here)) return { screen: here, gaps: [] };
   const [screen = null, ...others] = screens;
   const gap = (text) => [{ text, line: first.line }];
-  if (!screen) return { screen, gaps: gap(`no screen: ${whyNone(first)}`) };
+  if (!screen) return { screen, gaps: gap(`no screen: ${whyNone(first, index)}`) };
   return { screen, gaps: others.length ? gap(`it could also be on ${others.map((s) => s.name).join(', ')}: the model does not say which screen`) : [] };
 }
 
 // Of an element's blocks, those on the stop's screen: another actor's block of the same command is not what is pressed here.
 const heldBy = (screen, { kind, els }, { on }) => (screen ? els.filter((el) => on.get(idOf(kind, el.line, el.name))?.includes(screen)) : els);
 
-// The people who act there: those of the command pressed, else everyone the screen has. A service is never one of them.
+// The people who act there: those of the command pressed, else everyone the screen has. A service or worker is never one of them.
 function whoOf(screen, pressed) {
   const lines = new Set(pressed?.els.map((el) => el.line));
   const actors = new Set(screen.parts.filter((p) => p.kind === 'command' && lines.has(p.line)).map((p) => p.actor));
@@ -87,7 +87,7 @@ function whoOf(screen, pressed) {
 }
 
 function stopOf(group, { here, first, known }, index) {
-  const { screen, gaps } = placeOf(group, here);
+  const { screen, gaps } = placeOf(group, here, index);
   const steps = group.steps.map((s) => ({ ...s, els: heldBy(screen, s, index) }));
   const pressed = screen && steps.find((s) => s.kind === 'command');
   const seen = screen ? steps.filter((s) => s.kind === 'view') : [];

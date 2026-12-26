@@ -1,4 +1,4 @@
-// A declared service is a component inside the system, not a person (contract 1.1 rules 10 and 12, 1.2 rule 2): every place that reads a command's actor.
+// A declared service or worker is a component inside the system, not a person (contract 1.1 rules 10 and 12, 1.2 rule 2): every place that reads a command's actor.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frontline, countsOf, screenRows, FRONT } from '../src/index.js';
@@ -66,4 +66,18 @@ test('a ui trigger still makes the screen it names, and a service is not who use
 test('a service\'s command that a policy also runs is listed once', () => {
   const r = run(`${command('Ann', 'start', UI)}${command('Bot', 'sweep')}  job-start { id } -> bot -> sweep(id)\n`);
   assert.deepEqual(r.noScreen.map((n) => [n.name, n.by]), [['sweep', 'bot']]);
+});
+
+test('a declared worker is not a person either, in any case, unless it is also declared as an actor', () => {
+  const worker = 'worker mailer { concurrency: 4 }\n';
+  const r = run(command('mailer', 'sweep') + command('Mailer', 'sort'), worker);
+  assert.deepEqual([reported(r), r.screens, screenRows(r).noScreen.map((n) => [n.name, n.by])], [[], [], [['sweep', 'mailer'], ['sort', 'Mailer']]]);
+  const ui = run(command('mailer', 'sweep', UI), worker);
+  assert.deepEqual(ui.screens.map((s) => [s.name, s.actors]), [['Page', []]]);
+  assert.deepEqual(reported(run(command('mailer', 'sweep'), `${worker}actor Mailer { auth: session }\n`)), ['sweep']);
+});
+
+test('a component\'s command is listed beside another block of the same name that an endpoint reaches', () => {
+  const r = run(command('Ann', 'sweep', '    @trigger(type=endpoint, name="POST /sweep")\n') + command('Bot', 'sweep'));
+  assert.deepEqual(r.noScreen.map((n) => n.by), ['endpoint', 'Bot']);
 });

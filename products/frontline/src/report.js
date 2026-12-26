@@ -1,5 +1,5 @@
 // The printed text: contract 1.5's coverage sentences, the other gaps and check()'s findings.
-import { fromLine } from './screens.js';
+import { elementsOn, fromLine } from './screens.js';
 
 const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -56,7 +56,7 @@ export function otherGaps(model, screens) {
   const out = [];
   const stated = screens.filter((s) => s.stated);
   for (const s of stated) {
-    for (const p of s.parts.filter((x) => x.kind === 'command')) for (const g of p.gaps) out.push({ id: 'typed-input', message: `${g.input} is typed in by the person, since nothing on the screen supplies it`, line: g.line });
+    for (const p of elementsOn(s, 'command')) for (const g of p.gaps) out.push({ id: 'typed-input', message: `${g.input} is typed in by the person, since nothing on the screen supplies it`, line: g.line });
   }
   const seen = new Set(stated.flatMap((s) => s.actors.map((a) => a.name)));
   for (const a of (model.actors || []).filter((x) => !seen.has(x.name))) out.push({ id: 'actor-without-screen', message: `${a.name} has no screen`, line: a.line });

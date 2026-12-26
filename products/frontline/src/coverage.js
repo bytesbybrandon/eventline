@@ -1,5 +1,5 @@
 // The five coverage checks of contract 1.5, as data: the report prints them, and the front rules turn them into findings.
-import { screensOf, readersOf, actorOf, isService, keyOf, unreached } from './screens.js';
+import { screensOf, readersOf, actorOf, elementsOn, isComponent, keyOf, unreached } from './screens.js';
 
 const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
 // What a check looked at, as [passes, entry] pairs, split into the entries that pass and those that do not.
@@ -9,7 +9,7 @@ const listy = (returns) => returns === 'list' || returns === 'page';
 function unoffered(model) {
   const entry = (c) => ({ name: c.name, actor: actorOf(model, c.actor)?.name ?? c.actor, planned: c.annotations?.planned === true, line: c.line, command: c });
   const entries = unreached(model).map(entry);
-  const passed = model.commands.filter((c) => c.actor && ui(c).length && !isService(model, c.actor)).map(entry);
+  const passed = model.commands.filter((c) => c.actor && ui(c).length && !isComponent(model, c.actor)).map(entry);
   return { entries, passed, findings: entries.map((e) => ({ message: `${e.name} (${e.actor}${e.planned ? ', planned' : ''}) is started by a person and no screen offers it`, line: e.line })) };
 }
 
@@ -28,7 +28,7 @@ function unshown(model, cite) {
 function unmessaged(screens, offered) {
   const refusals = [];
   for (const s of screens.filter((x) => x.stated)) {
-    for (const p of s.parts.filter((x) => x.kind === 'command')) for (const r of p.refusals) refusals.push([r.message !== null, { code: r.code, screen: s.name, line: r.line }]);
+    for (const p of elementsOn(s, 'command')) for (const r of p.refusals) refusals.push([r.message !== null, { code: r.code, screen: s.name, line: r.line }]);
   }
   const { passed, entries } = split(refusals);
   // Codes of commands no stated screen offers belong to check 1 (contract 1.5).
@@ -39,7 +39,7 @@ function unmessaged(screens, offered) {
 function emptyless(model, screens) {
   const shown = [];
   for (const s of screens.filter((x) => x.stated)) {
-    for (const p of s.parts.filter((x) => x.kind === 'view' && listy(x.returns))) shown.push([p.empty !== null, { name: p.name, screen: s.name, line: p.line }]);
+    for (const p of elementsOn(s, 'view').filter((x) => listy(x.returns))) shown.push([p.empty !== null, { name: p.name, screen: s.name, line: p.line }]);
   }
   const { passed, entries } = split(shown);
   const lists = model.views.some((v) => v.query && listy(v.query.returns));
