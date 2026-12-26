@@ -77,7 +77,7 @@ test('SC-001 and FR-017a: the listing, with and without models', () => {
   const dir = tmp();
   assert.equal(ok(run([], { cwd: dir })), 'models: 0 results\n\nnext_step[1]:\n  - Run `frontline-axi <model.dsl>` with a path to an eventline model\n');
   const json = JSON.parse(ok(run(['-f', 'json'])));
-  assert.deepEqual(json.models.map((m) => m.file), ['accepted.dsl', 'flows.dsl', 'tool-library.dsl', ...FIVE].sort());
+  assert.deepEqual(json.models.map((m) => m.file), ['accepted.dsl', 'examples.dsl', 'flows.dsl', 'tool-library.dsl', ...FIVE].sort());
   assert.deepEqual(Object.keys(json), ['models', 'next_step']);
   assert.equal(ok(run(['-f', 'text'])), ok(run([])));
 });

@@ -38,6 +38,32 @@ function rowsFrom(view, event, examples) {
 /** The key of a command or read model in what examplesOf() returns. */
 export const elementId = ({ name, line }) => `${line} ${name}`;
 
+// Every scenario written as steps, with the command it sits under.
+const stepsOf = (model) => model.commands.flatMap((command) => command.scenarios.filter((s) => s.steps).map((s) => ({ command, scenario: s.name, steps: s.steps })));
+
+function inputsOf(all) {
+  const commands = new Map();
+  for (const { command, scenario, steps } of all) {
+    const values = steps.when?.name === command.name ? valuesOf(steps.when.fields) : new Map();
+    if (values.size && !commands.has(elementId(command))) commands.set(elementId(command), { scenario, values });
+  }
+  return commands;
+}
+
+function eventsOf(all) {
+  const events = new Map();
+  for (const { scenario, steps } of all) {
+    for (const e of [...steps.given, ...(steps.then?.events || [])]) events.set(e.event, events.get(e.event) || []).get(e.event).push({ scenario, values: valuesOf(e.fields) });
+  }
+  return events;
+}
+
+// shortcut: a step cannot say an event's context, so two contexts with one event name share its examples; read the context when eventline records it.
+function bestSource(view, events) {
+  const sources = [...new Set((view.sources || []).map((s) => bare(s.name)))].filter((event) => events.has(event));
+  return sources.map((event) => rowsFrom(view, event, events.get(event))).sort((a, b) => b.gives - a.gives)[0];
+}
+
 /**
  * The example values a model's scenarios state.
  * commands gives a command's inputs from the first scenario whose `when` states one; views gives a read model's rows from the one source whose examples give most of its fields.
@@ -51,21 +77,9 @@ export const elementId = ({ name, line }) => `${line} ${name}`;
  * - Caching: none; design.js keeps it with its index
  */
 export function examplesOf(model) {
-  const commands = new Map();
-  const events = new Map();
-  for (const command of model.commands) {
-    for (const { name: scenario, steps } of command.scenarios) {
-      if (!steps) continue;
-      const inputs = steps.when?.name === command.name ? valuesOf(steps.when.fields) : new Map();
-      if (inputs.size && !commands.has(elementId(command))) commands.set(elementId(command), { scenario, values: inputs });
-      for (const e of [...steps.given, ...(steps.then?.events || [])]) events.set(e.event, events.get(e.event) || []).get(e.event).push({ scenario, values: valuesOf(e.fields) });
-    }
-  }
-  const views = new Map();
-  for (const view of events.size ? model.views : []) {
-    // shortcut: a step cannot say an event's context, so two contexts with one event name share its examples; read the context when eventline records it.
-    const [best] = [...new Set((view.sources || []).map((s) => bare(s.name)))].map((event) => rowsFrom(view, event, events.get(event) || [])).sort((a, b) => b.gives - a.gives);
-    if (best?.gives) views.set(elementId(view), best);
-  }
+  const all = stepsOf(model);
+  const commands = inputsOf(all);
+  const events = eventsOf(all);
+  const views = new Map(model.views.map((view) => [elementId(view), bestSource(view, events)]).filter(([, best]) => best?.gives));
   return { commands, views, any: commands.size + views.size > 0 };
 }
