@@ -1,5 +1,6 @@
-import { test, expect } from "@playwright/test";
-import { billing, burstWritten, marks, modelText, nodeNamed, stored, undoButton, withArchitecture, openProjects } from "./helpers";
+import { fileURLToPath } from "node:url";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { MODEL_KEY, billing, burstWritten, marks, modelText, nodeNamed, stored, undoButton, withArchitecture, openProjects } from "./helpers";
 
 // Spec 071 US3 scenarios 3 to 5, FR-043, research R7. Two pages in one context share storage and its events.
 test("the second tab follows typing in the first within 2.5 s of the last key, redrawing at once", async ({ context }) => {
@@ -81,4 +82,71 @@ test("the undo list empties when the other tab changes the .arch text during a s
   await expect(a.getByTestId("style-label")).toContainText("serverless");
   await expect(undoButton(a)).toBeDisabled();
   expect((await stored(a, id)).text).toBe(`${billing}\n// a's burst\n`);
+});
+
+/** Another tab's save of the text it read before this tab saved: storage has no lock, so it has the same revision. */
+async function clash(context: BrowserContext, id: string, text: string) {
+  await context.route("**/blank.html", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+  const other = await context.newPage();
+  await other.goto("./blank.html");
+  await other.evaluate(([key, text]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), text })), [MODEL_KEY + id, text]);
+  await other.close();
+}
+/** Reloads and refuses to leave when the browser asks. */
+async function stay(page: Page) {
+  const asked = page.waitForEvent("dialog");
+  await page.evaluate(() => { setTimeout(() => location.reload()); });
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+}
+
+test("two tabs that save in the same instant: the overwritten text stays, and the dialog and a reload ask", async ({ context }) => {
+  const a = await context.newPage();
+  const id = await withArchitecture(a);
+  const [mine, theirs] = [`${billing}\n// mine\n`, `${billing}\n// theirs\n`];
+  await modelText(a).click();
+  await modelText(a).fill(mine);
+  await burstWritten(a, id, mine);
+  await clash(context, id, theirs);
+  await expect(a.getByTestId("conflict-dialog")).toBeVisible();
+  await stay(a);
+  await expect(modelText(a)).toHaveValue(mine);
+  await a.getByRole("button", { name: "Keep this tab's version" }).click();
+  await expect.poll(async () => (await stored(a, id)).text).toBe(mine);
+  await openProjects(a);
+  await expect(a.getByTestId("project-row")).toHaveCount(2);
+  await a.keyboard.press("Escape");
+
+  // Typing under way when the other save arrives.
+  await modelText(a).fill(`${mine}// more\n`);
+  await clash(context, id, theirs);
+  await expect(a.getByTestId("conflict-dialog")).toBeVisible();
+  await expect(modelText(a)).toHaveValue(`${mine}// more\n`);
+  expect((await stored(a, id)).text).toBe(theirs);
+});
+
+// eventline's own app has no browser suite. It is plain files on the same storage, so its real page is opened here.
+test("eventline's app: a text saved over in the same instant stays, also when typing goes on, and a reload asks", async ({ context }) => {
+  const site = new URL("../../../eventline/site/", import.meta.url);
+  await context.route("**/eventline-site/**", (route) => {
+    const path = new URL(route.request().url()).pathname.split("/eventline-site/")[1];
+    return route.fulfill({ path: fileURLToPath(new URL(path, site)) });
+  });
+  const a = await context.newPage();
+  await a.goto("./eventline-site/app/index.html");
+  const text = a.locator("textarea").first();
+  await text.click();
+  await text.fill("system Mine { }");
+  const saved = () => a.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(k)).map((x) => [x.slice(k.length), JSON.parse(localStorage.getItem(x)!).text]), MODEL_KEY);
+  await expect.poll(async () => (await saved()).map(([, t]) => t)).toEqual(["system Mine { }"]);
+  const id = (await saved())[0][0];
+  await clash(context, id, "system Theirs { }");
+  await expect(a.getByRole("button", { name: "Keep this one" })).toBeVisible();
+  await text.fill("system Mine { } // more");
+  await stay(a);
+  await expect(text).toHaveValue("system Mine { } // more");
+  expect((await stored(a, id)).text).toBe("system Theirs { }");
+  await a.getByRole("button", { name: "Keep this one" }).click();
+  await expect.poll(async () => (await saved()).map(([, t]) => t).sort()).toEqual(["system Mine { } // more", "system Theirs { }"]);
 });

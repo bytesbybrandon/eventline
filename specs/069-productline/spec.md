@@ -518,7 +518,8 @@ It has the same model, the line `cache OverdueInvoices redis ttl 5m`, and `Overd
 - productline is served from the same origin as eventline and archline; on another origin it could not see their saved work.
 - The key keeps the name `eventline.app.v1`, because renaming it would mean copying every record.
 - Browsers allow about 5 MB for the origin, shared by all three apps.
-- Two tabs that write in the same instant can still lose one change, as in eventline today.
+- Two tabs that write a text in the same instant are a conflict (FR-025): the texts are compared, not only their revisions.
+  A box moved, or an aspect shown or hidden, in the same instant can still be lost, and so can a text when one of the tabs saves again before the other hears of the first save.
 
 ## Out of scope
 
