@@ -43,6 +43,7 @@ export function CompletionList({
           id={`${id}-${i}`}
           role="option"
           aria-selected={i === active}
+          className={active < 0 && i === 0 ? "me-tab" : undefined}
           onMouseDown={(e) => {
             e.preventDefault();
             onPick(i);

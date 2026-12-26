@@ -126,6 +126,7 @@
 /* ---------------------------------------------------------- autocomplete -- */
 .ap-pop { position: absolute; z-index: 5; margin: 0; padding: var(--sc-2); list-style: none; width: max-content; min-width: 12rem; max-width: calc(100% - 8px); max-height: 14rem; overflow: auto; background: var(--sc-surface); border: 1px solid var(--sc-hairline-strong); border-radius: var(--r); box-shadow: var(--sc-e3); font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); line-height: 1.7; color: var(--sc-ink); }
 .ap-pop li { display: flex; justify-content: space-between; gap: var(--sc-4); padding: 0 var(--sc-2); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.ap-pop li.ap-pop__tab { outline: 1px solid var(--sc-hairline-strong); } /* what Tab takes while none is chosen */
 .ap-pop li[aria-selected="true"] { background: var(--sc-accent); color: var(--sc-accent-ink); }
 .ap-pop__kind { opacity: 0.7; }
 .ap-match { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; outline: 1px solid var(--sc-accent); border-radius: 2px; }

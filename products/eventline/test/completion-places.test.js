@@ -255,3 +255,20 @@ test('a rule after one that records events starts with a worker', () => {
 test('words of a comment among the parameters are not offered', () => {
   assert.deepEqual(at('Member -> swap(\n  toolId, // the tool, the one that was lent (its barcode)\n  day /* the day */\n)\n  --[default]--> [tool-swapped { t|'), ['toolId']);
 });
+
+test('a name defined in two contexts comes with the keys and line of the one the caret sees', () => {
+  const ask = (marked) => {
+    const whole = 'context A {\n  boundary Cart(cartId)\n}\ncontext B {\n  boundary Cart(memberId, day)\n  ' + marked;
+    const caret = whole.indexOf('|'), text = whole.replace('|', '');
+    return suggest({ text, caret, names: () => namesAt({ text, caret, parse, last: null }) }).items.map((i) => `${i.insert} ${i.kind}`);
+  };
+  assert.deepEqual(ask('user -> open(memberId, day) in C|\n}'), ['Cart(memberId, day) boundary, line 5']);
+  assert.deepEqual(ask('user -> open(cartId) in A.C|\n}'), ['Cart(cartId) boundary, line 2']);
+  assert.deepEqual(ask('}\nuser -> open(memberId, day) in C|'), ['A.Cart(cartId) boundary, line 2', 'B.Cart(memberId, day) boundary, line 5']);
+});
+
+test('the list says where the word may be a new name', () => {
+  const fresh = (tail) => { const text = `${EVERY}\n${tail}`; return suggest({ text, caret: text.length, names: namesFrom(parse(EVERY)) }).fresh; };
+  for (const tail of ['tool', 'Member -> swap(a)\n  --[default]--> [tool', 'Member -> swap(a)\n  --[x]--> reject T', 'Member -> swap(a: da']) assert.equal(fresh(tail), true, tail);
+  for (const tail of ['Member -> swap(a) in L', 'service S { kind: w']) assert.equal(fresh(tail), false, tail);
+});

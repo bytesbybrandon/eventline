@@ -72,7 +72,7 @@ function helpFor(ev: Key, ta: HTMLTextAreaElement): Edit | null {
  * # Performance & Risk Budget
  * - Tier: P1 (every key: the highlight is the whole text again, research R3; SC-002 is 50 ms at 30 kB)
  * - Complexity: O(T) per key where T = text length, the highlight; O(L + N log N) for a suggestion
- * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 8, openList 3, accept 1,
+ * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 10, openList 5, accept 1,
  *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, reveal 3, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: not measured by node --test; e2e editor.spec.ts reaches each branch; target >= 70%
  * - CRAP Score: at most 12.0 at full coverage; threshold <= 15
@@ -115,7 +115,7 @@ export function ModelEditor(p: Props) {
     if (t.readOnly || t.selectionStart !== t.selectionEnd) return close();
     const r = suggest({ text: t.value, caret: t.selectionStart, names, forced });
     setList(r);
-    setActive(0);
+    setActive(r?.fresh ? -1 : 0);
   };
 
   // Each edit goes through execCommand, so it is one step of the browser's undo and an input event for the project (FR-023).
@@ -154,8 +154,16 @@ export function ModelEditor(p: Props) {
   // The keys of an open list (FR-032); false lets the key reach the text.
   const listKey = (ev: Key) => {
     const n = list!.items.length;
-    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") setActive((a) => (a + (ev.key === "ArrowDown" ? 1 : -1) + n) % n);
-    else if ((ev.key === "Tab" || ev.key === "Enter") && !ev.shiftKey && !modified(ev)) accept(active);
+    if (ev.key === "ArrowDown") setActive((a) => (a + 1) % n);
+    else if (ev.key === "ArrowUp") setActive((a) => (a > 0 ? a : n) - 1);
+    else if ((ev.key === "Tab" || ev.key === "Enter") && !ev.shiftKey && !modified(ev)) {
+      // None chosen where the word may be a new name (spec 079 FR-031): Tab takes the first, Enter is the text's.
+      if (ev.key === "Enter" && active < 0) {
+        close();
+        return false;
+      }
+      accept(Math.max(active, 0));
+    }
     else if (ev.key === "Escape") {
       ev.stopPropagation();
       close();
@@ -271,7 +279,7 @@ export function ModelEditor(p: Props) {
         aria-autocomplete="list"
         aria-controls={listId}
         aria-expanded={list !== null}
-        aria-activedescendant={list ? `${listId}-${active}` : undefined}
+        aria-activedescendant={list && active >= 0 ? `${listId}-${active}` : undefined}
         aria-describedby={[hintId, p.describedBy].filter(Boolean).join(" ")}
         value={p.text}
         readOnly={p.readOnly}

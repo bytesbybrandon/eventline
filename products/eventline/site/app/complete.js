@@ -590,8 +590,10 @@
     function add(kind, label, context, more) {
       var key = kind + ':' + label, n = seen[key];
       if (!label) return;
-      if (!n) { n = seen[key] = Object.assign({ label: label, kind: kind, contexts: [] }, more); out.push(n); }
-      if (n.contexts.indexOf(context || null) < 0) n.contexts.push(context || null);
+      if (!n) { n = seen[key] = Object.assign({ label: label, kind: kind, contexts: [], by: table() }, more); out.push(n); }
+      if (n.contexts.indexOf(context || null) >= 0) return;
+      n.contexts.push(context || null);
+      n.by[context || ''] = more; // each context's own line and keys
     }
     return { add: add, out: out };
   }
@@ -740,9 +742,10 @@
   function named(kinds, keyed) {
     return function (c) {
       return c.names.filter(function (n) { return kinds.indexOf(n.kind) >= 0; }).reduce(function (out, n) {
-        reachable(c, n).forEach(function (label) {
-          var keys = keyed && !/^[\w-]*\s*\(/.test(c.after) ? '(' + n.keys.join(', ').replace(/\?/g, '') + ')' : '';
-          var o = option(label + keys, n.line ? n.kind + ', line ' + n.line : n.kind);
+        reachable(c, n).forEach(function (r) {
+          var its = (n.by && n.by[r.context || '']) || n;
+          var keys = keyed && !/^[\w-]*\s*\(/.test(c.after) ? '(' + its.keys.join(', ').replace(/\?/g, '') + ')' : '';
+          var o = option(r.label + keys, its.line ? n.kind + ', line ' + its.line : n.kind);
           o.name = n.label;
           out.push(o);
         });
@@ -763,10 +766,11 @@
    * - Caching: none
    */
   function reachable(c, n) {
-    var contexts = n.contexts || [null];
-    if (c.qualifier) return contexts.indexOf(c.qualifier) >= 0 ? [n.label] : [];
-    if (n.kind === 'event' || contexts.length < 2 || contexts.indexOf(c.statement.context || null) >= 0) return [n.label];
-    return contexts.filter(Boolean).map(function (x) { return x + '.' + n.label; });
+    var contexts = n.contexts || [null], here = c.statement.context || null;
+    if (c.qualifier) return contexts.indexOf(c.qualifier) >= 0 ? [{ label: n.label, context: c.qualifier }] : [];
+    if (contexts.indexOf(here) >= 0) return [{ label: n.label, context: here }];
+    if (n.kind === 'event' || contexts.length < 2) return [{ label: n.label, context: contexts[0] }];
+    return contexts.filter(Boolean).map(function (x) { return { label: x + '.' + n.label, context: x }; });
   }
 
   /**
@@ -965,6 +969,8 @@
   };
   var FIXED = { 'service kind': 1 }; // every value is offered, at once
   var ALL = { 'service kind': 1, type: 1 }; // short lists that are never cut
+  // places where the typed word may be a name nothing has yet, so Enter must not swap in one that exists
+  var FRESH = { start: 1, event: 1, trigger: 1, published: 1, refusal: 1, type: 1, field: 1, worker: 1, arrow: 1 };
 
   /**
    * The options that go on from the typed word, each text once.
@@ -1021,7 +1027,7 @@
 
   /**
    * Autocomplete suggestions at the caret: what its place takes, or null. `names` is a list from namesFrom, or a function that gives one,
-   * called only where names can be offered.
+   * called only where names can be offered. `fresh` says the typed word may be a new name: Enter then accepts only an option the arrows chose.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -1041,7 +1047,7 @@
     var options = SOURCES[p.place](p);
     if (!o.forced && finished(options, p.typed, o.text)) return null;
     var items = matching(options, p.typed).slice(0, ALL[p.place] ? Infinity : MAX);
-    return items.length ? { from: p.from, to: o.caret, items: items } : null;
+    return items.length ? { from: p.from, to: o.caret, items: items, fresh: !!FRESH[p.place] } : null;
   }
 
   return { statementAt: statementAt, placeAt: placeAt, namesFrom: namesFrom, namesAt: namesAt, suggest: suggest, SNIPPETS: SNIPPETS };

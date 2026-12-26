@@ -66,8 +66,10 @@ test('ctrl+space opens the popup and arrows move the active option', () => {
   assert.equal(pop.hidden, false);
   const n = pop.children.length;
   assert.ok(n > 1);
-  assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-0`);
+  assert.equal(ta.attrs['aria-activedescendant'], undefined, 'none is chosen where the word may be a new name');
   assert.equal(key('ArrowDown').prevented, true);
+  assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-0`);
+  key('ArrowDown');
   assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-1`);
   assert.equal(pop.children[1].attrs['aria-selected'], 'true');
   key('ArrowUp'); key('ArrowUp');
@@ -79,6 +81,7 @@ test('tab or enter accepts the active option, and escape closes without editing'
     const { ta, pop, key, open } = setup('item-a');
     key(' ', { ctrlKey: true });
     const first = pop.children[0].children[0];
+    if (k === 'Enter') key('ArrowDown');
     assert.equal(key(k).prevented, true);
     assert.equal(open(), false);
     assert.equal(ta.value, first);
@@ -88,6 +91,32 @@ test('tab or enter accepts the active option, and escape closes without editing'
   key(' ', { ctrlKey: true });
   const esc = key('Escape');
   assert.deepEqual([esc.prevented, esc.stopped, open(), ta.value], [true, true, false, 'item']);
+});
+
+test('where the word may be a new name, enter is a new line until an arrow chooses, and no option is announced', () => {
+  const { ta, pop, key, open } = setup('user -> x(cartId)\n  --[default]--> [\n    item', undefined);
+  ta.dispatch('input', {});
+  assert.equal(open(), true);
+  assert.equal(ta.attrs['aria-activedescendant'], undefined);
+  assert.ok(pop.children.every((li) => li.attrs['aria-selected'] === 'false'));
+  key('Enter');
+  assert.equal(open(), false);
+  assert.match(ta.value, /item\n\s*$/);
+
+  const up = setup('user -> x(cartId)\n  --[default]--> [item');
+  up.ta.dispatch('input', {});
+  up.key('ArrowUp');
+  assert.equal(up.ta.attrs['aria-activedescendant'], `${up.pop.id}-1`, 'up from none goes to the last');
+  up.key('Enter');
+  assert.match(up.ta.value, /\[item-removed$/);
+});
+
+test('where only a known name fits, enter takes the first option at once', () => {
+  const { ta, pop, key } = setup('user -> x(cartId) in C', undefined, parse(`boundary Cart(cartId)\n${MODEL}`));
+  ta.dispatch('input', {});
+  assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-0`);
+  key('Enter');
+  assert.match(ta.value, / in Cart\(cartId\)$/);
 });
 
 test('with the popup open, modified enter and other keys pass through to the textarea', () => {

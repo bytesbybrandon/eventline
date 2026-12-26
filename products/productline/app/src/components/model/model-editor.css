@@ -110,6 +110,7 @@
   padding: 0.25rem 0.5rem;
   cursor: pointer;
 }
+.model-editor .me-list li.me-tab { outline: 1px solid hsl(var(--border)); } /* what Tab takes while none is chosen */
 .model-editor .me-list li[aria-selected="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
 .model-editor .me-list .me-kind { color: hsl(var(--muted-foreground)); font-family: var(--font-sans); }
 .model-editor .me-list li[aria-selected="true"] .me-kind { color: inherit; }

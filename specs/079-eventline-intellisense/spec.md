@@ -185,7 +185,12 @@ A finding with one safe fix has a button that makes it.
 ### Accessibility
 
 - **FR-030**: The editor MUST stay a combobox owning a listbox with an active option; the active option's explanation MUST be its accessible description.
-- **FR-031**: Today's keys MUST keep their meaning: arrows, Enter, Tab, Escape, Ctrl+Space, and Escape then Tab to leave.
+- **FR-031**: Today's keys MUST keep their meaning: arrows, Enter, Tab, Escape, Ctrl+Space, and Escape then Tab to leave, with FR-032's exception.
+- **FR-032**: Where the typed word may be a name nothing has yet, Enter MUST accept only an option an arrow key chose, and MUST otherwise start a new line; Tab always accepts.
+  These places are the start of a statement, an event, a refusal code, a field, a type and a worker.
+  Until an arrow key chooses, no option MUST be announced as selected, and the one Tab takes is outlined.
+  Decided by the team lead on 2026-12-25, because a suggestion that rewrites a finished word changes the model without its author noticing.
+- **FR-033**: A word that is already a whole name of its place MUST open no list while typing; Ctrl+Space still opens it.
 
 ### Quick fixes
 
@@ -200,8 +205,8 @@ A finding with one safe fix has a button that makes it.
 - **SC-003**: One suggestion takes under 10 ms at 26 kB with a text that does not parse, and the whole edit loop stays under 50 ms at 30 kB.
 - **SC-004**: Someone can write a boundary, a command with a refusal, and a list read model with a screen without opening the docs, tried once in each app before the release.
 - **SC-005**: Every function of completion is at or under 8 paths, with at least 90% of its branches tested.
-- **SC-006**: productline's page stays under 285 kB, and its main script grows by at most 12 kB over all pull requests.
-  PR A alone adds 4.3 to 4.5 kB, measured on two bases, so the first limit of 5 kB left no room for the word table.
+- **SC-006**: productline's page stays under 285 kB, and its main script grows by at most 8 kB over all pull requests.
+  PR A alone adds about 4.5 kB, so the first limit of 5 kB left no room for the word table.
   The explanation sentences and help text do not count: they load after the page (FR-014).
 
 ## Out of scope
