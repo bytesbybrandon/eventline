@@ -8,7 +8,7 @@ export const FIRST = ["npx -y frontline-axi model.dsl", "npx -y frontline-axi ch
 
 /** What the engine's own text leaves out about each check. Every claim has a case in test/frontline-docs.test.js. */
 export const NOTES: Record<Rule, string> = {
-  "unoffered-command": "A command needs no screen when it has another trigger, such as `type=endpoint`, `type=cli` or `type=agent`, or when a policy runs it. Declaring its actor as a `service` is not enough.",
+  "unoffered-command": "A command needs no screen when it has another trigger, such as `type=endpoint`, `type=cli` or `type=agent`, when a policy runs it, or when its actor is a declared `service`.",
   "unshown-read-model": "A read model with no trigger, `@query` or `@projection` is listed too, because frontline cannot tell who reads it.",
   "unmessaged-refusal": "Separate several codes with commas in one `@front.message(...)`. When no screen offers the command, frontline lists the command first, and its codes once it has a screen.",
   "list-without-empty": "This covers `@query(returns=list)` and `@query(returns=page)`, once a screen shows the read model.",

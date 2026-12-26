@@ -54,10 +54,11 @@ const go = (actor, more = '', name = 'go') => `  ${actor} -> ${name}(id: id) in 
 const view = (more) => `  readmodel V(id: id) = [gone(id)] => { id: id } ${more}`;
 const SCREEN = '    @trigger(type=ui, name="Page")\n';
 
-test('note 1: other triggers and policies need no screen, and a service as the actor still does', () => {
+test('note 1: a command with another trigger, run by a policy, or started by a service needs no screen', () => {
   assert.deepEqual(gapsIn(go('Ann')), ['unoffered-command:go']);
   for (const type of ['endpoint', 'cli', 'agent']) assert.deepEqual(gapsIn(go('Ann', `    @trigger(type=${type}, name="x")\n`)), [], type);
-  assert.deepEqual(gapsIn(go('Bot')), ['unoffered-command:go']);
+  assert.deepEqual(gapsIn(go('Bot')), []);
+  assert.deepEqual(gapsIn(go('Someone')), ['unoffered-command:go'], 'a name the model does not declare');
   const send = fs.readFileSync(new URL('../src/examples/frontline/billing.dsl', import.meta.url), 'utf8');
   assert.match(send, /sendReminder/);
   assert.ok(!openGaps(runFrontline(send)).some((g) => g.name === 'sendReminder'), 'a policy runs sendReminder');
