@@ -39,6 +39,20 @@ All but `read` and `recorded` are the kernel's own names for what an extension's
 `KEYWORDS` entries gain `about`; the templates' text stays in completion.
 `ANNOTATIONS`, the list of names the library exports, stays and is made from the table.
 
+## An extension's annotations
+
+The app passes a list of these; the file that holds them is data and imports nothing.
+The shape is agreed with the frontline engine's work (spec 080) before PR C is built.
+
+| Field | Meaning |
+|---|---|
+| `namespace`, `name` | such as `front` and `message` |
+| `on`, `form`, `about` | as above |
+| `values` | a list of fixed words, or one of `refusals`, `parameters`, `screens` and `text`, which completion fills from the statement or the model |
+
+`refusals` gives the command's codes with no text yet, `parameters` the statement's own, `screens` the names `@trigger(type=ui)` uses.
+These cover `@front.message` and `@front.empty` today, and the facts spec 080 proposes: `cards`, `aside`, `opens` and `session`.
+
 ## Proposed sentences
 
 These become the docs' annotation and keyword tables, so they are reviewed here.

@@ -51,7 +51,7 @@ The model declares `Member`, `Billing`, `Loan`, `tool-reserved`, `MyLoans` and `
 | D4 | One table holds each keyword's and annotation's explanation, places, form and values; the rules read their allowed values from it, and the docs' annotation table is generated from it | No explanation or value list exists twice, and none exists as data today: values are written inside three code files and explanations only in prose |
 | D5 | The language does not change | Anything the parser accepts or refuses today stays so |
 | D6 | When the text does not parse, names come from the text with the statement at the caret left out, and then from the last text that parsed | Measured over the shipped examples: cut at 1,313 caret positions, the text parses at 18.5% of them, and at 98.9% once that statement is left out (research R1) |
-| D7 | Extension annotations are given to completion by the app that hosts the editor | eventline must not know another product's annotations (open question 1) |
+| D7 | Extension annotations are given to completion by the app that hosts the editor | eventline must not know another product's annotations; it can still suggest again what the model itself uses (FR-023) |
 | D8 | Help at the caret opens with F1 or an "Explain" button; hovering is left out | The key and the button work for keyboard, touch and mouse; hover works for mouse only and would cover the text |
 | D9 | A quick fix is offered only when the finding has one right edit; two rules qualify to start with | Most have several: an undeclared actor can be declared or listed as an external system, so it gets no button |
 | D10 | Coverage gaps of frontline (`unmessaged-refusal` and the others) get no quick fix here | frontline's own work covers them |
@@ -99,7 +99,7 @@ Someone types `@` and sees which annotations this statement takes, what each is 
 
 ### User Story 3 - The same in productline, with frontline's annotations (Priority: P1, PR C)
 
-Someone writing the Model in productline gets the explanations, the half-typed names and frontline's two annotations.
+Someone writing the Model in productline gets the explanations, the half-typed names and frontline's annotations.
 
 **Independent Test**: In the productline build, type rows 10 and 11.
 
@@ -108,6 +108,7 @@ Someone writing the Model in productline gets the explanations, the half-typed n
 1. **Given** productline's editor, **Then** the active suggestion's explanation is shown under the list and read by a screen reader.
 2. **Given** a command that refuses with two codes and has a message for one, **When** `@front.message(` is typed, **Then** only the other code is offered.
 3. **Given** a read model, **When** `@front.` is typed, **Then** `@front.empty` is offered and `@front.message` is not.
+4. **Given** eventline's own app and a model whose command has `@arch.op(rps=2000)`, **When** `@` is typed on another command, **Then** `@arch.op()` is offered as used in this model; on a boundary it is not (PR B).
 
 ---
 
@@ -172,9 +173,12 @@ A finding with one safe fix has a button that makes it.
 
 ### Sharing
 
-- **FR-020**: eventline's app and productline's editor MUST use the same logic file, and archline's and frontline's builds MUST NOT change.
+- **FR-020**: eventline's app and productline's editor MUST use the same logic file, archline's build MUST NOT change, and frontline's findings and drawings MUST stay the same.
 - **FR-021**: The logic MUST NOT read files or the network, and MUST NOT bring a second parser into an app; the app passes its own.
-- **FR-022**: An app MUST be able to pass extension annotations: namespace, name, what it goes on, form and explanation.
+- **FR-022**: An app MUST be able to pass extension annotations: namespace, name, what it goes on, form, explanation, and where its values come from.
+- **FR-023**: In any app, a namespaced annotation the model already uses MUST be offered on the same kind of statement, marked "used in this model", with empty brackets when it is used with brackets; an annotation the app passed in takes its place.
+- **FR-024**: frontline's annotation names, places, forms and explanations MUST be written in one data-only file that its own rules read too; where a rule cannot read it, a test MUST prove the two agree.
+- **FR-025**: productline's build MUST allow that one file by its exact path, and MUST fail when the file imports anything.
 
 ### Accessibility
 
@@ -202,12 +206,14 @@ A finding with one safe fix has a button that makes it.
 - Fixes for frontline's coverage gaps.
 - The editors frontline and archline do not have yet; the shared logic is ready for them.
 
-## Open questions
+## Clarifications
 
-1. **Where do suggestions for frontline's annotations come from, and in which editors do they show?**
-   Recommended and assumed here: frontline owns a small data-only file, productline's editor passes it in, and eventline's own app does not offer `@front`, because it does not check it.
-   Alternatives: eventline's app offers it too, copied at build time; or eventline's own table holds it.
-   Only PR C depends on the answer.
+### Session 2026-12-25
+
+- Q: Where do suggestions for frontline's annotations come from, and in which editors do they show?
+  A: frontline owns a data-only file and productline's editor passes it in; eventline's own app knows nothing of `@front` (team lead).
+- Q: Does a model's own `extension` block declare annotation names that any editor could suggest?
+  A: No. The block is the tool's own text, and eventline does not read it (research R6). The namespaced annotations a model already uses are known, so those are suggested (FR-023).
 
 ## Assumptions
 

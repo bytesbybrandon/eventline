@@ -28,8 +28,8 @@
 | PR | Holds | Files | Useful alone because |
 |---|---|---|---|
 | A | Places, names by place, half-typed names in eventline's app | `site/app/complete.js`, `editor.js`, the bench, `package.json` (measure), PERFORMANCE-STANDARDS.md, tests | Rows 1 to 5, 9 and 11; productline gains the places on merge |
-| B | The table; annotations and values after `@`; explanations in eventline's app; the generated docs table | `lib/keywords.js`, `lib/parser.js` and `lib/rules/` (constants), `complete.js`, `editor.js`, `app.css`, LANGUAGE.md, built site files | Rows 6 to 8 |
-| C | productline: explanations, half-typed names, frontline's annotations | `ModelEditor.tsx`, `CompletionList.tsx`, `eventline-app.ts`, its types, `vite.config.ts` (one exception for the data file); in frontline, the data file, its package export, and `front.js` reading what each annotation goes on from it | Rows 10 and 11 there |
+| B | The table; annotations and values after `@`, those the model already uses included; explanations in eventline's app; the generated docs table | `lib/keywords.js`, `lib/parser.js` and `lib/rules/` (constants), `complete.js`, `editor.js`, `app.css`, LANGUAGE.md, built site files | Rows 6 to 8 |
+| C | productline: explanations, half-typed names, frontline's annotations | `ModelEditor.tsx`, `CompletionList.tsx`, `eventline-app.ts`, its types, `vite.config.ts` (one exception, by exact path, and a failure when that file imports anything); in frontline, the data file, its package export, and `front.js` reading names, places and forms from it | Rows 10 and 11 there |
 | D | Help at the caret in both apps | `complete.js` (`explain`), `editor.js`, `ModelEditor.tsx` | Reading a model someone else wrote |
 | E | Quick fixes for two rules, in eventline's app | `lib/fixes.js`, `lib/rules/catalogue.js`, `site/playground.js` | Row 12 |
 
@@ -47,7 +47,8 @@ Each starts from a fresh `main`.
 - **Half-typed** (SC-002): the experiment of research R1 becomes a test with 98% as its floor.
 - **The table is complete**: the existing test that finds every annotation the library reads runs against it.
 - **The published parser**: productline checks with the published package while the table comes from the workspace, so PR C runs the annotation test against the version productline pins; a word that version refuses fails it until the pin is raised.
-- **An extension made for the test** proves FR-022 with no frontline code.
+- **An extension made for the test** proves FR-022 with no frontline code, and a model that uses `@arch.op(...)` proves FR-023.
+- **frontline's file**: every form in it passes frontline's own parser for that annotation, and a build with an import added to the file fails.
 - **Browser**: rows of the spec's table in each app, screen reader names and descriptions, keys, on a port no other suite uses.
 - productline's editor suite runs for PR A and B too, because it shares the file, and its build's module list shows no second parser.
 

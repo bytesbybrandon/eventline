@@ -60,3 +60,9 @@ Neither the bench nor the measured-functions check covers `site/app/`.
 
 No, for completion in either app: both take the logic and the table from the workspace.
 eventline-axi's version still rises with PR B, because the package gains the table; that is set at release.
+
+## R6: what a model says about its extensions
+
+`extension front { ... }` reaches the model as its namespace, its raw text and its lines.
+The language reference says eventline does not read the text; each tool has its own syntax inside, so there are no annotation names to take from it, and reading it would make eventline depend on every tool.
+Each element does carry its own namespaced annotations, with namespace, name and raw text, so the ones in use cost one more loop over the parsed model.
