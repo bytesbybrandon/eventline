@@ -61,6 +61,7 @@ const KEPT = {
 // What each build must not contain (spec 071 FR-004, research R3): a module id equal to, or below, one of these paths.
 export const FORBIDDEN: Record<string, string[]> = {
   productline: [
+    src("components/archline/Logo.tsx"),
     src("route-tables/archline.tsx"),
     src("pages/Landing.tsx"),
     src("pages/Docs.tsx"),
@@ -225,6 +226,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       // The route table comes before "@", which would otherwise take "@/route-table" as a file in src/.
       alias: [
+        // archline's workspace imports its own mark; productline's build draws productline's there.
+        ...(build === "productline" ? [{ find: /^\.\/Logo$/, replacement: src("components/productline/Logo.tsx") }] : []),
         { find: "@/route-table", replacement: src(`route-tables/${build}.tsx`) },
         { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
         ...Object.entries(KEPT).map(([find, replacement]) => ({ find, replacement })),

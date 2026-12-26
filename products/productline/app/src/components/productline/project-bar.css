@@ -3,7 +3,17 @@
    Only the productline build imports this file. */
 @media (max-width: 359.98px) {
   a:has(+ .project-bar) svg + span { display: none; }
+  a:has(+ .project-bar) svg { width: 1.75rem; }
 }
 @media (max-width: 639.98px) {
   a:has(+ .project-bar[data-tight="sm"]) svg + span { display: none; }
+}
+/* The mark's three stops, one for each aspect, in the tab icon's colours (src/icons/productline.svg). */
+.mark-model { fill: #ffd400; }
+.mark-architecture { fill: #2f62c9; }
+.mark-screens { fill: #c8152f; }
+/* Architecture's header is full from 640 px, so there the mark and its gap take no more room than archline's did. */
+@media (min-width: 640px) {
+  a:has(+ .project-bar[data-tight="sm"]) > span { gap: 0.25rem; }
+  a:has(+ .project-bar[data-tight="sm"]) svg { width: 2rem; }
 }
