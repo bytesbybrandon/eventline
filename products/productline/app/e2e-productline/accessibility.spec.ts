@@ -71,3 +71,74 @@ test("the workspace with the Model tab has no axe violation", async ({ page }) =
   await page.waitForTimeout(800);
   expect(await violations(page, "workspace")).toEqual([]);
 });
+
+// productline draws archline's workspace in its own colours, so archline's suite does not speak for them (spec 078 D7).
+for (const width of [1440, 390]) {
+  test(`every panel, menu and dialog of Architecture has no axe violation at ${width} px`, async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 844 });
+    await withArchitecture(page, billing);
+    const found = await violations(page, "drawing");
+    const drawer = async (name: string) => {
+      const show = page.getByRole("button", { name, exact: true }); // absent while the panel is open
+      if (await show.isVisible()) await show.click();
+    };
+    const settled = () => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+    const look = async (where: string) => {
+      await settled();
+      found.push(...(await violations(page, where)).filter((v) => !v.includes(": aria-hidden-focus at "))); // as archline's suite: an open menu holds the focus
+    };
+    const close = () => page.keyboard.press("Escape");
+    await drawer("Show design panel");
+    for (const tab of ["Model", "Arch", "Load", "Services", "Data"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      await look(tab);
+    }
+    await page.getByRole("tab", { name: "Arch", exact: true }).click();
+    await page.getByTestId("arch-reference-open").click();
+    await expect(page.getByTestId("arch-reference")).toBeVisible();
+    await look("Statements");
+    await close();
+    if (width === 390) await page.getByRole("button", { name: "Hide design panel" }).or(page.getByRole("button", { name: "Close Model and design" })).last().click();
+    await drawer("Show trace panel");
+    for (const tab of ["Timeline", "Metrics", "Trace"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      await look(tab);
+    }
+    await page.getByTestId("node-list").getByRole("button").first().click();
+    await expect(page.getByTestId("node-details")).toBeVisible();
+    await look("selected node");
+    if (width === 390) await page.getByRole("button", { name: "Hide trace panel" }).or(page.getByRole("button", { name: "Close Trace, timeline and metrics" })).last().click();
+    await page.getByRole("button", { name: "Document menu" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await look("document menu");
+    await close();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await page.getByTestId("projects-menu").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await look("projects menu");
+    await page.getByRole("menuitem", { name: /^Delete / }).first().click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await look("delete dialog");
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
+    await look("message");
+    expect(found).toEqual([]);
+  });
+}
+
+test("a button that is on can be read under the pointer", async ({ page }) => {
+  await withArchitecture(page);
+  await page.getByTestId("side-switch").getByRole("button", { name: "Model" }).click();
+  for (const name of ["Links", "Model", "Fit"]) {
+    const button = page.getByRole("button", { name, exact: true }).filter({ visible: true });
+    await button.click();
+    await button.hover();
+    await page.waitForTimeout(300); // the button changes colour
+    // axe passes over text in exactly its background's colour.
+    const [text, back] = await button.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(text, name).toBe("rgb(255, 255, 255)");
+    expect(back, name).toMatch(/^rgb\(2\d, 2\d, 2\d\)$/);
+  }
+});
