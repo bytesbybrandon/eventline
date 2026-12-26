@@ -7,7 +7,7 @@
 PR A puts eventline's drawing beside the text in `products/productline/app`.
 The engine and the drawing pane load in one chunk after the page.
 Decisions are pure functions in `src/lib/model/`, the engine stays behind `src/lib/eventline-app.ts`, one hook holds the view, and the components render.
-PR B has its own part after PR A's; PR C and PR D are outlined at the end and get their own detail when they start.
+PR B and PR C have their own parts after PR A's; PR D is outlined at the end and gets its own detail when it starts.
 [research.md](research.md) holds the measurements and the choices; [parity.md](parity.md) holds the mock-to-page table and the differences from slice 1.
 
 ## Technical Context
@@ -161,9 +161,38 @@ products/productline/app/
 | `ModelPage` | `ModelPage.tsx` | 13 | 15 |
 | Largest of `ContextBar`, `NamePanel`, `BoardCanvas` | | 10, 10, 9 | 15 |
 
-## PR C and D in outline
+## PR C: checks
 
-- **PR C**: `src/lib/model/findings.ts` (order, counts, worst severity by line, findings by box, each rule's fix), `Findings.tsx` under the text, marks in the editor's margin and badges on the drawing.
+Measured 2026-12-25: `/` 273.02 kB from 271.82 kB, the drawing's chunk 69.34 kB from 68.06 kB.
+
+```text
+products/productline/app/
+├── src/lib/model/findings.ts            order, counts, worst mark by line, messages by box
+├── src/lib/model/contexts-view.ts       + whether a text is still the model that was being edited
+├── src/components/model/use-findings.ts the engine's check, a frame after the drawing
+├── src/components/model/Findings.tsx    lazy: the summary, the four profiles and the list, under the status line
+├── src/components/model/use-places.ts   + from a finding to its lines, box and context
+├── src/components/model/ModelEditor.tsx + the marks in the margin
+├── src/components/model/BoardCanvas.tsx + the badges
+└── e2e-productline/findings.spec.ts     each profile against the command-line tool
+```
+
+1. `check` runs in a timer after the first frame that shows the drawing, so it is outside the 300 ms; on the 72 kB model it takes under 5 ms in every profile.
+2. The fixes are the engine's words. spec 081's `frontline-fix.ts` writes lines and judges them, but FR-053 keeps this page from changing the model, so nothing of it is reused.
+3. The marks are drawn by the shared editor, so frontline's `/app` grows by 0.08 kB; their style stays in productline's own file.
+4. A pasted model counts as another one when under half of its names were in the last one, whatever its contexts are called.
+   It then opens as a new one does, so a large one opens on its overview.
+
+| Function | File | CC measured | Limit |
+|---|---|---|---|
+| `marksOf`, `inOrder` | `findings.ts` | 6, 5 | 12 |
+| `shownIn` | `contexts-view.ts` | 8 | 12 |
+| `point` | `use-places.ts` | 8 | 15 |
+| `ModelPage` | `ModelPage.tsx` | 15 | 15 |
+| `Findings` | `Findings.tsx` | 8 | 15 |
+
+## PR D in outline
+
 - **PR D, the mock's look**: the mock's colours, type, header and project heading, as token values and styles; A to C take colours only from tokens so D stays small.
 - B and C use the adapter, the hook and the pure files of PR A, and add no import of their own.
 

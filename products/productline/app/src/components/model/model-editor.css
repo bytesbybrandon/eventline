@@ -64,10 +64,6 @@
   font-weight: 700;
   padding-left: calc(var(--me-pad) / 2);
 }
-/* The shape says how bad; the colour only repeats it. */
-.model-editor .me-found { position: absolute; left: 0; width: calc(var(--me-pad) + var(--me-gutter)); padding-left: calc(var(--me-pad) / 2 + 2px); color: hsl(var(--muted-foreground)); font-weight: 700; }
-.model-editor .me-found[data-severity="error"] { color: var(--al-error); }
-.model-editor .me-found[data-severity="warn"] { color: var(--al-trace); }
 .model-editor .me-lit {
   position: absolute;
   left: 0;

@@ -61,7 +61,7 @@ Its colours, type, header and project heading come in pull request **D** (spec D
 | M29 | "Uses events from" and "Used by" as buttons; left out on a phone | B | Same |
 | M30 | Find a name: 8 names, those that start with the letters first, arrows, Enter takes the first, Escape closes, "No name has it" | B | Same |
 | M31 | Selecting a name of another context goes there | B | Same; the caret on a statement in no context changes nothing |
-| M32 | A context that is renamed stays drawn | B | Same; a pasted model that shares no context with the last opens as a new one |
+| M32 | A context that is renamed stays drawn | B | Same; a pasted model with under half of its names from the last opens as a new one |
 | M33 | One context by filtering the model | B | Same to the reader, but with the engine's own option; spec 072 rejected the filter |
 | M34 | Architecture and Screens narrowed to the context too | Wanted, own spec, after PR D; Screens' part after Screens | As M23, and needs Screens |
 
@@ -138,11 +138,11 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P23 | "Parsed and drawn in your browser." | `drawBoard` | A | same once the drawing is up | done | the same words |
 | P24 | Links between diagrams, with the target selected or flashed | `goTo`, `drawBoard` | B | same, except the browser's back button, which needs the view in the address (slice 3); here Enter on a link follows it, and in eventline it selects the box | five links by pointer, in three diagrams | the same five targets, and by Enter too |
 | P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | a web address opens in a new tab; a script's address leaves a badge that does nothing | the same address and tab; a script's address leaves no badge |
-| P26 | Four profiles | `.pg__check` | C | same | | |
-| P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053) | | |
-| P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | | |
-| P29 | A badge for each box with errors or warnings | `paintBadges` | C | same | | |
-| P30 | From a finding to its lines and box | `focusIssue` | C | same | | |
+| P26 | Four profiles | `.pg__check` | C | same | four models in each | the same summary, list, marks and badges |
+| P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053); all, once asked for, stays while you type | done | the same findings in the same order |
+| P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | done | the same |
+| P29 | A badge for each box with errors or warnings | `paintBadges` | C | same; the number is in the box's name too, and its messages show on hover | done | the same boxes and numbers |
+| P30 | From a finding to its lines and box | `focusIssue` | C | same, and its context opens when another is drawn | each finding of three models | the same boxes |
 | P33 | Nothing shows what a box records or refuses in words | | B | different: the folding panel (M37, M38) | not there | done |
 | P31 | The address holds the diagram, box, links and profile | `app.js` `addressHash` | | later: slice 3 | | |
 | P32 | No context list | | B | different: M26 to M33 | not there | done |

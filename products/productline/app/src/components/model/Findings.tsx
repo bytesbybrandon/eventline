@@ -55,9 +55,9 @@ function Row({ f, fix, onPoint }: { f: Finding; fix?: string; onPoint: Props["on
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(F) per render where F = findings, eight rows until all are asked for
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e findings.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: the fix of each rule, on the engine
  */
 export function Findings({ engine, findings: checked, waits, profile, onProfile, onPoint }: Props) {

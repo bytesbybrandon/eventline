@@ -285,7 +285,7 @@ The engineer reads what eventline's checks say about the model, beside the lines
 - **SC-001**: From a key to the first frame with the new drawing is under 300 ms, 140 ms pause included, on `twitter-pure.dsl` and on all of the 30 kB fixture, measured with the page's clock in CI's pinned image.
 - **SC-002**: Spec 074's budgets still hold with the drawing on the page: 50 ms from key to text and 300 ms to the status line on the same two models.
 - **SC-003 (PR B)**: Opening a context of the generated large model (72 kB) is under 100 ms from press to first frame.
-- **SC-004**: productline's `/` is under 285 kB, the drawing's chunk under 80 kB, and archline's and frontline's builds are byte-identical.
+- **SC-004**: productline's `/` is under 285 kB, the drawing's chunk under 80 kB, and archline's build is byte-identical; frontline's is too, except for the Model's editor, which it shares since spec 081.
 - **SC-005**: Every parity row marked "same" for the pull request behaves the same in both apps, with the walk recorded.
 - **SC-006**: `npm test` at the root, and lint, typecheck, build and the productline e2e suite in the app, pass.
 

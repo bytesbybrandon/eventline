@@ -57,6 +57,10 @@ select.mb-field { max-width: 12rem; }
 .mb-fold { display: flex; align-items: center; gap: 0.375rem; width: 100%; min-height: 1.75rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 .mb-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .mb-facts { max-height: 6rem; padding-bottom: 0.375rem; line-height: 1.5; overflow: auto; overflow-wrap: anywhere; }
+/* A finding's mark in the editor's margin. The shape says how bad; the colour only repeats it. */
+.model-editor .me-found { position: absolute; left: 0; width: calc(var(--me-pad) + var(--me-gutter)); padding-left: calc(var(--me-pad) / 2 + 2px); color: hsl(var(--muted-foreground)); font-weight: 700; }
+.model-editor .me-found[data-severity="error"] { color: var(--al-error); }
+.model-editor .me-found[data-severity="warn"] { color: var(--al-trace); }
 /* What the checks found, under the text. */
 .mf summary { min-height: 1.75rem; padding: 0.25rem 0; font-weight: 600; cursor: pointer; }
 .mf summary:focus-visible, .mf button:focus-visible, .mf a:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; border-radius: 0.25rem; }
