@@ -27,10 +27,14 @@ Each budget is about three times today's value, rounded up, so ordinary changes 
 | Engine run, `frontline()` | < 5 ms (1.52 ms) | < 30 ms (7.18 ms) | < 150 ms (26.56 ms) |
 | Report, `reportText()` | < 1 ms (0.005 ms) | < 1 ms (0.026 ms) | < 1 ms (0.133 ms) |
 | Wireframe, `wireframeHtml()` | < 1 ms (0.06 ms) | < 2 ms (0.54 ms) | < 10 ms (3.53 ms) |
+| Flows, `flowsOf()`, one flow at each 1x | < 1 ms (0.015 ms) | < 1 ms (0.137 ms) | < 2 ms (0.536 ms) |
+
+`flowsOf()` is not part of the engine run: `frontline-axi play` calls it on the engine's result.
 
 The engine run must stay close to linear in model size.
 Near-linear means the 50x over 10x time ratio is at most 1.1 times the model's own growth, counted in screens, which grow 5.0 times, so the target is at most 5.5 times.
 The engine run passes, at 5.04 to 5.08 times, and the report passes, at 4.92 to 5.21 times.
+The flows miss it narrowly, at 5.66 to 5.68 times over three runs, with no scan in a loop: the time for each copy of the model rises by about a third from 10x to 200x, as the indexes outgrow the processor's cache, where a scan would multiply it by 20.
 The wireframe misses, at 6.67 to 7.13 times, as a memory effect of building a large page and not a loop in frontline; the target stays (see the audit).
 
 ## Complexity budget
@@ -114,7 +118,7 @@ for (const s of screens) for (const part of s.parts) show(model.readModels.find(
 
 ## Testing
 
-- `scripts/bench.js` prints the engine run, the report and the wireframe at 1x, 10x, 25x and 50x, then the 50x over 10x ratio of each as the median of 15 rounds with its interquartile range, and PASS or MISS.
+- `scripts/bench.js` prints the engine run, the report, the wireframe and the flows at 1x, 10x, 25x and 50x, then the 50x over 10x ratio of each as the median of 15 rounds with its interquartile range, and PASS or MISS.
 - Each round times 10x then 50x back to back, with 10x in batches five times larger, so drift in machine speed hits both sides alike.
 - Each sample is a batch of calls that takes about 2 ms, so fast calls are not timed at the clock's resolution.
 - `test/bench.test.js` checks the sizes, the timer and the verdict in `npm test`; timings are not asserted there, because shared CI runners make them flaky.
@@ -133,7 +137,7 @@ for (const s of screens) for (const part of s.parts) show(model.readModels.find(
 | Engine run | P0 | 2026-12-25 | meets; near-linear at 5.04 to 5.08 times against 5.5, where it was 7.99 to 8.10 times before `actorOf` and `readersOf` used indexes built once per model and `fromLine` split the text once (see the appendix) |
 | Wireframe | P0 | 2026-12-25 | meets the time budgets; misses near-linear at 6.67 to 7.13 times, a memory effect at size (see the appendix) |
 | Report | P0 | 2026-12-25 | meets |
-| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 266 functions, `scripts/` included, highest CC 9, highest CRAP 10.4 (`noScreen`), 26 below their tier's branch coverage, none over the CRAP limit that fails CI |
+| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 336 functions, `scripts/` included, highest CC 11, highest CRAP 11 (`stopOf`), 21 below their tier's branch coverage, none over the CRAP limit that fails CI |
 
 ## Appendix: scaling fix, before and after, 2026-12-25
 

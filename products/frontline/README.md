@@ -3,7 +3,7 @@
 Draws the screens an eventline event model states as a plain wireframe, and reports what the model leaves unsaid about them.
 It is for engineers who have an event model and no designer.
 
-It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings and writes one self-contained HTML wireframe.
+It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings, walks its flows and writes one self-contained HTML wireframe.
 It also has an app at https://bytesbybrandon.github.io/productline/frontline/app/ that runs the same engine on a model as you type, and a landing page at https://bytesbybrandon.github.io/productline/frontline/ that shows what the engine finds in one example model.
 The docs, at https://bytesbybrandon.github.io/productline/frontline/docs/, take each finding from the report to the line that clears it.
 In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
@@ -40,6 +40,7 @@ What the app cannot show yet, because no model states it, is listed in [specs/07
 | `frontline-axi <model>` | The model's counts: stated and suggested screens, coverage findings, other gaps and findings by severity, and what to run next. |
 | `frontline-axi screens <model>` | The screens with who uses them, the `@trigger` lines that would make each suggested screen real, and the elements that get no screen. |
 | `frontline-axi check <model>` | Every coverage finding, other gap and eventline finding, one row each, in the report's order. |
+| `frontline-axi play <model> [<flow>]` | Each flow of the model, or the one named: its stops with the screen, who is there, what they see and press, the events recorded and what the model leaves unsaid. |
 | `frontline-axi draw <model> -o <file.html>` | Writes the wireframe page to the file and says what it wrote. |
 | `frontline-axi rules` | The five coverage rules. |
 | `frontline-axi help [<command>]` | The commands, or one command's flags. |
@@ -54,6 +55,9 @@ node bin/frontline-axi.mjs screens test/fixtures/billing.dsl
 # the coverage report as plain text
 node bin/frontline-axi.mjs check test/fixtures/billing.dsl -f text
 
+# the stops of a model's flow
+node bin/frontline-axi.mjs play test/fixtures/twitter-ui.dsl
+
 # run the tests
 node --test
 ```
@@ -66,7 +70,7 @@ Open a drawn file in any browser: it loads nothing from the network, and every e
 | :--- | :--- |
 | 0 | The command ran, whatever the coverage findings say. |
 | 1 | The model does not parse, or `check` found an error that no `@accept` covers. |
-| 2 | Wrong arguments: an unknown command, flag or format, a missing model, `draw` without `-o`, or an `-o` that would overwrite the model. |
+| 2 | Wrong arguments: an unknown command, flag, format or flow, a missing model, `draw` without `-o`, or an `-o` that would overwrite the model. |
 | 70 | A bug in frontline-axi. |
 | 74 | A file cannot be read or written. |
 
@@ -81,6 +85,19 @@ Every error is one `error:` line on stderr, and a wrong argument also gets a `he
 - Every read model with no ui trigger and no `@projection` gets a suggested screen, with the `@trigger` lines that would make it real.
 - Commands run by a worker, a policy or a declared `service`, or reached only by an endpoint, cli or agent trigger, get no screen.
 - Anything the model leaves unsaid is drawn as a gap and listed, never filled in.
+
+## Playing a flow
+
+A flow line, such as `flow PostATweet "A user posts a tweet and opens it" { postTweet, TweetDetails }`, lists steps in order, and `play` turns them into stops on screens.
+
+- Steps that one screen holds are one stop, up to and including the first command pressed.
+- When several screens hold a stop, it stays on the screen the flow is already on, else it takes the first one the model names and the gap names the others.
+- The person at a stop is the one whose command is pressed, else everyone the screen has.
+- A command records the events of its default branch, or of its last branch when none is the default, and its `always` events.
+- A read model after the first stop has a gap when nothing earlier in the flow gives its key, if that key is an `id` or has no type; parameters, fields, recorded events and what a policy passes on all give keys.
+- A step with no screen says why: a policy or a service runs it, its triggers are of another type than ui, it is marked `@projection`, or its name does not lead to one element.
+
+The library exports the same stops as `flowsOf(result)`, which takes what `frontline()` returns.
 
 ## The coverage report
 
