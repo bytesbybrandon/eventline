@@ -79,7 +79,7 @@ Every error is one `error:` line on stderr, and a wrong argument also gets a `he
 - A read model becomes a block of its fields, drawn as one record, rows, or rows with page controls, from its `@query(returns=...)`.
 - Loading and not-found states are frontline conventions, drawn with a "convention" tag.
 - Every read model with no ui trigger and no `@projection` gets a suggested screen, with the `@trigger` lines that would make it real.
-- Commands run by a worker or policy, or reached only by an endpoint, cli or agent trigger, get no screen.
+- Commands run by a worker, a policy or a declared `service`, or reached only by an endpoint, cli or agent trigger, get no screen.
 - Anything the model leaves unsaid is drawn as a gap and listed, never filled in.
 
 ## The coverage report
