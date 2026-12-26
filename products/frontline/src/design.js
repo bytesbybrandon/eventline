@@ -154,13 +154,12 @@ function flowSections(r, flow, id, { find, to }) {
     const screen = s.screen && find(s);
     return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${flow.stops.length}`, `<ul>${told}</ul>${go}`, screen ? drawScreen(r, { screen, press: s.press, next: `#${next}`, to }) : '');
   });
-  const again = flow.stops.length ? `<p><a class="p-next" href="#${id}-1">Start again</a></p>` : '';
-  return [...stops, section(end, `${esc(human(flow.name))} is complete`, `<p>${flow.stops.length} stop(s) on ${flow.screens.length} screen(s).</p>${again}`)].join('\n');
+  return [...stops, section(end, `${esc(human(flow.name))} is complete`, `<p>${flow.stops.length} stop(s) on ${flow.screens.length} screen(s).</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
 }
 
 function overview(r, { file, flows, idOf }) {
   const other = r.otherGaps.length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
-  const flowList = flows.map((f, i) => `<li><a href="#f${i + 1}-${f.stops.length ? 1 : 'end'}">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${f.stops.length} stops)</li>`);
+  const flowList = flows.map((f, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${f.stops.length} stop(s))</li>`);
   const screens = r.screens.map((s) => {
     const states = statesOf(s).slice(1).map((x, i) => `<a href="#${idOf.get(s)}-${i + 1}">${esc(x.label)}</a>`).join('');
     return `<li><a href="#${idOf.get(s)}">${esc(human(s.name))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
