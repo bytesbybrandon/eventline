@@ -9,9 +9,9 @@ import type { Suggestion } from "@/lib/eventline-app";
  * # Performance & Risk Budget
  * - Tier: P1 (renders on every key while open)
  * - Complexity: O(S) per render where S = suggestions, at most complete.js's limit
- * - Cyclomatic Complexity (CC): 4 measured with ESLint's complexity rule; target <= 10
+ * - Cyclomatic Complexity (CC): 2, and 5 for each option, measured with ESLint's complexity rule; target <= 10
  * - Branch Coverage: not measured by node --test; e2e editor.spec.ts reaches both; target >= 70%
- * - CRAP Score: 2.0 at full coverage; threshold <= 15
+ * - CRAP Score: at most 5.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function CompletionList({
