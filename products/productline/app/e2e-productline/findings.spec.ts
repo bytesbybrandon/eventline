@@ -19,6 +19,7 @@ context Packing {
     --[default]--> [order-packed { orderId }]
 }
 `;
+const pages = JSON.parse(fs.readFileSync(new URL("../../../../pages.json", import.meta.url), "utf8"));
 const cli = fileURLToPath(new URL("../../../eventline/bin/eventline-axi", import.meta.url));
 
 const open = (page: Page, text: string) => seed(page, [record("a", text)], "#project=a");
@@ -54,7 +55,7 @@ test("scenario 1: the summary counts, and the list says what is wrong, how to fi
   await expect(first).toContainText("boundary");
   await expect(first.getByRole("button", { name: "Show line 4 in the editor" })).toBeVisible();
   const why = first.getByRole("link", { name: "Why unknown-boundary is checked, in a new tab" });
-  await expect(why).toHaveAttribute("href", "/productline/eventline/docs/rules/#unknown-boundary");
+  await expect(why).toHaveAttribute("href", `${pages.root}docs/rules/#unknown-boundary`);
   await expect(why).toHaveAttribute("target", "_blank");
   await expect(rows(page).nth(1)).toHaveAttribute("data-severity", "warn");
 });
