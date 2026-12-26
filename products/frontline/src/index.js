@@ -18,7 +18,7 @@ export function frontline(text, { parse, check, file = 'model.dsl', out = null }
   const findings = all.filter((f) => !(f.namespace === 'front' && RULE_IDS.includes(f.rule)));
   const { screens, noScreen } = screensOf(model, overlay, text);
   const items = coverage(model, overlay, { file, text });
-  const gaps = otherGaps(model, screens);
+  const gaps = otherGaps(model, screens, overlay);
   const report = reportText({ file, out, screens, gaps, items, findings, text });
   return { model, overlay, screens, noScreen, coverage: items, otherGaps: gaps, findings, report, html: wireframeHtml({ file, text, model, screens, noScreen, gaps, items, findings }) };
 }

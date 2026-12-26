@@ -114,12 +114,19 @@ test.describe("completion", () => {
     const at = "actor Member\n\nMember -> take(id) ".length;
     await caretTo(page, at);
     await page.keyboard.type("@front.");
-    await expect(options(page)).toHaveText([/^front\.message/]);
+    await expect(options(page)).toHaveText([/^front\.message/, /^front\.aside/, /^front\.session/]);
     await page.keyboard.press("Tab");
     await expect(options(page)).toHaveText([/^TAKEN/]);
     await page.keyboard.press("Tab");
     await page.keyboard.type("Someone has it.");
     expect((await sel(page)).value).toContain('Member -> take(id) @front.message(TAKEN="Someone has it.")\n');
+    // A read model's row opens a screen the model names.
+    await withText(page, 'actor Member\nMember -> take(id) @trigger(type=ui, name="Desk")\n--[default]--> [taken { id }]\n');
+    await page.keyboard.type("readmodel Tools(id) = [taken*(id)] => { id } @front.op");
+    await page.keyboard.press("Tab");
+    await expect(options(page)).toHaveText([/^Desk/]);
+    await page.keyboard.press("Tab");
+    expect((await sel(page)).value).toMatch(/@front\.opens\("Desk"\)$/);
   });
 
   for (const [when, last, shown] of [["asks for its list then", "", true], ["leaves the list closed after Escape", "Escape", false]] as const) {

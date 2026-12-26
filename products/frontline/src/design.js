@@ -2,6 +2,7 @@
 // Its own entry, frontline-axi/design, so that a page which only runs the engine does not load it.
 import { esc } from './html.js';
 import { walk } from './flows.js';
+import { elementsOn, isList } from './screens.js';
 import { PLAIN, styleOf } from './tokens.js';
 
 export { TOKENS, PLAIN, readTokens, writeTokens } from './tokens.js';
@@ -27,7 +28,6 @@ export function human(name) {
 // A ui trigger can leave its screen's name out, which eventline warns about.
 const titleOf = (screen) => (screen.name ? human(screen.name) : 'Unnamed screen');
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const isList = (p) => p.returns === 'list' || p.returns === 'page';
 
 /**
  * The states a screen can be drawn in (FR-013): the normal one, a list with no rows, an async read model that has not caught up, and each refusal.
@@ -45,7 +45,7 @@ export function statesOf(screen) {
   const refusals = screen.parts.flatMap((p) => p.refusals || []);
   const states = [
     ['normal', 'Normal'],
-    ...views.flatMap((p) => [...(p.async ? [[`lag:${p.name}`, `Catching up: ${p.name}`]] : []), ...(isList(p) ? [[`empty:${p.name}`, `Empty: ${p.name}`]] : [])]),
+    ...views.flatMap((p) => [...(p.async ? [[`lag:${p.name}`, `Catching up: ${p.name}`]] : []), ...(isList(p.returns) ? [[`empty:${p.name}`, `Empty: ${p.name}`]] : [])]),
     ...refusals.map((r) => [`reject:${r.code}`, r.code]),
   ];
   return [...new Map(states)].map(([id, label]) => ({ id, label }));
@@ -66,47 +66,127 @@ function input({ name, type, optional }) {
 
 const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : `<p class="g-error" role="alert">${esc(r.message)}</p>`);
 
-function form(p, { state, press, next }) {
-  const refused = p.refusals.filter((r) => state === `reject:${r.code}`).map(refusal).join('');
+const refused = (p, state) => p.refusals.filter((r) => state === `reject:${r.code}`).map(refusal).join('');
+
+function button(p, marked, next) {
   const label = esc(human(p.name));
-  const button = press === p ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
-  return `<div class="g-form"><h3>${label}</h3>${p.inputs.map(input).join('')}${refused}${button}</div>`;
+  return marked ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
 }
 
-function table(p) {
+const form = (p, { state, press, next }) => `<div class="g-form"><h3>${esc(human(p.name))}</h3>${p.inputs.map(input).join('')}${refused(p, state)}${button(p, press === p, next)}</div>`;
+
+// What a row has besides its fields: the link to the screen it opens, and its buttons. The first row stands for the one a flow or a refusal is about.
+const opened = (value, i, target, to) => (i === 0 && target ? `<a class="g-open" href="${esc(to(target))}" aria-label="Open ${esc(titleOf(target))}">${value}</a>` : value);
+const actions = (acts, first, { press, next }) => acts.map((a) => `<div class="g-act">${a.inputs.map(input).join('')}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
+
+const ROWS = [true, false, false];
+
+function list(p, o) {
   // An id is left out when the row has a name to go by.
   const named = p.fields.some((f) => f.name === 'name');
   const fields = p.fields.filter((f) => !named || f.name === 'name' || f.type !== 'id');
-  const row = `<tr>${fields.map((f) => `<td data-label="${esc(human(f.name))}">${bar(f.type)}</td>`).join('')}</tr>`;
+  const { first, acts } = o.rows.get(listId(p.name, p.line));
+  const target = p.opens ? o.links.named.get(p.opens) : null;
+  const errors = first === p ? acts.map((a) => refused(a, o.state)).join('') : '';
+  const value = (f, i) => opened(bar(f.type), i, target, o.to);
   const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
-  return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}</tr></thead><tbody>${row.repeat(3)}</tbody></table>${pages}`;
+  return (p.cards ? cards : table)({ fields, acts, errors, value }, first === p ? o : { ...o, press: null }) + pages;
+}
+
+function cards({ fields, acts, errors, value }, o) {
+  const card = (first) => `<li>${fields.map((f, i) => `<p><span>${esc(human(f.name))}</span> ${value(f, i)}</p>`).join('')}${acts.length ? `<div class="g-acts">${actions(acts, first, o)}</div>` : ''}${first ? errors : ''}</li>`;
+  return `<ul class="g-cards" role="list">${ROWS.map(card).join('')}</ul>`;
+}
+
+function table({ fields, acts, errors, value }, o) {
+  const cells = fields.map((f, i) => `<td data-label="${esc(human(f.name))}">${value(f, i)}</td>`).join('');
+  const row = (first) => `<tr>${cells}${acts.length ? `<td><div class="g-acts">${actions(acts, first, o)}</div></td>` : ''}</tr>${first && errors ? `<tr><td colspan="${fields.length + 1}">${errors}</td></tr>` : ''}`;
+  return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}${acts.length ? '<th scope="col">Actions</th>' : ''}</tr></thead><tbody>${ROWS.map(row).join('')}</tbody></table>`;
 }
 
 const detail = (p) => `<dl class="g-detail">${p.fields.map((f) => `<div><dt>${esc(human(f.name))}</dt><dd>${bar(f.type)}</dd></div>`).join('')}</dl>`;
 
-function rows(p, state) {
-  if (isList(p) && state === `empty:${p.name}`) return p.empty === null ? film(`${p.name} has no empty state`) : `<p class="g-empty">${esc(p.empty)}</p>`;
+function rows(p, o) {
+  if (isList(p.returns) && o.state === `empty:${p.name}`) return p.empty === null ? film(`${p.name} has no empty state`) : `<p class="g-empty">${esc(p.empty)}</p>`;
   if (!p.fields.length) return '<p class="g-empty">The model names no fields for this.</p>';
-  return isList(p) ? table(p) : detail(p);
+  return isList(p.returns) ? list(p, o) : detail(p);
 }
 
-function view(p, { state }) {
-  const lag = p.async && state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
-  return `<h3>${esc(human(p.name))}</h3>${lag}${rows(p, state)}`;
+function view(p, o) {
+  const lag = p.async && o.state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
+  return `<div class="g-head"><h3>${esc(human(p.name))}</h3>${p.filters.map(input).join('')}</div>${lag}${rows(p, o)}`;
 }
 
-const navs = new WeakMap();
-// The screens each screen links to: those its people use, or for a screen no one is said to use, the others like it. Built once per result.
-function navOf(r, screen) {
-  if (!navs.has(r)) {
-    const used = new Map();
-    const at = new Map(r.screens.map((s, i) => [s, i]));
-    const people = (s) => (s.actors.length ? s.actors.map((a) => a.name) : [null]);
-    for (const s of r.screens) for (const who of people(s)) used.set(who, used.get(who) || []).get(who).push(s);
-    navs.set(r, { used, at, people });
+const indexes = new WeakMap();
+const peopleOf = (s) => s.actors.map((a) => a.name);
+
+// The screens whose drawn rows open others: each with the ones it opens, itself left out.
+function opensOf(screens, named) {
+  const targets = (s) => s.parts.filter((p) => p.opens && p.fields.length).map((p) => named.get(p.opens)).filter((t) => t && t !== s);
+  return new Map(screens.map((s) => [s, [...new Set(targets(s))]]));
+}
+
+// FR-029: of one person's screens, those the navigation needs so that every other one is reached by opening rows.
+function entries(screens, opens) {
+  const mine = new Set(screens);
+  const opened = new Set(screens.flatMap((s) => opens.get(s)));
+  const reached = new Set();
+  const kept = new Set();
+  // First those no row of theirs opens; then, of screens that open each other, the first the model names.
+  for (const start of [...screens.filter((s) => !opened.has(s)), ...screens]) {
+    if (reached.has(start)) continue;
+    kept.add(start);
+    const next = [start];
+    while (next.length) {
+      const s = next.pop();
+      if (reached.has(s) || !mine.has(s)) continue;
+      reached.add(s);
+      next.push(...opens.get(s));
+    }
   }
-  const { used, at, people } = navs.get(r);
-  return [...new Set(people(screen).flatMap((who) => used.get(who)))].sort((a, b) => at.get(a) - at.get(b));
+  return kept;
+}
+
+// Whose navigation each screen is in: the people it states. One that states no one is with the people whose screens rows join it to, else with the others like it.
+function usersOf(screens, joined) {
+  const people = new Map(screens.filter((s) => s.actors.length).map((s) => [s, peopleOf(s)]));
+  for (const start of screens) {
+    if (people.has(start)) continue;
+    const group = new Set([start]);
+    const found = new Set();
+    for (const s of group) for (const other of joined(s)) if (other.actors.length) peopleOf(other).forEach((who) => found.add(who)); else group.add(other);
+    for (const s of group) people.set(s, found.size ? [...found] : [null]);
+  }
+  return people;
+}
+
+function indexOf(r) {
+  const named = new Map(r.screens.filter((s) => s.stated).map((s) => [s.name, s]));
+  const opens = opensOf(r.screens, named);
+  const openers = new Map(r.screens.map((s) => [s, []]));
+  for (const s of r.screens) for (const target of opens.get(s)) openers.get(target).push(s);
+  const people = usersOf(r.screens, (s) => [...opens.get(s), ...openers.get(s)]);
+  const used = new Map();
+  for (const s of r.screens) for (const who of people.get(s)) used.set(who, used.get(who) || []).get(who).push(s);
+  for (const [who, screens] of used) used.set(who, entries(screens, opens));
+  return { named, openers, people, used, at: new Map(r.screens.map((s, i) => [s, i])) };
+}
+
+// The screens a screen links to: those its people use, and those that open it. The index is built once per result.
+function linksOf(r, screen) {
+  if (!indexes.has(r)) indexes.set(r, indexOf(r));
+  const { named, openers, people, used, at } = indexes.get(r);
+  const nav = [...new Set(people.get(screen).flatMap((who) => [...used.get(who)]))].sort((a, b) => at.get(a) - at.get(b));
+  return { nav, named, from: openers.get(screen) };
+}
+
+const listId = (name, line) => `${line} ${name}`;
+// The commands on the rows of each list, each once; a list that is on the screen twice is acted on in the first.
+function rowsOf(screen) {
+  const on = new Map();
+  for (const p of screen.parts) if (isList(p.returns) && !on.has(listId(p.name, p.line))) on.set(listId(p.name, p.line), { first: p, acts: [] });
+  for (const a of elementsOn(screen, 'command')) if (a.row) on.get(listId(a.row.list, a.row.line)).acts.push(a);
+  return on;
 }
 
 const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Untitled');
@@ -118,18 +198,25 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
- * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S) index per result
- * - Cyclomatic Complexity (CC): 7 measured, its helpers at most 6; target <= 12
+ * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S + P) index per result
+ * - Cyclomatic Complexity (CC): 9 measured, its helpers at most 7; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 7.0 measured; threshold <= 15
- * - Caching: the navigation index, in a WeakMap keyed by the result
+ * - CRAP Score: 9.0 measured; threshold <= 15
+ * - Caching: the index of links, in a WeakMap keyed by the result
  */
 export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', theme = null, to = (s) => `#${encodeURIComponent(s.name)}` }) {
-  const links = navOf(r, screen).map((s) => `<a href="${esc(to(s))}"${s === screen ? ' aria-current="page"' : ''}>${esc(titleOf(s))}</a>`).join('');
-  const parts = screen.parts.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
-    + `${p.kind === 'command' ? form(p, { state, press, next }) : view(p, { state })}</section>`).join('');
-  return `<div class="gen gen--design"${theme ? ` style="${esc(styleOf(theme))}"` : ''}><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${links}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
-    + `<div class="g-body"><h2 class="g-title">${esc(titleOf(screen))}</h2>${parts}</div></div>`;
+  const links = linksOf(r, screen);
+  const here = (s) => (s === screen ? ' aria-current="page"' : links.from.includes(s) ? ' aria-current="true"' : '');
+  const nav = links.nav.map((s) => `<a href="${esc(to(s))}"${here(s)}>${esc(titleOf(s))}</a>`).join('');
+  const back = links.from.map((s) => `<a class="g-back" href="${esc(to(s))}">Back to ${esc(titleOf(s))}</a>`).join('');
+  const o = { state, press, next, to, links, rows: rowsOf(screen) };
+  const draw = (ps) => ps.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
+    + `${p.kind === 'command' ? form(p, o) : view(p, o)}</section>`).join('');
+  const parts = screen.parts.filter((p) => !p.row);
+  const [main, side] = [parts.filter((p) => !p.aside), parts.filter((p) => p.aside)];
+  const body = main.length && side.length ? `<div class="g-split"><div>${draw(main)}</div><div>${draw(side)}</div></div>` : draw(parts);
+  return `<div class="gen gen--design"${theme ? ` style="${esc(styleOf(theme))}"` : ''}><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${nav}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
+    + `<div class="g-body">${back}<h2 class="g-title">${esc(titleOf(screen))}</h2>${body}</div></div>`;
 }
 
 /* ---------- the page ---------- */
@@ -232,7 +319,10 @@ export const CSS = `
   .g-links a:is(:hover, [aria-current]) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
   .g-links a[aria-current] { font-weight: var(--t-strong); }
   .g-who { margin-left: auto; font-size: var(--t-small); }
-  .g-body { display: grid; gap: calc(var(--t-space) * 1.4); width: 100%; max-width: var(--t-content); margin: 0 auto; padding: calc(var(--t-space) * 1.8) calc(var(--t-space) * 1.6) calc(var(--t-space) * 2.4); align-items: start; }
+  :is(.g-body, .g-split, .g-split > div) { display: grid; gap: calc(var(--t-space) * 1.4); align-items: start; }
+  .g-split { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .g-body { width: 100%; max-width: var(--t-content); margin: 0 auto; padding: calc(var(--t-space) * 1.8) calc(var(--t-space) * 1.6) calc(var(--t-space) * 2.4); }
+  .g-back { justify-self: start; display: inline-flex; align-items: center; min-height: 2.5rem; color: inherit; }
   .g-title { font-size: var(--t-title); line-height: 1.1; letter-spacing: var(--t-title-spacing); }
   .g-part { position: relative; color: var(--t-text); min-width: 0; padding: calc(var(--t-space) * 1.4); background: var(--t-surface); border: var(--t-line-width) solid var(--t-border); border-radius: var(--t-card); box-shadow: var(--t-shadow); }
   .g-form { display: grid; gap: var(--t-space); max-width: 30rem; }
@@ -241,6 +331,19 @@ export const CSS = `
   .g-check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--t-control); font-size: var(--t-small); }
   .g-check input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--t-accent); }
   .g-btn { display: inline-flex; align-items: center; justify-self: start; min-height: var(--t-control); padding: 0 1.2rem; border: max(1px, var(--t-line-width)) solid var(--t-accent); border-radius: var(--t-radius); background: var(--t-accent); color: var(--t-on-accent); font-weight: var(--t-strong); text-decoration: none; cursor: pointer; }
+  .g-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 0.75rem; }
+  .g-head > * { max-width: 100%; }
+  .g-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr)); gap: var(--t-space); margin: var(--t-space) 0 0; padding: 0; }
+  .g-cards li { position: relative; display: grid; align-content: start; gap: 0.4rem; min-width: 0; padding: var(--t-space); border: max(1px, var(--t-line-width)) solid var(--t-border); border-radius: var(--t-card); }
+  .g-cards p { min-width: 0; }
+  .g-cards p > span:first-child { display: block; font-size: var(--t-small); color: var(--t-muted); }
+  .g-table tbody tr { position: relative; }
+  .g-open { color: inherit; border-bottom: 2px solid; }
+  .g-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  :is(li, tr):has(> :first-child .g-open:hover) { outline: 2px solid var(--t-accent); }
+  .g-acts { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
+  .g-act { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
+  .g-act .g-field { width: 11rem; max-width: 100%; }
   .g-detail { display: flex; flex-wrap: wrap; gap: var(--t-space) calc(var(--t-space) * 2.4); margin-top: var(--t-space); }
   .g-detail > div { max-width: 100%; }
   .g-detail dt { font-size: var(--t-small); color: var(--t-muted); }
@@ -261,6 +364,7 @@ export const CSS = `
   :is(:focus-visible, .is-next) { ${RING} }
   .is-next:focus-visible { outline-offset: 9px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #111, 0 0 0 9px #fff; }
   @container (max-width: 40rem) {
+    .g-split { grid-template-columns: minmax(0, 1fr); }
     .g-table :is(tbody, tr, td), .g-table { display: block; }
     .g-table thead { display: none; }
     .g-table tr { padding: 0.8rem 0; border-top: var(--t-line-width) solid var(--t-border); }

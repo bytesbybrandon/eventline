@@ -25,9 +25,9 @@ test('the README lists the five checks by their titles, in the report\'s order',
 });
 
 test('the README\'s annotation examples are ones the engine reads', () => {
-  const rows = [...section('The front annotations').matchAll(/`@front\.(\w+)\(([^`]*)\)` \|$/gm)];
+  const rows = [...section('The front annotations').matchAll(/`@front\.(\w+)(?:\(([^`]*)\))?` \|$/gm)];
   assert.deepEqual(rows.map(([, name]) => name), Object.keys(FRONT.annotations));
-  for (const [, name, raw] of rows) {
+  for (const [, name, raw = null] of rows) {
     const said = FRONT.annotations[name].parse(raw, { report: (r) => assert.fail(`${name}: ${r.message}`) });
     assert.ok(said, name);
   }

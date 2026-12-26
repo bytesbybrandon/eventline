@@ -15,6 +15,7 @@ const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
 const { check } = createRequire(import.meta.url)('eventline-axi');
 const at = (file) => fileURLToPath(new URL(file, import.meta.url));
 const MODELS = ['../../productline/app/src/examples/frontline/tool-library.dsl', '../test/fixtures/billing-front.dsl', '../test/fixtures/flows.dsl'];
+const LAID_OUT = '../test/fixtures/tool-library.dsl'; // the mock's library, with cards, a side column, filters and row buttons
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-design-'));
 // Names longer than a phone is wide.
 const LONG = `actor Ann
@@ -29,7 +30,7 @@ fs.writeFileSync(path.join(dir, 'long.dsl'), LONG);
 const MOCKS = '../../../specs/068-frontline/mocks/models/';
 const largest = { ...PLAIN, ...Object.fromEntries(TOKENS.filter(([, kind]) => kind === 'dimension').map(([name, , , , [, max]]) => [name, `${max}px`])), 'color.canvas': '#777777', 'color.accent': '#ffee00', 'color.nav': '#808080' };
 const brand = (name) => fs.readFileSync(at(`${MOCKS}${name}.tokens.json`), 'utf8');
-const pages = [...MODELS.map((m) => [at(m)]), [path.join(dir, 'long.dsl')], [at(MODELS[0]), 'tool-library', brand('tool-library')], [at(MODELS[1]), 'billing', brand('billing')], [at(MODELS[0]), 'largest', writeTokens(largest)]].map(([m, tokens, text]) => {
+const pages = [...MODELS.map((m) => [at(m)]), [path.join(dir, 'long.dsl')], [at(LAID_OUT), 'tool-library', brand('tool-library')], [at(MODELS[1]), 'billing', brand('billing')], [at(LAID_OUT), 'largest', writeTokens(largest)]].map(([m, tokens, text]) => {
   const model = path.basename(m);
   const file = tokens ? `${model} in ${tokens}` : model;
   const r = frontline(fs.readFileSync(m, 'utf8'), { parse, check, file: model });
@@ -112,3 +113,23 @@ for (const { file, r, url } of pages) {
     });
   }
 }
+
+test('FR-029: a click anywhere on a row opens its screen, a button in the row does not, and the way back returns', async () => {
+  const model = fs.readFileSync(at(LAID_OUT), 'utf8').replace('part="Loans")', 'part="Loans") @front.opens("ToolPage")');
+  const out = path.join(dir, 'rows.html');
+  fs.writeFileSync(out, drawPage(frontline(model, { parse, check, file: 'rows.dsl' }), { file: 'rows.dsl' }));
+  const page = await open(pathToFileURL(out).href, { javaScriptEnabled: false });
+  const name = () => shown(page).locator('h1').textContent();
+  const corner = async (what) => { const box = await what.boundingBox(); await page.mouse.click(box.x + 5, box.y + box.height - 5); };
+  for (const [screen, row] of [['Catalogue', '.g-cards li'], ['My loans', '.g-table tbody tr']]) {
+    await page.goto(`${pathToFileURL(out).href}#top`);
+    await shown(page).getByRole('link', { name: screen, exact: true }).click();
+    const from = await name();
+    if (row.includes('tr')) { await shown(page).getByRole('button', { name: 'Cancel reservation' }).nth(1).click(); assert.equal(await name(), from); }
+    await corner(shown(page).locator(row).nth(1));
+    assert.equal(await name(), 'ToolPage', screen);
+    await shown(page).getByRole('link', { name: `Back to ${screen}` }).click();
+    assert.equal(await name(), from);
+  }
+  await page.context().close();
+});
