@@ -94,6 +94,7 @@ test('@awaits, @append and @returns offer the names that work there, and the che
   assert.deepEqual(labels('context C {\n  description: x\n  boundary D(id)\n}\nu -> go(id) in C.D(id) @append(|)'), ['D']);
   assert.equal(labels('u -> go(id) @append(|)'), null, 'a command that reads nothing');
   assert.equal(labels('u -> go(id) @returns(|)'), null, 'a command with no branch yet');
+  assert.deepEqual(labels('u -> go(id) @returns(|)\n  -[id]-> [went { id }]\n  -[default]-> [done]'), ['went', 'done'], 'the short arrow');
   assert.equal(labels('u -> go(id) @append(|)\n  on [went(id)] @note("open'), null, 'a statement whose end cannot be read');
   for (const place of ['~', 'left | ~', 'Gone { id } from ~']) assert.deepEqual(labels(own(`@returns(${place})`)), ['left', 'went', 'done'], place);
   assert.equal(labels(own('@returns(L~ { id } from left)')), null, 'the name of a shape is new');
