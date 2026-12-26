@@ -4,13 +4,13 @@
 
 ## Decisions
 
-1. **One pure function decides an edit.** `settle(text, seen, gap, answer)` in `src/lib/frontline-gaps.ts` returns the new text, or the line to copy and why. It finds the element by the gap's line, not its name, so equal names and codes are told apart.
+1. **One pure function decides an edit.** `settle(text, seen, gap, ask)` in `src/lib/frontline-fix.ts` returns the new text, or the line to copy and why. It finds the element by the gap's line, not its name, so equal names and codes are told apart.
 2. **The engine judges the edit.** For a new annotation, `settle` tries the place after each line of the element, from the first, and keeps the first one that passes FR-003. For a code in an existing `@front.message(...)`, it edits that annotation, and offers the line to copy when the annotation runs over several lines. The tries are bounded by the element's lines, and they run only on a press.
 3. **The landing page keeps its answers map** and calls the same writer, so there is one place that writes annotations.
 4. **Edits reach the text through the editor's `apply`**, as the smallest changed range. That gives one browser undo step. The Undo button applies the reverse of the last change the same way.
 5. **The shared editor is used as it is.** `src/components/model`, `src/lib/model`, `src/lib/eventline-app.ts` and eventline's `site/app` leave the frontline build's forbidden list; productline's store, panels and pages stay on it. The editor gets a new key per example, so one model's undo never reaches another's. `frontline.css` gives it frontline's look from outside: full height, no rounded box, no resize grip. Its completion needs the parsed model, so the adapter returns that too.
 6. **The hidden pane is clipped**, with `aria-hidden` and its text box out of the tab order, because `display: none` and `inert` damage undo. One key handler ignores undo and redo in full screen.
-7. **The width and the hidden state** use `prefKey` in local storage, as the drawers do.
+7. **The width and the hidden state** are in local storage under frontline's own keys, since `prefKey` would give them archline's name.
 8. **Marks are a layer beside the editor**, placed by its line height and moved by listening for its scroll from the outside, so the editor's files stay as they are. Lines do not wrap in it, so a line's place is its number times the line height.
 9. **What a line belongs to** comes from the drawn parts' first and last lines and the findings' lines, in a pure function with tests.
 
@@ -22,7 +22,8 @@ Under `products/productline/app/`.
 
 | File | Change | In |
 |---|---|---|
-| `src/lib/frontline-gaps.ts`, `test/frontline-gaps.test.js` | `settle`, and the fixtures, shapes and hand edits as tests | A |
+| `src/lib/frontline-fix.ts`, `test/frontline-fix.test.js` | New: `settle`, and the fixtures, shapes and hand edits as tests. It calls the writer in `frontline-gaps.ts`, and stands apart so that `/` does not load it | A |
+| `src/hooks/use-fixes.ts`, `src/components/frontline/Fix.tsx` | New: an action's write, Undo and focus, and its control | A |
 | `src/components/frontline/Coverage.tsx` | The controls under each gap | A |
 | `src/components/frontline/ModelPane.tsx` | New: the editor, the handle, hide and show | A |
 | `src/hooks/use-model-pane.ts` | New: the width and the hidden state | A |

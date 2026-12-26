@@ -1,6 +1,6 @@
 # Feature Specification: fix a gap in frontline's app
 
-**Branch**: `feat/frontline-app-fixes` | **Created**: 2026-12-25 | **Status**: Draft, at review with [plan.md](./plan.md)
+**Branch**: `feat/frontline-app-fixes` | **Created**: 2026-12-25 | **Status**: Approved 2026-12-25 with [plan.md](./plan.md)
 
 **Input**: The owner wants the parts of the app mock that spec 075 left out (its "What the engine cannot feed", items 5, 6 and 9): the corrective actions, the adjustable panes, and the line marks.
 The mock is `specs/068-frontline/mocks/app` on `origin/chore/dev-all-products`.
@@ -158,7 +158,10 @@ Compared control by control with `index.html`, `app.js`, `resize.js`, `source.js
 The app also has things the mock lacks, and they stay: an editable model, four examples, the wireframe page, eventline's findings, the "other gaps", and the elements with no screen.
 The "other gaps", such as "accountId typed by the person", have no action in the mock and get none here.
 
-## Questions
+## Questions, answered 2026-12-25
+
+All three recommendations were accepted, and FR-016 stays.
+Added: when one part of a suggestion has no safe place, nothing is written and every line is shown, so no suggestion is half written.
 
 1. **What does one press put on a suggested screen?** Recommended: the whole suggestion, all its lines in one step with one Undo, because measurement 6 shows that one part alone breaks it up. The button names every part. The other choice is one line per press, as in the mock, and then the leftover parts are suggested elsewhere.
 2. **Which screens may "Put it on" offer?** The mock's button names an existing screen that was chosen by hand; the engine can only suggest a new one. Recommended: the button uses the engine's suggestion, and a small select beside it offers the model's stated screens. Without the select, a visitor who wants the button on an existing page must edit the line by hand.
