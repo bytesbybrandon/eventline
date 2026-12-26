@@ -43,13 +43,14 @@ All but `read` and `recorded` are the kernel's own names for what an extension's
 ## An extension's annotations
 
 The app passes a list of these; the file that holds them is data and imports nothing.
-The shape is agreed with the frontline engine's work (spec 080) before PR C is built.
+The shape is agreed with the frontline engine's work (spec 080).
+frontline's file has its own entry in the package's `exports`, `./annotations`, so an editor loads it without the engine, and frontline's rules read names and forms from it.
 
 | Field | Meaning |
 |---|---|
 | `namespace`, `name` | such as `front` and `message` |
 | `on`, `form`, `about` | as above |
-| `values` | a list of fixed words, or one of `refusals`, `parameters`, `screens` and `text`, which completion fills from the statement or the model |
+| `values` | a list of fixed words, or one of `refusals`, `parameters`, `screens` and `text`, which completion fills from the statement or the model; `[]` when the annotation takes nothing, whose `form` is `''` |
 
 `refusals` gives the command's codes with no text yet, `parameters` the statement's own, `screens` the names `@trigger(type=ui)` uses.
 These cover `@front.message` and `@front.empty` today, and the facts spec 080 proposes: `cards`, `aside`, `opens` and `session`.
