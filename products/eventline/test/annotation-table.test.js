@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { KINDS } = require('@productline/kernel').ids;
 const { parse, check, ANNOTATION_TABLE, ANNOTATIONS } = require('../lib/index.js');
+const filled = require('./fixtures/annotation-forms.js');
 
 const REST = 'event went { id }\nreadmodel V(id) = [went*(id)] => {\n  n: count(went*(id))\n}\n';
 /* A model with one annotation on one kind of element; the command states no boundary, as @split asks. */
@@ -21,9 +22,7 @@ const HOSTS = {
   read: (a) => `user -> go(id)\nfrom [V(id) ${a}]\n  --[default]--> [went { id }]\n${REST}`,
   recorded: (a) => `user -> go(id)\n  --[default]--> [went { id } ${a}]\n${REST}`,
 };
-/* The names a form stands for, filled with ones the host has. */
-const FILL = { awaits: '(go)', append: '(went)', returns: '(went)', tags: '(one: id)' };
-const written = (name) => `@${name}${FILL[name] || ANNOTATION_TABLE[name].form.replace('|', '')}`;
+const written = (name) => `@${filled(name)}`;
 const MISPLACED = /^(unknown-annotation|confidence-placement|tags-on-recording|optional-on)$/;
 
 test('the table lists places the kernel names, and the two inside a statement', () => {

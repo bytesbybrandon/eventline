@@ -1,9 +1,10 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js').KEYWORDS, require('../../lib/keywords.js').SERVICE_KINDS, require('./editing.js').comments, require('./editing.js').inBlock);
-  else root.EventlineComplete = factory(root.eventline.KEYWORDS, root.eventline.SERVICE_KINDS, function (text) { return root.EventlineEditing.comments(text); }, function (text, caret) { return root.EventlineEditing.inBlock(text, caret); });
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (KEYWORDS, SERVICE_KINDS, comments, inBlock) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../../lib/keywords.js'), require('./editing.js').comments, require('./editing.js').inBlock);
+  else root.EventlineComplete = factory(root.eventline, function (text) { return root.EventlineEditing.comments(text); }, function (text, caret) { return root.EventlineEditing.inBlock(text, caret); });
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (words, comments, inBlock) {
   'use strict';
 
+  var KEYWORDS = words.KEYWORDS, SERVICE_KINDS = words.SERVICE_KINDS, ANNOTATIONS = words.ANNOTATION_TABLE;
   var MAX = 8;
 
   function snip(label, insert, caret) {
@@ -24,8 +25,10 @@
     snip('event', 'event event-name { id }', 6),
     snip('extension', 'extension  {\n}', 10),
   ];
+  var OUTSIDE = Object.create(null); // by keyword: what the parser takes only outside a context
   // any keyword without a template above gets a plain one, so a new keyword is offered without an edit here
   KEYWORDS.forEach(function (k) {
+    OUTSIDE[k.word] = k.outside;
     if (!SNIPPETS.some(function (s) { return s.label === k.word; })) SNIPPETS.push(snip(k.word, k.word + ' ', k.word.length + 1));
   });
 
@@ -122,8 +125,13 @@
    */
   function follows(st, line) {
     if (st.open.closed) return true;
-    if (!REACTS.test(st.open.word)) return !FROM.test(line) && (HEAD.test(line) || ARROWED.test(line));
+    if (!REACTS.test(st.open.word)) return HEAD.test(line) || ARROWED.test(line);
     return OUTCOME.test(st.text.slice(st.open.start, st.at).replace(/\/\/[^\n]*/g, ''));
+  }
+
+  /* An event of a list that is not indented, such as `went { id }`: no arrow on its line, and none starts the next. */
+  function isListed(st, line) {
+    return !/->|--?\[/.test(line) && !/^\s*(?:->|--?\[|from\b)/.test(st.text.slice(st.at + line.length + 1));
   }
 
   /**
@@ -138,7 +146,7 @@
    * - Caching: none
    */
   function recovers(st, line, indent) {
-    return indent <= st.open.indent && !FROM.test(line) && !CLAUSE.test(line) && (HEAD.test(line) || ARROWED.test(line));
+    return indent <= st.open.indent && !FROM.test(line) && !CLAUSE.test(line) && (HEAD.test(line) || (ARROWED.test(line) && !isListed(st, line)));
   }
 
   /**
@@ -159,6 +167,13 @@
     return (indent <= st.open.indent && !FROM.test(line)) || follows(st, line);
   }
 
+  /* The line's first "{" that is not in a string or a comment, or -1. */
+  function braceAt(line) {
+    BRACKET.lastIndex = 0;
+    for (var m; (m = BRACKET.exec(line)) && m[0] !== '//';) if (m[0] === '{') return m.index;
+    return -1;
+  }
+
   function endOpen(st, at) {
     if (st.open) st.open.end = at;
     st.open = null; st.depth = 0;
@@ -176,7 +191,7 @@
    * - Caching: none
    */
   function enterContext(st, line) {
-    var i = line.indexOf('{');
+    var i = braceAt(line);
     if (i < 0) return;
     st.context = /^context\s+([\w-]+)/.exec(st.text.slice(st.open.start, st.at + i))[1]; // its name may be on the line above
     endOpen(st, st.at + i + 1);
@@ -314,6 +329,9 @@
     return f.item.length === 3 ? 'params' : f.item[4] === 'in' ? 'keys' : undefined;
   }
 
+  /* Right after `key=` of an annotation. */
+  function inValue(f) { return f.what === 'annotation' && f.item.length === 2 && last(f) === '='; }
+
   /* What an opening bracket holds, by the frame it opens in. A frame that is not here holds nothing completion knows. */
   var OPENS = {
     top: function (f, open, word) {
@@ -346,10 +364,11 @@
   function push(st, open) {
     var f = st.frame, opens = !f.note && OPENS[f.what];
     st.frame = {
+      note: '', name: f.note, // the annotation a bracket belongs to
       what: f.note ? 'annotation' : opens && opens(f, open, st.word),
       item: [], up: f, of: ownerOf(f), tags: f.what === 'facts' && !st.word, nested: f.what === 'guard',
     };
-    f.note = false;
+    f.note = '';
   }
 
   /**
@@ -383,10 +402,11 @@
    */
   function noteFact(st, t) {
     var f = st.frame, fact = st.facts[st.facts.length - 1];
-    if (f.what !== 'facts' && f.what !== 'reads') return;
+    if (!/^(?:facts|reads)$/.test(f.what)) return;
     if (!f.item.length) { if (isWord(t)) st.facts.push({ name: t, alias: null, many: false }); return; }
     if (!fact) return; // a star or an alias with no name before it
-    if (t === '*') fact.many = true;
+    if (last(f) === '.') fact.name += '.' + t; // Context.View, as a guard writes it
+    else if (t === '*') fact.many = true;
     else if (last(f) === 'as') fact.alias = t;
   }
 
@@ -404,12 +424,16 @@
   function readToken(st, t) {
     if (/[([{]$/.test(t)) return push(st, t);
     if (/^[\])}]/.test(t)) return pop(st, t);
-    if (t[0] === '@') { st.frame.note = st.noted = true; return; }
-    st.frame.note = false;
+    if (t[0] === '@') { st.frame.note = t.slice(1); st.noted = true; return; }
+    st.frame.note = '';
     if (t === ',' && st.frame.up) { st.frame.item = []; return; }
     noteFact(st, t);
     st.frame.item.push(t);
   }
+
+  var UNCLOSED = /^"(?!(?:[^"\\]|\\.)*"$)/;
+  /* A quote just opened after `key=` holds that key's value; any other open string is free text. */
+  function quotedValue(st, t) { return t === '"' && inValue(st.frame) ? st : null; }
 
   /**
    * The frames open at the end of a statement's text, or null when that end is in a string or a comment.
@@ -423,7 +447,7 @@
    * - Caching: none
    */
   function frameAt(text, word) {
-    var st = { word: word, frame: { what: 'top', item: [], up: null }, facts: [], noted: false };
+    var st = { word: word, frame: { what: 'top', item: [], up: null, note: '' }, facts: [], noted: false };
     TOKEN.lastIndex = 0;
     for (var m; (m = TOKEN.exec(text));) {
       var t = m[0];
@@ -431,9 +455,8 @@
         var eol = text.indexOf('\n', m.index);
         if (eol < 0) return null;
         TOKEN.lastIndex = eol;
-      } else if (t[0] === '"' && !/^"(?:[^"\\]|\\.)*"$/.test(t)) {
-        if (TOKEN.lastIndex === text.length) return null;
-      } else readToken(st, t);
+      } else if (!UNCLOSED.test(t)) readToken(st, t);
+      else if (TOKEN.lastIndex === text.length) return quotedValue(st, t);
     }
     return st;
   }
@@ -456,7 +479,7 @@
   }
 
   /* What goes between two brackets or commas, by frame: the place when nothing of the item is written yet. */
-  var EMPTY = { facts: 'event', recorded: 'event', reads: 'read model', args: 'parameter', keys: 'parameter', fields: 'field', steps: 'step', types: 'type', guard: 'guard' };
+  var EMPTY = { annotation: 'annotation key', facts: 'event', recorded: 'event', reads: 'read model', args: 'parameter', keys: 'parameter', fields: 'field', steps: 'step', types: 'type', guard: 'guard' };
   /* What goes after a word or an arrow of the statement itself. */
   var arrow = function (f, st) { return REACTS.test(st.word) ? afterArrow(f) : null; };
   var AFTER = table({
@@ -474,6 +497,7 @@
     args: function (f) { return last(f) === '#' ? (f.tags ? 'tag' : null) : f.item[0] === '#' && last(f) === ':' ? 'parameter' : null; },
     params: function (f) { return last(f) === ':' ? 'type' : null; },
     service: function (f) { return last(f, 2) === 'kind' && last(f) === ':' ? 'service kind' : null; },
+    annotation: function (f) { return inValue(f) ? 'annotation value' : null; },
     guard: function (f) { return /^[!<>=&|+*/%-]$/.test(last(f)) ? 'guard' : null; },
   };
 
@@ -551,7 +575,67 @@
     return { place: place === 'start' && rest.word === '' ? 'trigger' : place, frame: st.frame, facts: st.facts };
   }
 
+  var ELEMENTS = table({ view: 'view', readmodel: 'view', policy: 'policy', every: 'policy', cron: 'policy', from: 'policy', boundary: 'boundary', event: 'event', context: 'context', actor: 'actor', service: 'service', worker: 'worker' });
+  var has = function (f, t) { return f.item.indexOf(t) >= 0; };
+  /* Where the parser takes an annotation on a statement: after a command's boundary and before its on, from or first branch, before a policy's own from and arrow, after the rest. */
+  var READY = table({
+    command: function (f, word, after) { return last(f) === ')' && !/^\s*in\s/.test(after) && !has(f, 'on') && !has(f, 'from') && !has(f, '-->'); },
+    policy: function (f, word, after) {
+      if (has(f, '->') || has(f, '-->') || /^\s*\{/.test(after)) return false;
+      return word === 'from' ? last(f) === ']' : !has(f, 'from');
+    },
+    view: function (f) { return last(f) === '}' && has(f, '=>'); },
+    boundary: function (f) { return last(f) === ')'; },
+  });
+
+  /**
+   * The kind of element a statement declares so far.
+   */
+  function kindAt(f, word) {
+    if (word) return f.item.length > 1 ? ELEMENTS[word] : null;
+    if (isCommand(f)) return 'command';
+    return f.item.length && !(f.item[0] in OUTSIDE) ? 'policy' : null; // a keyword with no name yet starts no policy
+  }
+
+  /**
+   * That kind where the parser takes an annotation on it, or null.
+   */
+  function elementAt(f, word, after) {
+    var on = kindAt(f, word);
+    if (!on) return null;
+    var ready = READY[on] ? READY[on](f, word, after) : on === 'context' || !/^\s*\{/.test(after); // its block comes first
+    return ready ? on : null;
+  }
+
+  /**
+   * What an annotation written here goes on: an element, a fact in from [...] or an event where it is recorded; null where it goes nowhere.
+   */
+  function annotated(st, after) {
+    var f = st.frame;
+    if (f.what === 'top') return elementAt(f, st.word, after);
+    if (!f.item.length || has(f, 'as') || st.word === 'scenario' || /^\s*[({]/.test(after)) return null;
+    return f.what === 'reads' ? 'read' : f.what === 'recorded' ? 'recorded' : null;
+  }
+
+  /**
+   * The place after an "@": the frame it stands in and what it goes on.
+   */
+  function annotationIn(s, text, after) {
+    if (/^(?:attribute|scenario)$/.test(s.word)) return { place: null };
+    var rest = afterPolicyName(text);
+    var st = frameAt(rest.text, rest.word === undefined ? s.word : rest.word);
+    var on = st && annotated(st, after);
+    return { place: on ? 'annotation' : null, on: on, frame: st && st.frame, facts: [] };
+  }
+
   var DOTTED = { boundary: 1, 'read model': 1, command: 1, step: 1 };
+
+  /* The text without the context's name before its last dot, with that name; null after any other dot. */
+  function undotted(before) {
+    var dot = /(?:^|[^\w.@-])([A-Za-z_][\w-]*)\.$/.exec(before);
+    if (dot) return { text: before.slice(0, -dot[1].length - 1), context: dot[1] };
+    return /\.$/.test(before) ? null : { text: before, context: null };
+  }
 
   /* The statement at the caret, unless what is typed there is in a block comment or a number. */
   function statementTyped(text, caret, typed) {
@@ -575,11 +659,16 @@
     var s = statementTyped(text, caret, typed);
     if (!s) return out;
     var before = uncommented(text).slice(s.start, out.from);
-    var dot = /(?:^|[^\w.@-])([A-Za-z_][\w-]*)\.$/.exec(before);
-    if (/[@.]$/.test(before) && !dot) return out;
-    var p = placeIn(s, dot ? before.slice(0, -dot[1].length - 1) : before);
-    if (dot && !DOTTED[p.place]) return out;
-    return Object.assign(out, p, { statement: s, qualifier: dot ? dot[1] : null });
+    var note = /@((?:[a-z][\w-]*\.)?)$/.exec(before); // a namespace is part of the name typed
+    if (note) {
+      out.from -= note[1].length; out.typed = note[1] + typed;
+      return Object.assign(out, annotationIn(s, before.slice(0, note.index), text.slice(caret)), { statement: s });
+    }
+    var u = undotted(before);
+    if (!u) return out;
+    var p = placeIn(s, u.text);
+    if (u.context && !DOTTED[p.place]) return out;
+    return Object.assign(out, p, { statement: s, qualifier: u.context });
   }
 
   /* ---------------------------------------------------------------- the names of a model */
@@ -658,6 +747,11 @@
     });
   }
 
+  /* The namespaced annotations the model writes, by what they go on (FR-023). */
+  function addNamespaced(add, on, x) {
+    (x.namespaced || []).forEach(function (a) { add('@' + on, a.namespace + '.' + a.name, null, { brackets: a.raw !== null }); });
+  }
+
   var LISTED = [['commands', 'command'], ['views', 'read model'], ['boundaries', 'boundary'], ['actors', 'actor'], ['services', 'service'], ['workers', 'worker']];
 
   /**
@@ -677,6 +771,9 @@
     addEvents(names.add, model);
     LISTED.forEach(function (p) {
       (model[p[0]] || []).forEach(function (x) { names.add(p[1], x.name, x.context, { line: x.line, keys: x.params }); });
+    });
+    [['commands', 'command'], ['views', 'view'], ['policies', 'policy'], ['boundaries', 'boundary'], ['declarations', 'event'], ['contexts', 'context'], ['actors', 'actor'], ['services', 'service'], ['workers', 'worker']].forEach(function (p) {
+      (model[p[0]] || []).forEach(function (x) { addNamespaced(names.add, p[1], x); });
     });
     addPolicies(names.add, model);
     addCommandParts(names.add, model);
@@ -729,9 +826,7 @@
 
   /* ---------------------------------------------------------------- what each place offers */
 
-  var TYPES = ['text', 'number', 'id', 'datetime', 'yesno', 'list[T]'];
-  // what the parser takes only outside a context
-  var TOP_ONLY = { system: 1, context: 1, extension: 1, flow: 1 };
+  var TYPES = words.USUAL_TYPES;
   var byLabel = function (a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; };
   var option = function (label, kind) { return { label: label, kind: kind, insert: label, caretOffset: label.length }; };
   var firstWords = function (text) {
@@ -770,7 +865,7 @@
     if (c.qualifier) return contexts.indexOf(c.qualifier) >= 0 ? [{ label: n.label, context: c.qualifier }] : [];
     if (contexts.indexOf(here) >= 0) return [{ label: n.label, context: here }];
     if (n.kind === 'event' || contexts.length < 2) return [{ label: n.label, context: contexts[0] }];
-    return contexts.filter(Boolean).map(function (x) { return { label: x + '.' + n.label, context: x }; });
+    return contexts.map(function (x) { return { label: x ? x + '.' + n.label : n.label, context: x }; }); // the bare name is the top level's
   }
 
   /**
@@ -937,8 +1032,112 @@
     return SNIPPETS.filter(function (t) {
       if (t.label === 'scenario' || (s.next && s.next.word === 'scenario')) return checks && t.label === 'scenario';
       if (t.label === 'system' && /^\s*system\s+[A-Za-z_]/m.test(c.text)) return false;
-      return !(s.context && TOP_ONLY[t.label]);
+      return !(s.context && OUTSIDE[t.label]);
     }).sort(byLabel);
+  }
+
+  /* What may be written more than once on one element. */
+  var REPEATS = { accept: 1, correlate: 1, dedupe: 1, hotspot: 1, link: 1, note: 1, trigger: 1 };
+  /**
+   * Whether the statement cannot take this annotation: a boundary states its commands' split, and tags are fields of the event.
+   */
+  function refused(c, name) {
+    if (name === 'split') return c.on === 'command' && c.frame.item[4] === 'in';
+    return name === 'tags' && c.frame.item.indexOf('}') < 0;
+  }
+
+  /* `Name @` starts a policy only when the name is an event's; after an actor or an outside system comes a command. */
+  function startsCommand(c) {
+    return c.on === 'policy' && c.frame.item.length === 1 && !c.names.some(function (n) { return n.kind === 'event' && n.label === c.frame.item[0]; });
+  }
+
+  /**
+   * The annotations already written on what the caret's goes on: the statement's own, or those of its fact or event.
+   */
+  function writtenNotes(c) {
+    var at = c.from - c.statement.start - 1, own = c.own;
+    if (c.on === 'read' || c.on === 'recorded') own = /[^,[]*$/.exec(own.slice(0, at))[0] + /^[^,\]]*/.exec(own.slice(at + 1 + c.typed.length))[0];
+    else own = own.slice(0, at) + own.slice(at + 1 + c.typed.length);
+    return own.match(/@[\w-]+(?:\.[\w-]+)?/g) || [];
+  }
+
+  /**
+   * One annotation as an option: its name and its form, or the name alone before a bracket its form has too.
+   */
+  function noteOption(c, name, form, kind) {
+    var open = (/^[(<]/.exec(c.after) || [''])[0];
+    if (open && open !== form[0]) return null;
+    var at = open ? -1 : form.indexOf('|');
+    var o = option(name, kind);
+    if (at >= 0) { o.insert = name + form.replace('|', ''); o.caretOffset = name.length + at; }
+    return o;
+  }
+
+  /**
+   * The table's annotations for this place, then the app's extensions, then the namespaced ones the model already uses.
+   */
+  function annotations(c) {
+    if (startsCommand(c)) return [];
+    var written = writtenNotes(c);
+    var out = Object.keys(ANNOTATIONS).filter(function (n) {
+      return ANNOTATIONS[n].on.indexOf(c.on) >= 0 && !refused(c, n) && (REPEATS[n] || written.indexOf('@' + n) < 0);
+    }).map(function (n) { return noteOption(c, n, ANNOTATIONS[n].form, 'annotation'); });
+    (c.extensions || []).forEach(function (e) { if (e.on.indexOf(c.on) >= 0) out.push(Object.assign(noteOption(c, e.namespace + '.' + e.name, e.form, 'annotation') || {}, { about: e.about })); });
+    c.names.forEach(function (n) { if (n.kind === '@' + c.on) out.push(noteOption(c, n.label, n.brackets ? '(|)' : '', 'used in this model')); });
+    var seen = table();
+    return out.filter(function (o) { return o && o.label && !seen[o.label] && (seen[o.label] = true); });
+  }
+
+  var KEY = /[A-Za-z]\w*=/g;
+
+  /* A command's refusal codes that have no text in this annotation yet. */
+  function untold(c) {
+    return (c.own.match(/\breject\s+[A-Za-z_]\w*/g) || []).map(function (r) { return r.split(/\s+/)[1]; })
+      .filter(function (r) { return c.own.indexOf(r + '=') < 0; })
+      .map(function (r) { return Object.assign(option(r, 'refusal'), { insert: r + '=""', caretOffset: r.length + 2 }); });
+  }
+
+  /* The screens the model's triggers name. */
+  function screens(c) {
+    return (uncommented(c.text).match(/@trigger\([^)]*\)/g) || []).filter(function (t) { return /\btype\s*=\s*"?ui\b/.test(t); })
+      .map(function (t) { return (/\bname\s*=\s*"([^"]*)"/.exec(t) || [])[1]; }).filter(Boolean)
+      .map(function (n) { return option(n, 'screen'); }).sort(byLabel);
+  }
+
+  /* What an extension's annotation takes, when its list is not fixed words (FR-022). */
+  var FILLS = table({ refusals: untold, parameters: parameters, screens: screens });
+
+  /**
+   * What an annotation of an extension the app passed in takes.
+   */
+  function extensionValues(c, name) {
+    var e = (c.extensions || []).filter(function (x) { return x.namespace + '.' + x.name === name; })[0];
+    if (!e) return [];
+    if (typeof e.values !== 'string') return e.values.map(function (v) { return option(v, 'value of @' + name); });
+    return FILLS[e.values] ? FILLS[e.values](c) : [];
+  }
+
+  /**
+   * The bare values of an annotation, or its keys that are not written yet.
+   */
+  function noteKeys(c) {
+    var name = c.frame.name, a = table(ANNOTATIONS)[name];
+    if (!a) return extensionValues(c, name);
+    var keyed = /^\s*=/.test(c.after); // the word before an "=" is a key, so only a value written as one fits
+    if (a.values._) return a.values._.filter(function (v) { return !keyed || v.indexOf('=') > 0; }).map(function (v) { return option(keyed ? v.split('=')[0] : v, 'value of @' + name); });
+    var inside = /[^(]*$/.exec(c.text.slice(0, c.from))[0] + /^[^)]*/.exec(c.after)[0], seen = table();
+    return (a.form.match(KEY) || []).concat(Object.keys(a.values).map(function (k) { return k + '='; })).filter(function (k) {
+      return !seen[k] && (seen[k] = true) && inside.indexOf(k) < 0;
+    }).map(function (k) {
+      var o = option(k, 'key of @' + name);
+      return keyed ? Object.assign(o, { insert: k.slice(0, -1), caretOffset: k.length - 1 }) : o;
+    });
+  }
+
+  /* The fixed words of the key before the caret. */
+  function noteValues(c) {
+    var a = table(ANNOTATIONS)[c.frame.name], key = c.frame.item[0];
+    return ((a && table(a.values)[key]) || []).map(function (v) { return option(v, 'value of ' + key); });
   }
 
   /* One entry per place: what it offers, in order. */
@@ -962,13 +1161,16 @@
     parameter: parameters,
     field: fields,
     tag: tags,
+    annotation: annotations,
+    'annotation key': noteKeys,
+    'annotation value': noteValues,
     guard: guards,
     refusal: refusals,
     type: types,
     'service kind': function () { return SERVICE_KINDS.map(function (k) { return option(k, 'service kind'); }).sort(byLabel); },
   };
-  var FIXED = { 'service kind': 1 }; // every value is offered, at once
-  var ALL = { 'service kind': 1, type: 1 }; // short lists that are never cut
+  var FIXED = { 'service kind': 1, annotation: 1, 'annotation key': 1, 'annotation value': 1 }; // every value is offered, at once
+  var ALL = { 'service kind': 1, type: 1, annotation: 1, 'annotation key': 1, 'annotation value': 1 }; // short lists that are never cut
   // places where the typed word may be a name nothing has yet, so Enter must not swap in one that exists
   var FRESH = { start: 1, event: 1, trigger: 1, published: 1, refusal: 1, type: 1, field: 1, worker: 1, arrow: 1 };
 
@@ -1009,6 +1211,13 @@
     return (text.match(new RegExp('(?:^|[^\\w-])' + typed.replace(/[^\w-]/g, '\\$&') + '(?![\\w-])', 'g')) || []).length > 1;
   }
 
+  /* The option with its sentence, when there is one: an extension's own, a keyword's or an annotation's. */
+  function explained(p, it, about) {
+    var from = about && { annotation: about.annotations, start: about.keywords }[p.place];
+    var text = it.about || (from && /^(?:snippet|annotation)$/.test(it.kind) && table(from)[it.label]);
+    return text ? Object.assign({}, it, { about: text }) : it;
+  }
+
   /**
    * Whether a list opens: in a known place, once a word is begun, on Ctrl+Space, or at once where every value is known.
    *
@@ -1027,7 +1236,8 @@
 
   /**
    * Autocomplete suggestions at the caret: what its place takes, or null. `names` is a list from namesFrom, or a function that gives one,
-   * called only where names can be offered. `fresh` says the typed word may be a new name: Enter then accepts only an option the arrows chose.
+   * called only where names can be offered. `about` is the library's EXPLANATIONS, once the app has them, and `extensions` the
+   * annotations of other tools. `fresh` says the typed word may be a new name: Enter then accepts only an option the arrows chose.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -1042,11 +1252,12 @@
     p.text = o.text;
     p.after = o.text.slice(o.caret);
     if (!opens(p, o.forced)) return null;
+    p.extensions = o.extensions;
     p.own = uncommented(o.text).slice(p.statement.start, p.statement.end).replace(/\/\/[^\n]*/g, blank);
     p.names = (typeof o.names === 'function' ? o.names() : o.names) || [];
     var options = SOURCES[p.place](p);
     if (!o.forced && finished(options, p.typed, o.text)) return null;
-    var items = matching(options, p.typed).slice(0, ALL[p.place] ? Infinity : MAX);
+    var items = matching(options, p.typed).slice(0, ALL[p.place] ? Infinity : MAX).map(function (it) { return explained(p, it, o.about); });
     return items.length ? { from: p.from, to: o.caret, items: items, fresh: !!FRESH[p.place] } : null;
   }
 

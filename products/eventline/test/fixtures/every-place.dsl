@@ -33,7 +33,7 @@ scenario "too many" {
   then reject LOAN_LIMIT
 }
 
-Librarian -> returnTool(toolId: id, memberId: id) in Loan(toolId)
+Librarian -> returnTool(toolId: id, memberId: id) in Loan(toolId) @trigger(type=ui, name="Returns desk")
   on [tool-reserved*(toolId)]
   --[count(tool-reserved) == 0]--> reject NOT_OUT
   --[default]--> [tool-returned { toolId, memberId }]

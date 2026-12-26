@@ -90,13 +90,18 @@ export function ModelEditor(p: Props) {
   const [list, setList] = useState<Suggestion | null>(null);
   const [active, setActive] = useState(0);
   const inserting = useRef(false);
+  // Where the last typed key asked for suggestions, until a key, a click or leaving ends that question.
+  const asked = useRef<{ text: string; caret: number } | null>(null);
   const escAt = useRef(0);
   const names = useMemo(() => (p.names ? namesFrom(p.names) : []), [p.names]);
   const html = useMemo(() => paint(p.text, blockSpans(p.text)) + "\n", [p.text]);
 
   const rows = useMemo(() => p.text.split("\n"), [p.text]);
 
-  const close = useCallback(() => setList(null), []);
+  const close = useCallback(() => {
+    asked.current = null;
+    setList(null);
+  }, []);
 
   // Where character `at` lands in the text box, laid out in the hidden probe, which is emptied after.
   const measureAt = (at: number, ch: string) => {
@@ -113,6 +118,7 @@ export function ModelEditor(p: Props) {
   const openList = (forced: boolean) => {
     const t = ta.current!;
     if (t.readOnly || t.selectionStart !== t.selectionEnd) return close();
+    asked.current = { text: t.value, caret: t.selectionStart };
     const r = suggest({ text: t.value, caret: t.selectionStart, names, forced });
     setList(r);
     setActive(r?.fresh ? -1 : 0);
@@ -133,7 +139,9 @@ export function ModelEditor(p: Props) {
     const it = list!.items[i];
     close();
     ta.current!.focus();
-    applyEdit({ from: list!.from, to: list!.to, insert: it.insert, selStart: list!.from + it.caretOffset, selEnd: list!.from + it.caretOffset }, true);
+    // Quiet, unless the caret now stands inside the option's brackets, where words may be known.
+    const inside = /\W$/.test(it.insert.slice(0, it.caretOffset));
+    applyEdit({ from: list!.from, to: list!.to, insert: it.insert, selStart: list!.from + it.caretOffset, selEnd: list!.from + it.caretOffset }, !inside);
   };
 
   useImperativeHandle(p.handle, () => ({
@@ -154,6 +162,7 @@ export function ModelEditor(p: Props) {
   // The keys of an open list (FR-032); false lets the key reach the text.
   const listKey = (ev: Key) => {
     const n = list!.items.length;
+    if (ev.key.startsWith("Arrow")) asked.current = null; // a choice under way is not replaced
     if (ev.key === "ArrowDown") setActive((a) => (a + 1) % n);
     else if (ev.key === "ArrowUp") setActive((a) => (a > 0 ? a : n) - 1);
     else if ((ev.key === "Tab" || ev.key === "Enter") && !ev.shiftKey && !modified(ev)) {
@@ -229,6 +238,12 @@ export function ModelEditor(p: Props) {
     marks.current!.style.transform = `translateY(${-t.scrollTop}px)`;
   };
 
+  // The names come from the last parse, which ends after the key that asked: ask once more with the new ones.
+  useEffect(() => {
+    const t = ta.current!, q = asked.current;
+    if (q && document.activeElement === t && t.value === q.text && t.selectionStart === q.caret) openList(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names]);
   useLayoutEffect(placeList, [placeList, active]);
   useLayoutEffect(() => {
     if (list) listEl.current?.children[active]?.scrollIntoView({ block: "nearest" });
