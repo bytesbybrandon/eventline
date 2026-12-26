@@ -151,7 +151,7 @@ test('a hostile file is a problem or ignored, never a throw', () => {
 test('FR-022: no text of a hostile shadow, line height or other value reaches the page', () => {
   const good = { color: '#000000', offsetX: 0, offsetY: 0, blur: 0, spread: 0 };
   for (const bad of ['1;} body{display:none', '</style><script>alert(1)</script>', 'url(https://evil.example/x)', 'var(--x)', 'calc(1px)', '1.5 !important', ['1.5'], { toString: 'x' }, true, null]) {
-    for (const [name, $value] of [['font.line-height', bad], ['shadow.card', bad], ...Object.keys(good).map((part) => ['shadow.card', { ...good, [part]: bad }])]) problem(one(name, { $value }));
+    for (const [name, $value] of [['font.line-height', bad], ['shadow.card', bad], ...Object.keys(good).map((part) => ['shadow.card', { ...good, [part]: bad }])]) assert.equal(read(one(name, { $value })).theme, null, `${name} ${JSON.stringify($value)}`);
   }
   // What a good shadow carries beside its five parts is left behind.
   assert.equal(value('shadow.card', { ...good, extra: 'url(https://evil.example/x)', color: { colorSpace: 'srgb', components: [0, 0, 0], hex: '</style>' } }), '0px 0px 0px 0px #000000ff');
