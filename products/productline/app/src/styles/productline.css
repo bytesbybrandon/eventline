@@ -1,13 +1,17 @@
 /*
- * productline's theme (spec 078 D7): the look of the owner's mock, over the values of theme.css.
- * Only productline's build imports it. The parts of eventline, archline and frontline that productline shows read these
- * values and hold no colours of their own. The one exception to come is a drawn screen, which follows the project's token file.
+ * productline's theme (spec 078 D7, D9): the look of the owner's mock, over the values of theme.css. Only productline's build imports it.
+ * One block of values for each mode, and one for Architecture's drawing. The parts of eventline, archline and frontline that
+ * productline shows read these values and hold no colours of their own. The one exception to come is a drawn screen, which follows the project's token file.
  * "html:root" wins over theme.css's ":root" in whichever order the two load.
  */
 html:root {
-  color-scheme: dark;
   --font-sans: var(--font-display);
   --radius: 0px;
+}
+
+/* Dark, which the page opens with: navy. The page has data-mode="light" or "dark"; without one it is dark. */
+html:root:not([data-mode="light"]) {
+  color-scheme: dark;
 
   --background: 228 57% 12%; /* navy #0D1430 */
   --foreground: 0 0% 100%;
@@ -27,7 +31,6 @@ html:root {
   --input: 227 35% 55%;
   --ring: 217 100% 76%;
 
-  --al-event: #ffd400;
   --al-trace: #ffd400;
   --al-trace-bg: #3b3512;
   --al-added: #7fe0b0;
@@ -35,35 +38,82 @@ html:root {
   --al-selected: #86b3ff;
   --al-error: #ffa8a1;
   --al-error-bg: #57202b;
-
-  --al-paper: hsl(var(--background));
-  --al-grid-minor: rgb(174 188 228 / 0.07);
-  --al-grid-major: rgb(174 188 228 / 0.15);
   --al-ink: #ffffff;
   --al-ink-soft: #c2cadd;
-  --al-edge: #8f9ec9;
-  --al-node-bg: #18234f;
-  --al-node-border: #8f9ec9;
-  --al-label-bg: hsl(var(--background));
-
-  --al-kind-client: #c9b3ff;
-  --al-kind-cdn: #ff9dcb;
-  --al-kind-lb: #6fd9e3;
-  --al-kind-gateway: #63d6bd;
-  --al-kind-service: #86b3ff;
-  --al-kind-worker: #e8b975;
-  --al-kind-function: #b4dc6c;
-  --al-kind-cache: #ff9f6b;
-  --al-kind-read-model: #63d69f;
-  --al-kind-queue: #f39be0;
-  --al-kind-event-store: #ffd400;
-  --al-kind-event-bus: #d9a3ff;
-  --al-kind-relay: #f2a3c0;
-  --al-kind-database: #e6eaf5;
-  --al-kind-ops: #aab7cf;
+  --edit-quiet: #9ba9cf; /* comments and annotations */
+  --edit-event: #ffd400;
+  --on-edge: #ffffff; /* the line around a button that is on */
 }
 
-/* White paper on the navy page: buttons, fields, groups of choices, lists that drop down, and messages. */
+/* Light: theme.css's own paper, with ink for its blue. */
+html:root[data-mode="light"] {
+  color-scheme: light;
+  --foreground: 223 14% 10%; /* ink #15171C */
+  --card-foreground: 223 14% 10%;
+  --primary: 223 14% 10%;
+  --secondary: 216 23% 92%;
+  --secondary-foreground: 223 14% 10%;
+  --muted: 216 23% 92%;
+  --muted-foreground: 220 10% 36%; /* #545A66 */
+  --accent: 216 23% 90%;
+  --accent-foreground: 223 14% 10%;
+  --border: 218 15% 82%;
+  --input: 220 9% 46%;
+  --ring: 218 78% 37%; /* #1746A8 */
+
+  --al-trace: #944200;
+  --al-error: #a30f25;
+  --edit-quiet: #545a66;
+  --edit-event: #944200;
+  --on-edge: #15171c;
+}
+
+/* Architecture's drawing and the panel beside it, in both modes: archline's own colours on its paper, with ink for its controls. */
+html :is(#diagram-region, aside.right-0) {
+  color-scheme: light;
+  --background: 60 23% 97%; /* #FAFAF7 */
+  --foreground: 223 14% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 223 14% 10%;
+  --primary: 223 14% 10%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 216 23% 92%;
+  --secondary-foreground: 223 14% 10%;
+  --muted: 216 23% 92%;
+  --muted-foreground: 220 10% 36%;
+  --accent: 216 23% 90%;
+  --accent-foreground: 223 14% 10%;
+  --destructive: 4 76% 40%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 218 15% 82%;
+  --input: 220 9% 46%;
+  --ring: 218 78% 37%;
+  --on-edge: #15171c;
+
+  --al-trace: #b45309;
+  --al-trace-bg: #fff4dd;
+  --al-added: #1f7a52;
+  --al-added-bg: #e3f4ec;
+  --al-selected: #1e5aa8;
+  --al-error: #b42318;
+  --al-error-bg: #fdecea;
+
+  --al-paper: #fafaf7;
+  --al-grid-minor: rgb(30 90 168 / 0.07);
+  --al-grid-major: rgb(30 90 168 / 0.15);
+  --al-ink: #1b2a41;
+  --al-ink-soft: #4a5a70;
+  --al-edge: #6c7f99;
+  --al-node-bg: #ffffff;
+  --al-node-border: #9fb1c9;
+  --al-label-bg: #fafaf7;
+  /* The node kinds keep theme.css's colours; a value here changes one. */
+
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+/* White in both modes: buttons, fields, groups of choices, lists that drop down, and messages. */
 html :is(button, textarea, [role="group"], [role="radiogroup"]).border.bg-background, html input.border,
 html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names, .me-list, .mb-behind, .mb-field) {
   color-scheme: light;
@@ -82,6 +132,7 @@ html :is([role="menu"], [role="listbox"], [role="tooltip"], .toaster, .mb-names,
   --border: 218 15% 82%;
   --input: 223 14% 10%;
   --al-ink: #15171c;
+  --on-edge: #15171c;
   --al-trace: #944200;
   --al-trace-bg: #fff4dd;
   --al-error: #a30f25;
@@ -100,8 +151,8 @@ html button[aria-pressed="true"]:is(.border, .bg-primary) {
   --accent-foreground: 0 0% 100%;
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  border-color: #fff;
-  box-shadow: inset 0 0 0 1px #fff;
+  border-color: var(--on-edge);
+  box-shadow: inset 0 0 0 1px var(--on-edge);
 }
 html .al-node-box { rx: 4px; }
 
@@ -115,13 +166,13 @@ html [data-testid="productline-mark"] + span { font-family: var(--font-display);
 /* The text. */
 html .model-editor { background: none; }
 html .model-editor .me-hl { color: var(--al-ink-soft); }
-html .model-editor textarea { caret-color: var(--al-event); }
+html .model-editor textarea { caret-color: var(--edit-event); }
 html .model-editor :is(.t-kw, .t-cmd) { color: hsl(var(--foreground)); font-weight: 400; }
-html .model-editor .t-ev { color: var(--al-event); }
-html .model-editor :is(.t-an, .t-cm) { color: #9ba9cf; font-style: normal; }
+html .model-editor .t-ev { color: var(--edit-event); }
+html .model-editor :is(.t-an, .t-cm) { color: var(--edit-quiet); font-style: normal; }
 
 /* The drawing. Its colours are the engine's own dark and light. */
 html :is(h1, h2):has(+ .mp-asks) { font-size: 1.75rem; font-weight: 740; font-stretch: 72%; line-height: 1; letter-spacing: -0.03em; }
-html .board { --board-mark: hsl(var(--foreground)); background: hsl(var(--background)); }
+html .board { --board-mark: #fff; background: #0d1430; }
 html .board.is-light { --board-mark: #15171c; background: #fff; }
 @media (max-width: 359.98px) { html :is(h1, h2):has(+ .mp-asks) { font-size: 1.375rem; } }

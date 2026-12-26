@@ -78,6 +78,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("pages/Project.tsx"),
     src("hooks/use-project.ts"),
     src("hooks/use-model-view.ts"),
+    src("hooks/use-mode.ts"),
     src("lib/project.ts"),
     src("lib/project-store.ts"),
     src("lib/eventline-app.ts"),
@@ -103,6 +104,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     // productline's own parts, the drawing of spec 078 among them. spec 074's editor and eventline's kept app logic are shared with frontline (spec 081 FR-012).
     src("hooks/use-project.ts"),
     src("hooks/use-model-view.ts"),
+    src("hooks/use-mode.ts"),
     src("components/model/ModelPage.tsx"),
     src("components/model/ModelBoard.tsx"),
     src("components/model/BoardCanvas.tsx"),
@@ -139,12 +141,24 @@ function moduleGraphCheck(mode: string): Plugin {
   };
 }
 
+// The saved mode goes on the page before anything is drawn (spec 078 FR-066): dark unless light was chosen. The key is prefKey("mode").
+const MODE_FIRST = `<meta name="color-scheme" content="dark" />
+    <script>
+      try {
+        if (localStorage.getItem("productline.v1.ui.mode") === "light") {
+          document.documentElement.dataset.mode = "light";
+          document.querySelector("meta[name=color-scheme]").content = "light";
+        }
+      } catch { /* Storage is blocked: the page opens dark. */ }
+    </script>`;
+
 // index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).
 // frontline's build also starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
 const SWAPS: Record<string, [string | RegExp, string][]> = {
   productline: [
     ["<title>archline</title>", "<title>productline</title>"],
     ["/favicon.svg", "/src/icons/productline.svg"],
+    ['<meta name="color-scheme" content="light" />', MODE_FIRST],
   ],
   frontline: [
     ["<title>archline</title>", "<title>frontline</title>"],

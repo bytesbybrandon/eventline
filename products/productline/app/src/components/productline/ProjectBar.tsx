@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/archline/ConfirmDialog";
+import { ModeButton } from "./ModeButton";
 import { ProjectsMenu } from "./ProjectsMenu";
 import type { ProjectRow, ProjectTab, SavedState } from "@/hooks/use-project";
 import { cn } from "@/lib/utils";
@@ -90,6 +91,7 @@ export function ProjectBar({ p, tight }: { p: ProjectTab; tight?: "sm" }) {
         </span>
         <span className="max-sm:sr-only">{state}</span>
       </span>
+      <ModeButton />
 
       <Dialog open={renaming !== null} onOpenChange={(o) => !o && setRenaming(null)}>
         <DialogContent className="rounded-2xl">
