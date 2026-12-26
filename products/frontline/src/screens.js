@@ -177,8 +177,8 @@ function viewPart(model, overlay, view, trigger, text) {
     gaps.push({ text: `also read by a ${timer ? 'timer ' : ''}policy (:${line}): meant for people?`, line });
   }
   return {
-    kind: 'view', name: view.name, label: trigger ? trigger.part : null, key: view.params || [],
-    fields: (view.shape || []).map((f) => ({ name: f.name, type: typeOf(f.expr) })),
+    kind: 'view', name: view.name, label: trigger ? trigger.part : null, key: view.params,
+    fields: view.shape.map((f) => ({ name: f.name, type: typeOf(f.expr) })),
     returns, async: view.update === 'async', empty,
     aside, session, ...(isList(returns) ? listFacts(view, facts) : { cards: false, opens: null, filters: [] }),
     gaps, line: view.line, endLine: view.endLine,

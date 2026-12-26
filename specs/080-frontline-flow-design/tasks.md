@@ -49,12 +49,12 @@ Every phase is one pull request and ends the same way (E):
 
 ## Phase 5: Layout and links (FR-027 to FR-034), after phase 3
 
-- [ ] T025 `test/front.test.js`: `cards`, `aside`, `opens` and `session`, well and badly formed; a stale screen and a stale parameter under check 5; the new other gaps.
-- [ ] T026 `test/screens.test.js`: the row rule on `twitter-ui.dsl` and on a copy of the mock's tool library as a fixture; two lists that could both supply; filters by key type; `openedFrom`; session values not typed.
-- [ ] T027 The four entries in the annotation data file of spec 079, `src/front.js`, `src/screens.js`, `src/coverage.js` and `src/report.js`.
-- [ ] T028 `src/design.js`: cards, the side column, filters, row buttons, row links and back links.
-- [ ] T029 The `twitter-ui.dsl` wireframe golden recorded once by hand, its changed part shown in the pull request; the other goldens show no diff.
-- [ ] T030 Contract 068, rule 11, with the mock and the owner's decision to build all of it as the reason; then E.
+- [x] T025 `test/front.test.js`: `cards`, `aside`, `opens` and `session`, well and badly formed; a stale screen and a stale parameter under check 5; the new other gaps.
+- [x] T026 `test/screens.test.js`: the row rule on `twitter-ui.dsl` and on a copy of the mock's tool library as a fixture; two lists that could both supply; filters by key type; `openedFrom`; session values not typed.
+- [x] T027 The four entries in the annotation data file of spec 079, `src/front.js`, `src/screens.js`, `src/coverage.js` and `src/report.js`.
+- [x] T028 `src/design.js`: cards, the side column, filters, row buttons, row links and back links.
+- [x] T029 The `twitter-ui.dsl` wireframe golden recorded once by hand, its changed part shown in the pull request; the other goldens show no diff.
+- [x] T030 Contract 068, rule 11, with the mock and the owner's decision to build all of it as the reason; then E.
 
 ## Phase 6: Examples (FR-035, FR-036), after phase 3
 
