@@ -50,7 +50,7 @@ export const actorOf = (model, name) => indexOf(model).actors.get(String(name).t
  * - CRAP Score: 2.0 measured; threshold <= 15
  * - Caching: the per-model index
  */
-const isService = (model, name) => !actorOf(model, name) && indexOf(model).services.has(String(name).toLowerCase());
+export const isService = (model, name) => !actorOf(model, name) && indexOf(model).services.has(String(name).toLowerCase());
 
 /**
  * The commands a person starts that nothing in the model says how to reach: check 1 reports them, and suggested screens offer them.

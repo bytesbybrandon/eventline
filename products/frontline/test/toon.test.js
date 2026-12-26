@@ -88,7 +88,7 @@ const MODELS = ['billing.dsl', 'billing-front.dsl', 'twitter-pure.dsl', 'twitter
 test('SC-007: every command\'s TOON output on every fixture reads as TOON', () => {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'frontline-toon-')), 'w.html');
   const views = [[], ['rules'], ['--help'], ['help', 'draw']];
-  for (const m of MODELS) views.push([m], ['screens', m], ['play', m], ['check', m], ['draw', m, '-o', out]);
+  for (const m of MODELS) views.push([m], ['screens', m], ['play', m], ['check', m], ['check', m, '--all'], ['draw', m, '-o', out]);
   for (const args of views) {
     const r = run(...args);
     assert.ok(r.status === 0 || (args[0] === 'check' && r.status === 1), `${args.join(' ')}: ${r.stderr}`);
