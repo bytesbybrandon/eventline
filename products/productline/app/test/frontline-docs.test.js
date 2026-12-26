@@ -58,6 +58,7 @@ test('note 1: a command with another trigger, run by a policy, or started by a s
   assert.deepEqual(gapsIn(go('Ann')), ['unoffered-command:go']);
   for (const type of ['endpoint', 'cli', 'agent']) assert.deepEqual(gapsIn(go('Ann', `    @trigger(type=${type}, name="x")\n`)), [], type);
   assert.deepEqual(gapsIn(go('Bot')), []);
+  assert.deepEqual(gapsIn(`${go('Job')}\n}\nworker Job { concurrency: 4 }\ncontext D {`), [], 'a declared worker');
   assert.deepEqual(gapsIn(go('Someone')), ['unoffered-command:go'], 'a name the model does not declare');
   const send = fs.readFileSync(new URL('../src/examples/frontline/billing.dsl', import.meta.url), 'utf8');
   assert.match(send, /sendReminder/);
