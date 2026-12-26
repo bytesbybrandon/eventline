@@ -37,9 +37,9 @@ What the app cannot show yet, because no model states it, is listed in [specs/07
 | Command | What it prints |
 | :--- | :--- |
 | `frontline-axi` | The `.dsl` files in the current folder, and what to run next. |
-| `frontline-axi <model>` | The model's counts: stated and suggested screens, coverage findings, other gaps and findings by severity, and what to run next. |
+| `frontline-axi <model>` | The model's counts: stated and suggested screens, checks and how many pass, coverage findings, other gaps and findings by severity, and what to run next. |
 | `frontline-axi screens <model>` | The screens with who uses them, the `@trigger` lines that would make each suggested screen real, and the elements that get no screen. |
-| `frontline-axi check <model>` | Every coverage finding, other gap and eventline finding, one row each, in the report's order. |
+| `frontline-axi check <model> [--all]` | How many checks pass, then every coverage finding, other gap and eventline finding, one row each, in the report's order; `--all` adds the checks that pass. |
 | `frontline-axi play <model> [<flow>]` | Each flow of the model, or the one named: its stops with the screen, who is there, what they see and press, the events recorded and what the model leaves unsaid. |
 | `frontline-axi draw <model> -o <file.html>` | Writes the wireframe page to the file and says what it wrote. |
 | `frontline-axi rules` | The five coverage rules. |
@@ -113,6 +113,8 @@ The [docs](https://bytesbybrandon.github.io/productline/frontline/docs/#checks) 
 
 After them come the other gaps and eventline's own findings for the model.
 A finding that an `@accept` covers shows its reason, as `eventline-axi validate` shows it.
+`check` counts what the five checks looked at and how much of it passes, such as "18 of 23 checks pass", and what does not pass is exactly the coverage findings.
+A name a front annotation uses counts only when the model no longer has it, so writing a message adds a pass and not a check; `--all` lists the names the model has as not counted.
 The five checks are also rules of the `front` extension, so `check(model, { extensions: [FRONT] })` reports them.
 
 ## The front annotations
