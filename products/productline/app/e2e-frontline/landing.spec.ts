@@ -9,9 +9,11 @@ const GAPS = 5;
 const said = (page: Page) => page.getByLabel("What should the screen say?");
 const mark = (page: Page) => page.locator(".easel .f-film");
 const loose = (page: Page) => page.locator(".peel").evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--k")));
+// The film moves by at most 50 ms a frame, so a machine that draws a few frames a second needs more than the usual 5 s.
+const off = (page: Page) => expect.poll(() => loose(page), { timeout: 15_000 }).toBe(1);
 const peel = async (page: Page) => {
   await page.getByRole("button", { name: "Peel it back" }).click();
-  await expect.poll(() => loose(page)).toBe(1);
+  await off(page);
 };
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`));
@@ -122,7 +124,7 @@ test("with reduced motion only a press takes film off, and the keyboard reaches 
   await expect(said(page)).toHaveValue("");
 
   await page.getByRole("button", { name: "Peel it back" }).press("Enter");
-  await expect.poll(() => loose(page)).toBe(1); // it comes off on the next frame
+  await off(page); // it comes off on the next frame
   await expect(page.locator("#ask-h")).toBeFocused();
   for (let left = GAPS - 1; left; left--) {
     const sheet = page.locator(".tile .film--say:not([inert])").first();
@@ -139,7 +141,7 @@ test("on a phone nothing scrolls sideways or stays put, and a small scroll takes
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
   await page.mouse.wheel(0, 60);
-  await expect.poll(() => loose(page)).toBe(1);
+  await off(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   for (const el of [".peel", ".wall__pin"]) expect(await page.locator(el).evaluate((e) => getComputedStyle(e).position)).not.toBe("sticky");
   await page.setViewportSize({ width: 320, height: 640 });
