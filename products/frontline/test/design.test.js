@@ -191,3 +191,108 @@ test('the styles stay inside .gen--design and read every value of the plain them
   assert.equal(set.length, Object.keys(PLAIN).length + 1, 'the text on the canvas has its own');
   for (const p of set) assert.ok(CSS.includes(`var(${p})`), `${p} is used`);
 });
+
+const tools = (edit = (t) => t) => run(edit(fixture('tool-library.dsl')));
+
+test('FR-027 and FR-029: cards whose first field opens the screen, a way back, and no place in the navigation', () => {
+  const r = tools();
+  const catalogue = draw(r, 'CataloguePage');
+  assert.deepEqual(all(catalogue, /<a class="g-open" href="([^"]+)" aria-label="Open Tool">/g), ['#ToolPage', '#ToolPage', '#ToolPage']);
+  assert.match(catalogue, /<ul class="g-cards" role="list">/);
+  assert.doesNotMatch(catalogue, /g-table|g-back/);
+  const page = draw(r, 'ToolPage');
+  assert.match(page, /<a class="g-back" href="#CataloguePage">Back to Catalogue<\/a>/);
+  for (const s of r.screens) assert.doesNotMatch(drawScreen(r, { screen: s }).split('</nav>')[0], /href="#ToolPage"/, s.name);
+  const table = draw(tools((t) => t.replace('@front.cards ', '')), 'CataloguePage');
+  assert.equal(all(table, /<td data-label="Name">(<a class="g-open")/g).length, 3);
+  assert.doesNotMatch(draw(tools((t) => t.replace('opens("ToolPage")', 'opens("ToolPge")')), 'CataloguePage'), /g-open/);
+});
+
+test('FR-029: the navigation marks the screen an opened one belongs to', () => {
+  const r = tools((t) => t.replace('part="Loans")', 'part="Loans") @front.opens("ToolPage")'));
+  assert.match(draw(r, 'ToolPage'), /<a href="#MyLoansPage" aria-current="true">My loans<\/a>/);
+  assert.deepEqual(all(draw(r, 'ToolPage'), /class="g-back" href="([^"]+)"/g), ['#CataloguePage', '#MyLoansPage']);
+});
+
+test('FR-028: a side column only where some parts are in it and some are not', () => {
+  const [main, side] = draw(tools(), 'ToolPage').split('<div class="g-split">')[1].split('</div><div><section');
+  assert.match(main, /Tool details/);
+  assert.match(side, /Reserve tool/);
+  assert.doesNotMatch(draw(tools((t) => t.replace('part="Details")', 'part="Details") @front.aside')), 'ToolPage'), /g-split/);
+  assert.doesNotMatch(draw(tools(), 'FrontDeskPage'), /g-split/);
+});
+
+test('FR-031 and FR-032: filters above a list, and a command on each row with what the person types', () => {
+  const r = tools();
+  assert.match(draw(r, 'CataloguePage'), /<h3>Tool catalogue<\/h3><label class="g-field"><span>Category<\/span>/);
+  const desk = draw(r, 'FrontDeskPage');
+  assert.equal(all(desk, /(>Hand over tool<\/button>)/g).length, 3);
+  assert.equal(all(desk, /(<span>Deposit taken<\/span>)/g).length, 3);
+  assert.doesNotMatch(desk, /g-form/);
+  assert.equal(all(draw(r, 'FrontDeskPage', { state: 'reject:DEPOSIT_MISSING' }), /(DEPOSIT_MISSING has no message)/g).length, 1, 'said under the first row only');
+  const press = r.screens.find((s) => s.name === 'FrontDeskPage').parts.find((p) => p.name === 'handOverTool');
+  assert.equal(all(draw(r, 'FrontDeskPage', { press, next: '#n' }), /(is-next" href="#n")/g).length, 1, 'the flow presses one row');
+  const card = draw(tools((t) => t.replace('part="Queue")', 'part="Queue") @front.cards')), 'RepairsPage');
+  assert.equal(all(card, /<li>.*?(>Finish repair<\/button>).*?<\/li>/g).length, 3);
+});
+
+const small = (body) => run(`system S {}\nactor User {}\nactor Admin {}\nboundary Tool(toolId)\n${body}`);
+const listOn = (name, screen, opens, fields = 'toolId: id') => `readmodel ${name}() = [e*] => { ${fields} }\n  @query(returns=list) @trigger(type=ui, name="${screen}")${opens ? ` @front.opens("${opens}")` : ''}\n`;
+const doer = (who, name, ...screens) => `${who} -> ${name}(toolId: id) in Tool(toolId)\n${screens.map((s) => `  @trigger(type=ui${s && `, name="${s}"`})\n`).join('')}  on [e(toolId)]\n  --[no]--> reject NO\n  --[default]--> [e { toolId }]\n`;
+const nav = (r, name) => all(draw(r, name).split('</nav>')[0], /<a href="#([^"]+)"/g);
+
+test('FR-030: a list that opens nothing links nowhere, also beside a screen with no name', () => {
+  assert.doesNotMatch(draw(small(listOn('Plain', 'Home') + doer('User', 'use', '')), 'Home'), /g-open/);
+});
+
+test('FR-029: a person can always get from the navigation to each of their screens', () => {
+  const r = tools();
+  for (const name of ['CataloguePage', 'ToolPage', 'MyLoansPage']) assert.deepEqual(nav(r, name), ['CataloguePage', 'MyLoansPage'], `${name}: the catalogue opens a Member's screen, so it is the Member's`);
+  const loop = small(listOn('As', 'A', 'B') + doer('User', 'a', 'A') + listOn('Bs', 'B', 'A') + doer('User', 'b', 'B') + doer('User', 'c', 'C'));
+  for (const name of ['A', 'B', 'C']) assert.deepEqual(nav(loop, name), ['A', 'C'], 'of two that open each other, the first');
+  const chain = small(listOn('As', 'A', 'B') + doer('User', 'a', 'A') + listOn('Bs', 'B', 'C') + doer('User', 'b', 'B') + doer('User', 'c', 'C'));
+  assert.deepEqual(nav(chain, 'C'), ['A']);
+  const other = small(listOn('As', 'A', 'B') + doer('Admin', 'a', 'A') + doer('User', 'b', 'B') + doer('User', 'c', 'C'));
+  assert.deepEqual(nav(other, 'C'), ['B', 'C'], 'only another person\'s list opens it');
+  const bare = small(listOn('As', 'A', 'B', '') + doer('User', 'a', 'A') + doer('User', 'b', 'B'));
+  assert.deepEqual(nav(bare, 'A'), ['A', 'B'], 'a list with no fields has no row to open');
+  const self = small(listOn('As', 'A', 'A') + doer('User', 'a', 'A'));
+  assert.deepEqual(nav(self, 'A'), ['A']);
+  assert.doesNotMatch(draw(self, 'A'), /g-back/);
+});
+
+test('an element on a screen twice has one button on each row, one marked button and one refusal', () => {
+  const count = (r, name, more, re) => all(draw(r, name, more), re).length;
+  for (const r of [small(listOn('L', 'A') + doer('User', 'use', 'A', 'A')), small(listOn('L', 'A').replace('@trigger(type=ui, name="A")', '@trigger(type=ui, name="A") @trigger(type=ui, name="A")') + doer('User', 'use', 'A'))]) {
+    const lists = r.screens[0].parts.filter((p) => p.kind === 'view').length;
+    const press = r.screens[0].parts.find((p) => p.kind === 'command');
+    assert.equal(count(r, 'A', {}, /(>Use<\/button>)/g), 3 * lists);
+    assert.equal(count(r, 'A', { press }, /(is-next)/g), 1);
+    assert.equal(count(r, 'A', { state: 'reject:NO' }, /(NO has no message)/g), 1);
+  }
+});
+
+test('two lists with one name each have their own row buttons', () => {
+  const r = small(`context A {\n${listOn('Items', 'P', '', 'toolId: id').replace('@query', '@id("a") @query')}}\ncontext B {\n${listOn('Items', 'P', '', 'x: text').replace('@query', '@id("b") @query')}}\n${doer('User', 'use', 'P')}`);
+  assert.equal(all(draw(r, 'P'), /(>Use<\/button>)/g).length, 3);
+});
+
+test('two lists on one line keep their own row buttons, marked button and refusal', () => {
+  const pair = (fields) => small(`readmodel P1() = [e*] => { ${fields} } @query(returns=list) @trigger(type=ui, name="P") readmodel P2() = [e*] => { toolId: id } @query(returns=list) @trigger(type=ui, name="P")\n${doer('User', 'use', 'P')}`);
+  for (const fields of ['x: text', '']) {
+    const r = pair(fields);
+    const press = r.screens[0].parts.find((p) => p.kind === 'command');
+    assert.equal(all(draw(r, 'P'), /(>Use<\/button>)/g).length, 3);
+    assert.equal(all(draw(r, 'P', { press }), /(is-next)/g).length, 1);
+    assert.equal(all(draw(r, 'P', { state: 'reject:NO' }), /(NO has no message)/g).length, 1);
+  }
+});
+
+test('FR-029: a screen that states no one is in the navigation of the people whose screens rows join it to', () => {
+  const page = 'readmodel One() = [e] => { x: text }\n  @query(returns=one) @trigger(type=ui, name="T")\n';
+  const opened = small(listOn('As', 'A', 'T') + doer('User', 'a', 'A') + doer('User', 'h', 'Home') + page + listOn('Other', 'Reports'));
+  assert.deepEqual(nav(opened, 'T'), ['A', 'Home'], 'a page with no command, opened from a row');
+  assert.deepEqual(nav(opened, 'Reports'), ['Reports']);
+  const chain = small(listOn('Xs', 'X', 'Y') + listOn('Ys', 'Y', 'Z') + doer('User', 'z', 'Z') + doer('User', 'h', 'Home'));
+  for (const name of ['X', 'Y', 'Z', 'Home']) assert.deepEqual(nav(chain, name), ['X', 'Home'], name);
+});

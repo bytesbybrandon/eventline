@@ -114,6 +114,14 @@ The library exports the same stops as `flowsOf(result)`, which takes what `front
 - A refusal with no message, a list with no empty state and a suggested screen are marked in red; `check` lists every other gap.
 - A grey bar stands where a value would be, since the model states none.
 - Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
+- A list's key with a type other than `id`, such as `category: text`, is a filter above the list.
+- A command is a button on each row of a list on its screen when the parameter that names its boundary is an `id`, or has no type, and is a field of that list.
+  When several lists have the field, it goes on the one the command reads with `from`; without exactly one such list it stays a form, and so does a command whose key a record on the screen has, since it acts on that record.
+  A command that records an event the list is built from, and reads nothing first with `on` or `from`, also stays a form: it adds a row and does not act on one.
+  The row gives that parameter and the command's other `id` parameters it has a field for, and a person types the rest.
+- People move between screens through a flow, through `@front.opens` and through the navigation among one person's screens; a link is never guessed from names that match.
+- The navigation leaves out a screen that a row on another of the person's screens opens.
+  A screen no one is said to use, with rows that open a person's screen, is in that person's navigation.
 
 The library exports `drawPage(result)`, `drawScreen(result, { screen, state })`, `statesOf(screen)` and the styles as `CSS` from `frontline-axi/design`.
 
@@ -166,8 +174,17 @@ frontline owns the `front` namespace, defined with `@productline/kernel`.
 | :--- | :--- | :--- |
 | `@front.message(CODE="text", ...)` | a command | `@front.message(AMOUNT_INVALID="Enter an amount above zero")` |
 | `@front.empty("text")` | a read model | `@front.empty("No tweets yet")` |
+| `@front.cards`: the list is cards and not a table | a read model that returns a list or page | `@front.cards` |
+| `@front.aside`: the part goes in a side column | a command or read model | `@front.aside` |
+| `@front.opens("Screen")`: each row opens that screen, which links back | a read model that returns a list or page | `@front.opens("ToolPage")` |
+| `@front.session(parameter, ...)`: the signed-in person gives these, so nobody types them | a command or read model | `@front.session(accountId)` |
 
 A message clears check 3 for its code, and empty-state text clears check 4.
+Check 5 also reports a screen in `@front.opens` that no ui trigger names, and a parameter in `@front.session` that the element does not have.
+`@front.cards` or `@front.opens` on a read model that is no list or page, and a row that lacks the key of the screen it opens, are listed with the other gaps.
+A command with `@front.aside` is a form in the side column, also where it could be a button on each row.
+When a row also has a field with the name of a `@front.session` parameter, the signed-in person's value is the one used, not the row's.
+The same annotations are data in `frontline-axi/annotations`, for an editor to offer.
 A value of another form is reported as a `front` finding and draws nothing.
 The `.front` sidecar file beside the model, the documented home of these facts, comes in a later slice.
 

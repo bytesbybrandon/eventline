@@ -139,7 +139,7 @@ for (const s of screens) for (const part of s.parts) show(model.readModels.find(
 | Engine run | P0 | 2026-12-25 | meets; near-linear at 5.04 to 5.08 times against 5.5, where it was 7.99 to 8.10 times before `actorOf` and `readersOf` used indexes built once per model and `fromLine` split the text once (see the appendix) |
 | Wireframe | P0 | 2026-12-25 | meets the time budgets; misses near-linear at 6.67 to 7.13 times, a memory effect at size (see the appendix) |
 | Report | P0 | 2026-12-25 | meets |
-| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 507 functions, `scripts/` included, highest CC 12, highest CRAP 12 (`stopOf`), 22 below their tier's branch coverage, none over the CRAP limit that fails CI |
+| CC, coverage and CRAP measured | all | 2026-12-25 | `npm run measure`: 602 functions, `scripts/` included, highest CC 12, highest CRAP 12 (`stopOf`), 20 below their tier's branch coverage, none over the CRAP limit that fails CI |
 
 ## Appendix: scaling fix, before and after, 2026-12-25
 
