@@ -43,6 +43,7 @@ test("the overview, one context, a name's facts and the links have no axe violat
   await seed(page, [record("b", billing)], "#project=b");
   await page.getByRole("button", { name: "Links", exact: true }).click();
   await expect(page.getByRole("link", { name: /^Open system context/ }).first()).toBeVisible();
+  await page.waitForTimeout(300); // the button changes colour
   expect(await violations(page, "links")).toEqual([]);
 });
 
