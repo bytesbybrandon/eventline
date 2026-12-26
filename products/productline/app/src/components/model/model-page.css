@@ -59,6 +59,8 @@ select.mb-field { max-width: 12rem; }
 @media (max-width: 899px) {
   .mb-where { flex-wrap: nowrap; }
   .mb-near { display: none; }
+  /* The open panel takes its room from the text, not from the drawing. */
+  .model-page:not([data-text="hidden"]) .mp-drawing:has(.mb-fold[aria-expanded="true"]) { height: 56svh; }
   .mb-context, .mb-finder { flex: 1; min-width: 0; }
   .mb-context .mb-field, .mb-finder .mb-field { width: 100%; max-width: none; font-size: 1rem; }
 }
