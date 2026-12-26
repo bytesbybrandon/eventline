@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
-import { frontline, FRONT, countsOf, screenRows, findingRows, flowsOf, flowRows, isError, shown } from '../src/index.js';
+import { frontline, FRONT, countsOf, screenRows, findingRows, checkRows, tally, flowsOf, flowRows, isError, shown } from '../src/index.js';
 import Formatter, { scalar } from './output.mjs';
 
 const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
@@ -12,11 +12,11 @@ const { check: checkModel } = createRequire(import.meta.url)('eventline-axi');
 
 const FORMATS = ['toon', 'json', 'text'];
 const COMMON = { format: { type: 'string', short: 'f', default: 'toon' }, help: { type: 'boolean', short: 'h' } };
-const FLAG_HELP = { format: '-f, --format <toon|json|text>', help: '-h, --help', out: '-o, --out <file.html>' };
+const FLAG_HELP = { format: '-f, --format <toon|json|text>', help: '-h, --help', out: '-o, --out <file.html>', all: '--all' };
 // Each command: its options beyond COMMON, its positionals, what follows them in its usage, and what it does.
 const COMMANDS = {
   screens: { args: ['model'], does: 'list the screens, the @trigger lines to copy and the elements with no screen' },
-  check: { args: ['model'], does: 'print the coverage findings, other gaps and findings; exit 1 on an error' },
+  check: { options: { all: { type: 'boolean' } }, args: ['model'], tail: ' [--all]', does: 'print how many checks pass, the coverage findings, other gaps and findings; --all lists the passing checks; exit 1 on an error' },
   play: { args: ['model'], optional: ['flow'], does: 'walk each flow: the screen of every stop, who sees and presses what, and what is recorded' },
   draw: { options: { out: { type: 'string', short: 'o' } }, args: ['model'], tail: ' -o <file.html>', does: 'write the wireframe page' },
   rules: { args: [], does: 'print the five coverage rules' },
@@ -153,12 +153,16 @@ export function play(model, r, fmt, name) {
 }
 
 /** check: the findings table, the report in text, and exit 1 on an unaccepted error in every format (FR-019, FR-020). */
-export function check(model, r, fmt) {
+export function check(model, r, fmt, all) {
   const code = r.findings.some(isError) ? 1 : 0;
-  if (fmt.format === 'text') return { code, stdout: r.report };
-  if (fmt.format === 'json') return { code, stdout: fmt.json({ coverage: r.coverage.map((i) => ({ id: i.id, findings: i.findings })), otherGaps: r.otherGaps, findings: plain(r.findings.map(shown)) }) };
+  const passing = all ? checkRows(r) : [];
+  const table = all ? `\n${fmt.formatOutput('passing', passing, ['rule', 'message', 'counted', 'line'])}` : '';
+  if (fmt.format === 'text') return { code, stdout: r.report + table };
+  const passes = (id) => all && { passing: passing.filter((p) => p.rule === id) };
+  if (fmt.format === 'json') return { code, stdout: fmt.json({ coverage: r.coverage.map((i) => ({ id: i.id, ...tally([i]), findings: i.findings, ...passes(i.id) })), otherGaps: r.otherGaps, findings: plain(r.findings.map(shown)) }) };
   const rows = findingRows(r);
-  return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}` };
+  const { checks, checks_passed: passed } = tally(r.coverage);
+  return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}${table}` };
 }
 
 /** draw: writes the page to -o and says what it wrote (FR-021). */
@@ -194,7 +198,7 @@ export function runCommand(argv) {
   guardOut(name, target, values.out);
   modelOf(target);
   const r = open(target);
-  if (name === 'check') return check(target, r, fmt);
+  if (name === 'check') return check(target, r, fmt, values.all);
   const print = { home: () => home(target, r, fmt), screens: () => screens(r, fmt), play: () => play(target, r, fmt, flow), draw: () => draw(r, fmt, values.out) };
   return { code: 0, stdout: print[name]() };
 }

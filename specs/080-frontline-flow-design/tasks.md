@@ -24,11 +24,11 @@ Every phase is one pull request and ends the same way (E):
 
 ## Phase 2: Passing checks (FR-008 to FR-010)
 
-- [ ] T009 `test/coverage.test.js`: FR-009 on every fixture and example model; SC-002's three totals; a found name is listed and not counted; a stale one counts.
-- [ ] T010 `src/coverage.js`: `passed` on the first four items and `found` on the fifth, from the loops that exist.
-- [ ] T011 `src/rows.js`: `checks` and `checks_passed` in `countsOf`, and `checkRows`.
-- [ ] T012 `bin/cli.mjs`: the "N of M checks pass" line after the first line, both numbers per check in JSON, `check --all`; `check -f text` byte for byte as before; `home.txt` and `check.txt` goldens from the real run.
-- [ ] T013 The `publish.yml` smoke commands run locally on the packed package; the app's tests pass unchanged; then E.
+- [X] T009 `test/coverage.test.js`: FR-009 on every fixture and example model; SC-002's three totals; a found name is listed and not counted; a stale one counts.
+- [X] T010 `src/coverage.js`: `passed` on the first four items and `found` on the fifth, from the loops that exist.
+- [X] T011 `src/rows.js`: `checks` and `checks_passed` in `countsOf`, and `checkRows`.
+- [X] T012 `bin/cli.mjs`: the "N of M checks pass" line after the first line, both numbers per check in JSON, `check --all`; `check -f text` byte for byte as before; `home.txt` and `check.txt` goldens from the real run.
+- [X] T013 The `publish.yml` smoke commands run locally on the packed package; the app's tests pass unchanged; then E.
 
 ## Phase 3: The full design in the plain theme (FR-011 to FR-017, FR-026), after phase 1
 

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { countsOf, screenRows, findingRows } from '../src/index.js';
+import { countsOf, screenRows, findingRows, checkRows } from '../src/index.js';
 import { open } from '../bin/cli.mjs';
 import Formatter from '../bin/output.mjs';
 import { here } from './helpers.js';
@@ -21,6 +21,9 @@ for (const file of ['billing.dsl', 'twitter-pure.dsl', 'twitter-ui.dsl']) {
     const tables = [fmt.formatOutput('screens', screens, ['name', 'kind', 'used_by', 'parts']), fmt.formatOutput('copy', copy, ['screen', 'trigger']), fmt.formatOutput('no_screen', noScreen, ['name', 'by', 'line'])];
     assert.equal(tables.join('\n'), cli('screens', file));
     const rows = findingRows(r);
-    assert.equal(`check: ${rows.length} finding(s) in ${file}\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}`, cli('check', file));
+    const { checks, checks_passed: passed } = countsOf(r);
+    const printed = `check: ${rows.length} finding(s) in ${file}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}`;
+    assert.equal(printed, cli('check', file));
+    assert.equal(`${printed}\n${fmt.formatOutput('passing', checkRows(r), ['rule', 'message', 'counted', 'line'])}`, cli('check', file, '--all'));
   });
 }
