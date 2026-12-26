@@ -1,4 +1,5 @@
 // The rows frontline-axi prints and the app shows (spec 075 FR-001), moved unchanged from bin/cli.mjs so both build them from one copy.
+import { namedBy } from './coverage.js';
 
 // C3: an error counts, and fails check, only when check() did not mark it accepted (eventline-axi validate's rule).
 export const isError = (f) => f.severity === 'error' && !f.accepted;
@@ -86,7 +87,7 @@ const PASSES = {
   'unshown-read-model': (e) => `${e.name} is shown on a screen`,
   'unmessaged-refusal': (e) => `${e.code} on ${e.screen} has a message`,
   'list-without-empty': (e) => `${e.name} on ${e.screen} has empty-state text`,
-  'stale-front-fact': (e) => `the message on ${e.command} names ${e.code}, which the model has`,
+  'stale-front-fact': (e) => `${namedBy(e)}, which the model has`,
 };
 /**
  * check --all's rows: every check that passes, and the names front facts use that the model has, which are not counted (spec 080 FR-010).

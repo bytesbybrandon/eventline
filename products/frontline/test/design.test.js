@@ -191,3 +191,47 @@ test('the styles stay inside .gen--design and read every value of the plain them
   assert.equal(set.length, Object.keys(PLAIN).length + 1, 'the text on the canvas has its own');
   for (const p of set) assert.ok(CSS.includes(`var(${p})`), `${p} is used`);
 });
+
+const tools = (edit = (t) => t) => run(edit(fixture('tool-library.dsl')));
+
+test('FR-027 and FR-029: cards whose first field opens the screen, a way back, and no place in the navigation', () => {
+  const r = tools();
+  const catalogue = draw(r, 'CataloguePage');
+  assert.deepEqual(all(catalogue, /<a class="g-open" href="([^"]+)" aria-label="Open Tool">/g), ['#ToolPage', '#ToolPage', '#ToolPage']);
+  assert.match(catalogue, /<ul class="g-cards" role="list">/);
+  assert.doesNotMatch(catalogue, /g-table|g-back/);
+  const page = draw(r, 'ToolPage');
+  assert.match(page, /<a class="g-back" href="#CataloguePage">Back to Catalogue<\/a>/);
+  for (const s of r.screens) assert.doesNotMatch(drawScreen(r, { screen: s }).split('</nav>')[0], /href="#ToolPage"/, s.name);
+  const table = draw(tools((t) => t.replace('@front.cards ', '')), 'CataloguePage');
+  assert.equal(all(table, /<td data-label="Name">(<a class="g-open")/g).length, 3);
+  assert.doesNotMatch(draw(tools((t) => t.replace('opens("ToolPage")', 'opens("ToolPge")')), 'CataloguePage'), /g-open/);
+});
+
+test('FR-029: the navigation marks the screen an opened one belongs to', () => {
+  const r = tools((t) => t.replace('part="Loans")', 'part="Loans") @front.opens("ToolPage")'));
+  assert.match(draw(r, 'ToolPage'), /<a href="#MyLoansPage" aria-current="true">My loans<\/a>/);
+  assert.deepEqual(all(draw(r, 'ToolPage'), /class="g-back" href="([^"]+)"/g), ['#CataloguePage', '#MyLoansPage']);
+});
+
+test('FR-028: a side column only where some parts are in it and some are not', () => {
+  const [main, side] = draw(tools(), 'ToolPage').split('<div class="g-split">')[1].split('</div><div><section');
+  assert.match(main, /Tool details/);
+  assert.match(side, /Reserve tool/);
+  assert.doesNotMatch(draw(tools((t) => t.replace('part="Details")', 'part="Details") @front.aside')), 'ToolPage'), /g-split/);
+  assert.doesNotMatch(draw(tools(), 'FrontDeskPage'), /g-split/);
+});
+
+test('FR-031 and FR-032: filters above a list, and a command on each row with what the person types', () => {
+  const r = tools();
+  assert.match(draw(r, 'CataloguePage'), /<h3>Tool catalogue<\/h3><label class="g-field"><span>Category<\/span>/);
+  const desk = draw(r, 'FrontDeskPage');
+  assert.equal(all(desk, /(>Hand over tool<\/button>)/g).length, 3);
+  assert.equal(all(desk, /(<span>Deposit taken<\/span>)/g).length, 3);
+  assert.doesNotMatch(desk, /g-form/);
+  assert.equal(all(draw(r, 'FrontDeskPage', { state: 'reject:DEPOSIT_MISSING' }), /(DEPOSIT_MISSING has no message)/g).length, 1, 'said under the first row only');
+  const press = r.screens.find((s) => s.name === 'FrontDeskPage').parts.find((p) => p.name === 'handOverTool');
+  assert.equal(all(draw(r, 'FrontDeskPage', { press, next: '#n' }), /(is-next" href="#n")/g).length, 1, 'the flow presses one row');
+  const card = draw(tools((t) => t.replace('part="Queue")', 'part="Queue") @front.cards')), 'RepairsPage');
+  assert.equal(all(card, /<li>.*?(>Finish repair<\/button>).*?<\/li>/g).length, 3);
+});

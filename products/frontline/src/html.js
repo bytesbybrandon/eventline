@@ -72,7 +72,8 @@ function refusal(r, stated) {
 function commandPart(p, stated) {
   const input = (x) => `<div class="input">${esc(x.name)} <i>${x.optional ? 'optional, ' : ''}${esc(x.type || 'type not stated')}</i></div>`;
   const head = `<div class="pname">${esc(p.label || p.name)}${p.planned ? tag('planned') : ''}</div>`;
-  const keyed = p.keyedBy.length ? `<div class="cite">keyed by ${p.keyedBy.map(esc).join(', ')}</div>` : '';
+  const note = (text, names) => (names.length ? `<div class="cite">${text} ${names.map(esc).join(', ')}</div>` : '');
+  const keyed = note('on each row of', p.row ? [p.row.list] : []) + note('keyed by', p.keyedBy) + note('from the signed-in person:', p.session);
   const states = [...p.refusals.map((r) => refusal(r, stated)), ...(p.success ? [state('succeeded', `${gap(p.success.text)} ${cite(p.success.line)}`)] : [])];
   return `<div class="part">${head}${p.inputs.map(input).join('')}<span class="btn">${esc(p.name)}</span>${keyed}${p.gaps.map((g) => gap(g.text)).join('')}`
     + `${states.length ? `<div class="states">${states.join('')}</div>` : ''} ${cite(p.line, p.endLine)}</div>`;

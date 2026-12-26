@@ -1,10 +1,9 @@
 // The five coverage checks of contract 1.5, as data: the report prints them, and the front rules turn them into findings.
-import { screensOf, readersOf, actorOf, elementsOn, isComponent, keyOf, unreached } from './screens.js';
+import { screensOf, readersOf, actorOf, elementsOn, isComponent, isList, factsOf, lineOf, unreached } from './screens.js';
 
 const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
 // What a check looked at, as [passes, entry] pairs, split into the entries that pass and those that do not.
 const split = (looked) => ({ passed: looked.filter(([ok]) => ok).map(([, e]) => e), entries: looked.filter(([ok]) => !ok).map(([, e]) => e) });
-const listy = (returns) => returns === 'list' || returns === 'page';
 
 function unoffered(model) {
   const entry = (c) => ({ name: c.name, actor: actorOf(model, c.actor)?.name ?? c.actor, planned: c.annotations?.planned === true, line: c.line, command: c });
@@ -39,23 +38,36 @@ function unmessaged(screens, offered) {
 function emptyless(model, screens) {
   const shown = [];
   for (const s of screens.filter((x) => x.stated)) {
-    for (const p of elementsOn(s, 'view').filter((x) => listy(x.returns))) shown.push([p.empty !== null, { name: p.name, screen: s.name, line: p.line }]);
+    for (const p of elementsOn(s, 'view').filter((x) => isList(x.returns))) shown.push([p.empty !== null, { name: p.name, screen: s.name, line: p.line }]);
   }
   const { passed, entries } = split(shown);
-  const lists = model.views.some((v) => v.query && listy(v.query.returns));
+  const lists = model.views.some((v) => v.query && isList(v.query.returns));
   return { entries, passed, lists, findings: entries.map((e) => ({ message: `${e.name} on ${e.screen} has no empty-state text`, line: e.line })) };
 }
 
+/** What a name in a front fact stands in, as the report and the findings say it. */
+export const namedBy = (e) => (e.fact ? `@front.${e.fact} on ${e.name} names ${e.code}` : `the message on ${e.command} names ${e.code}`);
+
 function stale(model, overlay) {
   const names = [];
+  const screens = new Set([...model.views, ...model.commands].flatMap(ui).map((t) => t.name));
+  // FR-033: the screen a list opens, and the parameters that come from the session.
+  const layout = (kind, el) => {
+    const { opens = null, session = [], message = {} } = factsOf(overlay, kind, el);
+    const add = (fact, code, known) => names.push([known, { name: el.name, fact, code, line: lineOf(el, 'front', fact) }]);
+    if (opens !== null) add('opens', opens, screens.has(opens));
+    for (const name of session) add('session', name, el.paramDefs.some((p) => p.name === name));
+    return message;
+  };
+  for (const v of model.views) layout('view', v);
   for (const c of model.commands) {
-    const messages = overlay.elements[keyOf('command', c)]?.message || {};
+    const messages = layout('command', c);
     const codes = new Set(c.branches.filter((b) => b.reject).map((b) => b.reject));
-    const line = (c.namespaced || []).find((a) => a.namespace === 'front' && a.name === 'message')?.line ?? c.line;
+    const line = lineOf(c, 'front', 'message') ?? c.line;
     for (const code of Object.keys(messages)) names.push([codes.has(code), { command: c.name, code, line }]);
   }
   const { passed: found, entries } = split(names);
-  return { entries, found, findings: entries.map((e) => ({ message: `the message on ${e.command} names ${e.code}, which the model no longer has`, line: e.line })) };
+  return { entries, found, findings: entries.map((e) => ({ message: `${namedBy(e)}, which the model no longer has`, line: e.line })) };
 }
 
 /**

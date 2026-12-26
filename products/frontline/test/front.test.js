@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import kernel from '@productline/kernel';
 import { frontline, FRONT, frontExtension } from '../src/index.js';
+import { ANNOTATIONS } from '../src/annotations.js';
 import { parse, check, fixture, here, FIXTURES } from './helpers.js';
 
 const run = (text) => frontline(text, { parse, check, file: 'm.dsl' });
@@ -57,4 +58,54 @@ test('the engine imports neither eventline-axi nor a node: module', () => {
     assert.doesNotMatch(text, /from\s+['"](eventline-axi|node:)/, f);
     assert.doesNotMatch(text, /require\(/, f);
   }
+});
+
+const list = (ann, more = '') => `system S {}\nactor User {}\nUser -> add(a: id)\n  @trigger(type=cli)\n  --[default]--> [e { a }]\nreadmodel V(a: id) = [e*(a)] => { b: id }\n  @query(returns=list) @trigger(type=ui, name="Home") ${ann}\n${more}`;
+const seen = 'readmodel One(b: id) = [e(b)] => { a }\n  @query(returns=one) @trigger(type=ui, name="Detail")\n';
+const said = (text) => run(text).findings.filter((f) => f.namespace === 'front').map((f) => f.message);
+const layout = (text) => run(text).otherGaps.filter((g) => ['front-not-a-list', 'row-without-key'].includes(g.id));
+
+test('FR-027 to FR-034: cards and aside take no value, opens one quoted name, session parameter names', () => {
+  assert.deepEqual(run(list('@front.cards @front.aside @front.opens("Detail") @front.session(a , b)')).overlay.elements['view:V'], { cards: true, aside: true, opens: 'Detail', session: ['a', 'b'] });
+  for (const [ann, expected] of [
+    ['@front.cards(yes)', 'Expected @front.cards with no value'], ['@front.cards()', 'Expected @front.cards with no value'], ['@front.aside(1)', 'Expected @front.aside with no value'],
+    ['@front.opens(Detail)', 'Expected @front.opens("ScreenName")'], ['@front.opens', 'Expected @front.opens("ScreenName")'],
+    ['@front.session', 'Expected @front.session(parameter, ...)'], ['@front.session(a b)', 'Expected @front.session(parameter, ...)'], ['@front.session("a")', 'Expected @front.session(parameter, ...)'],
+  ]) {
+    assert.deepEqual(said(list(ann)), [expected], ann);
+    assert.deepEqual(run(list(ann)).overlay.elements, {}, ann);
+  }
+});
+
+test('the annotation file imports nothing, and the shortest form of each passes the parser', () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(here, '..', 'src', 'annotations.js'), 'utf8'), /\bimport\b.*\bfrom\b|\brequire\(/);
+  for (const { namespace, name, on, form, about } of ANNOTATIONS) {
+    assert.deepEqual([namespace, FRONT.annotations[name].on], ['front', on]);
+    assert.ok(about.endsWith('.'), name);
+    const value = FRONT.annotations[name].parse(form === '' ? null : form.slice(1, -1), { report: (r) => assert.fail(`${name}: ${r.message}`) });
+    assert.notEqual(value, undefined, name);
+  }
+});
+
+test('FR-033: check 5 reports a screen or a parameter the model does not have, and finds the ones it has', () => {
+  const stale = (text) => run(text).coverage.find((i) => i.id === 'stale-front-fact');
+  const wrong = stale(list('@front.opens("Detial") @front.session(a, c)', seen));
+  assert.deepEqual(wrong.findings, [
+    { message: '@front.opens on V names Detial, which the model no longer has', line: 7 },
+    { message: '@front.session on V names c, which the model no longer has', line: 7 },
+  ]);
+  assert.deepEqual(wrong.found.map((e) => e.code), ['a']);
+  assert.deepEqual(stale(list('@front.opens("Detail")', seen)).findings, []);
+  assert.match(run(list('@front.opens("Detial")', seen)).report, /^5\. .*: @front\.opens on V names Detial, which the model no longer has \(m\.dsl:7\)\.$/m);
+});
+
+test('FR-033: cards and opens on a read model that is no list, and a row without the key of the screen it opens, are other gaps', () => {
+  assert.deepEqual(layout(list('', seen.replace('name="Detail")', 'name="Detail") @front.cards @front.opens("Home")'))), [
+    { id: 'front-not-a-list', message: '@front.cards on One is not drawn, since the model does not say it returns a list or page', line: 9 },
+    { id: 'front-not-a-list', message: '@front.opens on One is not drawn, since the model does not say it returns a list or page', line: 9 },
+  ]);
+  assert.deepEqual(layout(list('@front.opens("Detail")', seen)), []);
+  const lacks = list('@front.opens("Detail")', seen).replace('=> { b: id }', '=> { c: id }');
+  assert.deepEqual(layout(lacks), [{ id: 'row-without-key', message: 'A row of V opens Detail and does not say which One to show: it has no b', line: 7 }]);
+  assert.deepEqual(layout(lacks.replace('name="Detail")', 'name="Detail") @front.session(b)')), [], 'a key of the signed-in person is not asked of a row');
 });

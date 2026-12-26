@@ -1,5 +1,6 @@
 // The printed text: contract 1.5's coverage sentences, the other gaps and check()'s findings.
-import { elementsOn, fromLine } from './screens.js';
+import { elementsOn, factsOf, fromLine, isList, keysOf, lineOf } from './screens.js';
+import { namedBy } from './coverage.js';
 
 const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -14,7 +15,7 @@ function itemText(item, at, text) {
   if (id === 'unshown-read-model') return unshownText(entries, at, text);
   if (id === 'unmessaged-refusal') return entries.map((e) => `${e.code} on ${e.screen} (${at(e.line)})`).join('; ');
   if (id === 'list-without-empty') return entries.map((e) => `${e.name} on ${e.screen} (${at(e.line)})`).join('; ');
-  return entries.map((e) => `the message on ${e.command} names ${e.code}, which the model no longer has (${at(e.line)})`).join('; ');
+  return entries.map((e) => `${namedBy(e)}, which the model no longer has (${at(e.line)})`).join('; ');
 }
 
 function unshownText(entries, at, text) {
@@ -51,13 +52,44 @@ export function coverageItems(items, at, text) {
 /** The coverage items as numbered lines, each note indented under its item. */
 export const coverageLines = (items, at, text) => coverageItems(items, at, text).flatMap(([main, ...notes], i) => [`${i + 1}. ${main}`, ...notes.map((n) => `   ${n}`)]);
 
-/** Model-level gaps as data: id inputs a person types on a stated screen, actors with no stated screen, and a model with no flow. */
-export function otherGaps(model, screens) {
+// The read models on each screen the model names, by the screen's name.
+function viewsOn(model) {
+  const on = new Map();
+  for (const v of model.views) {
+    for (const name of new Set(v.triggers.filter((t) => t.type === 'ui').map((t) => t.name))) on.set(name, [...(on.get(name) || []), v]);
+  }
+  return on;
+}
+
+// The keys of the screen a list opens that no row, and nothing the list was asked for, gives.
+function keylessRows(v, overlay, on) {
+  const { opens: screen = null } = factsOf(overlay, 'view', v);
+  const known = new Set([...v.shape, ...v.paramDefs].map((f) => f.name));
+  return ((screen !== null && on.get(screen)) || []).flatMap((seen) => {
+    const missing = keysOf(overlay, seen).filter((name) => !known.has(name));
+    return missing.length ? [{ id: 'row-without-key', message: `A row of ${v.name} opens ${screen} and does not say which ${seen.name} to show: it has no ${missing.join(' or ')}`, line: lineOf(v, 'front', 'opens') }] : [];
+  });
+}
+
+/** FR-033: cards and opens on a read model with no rows, and a list whose row does not say which one of the screen it opens to show. */
+function layoutGaps(model, overlay) {
+  const on = viewsOn(model);
+  return model.views.flatMap((v) => {
+    if (isList(v.query?.returns)) return keylessRows(v, overlay, on);
+    const facts = factsOf(overlay, 'view', v);
+    return ['cards', 'opens'].filter((fact) => fact in facts)
+      .map((fact) => ({ id: 'front-not-a-list', message: `@front.${fact} on ${v.name} is not drawn, since the model does not say it returns a list or page`, line: lineOf(v, 'front', fact) }));
+  });
+}
+
+/** Model-level gaps as data: id inputs a person types on a stated screen, layout facts that cannot be drawn, actors with no stated screen, and a model with no flow. */
+export function otherGaps(model, screens, overlay) {
   const out = [];
   const stated = screens.filter((s) => s.stated);
   for (const s of stated) {
     for (const p of elementsOn(s, 'command')) for (const g of p.gaps) out.push({ id: 'typed-input', message: `${g.input} is typed in by the person, since nothing on the screen supplies it`, line: g.line });
   }
+  out.push(...layoutGaps(model, overlay));
   const seen = new Set(stated.flatMap((s) => s.actors.map((a) => a.name)));
   for (const a of (model.actors || []).filter((x) => !seen.has(x.name))) out.push({ id: 'actor-without-screen', message: `${a.name} has no screen`, line: a.line });
   if (!(model.flows || []).length) out.push({ id: 'no-flow', message: 'The model has no flow, so the prototype has no path', line: null });
