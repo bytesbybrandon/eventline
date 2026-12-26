@@ -14,6 +14,7 @@ import { ModelPage } from "@/components/model/ModelPage";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { useChoice, useModelView, type ModelView } from "@/hooks/use-model-view";
 import { useProject, type ProjectTab } from "@/hooks/use-project";
+import "@/styles/productline.css";
 
 const WORDMARK: [string, string] = ["product", "line"];
 const HOME = "productline home";

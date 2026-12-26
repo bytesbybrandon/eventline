@@ -191,9 +191,16 @@ products/productline/app/
 | `ModelPage` | `ModelPage.tsx` | 14 | 15 |
 | `Findings` | `Findings.tsx` | 8 | 15 |
 
-## PR D in outline
+## PR D
 
-- **PR D, the mock's look**: the mock's colours, type, header and project heading, as token values and styles; A to C take colours only from tokens so D stays small.
+- **One file**: `src/styles/productline.css` gives the values of `theme.css` other values, so eventline's and archline's parts, the menus and the dialogs follow; `Project.tsx` imports it, so no other build holds it.
+- **Blocks of values**: dark, light, and one for Architecture's drawing and the panel beside it, which is the same in both modes and can be changed there alone. A side to come, such as Screens on its grey board, adds a block of its own.
+- **Contrast in Architecture's drawing**, which axe does not judge: every text is at 4.5:1 or more on the paper, on a part, on a traced part and on one just added.
+- **White controls**: buttons, fields, groups of choices, menus and messages take a set of the same values, as the mock's controls do. In the dark mode a dialog is navy, for the mock has none.
+- **A button that is on** is ink; on navy it has a white outline, as ink alone does not show there.
+- **The mode** is `data-mode` on the page, which `use-mode.ts` reads and sets. A script that `vite.config.ts` puts in the head of productline's page sets it before the first paint; the styles are in the head too.
+- **Where the button goes**: below 640 px, and on Architecture also from 640 to 767 px and from 1024 to 1199 px, the header would leave the project's name no room, so the projects menu has the switch.
+- **Left out**: the mock's 24 px lines, which show less text, and all of D12.
 - B and C use the adapter, the hook and the pure files of PR A, and add no import of their own.
 
 ## Risks

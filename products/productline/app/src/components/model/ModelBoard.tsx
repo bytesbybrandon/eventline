@@ -7,6 +7,7 @@ import { ContextOverview } from "@/components/model/ContextOverview";
 import { NamePanel } from "@/components/model/NamePanel";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
+import { useMode } from "@/hooks/use-mode";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import { namesFrom, type DrawingEngine } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
@@ -150,18 +151,20 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per new model or choice, where M = its size: the engine's render; O(1) otherwise
- * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-tools.spec.ts and contexts.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
 export function ModelBoard({ engine, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
+  const { mode } = useMode();
+  // The drawing follows the page until "Light drawing" is pressed.
   const [light, setLight] = useChoice("lightBoard");
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);
-  const theme = light === "on" ? "light" : "dark";
+  const theme = light ? (light === "on" ? "light" : "dark") : mode;
   const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
   const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model]);
   // With nothing drawn there is no box to select. The canvas reports the rest.

@@ -17,3 +17,9 @@
   a:has(+ .project-bar[data-tight="sm"]) > span { gap: 0.25rem; }
   a:has(+ .project-bar[data-tight="sm"]) svg { width: 2rem; }
 }
+/* The mode button (spec 078 FR-066): where it would leave the project's name no room, the projects menu holds it instead.
+   Architecture's bar is also full just above 1024 px, where its style choices appear. */
+@media (max-width: 639.98px) { .project-bar .mode-button { display: none; } }
+@media (min-width: 640px) and (max-width: 767.98px), (min-width: 1024px) and (max-width: 1199.98px) {
+  .project-bar[data-tight="sm"] .mode-button { display: none; }
+}

@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ModeItem } from "./ModeButton";
 import type { ProjectRow as Row } from "@/hooks/use-project";
 import { eventlineAppHref } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
@@ -118,6 +119,7 @@ export function ProjectsMenu({ name, rows, actions: given }: { name: string; row
           variant="ghost"
           className="h-9 min-w-12 max-w-[12rem] gap-1 rounded-xl px-2 font-mono text-sm font-semibold max-xs:h-8 max-xs:px-1"
           aria-label={`Projects, open: ${name}`}
+          title={name}
           data-testid="projects-menu"
         >
           <span className="truncate" data-testid="project-name">
@@ -138,6 +140,7 @@ export function ProjectsMenu({ name, rows, actions: given }: { name: string; row
         <DropdownMenuItem onSelect={actions.create} className="rounded-lg">
           <FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" /> New project
         </DropdownMenuItem>
+        <ModeItem />
         {rows.length > 0 && (
           <>
             <DropdownMenuSeparator />
