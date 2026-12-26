@@ -92,6 +92,10 @@ test('FR-042: a wrong shadow names the part, and a wrong value behind an alias n
   assert.equal(shadow({ blur: '300px' }), 'shadow.card has a wrong blur: it cannot be "300px". Write "16px", from 0 to 200 px');
   assert.match(shadow({ color: '#00000033' }), /has a wrong color: it cannot be "#00000033"\. Write "#000000", or \{ "colorSpace": "srgb", .*"alpha": 0\.2 \}/);
   for (const alpha of [2, -1, '0.5']) assert.match(shadow({ color: { colorSpace: 'srgb', components: [0, 0, 0], alpha } }), /has a wrong color: it cannot be an object with colorSpace, components, alpha/);
+  const many = read(one('shadow.card', { $value: { ...good, color: 'red', offsetY: '3em', blur: -1, spread: undefined } }));
+  assert.deepEqual([many.theme, many.problems.map((p) => p.message.split(/[:.] /)[0])], [null, ['shadow.card has a wrong offsetY', 'shadow.card has a wrong blur', 'shadow.card has no spread', 'shadow.card has a wrong color']]);
+  assert.equal(value('shadow.card', { ...good, offsetX: '-200px', offsetY: -1, spread: '-4px' }), '-200px -1px 0px -4px #000000ff');
+  assert.match(shadow({ spread: -201 }), /from -200 to 200 px$/);
   assert.match(shadow({ inset: true }), /cannot be an inner shadow/);
   assert.equal(problem(one('color.accent', { $value: '{brand.x}' }, { brand: { x: { $value: 'red' } } })), 'color.accent points at brand.x, which cannot be "red". Write "#0a6349"');
 });
@@ -168,7 +172,7 @@ test('FR-023: names left out stay plain, unused tokens are counted, and a misspe
 });
 
 test('FR-043: a file writeTokens wrote gives the same values back, for the plain theme and for one with every value changed', () => {
-  const other = { color: '#123456', dimension: '20px', fontFamily: '"IBM Plex Sans", system-ui, sans-serif', fontWeight: '700', number: '2', shadow: '0px 2px 8px 1px #12345633' };
+  const other = { color: '#123456', dimension: '20px', fontFamily: '"IBM Plex Sans", system-ui, sans-serif', fontWeight: '700', number: '2', shadow: '-3px 2px 8px -1px #12345633' };
   const changed = Object.fromEntries(TOKENS.map(([name, kind, , , range]) => [name, kind === 'dimension' ? `${range[1]}px` : other[kind]]));
   for (const theme of [PLAIN, changed]) {
     const t = readTokens(writeTokens(theme));

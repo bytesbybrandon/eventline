@@ -244,7 +244,7 @@ An engineer who has written scenarios as steps wants their values on the screens
   | shadow | one object with `color`, `offsetX`, `offsetY`, `blur` and `spread` | `"none"` |
 
   The "also accepted" column is frontline's own addition: the standard defines only the first form.
-  Sizes MUST NOT be negative, but for `font.title-spacing`, and a colour MUST be opaque, but for a shadow's.
+  Sizes MUST NOT be negative, but for `font.title-spacing` and a shadow's offsets and spread, and a colour MUST be opaque, but for a shadow's.
   Each size and number MUST lie in a range that keeps the page usable, with `rem` counted as 16 px:
 
   | Name | Range |
@@ -259,7 +259,8 @@ An engineer who has written scenarios as steps wants their values on the screens
   | `size.control` | 24 to 96 px |
   | `size.content` | 320 to 3840 px |
   | `space.unit` | 0 to 32 px |
-  | each size of a shadow | 0 to 200 px |
+  | a shadow's `offsetX`, `offsetY`, `spread` | -200 to 200 px |
+  | a shadow's `blur` | 0 to 200 px |
 
   A font name MAY hold letters, digits, spaces and `. _ + ( ) ' & -`.
 - **FR-020**: The kind of a token MUST come from its `$type`, its own or its nearest group's, and never from its value, as the standard says.

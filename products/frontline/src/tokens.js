@@ -93,7 +93,7 @@ function shade(v) {
   const hex = isNumber(alpha) && alpha >= 0 && alpha <= 1 ? opaque(v) : null;
   return hex && `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
 }
-const SHADOW = [['offsetX', 'dimension'], ['offsetY', 'dimension'], ['blur', 'dimension'], ['spread', 'dimension'], ['color', 'shade']];
+const SHADOW = [['offsetX', 'dimension', [-200, 200]], ['offsetY', 'dimension', [-200, 200]], ['blur', 'dimension', [0, 200]], ['spread', 'dimension', [-200, 200]], ['color', 'shade']];
 
 const READ = { color, dimension, number, fontFamily, shade, fontWeight: (v, range) => number(WEIGHTS.get(v) ?? v, range) };
 
@@ -177,18 +177,17 @@ function readValue(source, start, kind, range) {
   return { problem: `${via}cannot be ${show(value)}. Write ${EXAMPLE[kind]}${limits}` };
 }
 
-// Each part of a shadow can be an alias of its own, and a problem names the part.
+// Each part of a shadow can be an alias of its own; problem lists every wrong part by its name.
 function readShadow(source, value, via) {
   if (value === 'none') return { css: value };
   if (!isObject(value) || value.inset) return { problem: `${via}cannot be ${value?.inset ? 'an inner shadow' : show(value)}. Write ${EXAMPLE.shadow}` };
-  const css = [];
-  for (const [part, kind] of SHADOW) {
+  const parts = SHADOW.map(([part, kind, range]) => {
     if (value[part] === undefined) return { problem: `${via}has no ${part}. Write ${EXAMPLE.shadow}` };
-    const read = readValue(source, value[part], kind, [0, 200]);
-    if (read.problem) return { problem: `${via}has a wrong ${part}: it ${read.problem}` };
-    css.push(read.css);
-  }
-  return { css: css.join(' ') };
+    const { css, problem } = readValue(source, value[part], kind, range);
+    return problem ? { problem: `${via}has a wrong ${part}: it ${problem}` } : { css };
+  });
+  const problem = parts.flatMap((p) => p.problem ?? []);
+  return problem.length ? { problem } : { css: parts.map((p) => p.css).join(' ') };
 }
 
 function readOne(source, [name, kind, , , range]) {
@@ -244,7 +243,7 @@ export function readTokens(text) {
     const [name, kind, plain] = token;
     const from = has(file, [...group, ...name.split('.')]) ? 'file' : 'plain';
     const { css = plain, problem: wrong } = from === 'file' ? readOne(source, token) : {};
-    if (wrong) problems.push({ name, message: `${name} ${wrong}` });
+    problems.push(...[wrong ?? []].flat().map((w) => ({ name, message: `${name} ${w}` })));
     rows.push({ name, kind, value: css, from });
   }
   if (problems.length) return failed(problems);
