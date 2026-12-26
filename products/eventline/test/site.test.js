@@ -239,36 +239,39 @@ test('block nodes on the board carry the source lines the parser found, so a cli
   }
 });
 
-test('the playground and app mount with fit-width zoom by default and keep Fit width/height available', () => {
+test('the playground and app mount with fit-height zoom by default and keep Fit width/height available', () => {
   const html = read('site/index.html');
   const app = read('site/app/index.html');
   const playground = read('site/playground.js');
   for (const page of [html, app]) {
-    assert.ok(page.includes('id="pg-zv" aria-live="polite">Fit width</output>'), 'zoom badge defaults to fit width');
-    assert.ok(page.includes('id="pg-fit-width" aria-pressed="true">Fit width</button>'), 'fit width starts pressed');
-    assert.ok(page.includes('id="pg-fit-height" aria-pressed="false">Fit height</button>'), 'fit height starts unpressed');
-    assert.match(page, /<div class="pg__board is-fit" id="pg-board"/, 'board starts in fit-width class');
+    assert.ok(page.includes('id="pg-zv" aria-live="polite">Fit height</output>'), 'zoom badge defaults to fit height');
+    assert.ok(page.includes('id="pg-fit-width" aria-pressed="false">Fit width</button>'), 'fit width starts unpressed');
+    assert.ok(page.includes('id="pg-fit-height" aria-pressed="true">Fit height</button>'), 'fit height starts pressed');
+    assert.match(page, /<div class="pg__board is-fit-height" id="pg-board"/, 'board starts in fit-height class');
   }
-  assert.match(playground, /const zoom = \{ mode: 'fit-width', scale: 1 \};/);
-  assert.match(playground, /zoom\.mode = 'fit-width'/);
-  assert.match(playground, /zoom\.mode = 'fit-height'/);
+  assert.match(playground, /const zoom = \{ mode: 'fit-height', scale: 1 \};/);
+  assert.match(playground, /fit\('fit-width'\)/);
+  assert.match(playground, /fit\('fit-height'\)/);
   assert.match(playground, /ev\.key === '9'/);
   assert.match(playground, /wheelState/);
   assert.match(playground, /deltaMode/);
   assert.match(playground, /document\.activeElement !== pgEl\.board/);
 });
 
-test('Fit width fills the pane, stops at a readable size, and enlarges only while the whole drawing shows', () => {
+test('Fit width and Fit height stop at a readable size, and Fit width enlarges only while the whole drawing shows', () => {
   const sandbox = { window: {}, requestAnimationFrame() {} };
   require('node:vm').runInNewContext(read('site/playground.js'), sandbox);
-  const { fitWidthScale } = sandbox.window.EventlinePlayground;
+  const { fitScale } = sandbox.window.EventlinePlayground;
   const pane = { w: 800, h: 600 };
-  assert.equal(fitWidthScale(pane, { w: 1000, h: 500 }), 0.8, 'as wide as the pane');
-  assert.equal(fitWidthScale(pane, { w: 5000, h: 500 }), 0.55, 'never below the smallest size');
-  assert.equal(fitWidthScale(pane, { w: 1000, h: 9000 }), 0.8, 'a tall drawing scrolls down, it does not shrink');
-  assert.equal(fitWidthScale(pane, { w: 200, h: 300 }), 2, 'enlarged as far as the height allows');
-  assert.equal(fitWidthScale(pane, { w: 700, h: 900 }), 1, 'and never shrunk for its height');
-  assert.equal(fitWidthScale({ w: 0, h: 0 }, { w: 1000, h: 500 }), 0.55, 'a hidden pane');
+  assert.equal(fitScale('fit-width', pane, { w: 1000, h: 500 }), 0.8, 'as wide as the pane');
+  assert.equal(fitScale('fit-width', pane, { w: 5000, h: 500 }), 0.55, 'never below the smallest size');
+  assert.equal(fitScale('fit-width', pane, { w: 1000, h: 9000 }), 0.8, 'a tall drawing scrolls down, it does not shrink');
+  assert.equal(fitScale('fit-width', pane, { w: 200, h: 300 }), 2, 'enlarged as far as the height allows');
+  assert.equal(fitScale('fit-width', pane, { w: 700, h: 900 }), 1, 'and never shrunk for its height');
+  assert.equal(fitScale('fit-width', { w: 0, h: 0 }, { w: 1000, h: 500 }), 0.55, 'a hidden pane');
+  assert.equal(fitScale('fit-height', pane, { w: 5000, h: 720 }), 0.8, 'as high as the pane less its margins');
+  assert.equal(fitScale('fit-height', pane, { w: 500, h: 9000 }), 0.55, 'never below the smallest size');
+  assert.equal(fitScale('fit-height', pane, { w: 500, h: 288 }), 2, 'Fit height enlarges as before');
 });
 
 test('the contexts of a model are in site/eventline.js alone, and one context of every diagram draws once site/diagrams.js loads (#072)', () => {
