@@ -35,7 +35,7 @@
 | `values` | the allowed words of each key, or of the bare value |
 | `once` | may be written once on a statement |
 
-The first four kinds are also the kernel's names for what an extension's annotation goes on, so an extension entry has the same shape plus its namespace.
+All but `read` and `recorded` are the kernel's own names for what an extension's annotation goes on, so an extension entry has the same shape plus its namespace.
 `KEYWORDS` entries gain `about`.
 `ANNOTATIONS`, the list of names the library exports, stays and is made from the table.
 
