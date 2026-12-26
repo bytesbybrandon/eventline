@@ -33,7 +33,7 @@ interface Props {
   off: boolean;
   error: boolean;
   errorLine?: number;
-  onFind: (screen: string, state: string) => void;
+  onFind: (screen: string, state: string, at: { line: number }) => void;
 }
 
 const at = (line: number | null) => (line === null ? "" : `Line ${line}`);
@@ -55,9 +55,9 @@ function Did({ fixes, undoRef, error, line }: { fixes: Fixes; undoRef: React.Ref
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(f) per render where f = findings
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule, its focus effect 8; target <= 15
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule, its focus effect 10; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props) {
@@ -69,6 +69,7 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
     const next = fixes.focusNext.current;
     if (next === null) return;
     fixes.focusNext.current = null;
+    if (document.activeElement?.matches("#model-pane textarea")) return; // the visitor went on to type
     const rows = panel.current!.querySelectorAll<HTMLElement>("li.gap");
     const row = typeof next === "number" ? rows[Math.min(next, rows.length - 1)] : null;
     const to = row?.querySelector<HTMLElement>(".fixes button, input") ?? (next === "undo" && undo.current) ?? null;
@@ -93,7 +94,7 @@ export function Coverage({ shown, fixes, off, error, errorLine, onFind }: Props)
       <ul>
         {items.map((it, n) => (
           <li key={it.id} className="gap">
-            <button type="button" id={`${about}-${n}`} className="find" disabled={!it.screen} onClick={() => it.screen && onFind(it.screen, it.state)}>
+            <button type="button" id={`${about}-${n}`} className="find" disabled={!it.screen} onClick={() => it.screen && onFind(it.screen, it.state, { line: it.gap.line })}>
               {it.title}
               <span>{at(it.gap.line)}: {it.why}</span>
             </button>

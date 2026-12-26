@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import { useFixes } from "@/hooks/use-fixes";
 import { useKeptModel } from "@/hooks/use-kept-model";
+import type { Target } from "@/hooks/use-light";
 import { useModelPane } from "@/hooks/use-model-pane";
-import { runFrontline, type Screen, type Shown as Result } from "@/lib/frontline";
-import { gapsOn, idOf, readAddress, statesOf, writeAddress, type Address, type Size } from "@/lib/frontline-view";
+import { runFrontline, type Part, type Screen, type Shown as Result } from "@/lib/frontline";
+import { gapsByScreen } from "@/lib/frontline-fix";
+import { idOf, readAddress, statesOf, wouldRecord, writeAddress, type Address, type Size } from "@/lib/frontline-view";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
@@ -20,8 +22,8 @@ import twitterUi from "@/examples/frontline/twitter-ui.dsl?raw";
 const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi, "tool-library": toolLibrary };
 const MODELS = Object.keys(EXAMPLES);
 const PAGE = "Wireframe page";
-// The status line: the CLI's error, and that the screens shown are older when there are any.
-const say = (error: string, kept: boolean) => (error && kept ? `${error}. The screens are from the last version that parsed.` : error);
+// The status line: the CLI's error, and that the screens shown are older when there are any; else what a pressed button would record.
+const say = (error: string, kept: boolean, said: string) => (error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
 
 const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: string; values: [string, string][]; value: string; onPick: (v: string) => void }) => (
   <fieldset className="pick">
@@ -52,11 +54,12 @@ function useRun(text: string, typed: React.MutableRefObject<boolean>) {
   const [error, setError] = useState("");
   const [line, setLine] = useState<number>();
   const [read, setRead] = useState<string | null>(null);
+  const [from, setFrom] = useState(text);
   const [runs, setRuns] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => {
       const r = runFrontline(text);
-      if (r.ok) setShown(r);
+      if (r.ok) { setShown(r); setFrom(text); }
       setError(r.ok ? "" : r.message);
       setLine(r.ok ? undefined : r.line);
       setRead(text);
@@ -73,8 +76,8 @@ function useRun(text: string, typed: React.MutableRefObject<boolean>) {
     const frame = requestAnimationFrame(() => { timer = window.setTimeout(() => performance.mark("pl:painted")); });
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [runs]);
-  // pending: the result is for an older text.
-  return { shown, error, line, pending: read !== text };
+  // pending: the result is for an older text. from: the text of the last result that parsed.
+  return { shown, from, error, line, pending: read !== text };
 }
 
 /**
@@ -121,18 +124,19 @@ interface Bar {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 4 measured by ESLint's complexity rule, its tab callback 3; target <= 15
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule, its tab callback 4; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
+  const counts = shown ? gapsByScreen(shown) : new Map<string, number>();
   return (
           <div className="stage__top" inert={full}>
             <div className="tabs">
               <button type="button" aria-pressed={!page && !open} onClick={() => onShow(null)}>All screens</button>
               {shown?.drawn.map((s) => {
-                const n = gapsOn(shown.coverage, s);
+                const n = counts.get(idOf(shown.drawn, s)) ?? 0;
                 return (
                   <button type="button" key={idOf(shown.drawn, s)} aria-pressed={!page && open === s} onClick={() => onShow(idOf(shown.drawn, s))}>
                     {s.name}
@@ -190,13 +194,13 @@ function StateBar({ shown, open, ui, full, onShow }: Bar & { open: Screen | null
  * - CRAP Score: 4.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Shown({ shown, open, page, ui, full, error, onShow, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; error: string; onLeave: () => void }) {
+function Shown({ shown, open, page, ui, full, error, onShow, onPress, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
   return (
     <div className={error ? "is-stale" : ""}>
         {page ? (
           <iframe className="page" sandbox="" title={`frontline's wireframe page of ${ui.model}.dsl`} srcDoc={shown.html} />
         ) : (
-          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onLeave={onLeave} />
+          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
         )}
     </div>
   );
@@ -227,9 +231,9 @@ function Top({ model, full, pane, onPick }: { model: string; full: boolean; pane
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 15 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 13 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 15.0 at full coverage; threshold <= 25
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 const Frontline = () => {
@@ -240,26 +244,28 @@ const Frontline = () => {
   const [text, setText] = useState(() => textOf(ui.model));
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
+  const [said, setSaid] = useState("");
+  const [target, setTarget] = useState<Target>({});
   const typed = useRef(false);
   const editor = useRef<EditorHandle>(null);
   // Each example's text as the visitor left it, until the page closes (spec 081 FR-016).
   const texts = useRef<Record<string, string>>({});
   const pane = useModelPane();
-  const { shown, error, line, pending } = useRun(text, typed);
+  const { shown, from, error, line, pending } = useRun(text, typed);
   const leave = useRef(() => setFull(false)).current;
   useFull(full, leave);
   useEffect(() => history.replaceState(history.state, "", writeAddress(ui)), [ui]);
   useEffect(() => { document.title = `${ui.model}.dsl - frontline`; }, [ui.model]);
   const open = shown?.drawn.find((s) => idOf(shown.drawn, s) === ui.screen) ?? null;
-  const show = (screen: string | null, state = "normal") => { setPage(false); setUi((u) => ({ ...u, screen, state })); };
+  const show = (screen: string | null, state = "normal", at: Target = {}) => { setPage(false); setSaid(""); setTarget(at); setUi((u) => ({ ...u, screen, state })); };
   const fixes = useFixes({
     text,
     shown: error || pending ? null : shown,
     editor,
-    setText: (next, byHand) => { typed.current = byHand; setText(next); },
+    setText: (next, byHand) => { typed.current = byHand; setSaid(""); setText(next); },
     onShow: show,
   });
-  const pick = (model: string) => { texts.current[ui.model] = text; fixes.clear(); setText(texts.current[model] ?? textOf(model)); setPage(false); setUi((u) => ({ ...u, model, screen: null, state: "normal" })); };
+  const pick = (model: string) => { texts.current[ui.model] = text; fixes.clear(); setText(texts.current[model] ?? textOf(model)); show(null); setUi((u) => ({ ...u, model })); };
   return (
     <>
       <Top model={ui.model} full={full} pane={pane} onPick={pick} />
@@ -271,10 +277,10 @@ const Frontline = () => {
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
           <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
           <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} onShow={show} />
-          {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onLeave={leave} />}
-          <p className="say" role="status">{say(error, shown !== null)}</p>
+          {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
+          <p className="say" role="status">{say(error, shown !== null, said)}</p>
         </section>
-        <ModelPane name={ui.model} text={text} model={shown?.model ?? null} errorLine={line} pane={pane} off={full} onType={fixes.type} handle={editor} />
+        <ModelPane name={ui.model} text={text} shown={shown} from={from} pending={pending} wrote={fixes.wrote} target={target} errorLine={line} pane={pane} off={full} onType={fixes.type} onShow={show} handle={editor} />
         {shown && <div inert={full} className="cover-wrap"><Coverage shown={shown} fixes={fixes} off={pending || error !== ""} error={error !== ""} errorLine={line} onFind={show} /></div>}
       </main>
     </>

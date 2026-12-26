@@ -170,6 +170,19 @@ export function placeOf(shown: Shown, gap: Gap): { screen: string | null; state:
   return { screen: screen ? idOf(shown.drawn, screen) : null, state };
 }
 
+/** How many of the panel's gaps each screen has, by its id. A gap about an actor or the whole model is on no screen. */
+export function gapsByScreen(shown: Shown): Map<string, number> {
+  const out = new Map<string, number>();
+  const add = (id: string, n: number) => out.set(id, (out.get(id) ?? 0) + n);
+  for (const g of openGaps(shown)) {
+    const { screen } = placeOf(shown, g);
+    if (screen) add(screen, 1);
+  }
+  // The engine lists a stated screen's typed ids among the other gaps, and gives them no screen there.
+  for (const s of shown.drawn) if (s.stated) for (const p of s.parts) if (p.kind === "command") add(idOf(shown.drawn, s), p.gaps.length);
+  return out;
+}
+
 /** The smallest change that turns one text into another, as the editor takes it: one step of the browser's undo. */
 export function changeBetween(was: string, now: string): { from: number; to: number; insert: string } {
   let from = 0;

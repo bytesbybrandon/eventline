@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
 import { runFrontline, FILE } from '../src/lib/frontline.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
-import { idOf, statesOf, gapsOn, readAddress, writeAddress } from '../src/lib/frontline-view.ts';
+import { idOf, statesOf, inputFor, leftoversOf, readAddress, wouldRecord, writeAddress } from '../src/lib/frontline-view.ts';
 
 const require = createRequire(import.meta.url);
 const entry = require.resolve('frontline-axi');
@@ -62,15 +62,35 @@ test('the examples are the fixtures, byte for byte (FR-012)', () => {
   }
 });
 
-test('a screen\'s states and gap count come from the engine\'s data', () => {
+test('a screen\'s states come from the engine\'s data', () => {
   const got = runFrontline(read('billing.dsl'));
   const invoices = got.drawn.find((s) => s.name === 'InvoicesPage');
   assert.deepEqual(statesOf(invoices), [{ id: 'normal', label: 'Normal', gap: false }, { id: 'reject:AMOUNT_INVALID', label: 'AMOUNT_INVALID', gap: true }]);
-  // AMOUNT_INVALID with no message, accountId typed by the person, and nothing shown on success.
-  assert.equal(gapsOn(got.coverage, invoices), 3);
   const ui = runFrontline(read('twitter-ui.dsl')).drawn;
   const states = ui.flatMap(statesOf).map((s) => s.id);
   assert.ok(states.some((s) => s.startsWith('empty:')), states.join(' '));
+});
+
+test('a press says what the command records, and a type picks its input (spec 081 FR-024)', () => {
+  const { model, drawn } = runFrontline(`actor A
+actor B
+A -> go(id: id) in Go(id) @trigger(type=ui, name="P")
+  --[x]--> [went { id }, seen { id }]
+  --[y]--> [stayed { id }]
+  --[z]--> reject NO
+  --[always]--> [logged { id }]
+A -> no(id: id) in Go(id) @trigger(type=ui, name="P")
+  --[z]--> reject NO
+`);
+  assert.deepEqual(drawn[0].parts.map((p) => wouldRecord(model, p)), ['go would record went and seen, or stayed, and always logged.', 'no would record nothing.']);
+  assert.deepEqual(['boolean', 'yesno', 'date', 'datetime', 'number', 'text', null].map((t) => inputFor(t).type), ['checkbox', 'checkbox', 'date', 'datetime-local', 'text', 'text', 'text']);
+  assert.equal(inputFor('number').inputMode, 'decimal');
+});
+
+test('a leftover message belongs to its own command (spec 081 FR-024)', () => {
+  const { coverage, drawn } = runFrontline(fs.readFileSync(path.join(here, '..', 'src', 'examples', 'frontline', 'tool-library.dsl'), 'utf8'));
+  const has = drawn.flatMap((s) => s.parts).filter((p) => leftoversOf(coverage, p).length).map((p) => [p.name, leftoversOf(coverage, p)]);
+  assert.deepEqual(has, [['extendLoan', ['TOOL_BOOKED']]]);
 });
 
 test('a suggestion named like a stated screen has an id of its own', () => {
