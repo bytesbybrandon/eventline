@@ -33,7 +33,7 @@ PR B and PR C are outlined at the end and get their own detail when they start.
 
 ## Measured weights
 
-`check-route-weights.mjs` on this branch's base (`d76ab0d`) with scratch stubs, 2026-12-25.
+`check-route-weights.mjs` on `d76ab0d` with scratch stubs, 2026-12-25; today's row is the same on `9b7a072`, the main this branch now holds.
 
 | Build | productline `/` | Loaded after it |
 |---|---|---|
@@ -130,7 +130,7 @@ All of slice 2 in one pull request would be about twice that.
 2. **All of a very large model before PR B**: 72 kB took 72 ms to parse, render and put on the page here, inside the budget, but it is unreadable until the picker lands. eventline's app has the same limit today.
 3. **Two drawings with Architecture on**: only the side that is shown draws, so a key never pays for both.
 4. **The starter model changes what an empty browser shows**, which many e2e specs start from; the helper that opens a blank project takes the change in one place.
-5. **The other open pull request in this app** (`feat/frontline-docs`) touches `vite.config.ts`, the weight check and the standards document; this branch is updated from `main` before its pull request opens.
+5. **Other work in this app**: another pull request there can touch `vite.config.ts`, the weight check and the standards document, as `feat/frontline-docs` did; this branch is updated from `main` again before its pull request opens.
 
 ## Complexity Tracking
 
