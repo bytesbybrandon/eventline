@@ -1,4 +1,5 @@
 check: 10 finding(s) in billing.dsl
+coverage: 1 of 5 checks pass
 
 findings[10]{kind,severity,rule,message,line}:
   coverage,info,unoffered-command,"refundInvoice (Admin, planned) is started by a person and no screen offers it",24

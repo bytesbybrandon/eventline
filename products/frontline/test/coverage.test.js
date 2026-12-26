@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frontline, frontExtension } from '../src/index.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { frontline, frontExtension, countsOf, checkRows, tally } from '../src/index.js';
 import { fromLine } from '../src/screens.js';
-import { parse, check, fixture, golden, renamed } from './helpers.js';
+import { parse, check, fixture, golden, renamed, here } from './helpers.js';
 
 const run = (text, file) => frontline(text, { parse, check, file, out: file.replace(/\.dsl$/, '.frontline.html') });
 const item = (out, id) => out.coverage.find((i) => i.id === id);
@@ -62,4 +64,65 @@ test('spec 073 FR-005: an accepted finding prints with its reason, in the report
   const printed = out.report.split('\n').find((l) => l.startsWith(`- ${line}`));
   assert.match(printed, / \(accepted: closed comes later\) \(accepted\.dsl:2\)$/);
   assert.ok(out.html.includes('(accepted: closed comes later)'));
+});
+
+// Spec 080 FR-008 and FR-009: what each check looked at, and what of it passes.
+const APP = path.join(here, '../../productline/app/src/examples/frontline');
+const EVENTLINE = path.join(here, '../../eventline/examples');
+const models = [path.join(here, 'fixtures'), APP, EVENTLINE].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.dsl')).map((f) => path.join(dir, f)));
+const totals = (out) => { const c = countsOf(out); return [c.checks_passed, c.checks]; };
+
+test('FR-009: on every model, the checks counted less those that pass are the coverage findings', () => {
+  assert.ok(models.length >= 10, `${models.length} models`);
+  for (const file of models) {
+    const c = countsOf(run(fs.readFileSync(file, 'utf8'), 'm.dsl'));
+    assert.equal(c.checks - c.checks_passed, c.coverage, file);
+  }
+});
+
+test('US2: the tool library passes 18 of 23, and a message written for billing moves 1 of 5 to 2 of 5', () => {
+  assert.deepEqual(totals(run(fs.readFileSync(path.join(APP, 'tool-library.dsl'), 'utf8'), 'm.dsl')), [18, 23]);
+  assert.deepEqual(totals(run(fixture('billing.dsl'), 'm.dsl')), [1, 5]);
+  assert.deepEqual(totals(run(fixture('billing-front.dsl'), 'm.dsl')), [2, 5]);
+  assert.deepEqual(totals(run(fixture('twitter-ui.dsl'), 'm.dsl')), [8, 9]);
+});
+
+test('FR-008: a name a front fact uses is listed and not counted while the model has it, and counts once it does not', () => {
+  const out = run(fixture('billing-front.dsl'), 'm.dsl');
+  assert.deepEqual([item(out, 'stale-front-fact').found, item(out, 'stale-front-fact').passed], [[{ command: 'openInvoice', code: 'AMOUNT_INVALID', line: 21 }], undefined]);
+  assert.deepEqual(checkRows(out).filter((x) => !x.counted).map((x) => x.rule), ['stale-front-fact']);
+  assert.deepEqual(tally([item(run(renamed(), 'm.dsl'), 'stale-front-fact')]), { checks: 1, checks_passed: 0 });
+});
+
+test('FR-008: a command only a service starts or only a cli trigger reaches is not something the first check looks at', () => {
+  const at = item(run(fixture('flows.dsl'), 'm.dsl'), 'unoffered-command');
+  assert.deepEqual(at.passed.map((e) => e.name), ['openTicket', 'closeTicket', 'lockTicket']);
+  assert.deepEqual(at.entries.map((e) => e.name), ['mergeTickets']);
+  const bot = run('service Bot\nBot -> sweep(x: id)\n  @trigger(type=ui, name="Desk")\n  --[default]--> [swept]\n', 'm.dsl');
+  assert.deepEqual([item(bot, 'unoffered-command').passed, item(bot, 'unoffered-command').entries], [[], []]);
+});
+
+test('FR-008: what each check counts, and how each passing row reads', () => {
+  const ui = (name) => `  @trigger(type=ui, name="${name}")\n`;
+  const out = run(`actor Ann
+Ann -> pay(x: id)
+  @planned
+${ui('A')}${ui('B')}  @trigger(type=cli, name="c")
+  @front.message(NO="Not now")
+  --[late]--> reject NO
+  --[default]--> [paid { x }]
+readmodel Feed(x: id) = [paid(x)] => { n: text } @query(returns=list)
+  @trigger(type=endpoint, name="GET /feed")
+readmodel Total(x: id) = [paid(x)] => { n: number } @projection @query(returns=list)
+${ui('A')}  @front.empty("Nothing yet")
+readmodel Inner(x: id) = [paid(x)] => { n: number } @projection
+`, 'm.dsl');
+  assert.deepEqual(checkRows(out).map((x) => x.message), [
+    'pay (Ann, planned) is started by a person and a screen offers it',
+    'Total is shown on a screen',
+    'NO on A has a message', 'NO on B has a message',
+    'Total on A has empty-state text',
+    'the message on pay names NO, which the model has',
+  ]);
+  assert.deepEqual([totals(out), item(out, 'unshown-read-model').entries.map((e) => e.name)], [[5, 6], ['Feed']]);
 });

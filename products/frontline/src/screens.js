@@ -50,7 +50,7 @@ export const actorOf = (model, name) => indexOf(model).actors.get(String(name).t
  * - CRAP Score: 2.0 measured; threshold <= 15
  * - Caching: the per-model index
  */
-const isService = (model, name) => !actorOf(model, name) && indexOf(model).services.has(String(name).toLowerCase());
+export const isService = (model, name) => !actorOf(model, name) && indexOf(model).services.has(String(name).toLowerCase());
 
 /**
  * The commands a person starts that nothing in the model says how to reach: check 1 reports them, and suggested screens offer them.
@@ -135,9 +135,21 @@ function refusalsOf(overlay, command) {
   }));
 }
 
+/**
+ * A command's success state: its default branch, or its last branch when none is marked default.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(B) in the command's branches
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export const successOf = (command) => command.branches.find((b) => b.default) || command.branches[command.branches.length - 1];
+
 function commandPart(model, overlay, command, trigger) {
-  // A command's success state is its default branch, or its last branch when none is marked default.
-  const success = command.branches.find((b) => b.default) || command.branches[command.branches.length - 1];
+  const success = successOf(command);
   return {
     kind: 'command', name: command.name, actor: actorOf(model, command.actor)?.name ?? command.actor,
     label: trigger && [trigger.part, trigger.route].filter(Boolean).join(' · '),

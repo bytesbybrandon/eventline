@@ -4,6 +4,8 @@ model: billing.dsl
 counts:
   stated_screens: 1
   suggested_screens: 2
+  checks: 5
+  checks_passed: 1
   coverage: 4
   gaps: 3
   errors: 0

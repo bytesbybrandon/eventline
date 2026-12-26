@@ -76,7 +76,7 @@ test('SC-001 and FR-017a: the listing, with and without models', () => {
   const dir = tmp();
   assert.equal(ok(run([], { cwd: dir })), 'models: 0 results\n\nnext_step[1]:\n  - Run `frontline-axi <model.dsl>` with a path to an eventline model\n');
   const json = JSON.parse(ok(run(['-f', 'json'])));
-  assert.deepEqual(json.models.map((m) => m.file), ['accepted.dsl', ...[...FIVE].sort()].sort());
+  assert.deepEqual(json.models.map((m) => m.file), ['accepted.dsl', 'flows.dsl', ...FIVE].sort());
   assert.deepEqual(Object.keys(json), ['models', 'next_step']);
   assert.equal(ok(run(['-f', 'text'])), ok(run([])));
 });
@@ -85,7 +85,7 @@ test('SC-001 and FR-017: the home view, its JSON and text', () => {
   golden('home', ok(run(['billing.dsl'])));
   const json = JSON.parse(ok(run(['billing.dsl', '-f', 'json'])));
   assert.deepEqual(Object.keys(json), ['model', 'counts', 'next_step']);
-  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
+  assert.deepEqual(json.counts, { stated_screens: 1, suggested_screens: 2, checks: 5, checks_passed: 1, coverage: 4, gaps: 3, errors: 0, warnings: 0, infos: 3 });
   assert.equal(ok(run(['billing.dsl', '-f', 'text'])), ok(run(['billing.dsl'])));
   // twitter-ui suggests no screen, so the screens hint names no @trigger lines.
   assert.match(ok(run(['twitter-ui.dsl'])), /- Run `frontline-axi screens twitter-ui\.dsl` to list the screens\n/);
@@ -98,6 +98,35 @@ test('SC-001 and FR-018: screens, the lines to copy and the elements with no scr
   assert.deepEqual(Object.keys(json), ['screens', 'no_screen']);
   assert.equal(json.screens.length, 3);
   assert.doesNotMatch(JSON.stringify(json), /"branches"/);
+});
+
+test('spec 080 FR-007: play prints the flows and their stops, in the three formats', () => {
+  golden('play', ok(run(['play', 'flows.dsl'])));
+  const { flows } = JSON.parse(ok(run(['play', 'flows.dsl', '-f', 'json'])));
+  assert.deepEqual(flows.map((f) => f.name), ['Handle', 'Unattended', 'Unclear', 'Either', 'Keys', 'Passed', 'Logged']);
+  assert.deepEqual(Object.keys(flows[0].stops[0]).sort(), ['gaps', 'press', 'records', 'screen', 'sees', 'stated', 'steps', 'who']);
+  assert.match(ok(run(['play', 'flows.dsl', '-f', 'text'])), /^flows:\nname: Handle, stops: 2, screens: 2, people: Agent, line: \d+\n/);
+  const one = ok(run(['play', 'flows.dsl', 'Keys']));
+  assert.match(one, /^flows\[1\]\{name,stops,screens,people,line\}:\n {2}Keys,2,2,Agent,\d+\n\nstops\[2\]\{flow,stop,screen,who,sees,press,records,gap\}:\n/);
+});
+
+test('spec 080 FR-007: play on a model with no flow shows the form of one; an unknown flow exits 2 with the names there are', () => {
+  const none = ok(run(['play', 'billing.dsl']));
+  assert.match(none, /^flows: 0 results\n\nnext_step\[1\]:\n {2}- "billing\.dsl has no flow: add a line such as flow Name /);
+  assert.deepEqual(Object.keys(JSON.parse(ok(run(['play', 'billing.dsl', '-f', 'json'])))), ['flows', 'next_step']);
+  // The form it shows is one eventline reads.
+  const dir = tmp();
+  const line = JSON.parse(ok(run(['play', 'billing.dsl', '-f', 'json']))).next_step[0].split('such as ')[1];
+  fs.writeFileSync(path.join(dir, 'm.dsl'), `${fs.readFileSync(path.join(fixtures, 'billing.dsl'), 'utf8')}\n${line}\n`);
+  assert.match(ok(run(['play', 'm.dsl'], { cwd: dir })), /^flows\[1\]/);
+  failed(run(['play', 'flows.dsl', 'Nope']), 2, 'error: unknown flow \'Nope\'\nhelp[1]:\n  - "Flows in flows.dsl: Handle, Unattended, Unclear, Either, Keys, Passed, Logged"\n');
+  failed(run(['play', 'billing.dsl', 'Nope']), 2, /Flows in billing\.dsl: none/);
+  failed(run(['play']), 2, /Usage: frontline-axi play <model> \[<flow>\]/);
+});
+
+test('spec 080: the home view suggests play only for a model with a flow', () => {
+  assert.match(ok(run(['twitter-ui.dsl'])), /- Run `frontline-axi play twitter-ui\.dsl` to walk its 1 flow\(s\)\n/);
+  assert.doesNotMatch(ok(run(['billing.dsl'])), / play /);
 });
 
 test('SC-001 and FR-019: check prints the findings in the report\'s order, with severity, and exits 0 on gaps', () => {
@@ -117,6 +146,19 @@ test('FR-019 and US2.3: a renamed code gives a stale-front-fact row and an unmes
   const out = ok(run(['check', 'billing-front.dsl'], { cwd: dir }));
   assert.match(out, /\n {2}coverage,info,unmessaged-refusal,AMOUNT_NOT_POSITIVE on InvoicesPage has no message,22\n/);
   assert.match(out, /\n {2}coverage,info,stale-front-fact,[^\n]*AMOUNT_INVALID[^\n]*,21\n/);
+});
+
+test('spec 080 FR-010: check says how many checks pass, for each check in JSON, and --all lists them', () => {
+  assert.match(ok(run(['check', 'billing.dsl'])), /^check: 10 finding\(s\) in billing\.dsl\ncoverage: 1 of 5 checks pass\n\n/);
+  const numbers = (r) => JSON.parse(ok(r)).coverage.map((c) => [c.checks, c.checks_passed]);
+  assert.deepEqual(numbers(run(['check', 'billing-front.dsl', '-f', 'json'])), [[2, 1], [2, 0], [1, 1], [0, 0], [0, 0]]);
+  assert.equal(JSON.parse(ok(run(['check', 'billing.dsl', '-f', 'json']))).coverage[0].passing, undefined);
+  golden('check-all', ok(run(['check', 'billing-front.dsl', '--all'])));
+  const json = JSON.parse(ok(run(['check', 'billing-front.dsl', '--all', '-f', 'json']))).coverage;
+  assert.deepEqual(json.map((c) => c.passing.map((p) => p.counted)), [[true], [], [true], [], [false]]);
+  // The text form stays the contract's report, with the list after it only when --all asks for one.
+  const text = ok(run(['check', 'billing-front.dsl', '-f', 'text']));
+  assert.ok(ok(run(['check', 'billing-front.dsl', '--all', '-f', 'text'])).startsWith(`${text}\npassing:\nrule: unoffered-command, `));
 });
 
 test('FR-020: check -f text prints contract 1.5\'s report without the wireframe line', () => {
@@ -167,7 +209,7 @@ test('SC-001 and FR-022: rules lists the five front rules; JSON adds why and fix
 test('FR-008: --help, -h and help list the commands; help draw and draw --help list its flags', () => {
   golden('help', ok(run(['--help'])));
   for (const args of [['-h'], ['help']]) assert.equal(ok(run(args)), ok(run(['--help'])));
-  assert.match(ok(run(['--help'])), /^commands\[6\]\{usage,does\}:\n {2}"frontline-axi \[<model>\]",/m);
+  assert.match(ok(run(['--help'])), /^commands\[7\]\{usage,does\}:\n {2}"frontline-axi \[<model>\]",/m);
   const draw = ok(run(['help', 'draw']));
   assert.match(draw, /^usage: frontline-axi draw <model> -o <file\.html>$/m);
   assert.match(draw, /- "-o, --out <file\.html>"/);
@@ -179,11 +221,11 @@ test('FR-006, FR-009 and FR-010: bad invocations exit 2 with the valid values, b
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'bad.dsl'), 'actor {\n');
   failed(run(['check', 'billing.dsl', '-f', 'yaml']), 2, "error: unknown format 'yaml'\nhelp[1]:\n  - \"Use -f toon, -f json or -f text\"\n");
-  failed(run(['check', 'bad.dsl', '--bogus'], { cwd: dir }), 2, /^error: unknown option '--bogus'\nhelp\[1\]:\n {2}- "Valid flags for check: -f, --format <toon\|json\|text>; -h, --help"\n$/);
+  failed(run(['check', 'bad.dsl', '--bogus'], { cwd: dir }), 2, /^error: unknown option '--bogus'\nhelp\[1\]:\n {2}- "Valid flags for check: -f, --format <toon\|json\|text>; -h, --help; --all"\n$/);
   failed(run(['check', 'billing.dsl', '-o', 'x.html']), 2, /^error: unknown option '-o'\n/);
   failed(run(['check', 'billing.dsl', '-f']), 2, /^error: option '-f, --format <value>' needs a value\n|^error: option '-f' needs a value\n/);
   failed(run(['check', 'billing.dsl', '--help=x']), 2, /^error: option '-h, --help' takes no value\n/);
-  failed(run(['check']), 2, /^error: check needs a model\nhelp\[1\]:\n {2}- "Usage: frontline-axi check <model>"\n$/);
+  failed(run(['check']), 2, /^error: check needs a model\nhelp\[1\]:\n {2}- "Usage: frontline-axi check <model> \[--all\]"\n$/);
   failed(run(['check', 'a.dsl', 'b.dsl']), 2, /^error: unexpected argument 'b\.dsl'\n/);
   failed(run(['draw', 'billing.dsl']), 2, /^error: draw needs -o <file\.html>\nhelp\[1\]:\n {2}- "Usage: frontline-axi draw <model> -o <file\.html>"\n$/);
   for (const spelling of ['billing.dsl', './billing.dsl', path.join(fixtures, 'billing.dsl')]) {
@@ -194,7 +236,7 @@ test('FR-006, FR-009 and FR-010: bad invocations exit 2 with the valid values, b
 });
 
 test('FR-011 and FR-012: unknown command words, model paths and folders', () => {
-  failed(run(['nosuch']), 2, /^error: unknown command 'nosuch'\nhelp\[1\]:\n {2}- "Commands: screens, check, draw, rules, help"\n$/);
+  failed(run(['nosuch']), 2, /^error: unknown command 'nosuch'\nhelp\[1\]:\n {2}- "Commands: screens, check, play, draw, rules, help"\n$/);
   failed(run(['missing.dsl']), 74, 'error: cannot read missing.dsl: ENOENT\n');
   failed(run(['no/such']), 74, 'error: cannot read no/such: ENOENT\n');
   failed(run(['.']), 2, /^error: \. is a folder; frontline-axi reads one \.dsl file\nhelp\[1\]:\n/);

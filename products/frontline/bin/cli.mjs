@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
-import { frontline, FRONT, countsOf, screenRows, findingRows, isError, shown } from '../src/index.js';
+import { frontline, FRONT, countsOf, screenRows, findingRows, checkRows, tally, flowsOf, flowRows, isError, shown } from '../src/index.js';
 import Formatter, { scalar } from './output.mjs';
 
 const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
@@ -12,11 +12,12 @@ const { check: checkModel } = createRequire(import.meta.url)('eventline-axi');
 
 const FORMATS = ['toon', 'json', 'text'];
 const COMMON = { format: { type: 'string', short: 'f', default: 'toon' }, help: { type: 'boolean', short: 'h' } };
-const FLAG_HELP = { format: '-f, --format <toon|json|text>', help: '-h, --help', out: '-o, --out <file.html>' };
+const FLAG_HELP = { format: '-f, --format <toon|json|text>', help: '-h, --help', out: '-o, --out <file.html>', all: '--all' };
 // Each command: its options beyond COMMON, its positionals, what follows them in its usage, and what it does.
 const COMMANDS = {
   screens: { args: ['model'], does: 'list the screens, the @trigger lines to copy and the elements with no screen' },
-  check: { args: ['model'], does: 'print the coverage findings, other gaps and findings; exit 1 on an error' },
+  check: { options: { all: { type: 'boolean' } }, args: ['model'], tail: ' [--all]', does: 'print how many checks pass, the coverage findings, other gaps and findings; --all lists the passing checks; exit 1 on an error' },
+  play: { args: ['model'], optional: ['flow'], does: 'walk each flow: the screen of every stop, who sees and presses what, and what is recorded' },
   draw: { options: { out: { type: 'string', short: 'o' } }, args: ['model'], tail: ' -o <file.html>', does: 'write the wireframe page' },
   rules: { args: [], does: 'print the five coverage rules' },
   help: { args: [], optional: ['command'], does: 'show the commands, or one command\'s flags' },
@@ -28,7 +29,7 @@ const NAMES = Object.keys(COMMANDS);
 class Exit extends Error {
   constructor(code, message, help = []) { super(message); this.exitCode = code; this.help = help; }
 }
-const usage = (name, spec) => `frontline-axi ${name === 'home' ? '' : `${name} `}${spec.args.map((a) => `<${a}>`).join(' ')}${(spec.optional || []).map((a) => `[<${a}>]`).join(' ')}`.replace(/ +$/, '') + (spec.tail || '');
+const usage = (name, spec) => `frontline-axi ${name === 'home' ? '' : `${name} `}${[...spec.args.map((a) => `<${a}>`), ...(spec.optional || []).map((a) => `[<${a}>]`)].join(' ')}`.trimEnd() + (spec.tail || '');
 const flagsOf = (spec) => Object.keys({ ...COMMON, ...spec.options }).map((k) => FLAG_HELP[k]).join('; ');
 const bad = (message, help) => new Exit(2, message, [help]);
 // A TOON list of strings, and TOON key: value lines.
@@ -61,7 +62,7 @@ export function invocation({ name, spec, args }) {
   if (positionals.length < spec.args.length && !values.help) throw bad(`${name} needs a ${spec.args[positionals.length]}`, `Usage: ${usage(name, spec)}`);
   if (positionals.length > max) throw bad(`unexpected argument '${positionals[max]}'`, `Usage: ${usage(name, spec)}`);
   if (!FORMATS.includes(values.format)) throw bad(`unknown format '${values.format}'`, 'Use -f toon, -f json or -f text');
-  return { name, spec, values, target: positionals[0] ?? null };
+  return { name, spec, values, target: positionals[0] ?? null, flow: positionals[1] ?? null };
 }
 
 // parseArgs' own messages name the option in quotes; frontline-axi says it in one line of its own (FR-014).
@@ -112,6 +113,7 @@ export function home(model, r, fmt) {
   const copy = counts.suggested_screens ? ` and the @trigger lines of ${counts.suggested_screens} suggested screen(s)` : '';
   const hints = [`Run \`frontline-axi screens ${model}\` to list the screens${copy}`];
   if (total) hints.push(`Run \`frontline-axi check ${model}\` to see the ${total} finding(s)`);
+  if (r.model.flows.length) hints.push(`Run \`frontline-axi play ${model}\` to walk its ${r.model.flows.length} flow(s)`);
   hints.push(`Run \`frontline-axi draw ${model} -o ${stem(model)}.frontline.html\` to write the wireframe`);
   if (fmt.format === 'json') return fmt.json({ model, counts, next_step: hints });
   const head = fields({ description: 'Screens an eventline model states, and what it leaves unsaid about them', model });
@@ -137,13 +139,30 @@ export function screens(r, fmt) {
   return [fmt.formatOutput('screens', rows, ['name', 'kind', 'used_by', 'parts']), fmt.formatOutput('copy', copy, ['screen', 'trigger']), fmt.formatOutput('no_screen', none, ['name', 'by', 'line'])].join('\n');
 }
 
+/** play: the flows and their stops, or one flow's; a model with no flow is told the form of one (spec 080 FR-007). */
+export function play(model, r, fmt, name) {
+  const all = flowsOf(r);
+  const flows = name ? all.filter((f) => f.name === name) : all;
+  if (name && !flows.length) throw bad(`unknown flow '${name}'`, `Flows in ${model}: ${all.map((f) => f.name).join(', ') || 'none'}`);
+  const hints = all.length ? [] : [`${model} has no flow: add a line such as flow Name "What the person does" { ReadModel, command }`];
+  if (fmt.format === 'json') return fmt.json({ flows, ...(hints.length && { next_step: hints }) });
+  const rows = flowRows(flows);
+  const head = fmt.formatOutput('flows', rows.flows, ['name', 'stops', 'screens', 'people', 'line']);
+  if (hints.length) return `${head}\n${block('next_step', hints).join('\n')}\n`;
+  return `${head}\n${fmt.formatOutput('stops', rows.stops, ['flow', 'stop', 'screen', 'who', 'sees', 'press', 'records', 'gap'])}`;
+}
+
 /** check: the findings table, the report in text, and exit 1 on an unaccepted error in every format (FR-019, FR-020). */
-export function check(model, r, fmt) {
+export function check(model, r, fmt, all) {
   const code = r.findings.some(isError) ? 1 : 0;
-  if (fmt.format === 'text') return { code, stdout: r.report };
-  if (fmt.format === 'json') return { code, stdout: fmt.json({ coverage: r.coverage.map((i) => ({ id: i.id, findings: i.findings })), otherGaps: r.otherGaps, findings: plain(r.findings.map(shown)) }) };
+  const passing = all ? checkRows(r) : [];
+  const table = all ? `\n${fmt.formatOutput('passing', passing, ['rule', 'message', 'counted', 'line'])}` : '';
+  if (fmt.format === 'text') return { code, stdout: r.report + table };
+  const passes = (id) => all && { passing: passing.filter((p) => p.rule === id) };
+  if (fmt.format === 'json') return { code, stdout: fmt.json({ coverage: r.coverage.map((i) => ({ id: i.id, ...tally([i]), findings: i.findings, ...passes(i.id) })), otherGaps: r.otherGaps, findings: plain(r.findings.map(shown)) }) };
   const rows = findingRows(r);
-  return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}` };
+  const { checks, checks_passed: passed } = tally(r.coverage);
+  return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}${table}` };
 }
 
 /** draw: writes the page to -o and says what it wrote (FR-021). */
@@ -170,7 +189,7 @@ function helpText(name) {
 
 /** Runs one command and returns { code, stdout } or throws an Exit. */
 export function runCommand(argv) {
-  const { name, values, target } = invocation(commandOf(argv));
+  const { name, values, target, flow } = invocation(commandOf(argv));
   const fmt = new Formatter(values.format);
   if (values.help) return { code: 0, stdout: helpText(name === 'home' ? null : name) };
   if (name === 'help') return { code: 0, stdout: helpText(target) };
@@ -179,8 +198,8 @@ export function runCommand(argv) {
   guardOut(name, target, values.out);
   modelOf(target);
   const r = open(target);
-  if (name === 'check') return check(target, r, fmt);
-  const print = { home: () => home(target, r, fmt), screens: () => screens(r, fmt), draw: () => draw(r, fmt, values.out) };
+  if (name === 'check') return check(target, r, fmt, values.all);
+  const print = { home: () => home(target, r, fmt), screens: () => screens(r, fmt), play: () => play(target, r, fmt, flow), draw: () => draw(r, fmt, values.out) };
   return { code: 0, stdout: print[name]() };
 }
 
