@@ -101,10 +101,10 @@ test('a suggestion named like a stated screen has an id of its own', () => {
 
 test('the address keeps the example, the size, the screen and the state, and drops the defaults', () => {
   const models = ['billing', 'twitter-pure', 'twitter-ui'];
-  assert.deepEqual(readAddress('', models), { model: 'billing', screen: null, state: 'normal', size: 'desktop' });
-  assert.deepEqual(readAddress('?model=nope&size=huge', models), { model: 'billing', screen: null, state: 'normal', size: 'desktop' });
+  assert.deepEqual(readAddress(''), { model: null, screen: null, state: 'normal', size: 'desktop' });
+  assert.deepEqual(readAddress('?model=nope&size=huge'), { model: 'nope', screen: null, state: 'normal', size: 'desktop' });
   const a = { model: 'twitter-ui', screen: 'TimelineScreen', state: 'empty:Timeline', size: 'phone' };
   assert.equal(writeAddress(a), '?model=twitter-ui&size=phone&screen=TimelineScreen&state=empty%3ATimeline');
-  assert.deepEqual(readAddress(writeAddress(a), models), a);
+  assert.deepEqual(readAddress(writeAddress(a)), a);
   assert.equal(writeAddress({ ...a, size: 'desktop', screen: null, state: 'normal' }), '?model=twitter-ui');
 });

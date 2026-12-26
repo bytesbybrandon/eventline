@@ -25,9 +25,10 @@ const adapters = {
 const keptOnly = {
   // A path into eventline's folder, written with [/] so the old-address check of the root tests does not read it as one.
   regex: "^eventline-app/|(^|[/])eventline[/](site[/]app|lib)[/]",
-  message: "Only src/lib/eventline-app.ts imports eventline's kept app logic. Import from @/lib/eventline-app.",
+  message: "Only src/lib/eventline-app.ts and frontline-store.ts import eventline's kept app logic. Import from @/lib/eventline-app.",
 };
-const keptAdapter = "src/lib/eventline-app.ts";
+// frontline's saved models have an adapter of their own, so productline's build does not get them (spec 082).
+const keptAdapters = ["src/lib/eventline-app.ts", "src/lib/frontline-store.ts", "src/types/eventline-app.d.ts"];
 // eventline's whole engine: frontline's page holds it, productline loads it after the page (spec 078 FR-002).
 const drawingOnly = {
   name: "eventline-axi",
@@ -82,7 +83,7 @@ export default tseslint.config(
   {
     // Flat config replaces a rule's options per block, so there is one block per group of files (spec 071 research R10).
     files: ["src/**/*.{ts,tsx}"],
-    ignores: [...engineAdapters, ...storeAdapters, ...frontlineAdapters, keptAdapter],
+    ignores: [...engineAdapters, ...storeAdapters, ...frontlineAdapters, ...keptAdapters],
     rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
   },
   {
@@ -98,7 +99,7 @@ export default tseslint.config(
     rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly], patterns: [keptOnly] }] },
   },
   {
-    files: [keptAdapter],
+    files: keptAdapters,
     rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly] }] },
   },
   {
@@ -127,7 +128,7 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": ["error", { selector: "ExportAllDeclaration", message: "Name what is exported." }, ...hrefRules, lazyEngine] },
   },
   {
-    files: [keptAdapter],
+    files: keptAdapters,
     rules: {
       "no-restricted-syntax": [
         "error",

@@ -8,7 +8,7 @@ const model = (page: Page) => page.getByTestId("model-text");
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("./app/");
+  await page.goto("./app/?model=billing");
   await expect(page.locator(".thumb")).toHaveCount(3);
 });
 

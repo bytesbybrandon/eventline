@@ -84,10 +84,10 @@ const FrontlineDocs = () => {
           <p className="lede">Give frontline an eventline model. It draws the screens the model states and lists what the model leaves out.</p>
 
           <h2 id="first-screens">Your first screens</h2>
-          <p>Paste your model into <Link to="/app/">the app</Link>. The screens and the list of gaps change as you type.</p>
+          <p>Open your <code>.dsl</code> file in <Link to="/app/">the app</Link>, or paste its text. The screens and the list of gaps change as you type. The app keeps your models in this browser only, so press Download to get a file.</p>
           <p>Or run frontline on a file. The first command counts what it found, the second lists every gap with its line, and the third writes a page you can open in any browser.</p>
           <Shell label="Commands to run frontline on a file">{FIRST.join("\n")}</Shell>
-          <p>No model yet? Open <Link to="/app/?model=tool-library">the example</Link>, or start with <a href={__EVENTLINE_BASE__}>eventline</a>.</p>
+          <p>No model yet? Press New model in the app for a small one to change, open <Link to="/app/?model=tool-library">the example</Link>, or start with <a href={__EVENTLINE_BASE__}>eventline</a>.</p>
 
           <Checks />
 
