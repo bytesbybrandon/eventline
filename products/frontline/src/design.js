@@ -13,7 +13,7 @@ export { PLAIN };
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(n) in the name
- * - Cyclomatic Complexity (CC): 1 measured, its callback 2; target <= 12
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
  * - CRAP Score: 2.0 measured; threshold <= 15
  * - Caching: none
@@ -117,9 +117,9 @@ const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Un
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S) index per result
- * - Cyclomatic Complexity (CC): 3 measured, its helpers at most 4; target <= 12
+ * - Cyclomatic Complexity (CC): 5 measured, its helpers at most 6; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 4.0 measured, its highest helper; threshold <= 15
+ * - CRAP Score: 6.0 measured, its highest helper; threshold <= 15
  * - Caching: the navigation index, in a WeakMap keyed by the result
  */
 export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', to = (s) => `#${encodeURIComponent(s.name)}` }) {
@@ -179,7 +179,7 @@ ${other ? `<p>${other} other gap(s) are not drawn here. Run <code>frontline-axi 
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
  * - Complexity: O(D) in what is drawn: each screen once for each of its states and once for each flow stop on it
- * - Cyclomatic Complexity (CC): 1 measured, its helpers at most 6; target <= 12
+ * - Cyclomatic Complexity (CC): 3 measured, its helpers at most 6; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
  * - CRAP Score: 6.0 measured, its highest helper; threshold <= 15
  * - Caching: none

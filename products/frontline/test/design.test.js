@@ -12,6 +12,10 @@ const library = run(fs.readFileSync(path.join(here, '../../productline/app/src/e
 const draw = (r, name, more) => drawScreen(r, { screen: r.screens.find((s) => s.name === name), ...more });
 const all = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
 
+const section = (page, id) => page.split(`<section id="${id}">`)[1].split('<section id="')[0];
+const cmd = (who, name, param, more = '') => `${who} -> ${name}(${param})\n${more}  --[default]--> [${name}-${param.split(':')[0]} { ${param.split(':')[0]} }]\n`;
+const UI = (name, part) => `  @trigger(type=ui, name="${name}"${part ? `, part="${part}"` : ''})\n`;
+
 test('FR-012: a name is a label by one rule, and one with nothing left is kept', () => {
   const made = { MyLoansPage: 'My loans', RemindScreen: 'Remind', toolId: 'Tool', 'loan-extended': 'Loan extended', due_on: 'Due on', APIKey: 'API key', HTTPServerPage: 'HTTP server', userID: 'User ID', userIDs: 'User IDs', 'Front desk': 'Front desk', ÉtatOuvert: 'État ouvert', Page: 'Page', Id: 'Id', _: '_' };
   assert.deepEqual(Object.fromEntries(Object.keys(made).map((n) => [n, human(n)])), made);
@@ -64,9 +68,11 @@ test('the navigation holds the screens the same people use, and for a screen of 
   const nav = (name) => all(draw(library, name).split('</nav>')[0], /<a href="#([^"]*)"/g);
   assert.deepEqual(nav('ToolPage'), library.screens.filter((s) => s.actors.some((a) => a.name === 'Member')).map((s) => s.name));
   assert.deepEqual(nav('MemberStandingScreen'), library.screens.filter((s) => !s.actors.length).map((s) => s.name));
-  const cmd = (who, name, on) => `${who} -> ${name}(x: id)\n${on.map((n) => `  @trigger(type=ui, name="${n}")\n`).join('')}  --[default]--> [${name}-done { x }]\n`;
-  const r = run(`actor Ann\nactor Bob\n${cmd('Bob', 'b', ['One', 'Both'])}${cmd('Ann', 'a', ['Both', 'Two'])}`);
+  const r = run(`actor Ann\nactor Bob\n${cmd('Bob', 'b', 'x: id', UI('One') + UI('Both'))}${cmd('Ann', 'a', 'x: id', UI('Both') + UI('Two'))}`);
   assert.deepEqual(['One', 'Both', 'Two'].map((n) => all(draw(r, n).split('</nav>')[0], /<a href="#([^"]*)"/g)), [['One', 'Both'], ['One', 'Both', 'Two'], ['Both', 'Two']]);
+  // In the model's order, even when the first person of a screen is not on the first of them.
+  const late = run(`actor Ann\nactor Bob\n${cmd('Bob', 'b', 'x: id', UI('One'))}${cmd('Ann', 'a', 'x: id', UI('Both') + UI('Two'))}${cmd('Bob', 'c', 'x: id', UI('Both'))}`);
+  assert.deepEqual(all(draw(late, 'Both').split('</nav>')[0], /<a href="#([^"]*)"/g), ['One', 'Both', 'Two']);
 });
 
 test('US3.3: each stop marks the button to press, which opens the next stop, and the last one ends the flow', () => {
@@ -80,10 +86,6 @@ test('US3.3: each stop marks the button to press, which opens the next stop, and
   });
   assert.match(page.split('<section id="f1-end">')[1], /Borrow tool is complete/);
 });
-
-const section = (page, id) => page.split(`<section id="${id}">`)[1].split('<section id="')[0];
-const cmd = (who, name, param, more = '') => `${who} -> ${name}(${param})\n${more}  --[default]--> [${name}-${param.split(':')[0]} { ${param.split(':')[0]} }]\n`;
-const UI = (name, part) => `  @trigger(type=ui, name="${name}"${part ? `, part="${part}"` : ''})\n`;
 
 test('a stop is drawn on its own screen and marks its own button, whatever shares their names', () => {
   // A read model Pay and a command pay both suggest a PayScreen.

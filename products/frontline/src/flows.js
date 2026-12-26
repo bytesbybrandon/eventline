@@ -109,9 +109,9 @@ function stopOf(group, { here, first, known }, index) {
  * # Performance & Risk Budget
  * - Tier: P0 (engine run < 50 ms at 10x)
  * - Complexity: O(E + P + S·H) where E, P, S, H = elements, screen parts, flow steps and the screens that hold one step
- * - Cyclomatic Complexity (CC): 1 measured, its helpers at most 11; target <= 12
+ * - Cyclomatic Complexity (CC): 1 measured, its helpers at most 12; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 11.0 measured, its highest helper; threshold <= 15
+ * - CRAP Score: 12.0 measured, its highest helper; threshold <= 15
  * - Caching: none; the indexes are built once per call
  */
 export function walk(r) {
@@ -135,9 +135,9 @@ export function walk(r) {
  * # Performance & Risk Budget
  * - Tier: P0 (engine run < 50 ms at 10x)
  * - Complexity: O(E + P + S·H) where E, P, S, H = elements, screen parts, flow steps and the screens that hold one step
- * - Cyclomatic Complexity (CC): 1 measured, its helpers at most 11; target <= 12
+ * - Cyclomatic Complexity (CC): 1 measured, its helpers at most 12; target <= 12
  * - Branch Coverage: 100% measured; target >= 80%
- * - CRAP Score: 11.0 measured, its highest helper; threshold <= 15
+ * - CRAP Score: 12.0 measured, its highest helper; threshold <= 15
  * - Caching: none; the indexes are built once per call
  */
 export function flowsOf(r) {
