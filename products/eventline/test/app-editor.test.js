@@ -40,13 +40,14 @@ require('../site/app/editor.js');
 
 const MODEL = 'user -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId }]\nuser -> removeItem(cartId) in Cart(cartId)\n  --[default]--> [item-removed { cartId }]\n';
 
-function setup(value = '', caret = value.length, model = parse(MODEL)) {
+function setup(value = '', caret = value.length, model = parse(MODEL), parseText = null) {
   const host = new El('div');
   const ta = new El('textarea');
   Object.assign(ta, { parentNode: host, value, readOnly: false, selectionStart: caret, selectionEnd: caret });
   ta.setSelectionRange = (s, e) => { ta.selectionStart = s; ta.selectionEnd = e; };
   ta.focus = () => { document.activeElement = ta; };
   ta.focus();
+  window.eventline = { parse: parseText || (() => model) }; // the names of the model, whatever the text says
   const ed = window.EventlineEditor.attach(ta, () => model);
   const pop = host.children[0];
   const key = (k, mods = {}) => {
@@ -65,8 +66,10 @@ test('ctrl+space opens the popup and arrows move the active option', () => {
   assert.equal(pop.hidden, false);
   const n = pop.children.length;
   assert.ok(n > 1);
-  assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-0`);
+  assert.equal(ta.attrs['aria-activedescendant'], undefined, 'none is chosen where the word may be a new name');
   assert.equal(key('ArrowDown').prevented, true);
+  assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-0`);
+  key('ArrowDown');
   assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-1`);
   assert.equal(pop.children[1].attrs['aria-selected'], 'true');
   key('ArrowUp'); key('ArrowUp');
@@ -78,6 +81,7 @@ test('tab or enter accepts the active option, and escape closes without editing'
     const { ta, pop, key, open } = setup('item-a');
     key(' ', { ctrlKey: true });
     const first = pop.children[0].children[0];
+    if (k === 'Enter') key('ArrowDown');
     assert.equal(key(k).prevented, true);
     assert.equal(open(), false);
     assert.equal(ta.value, first);
@@ -87,6 +91,32 @@ test('tab or enter accepts the active option, and escape closes without editing'
   key(' ', { ctrlKey: true });
   const esc = key('Escape');
   assert.deepEqual([esc.prevented, esc.stopped, open(), ta.value], [true, true, false, 'item']);
+});
+
+test('where the word may be a new name, enter is a new line until an arrow chooses, and no option is announced', () => {
+  const { ta, pop, key, open } = setup('user -> x(cartId)\n  --[default]--> [\n    item', undefined);
+  ta.dispatch('input', {});
+  assert.equal(open(), true);
+  assert.equal(ta.attrs['aria-activedescendant'], undefined);
+  assert.ok(pop.children.every((li) => li.attrs['aria-selected'] === 'false'));
+  key('Enter');
+  assert.equal(open(), false);
+  assert.match(ta.value, /item\n\s*$/);
+
+  const up = setup('user -> x(cartId)\n  --[default]--> [item');
+  up.ta.dispatch('input', {});
+  up.key('ArrowUp');
+  assert.equal(up.ta.attrs['aria-activedescendant'], `${up.pop.id}-1`, 'up from none goes to the last');
+  up.key('Enter');
+  assert.match(up.ta.value, /\[item-removed$/);
+});
+
+test('where only a known name fits, enter takes the first option at once', () => {
+  const { ta, pop, key } = setup('user -> x(cartId) in C', undefined, parse(`boundary Cart(cartId)\n${MODEL}`));
+  ta.dispatch('input', {});
+  assert.equal(ta.attrs['aria-activedescendant'], `${pop.id}-0`);
+  key('Enter');
+  assert.match(ta.value, / in Cart\(cartId\)$/);
 });
 
 test('with the popup open, modified enter and other keys pass through to the textarea', () => {
@@ -183,4 +213,16 @@ test('typing opens the popup unless an input method is composing', () => {
   assert.equal(open(), false);
   ta.dispatch('input', {});
   assert.equal(open(), true);
+});
+
+test('a text that never parsed offers the names of its other statements, and another model\'s names are gone (spec 079 row 11)', () => {
+  const { ta, pop, key, open } = setup(`boundary Cart(cartId)\n${MODEL}user -> clearCart(cartId) in C`, undefined, null, parse);
+  key(' ', { ctrlKey: true });
+  assert.deepEqual(pop.children.map((li) => li.children[0]), ['Cart(cartId)']);
+  assert.equal(pop.children[0].children[1].textContent, 'boundary, line 1');
+  ta.dispatch('eventline:replaced');
+  ta.value = 'user -> clearCart(cartId) in C';
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  key(' ', { ctrlKey: true });
+  assert.equal(open(), false);
 });

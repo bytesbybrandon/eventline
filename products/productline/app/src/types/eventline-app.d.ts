@@ -11,6 +11,8 @@ declare module "eventline-app/complete" {
     from: number;
     to: number;
     items: Item[];
+    /** The typed word may be a new name, so no option is chosen until an arrow key chooses one. */
+    fresh: boolean;
   }
   export interface Name {
     label: string;
