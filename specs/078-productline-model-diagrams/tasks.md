@@ -92,7 +92,7 @@ Tests come before the code they check.
 
 - [ ] T042 [P] Tests, then `src/lib/model/findings.ts` (FR-050, FR-052)
 - [ ] T043 [US7] `src/components/model/use-findings.ts` and `Findings.tsx`, with each rule's fix and docs link (FR-051, FR-053)
-- [ ] T044 [US7] The marks in `ModelEditor.tsx` and the badges in `BoardCanvas.tsx` (FR-052)
+- [ ] T044 [US7] The marks in `FindingMarks.tsx` and the badges in `BoardCanvas.tsx` (FR-052)
 - [ ] T045 [US7] From a finding to its lines and box in `use-places.ts`
 - [ ] T046 Tests, then another model pasted over the last opens as a new one, in `contexts-view.ts` (FR-041)
 - [ ] T047 `e2e-productline/findings.spec.ts`, and axe and the five widths with the findings open (FR-061)

@@ -16,9 +16,9 @@ const NO_ROWS: ContextRow[] = [];
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per model read, where M = its size: the engine's contexts; O(B) per drawing where B = boxes
- * - Cyclomatic Complexity (CC): each function on its own: the hook 4, point 8, find 6, go and arrive 5, the rest at most 4; measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): each function on its own: the hook 4, point 10, find 6, go and arrive 5, the rest at most 4; measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e contexts.spec.ts, findings.spec.ts and links.spec.ts reach each branch; target >= 70%
- * - CRAP Score: at most 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: at most 10.0 at full coverage; threshold <= 25
  * - Caching: the contexts, on the model
  */
 export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, v: ModelView) {
@@ -97,7 +97,11 @@ export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, 
       if (there && there !== shown) {
         go({ context: there });
         awaited.current = line;
-      } else select(statementAt(held.boxes, line));
+      } else {
+        const id = statementAt(held.boxes, line);
+        select(id);
+        if (!id && shown !== EVERYTHING) setTold(`Line ${f.line} is not in this drawing. Choose Everything in the Context list to look for it there.`);
+      }
       setPointed({ range: [f.line!, f.endLine ?? f.line!], text });
     },
     /** Selects a name, where it is drawn if it is not drawn here, and gives its line. */

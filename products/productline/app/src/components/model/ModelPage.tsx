@@ -20,7 +20,6 @@ import "./model-page.css";
 const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
 type Drawing = Awaited<ReturnType<typeof fetchDrawing>>;
 let loaded: Drawing | null = null;
-const NONE: Finding[] = [];
 
 function useDrawing() {
   const [state, setState] = useState<Drawing | "waiting" | "failed">(loaded ?? "waiting");
@@ -96,9 +95,9 @@ function Edge({ value, onChange, controls }: { value: number; onChange: (percent
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 15 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 15.0 at full coverage; threshold <= 25
+ * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {
@@ -122,9 +121,8 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
 
   // The checks' findings, while the text parses; until then only the parser's own error is marked.
   const waits = p.status.kind === "error";
-  const checked = useFindings(engine, model, v.profile);
-  const findings = checked ?? NONE;
-  const found = useMemo(() => (waits ? [] : marksOf(findings, text, p.namesText)), [waits, findings, text, p.namesText]);
+  const { checked, findings } = useFindings(engine, model, v.profile, waits);
+  const found = useMemo(() => marksOf(findings, text, p.namesText), [findings, text, p.namesText]);
   const badges = useMemo(() => foundIn(boxes, findings), [boxes, findings]);
 
   // Where the caret is, unless the text is ahead of the drawing (FR-022).

@@ -88,6 +88,17 @@ test("scenario 2: each profile lists what the command-line tool does", async ({ 
   }
 });
 
+test("scenario 2: the drawing follows the profile", async ({ page }) => {
+  await open(page, billing);
+  await expect(box(page, "cmd:openInvoice")).toBeVisible();
+  await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
+  await summary(page).click();
+  await profile(page, "Event Modeling").click();
+  await expect(box(page, "implied:invoice-opened")).toBeAttached();
+  await profile(page, "Language").click();
+  await expect(box(page, "implied:invoice-opened")).toHaveCount(0);
+});
+
 test("scenario 3: a line has its worst mark, and a box the number of its errors and warnings", async ({ page }) => {
   await open(page, faulty);
   await expect(markOn(page, 4)).toHaveText("●");
@@ -120,6 +131,24 @@ test("scenario 4: a finding's line marks its lines and selects its box, in its o
   await expect.poll(() => litLines(page)).toEqual([5]);
 });
 
+test("scenario 4: a finding outside the drawn context marks its lines and says it is not drawn", async ({ page }) => {
+  await open(page, `${faulty}User -> loose(id)\n  --[default]--> [loose-done { id }]\n`);
+  await page.getByTestId("context").selectOption("Packing");
+  await summary(page).click();
+  await page.getByRole("button", { name: "Show line 12 in the editor" }).click();
+  await expect(page.getByTestId("board-status")).toHaveText(/^Line 12 is not in this drawing/);
+  expect(await litLines(page)).toEqual([12, 13]);
+  await expect(page.getByTestId("context")).toHaveValue("in:Packing");
+});
+
+test("an empty text and another project start without findings of the last one", async ({ page }) => {
+  await open(page, faulty);
+  await expect(markOn(page, 4)).toBeAttached();
+  await modelText(page).fill("");
+  await expect(page.getByTestId("finding-mark")).toHaveCount(0);
+  await expect(summary(page)).toHaveText("Checks: No findings.");
+});
+
 test("scenario 4: from the overview, a finding opens its context", async ({ page }) => {
   await open(page, large);
   await expect(page.getByTestId("overview")).toBeVisible();
@@ -147,6 +176,7 @@ test("scenario 5: a text that does not parse has only the parser's mark, and the
   await modelText(page).fill(`${faulty}User -> \n`);
   await expect(page.getByTestId("error-mark")).toBeAttached();
   await expect(page.getByTestId("finding-mark")).toHaveCount(0);
+  await expect(page.locator(".found-badge")).toHaveCount(0);
   await expect(summary(page)).toHaveText("Checks: waiting for a model that parses.");
   await expect(findings(page)).toContainText("The checks run once the text parses.");
   await expect(rows(page)).toHaveCount(0);

@@ -142,7 +142,7 @@ The same steps were run in both apps on 2026-12-25; "in the code" means read in 
 | P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053); all, once asked for, stays while you type | done | the same findings in the same order |
 | P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | done | the same |
 | P29 | A badge for each box with errors or warnings | `paintBadges` | C | same; the number is in the box's name too, and its messages show on hover | done | the same boxes and numbers |
-| P30 | From a finding to its lines and box | `focusIssue` | C | same, and its context opens when another is drawn | each finding of three models | the same boxes |
+| P30 | From a finding to its lines and box | `focusIssue` | C | same, and its context opens when another is drawn; one in no context is marked in the text only, with a line that says so | each finding of three models | the same boxes |
 | P33 | Nothing shows what a box records or refuses in words | | B | different: the folding panel (M37, M38) | not there | done |
 | P31 | The address holds the diagram, box, links and profile | `app.js` `addressHash` | | later: slice 3 | | |
 | P32 | No context list | | B | different: M26 to M33 | not there | done |

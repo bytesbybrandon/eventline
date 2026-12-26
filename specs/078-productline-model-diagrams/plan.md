@@ -163,7 +163,7 @@ products/productline/app/
 
 ## PR C: checks
 
-Measured 2026-12-25: `/` 273.02 kB from 271.82 kB, the drawing's chunk 69.34 kB from 68.06 kB.
+Measured 2026-12-25: `/` 273.17 kB from 271.82 kB, the drawing's chunk 69.36 kB from 68.06 kB.
 
 ```text
 products/productline/app/
@@ -172,14 +172,14 @@ products/productline/app/
 ├── src/components/model/use-findings.ts the engine's check, a frame after the drawing
 ├── src/components/model/Findings.tsx    lazy: the summary, the four profiles and the list, under the status line
 ├── src/components/model/use-places.ts   + from a finding to its lines, box and context
-├── src/components/model/ModelEditor.tsx + the marks in the margin
+├── src/components/model/FindingMarks.tsx the marks in the editor's margin
 ├── src/components/model/BoardCanvas.tsx + the badges
 └── e2e-productline/findings.spec.ts     each profile against the command-line tool
 ```
 
 1. `check` runs in a timer after the first frame that shows the drawing, so it is outside the 300 ms; on the 72 kB model it takes under 5 ms in every profile.
 2. The fixes are the engine's words. spec 081's `frontline-fix.ts` writes lines and judges them, but FR-053 keeps this page from changing the model, so nothing of it is reused.
-3. The marks are drawn by the shared editor, so frontline's `/app` grows by 0.08 kB; their style stays in productline's own file.
+3. frontline's app shares the editor since spec 081, so the marks go into the editor's layer from outside it and frontline's build stays byte-identical.
 4. A pasted model counts as another one when under half of its names were in the last one, whatever its contexts are called.
    It then opens as a new one does, so a large one opens on its overview.
 
@@ -187,8 +187,8 @@ products/productline/app/
 |---|---|---|---|
 | `marksOf`, `inOrder` | `findings.ts` | 6, 5 | 12 |
 | `shownIn` | `contexts-view.ts` | 8 | 12 |
-| `point` | `use-places.ts` | 8 | 15 |
-| `ModelPage` | `ModelPage.tsx` | 15 | 15 |
+| `point` | `use-places.ts` | 10 | 15 |
+| `ModelPage` | `ModelPage.tsx` | 14 | 15 |
 | `Findings` | `Findings.tsx` | 8 | 15 |
 
 ## PR D in outline

@@ -3,7 +3,6 @@ import { CompletionList } from "./CompletionList";
 import { blockSpans, matchBracket, namesFrom, onBackspace, onEnter, onTab, onType, suggest, type Edit, type Suggestion } from "@/lib/eventline-app";
 import { paint } from "@/lib/model/highlight";
 import { splitName } from "@/lib/model/board-lines";
-import { GLYPH, type Severity } from "@/lib/model/findings";
 import "./model-editor.css";
 
 /** What the Model panel asks of the editor: one whole-text edit, such as Format, as one undo step (spec 074 FR-050). */
@@ -33,8 +32,6 @@ interface Props {
   /** The lines of the selected box, and its name, marked in them (spec 078 FR-023). */
   lit?: number[];
   litName?: string;
-  /** The worst finding on each line that has one (spec 078 FR-052). */
-  found?: [line: number, severity: Severity][];
   /** The reader moved the caret, by click or by key. */
   onCaret?: () => void;
 }
@@ -254,11 +251,6 @@ export function ModelEditor(p: Props) {
             <div key={n} className="me-lit" data-testid="lit-line" data-line={n} style={{ top: lineTop(n) }}>
               {splitName(rows[n - 1] ?? "", p.litName ?? "").map(([part, named], i) => (named ? <mark key={i}>{part}</mark> : part))}
             </div>
-          ))}
-          {p.found?.map(([n, severity]) => (
-            <span key={n} className="me-found" data-testid="finding-mark" data-line={n} data-severity={severity} style={{ top: lineTop(n) }}>
-              {GLYPH[severity]}
-            </span>
           ))}
           {p.errorLine && (
             <span className="me-err" data-testid="error-mark" style={{ top: lineTop(p.errorLine) }}>
