@@ -8,6 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 const { parse, check, KEYWORDS } = require('../lib');
+const filled = require('./fixtures/annotation-forms.js');
 const { statementAt, placeAt, suggest, namesFrom, namesAt, SNIPPETS } = require('../site/app/complete.js');
 
 const examples = path.join(__dirname, '..', 'examples');
@@ -20,7 +21,7 @@ const KINDS = {
   start: NAME('actor', 'service', 'event', 'snippet'), arrow: NAME('worker', 'service'), trigger: NAME('event'), event: NAME('event'), published: NAME('event'),
   'read model': NAME('read model'), boundary: NAME('boundary'), command: NAME('command'), worker: NAME('worker', 'service'),
   step: NAME('command', 'read model', 'policy'), parameter: /^parameter$/, field: /^(?:field of [\w-]+|parameter)$/, tag: /^tag of [\w-]+$/,
-  guard: /^(?:alias of [\w-]+|read here|parameter|guard)$/, refusal: /^refusal$/, type: /^type$/, 'service kind': /^service kind$/,
+  guard: /^(?:alias of [\w-]+|read here|parameter|guard)$/, refusal: /^refusal$/, annotation: /^(?:annotation|used in this model)$/, 'annotation key': /^(?:(?:key|value) of @[\w.-]+|command with @position(?:, line \d+)?|tag read here|alias of [\w-]+|read here|boundary|recorded here)$/, 'annotation value': /^value of \w+$/, 'annotation name': /^(?:screen|slice)$/, type: /^type$/, 'service kind': /^service kind$/,
 };
 const WRONG_KIND = new Set(['on-facts', 'from-facts', 'view-from-view', 'unknown-boundary', 'unknown-context', 'flow-step', 'unknown-await', 'scenario-unknown-event', 'ambiguous-name']);
 const wrongKind = (model) => check(model).filter((f) => WRONG_KIND.has(f.rule)).map((f) => f.message).sort();
@@ -28,22 +29,33 @@ const wrongKind = (model) => check(model).filter((f) => WRONG_KIND.has(f.rule)).
 /* Each word of a text: [start, end]. */
 const words = (text) => [...text.matchAll(/[A-Za-z_][\w-]*/g)].map((m) => [m.index, m.index + m[0].length]);
 
+/* The text with one option taken; an annotation's form is filled, in place of brackets that belonged to another. */
+function inserted(cut, p, r, it, command) {
+  if (p.place === 'annotation key' && it.kind.startsWith('key') && !/^\s*=/.test(cut.slice(r.to))) return `${cut.slice(0, r.from)}${it.insert}x${cut.slice(r.to)}`;
+  if (p.place !== 'annotation' || it.kind !== 'annotation') return cut.slice(0, r.from) + it.insert + cut.slice(r.to);
+  return cut.slice(0, r.from) + filled(it.label).replace('(go)', `(${command})`) + cut.slice(r.to).replace(/^(?:\((?:"[^"]*"|\([^()]*\)|[^()"])*\)|<[^>]*>)/, '');
+}
+
 for (const [name, text] of MODELS) {
   test(`every suggestion at every word of ${name} parses, fits its place and names the right kind of thing`, () => {
     const names = namesFrom(parse(text));
     const before = wrongKind(parse(text));
+    const command = (parse(text).commands.find((c) => c.position) || { name: 'go' }).name; // the one @awaits can name
     let tried = 0;
     for (const [a, b] of words(text)) {
       const cut = text.slice(0, a) + text.slice(b);
       const p = placeAt(cut, a);
       const r = suggest({ text: cut, caret: a, names, forced: true });
+      // Taking away @position is a finding of its own, so another annotation there is compared with a plain note.
+      const base = p.place === 'annotation' && r ? wrongKind(parse(inserted(cut, p, r, { label: 'note', kind: 'annotation' }))) : before;
       for (const it of r ? r.items : []) {
-        const next = cut.slice(0, r.from) + it.insert + cut.slice(r.to);
+        const next = inserted(cut, p, r, it, command);
         const what = `${p.place} "${it.insert}" for "${text.slice(a, b)}" at line ${text.slice(0, a).split('\n').length}`;
         assert.match(it.kind, KINDS[p.place], what);
         let model;
         assert.doesNotThrow(() => { model = parse(next); }, what);
-        assert.deepEqual(wrongKind(model).filter((m) => !before.includes(m)), [], what);
+        assert.deepEqual(wrongKind(model).filter((m) => !base.includes(m)), [], what);
+        if (p.place === 'annotation key') assert.deepEqual(check(model).filter((f) => /^unknown-(?:append-item|return)$/.test(f.rule)), [], what);
         tried++;
       }
     }

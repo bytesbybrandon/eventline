@@ -93,8 +93,10 @@ test('service kind: the values come from lib/keywords.js, not a copy', () => {
 });
 
 
-test('nothing is offered inside an annotation name, namespaced or not', () => {
+test('an annotation name offers annotations, and an unknown namespace nothing', () => {
   const names = [{ label: 'policyX', kind: 'command' }];
-  for (const text of ['user -> go() @arch.po', 'user -> go() @my-tool.po', 'user -> go() @po']) assert.equal(suggest({ text, caret: text.length, names, forced: true }), null, text);
+  for (const text of ['user -> go() @arch.po', 'user -> go() @my-tool.po']) assert.equal(suggest({ text, caret: text.length, names, forced: true }), null, text);
+  const text = 'user -> go() @po';
+  assert.deepEqual(suggest({ text, caret: text.length, names, forced: true }).items.map((i) => i.label), ['position']);
   assert.equal(suggest({ text: 'user -> go() po', caret: 15, names, forced: false }), null, 'and no template where no statement can start');
 });
