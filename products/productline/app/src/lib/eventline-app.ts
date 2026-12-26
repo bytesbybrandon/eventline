@@ -13,7 +13,7 @@ export const blockSpans = (text: string) => comments.blockComments(text).spans;
 export const loadEngine = () => import("eventline-axi").then((m) => m.default);
 // Completion with its sentences, in a chunk of its own that the editor asks for when it first gets the focus (spec 079 FR-014).
 export const loadCompletion = () => import("@/lib/completion");
-export type { Ask, Suggestion } from "@/lib/completion";
+export type { Ask, NamesFrom, Suggestion } from "@/lib/completion";
 export type DrawingEngine = Awaited<ReturnType<typeof loadEngine>>;
 
 // eventline's app, for a practice attempt under way, which productline does not open (spec 074 FR-012).

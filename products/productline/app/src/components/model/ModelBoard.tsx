@@ -8,8 +8,7 @@ import { NamePanel } from "@/components/model/NamePanel";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
-import type { DrawingEngine } from "@/lib/eventline-app";
-import { namesFrom } from "@/lib/completion";
+import type { DrawingEngine, NamesFrom } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
 import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagram, type Drawable } from "@/lib/model/board-view";
 import { limit, STEP, zoomWords, type Zoom } from "@/lib/model/board-zoom";
@@ -129,6 +128,7 @@ function useRendered({ engine, model, kind, theme, loose, shown, links, profile 
 
 interface Props {
   engine: DrawingEngine;
+  namesFrom: NamesFrom;
   /** The last model of this project that was read. */
   model: Drawable | null;
   /** The parser's first error, while the text is ahead of that model. */
@@ -156,7 +156,7 @@ interface Props {
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, namesFrom, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const [light, setLight] = useChoice("lightBoard");
@@ -164,7 +164,7 @@ export function ModelBoard({ engine, model, error, v, places, badges, line, onOp
   const kind = shownDiagram(v.diagram, model);
   const theme = light === "on" ? "light" : "dark";
   const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
-  const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model]);
+  const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model, namesFrom]);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
     if (!svg) onDrawn([]);

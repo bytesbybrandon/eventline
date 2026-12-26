@@ -7,7 +7,7 @@ import { ModelPanel } from "@/components/productline/ModelPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
-import { blockSpans, loadEngine } from "@/lib/eventline-app";
+import { blockSpans, loadCompletion, loadEngine, type NamesFrom } from "@/lib/eventline-app";
 import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
 import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
@@ -17,7 +17,12 @@ import { reportError } from "@/lib/report-error";
 import "./model-page.css";
 
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
-const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
+// shortcut: the drawing appears without completion's file, and its search then finds no names until the page is opened again; load it again on search if that is ever reported.
+const noNames: NamesFrom = () => [];
+const fetchDrawing = () =>
+  Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine(), loadCompletion().then((c) => c.namesFrom, () => noNames)]).then(
+    ([m, f, engine, namesFrom]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine, namesFrom }),
+  );
 type Drawing = Awaited<ReturnType<typeof fetchDrawing>>;
 let loaded: Drawing | null = null;
 
@@ -211,6 +216,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
         {typeof drawing === "object" && (
           <drawing.Board
             engine={drawing.engine}
+            namesFrom={drawing.namesFrom}
             model={model}
             error={p.status.kind === "error" ? p.status.message : null}
             v={v}

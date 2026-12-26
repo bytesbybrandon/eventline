@@ -7,6 +7,7 @@ import { loadEngine } from "@/lib/eventline-app";
 
 export type { Item, Name, Suggestion } from "eventline-app/complete";
 export const { namesFrom } = complete;
+export type NamesFrom = typeof namesFrom;
 
 // The rules @accept can name come with the engine, which the page loads for the drawing; until then none is offered.
 let rules: { id: string; title: string }[] = [];

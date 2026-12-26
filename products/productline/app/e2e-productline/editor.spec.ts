@@ -157,7 +157,7 @@ test.describe("completion", () => {
     await page.keyboard.type("actor M");
     await expect(modelText(page)).toHaveValue("actor M");
     await expect(list(page)).toBeHidden();
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toHaveText([]);
     await expect(page.getByText(/couldn't be loaded/)).toHaveCount(0);
     await page.unroute(/\/completion-[^/]*\.js$/);
     await modelText(page).blur();
