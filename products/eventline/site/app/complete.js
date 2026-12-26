@@ -433,7 +433,7 @@
 
   var UNCLOSED = /^"(?!(?:[^"\\]|\\.)*"$)/;
   /**
-   * A quote just opened after `key=` holds that key's value, and one that opens @slice( a slice's name; any other open string is free text.
+   * A quote just opened after `key=` holds that key's value, and one that opens @slice( or a namespaced annotation a name; any other open string is free text.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
@@ -446,7 +446,7 @@
   function quotedValue(st, t) {
     var f = st.frame;
     if (t !== '"') return null;
-    if (f.name === 'slice' && !f.item.length) f.item.push(t);
+    if (/^slice$|\./.test(f.name) && !f.item.length) f.item.push(t);
     return inValue(f) || last(f) === t ? st : null;
   }
 
@@ -1209,7 +1209,11 @@
   }
 
   /* What an extension's annotation takes, when its list is not fixed words (FR-022). */
-  var FILLS = table({ refusals: untold, parameters: parameters, screens: screens });
+  var FILLS = table({ refusals: untold, parameters: notInside(parameters), screens: screens });
+
+  function extensionOf(c, name) {
+    return (c.extensions || []).filter(function (x) { return x.namespace + '.' + x.name === name; })[0] || {};
+  }
 
   /**
    * What an annotation of an extension the app passed in takes.
@@ -1217,15 +1221,14 @@
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(e + s) where e = extensions and s = characters of the statement (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 3 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - CRAP Score: 3.0 measured; threshold <= 10
    * - Caching: none
    */
   function extensionValues(c, name) {
-    var e = (c.extensions || []).filter(function (x) { return x.namespace + '.' + x.name === name; })[0];
-    if (!e) return [];
-    if (typeof e.values !== 'string') return e.values.map(function (v) { return option(v, 'value of @' + name); });
+    var e = extensionOf(c, name);
+    if (Array.isArray(e.values)) return e.values.map(function (v) { return option(v, 'value of @' + name); });
     return FILLS[e.values] ? FILLS[e.values](c) : [];
   }
 
@@ -1284,18 +1287,19 @@
   var MODEL_NAMES = table({ awaits: notInside(named(['command with @position'])), append: notInside(appendable), returns: returnable });
 
   /**
-   * The screens or slices the model names already, where one of them goes between quotes.
+   * The screens or slices the model names already, or what an extension takes, where one of them goes between quotes.
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
    * - Complexity: O(t) where t = characters (derived by reading the code)
-   * - Cyclomatic Complexity (CC): 5 measured; target <= 8
+   * - Cyclomatic Complexity (CC): 7 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
-   * - CRAP Score: 5.0 measured; threshold <= 10
+   * - CRAP Score: 7.0 measured; threshold <= 10
    * - Caching: none
    */
   function noteNames(c) {
     if (c.frame.name === 'trigger') return c.text[c.from - 1] === '"' && /\btype\s*=\s*"?ui\b/.test(insideNote(c)) ? screens(c) : [];
+    if (c.frame.name !== 'slice') return extensionOf(c, c.frame.name).values === 'screens' ? screens(c) : [];
     return (uncommented(c.text).match(/@slice\(\s*"[^"\n]+(?=")/g) || []).map(function (t) { return option(t.slice(t.indexOf('"') + 1), 'slice'); }).sort(byLabel);
   }
 

@@ -233,7 +233,7 @@ test('an option with a sentence has it as its description, apart from its name (
   ta.dispatch('input', {});
   const [li] = pop.children, [name, kind, about] = li.children;
   assert.deepEqual([name.textContent, kind.textContent, about.textContent], ['position', 'annotation', EXPLANATIONS.annotations.position]);
-  assert.deepEqual([li.attrs['aria-labelledby'], li.attrs['aria-describedby']], [`${name.id} ${kind.id}`, about.id]);
+  assert.deepEqual([li.attrs['aria-describedby'], about.attrs['aria-hidden'], kind.attrs['aria-hidden']], [about.id, 'true', undefined]);
 });
 
 test('after an annotation with brackets is accepted, its words are offered at once', () => {

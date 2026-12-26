@@ -48,10 +48,14 @@ const FRONTLINE_ONLY = [
   frontlineEngine,
 ];
 
+// The one file of frontline that productline's build may hold: data that imports nothing (spec 079 FR-025).
+const FRONT_ANNOTATIONS = path.join(frontlineEngine, "src/annotations.js");
+
 // eventline's kept app logic and the block comment scanner it uses, unchanged, through one adapter (spec 074 FR-001, research R1).
 const eventline = (p: string) => fs.realpathSync(path.resolve(import.meta.dirname, "../../eventline", p));
 const KEPT = {
   "eventline-app/complete": eventline("site/app/complete.js"),
+  "eventline-app/explanations": eventline("lib/explanations.js"),
   "eventline-app/editing": eventline("site/app/editing.js"),
   "eventline-app/comments": eventline("lib/comments.js"),
   "eventline-app/store": eventline("site/app/store.js"),
@@ -134,7 +138,9 @@ function moduleGraphCheck(mode: string): Plugin {
     generateBundle() {
       const ids = [...this.getModuleIds()].map((id) => id.split("?")[0]);
       if (process.env.PRINT_MODULE_GRAPH) process.stderr.write(`module graph of the ${mode} build:\n${ids.sort().join("\n")}\n`);
-      const leaks = ids.filter((id) => FORBIDDEN[mode].some((p) => inside(id, p)));
+      const leaks = ids.filter((id) => FORBIDDEN[mode].some((p) => inside(id, p)) && !(mode === "productline" && id === FRONT_ANNOTATIONS));
+      const data = this.getModuleInfo(FRONT_ANNOTATIONS);
+      if (data && data.importedIds.length + data.dynamicallyImportedIds.length) this.error(`${FRONT_ANNOTATIONS} must import nothing (spec 079 FR-025)`);
       if (leaks.length) this.error(`the ${mode} build holds modules it must not (spec 071 FR-004):\n${leaks.join("\n")}`);
     },
   };

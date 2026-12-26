@@ -26,6 +26,11 @@ const texts = [
   'system Shop {\n  /* a block\n  comment */ actor User // and a "line" one\n}\n@arch.cache #id "str\\"ing" -> placeOrder(id)',
 ];
 
+test("a setting of the system block is plain, and an event is not", () => {
+  assert.equal(hlLine("  event-naming: kebab"), "  event-naming: kebab");
+  assert.match(hlLine("  publishes: tool-taken"), /<span class="t-ev">tool-taken<\/span>/);
+});
+
 test("every line of every example highlights as playground.js does", () => {
   assert.ok(examples.length > 3);
   for (const text of texts) {

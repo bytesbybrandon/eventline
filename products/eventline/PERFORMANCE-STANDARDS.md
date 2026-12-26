@@ -130,7 +130,7 @@ CC comes from ESLint's `complexity` rule and branch coverage from V8 block cover
 | CLI `validate` | P1 | 2026-12-14 | 30 ms | Pass |
 | CLI `diagrams` | P2 | 2026-12-14 | 50 ms | Pass |
 | CI build job (`npm test`, docs site build) | P3 | 2026-12-16 | 21 s ("Test and build the published site", PR #131) | Pass |
-| Per-function CC and CRAP | All | 2026-12-25 | `node scripts/measure.js`: 1,703 functions in `lib/`, `scripts/` and `site/app/complete.js`, 172 over their tier's limits, 50 over their tier's CRAP limit (49 P0, 1 P1) and all of those on the allow list, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass in CI with the allow list; tier CRAP limits still exceeded until specs/067 batches B1 to B10 land |
+| Per-function CC and CRAP | All | 2026-12-25 | `node scripts/measure.js`: 1,704 functions in `lib/`, `scripts/` and `site/app/complete.js`, 172 over their tier's limits, 50 over their tier's CRAP limit (49 P0, 1 P1) and all of those on the allow list, none above CC 30 (highest 28, `unsourcedEventFields`) | Pass in CI with the allow list; tier CRAP limits still exceeded until specs/067 batches B1 to B10 land |
 
 Ranges are three runs of `node scripts/bench.js` on Node 22 under WSL2; the CI number is the job duration on a GitHub runner.
 `check` builds a diagram only for an `@link` that names it.

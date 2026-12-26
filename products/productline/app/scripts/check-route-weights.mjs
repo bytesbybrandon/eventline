@@ -9,6 +9,9 @@ const CEILING = 200_000;
 const APP_CEILING = 285_000;
 // What productline's page loads after itself for the drawing: the drawing pane and eventline's engine (spec 078 FR-004).
 const DRAWING_CEILING = 80_000;
+// Completion with its sentences, which the editor asks for at its first focus and the drawing for its search (spec 079 FR-014).
+const COMPLETION = "src/lib/completion.ts";
+const COMPLETION_CEILING = 14_000;
 const BUILDS = [
   {
     name: "archline",
@@ -72,7 +75,9 @@ for (const { name, dist: folder, routes, later } of BUILDS) {
     const first = chunksOf(manifest, [entry]);
     const asked = [...first].flatMap((key) => manifest[key].dynamicImports ?? []);
     if (!asked.length) throw new Error(`${name} loads nothing later; ${later.name} is in the page's own script`);
-    report(`${name}, ${later.name}`, weigh([...chunksOf(manifest, asked)].filter((key) => !first.has(key))), later.ceiling);
+    const completion = [...chunksOf(manifest, [COMPLETION])].filter((key) => !first.has(key));
+    report(`${name}, completion`, weigh(completion), COMPLETION_CEILING);
+    report(`${name}, ${later.name}`, weigh([...chunksOf(manifest, asked)].filter((key) => !first.has(key) && !completion.includes(key))), later.ceiling);
   }
 }
 if (over) {

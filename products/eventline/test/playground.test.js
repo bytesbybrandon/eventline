@@ -139,6 +139,16 @@ test('the highlighter colors a namespaced annotation as one annotation', () => {
   assert.equal('@arch.op(rps=2)'.match(new RegExp(grammar.repository.annotation.match))[0], '@arch.op');
 });
 
+test('a setting is not colored as an event, in the editors and the docs', () => {
+  const TOKEN = new Function(`return ${read('site/playground.js').match(/const TOKEN = (\/.*\/g);/)[1]}`)();
+  const docs = new RegExp(JSON.parse(read('../../docs-site/src/code/eventline.tmLanguage.json')).repository.event.match, 'g');
+  for (const re of [TOKEN, docs]) {
+    for (const line of ['  event-naming: kebab', '  data-classification : pii', 'data-class-ification: pci']) assert.equal(line.match(re), null, line);
+    assert.deepEqual('  publishes: tool-taken, tool-returned'.match(re), ['tool-taken', 'tool-returned']);
+    assert.ok('on [tool-taken*(id)]'.match(re).includes('tool-taken*'));
+  }
+});
+
 test('both pages offer the flow diagram tab, and only the playground page has the flow picker (#34)', () => {
   const app = read('site/app/index.html');
   for (const page of [html, app]) assert.match(page, /data-kind="flow"[^>]*>Flows<\/button>/);

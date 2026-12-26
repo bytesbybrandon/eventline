@@ -133,6 +133,10 @@ test('an app passes the annotations of an extension, and where their values come
   assert.deepEqual(inside('@demo.says(NO="x", |)').items.map((i) => i.insert), ['LATE=""']);
   assert.deepEqual(inside('@demo.shows(|)').items.map((i) => i.label), ['id', 'n']);
   assert.deepEqual(inside('@demo.opens("x", |)').items.map((i) => i.label), ['Home']);
+  assert.deepEqual(labels(own('@demo.opens("|")'), { extensions }), ['Home'], 'between quotes, at once');
+  assert.equal(inside('@demo.free("|")'), null, 'free text');
+  assert.equal(inside('@other.opens("|")'), null, 'an annotation no extension brings');
+  assert.deepEqual(inside('@demo.shows(id, |)').items.map((i) => i.label), ['n'], 'a parameter once');
   assert.deepEqual(inside('@demo.size(|)').items.map((i) => i.label), ['big', 'small']);
   assert.equal(inside('@demo.free(|)'), null);
   assert.equal(at('u -> go(id) @demo.opens(|)', { extensions, forced: true }), null, 'a model with no screens');
