@@ -126,7 +126,7 @@ test("with reduced motion only a press takes film off, and the keyboard reaches 
   await expect(said(page)).toHaveValue("");
 
   await page.getByRole("button", { name: "Peel it back" }).press("Enter");
-  expect(await loose(page)).toBe(1);
+  await expect.poll(() => loose(page)).toBe(1); // it comes off on the next frame
   await expect(page.locator("#ask-h")).toBeFocused();
   for (let left = GAPS - 1; left; left--) {
     const sheet = page.locator(".tile .film--say:not([inert])").first();
