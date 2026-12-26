@@ -1,0 +1,32 @@
+flows[7]{name,stops,screens,people,line}:
+  Handle,2,2,Agent,65
+  Unattended,5,0,,66
+  Unclear,3,1,Lead,67
+  Either,2,2,Agent,68
+  Keys,2,2,Agent,69
+  Passed,5,3,Agent,70
+  Logged,3,3,Agent,71
+
+stops[22]{flow,stop,screen,who,sees,press,records,gap}:
+  Handle,1,InboxPage,Agent,Inbox,openTicket,"ticket-opened, attempt-logged",
+  Handle,2,TicketPage,Agent,TicketDetails,closeTicket,ticket-closed,
+  Unattended,1,,,,,tickets-swept,"no screen: the service Bot runs sweepTickets"
+  Unattended,2,,,,,tickets-imported,"no screen: only a cli trigger reaches importTickets"
+  Unattended,3,,,,,reply-drafted,"no screen: Draft is a policy, which no person runs"
+  Unattended,4,,,,,,"no screen: a policy runs sendMail"
+  Unattended,5,,,,,,"no screen: OpenCount is marked @projection"
+  Unclear,1,,,,,,"no screen: nosuch does not lead to one element of the model"
+  Unclear,2,,,,,,"no screen: Shared does not lead to one element of the model"
+  Unclear,3,SharedScreen (suggested),Lead,Shared,,,"which Shared to open is not stated: nothing before it gives ticketId"
+  Either,1,InboxPage,Agent,,closeTicket,ticket-closed,"it could also be on TicketPage: the model does not say which screen"
+  Either,2,TicketPage,Agent,,lockTicket,,
+  Keys,1,InboxPage,Agent,Inbox,,,
+  Keys,2,AuditPage,,Audit,,,"which Audit to open is not stated: nothing before it gives attemptId"
+  Passed,1,InboxPage,Agent,,openTicket,"ticket-opened, attempt-logged",
+  Passed,2,,,,,reply-drafted,"no screen: Draft is a policy, which no person runs"
+  Passed,3,ReplyPage,,Reply,,,
+  Passed,4,,,,,,"no screen: Alert is a policy, which no person runs"
+  Passed,5,MailPage,,SentMail,,,
+  Logged,1,InboxPage,Agent,,openTicket,"ticket-opened, attempt-logged",
+  Logged,2,AuditPage,,Audit,,,
+  Logged,3,QueueLoadScreen (suggested),,QueueLoad,,,
