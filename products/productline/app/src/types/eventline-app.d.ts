@@ -44,6 +44,58 @@ declare module "eventline-app/editing" {
   export default editing;
 }
 
+declare module "eventline-app/store" {
+  export interface Kept { id: string; name: string; text: string; rev: number; updatedAt: number }
+  export type Row = Omit<Kept, "text">;
+  export type Saved = { ok: true; model: Kept } | { ok: false; reason: string; current?: Kept };
+  export interface Store {
+    get(id: string): Kept | null;
+    list(): Row[];
+    create(fields: { name: string | null; text: string }): Saved;
+    update(id: string, fields: { name: string }): Saved;
+    remove(id: string): { ok: true; restore: () => Saved } | { ok: false; reason: string };
+    meta(): { last?: string };
+    setMeta(fields: { last: string }): unknown;
+    isModelKey(key: string): boolean;
+  }
+  /** The part of the browser's storage the store uses. */
+  export type Box = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
+  const store: {
+    uuidv7(now: number, random: (n: number) => Uint8Array): string;
+    modelName(text: string): string;
+    createStore(storage: Box, deps: { now: () => number; uuid: () => string }): Store;
+  };
+  export default store;
+}
+
+declare module "eventline-app/session" {
+  import type { Kept, Store } from "eventline-app/store";
+  export interface State {
+    id: string | null;
+    name: string;
+    text: string;
+    status: "draft" | "saving" | "saved" | "failed" | "conflict" | "deleted";
+    theirs: Kept | null;
+  }
+  export interface Session {
+    readonly state: State;
+    openDraft(text: string, name?: string | null): void;
+    openModel(id: string): boolean;
+    edit(text: string): void;
+    flush(): void;
+    storageChanged(): void;
+    keepMine(): void;
+    loadTheirs(): void;
+    saveAsNew(): void;
+    needsLeaveWarning(): boolean;
+  }
+  const session: {
+    acceptImport(name: string, bytes: Uint8Array): { ok: true; name: string; text: string } | { ok: false; reason: "empty" | "too-large" | "binary" };
+    createSession(deps: { store: Store; modelName: (text: string) => string; schedule: (fn: () => void, ms: number) => () => void; onChange: (s: State) => void }): Session;
+  };
+  export default session;
+}
+
 declare module "eventline-app/comments" {
   const comments: { blockComments(text: string): { spans: [number, number][] } };
   export default comments;

@@ -19,7 +19,7 @@ const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`));
 
 test("every address loads directly and after a reload", async ({ page }) => {
-  for (const [address, title] of [["./", "frontline: what did you forget to draw?"], ["./app", "billing.dsl - frontline"], ["./app/", "billing.dsl - frontline"]]) {
+  for (const [address, title] of [["./", "frontline: what did you forget to draw?"], ["./app", "tool-library.dsl - frontline"], ["./app/", "tool-library.dsl - frontline"]]) {
     expect((await page.goto(address))!.status()).toBe(200);
     await expect(page).toHaveTitle(title);
     expect((await page.reload())!.status()).toBe(200);
@@ -61,10 +61,10 @@ test("a written message clears the gap by the engine, and opens on its own scree
 
   await said(page).fill(words);
   await page.getByRole("link", { name: "Open this screen in the app" }).click();
-  await expect(page).toHaveURL(/\/app\/\?model=tool-library&screen=ToolPage&state=reject%3ALOAN_LIMIT$/);
+  await expect(page).toHaveURL(/\/app\/\?model=[0-9a-f-]{36}&screen=ToolPage&state=reject%3ALOAN_LIMIT$/);
   for (const again of [false, true]) {
     if (again) await page.reload();
-    await expect(page.getByRole("radio", { name: "tool-library.dsl" })).toBeChecked();
+    await expect(page.locator(".models__button")).toContainText("tool-library copy");
     await expect(page.locator(".board .cap b")).toHaveText("ToolPage");
     await expect(page.locator(".one .g-error")).toHaveText(`LOAN_LIMIT ${words}`);
     await expect(page.locator("#cover-h")).toHaveText(`${GAPS - 1} gaps`);

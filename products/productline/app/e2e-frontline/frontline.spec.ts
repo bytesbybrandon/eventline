@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { menuButton, pick } from "./models";
 
 // frontline's page in the production build (spec 075 FR-018): what loads, a pick, a red state kept in the address,
 // full screen and Esc, a parse error, the wireframe page and axe.
@@ -8,8 +9,8 @@ const tabs = (page: Page) => page.locator(".tabs");
 const model = (page: Page) => page.getByTestId("model-text");
 
 test("billing loads with its screens, tabs and coverage", async ({ page }) => {
-  await page.goto("./app/");
-  await expect(page.getByRole("radio", { name: "billing.dsl" })).toBeChecked();
+  await page.goto("./app/?model=billing");
+  await expect(menuButton(page)).toContainText("billing");
   await expect(page).toHaveTitle("billing.dsl - frontline");
   await expect(tabs(page).getByRole("button")).toHaveText(["All screens", "InvoicesPage2 gaps", "InvoiceStatusScreen2 gaps", "OverdueInvoicesScreen1 gaps", "Wireframe page"]);
   await expect(page.locator(".thumb")).toHaveCount(3);
@@ -19,8 +20,8 @@ test("billing loads with its screens, tabs and coverage", async ({ page }) => {
 });
 
 test("picking twitter-pure shows its suggested screens and the lines to copy", async ({ page }) => {
-  await page.goto("./app/");
-  await page.getByRole("radio", { name: "twitter-pure.dsl" }).check();
+  await page.goto("./app/?model=billing");
+  await pick(page, "twitter-pure");
   await expect(page).toHaveURL(/\?model=twitter-pure$/);
   await expect(page).toHaveTitle("twitter-pure.dsl - frontline");
   await expect(page.locator(".thumb.is-suggested")).toHaveCount(5);
@@ -29,7 +30,7 @@ test("picking twitter-pure shows its suggested screens and the lines to copy", a
 });
 
 test("a red state opens from coverage, and the address keeps it and the size through a reload", async ({ page }) => {
-  await page.goto("./app/");
+  await page.goto("./app/?model=billing");
   await page.getByRole("button", { name: /^AMOUNT_INVALID has no message/ }).click();
   await expect(page.getByRole("button", { name: "AMOUNT_INVALID", pressed: true })).toHaveClass(/is-gap/);
   await expect(page.locator(".one .f-film").first()).toHaveText("AMOUNT_INVALID has no message");
@@ -53,7 +54,7 @@ test("full screen leaves with Esc and with its button", async ({ page }) => {
 });
 
 test("a parse error says where, keeps the last screens, and clears when fixed", async ({ page }) => {
-  await page.goto("./app/");
+  await page.goto("./app/?model=billing");
   await expect(page.locator(".thumb")).toHaveCount(3);
   const text = await model(page).inputValue();
   await model(page).fill(`${text}\nsystem {`);
@@ -64,7 +65,7 @@ test("a parse error says where, keeps the last screens, and clears when fixed", 
 });
 
 test("the wireframe page is frontline's own page, sandboxed, and its links stay inside it", async ({ page }) => {
-  await page.goto("./app/");
+  await page.goto("./app/?model=billing");
   await tabs(page).getByRole("button", { name: "Wireframe page" }).click();
   const frame = page.locator("iframe.page");
   await expect(frame).toHaveAttribute("sandbox", "");
@@ -75,7 +76,7 @@ test("the wireframe page is frontline's own page, sandboxed, and its links stay 
 });
 
 test("the page has no axe violation, on the board and on one screen", async ({ page }) => {
-  for (const where of ["./app/", "./app/?model=billing&screen=InvoicesPage&state=reject%3AAMOUNT_INVALID"]) {
+  for (const where of ["./app/?model=billing", "./app/?model=billing&screen=InvoicesPage&state=reject%3AAMOUNT_INVALID"]) {
     await page.goto(where);
     await expect(page.locator(".board")).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude("iframe").analyze();
@@ -86,13 +87,13 @@ test("the page has no axe violation, on the board and on one screen", async ({ p
 for (const width of [390, 320]) {
   test(`at ${width} px the app does not scroll sideways, and every example can be picked`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("./app/");
-    const examples = page.getByRole("group", { name: "Example model" }).getByRole("radio");
-    await expect(examples).toHaveCount(4);
-    for (const example of await examples.all()) {
-      await example.click();
-      await expect(example).toBeChecked();
-      const box = (await example.boundingBox())!;
+    await page.goto("./app/?model=billing");
+    for (const example of ["billing", "twitter-pure", "twitter-ui", "tool-library"]) {
+      await menuButton(page).click();
+      const box = (await page.locator("#models-menu").boundingBox())!;
+      await menuButton(page).click();
+      await pick(page, example);
+      await expect(menuButton(page)).toContainText(example);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       await expect(page.locator(".board .cap").first()).toBeVisible();

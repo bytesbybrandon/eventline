@@ -71,8 +71,13 @@ function Handle({ pane, size }: { pane: Pane; size: () => number }) {
 }
 
 interface Props {
-  /** The example, so that each has its own editor and its own undo. */
   name: string;
+  /** An example as it ships, whose name can't change. */
+  example: boolean;
+  /** One per model opened, so that each has its own editor and its own undo. */
+  id: number;
+  onName: (name: string) => void;
+  onDownload: () => void;
   text: string;
   shown: Shown | null;
   /** The text `shown` was read from, and whether a newer one is still to be read. */
@@ -89,6 +94,19 @@ interface Props {
   handle: React.RefObject<EditorHandle | null>;
 }
 
+/** The model's name, taken when the box is left or on Enter, and Download. */
+function NameBox({ name, fixed, off, onName, onDownload }: { name: string; fixed: boolean; off: boolean; onName: (name: string) => void; onDownload: () => void }) {
+  const [now, setNow] = useState(name);
+  useEffect(() => setNow(name), [name]);
+  return (
+    <form className="name" onSubmit={(e) => { e.preventDefault(); onName(now); }}>
+      <label htmlFor="model-name">Name</label>
+      <input id="model-name" value={now} readOnly={fixed} disabled={off} autoComplete="off" spellCheck={false} onChange={(e) => setNow(e.target.value)} onBlur={() => { onName(now); if (!now.trim()) setNow(name); }} />
+      <button type="button" className="btn" disabled={off} onClick={onDownload}>Download</button>
+    </form>
+  );
+}
+
 /** The line of the text the pointer is on. */
 function lineUnder(e: React.PointerEvent): number {
   const box = e.target as HTMLElement;
@@ -103,29 +121,30 @@ function lineUnder(e: React.PointerEvent): number {
  * # Performance & Risk Budget
  * - Tier: P1 (holds the editor, which runs on every key)
  * - Complexity: O(l) per render where l = lines, plus the editor's
- * - Cyclomatic Complexity (CC): 11 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 12 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 80%
- * - CRAP Score: 11.0 at full coverage; threshold <= 15
+ * - CRAP Score: 12.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ModelPane({ name, text, shown, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
+export function ModelPane({ name, example, id, onName, onDownload, text, shown, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
   const el = useRef<HTMLElement>(null);
   const size = useRef(() => Math.round(el.current!.getBoundingClientRect().width)).current;
-  useEffect(() => { el.current!.querySelector("textarea")!.tabIndex = pane.hidden ? -1 : 0; }, [pane.hidden, name]);
+  useEffect(() => { el.current!.querySelector("textarea")!.tabIndex = pane.hidden ? -1 : 0; }, [pane.hidden, id]);
   const { count, runs, lit, place, point, read } = useLight({ text, shown, from, pending, target, editor: handle });
   const caret = (e: React.SyntheticEvent) => { if (e.target instanceof HTMLTextAreaElement) read(e.target); };
   return (
     <>
       <section ref={el} className="model" id="model-pane" aria-labelledby="model-h" aria-hidden={pane.hidden || undefined} inert={off}>
         <h2 id="model-h">Model</h2>
-        <p className="note" id="model-note">Paste or edit an eventline model; frontline reads it as you type.</p>
+        <NameBox key={`name ${id}`} name={name} fixed={example} off={pane.hidden} onName={onName} onDownload={onDownload} />
+        <p className="note" id="model-note">Paste or edit an eventline model. {example ? "Your first change makes a copy, kept in this browser." : "It is kept in this browser as you type."}</p>
         <p className="key"><span className="k k--ok" />on a screen <span className="k k--gap" />not covered</p>
         {/* The mock opens a screen by a click on its line; in an editor a click places the caret (spec 081 FR-022). */}
         <button type="button" className="btn show" disabled={pane.hidden || !place?.screen} title={place?.name} onClick={() => onShow(place!.screen!, place!.state!, { line: place!.line })}>
           Show {place?.name ?? "this line's screen"}
         </button>
         {/* The editor says where the caret is for some keys only, so these listen around it. */}
-        <div key={name} className="numbered" onKeyUp={caret} onClick={caret} onFocus={caret} onPointerMove={(e) => { if (e.target instanceof HTMLTextAreaElement) point(lineUnder(e)); }}>
+        <div key={id} className="numbered" onKeyUp={caret} onClick={caret} onFocus={caret} onPointerMove={(e) => { if (e.target instanceof HTMLTextAreaElement) point(lineUnder(e)); }}>
           <ModelLines text={text} count={count} runs={runs} wrote={wrote} />
           <ModelEditor
             text={text}
