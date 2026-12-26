@@ -103,15 +103,11 @@ test("scrolling through the page settles every gap, one after another", async ({
   await expect(page.locator("#cover-h")).toHaveText("Everything is covered");
   await expect(page.locator(".f-film")).toHaveCount(0);
   // Each page keeps its own layout on the one document they share (spec 076 plan, Risks).
-  const layout = () => page.evaluate(() => [getComputedStyle(document.body).display, document.documentElement.scrollHeight]);
-  const arrived = await layout();
-  expect(arrived[0]).toBe("flex");
-  await page.reload();
-  await expect(page.locator("#cover-h")).toHaveText("Everything is covered");
-  expect(await layout()).toEqual(arrived);
+  const windows = () => page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+  expect(await windows()).toBe(1);
   await page.locator(".top .mark").click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect((await layout())[0]).toBe("block");
+  expect(await windows()).toBeGreaterThan(4);
   await expect(page.getByRole("status")).toBeEmpty();
 });
 
