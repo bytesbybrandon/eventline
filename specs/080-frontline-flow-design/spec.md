@@ -245,11 +245,29 @@ An engineer who has written scenarios as steps wants their values on the screens
 
   The "also accepted" column is frontline's own addition: the standard defines only the first form.
   Sizes MUST NOT be negative, but for `font.title-spacing`, and a colour MUST be opaque, but for a shadow's.
+  Each size and number MUST lie in a range that keeps the page usable, with `rem` counted as 16 px:
+
+  | Name | Range |
+  |---|---|
+  | `font.body-size`, `font.small-size` | 10 to 32 px |
+  | `font.section-size` | 10 to 64 px |
+  | `font.title-size` | 10 to 128 px |
+  | `font.title-spacing` | -8 to 32 px |
+  | `font.line-height` | 1 to 3 |
+  | `radius.control`, `radius.card` | 0 to 9999 px |
+  | `border.width` | 0 to 16 px |
+  | `size.control` | 24 to 96 px |
+  | `size.content` | 320 to 3840 px |
+  | `space.unit` | 0 to 32 px |
+  | each size of a shadow | 0 to 200 px |
+
+  A font name MAY hold letters, digits, spaces and `. _ + ( ) ' & -`.
 - **FR-020**: The kind of a token MUST come from its `$type`, its own or its nearest group's, and never from its value, as the standard says.
   frontline adds one thing: at its own names `$type` MAY be left out, because the name already says the kind.
   A stated `$type` that differs is a problem, except that `number` is taken for a dimension or a weight.
 - **FR-021**: A value MAY be an alias in curly braces, such as `{brand.green}`, through any number of steps, so a tool's own names can be pointed at frontline's names.
   An aliased token with a `$type` MUST have the kind the name needs.
+  When one group is read as the whole file (FR-041), an alias MUST be looked up in that group first and then from the top of the file.
 - **FR-041**: When none of frontline's names stands at the top of the file and exactly one top-level group holds some of them, that group MUST be read as the whole file, and the result MUST name it.
   Penpot's documentation shows such a set name on top.
   When several groups hold some, that is a problem that lists them.

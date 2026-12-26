@@ -54,8 +54,8 @@ test('FR-019 and FR-042: a value in another form, or out of range, is refused wi
     ['radius.card', '2em', '"16px", from 0 to 9999 px'], ['radius.card', '-1px', '"16px", from 0 to 9999 px'], ['radius.card', { value: '16', unit: 'px' }, '"16px"'], ['font.body-size', 2, '"16px", from 10 to 32 px'],
     ['font.body', 'Inter, sans-serif', '["Inter", "sans-serif"]'], ['font.body', [], '["Inter", "sans-serif"]'], ['font.body', 'x"; } body { display: none', '["Inter", "sans-serif"]'], ['font.body', '</style><script>', '["Inter", "sans-serif"]'],
     ['font.heading-weight', 'Bold', '600, from 1 to 1000'], ['font.heading-weight', 0, '600'], ['font.line-height', '1.5', '1.5, from 1 to 3'],
-    ['shadow.card', '0 2px 8px #000', '"none" or {'], ['shadow.card', [{}], '"none" or {'], ['shadow.card', { color: '#000000', offsetX: 0, offsetY: 0, blur: 0 }, '"none" or {'],
-    ['shadow.card', { color: '#000000', offsetX: 0, offsetY: 0, blur: 0, spread: 0, inset: true }, '"none" or {'],
+    ['shadow.card', '0 2px 8px #000', '"none" or {'], ['shadow.card', [{}], '"none" or {'], ['shadow.card', { inset: true }, '"none" or {'],
+    ['color.accent', { hex: '#0a6349' }, '"#0a6349"'],
   ]) {
     const message = problem(one(name, { $value: bad }));
     assert.ok(message.startsWith(`${name} cannot be `) && message.includes(`Write ${form}`), message);
@@ -77,12 +77,27 @@ test('FR-021: an alias is followed through any number of steps; a loop, a missin
   assert.equal(t.theme['color.accent'], '#0a6349');
   assert.equal(t.unused.count, 0);
   assert.equal(problem(one('color.accent', { $value: '{brand.red}' }, brand)), 'color.accent points at brand.red, which is not in the file. Write "#0a6349"');
-  assert.match(problem({ color: { accent: { $value: '{a.b}' } }, a: { b: { $value: '{color.accent}' } } }), /is a loop of aliases: color\.accent > a\.b > color\.accent/);
+  assert.match(problem({ color: { accent: { $value: '{a.b}' } }, a: { b: { $value: '{color.accent}' } } }), /is a loop of aliases: a\.b > color\.accent > a\.b/);
   assert.match(problem(one('color.accent', { $value: '{size.m}' }, { size: { m: { $type: 'dimension', $value: '4px' } } })), /points at size\.m, which has the \$type "dimension"/);
   assert.match(problem(one('color.accent', { $value: '{constructor}' })), /which is not in the file/);
   const part = { color: '{brand.green}', offsetX: 0, offsetY: '{nope}', blur: 0, spread: 0 };
-  assert.match(problem(one('shadow.card', { $value: part }, brand)), /^shadow\.card in its offsetY points at nope, which is not in the file/);
+  assert.match(problem(one('shadow.card', { $value: part }, brand)), /^shadow\.card has a wrong offsetY: it points at nope, which is not in the file/);
   assert.equal(value('shadow.card', { ...part, offsetY: 1 }, brand), '0px 1px 0px 0px #0a6349ff');
+});
+
+test('FR-042: a wrong shadow names the part, and a wrong value behind an alias names the alias', () => {
+  const good = { color: '#000000', offsetX: 0, offsetY: 0, blur: 0, spread: 0 };
+  const shadow = (more) => problem(one('shadow.card', { $value: { ...good, ...more } }));
+  assert.match(shadow({ blur: undefined }), /^shadow\.card has no blur\. Write "none" or \{/);
+  assert.equal(shadow({ blur: '300px' }), 'shadow.card has a wrong blur: it cannot be "300px". Write "16px", from 0 to 200 px');
+  assert.match(shadow({ color: '#00000033' }), /has a wrong color: it cannot be "#00000033"\. Write "#000000", or \{ "colorSpace": "srgb", .*"alpha": 0\.2 \}/);
+  for (const alpha of [2, -1, '0.5']) assert.match(shadow({ color: { colorSpace: 'srgb', components: [0, 0, 0], alpha } }), /has a wrong color: it cannot be an object with colorSpace, components, alpha/);
+  assert.match(shadow({ inset: true }), /cannot be an inner shadow/);
+  assert.equal(problem(one('color.accent', { $value: '{brand.x}' }, { brand: { x: { $value: 'red' } } })), 'color.accent points at brand.x, which cannot be "red". Write "#0a6349"');
+});
+
+test('FR-019: font names with marks, signs and other scripts are kept', () => {
+  for (const name of ["Levi's", 'M+ 1p', 'Font (Pro)', '.SF NS', 'Noto Sans हिन्दी', '-apple-system']) assert.equal(value('font.body', name), `"${name}", system-ui, sans-serif`);
 });
 
 test('FR-041: one group on top that holds the names is read as the file, and named; several are a problem', () => {
@@ -90,6 +105,16 @@ test('FR-041: one group on top that holds the names is read as the file, and nam
   const t = read({ Global: { color }, $metadata: { order: ['Global'] } });
   assert.deepEqual([t.set, t.theme['color.accent']], ['Global', '#0a6349']);
   assert.match(problem({ Light: { color }, Dark: { color } }), /in several groups: Light, Dark/);
+});
+
+test('FR-041: inside such a group an alias is looked up in the group, then from the top, and unused tokens are counted over the whole file', () => {
+  const brand = { g: { $value: '#0a6349' }, spare: { $value: '#000000' } };
+  for (const alias of ['{brand.g}', '{theme.own.g}', '{own.g}']) {
+    const t = read({ brand, theme: { color: { accent: { $value: alias }, acent: { $value: '#000000' } }, own: { g: { $value: '#0a6349' } } } });
+    assert.deepEqual([t.problems, t.theme['color.accent']], [[], '#0a6349'], alias);
+    assert.deepEqual(t.unused, { count: 3, names: ['theme.color.acent'] }, alias);
+  }
+  assert.match(problem({ $extends: '{x}', theme: { color: { accent: { $value: '#0a6349' } } } }), /uses \$extends/);
 });
 
 test('FR-042: every problem is reported in one run, each by its name', () => {
@@ -102,7 +127,7 @@ test('FR-042: every problem is reported in one run, each by its name', () => {
   assert.match(problem(one('color.accent', { $value: ['#0a6349'] })), /cannot be a list of 1\./);
   assert.match(problem({ color: { accent: {} } }), /found an object with no keys/);
   assert.match(problem(one('color.accent', { $value: 'x'.repeat(200) })), /cannot be "x{76}\.\.\.\. Write/);
-  assert.match(problem(one('shadow.card', { $value: { color: '{a.b}' } }, { a: { b: { $type: 'number', $value: 1 } } })), /^shadow\.card in its color .*a\.b/);
+  assert.match(problem(one('shadow.card', { $value: { color: '{a.b}', offsetX: 0, offsetY: 0, blur: 0, spread: 0 } }, { a: { b: { $type: 'number', $value: 1 } } })), /^shadow\.card has a wrong color: it points at a\.b, which has the \$type "number"/);
   const t = read({ color: { accent: { $value: 'red' }, text: null }, radius: { card: { $value: '1em' } } });
   assert.deepEqual(t.problems.map((p) => p.name), ['color.text', 'color.accent', 'radius.card']);
 });
@@ -112,6 +137,10 @@ test('a hostile file is a problem or ignored, never a throw', () => {
   assert.match(problem(`{"color":{"accent":{"$value":${deep}}}}`), /^color\.accent cannot be an object with a/);
   assert.equal(readTokens(`{"color":{"accent":{"$value":"#0a6349"}},"x":${deep}}`).unused.count, 1);
   assert.equal(readTokens('{"color":{"accent":{"$value":"#0a6349"}},"__proto__":{"color":{"text":{"$value":"red"}}}}').theme['color.text'], PLAIN['color.text']);
+  assert.match(problem(one('radius.card', { $value: `${'1'.repeat(100000)}x` })), /^radius\.card cannot be "1+\.\.\./);
+  assert.doesNotMatch(problem(one('color.accent', { $value: '{a\u001b[31m\u202e}' })), /[\u001b\u202e]/);
+  const loop = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`t${i}`, { $value: `{t${(i + 1) % 1000}}` }]));
+  assert.ok(problem(one('color.accent', { $value: '{t0}' }, loop)).length < 200);
   assert.equal(readTokens('\uFEFF{"color":{"accent":{"$value":"#0a6349"}}}').ok, true);
 });
 
@@ -143,6 +172,8 @@ test('FR-025: text that falls short is drawn in black or white, whichever contra
   const page = drawPage(billing, { theme: t.theme, tokens: 'brand.json' });
   assert.match(page, /--t-text: #000000;.*--t-on-canvas: #777777;/);
   assert.match(page, /The look comes from brand\.json\. A font shows only where it is installed\./);
+  assert.match(page, /color-scheme: light; \}/);
+  assert.match(drawPage(billing, { theme: read(one('color.surface', { $value: '#1a1a1f' })).theme }), /color-scheme: dark; \}/);
   assert.equal(t.theme['color.text'], '#777777');
 });
 

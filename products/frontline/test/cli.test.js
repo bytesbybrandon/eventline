@@ -243,6 +243,11 @@ test('spec 080 FR-042 to FR-044: tokens lists the names, writes a file to start 
   }
   assert.equal(fs.existsSync(at('no.html')), false);
   failed(run(['design', 'billing.dsl', '-o', 'brand.json', '--tokens', 'brand.json'], { cwd }), 2, /would overwrite the tokens file/);
+  fs.symlinkSync(at('brand.json'), at('link.json'));
+  fs.linkSync(at('billing.dsl'), at('hard.dsl'));
+  failed(run(['design', 'billing.dsl', '-o', 'link.json', '--tokens', 'brand.json'], { cwd }), 2, /would overwrite the tokens file/);
+  failed(run(['draw', 'billing.dsl', '-o', 'hard.dsl'], { cwd }), 2, /would overwrite the model/);
+  failed(run(['tokens', ''], { cwd }), 74, 'error: cannot read : ENOENT\n');
   failed(run(['tokens', 'none.json'], { cwd }), 74, 'error: cannot read none.json: ENOENT\n');
 });
 

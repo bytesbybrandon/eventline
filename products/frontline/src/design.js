@@ -259,7 +259,7 @@ export const CSS = `
   .f-tag { position: absolute; top: -0.8rem; right: 0.8rem; padding: 0.1rem 0.6rem; }
   .is-pending { border: 2px dashed #c8152f; }
   :is(:focus-visible, .is-next) { ${RING} }
-  .is-next:focus-visible { outline-width: 7px; }
+  .is-next:focus-visible { outline-offset: 9px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #111, 0 0 0 9px #fff; }
   @container (max-width: 40rem) {
     .g-table :is(tbody, tr, td), .g-table { display: block; }
     .g-table thead { display: none; }

@@ -73,7 +73,7 @@ drawPage(r, { file, theme })  // the whole page
 CSS                           // scoped under .gen--design, so it cannot meet the app's wireframe styles
 ```
 
-`from` is `file`, `plain` or `contrast`.
+`from` is `file` or `plain`; `contrast` lists the seven pairs, each `{ text, on, contrast, drawn, changed }`, since one text colour can hold on one background and change on another.
 A stop's `who` is the actor of the command pressed, else the screen's actors.
 
 ### Command line
@@ -86,7 +86,8 @@ frontline-axi tokens [<tokens.json>] [-o <tokens.json>]
 ```
 
 `play` prints `flows{name,stops,screens,people,line}` and `stops{flow,stop,screen,who,sees,press,records,gap}`.
-`design` prints what it wrote, the theme, and a table of the values that are plain or changed.
+`design` prints what it wrote, the theme, and notes: the group read as the file, the names left plain, the tokens not used, each text colour the contrast rule changed, and that fonts are not loaded.
+`tokens <tokens.json>` prints every value, the contrast of the seven pairs, and the same notes.
 The home view suggests `play` when the model has a flow, so a model with none prints what it prints today apart from the two counts.
 
 ## How each part works

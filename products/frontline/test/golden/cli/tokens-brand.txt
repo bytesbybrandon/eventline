@@ -41,6 +41,6 @@ contrast[7]{text,on,contrast,drawn}:
 notes[5]:
   - The group brand was read as the whole file
   - "Not in the file, so plain: color.canvas, color.surface, color.text, color.muted, color.border, color.on-accent, color.nav, color.on-nav, color.danger, color.danger-soft, font.body-size, font.body-weight, font.strong-weight, font.small-size, font.line-height, font.heading, font.heading-weight, font.title-size, font.section-size, font.title-spacing, radius.control, radius.card, border.width, shadow.card, size.control, size.content, space.unit"
-  - "Tokens frontline does not use: 1, among them color.acent"
+  - "Tokens frontline does not use: 1, among them brand.color.acent"
   - "color.on-accent on color.accent has a contrast of 1.2 to 1, under 4.5, so it is drawn in #000000"
   - "Fonts are named, not loaded: they show only where they are installed"

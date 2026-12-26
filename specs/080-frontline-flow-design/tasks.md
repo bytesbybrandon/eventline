@@ -41,10 +41,10 @@ Every phase is one pull request and ends the same way (E):
 
 ## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3
 
-- [ ] T020 `test/tokens.test.js`: the mock's two files; the standard's form; each accepted short form; aliases, a loop, a missing target; `$type` from a group, left out, and wrong; a set name on top, and two; every problem of FR-042 with its message; style-breaking text; a round trip of `writeTokens`.
-- [ ] T021 `src/tokens.js`: `readTokens`, `writeTokens` and the contrast rule, from one table of names.
-- [ ] T022 `test/design.test.js`: the seven pairs, a faint pair drawn in black or white, a partial file, and the same order of elements with and without tokens.
-- [ ] T023 `bin/cli.mjs`: `design --tokens` and `tokens`, with exit 1 on a problem and no overwriting; goldens and README, with no claim about a design tool.
+- [x] T020 `test/tokens.test.js`: the mock's two files; the standard's form; each accepted short form; aliases, a loop, a missing target; `$type` from a group, left out, and wrong; a set name on top, and two; every problem of FR-042 with its message; style-breaking text; a round trip of `writeTokens`.
+- [x] T021 `src/tokens.js`: `readTokens`, `writeTokens` and the contrast rule, from one table of names.
+- [x] T022 `test/design.test.js`: the seven pairs, a faint pair drawn in black or white, a partial file, and the same order of elements with and without tokens.
+- [x] T023 `bin/cli.mjs`: `design --tokens` and `tokens`, with exit 1 on a problem and no overwriting; goldens and README, with no claim about a design tool.
 - [ ] T024 Contract 068, decision 4, as the owner answers; axe with each of the mock's two files; then E.
 
 ## Phase 5: Layout and links (FR-027 to FR-034), after phase 3

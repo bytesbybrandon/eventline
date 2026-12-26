@@ -78,12 +78,16 @@ function parseArgsMessage(e) {
 }
 
 const WRITES = { draw: 'wireframe', design: 'design' };
-// FR-010: draw and design need -o, and an -o that resolves to the model would destroy it. Paths are compared as spellings
-// (path.resolve), so a symlink or a case-only difference is not caught; any other existing file is overwritten.
+// Two paths to one file, through links or another spelling too.
+function sameFile(a, b) {
+  const [x, y] = [a, b].map((f) => fs.statSync(f, { bigint: true, throwIfNoEntry: false }));
+  return path.resolve(a) === path.resolve(b) || Boolean(x && y && x.dev === y.dev && x.ino === y.ino);
+}
+// FR-010: draw and design need -o, and an -o that leads to a file they read would destroy it; any other existing file is overwritten.
 function guardOut(name, model, { out, tokens }) {
   if (!WRITES[name]) return;
   if (!out) throw bad(`${name} needs -o <file.html>`, `Usage: ${usage(name, COMMANDS[name])}`);
-  const lost = [[model, 'model'], [tokens, 'tokens file']].find(([file]) => file && path.resolve(out) === path.resolve(file));
+  const lost = [[model, 'model'], [tokens, 'tokens file']].find(([file]) => file && sameFile(out, file));
   if (lost) throw bad(`-o ${out} would overwrite the ${lost[1]}`, `Write the ${WRITES[name]} to a .html file`);
 }
 
@@ -173,8 +177,9 @@ export function check(model, r, fmt, all) {
   return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}${table}` };
 }
 
-function write(out, html) {
-  try { fs.writeFileSync(out, html); } catch (e) {
+function write(out, text, flag = 'w') {
+  try { fs.writeFileSync(out, text, { flag }); } catch (e) {
+    if (e?.code === 'EEXIST') throw bad(`${out} exists`, 'Name a new file');
     throw systemError(e) ? new Exit(74, `cannot write ${out}: ${e.code}`) : e;
   }
 }
@@ -208,12 +213,11 @@ const noted = (text, notes) => (notes.length ? `${text}\n${block('notes', notes)
 /** tokens: the names with their plain values, one file checked, or with -o the starter, which never replaces a file (FR-043, FR-044). */
 export function tokens(file, fmt, out) {
   if (out !== undefined) {
-    if (file) throw bad('tokens -o writes a file to start from, so it reads none', 'Give either a file to check or -o');
-    if (fs.existsSync(out)) throw bad(`${out} exists`, 'Name a new file');
-    write(out, writeTokens(PLAIN));
+    if (file !== null) throw bad('tokens -o writes a file to start from, so it reads none', 'Give either a file to check or -o');
+    write(out, writeTokens(PLAIN), 'wx');
     return fmt.formatObject('tokens', { wrote: out, names: TOKENS.length });
   }
-  if (!file) {
+  if (file === null) {
     const rows = TOKENS.map(([name, kind, value]) => ({ name, kind, value }));
     return fmt.format === 'json' ? fmt.json(rows) : fmt.formatOutput('tokens', rows, ['name', 'kind', 'value']);
   }

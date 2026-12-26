@@ -88,7 +88,9 @@ for (const { file, r, url } of pages) {
       for (let stop = 1; stop <= flow.stops.length; stop++) {
         const next = shown(page).locator('.is-next, .p-next').first();
         for (let tabs = 0; tabs < 60 && !(await next.evaluate((e) => e === document.activeElement)); tabs++) await page.keyboard.press('Tab');
-        assert.notEqual(await outline(next, 'focus'), await outline(next, 'blur'), `stop ${stop}: the focus shows`);
+        // Focus adds a light ring, to the one the next button has too, so it shows on a dark brand.
+        const light = async (act) => (await outline(next, act)).split('rgb(255, 255, 255)').length - 1;
+        assert.equal(await light('focus') - await light('blur'), 1, `stop ${stop}: the focus shows`);
         await next.focus();
         await page.keyboard.press('Enter');
         assert.equal(await idOf(page), stop < flow.stops.length ? `f${i + 1}-${stop + 1}` : `f${i + 1}-end`);
