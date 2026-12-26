@@ -167,7 +167,7 @@
       return null;
     }
 
-    // The keys of an open list; false lets the key reach the text.
+    // The keys of an open list; false lets the editing help and the text have the key.
     function listKey(ev) {
       var takes = (ev.key === 'Tab' || ev.key === 'Enter') && !(ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey);
       if (takes && ev.key === 'Enter' && active < 0) { close(); return false; } // the word may be a new name: Enter is the text's
@@ -175,7 +175,7 @@
       else if (ev.key === 'ArrowUp') move(-1);
       else if (takes) accept(Math.max(active, 0));
       else if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
-      else return true;
+      else return false; // brackets, quotes and Backspace keep their help while the list is open
       ev.preventDefault();
       return true;
     }

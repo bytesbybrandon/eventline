@@ -245,3 +245,32 @@ test('after an annotation with brackets is accepted, its words are offered at on
   key('Tab');
   assert.deepEqual([ta.value, open()], ['user -> go() @split(refuse)', false]);
 });
+
+// Typed key by key, as a person does: each opener brings its closer, and the closer typed over it must not double.
+const PAIRS = `${MODEL}Carts -> restock(cartId) @position @slice("shop")\n  --[default]--> [item-added { cartId }]\n`;
+for (const [typed, close, rest] of [
+  ['  --[default]--> [item-added @', ']', ''],
+  ['  --[default]--> [item-added { cartId }@', ']', ''],
+  ['  --[default]--> [item-added { car', '}', ']'],
+  ['user -> addItem(cartId) @split(', ')', ''],
+  ['readmodel V(cartId) = [item-added*(cartId)] => { n: count(item-added*(cartId)) } @awaits(', ')', ''],
+  ['user -> addItem(cartId) @slice("', '"', ')'],
+  ['user -> addItem(cartId) @trigger(type="', '"', ')'],
+]) {
+  test(`with the list open, ${close} typed after ${typed} is there once`, () => {
+    const s = setup(PAIRS, PAIRS.length, parse(PAIRS), parse);
+    const type = (ch) => { if (!s.key(ch).prevented) document.execCommand('insertText', false, ch); };
+    for (const ch of typed) type(ch);
+    assert.equal(s.open(), true, 'the list is open');
+    type(close);
+    assert.equal(s.ta.value.slice(PAIRS.length), typed + close + rest);
+  });
+}
+
+test('Backspace takes both brackets of an empty pair while the list is open', () => {
+  const s = setup(PAIRS, PAIRS.length, parse(PAIRS), parse);
+  for (const ch of 'user -> addItem(cartId) @split(') if (!s.key(ch).prevented) document.execCommand('insertText', false, ch);
+  assert.equal(s.open(), true);
+  s.key('Backspace');
+  assert.equal(s.ta.value.slice(PAIRS.length), 'user -> addItem(cartId) @split');
+});

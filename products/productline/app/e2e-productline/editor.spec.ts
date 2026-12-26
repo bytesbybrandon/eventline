@@ -97,6 +97,26 @@ test.describe("completion", () => {
     expect((await sel(page)).value).toBe("actor Member\nMember -> take(id) @split(accept)");
   });
 
+  test("a closing character typed while the list is open is there once", async ({ page }) => {
+    const model = 'actor Member\nMember -> take(id) @position @slice("shop")\n--[default]--> [taken { id }]\n';
+    for (const [typed, close, rest] of [
+      ["Member -> hold(id)\n--[default]--> [taken @", "]", ""],
+      ["Member -> hold(id)\n--[default]--> [taken { id }@", "]", ""],
+      ["Member -> hold(id)\n--[default]--> [taken { i", "}", "]"],
+      ["Member -> hold(id) @split(", ")", ""],
+      ["readmodel V(id) = [taken*(id)] => { n: count(taken*(id)) } @awaits(", ")", ""],
+      ['Member -> hold(id) @slice("', '"', ")"],
+      ['Member -> hold(id) @trigger(type="', '"', ")"],
+    ]) {
+      await withText(page, model);
+      await parsed(page);
+      await page.keyboard.type(typed!);
+      await expect(list(page)).toBeVisible();
+      await page.keyboard.type(close!);
+      expect((await sel(page)).value.slice(model.length).replace(/\n\s+/g, "\n")).toBe(typed! + close + rest);
+    }
+  });
+
   test("Enter inserts a chosen snippet with its caret, and Ctrl+Z takes the insertion back in one step", async ({ page }) => {
     await withText(page, "");
     await page.keyboard.type("act");
