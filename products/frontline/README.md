@@ -3,7 +3,7 @@
 Draws the screens an eventline event model states as a plain wireframe, and reports what the model leaves unsaid about them.
 It is for engineers who have an event model and no designer.
 
-It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings, walks its flows and writes one self-contained HTML wireframe.
+It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings, walks its flows, and writes a wireframe or a full design to click through, each as one self-contained HTML page.
 It also has an app at https://bytesbybrandon.github.io/productline/frontline/app/ that runs the same engine on a model as you type and can write the lines that close a gap into that text, and a landing page at https://bytesbybrandon.github.io/productline/frontline/ that shows what the engine finds in one example model.
 The docs, at https://bytesbybrandon.github.io/productline/frontline/docs/, take each finding from the report to the line that clears it.
 In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
@@ -43,6 +43,7 @@ What the app cannot show yet, because no model states it, is listed in [specs/07
 | `frontline-axi check <model> [--all]` | How many checks pass, then every coverage finding, other gap and eventline finding, one row each, in the report's order; `--all` adds the checks that pass. |
 | `frontline-axi play <model> [<flow>]` | Each flow of the model, or the one named: its stops with the screen, who is there, what they see and press, the events recorded and what the model leaves unsaid. |
 | `frontline-axi draw <model> -o <file.html>` | Writes the wireframe page to the file and says what it wrote. |
+| `frontline-axi design <model> -o <file.html>` | Writes the full design to the file and says what it wrote: one page to click through every screen, state and flow. |
 | `frontline-axi rules` | The five coverage rules. |
 | `frontline-axi help [<command>]` | The commands, or one command's flags. |
 
@@ -99,6 +100,19 @@ A flow line, such as `flow PostATweet "A user posts a tweet and opens it" { post
 - A step with no screen says why: a policy, a service or a worker runs it, its triggers are of another type than ui, it is marked `@projection`, or its name does not lead to one element.
 
 The library exports the same stops as `flowsOf(result)`, which takes what `frontline()` returns.
+
+## The full design
+
+`design` draws the same screens as people would see them, in frontline's plain theme, on one page that runs no script and loads nothing.
+
+- Every screen has a link for its normal state, each refusal, each empty list and each `@update(async)` read model that has not caught up.
+- Each flow can be clicked through: the button to press next is marked, and it opens the next stop.
+- A label is the model's name with an ending `Page`, `Screen` or `Id` dropped, split into words and written as a sentence, so `MyLoansPage` reads "My loans".
+- A refusal with no message, a list with no empty state and a suggested screen are marked in red; `check` lists every other gap.
+- A grey bar stands where a value would be, since the model states none.
+- Outside a flow the buttons do nothing, and what is typed in a field goes nowhere.
+
+The library exports `drawPage(result)`, `drawScreen(result, { screen, state })`, `statesOf(screen)` and the styles as `CSS` from `frontline-axi/design`.
 
 ## The coverage report
 

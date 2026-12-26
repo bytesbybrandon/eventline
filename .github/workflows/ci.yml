@@ -236,6 +236,8 @@ jobs:
           name: pages-output
           path: disclosure
       - run: node scripts/a11y.js disclosure/pages
+      # Frontline's design page: every link, the keyboard and axe, with the network and scripts off.
+      - run: node --test products/frontline/e2e/design.e2e.mjs
 
   disclosure-guard:
     needs: build

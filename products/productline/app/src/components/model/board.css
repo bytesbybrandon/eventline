@@ -25,6 +25,8 @@
 .board .lnk-badge:hover rect { stroke-width: 2; }
 .board .lnk-badge:focus-visible { outline: none; filter: drop-shadow(0 0 4px var(--board-mark)); }
 .board .lnk-badge:focus-visible rect { stroke: var(--board-mark); stroke-width: 2.5; }
+.board .found-badge circle { fill: hsl(var(--background)); stroke: var(--board-mark); stroke-width: 1.6; }
+.board .found-badge text { fill: hsl(var(--foreground)); font-size: 10px; font-weight: 700; text-anchor: middle; }
 .board .gp.is-flash { animation: board-flash 1.4s ease-out; }
 @keyframes board-flash { from { filter: drop-shadow(0 0 8px var(--board-mark)) drop-shadow(0 0 2px var(--board-mark)); } to { filter: drop-shadow(0 0 0 transparent); } }
 .board-trace { min-height: 1.25rem; padding-top: 0.375rem; line-height: 1.25rem; overflow-wrap: anywhere; }

@@ -47,6 +47,16 @@ test("the overview, one context, a name's facts and the links have no axe violat
   expect(await violations(page, "links")).toEqual([]);
 });
 
+test("the findings have no axe violation", async ({ page }) => {
+  const faulty = billing.replace("in Invoice(invoiceId)", "in Nowhere(invoiceId)");
+  await seed(page, [record("a", faulty)], "#project=a");
+  await page.getByTestId("findings").locator("summary").click();
+  await page.getByRole("button", { name: "Stricter" }).click();
+  await expect(page.locator(".found-badge").first()).toBeAttached();
+  await page.waitForTimeout(300); // the button changes colour
+  expect(await violations(page, "findings")).toEqual([]);
+});
+
 test("the saved state is heard once, at each width", async ({ page }) => {
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 800 });

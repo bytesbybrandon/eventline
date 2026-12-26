@@ -1,10 +1,11 @@
 // frontline-axi (spec 073): the composition root of the CLI. It reads one eventline model, injects eventline's parse and check
-// into frontline(), and prints a part of the result as TOON, JSON or text; only draw writes a file. Built as archline-axi's bin/ is.
+// into frontline(), and prints a part of the result as TOON, JSON or text; only draw and design write a file. Built as archline-axi's bin/ is.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
 import { frontline, FRONT, countsOf, screenRows, findingRows, checkRows, tally, flowsOf, flowRows, isError, shown } from '../src/index.js';
+import { drawPage, statesOf } from '../src/design.js';
 import Formatter, { scalar } from './output.mjs';
 
 const { parse } = createRequire(import.meta.url)('eventline-axi/parser');
@@ -19,6 +20,7 @@ const COMMANDS = {
   check: { options: { all: { type: 'boolean' } }, args: ['model'], tail: ' [--all]', does: 'print how many checks pass, the coverage findings, other gaps and findings; --all lists the passing checks; exit 1 on an error' },
   play: { args: ['model'], optional: ['flow'], does: 'walk each flow: the screen of every stop, who sees and presses what, and what is recorded' },
   draw: { options: { out: { type: 'string', short: 'o' } }, args: ['model'], tail: ' -o <file.html>', does: 'write the wireframe page' },
+  design: { options: { out: { type: 'string', short: 'o' } }, args: ['model'], tail: ' -o <file.html>', does: 'write the full design: one page to click through every screen, state and flow' },
   rules: { args: [], does: 'print the five coverage rules' },
   help: { args: [], optional: ['command'], does: 'show the commands, or one command\'s flags' },
 };
@@ -74,12 +76,13 @@ function parseArgsMessage(e) {
   return /does not take an argument/.test(e.message) ? `option '${option}' takes no value` : `option '${option}' needs a value`;
 }
 
-// FR-010: draw needs -o, and an -o that resolves to the model would destroy it. Paths are compared as spellings
+const WRITES = { draw: 'wireframe', design: 'design' };
+// FR-010: draw and design need -o, and an -o that resolves to the model would destroy it. Paths are compared as spellings
 // (path.resolve), so a symlink or a case-only difference is not caught; any other existing file is overwritten.
 function guardOut(name, model, out) {
-  if (name !== 'draw') return;
-  if (!out) throw bad('draw needs -o <file.html>', `Usage: ${usage('draw', COMMANDS.draw)}`);
-  if (path.resolve(out) === path.resolve(model)) throw bad(`-o ${out} would overwrite the model`, 'Write the wireframe to a .html file');
+  if (!WRITES[name]) return;
+  if (!out) throw bad(`${name} needs -o <file.html>`, `Usage: ${usage(name, COMMANDS[name])}`);
+  if (path.resolve(out) === path.resolve(model)) throw bad(`-o ${out} would overwrite the model`, `Write the ${WRITES[name]} to a .html file`);
 }
 
 // FR-013: a Node system error carries errno or syscall; another ERR_* code is a bug (exit 70).
@@ -165,12 +168,23 @@ export function check(model, r, fmt, all) {
   return { code, stdout: `check: ${rows.length} finding(s) in ${path.basename(model)}\ncoverage: ${passed} of ${checks} checks pass\n\n${fmt.formatOutput('findings', rows, ['kind', 'severity', 'rule', 'message', 'line'])}${table}` };
 }
 
-/** draw: writes the page to -o and says what it wrote (FR-021). */
-export function draw(r, fmt, out) {
-  try { fs.writeFileSync(out, r.html); } catch (e) {
+function write(out, html) {
+  try { fs.writeFileSync(out, html); } catch (e) {
     throw systemError(e) ? new Exit(74, `cannot write ${out}: ${e.code}`) : e;
   }
+}
+
+/** draw: writes the page to -o and says what it wrote (FR-021). */
+export function draw(r, fmt, out) {
+  write(out, r.html);
   return fmt.formatObject('draw', { wrote: out, screens: r.screens.length });
+}
+
+/** design: writes the full design to -o and says what it wrote and in which theme (spec 080 FR-016). */
+export function design(model, r, fmt, out) {
+  write(out, drawPage(r, { file: path.basename(model) }));
+  const states = r.screens.reduce((n, s) => n + statesOf(s).length, 0);
+  return fmt.formatObject('design', { wrote: out, screens: r.screens.length, states, flows: r.model.flows.length, theme: 'plain: no tokens file was given' });
 }
 
 // rules: every front rule, in its order (FR-022).
@@ -199,7 +213,7 @@ export function runCommand(argv) {
   modelOf(target);
   const r = open(target);
   if (name === 'check') return check(target, r, fmt, values.all);
-  const print = { home: () => home(target, r, fmt), screens: () => screens(r, fmt), play: () => play(target, r, fmt, flow), draw: () => draw(r, fmt, values.out) };
+  const print = { home: () => home(target, r, fmt), screens: () => screens(r, fmt), play: () => play(target, r, fmt, flow), draw: () => draw(r, fmt, values.out), design: () => design(target, r, fmt, values.out) };
   return { code: 0, stdout: print[name]() };
 }
 

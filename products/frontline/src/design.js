@@ -1,0 +1,290 @@
+// The full design (spec 080 FR-011 to FR-017): the wireframe's screens as people would see them, and one page to click through them.
+// Its own entry, frontline-axi/design, so that a page which only runs the engine does not load it.
+import { esc } from './html.js';
+import { walk } from './flows.js';
+import { TOKENS, PLAIN } from './tokens.js';
+
+export { PLAIN };
+
+/**
+ * A model's name as a label (FR-012): an ending Page, Screen or Id dropped, split at capitals, - and _, written as a sentence.
+ * An acronym keeps its capitals, and a name of which nothing would be left is kept as written.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(n) in the name
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export function human(name) {
+  const words = String(name).replace(/(Page|Screen|Id)$/, '').replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(?!\p{Lu}s(?!\p{Ll}))(\p{Lu}\p{Ll})/gu, '$1 $2').split(/[\s_-]+/).filter(Boolean);
+  const text = words.map((w) => (/^\p{Lu}[\p{Lu}\d]+s?$/u.test(w) ? w : w.toLowerCase())).join(' ');
+  return text ? text[0].toUpperCase() + text.slice(1) : String(name);
+}
+
+// A ui trigger can leave its screen's name out, which eventline warns about.
+const titleOf = (screen) => (screen.name ? human(screen.name) : 'Unnamed screen');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const isList = (p) => p.returns === 'list' || p.returns === 'page';
+
+/**
+ * The states a screen can be drawn in (FR-013): the normal one, a list with no rows, an async read model that has not caught up, and each refusal.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(P + R) in the screen's parts and refusals
+ * - Cyclomatic Complexity (CC): 1 measured, its callbacks at most 3; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 3.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export function statesOf(screen) {
+  const views = screen.parts.filter((p) => p.kind === 'view');
+  const refusals = screen.parts.flatMap((p) => p.refusals || []);
+  const states = [
+    ['normal', 'Normal'],
+    ...views.flatMap((p) => [...(p.async ? [[`lag:${p.name}`, `Catching up: ${p.name}`]] : []), ...(isList(p) ? [[`empty:${p.name}`, `Empty: ${p.name}`]] : [])]),
+    ...refusals.map((r) => [`reject:${r.code}`, r.code]),
+  ];
+  return [...new Map(states)].map(([id, label]) => ({ id, label }));
+}
+
+/* ---------- one screen ---------- */
+
+const film = (text) => `<p class="f-film">${esc(text)}</p>`;
+const INPUT = new Map([['date', 'type="date"'], ['number', 'type="text" inputmode="decimal"']]);
+const WIDTH = new Map([['id', 8], ['date', 10], ['number', 5], ['boolean', 3]]);
+const bar = (type) => `<span class="g-bar" style="width:${WIDTH.get(type) || 14}ch"></span>`;
+
+function input({ name, type, optional }) {
+  const label = `<span>${esc(human(name))}${optional ? ' <i>(optional)</i>' : ''}</span>`;
+  if (type === 'boolean') return `<label class="g-check"><input type="checkbox">${label}</label>`;
+  return `<label class="g-field">${label}<input ${INPUT.get(type) || 'type="text"'} autocomplete="off"></label>`;
+}
+
+const refusal = (r) => (r.message === null ? film(`${r.code} has no message`) : `<p class="g-error" role="alert">${esc(r.message)}</p>`);
+
+function form(p, { state, press, next }) {
+  const refused = p.refusals.filter((r) => state === `reject:${r.code}`).map(refusal).join('');
+  const label = esc(human(p.name));
+  const button = press === p ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
+  return `<div class="g-form"><h3>${label}</h3>${p.inputs.map(input).join('')}${refused}${button}</div>`;
+}
+
+function table(p) {
+  // An id is left out when the row has a name to go by.
+  const named = p.fields.some((f) => f.name === 'name');
+  const fields = p.fields.filter((f) => !named || f.name === 'name' || f.type !== 'id');
+  const row = `<tr>${fields.map((f) => `<td data-label="${esc(human(f.name))}">${bar(f.type)}</td>`).join('')}</tr>`;
+  const pages = p.returns === 'page' ? '<p class="g-pages"><button type="button">Previous page</button><button type="button">Next page</button></p>' : '';
+  return `<table class="g-table"><thead><tr>${fields.map((f) => `<th scope="col">${esc(human(f.name))}</th>`).join('')}</tr></thead><tbody>${row.repeat(3)}</tbody></table>${pages}`;
+}
+
+const detail = (p) => `<dl class="g-detail">${p.fields.map((f) => `<div><dt>${esc(human(f.name))}</dt><dd>${bar(f.type)}</dd></div>`).join('')}</dl>`;
+
+function rows(p, state) {
+  if (isList(p) && state === `empty:${p.name}`) return p.empty === null ? film(`${p.name} has no empty state`) : `<p class="g-empty">${esc(p.empty)}</p>`;
+  if (!p.fields.length) return '<p class="g-empty">The model names no fields for this.</p>';
+  return isList(p) ? table(p) : detail(p);
+}
+
+function view(p, { state }) {
+  const lag = p.async && state === `lag:${p.name}` ? '<p class="g-lag">Your last change is on its way. This will update shortly.</p>' : '';
+  return `<h3>${esc(human(p.name))}</h3>${lag}${rows(p, state)}`;
+}
+
+const navs = new WeakMap();
+// The screens each screen links to: those its people use, or for a screen no one is said to use, the others like it. Built once per result.
+function navOf(r, screen) {
+  if (!navs.has(r)) {
+    const used = new Map();
+    const at = new Map(r.screens.map((s, i) => [s, i]));
+    const people = (s) => (s.actors.length ? s.actors.map((a) => a.name) : [null]);
+    for (const s of r.screens) for (const who of people(s)) used.set(who, used.get(who) || []).get(who).push(s);
+    navs.set(r, { used, at, people });
+  }
+  const { used, at, people } = navs.get(r);
+  return [...new Set(people(screen).flatMap((who) => used.get(who)))].sort((a, b) => at.get(a) - at.get(b));
+}
+
+const systemOf = (r) => (r.model.system?.name ? human(r.model.system.name) : 'Untitled');
+
+/**
+ * One screen of frontline()'s result as the full design, for a state of statesOf(screen).
+ * press is the part of the screen to mark, whose button links to next; to(screen) gives the address of another screen.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(P + N) in the screen's parts and the screens its people use, after one O(S) index per result
+ * - Cyclomatic Complexity (CC): 5 measured, its helpers at most 6; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 6.0 measured, its highest helper; threshold <= 15
+ * - Caching: the navigation index, in a WeakMap keyed by the result
+ */
+export function drawScreen(r, { screen, state = 'normal', press = null, next = '#', to = (s) => `#${encodeURIComponent(s.name)}` }) {
+  const links = navOf(r, screen).map((s) => `<a href="${esc(to(s))}"${s === screen ? ' aria-current="page"' : ''}>${esc(titleOf(s))}</a>`).join('');
+  const parts = screen.parts.map((p) => `<section class="g-part${screen.stated ? '' : ' is-pending'}">${screen.stated ? '' : '<p class="f-tag">Suggested, not in the model</p>'}`
+    + `${p.kind === 'command' ? form(p, { state, press, next }) : view(p, { state })}</section>`).join('');
+  return `<div class="gen gen--design"><nav class="g-nav" aria-label="Screens"><b>${esc(systemOf(r))}</b><span class="g-links">${links}</span><span class="g-who">${screen.actors.map((a) => esc(a.name)).join(', ')}</span></nav>`
+    + `<div class="g-body"><h2 class="g-title">${esc(titleOf(screen))}</h2>${parts}</div></div>`;
+}
+
+/* ---------- the page ---------- */
+
+// A section of the page: hidden until a link names it, so the page needs no script.
+const section = (id, title, more, body = '') => `<section id="${id}"><header class="p-bar"><a href="#top">All screens and flows</a><h1>${title}</h1>${more}</header>${body}</section>`;
+
+function screenSections(r, { screen, id, to }) {
+  const states = statesOf(screen);
+  const at = (i) => (i ? `${id}-${i}` : id);
+  return states.map(({ id: state, label }, i) => {
+    const links = states.map((s, n) => `<a href="#${at(n)}"${n === i ? ' aria-current="true"' : ''}>${esc(s.label)}</a>`).join('');
+    const title = `${esc(screen.name || titleOf(screen))}${i ? `, ${esc(label)}` : ''}`;
+    return section(at(i), title, `<nav class="p-links" aria-label="States">${links}</nav>`, drawScreen(r, { screen, state, to }));
+  }).join('\n');
+}
+
+const said = (label, names) => (names.length ? `<li>${label} ${names.map(esc).join(', ')}</li>` : '');
+
+function flowSections(r, { flow, stops }, id, to) {
+  const end = `${id}-end`;
+  const drawn = stops.map((s, i) => {
+    const next = i + 1 < stops.length ? `${id}-${i + 2}` : end;
+    const told = [said('Who:', s.who), said('Sees:', s.sees), said('Presses:', s.press ? [s.press] : []), said('Records:', s.records), ...s.gaps.map((g) => `<li>Not stated: ${esc(g.text)}</li>`)].join('');
+    const go = s.pressed ? '' : `<a class="p-next" href="#${next}">${next === end ? 'Finish' : 'Next stop'}</a>`;
+    return section(`${id}-${i + 1}`, `${esc(human(flow.name))}, stop ${i + 1} of ${stops.length}`, `<ul>${told}</ul>${go}`, s.screen ? drawScreen(r, { screen: s.screen, press: s.pressed, next: `#${next}`, to }) : '');
+  });
+  return [...drawn, section(end, `${esc(human(flow.name))} is complete`, `<p>${count(stops.length, 'stop')} on ${count(new Set(stops.map((s) => s.screen).filter(Boolean)).size, 'screen')}.</p><p><a class="p-next" href="#${id}-1">Start again</a></p>`)].join('\n');
+}
+
+function overview(r, { file, flows, idOf }) {
+  const other = r.otherGaps.filter((g) => g.id !== 'no-flow').length + r.coverage.reduce((n, i) => n + (i.id === 'stale-front-fact' ? i.findings.length : 0), 0);
+  const flowList = flows.map(({ flow: f, stops }, i) => `<li><a href="#f${i + 1}-1">${esc(human(f.name))}</a>${f.description ? ` ${esc(f.description)}` : ''} (${count(stops.length, 'stop')})</li>`);
+  const screens = r.screens.map((s) => {
+    const states = statesOf(s).slice(1).map((x, i) => `<a href="#${idOf.get(s)}-${i + 1}">${esc(x.label)}</a>`).join('');
+    return `<li><a href="#${idOf.get(s)}">${esc(titleOf(s))}</a>${s.stated ? '' : ' <b class="f-mark">Suggested, not in the model</b>'}${states ? `<span class="p-links">${states}</span>` : ''}</li>`;
+  });
+  return `<section id="top"><h1>${esc(systemOf(r))}</h1>
+<p>The full design of ${esc(file)}, drawn from the model. Grey bars stand where a value would be, and red marks what the model leaves unsaid. The buttons work inside a flow.</p>
+<p>No tokens file was given, so this is frontline's plain theme.</p>
+<h2>Flows</h2>${flowList.length ? `<ul>${flowList.join('')}</ul>` : '<p>The model has no flow, so there is no path to walk through.</p>'}
+<h2>Screens</h2>${screens.length ? `<ul>${screens.join('')}</ul>` : '<p>The model has no screens.</p>'}
+${other ? `<p>${count(other, 'other gap')} ${other === 1 ? 'is' : 'are'} not drawn here. Run <code>frontline-axi check ${esc(file)}</code> to list ${other === 1 ? 'it' : 'them'}.</p>` : ''}</section>`;
+}
+
+/**
+ * The whole design as one page (FR-015): every screen in every state and every stop of every flow, reached by links, with no script and nothing loaded.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P1 (< 300 ms)
+ * - Complexity: O(D) in what is drawn: each screen once for each of its states and once for each flow stop on it
+ * - Cyclomatic Complexity (CC): 3 measured, its helpers at most 6; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 6.0 measured, its highest helper; threshold <= 15
+ * - Caching: none
+ */
+export function drawPage(r, { file = 'model.dsl' } = {}) {
+  const flows = walk(r);
+  const idOf = new Map(r.screens.map((s, i) => [s, `s${i + 1}`]));
+  const to = (s) => `#${idOf.get(s)}`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>${esc(systemOf(r))}: the full design</title>
+<style>${CSS}${PAGE}</style>
+</head>
+<body>
+<main>
+${r.screens.map((screen) => screenSections(r, { screen, id: idOf.get(screen), to })).join('\n')}
+${flows.map((f, i) => flowSections(r, f, `f${i + 1}`, to)).join('\n')}
+${overview(r, { file, flows, idOf })}
+</main>
+</body>
+</html>
+`;
+}
+
+/* ---------- styles ---------- */
+
+const RING = 'outline: 3px solid #111; outline-offset: 3px; box-shadow: 0 0 0 3px #fff;'; // FR-026: white beside near-black shows on any colour
+
+/** The styles of drawScreen's HTML, every one inside .gen--design, with the plain theme's values. */
+export const CSS = `
+.gen--design {
+  ${TOKENS.map(([name, , , property]) => `${property}: ${PLAIN[name]};`).join(' ')}
+  container-type: inline-size; background: var(--t-canvas); color: var(--t-text); font: var(--t-weight) var(--t-size)/var(--t-line) var(--t-font); text-align: left; overflow-wrap: anywhere;
+  & *, & *::before { box-sizing: border-box; }
+  & :is(h2, h3, p, dl, dd) { margin: 0; padding: 0; }
+  & :is(button, input) { font: inherit; color: inherit; }
+  & i { font-style: normal; font-weight: var(--t-weight); color: var(--t-muted); }
+  & :is(h2, h3) { font-family: var(--t-heading); font-weight: var(--t-heading-weight); }
+  & h3 { font-size: var(--t-section); line-height: 1.2; }
+  .g-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; padding: 0.6rem calc(var(--t-space) * 1.6); background: var(--t-nav); color: var(--t-on-nav); border-bottom: var(--t-line-width) solid var(--t-border); }
+  .g-nav b { font-family: var(--t-heading); font-weight: var(--t-heading-weight); }
+  .g-links { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .g-links a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.8rem; border-radius: var(--t-radius); color: inherit; text-decoration: none; }
+  .g-links a:is(:hover, [aria-current]) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
+  .g-links a[aria-current] { font-weight: var(--t-strong); }
+  .g-who { margin-left: auto; font-size: var(--t-small); }
+  .g-body { display: grid; gap: calc(var(--t-space) * 1.4); width: 100%; max-width: var(--t-content); margin: 0 auto; padding: calc(var(--t-space) * 1.8) calc(var(--t-space) * 1.6) calc(var(--t-space) * 2.4); align-items: start; }
+  .g-title { font-size: var(--t-title); line-height: 1.1; letter-spacing: var(--t-title-spacing); }
+  .g-part { position: relative; min-width: 0; padding: calc(var(--t-space) * 1.4); background: var(--t-surface); border: var(--t-line-width) solid var(--t-border); border-radius: var(--t-card); box-shadow: var(--t-shadow); }
+  .g-form { display: grid; gap: var(--t-space); max-width: 30rem; }
+  .g-field { display: grid; gap: 0.3rem; font-size: var(--t-small); font-weight: var(--t-strong); }
+  .g-field input { width: 100%; min-width: 0; min-height: var(--t-control); padding: 0 0.75rem; background: var(--t-surface); border: max(1px, var(--t-line-width)) solid var(--t-muted); border-radius: var(--t-radius); font-size: var(--t-size); font-weight: var(--t-weight); }
+  .g-check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--t-control); font-size: var(--t-small); }
+  .g-check input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--t-accent); }
+  .g-btn { display: inline-flex; align-items: center; justify-self: start; min-height: var(--t-control); padding: 0 1.2rem; border: max(1px, var(--t-line-width)) solid var(--t-accent); border-radius: var(--t-radius); background: var(--t-accent); color: var(--t-on-accent); font-weight: var(--t-strong); text-decoration: none; cursor: pointer; }
+  .g-detail { display: flex; flex-wrap: wrap; gap: var(--t-space) calc(var(--t-space) * 2.4); margin-top: var(--t-space); }
+  .g-detail dt { font-size: var(--t-small); color: var(--t-muted); }
+  .g-detail dd { font-size: var(--t-section); font-weight: var(--t-strong); }
+  .g-table { width: 100%; margin-top: var(--t-space); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .g-table th { padding: 0 0.75rem 0.5rem 0; text-align: left; font-size: var(--t-small); font-weight: var(--t-strong); color: var(--t-muted); }
+  .g-table td { padding: 0.7rem 0.75rem 0.7rem 0; border-top: var(--t-line-width) solid var(--t-border); }
+  .g-pages { display: flex; gap: var(--t-space); margin-top: var(--t-space); }
+  .g-pages button { min-height: 2.5rem; padding: 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+  .g-bar { display: inline-block; max-width: 100%; height: 0.7em; background: var(--t-border); vertical-align: middle; }
+  .g-error { padding: 0.7rem 0.9rem; background: var(--t-danger-soft); color: var(--t-danger); border-radius: var(--t-radius); font-weight: var(--t-strong); }
+  .g-lag { margin-top: var(--t-space); padding: 0.6rem 0.9rem; border: 1px dashed var(--t-muted); border-radius: var(--t-radius); color: var(--t-muted); }
+  .g-empty { max-width: 34rem; padding: calc(var(--t-space) * 1.5) 0; color: var(--t-muted); }
+  .f-film, .f-tag { background: #c8152f; color: #fff; font: 600 0.875rem/1.4 system-ui, sans-serif; }
+  .f-film { margin-top: 0.75rem; padding: 0.55rem 0.8rem; }
+  .f-tag { position: absolute; top: -0.8rem; right: 0.8rem; padding: 0.1rem 0.6rem; }
+  .is-pending { border: 2px dashed #c8152f; }
+  :is(:focus-visible, .is-next) { ${RING} }
+  .is-next:focus-visible { outline-width: 7px; }
+  @container (max-width: 40rem) {
+    .g-table :is(tbody, tr, td), .g-table { display: block; }
+    .g-table thead { display: none; }
+    .g-table tr { padding: 0.8rem 0; border-top: var(--t-line-width) solid var(--t-border); }
+    .g-table td { padding: 0.15rem 0; border: 0; }
+    .g-table td::before { content: attr(data-label) " "; color: var(--t-muted); font-size: var(--t-small); }
+  }
+}
+`;
+
+const PAGE = `
+body { margin: 0; background: #fff; color: #1c1c1c; font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+main > section { display: none; }
+main > section:target { display: flex; flex-direction: column; min-height: 100vh; }
+main .gen--design { flex: 1; }
+#top { display: block; }
+main > section:target ~ #top { display: none; }
+#top { max-width: 60rem; margin: 0 auto; padding: 2rem 1.5rem; }
+#top li { margin: 0.6rem 0; }
+h1 { margin: 0; font-size: 1.1rem; } #top h1 { font-size: 1.75rem; } h2 { font-size: 1.25rem; }
+.p-bar { padding: 0.75rem 1.5rem; border-bottom: 2px solid #1c1c1c; }
+.p-bar ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
+.p-bar p { margin: 0.25rem 0; }
+.p-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+:is(.p-bar, .p-links, #top) a { display: inline-block; min-height: 1.5rem; color: #1c1c1c; }
+.p-links a[aria-current] { font-weight: 700; text-decoration-thickness: 3px; }
+.p-bar .p-next { margin-top: 0.4rem; padding: 0.4rem 1rem; background: #1c1c1c; color: #fff; }
+.f-mark { color: #b01028; }
+:is(.p-bar, #top) a:focus-visible { ${RING} }
+`;

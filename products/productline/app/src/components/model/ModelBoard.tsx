@@ -6,6 +6,7 @@ import { ContextBar } from "@/components/model/ContextBar";
 import { ContextOverview } from "@/components/model/ContextOverview";
 import { NamePanel } from "@/components/model/NamePanel";
 import type { Places } from "@/components/model/use-places";
+import type { Profile } from "@/lib/model/findings";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import { namesFrom, type DrawingEngine } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
@@ -104,19 +105,20 @@ interface Asked {
   loose: boolean;
   shown: Shown;
   links: boolean;
+  profile: Profile;
 }
 
 /** The engine's drawing of what is asked for: its SVG, why the engine refused, or what to say when there is none of it. */
-function useRendered({ engine, model, kind, theme, loose, shown, links }: Asked) {
+function useRendered({ engine, model, kind, theme, loose, shown, links, profile }: Asked) {
   const drawing = useMemo((): { svg?: string; refused?: string; none?: string } => {
     if (!model || isEmpty(model) || shown === OVERVIEW) return { svg: "" };
     try {
-      return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links)) };
+      return { svg: engine.render(model, kind, "svg", theme, engineOptions(loose, shown, links, profile)) };
     } catch (e) {
       const { code, message } = e as { code?: string; message: string };
       return code === "NO_FLOWS" ? { svg: "", none: message } : { refused: message };
     }
-  }, [engine, model, kind, theme, loose, shown, links]);
+  }, [engine, model, kind, theme, loose, shown, links, profile]);
   // The last drawing that worked stays when the engine refuses a model that was read.
   const [last, setLast] = useState("");
   if (drawing.svg !== undefined && drawing.svg !== last) setLast(drawing.svg);
@@ -132,6 +134,8 @@ interface Props {
   error: string | null;
   v: ModelView;
   places: Places;
+  /** The messages of the findings on each box that has some. */
+  badges: Map<string, string[]>;
   /** The first line of the selected box. */
   line?: number;
   onOpen: (context: Shown) => void;
@@ -151,14 +155,14 @@ interface Props {
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, model, error, v, places, line, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const [light, setLight] = useChoice("lightBoard");
   const [scale, setScale] = useState(1);
   const kind = shownDiagram(v.diagram, model);
   const theme = light === "on" ? "light" : "dark";
-  const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links });
+  const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
   const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model]);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
@@ -230,6 +234,7 @@ export function ModelBoard({ engine, model, error, v, places, line, onOpen, onFi
               onDrawn={onDrawn}
               onPress={onPress}
               onLink={places.follow}
+              badges={badges}
             />
           ) : (
             !behind && <p className="mp-note text-sm text-muted-foreground">{none ?? "The drawing appears here."}</p>
