@@ -224,8 +224,8 @@ test('text that is half there never breaks the list', () => {
   const ask = (text, caret) => suggest({ text, caret, names: () => namesAt({ text, caret, parse, last: null }) });
   assert.equal(ask('on [* a', 7), null);
   assert.equal(ask('Member -> swap(a)\n  on [* as b', 30), null);
-  // a context whose name is on the next line still holds its members
-  const text = 'context\n  Tools {\n  Member -> swap(a)\n}\n';
+  // a context whose bracket is on the next line still holds its members
+  const text = 'context Tools\n{\n  Member -> swap(a)\n}\n';
   assert.equal(statementAt(text, text.indexOf('swap')).context, 'Tools');
   for (const [name, model] of MODELS) {
     for (let i = 0; i < model.length; i += 7) {

@@ -170,6 +170,7 @@ A finding with one safe fix has a button that makes it.
   The docs' annotation and keyword tables MUST be generated from it, MUST replace the sentences that say the same today, and a test MUST fail when they differ; the longer sections and the glossary stay, and the tables link to them.
 - **FR-012**: The checks for `@trigger`, `@query`, `@confidence`, `@hotspot` and `service` kinds, and the parser's for `@update` and `@split`, MUST read their allowed values from the table, with the same findings and messages as before.
 - **FR-013**: Help MUST be reachable by keyboard and by a visible button, MUST show nothing the table or the model does not hold, and MUST NOT move the caret.
+- **FR-014**: In productline, the explanation sentences and help text MUST load after the page, and completion MUST work without them until they arrive; eventline's app MAY hold them in its bundle, within its limit.
   F1 MUST be taken from the browser only while the editor has focus, and the button MUST work on a phone.
 
 ### Sharing
@@ -199,7 +200,9 @@ A finding with one safe fix has a button that makes it.
 - **SC-003**: One suggestion takes under 10 ms at 26 kB with a text that does not parse, and the whole edit loop stays under 50 ms at 30 kB.
 - **SC-004**: Someone can write a boundary, a command with a refusal, and a list read model with a screen without opening the docs, tried once in each app before the release.
 - **SC-005**: Every function of completion is at or under 8 paths, with at least 90% of its branches tested.
-- **SC-006**: productline's page stays under 285 kB and grows by at most 5 kB over all pull requests.
+- **SC-006**: productline's page stays under 285 kB, and its main script grows by at most 12 kB over all pull requests.
+  PR A alone adds 4.3 to 4.5 kB, measured on two bases, so the first limit of 5 kB left no room for the word table.
+  The explanation sentences and help text do not count: they load after the page (FR-014).
 
 ## Out of scope
 

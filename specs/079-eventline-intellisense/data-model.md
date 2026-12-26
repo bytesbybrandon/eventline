@@ -32,12 +32,12 @@
 |---|---|
 | `on` | what it goes on: command, view, policy, boundary, event, actor, service, worker, context, `read` (a fact in `from`) or `recorded` (an event where it is recorded) |
 | `form` | the shortest form the parser accepts, with the caret's position |
-| `about` | one sentence: what it is for |
+| `about` | one sentence: what it is for; held in the sentences' own file, by the entry's name (FR-014) |
 | `values` | the allowed words of each key, or of the bare value |
 | `once` | may be written once on a statement |
 
 All but `read` and `recorded` are the kernel's own names for what an extension's annotation goes on, so an extension entry has the same shape plus its namespace.
-`KEYWORDS` entries gain `about`; the templates' text stays in completion.
+The sentences' file holds the keywords' too; the templates' text stays in completion.
 `ANNOTATIONS`, the list of names the library exports, stays and is made from the table.
 
 ## An extension's annotations
