@@ -5,6 +5,7 @@ It is for engineers who have an event model and no designer.
 
 It has a CLI, `frontline-axi`, that reads one `.dsl` file, lists its screens, reports its coverage findings and writes one self-contained HTML wireframe.
 It also has an app at https://bytesbybrandon.github.io/productline/frontline/app/ that runs the same engine on a model as you type, and a landing page at https://bytesbybrandon.github.io/productline/frontline/ that shows what the engine finds in one example model.
+The docs, at https://bytesbybrandon.github.io/productline/frontline/docs/, take each finding from the report to the line that clears it.
 In the productline app, frontline becomes the Screens aspect; the clickable prototype comes in a later slice.
 
 ## Fastest way to use it
@@ -17,19 +18,19 @@ npx -y frontline-axi check billing.dsl
 npx -y frontline-axi draw billing.dsl -o billing.frontline.html
 ```
 
-The `npx` lines work once the first release of `frontline-axi` is on npm.
 In a clone of the productline repository, run `npm install` at the repository root; `node products/frontline/bin/frontline-axi.mjs` is then the same CLI, and the tasks below run from `products/frontline/`.
 
-## The landing page and the app
+## The landing page, the app and the docs
 
 The landing page covers five gaps in an example model written for it, [tool-library.dsl](../productline/app/src/examples/frontline/tool-library.dsl), and a gap clears when an answer in the model's text makes the engine stop reporting it.
 The app opens that model with the answers given on the landing page in the same browser tab.
 
 In the app, pick an example or paste a model, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
 The address keeps the example, the screen size, the open screen and its state, so a link opens the same view.
-Both are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
+The docs page takes the text of the checks and the output of `frontline-axi help` from this package, so a change here changes the page.
+All three are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
 They call the engine through one file, `src/lib/frontline.ts`, with the eventline-axi the CLI uses, and the app's tests check that the app shows what `frontline-axi` prints.
-What the app cannot show yet, because no model states it, is listed in [specs/075-frontline-web/spec.md](../../specs/075-frontline-web/spec.md), and what the landing page leaves out of its design is in [specs/076-frontline-landing/spec.md](../../specs/076-frontline-landing/spec.md).
+What the app cannot show yet, because no model states it, is listed in [specs/075-frontline-web/spec.md](../../specs/075-frontline-web/spec.md), and what the landing page and the docs page leave out of their designs is in [specs/076-frontline-landing/spec.md](../../specs/076-frontline-landing/spec.md) and [specs/077-frontline-docs/spec.md](../../specs/077-frontline-docs/spec.md).
 
 ## Commands
 
@@ -90,6 +91,8 @@ The report lists five checks, in this order:
 3. A refusal code with no message.
 4. A list with no empty state.
 5. A screen element that names something the model no longer has.
+
+The [docs](https://bytesbybrandon.github.io/productline/frontline/docs/#checks) show an example of each, the line that clears it, and what it skips.
 
 After them come the other gaps and eventline's own findings for the model.
 A finding that an `@accept` covers shows its reason, as `eventline-axi validate` shows it.
