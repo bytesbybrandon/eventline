@@ -12,6 +12,10 @@ export const { namesFrom, suggest } = complete;
 export const { onEnter, onTab, onType, onBackspace, matchBracket, replaceAll } = editing;
 export const blockSpans = (text: string) => comments.blockComments(text).spans;
 
+// The whole engine, in a chunk of its own after the page (spec 078 FR-002, FR-003); the page's script holds only its parser.
+export const loadEngine = () => import("eventline-axi").then((m) => m.default);
+export type DrawingEngine = Awaited<ReturnType<typeof loadEngine>>;
+
 // eventline's app, for a practice attempt under way, which productline does not open (spec 074 FR-012).
 export const eventlineAppHref = (id: string) => `${__EVENTLINE_BASE__}app/#m=${encodeURIComponent(id)}`;
 

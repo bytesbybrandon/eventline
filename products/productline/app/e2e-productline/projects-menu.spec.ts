@@ -125,7 +125,7 @@ test("duplicate lists a copy with every part, Architecture included, and the ope
   await expect.poll(async () => (await stored(page, id)).project.architecture.text).toMatch(/microservices/);
   await openProjects(page);
   await item(page, "Duplicate BillingPlatform").click();
-  await expect(page).toHaveURL(new RegExp(`#project=${id}$`));
+  await expect(page).toHaveURL(new RegExp(`#project=${id}&side=architecture$`));
   await openProjects(page);
   await expect.poll(() => rowNames(page)).toContain("BillingPlatform copy");
   const copy = await page.evaluate((k) => {
@@ -206,7 +206,7 @@ test("a project deleted in another tab is gone the next time the menu opens", as
 test("the header names the project and its state, and the tab's title follows the name", async ({ page }) => {
   await page.goto("./");
   await expect(savedState(page)).toHaveAttribute("data-state", "Draft");
-  await expect(page).toHaveTitle("Untitled - productline");
+  await expect(page).toHaveTitle("Shop - productline");
   await modelText(page).fill(billing);
   const id = await projectId(page);
   await expect(savedState(page)).toHaveAttribute("data-state", "Saving");

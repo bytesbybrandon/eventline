@@ -26,10 +26,11 @@ A project opens whatever state its parts are in: a problem in Architecture never
 
 `app/` is archline's React app, built twice from one source.
 `npm run build` there writes archline's app to `dist/` and productline's to `dist-productline/`.
-productline's build opens a project from this store: the Model's text box alone, or archline's workspace with the Model as its first tab once Architecture is added.
+productline's build opens a project from this store and shows its Model: the text beside its drawing.
+Once Architecture is added, a switch shows either the Model or archline's workspace, and the address keeps the side as `&side=model` or `&side=architecture`.
 The diagram follows the text 140 ms after the last key, and a half-typed line keeps the last good diagram with a note that it is behind.
 A build check fails either build when it holds the other's modules, and productline never writes the keys archline's app saves.
-[Spec 071](../../specs/071-productline-app-shell/spec.md) gives the details.
+[Spec 071](../../specs/071-productline-app-shell/spec.md) and [spec 078](../../specs/078-productline-model-diagrams/spec.md) give the details.
 
 ## Using the store
 

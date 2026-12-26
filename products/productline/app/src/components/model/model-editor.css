@@ -50,6 +50,8 @@
   color: hsl(var(--foreground));
 }
 .model-editor .me-hl > div { will-change: transform; }
+/* The bold face is taller than the plain one; without this its lines grow and the copy drifts from the text and its caret. */
+.model-editor .me-hl > div *, .model-editor .me-lit mark { line-height: 0; }
 .model-editor .me-probe { position: absolute; top: 0; left: 0; visibility: hidden; height: auto; }
 .model-editor .me-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .model-editor .me-err {
@@ -62,6 +64,19 @@
   font-weight: 700;
   padding-left: calc(var(--me-pad) / 2);
 }
+.model-editor .me-lit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--me-line);
+  padding-left: calc(var(--me-pad) + var(--me-gutter));
+  white-space: pre;
+  color: transparent;
+  background: hsl(var(--primary) / 0.1);
+}
+/* A bar outside the text, so the lines are marked by more than their colour. */
+.model-editor .me-lit::before { content: ""; position: absolute; inset: 0 auto 0 0; border-left: 4px solid hsl(var(--primary)); }
+.model-editor .me-lit mark { color: transparent; background: none; border-bottom: 2px solid hsl(var(--primary)); padding-bottom: 1px; }
 .model-editor .me-match { position: absolute; border-radius: 2px; outline: 1px solid hsl(var(--primary)); pointer-events: none; }
 .model-editor .t-kw { color: hsl(var(--primary)); font-weight: 700; }
 .model-editor .t-ev { color: var(--al-trace); }

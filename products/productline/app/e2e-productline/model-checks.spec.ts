@@ -11,7 +11,7 @@ test("the Model alone has the projects menu, the editor, the status line, Format
   await expect(page.getByRole("button", { name: "Format" })).toBeVisible();
   await expect(addArchitecture(page)).toBeVisible();
   await expect(page.locator("[data-node-id]")).toHaveCount(0);
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /Arch|Trace/ })).toHaveCount(0);
   await expect(page.getByTestId("diagram")).toHaveCount(0);
 });
 
