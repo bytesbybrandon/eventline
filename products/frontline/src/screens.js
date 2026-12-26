@@ -12,7 +12,7 @@ function indexOf(model) {
   if (!indexes.has(model)) {
     // Reversed, so the first actor of a name wins, as a find would pick it.
     const actors = new Map((model.actors || []).toReversed().map((a) => [a.name.toLowerCase(), a]));
-    const services = new Set((model.services || []).map((s) => s.name.toLowerCase()));
+    const components = new Set([...(model.services || []), ...(model.workers || [])].map((s) => s.name.toLowerCase()));
     const readers = new Map();
     for (const p of model.policies || []) {
       for (const name of new Set((p.from || []).map((f) => f.name))) {
@@ -20,7 +20,7 @@ function indexOf(model) {
         readers.get(name).push(reader(p));
       }
     }
-    indexes.set(model, { actors, services, readers });
+    indexes.set(model, { actors, components, readers });
   }
   return indexes.get(model);
 }
@@ -39,8 +39,8 @@ function indexOf(model) {
 export const actorOf = (model, name) => indexOf(model).actors.get(String(name).toLowerCase()) || null;
 
 /**
- * Whether a name is a declared service, a component inside the system and not a person (contract 1.1 rule 12).
- * A name declared both ways is an actor, as eventline's actorKind has it.
+ * Whether a name is a declared service or worker, a component inside the system and not a person (contract 1.1 rule 12).
+ * A name also declared as an actor is an actor, as eventline's actorKind has it.
  *
  * # Performance & Risk Budget
  * - Tier: P0 (engine run < 50 ms at 10x)
@@ -50,7 +50,7 @@ export const actorOf = (model, name) => indexOf(model).actors.get(String(name).t
  * - CRAP Score: 2.0 measured; threshold <= 15
  * - Caching: the per-model index
  */
-export const isService = (model, name) => !actorOf(model, name) && indexOf(model).services.has(String(name).toLowerCase());
+export const isComponent = (model, name) => !actorOf(model, name) && indexOf(model).components.has(String(name).toLowerCase());
 
 /**
  * The commands a person starts that nothing in the model says how to reach: check 1 reports them, and suggested screens offer them.
@@ -63,7 +63,7 @@ export const isService = (model, name) => !actorOf(model, name) && indexOf(model
  * - CRAP Score: 3.0 measured; threshold <= 15
  * - Caching: the per-model index
  */
-export const unreached = (model) => model.commands.filter((c) => c.actor && !c.triggers.length && !isService(model, c.actor));
+export const unreached = (model) => model.commands.filter((c) => c.actor && !c.triggers.length && !isComponent(model, c.actor));
 
 /** A field's type: a plain word such as text, or the function of an expression such as count(...). */
 function typeOf(expr) {
@@ -173,7 +173,7 @@ function finish(screen, model) {
     p.gaps = p.inputs.filter((x) => x.type === 'id').map((x) => ({ text: `${x.name} typed by the person: nothing on screen supplies it`, line: p.line, input: x.name }));
     p.success = p.returns || hasView ? null : { text: 'nothing shown: no @returns, no read model here', line: p.successLine };
   }
-  const actors = [...new Set(screen.parts.filter((p) => p.kind === 'command' && !isService(model, p.actor)).map((p) => p.actor))];
+  const actors = [...new Set(screen.parts.filter((p) => p.kind === 'command' && !isComponent(model, p.actor)).map((p) => p.actor))];
   screen.actors = actors.map((name) => ({ name, line: actorOf(model, name)?.line ?? null }));
   screen.gaps = !actors.length && hasView ? [{ text: 'who reads it not stated', line: null }] : [];
   if (!screen.stated) screen.copy = screen.parts.map((p) => `@trigger(type=ui, name="${screen.name}", part="${p.name}")`);
@@ -206,7 +206,7 @@ function suggested(model, overlay, text) {
   return [...screens, ...forms].map(({ key, line, ...s }) => s);
 }
 
-/** Commands that get no screen: those a worker, policy or service runs, and those reached only by an endpoint, cli or agent trigger (contract 1.1 rule 12). */
+/** Commands that get no screen: those a policy, or a declared service or worker, runs, and those reached only by an endpoint, cli or agent trigger (contract 1.1 rule 12). */
 function noScreen(model) {
   const out = [];
   for (const p of model.policies || []) {
@@ -217,9 +217,9 @@ function noScreen(model) {
   for (const c of model.commands.filter((x) => (x.triggers || []).length && !ui(x).length)) {
     out.push({ name: c.name, by: [...new Set(c.triggers.map((t) => t.type))].join(', '), line: c.line, endLine: c.endLine });
   }
-  // A service's command that a policy also runs is already listed, with the policy.
+  // A component's command that a policy also runs is already listed, with the policy.
   const listed = new Set(out.map((n) => n.name));
-  for (const c of model.commands.filter((x) => x.actor && !x.triggers.length && isService(model, x.actor) && !listed.has(x.name))) {
+  for (const c of model.commands.filter((x) => x.actor && !x.triggers.length && isComponent(model, x.actor) && !listed.has(x.name))) {
     out.push({ name: c.name, by: c.actor, line: c.line, endLine: c.endLine });
   }
   return out.sort((a, b) => a.line - b.line);

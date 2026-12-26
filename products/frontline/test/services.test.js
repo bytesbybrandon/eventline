@@ -67,3 +67,12 @@ test('a service\'s command that a policy also runs is listed once', () => {
   const r = run(`${command('Ann', 'start', UI)}${command('Bot', 'sweep')}  job-start { id } -> bot -> sweep(id)\n`);
   assert.deepEqual(r.noScreen.map((n) => [n.name, n.by]), [['sweep', 'bot']]);
 });
+
+test('a declared worker is not a person either, in any case, unless it is also declared as an actor', () => {
+  const worker = 'worker mailer { concurrency: 4 }\n';
+  const r = run(command('mailer', 'sweep') + command('Mailer', 'sort'), worker);
+  assert.deepEqual([reported(r), r.screens, screenRows(r).noScreen.map((n) => [n.name, n.by])], [[], [], [['sweep', 'mailer'], ['sort', 'Mailer']]]);
+  const ui = run(command('mailer', 'sweep', UI), worker);
+  assert.deepEqual(ui.screens.map((s) => [s.name, s.actors]), [['Page', []]]);
+  assert.deepEqual(reported(run(command('mailer', 'sweep'), `${worker}actor Mailer { auth: session }\n`)), ['sweep']);
+});

@@ -1,5 +1,5 @@
 // The five coverage checks of contract 1.5, as data: the report prints them, and the front rules turn them into findings.
-import { screensOf, readersOf, actorOf, isService, keyOf, unreached } from './screens.js';
+import { screensOf, readersOf, actorOf, isComponent, keyOf, unreached } from './screens.js';
 
 const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
 // What a check looked at, as [passes, entry] pairs, split into the entries that pass and those that do not.
@@ -9,7 +9,7 @@ const listy = (returns) => returns === 'list' || returns === 'page';
 function unoffered(model) {
   const entry = (c) => ({ name: c.name, actor: actorOf(model, c.actor)?.name ?? c.actor, planned: c.annotations?.planned === true, line: c.line, command: c });
   const entries = unreached(model).map(entry);
-  const passed = model.commands.filter((c) => c.actor && ui(c).length && !isService(model, c.actor)).map(entry);
+  const passed = model.commands.filter((c) => c.actor && ui(c).length && !isComponent(model, c.actor)).map(entry);
   return { entries, passed, findings: entries.map((e) => ({ message: `${e.name} (${e.actor}${e.planned ? ', planned' : ''}) is started by a person and no screen offers it`, line: e.line })) };
 }
 
