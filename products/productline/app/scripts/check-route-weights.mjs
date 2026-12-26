@@ -18,12 +18,13 @@ const BUILDS = [
     ],
   },
   { name: "productline", dist: "../dist-productline/", routes: [{ route: "/", pages: [], ceiling: APP_CEILING }] },
-  // frontline's / is a public page that carries the engine; /app is a workspace (spec 075 FR-017, spec 076 FR-019).
+  // frontline's / and /docs are public pages that carry the engine; /app is a workspace (spec 075 FR-017, spec 076 FR-019, spec 077 FR-010).
   {
     name: "frontline",
     dist: "../dist-frontline/",
     routes: [
       { route: "/", pages: [], ceiling: CEILING },
+      { route: "/docs", pages: ["src/pages/FrontlineDocs.tsx"], ceiling: CEILING },
       { route: "/app", pages: ["src/pages/Frontline.tsx"], ceiling: APP_CEILING },
     ],
   },

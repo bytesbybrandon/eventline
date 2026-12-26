@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { ROUTES, PRODUCTLINE_ROUTES, FRONTLINE_ROUTES } from "./src/routes.ts";
@@ -32,6 +33,9 @@ const FRONTLINE_ONLY = [
   src("lib/frontline-film.ts"),
   src("lib/frontline-gaps.ts"),
   src("styles/frontline-landing.css"),
+  src("pages/FrontlineDocs.tsx"),
+  src("lib/frontline-docs.ts"),
+  src("styles/frontline-docs.css"),
   frontlineEngine,
 ];
 
@@ -175,11 +179,14 @@ function routeCopies(routes: readonly string[]): Plugin {
  * # Performance & Risk Budget
  * - Tier: P2 (build config, run once per build or dev start)
  * - Complexity: O(1)
- * - Cyclomatic Complexity (CC): 3 counted by hand; target <= 15
+ * - Cyclomatic Complexity (CC): 4 counted by hand; target <= 15
  * - Branch Coverage: every mode runs in every app build; build config is not in the node --test lcov; target >= 70%
- * - CRAP Score: 3.0 computed; threshold <= 25
+ * - CRAP Score: 4.0 computed; threshold <= 25
  * - Caching: none
  */
+// What the CLI prints, for the docs page, so the page holds no copy of a command (spec 077 FR-002).
+const cli = (arg: string) => JSON.stringify(execFileSync(process.execPath, [path.join(frontlineEngine, "bin/frontline-axi.mjs"), arg], { encoding: "utf8" }).trim());
+
 // Each build's base, route copies and output folder.
 const BUILDS = {
   archline: { base: pages.archline, routes: ROUTES, outDir: "dist" },
@@ -197,7 +204,7 @@ export default defineConfig(({ mode }) => {
       port: 8080,
     },
     // ArchReference links to archline's .arch docs from both builds (spec 071 FR-050).
-    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root) },
+    define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root), ...(build === "frontline" && { __FRONTLINE_HELP__: cli("help"), __FRONTLINE_VERSION__: cli("--version") }) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
     plugins: [pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build)],

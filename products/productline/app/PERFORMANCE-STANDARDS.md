@@ -17,11 +17,12 @@ The compressed JavaScript each route loads, counted by `scripts/check-route-weig
 | archline | `/docs/<slug>` | public page | 200 kB | 173.45 kB |
 | archline | `/app` | tool page | 285 kB | 260.27 kB |
 | productline | `/` | tool page | 285 kB | 265.93 kB |
-| frontline | `/` | public page | 200 kB | 182.97 kB |
-| frontline | `/app` | tool page | 285 kB | 188.89 kB |
+| frontline | `/` | public page | 200 kB | 183.10 kB |
+| frontline | `/docs` | public page | 200 kB | 185.95 kB |
+| frontline | `/app` | tool page | 285 kB | 188.95 kB |
 
 A public page is one a visitor lands on; a tool page is one they work in.
-frontline's `/` is a public page that also carries the engine, because it shows what the engine finds.
+frontline's `/` and `/docs` are public pages that also carry the engine, because they show what the engine finds.
 A new build or route is added to `BUILDS` in that script with one of these two ceilings.
 A pull request that changes a route's weight reports each route before and after.
 
