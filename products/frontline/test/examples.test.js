@@ -53,6 +53,17 @@ test('FR-036: the page says once whether the model holds examples', () => {
   assert.deepEqual(says(text.replace(/^ *(given|when|then) .*\n/gm, '')), ['The model holds no examples']);
 });
 
+test('FR-035: on the page of a refusal, the scenario that ends in it fills the form', () => {
+  const r = run(text);
+  const screen = r.screens.find((s) => s.name === 'ToolsPage');
+  const refused = drawScreen(r, { screen, state: 'reject:NAME_MISSING' });
+  assert.match(refused, /<span>Deposit<\/span><input[^>]* value="5">/);
+  assert.match(refused, /Example from the scenario “No name is given”/);
+  assert.doesNotMatch(refused, /9000/);
+  const other = run(text.replace('then reject NAME_MISSING', 'then reject OTHER'));
+  assert.match(drawScreen(other, { screen: other.screens.find((s) => s.name === 'ToolsPage'), state: 'reject:NAME_MISSING' }), /9000/, 'with no such scenario, the first one stays');
+});
+
 test('FR-035: a button on a row is filled in the row its scenario is about', () => {
   const rows = bodyRows(drawn('ToolsPage'));
   assert.deepEqual(rows.map((row) => /value="Drill two"/.test(row)), [false, true, false]);

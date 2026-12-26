@@ -75,6 +75,9 @@ function input({ name, type, optional }, value) {
   return `<label class="g-field">${label}<input ${INPUT.get(type) || 'type="text"'} autocomplete="off"${filled(type, value)}></label>`;
 }
 
+// On a refusal's page, the scenario that ends in that refusal comes first.
+const exampleOf = (p, { examples, state }) => examples.commands.get(`${elementId(p)} ${state}`) || examples.commands.get(elementId(p));
+
 // A command's inputs, filled from the scenario that states its values, which is named below them.
 function inputs(p, example) {
   const drawn = p.inputs.map((i) => input(i, example?.values.get(i.name)));
@@ -91,13 +94,13 @@ function button(p, marked, next) {
   return marked ? `<a class="g-btn is-next" href="${esc(next)}">${label}</a>` : `<button type="button" class="g-btn">${label}</button>`;
 }
 
-const form = (p, { state, press, next, examples }) => `<div class="g-form"><h3>${esc(human(p.name))}</h3>${inputs(p, examples.commands.get(elementId(p)))}${refused(p, state)}${button(p, press === p, next)}</div>`;
+const form = (p, o) => `<div class="g-form"><h3>${esc(human(p.name))}</h3>${inputs(p, exampleOf(p, o))}${refused(p, o.state)}${button(p, o.press === p, o.next)}</div>`;
 
 // What a row has besides its fields: the link to the screen it opens, and its buttons. The first row stands for the one a flow or a refusal is about.
 const opened = (value, i, target, to) => (i === 0 && target ? `<a class="g-open" href="${esc(to(target))}" aria-label="Open ${esc(titleOf(target))}">${value}</a>` : value);
 // A scenario's values go in the row it is about: the one with the same key.
 const about = (a, example, row) => (example && row?.has(a.boundaryKey) && row.get(a.boundaryKey) === example.values.get(a.boundaryKey) ? example : null);
-const actions = (acts, first, row, { press, next, examples }) => acts.map((a) => `<div class="g-act">${inputs(a, about(a, examples.commands.get(elementId(a)), row))}${button(a, first && press?.line === a.line && press.name === a.name, next)}</div>`).join('');
+const actions = (acts, first, row, o) => acts.map((a) => `<div class="g-act">${inputs(a, about(a, exampleOf(a, o), row))}${button(a, first && o.press?.line === a.line && o.press.name === a.name, o.next)}</div>`).join('');
 
 const ROWS = [0, 1, 2];
 // Rows are a frontline convention: a scenario states events, so the note says which event a row is.

@@ -54,7 +54,8 @@ function inputsOf(all) {
   const commands = new Map();
   for (const { command, scenario, steps } of all) {
     const values = steps.when?.name === command.name ? valuesOf(steps.when.fields) : new Map();
-    if (values.size && !commands.has(elementId(command))) commands.set(elementId(command), { scenario, values });
+    // The values that lead to a refusal are kept apart, under its state.
+    for (const key of [elementId(command), `${elementId(command)} reject:${steps.then?.reject}`]) if (values.size && !commands.has(key)) commands.set(key, { scenario, values });
   }
   return commands;
 }
@@ -98,7 +99,7 @@ function bestSource(view, eventOf) {
 
 /**
  * The example values a model's scenarios state.
- * commands gives a command's inputs from the first scenario whose `when` states one; views gives a read model's rows from the one source whose examples give most of its fields.
+ * commands gives a command's inputs from the first scenario whose `when` states one, and under `<id> reject:<code>` from the first that ends in that refusal; views gives a read model's rows from the one source whose examples give most of its fields.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (< 300 ms)
