@@ -5,18 +5,20 @@ export interface Size {
   h: number;
 }
 
-const PAD = 24;
+const PAD = 26; // the pane's border and a scrollbar, so a bar cannot change the size that made it appear
+const FIT_MIN = 0.55; // as in eventline's app: Fit width and Fit height never draw smaller, and the drawing scrolls
 const LARGEST_FIT = 1.25; // Fit never blows up a small model
 export const STEP = 1.25;
 
 export const limit = (scale: number) => Math.min(Math.max(scale, 0.2), 3);
 
-/** How large the drawing is, in its own pixels; never 0, for a pane that has no size yet. */
+/** How large the drawing is, in its own pixels, for a pane's outer size; never 0, for a pane that has no size yet. */
 export function scaleFor(zoom: Zoom, drawing: Size, pane: Size): number {
   if (typeof zoom === "number") return zoom;
   const width = (pane.w - PAD) / drawing.w;
   const height = (pane.h - PAD) / drawing.h;
-  return Math.max(0.01, zoom === "width" ? width : zoom === "height" ? height : Math.min(LARGEST_FIT, width, height));
+  if (zoom === "fit") return Math.max(0.01, Math.min(LARGEST_FIT, width, height));
+  return Math.max(FIT_MIN, zoom === "width" ? width : height);
 }
 
 const WORDS = { fit: "Fit ", width: "Fit width ", height: "Fit height " };

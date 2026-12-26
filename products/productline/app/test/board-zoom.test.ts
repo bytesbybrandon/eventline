@@ -3,15 +3,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { limit, scaleFor, wheelAxis, zoomWords } from "../src/lib/model/board-zoom.ts";
 
-const pane = { w: 1000, h: 524 };
+const pane = { w: 1002, h: 526 };
 test("each size of the drawing in its pane", () => {
   const wide = { w: 2000, h: 1000 };
   assert.equal(scaleFor(1, wide, pane), 1);
-  assert.equal(scaleFor("width", wide, pane), 0.488);
-  assert.equal(scaleFor("height", wide, pane), 0.5);
+  assert.equal(scaleFor("width", { w: 1220, h: 5000 }, pane), 0.8); // a tall drawing still fills the width
+  assert.equal(scaleFor("height", { w: 5000, h: 625 }, pane), 0.8);
+  assert.equal(scaleFor("width", wide, pane), 0.55); // never too small to read
+  assert.equal(scaleFor("height", wide, pane), 0.55);
   assert.equal(scaleFor("fit", wide, pane), 0.488);
   assert.equal(scaleFor("fit", { w: 100, h: 100 }, pane), 1.25); // never blown up
-  assert.equal(scaleFor("height", wide, { w: 10, h: 0 }), 0.01); // a pane without a size yet
+  assert.equal(scaleFor("fit", wide, { w: 10, h: 0 }), 0.01); // a pane without a size yet
 });
 test("a chosen size stays between 20% and 300%", () => {
   assert.deepEqual([0.1, 1, 9].map(limit), [0.2, 1, 3]);

@@ -82,9 +82,8 @@
   box-shadow: var(--sc-e3), var(--sc-edge);
 }
 .pg__bar { display: flex; justify-content: space-between; align-items: center; gap: var(--sc-3); padding: 0 var(--sc-4); min-height: 3rem; border-bottom: 1px solid var(--sc-hairline); background: #0f1630; }
-.pg__bar--kinds { padding-inline: var(--sc-2) var(--sc-4); min-height: 3.2rem; }
-.pg__kinds { display: flex; gap: 2px; overflow-x: auto; flex: 1 1 0; min-width: 0; scrollbar-width: none; }
-.pg__kinds::-webkit-scrollbar { display: none; }
+.pg__bar--kinds { padding: 3px var(--sc-4) 3px var(--sc-2); min-height: 3.2rem; flex-wrap: wrap; row-gap: 0; } /* the tools take a second line before a tab is cut off */
+.pg__kinds { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 auto; min-width: 0; }
 .pg__kind {
   flex: none; min-height: 44px; padding: 0 0.85em; background: transparent; color: var(--sc-ink-soft); border: 0; border-radius: 8px; cursor: pointer;
   font-size: var(--sc-t-sm); font-weight: 600; white-space: nowrap; position: relative;
@@ -124,13 +123,14 @@
 .pg__board svg .issue-badge { pointer-events: none; }
 .t-cm { color: #7f8aa8; font-style: italic; }
 .pg__board { min-height: 0; overflow: auto; display: grid; place-items: start; cursor: grab; overscroll-behavior: contain; }
+#pg-board { scrollbar-gutter: stable; } /* else a scrollbar narrows the pane, Fit width redraws smaller, and the bar goes and comes again */
 .pg__board.is-drag { cursor: grabbing; user-select: none; }
-.pg__board.is-fit, .pg__board.is-fit-height { cursor: default; }
+.pg__board.is-fit { cursor: default; }
 .pg__board svg { display: block; flex: none; max-width: none; }
 .pg__board.is-fit { place-items: center; }
 .pg__board.is-fit svg { width: 100%; height: auto; max-height: 100%; }
-.pg__board.is-fit-height { place-items: start; }
-.pg__board.is-fit-height svg { width: auto; max-width: none; margin: 12px; }
+.pg__board.is-fit-height { place-items: start; overflow-x: scroll; } /* a bar that comes and goes changes the height the zoom is made from */
+.pg__board.is-fit-height svg { margin: 12px; }
 .pg__board svg .nd { cursor: pointer; outline: none; }
 .pg__board svg a { cursor: pointer; }
 .pg__board svg .gp.is-flash { animation: gp-flash 1.4s var(--sc-ease-out); }
@@ -177,7 +177,7 @@
 .pg__issues li[data-s="error"]::before { content: "\25CF"; }
 .pg__issues li[data-s="warn"]::before { content: "\25B2"; }
 .pg__issues li[data-s="info"]::before { content: "i"; color: var(--sc-ink-soft); }
-.pg__tools { display: flex; flex: none; align-items: center; gap: var(--sc-2); }
+.pg__tools { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--sc-2); }
 .pg__flow { min-height: 36px; max-width: 12em; padding: 0 0.5em; font-family: var(--sc-font-text); font-size: var(--sc-t-xs); color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px; }
 .pg__flow option { color: #0a0e1a; background: #ffffff; }
 /* zoom floats over the board's corner, like a map's controls, so the tab strip keeps the bar */
@@ -198,6 +198,7 @@
 .pg__out { display: flex; flex-wrap: wrap; gap: var(--sc-2); justify-content: flex-end; }
 .pg__out .btn[data-done]::after { content: " \2713"; color: var(--sc-accent); }
 
+@media (max-width: 480px) { .pg__bar--kinds { padding-inline: var(--sc-1); } .pg__kind { padding: 0 0.4em; } .pg__kind[aria-selected="true"]::after { left: 0.4em; right: 0.4em; } }
 @media (max-width: 1000px) {
   .pg__head, .pg__foot { grid-template-columns: minmax(0, 1fr); }
   .pg__presets, .pg__out { justify-content: flex-start; }
