@@ -52,6 +52,12 @@ const METRICS: Mask = {
 };
 // The header's box is still compared; on a phone its controls differ, because archline moves the style toggles into the Document menu (#285).
 const HEADER: Mask = { selector: "header > *", reason: "the header's controls on a phone, which fit the screen in archline (#285)", viewport: "phone" };
+// Dyad's text boxes have a fixed height. The panel is laid out as Dyad's for the comparison, so all of it is still compared.
+const TEXT_HEIGHT: Mask = {
+  selector: '[role="tabpanel"]:has([data-testid="import-panel"], [data-testid="arch-panel"]), [data-testid="import-panel"], [data-testid="arch-panel"], :has(> textarea)',
+  reason: "the height of the text boxes, which fill the panel in archline",
+  css: "min-height: 0; display: block",
+};
 const LIVE_DRAWING: Mask = { selector: '[data-testid="live-drawing"]', reason: "the landing drawing (decision 10)" };
 const DRAWING: Mask = { selector: '[data-testid="doc-drawing"]', reason: "the docs drawings (decision 10)" };
 // Rules archline's engine has and Dyad's lacks (spec 009 B8, B12, B14, B16); without them the page lays out as Dyad's.
@@ -146,15 +152,15 @@ export const SCENES: Scene[] = [
     },
     masks: [],
   },
-  { name: "workspace-baseline", open: workspace, masks: [...DIAGRAM, HEADER] },
-  { name: "workspace-twitter-pure", open: twitterPure, masks: [...DIAGRAM, ...TRACE_NODES, HEADER] },
+  { name: "workspace-baseline", open: workspace, masks: [...DIAGRAM, HEADER, TEXT_HEIGHT] },
+  { name: "workspace-twitter-pure", open: twitterPure, masks: [...DIAGRAM, ...TRACE_NODES, HEADER, TEXT_HEIGHT] },
   ...[...LEFT_TABS, ...RIGHT_TABS].map((tab) => ({
     name: `workspace-tab-${tab.toLowerCase().replace(/ /g, "-")}`,
     open: async (page: Page, viewport: Viewport) => {
       await twitterPure(page, viewport);
       await openTab(page, viewport, tab);
     },
-    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS, HEADER],
+    masks: [...DIAGRAM, ...TRACE_NODES, TIMELINE, METRICS, HEADER, TEXT_HEIGHT],
   })),
   {
     name: "workspace-statements",
@@ -164,7 +170,7 @@ export const SCENES: Scene[] = [
       await page.getByTestId("arch-reference-open").click();
       await expect(page.getByTestId("arch-reference")).toBeVisible();
     },
-    masks: [...DIAGRAM, ...TRACE_NODES, HEADER],
+    masks: [...DIAGRAM, ...TRACE_NODES, HEADER, TEXT_HEIGHT],
   },
   {
     name: "workspace-share",
@@ -183,6 +189,7 @@ export const SCENES: Scene[] = [
     masks: [
       ...DIAGRAM,
       HEADER,
+      TEXT_HEIGHT,
       {
         selector: '[data-testid="share-url"]',
         reason: "the share link's text, which holds the format 7 document (spec 009 US5) below the archline address (FR-009)",

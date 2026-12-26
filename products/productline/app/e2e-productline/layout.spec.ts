@@ -233,3 +233,20 @@ test("both sides' headers draw productline's mark, never archline's", async ({ p
     await page.setViewportSize({ width: 1280, height: 844 });
   }
 });
+
+test("with Architecture on, the text fills the panel and grows with the window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withArchitecture(page);
+  const height = () => modelText(page).evaluate((e) => (e as HTMLElement).offsetHeight);
+  const room = async () => {
+    const button = (await hideArchitecture(page).boundingBox())!;
+    return Math.round(page.viewportSize()!.height - button.y - button.height);
+  };
+  const before = await height();
+  const under = await room();
+  expect(before).toBeGreaterThan(500);
+  expect(under).toBeLessThan(24);
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await expect.poll(height).toBe(before + 200);
+  expect(await room()).toBe(under);
+});

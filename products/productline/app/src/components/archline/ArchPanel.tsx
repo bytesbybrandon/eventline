@@ -92,13 +92,13 @@ export function ArchPanel({ doc, onApply }: Props) {
   };
 
   return (
-    <div className="space-y-4" data-testid="arch-panel">
+    <div className="flex grow flex-col space-y-4" data-testid="arch-panel">
       <p className="text-sm text-muted-foreground">
         The architecture as text. The style toggles and the Load, Services and Data tabs write here, and what you apply here sets them.
         The eventline model stays the source of what the system does.
       </p>
 
-      <div className="space-y-1.5">
+      <div className="flex grow flex-col space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor={`${id}-text`}>Architecture text</Label>
           <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function ArchPanel({ doc, onApply }: Props) {
           rows={12}
           aria-invalid={errors > 0}
           aria-describedby={`${id}-problems`}
-          className="rounded-xl bg-card font-mono text-xs leading-relaxed"
+          className="shrink-0 grow rounded-xl bg-card font-mono text-xs leading-relaxed"
           data-testid="arch-text"
         />
       </div>

@@ -1,0 +1,4 @@
+/* In Architecture's panel the text takes the height that is left, and never less than its own 20rem. */
+.model-panel-fill, .model-panel-fill .model-editor { display: flex; flex: 1 0 auto; flex-direction: column; }
+.model-panel-fill .model-editor textarea { flex: 1 0 auto; }
+.model-panel-fill > button { align-self: flex-start; }
