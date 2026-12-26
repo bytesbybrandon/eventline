@@ -176,6 +176,16 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await fits(page.locator("main button:visible, main [role=separator]:visible"));
     await page.getByRole("button", { name: "Hide text" }).click();
     await fits(page.locator("main button:visible"));
+    // The Context list, the contexts beside one, and the open panel (spec 078 User Story 5).
+    await page.getByRole("button", { name: "Show text" }).click();
+    await fits(page.locator("main select:visible, main input:visible"));
+    await page.getByTestId("context").selectOption("Overview");
+    await fits(page.locator("main button:visible"));
+    await page.getByTestId("context").selectOption("Notifications");
+    await page.getByRole("button", { name: /^What the model says/ }).click();
+    await expect(board(page)).toBeVisible();
+    await fits(page.locator("main button:visible"));
+    expect((await board(page).boundingBox())!.height).toBeGreaterThan(100);
   });
 }
 

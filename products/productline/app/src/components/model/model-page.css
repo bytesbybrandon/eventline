@@ -49,6 +49,7 @@ select.mb-field { max-width: 12rem; }
 .mb-near button { min-height: 1.5rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 .mb-told { padding: 0.125rem 0; }
 .mb-cards { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); align-content: start; gap: 0.625rem; min-height: 0; padding: 2px; overflow: auto; }
+.mb-cards > p { grid-column: 1 / -1; }
 .mb-card { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); text-align: left; overflow-wrap: anywhere; }
 .mb-card:hover { border-color: hsl(var(--ring)); }
 .mb-card:focus-visible, .mb-near button:focus-visible, .mb-fold:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; border-radius: 0.5rem; }

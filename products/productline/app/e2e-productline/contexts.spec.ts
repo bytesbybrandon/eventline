@@ -124,6 +124,7 @@ test("scenario 5: a name is found by its letters, with the keyboard and the poin
   expect(await inView(page, lineOf("-> addShipment("))).toBe(true);
 
   // An event is found in the context that records it.
+  expect(await finder(page).evaluate((i: HTMLInputElement) => [i.selectionStart, i.selectionEnd])).toEqual([0, "addShipment".length]);
   await finder(page).fill("refund-checked");
   await names(page).first().click();
   await expect(contextList(page)).toHaveValue("in:Payments");
@@ -167,6 +168,30 @@ test("scenario 6: the caret goes to another context's drawing, and typing does n
   await page.keyboard.press("ArrowLeft");
   await expect(contextList(page)).toHaveValue("in:Billing");
   await expect.poll(() => selected(page)).toEqual(["cmd:refxundInvoice"]);
+});
+
+test("the caret opens a context from the overview, and a selected event stays selected where it is drawn too", async ({ page }) => {
+  await open(page, large);
+  await expect(overview(page)).toBeVisible();
+  await caretAt(page, large.indexOf("-> addShipment(") + 5);
+  await page.keyboard.press("ArrowRight");
+  await expect(contextList(page)).toHaveValue("in:Shipping");
+  await expect.poll(() => selected(page)).toContain("cmd:addShipment");
+  await box(page, "evt:shipment-added").click();
+  await page.getByRole("group", { name: "Used by" }).getByRole("button", { name: "Support" }).click();
+  await expect(contextList(page)).toHaveValue("in:Support");
+  await expect.poll(() => selected(page)).toEqual(["evt:shipment-added"]);
+});
+
+test("the overview is reached and used by key alone", async ({ page }) => {
+  await open(page, large);
+  await finder(page).focus();
+  await page.keyboard.press("Tab"); // the diagrams
+  await expect(overview(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(card(page, "Catalog")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(contextList(page)).toHaveValue("in:Catalog");
 });
 
 test("scenario 7: what is in no context opens everything and says why", async ({ page }) => {

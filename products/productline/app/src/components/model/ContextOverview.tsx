@@ -1,4 +1,4 @@
-import { titleOf, type ContextRow } from "@/lib/model/contexts-view";
+import { contextsIn, titleOf, type ContextRow } from "@/lib/model/contexts-view";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -6,6 +6,7 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 export function ContextOverview({ rows, onOpen }: { rows: ContextRow[]; onOpen: (context: string) => void }) {
   return (
     <section aria-label="Overview of the contexts" className="mb-cards" data-testid="overview">
+      <p className="text-xs text-muted-foreground">{count(contextsIn(rows).length, "context")}. Open one, or find a name.</p>
       {rows.map((r) => (
         <button key={r.name} type="button" className="mb-card text-sm" onClick={() => onOpen(r.name)}>
           <b className="text-base">{titleOf(r.name, rows)}</b>

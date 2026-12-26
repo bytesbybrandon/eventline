@@ -9,7 +9,7 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { blockSpans, loadEngine } from "@/lib/eventline-app";
 import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
-import { contextAt, type Shown } from "@/lib/model/contexts-view";
+import { contextAt, EVERYTHING, type Shown } from "@/lib/model/contexts-view";
 import { SPLIT, splitKey, splitOf } from "@/lib/model/split";
 import { reportError } from "@/lib/report-error";
 import "./model-page.css";
@@ -120,7 +120,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     if (caret === null) return;
     const id = boxAt(boxes, text, caret, model?.actors);
     // A statement of another context is drawn there; the drawing then finds the box at the caret itself.
-    const there = shown && model ? contextAt(model, text.slice(0, caret).split("\n").length) : undefined;
+    const there = shown !== EVERYTHING && model ? contextAt(model, text.slice(0, caret).split("\n").length) : undefined;
     if (there && there !== shown) places.open(there);
     else v.change({ selected: id });
   };

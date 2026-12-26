@@ -56,7 +56,7 @@ Its colours, type, header and project heading come in pull request **D** (spec D
 | # | In the mock | When | On the page, and why where it differs |
 |---|---|---|---|
 | M26 | The overview as cards, for more than 60 names in several contexts | B | Same; the count is in spec D8. The four diagrams stay above the cards, and pressing one opens it of everything |
-| M27 | The Context list: Overview, each context, Everything; the text scrolls to the context | B | Same |
+| M27 | The Context list: Overview, each context, Everything; the text scrolls to the context | B | Same; the text goes to the context even when the selected name is in it, and the drawing goes to the name |
 | M28 | "Outside any context" drawn by itself | Not buildable today | The engine refuses to draw it (`UNKNOWN_CONTEXT`); its card opens Everything |
 | M29 | "Uses events from" and "Used by" as buttons; left out on a phone | B | Same |
 | M30 | Find a name: 8 names, those that start with the letters first, arrows, Enter takes the first, Escape closes, "No name has it" | B | Same |

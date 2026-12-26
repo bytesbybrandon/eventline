@@ -68,7 +68,7 @@ export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, 
     /** Opens a context, the overview or everything. */
     open: (context: Shown) => {
       const known = !context || contextsIn(rows).includes(context);
-      go({ context: known ? context : EVERYTHING });
+      go({ context: known ? context : EVERYTHING, selected: v.selected }); // kept when it is drawn there too
       if (!known) setTold(LOOSE);
     },
     follow: (diagram: Diagram, node: string | null) => go({ context: EVERYTHING, diagram, selected: node }),

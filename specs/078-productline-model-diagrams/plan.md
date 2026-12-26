@@ -157,7 +157,7 @@ products/productline/app/
 | `shownIn`, `placeOf`, `contextAt` | `contexts-view.ts` | 8, 9, 4 | 12 |
 | `factsOf` and its parts | `name-facts.ts` | 5, 3 | 12 |
 | `usePlaces`, its largest function | `use-places.ts` | 3, 6 | 15 |
-| `ModelBoard` | `ModelBoard.tsx` | 15 | 15 |
+| `ModelBoard` | `ModelBoard.tsx` | 13 | 15 |
 | `ModelPage` | `ModelPage.tsx` | 13 | 15 |
 | Largest of `ContextBar`, `NamePanel`, `BoardCanvas` | | 10, 10, 9 | 15 |
 

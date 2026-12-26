@@ -46,6 +46,7 @@ function takeLinks(svg: SVGSVGElement) {
   for (const a of svg.querySelectorAll("a")) {
     const box = boxOf(a);
     const href = a.getAttribute("href") ?? "";
+    a.removeAttribute("xlink:href"); // the older spelling, which would escape the check
     if (!a.classList.contains("lnk-badge")) a.replaceWith(...[...a.childNodes].filter((n) => n.nodeName !== "title"));
     else if (!box || !safeHref(href)) a.remove();
     else {

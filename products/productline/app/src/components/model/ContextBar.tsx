@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { contextsIn, EVERYTHING, matches, OVERVIEW, titleOf, type ContextRow, type Shown } from "@/lib/model/contexts-view";
 
 interface FinderProps {
@@ -20,6 +20,7 @@ interface FinderProps {
  */
 function Finder({ names, onFind, onTold }: FinderProps) {
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -35,6 +36,7 @@ function Finder({ names, onFind, onTold }: FinderProps) {
     if (!name) return onTold(`No name has “${asked}” in it.`);
     setText(name);
     onFind(name);
+    requestAnimationFrame(() => field.current?.select()); // the next name is typed over it
   };
   const onKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>) => {
     if (ev.nativeEvent.isComposing) return;
@@ -52,6 +54,7 @@ function Finder({ names, onFind, onTold }: FinderProps) {
   return (
     <div className="mb-finder">
       <input
+        ref={field}
         type="search"
         role="combobox"
         aria-label="Find a name"
