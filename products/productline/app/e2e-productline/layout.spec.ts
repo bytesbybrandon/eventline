@@ -216,3 +216,20 @@ test.describe("on a phone with its keyboard open", () => {
     console.log(`lines above the keyboard with the drawing pinned: ${await lines()}`);
   });
 });
+
+test("both sides' headers draw productline's mark, never archline's", async ({ page }) => {
+  await withArchitecture(page);
+  for (const name of ["Architecture", "Model"]) {
+    await side(page, name).click();
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const home = page.getByRole("link", { name: "productline home" });
+      const mark = (await home.getByTestId("productline-mark").boundingBox())!;
+      expect(mark.width).toBeGreaterThanOrEqual(28);
+      expect(mark.x + mark.width).toBeLessThanOrEqual(width);
+      await expect(home.locator("svg")).toHaveCount(1);
+      await expect(home.locator("svg rect")).toHaveCount(0); // archline's mark is made of boxes
+    }
+    await page.setViewportSize({ width: 1280, height: 844 });
+  }
+});
