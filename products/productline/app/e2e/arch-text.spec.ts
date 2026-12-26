@@ -102,3 +102,23 @@ test("units and fixed counts written as text shape the microservices", async ({ 
   await page.getByRole("tab", { name: "Arch" }).click();
   await expect(page.getByTestId("arch-text")).not.toHaveValue(/unit Social|scale Social/);
 });
+
+test("the text boxes fill the panel and grow with the window", async ({ page }) => {
+  await page.goto("./app");
+  for (const [tab, id] of [["Import model", "eventline-text"], ["Arch", "arch-text"]]) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole("tab", { name: tab }).click();
+    // One panel is shown, and the last thing in it ends at the panel's own margin.
+    await expect(page.locator("aside").first().getByRole("tabpanel")).toHaveCount(1);
+    const room = () => page.getByTestId(id).evaluate((e) => {
+      const panel = e.closest("[role=tabpanel]")!;
+      return Math.round(panel.parentElement!.getBoundingClientRect().bottom - panel.lastElementChild!.lastElementChild!.getBoundingClientRect().bottom);
+    });
+    const height = () => page.getByTestId(id).evaluate((e) => (e as HTMLElement).offsetHeight);
+    expect(await room()).toBe(16);
+    const before = await height();
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await expect.poll(height).toBe(before + 200);
+    expect(await room()).toBe(16);
+  }
+});

@@ -49,6 +49,9 @@ import type { Notice } from "@/lib/notice";
 import { reportError } from "@/lib/report-error";
 import { trafficOf } from "@/lib/traffic";
 
+// A tab whose text box fills the panel; it still scrolls when the panel is too low.
+const FILL_TAB = "mt-0 min-h-full flex-col p-4 data-[state=active]:flex";
+
 // Two rows: the two texts a design is made of, then the tabs that write the second one.
 // productline's build puts its Model tab, the text box, where archline's Import model tab is (spec 071 FR-022, FR-050).
 const IMPORT_TAB = { value: "import", label: "Import model", icon: FileInput, span: "col-span-3" };
@@ -496,11 +499,11 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
             </TabsList>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {modelPanel ? (
-                <TabsContent value="model" className="mt-0 p-4">
+                <TabsContent value="model" className={FILL_TAB}>
                   {modelPanel}
                 </TabsContent>
               ) : (
-                <TabsContent value="import" className="mt-0 p-4">
+                <TabsContent value="import" className={FILL_TAB}>
                   <ImportPanel current={doc.draft?.source ?? null} onImport={importModel} onUpdate={updateModel} />
                 </TabsContent>
               )}
@@ -545,7 +548,7 @@ const WorkspaceBody = ({ useDocument, modelPanel, documentActions, homeLabel, wo
                   }}
                 />
               </TabsContent>
-              <TabsContent value="arch" className="mt-0 p-4">
+              <TabsContent value="arch" className={FILL_TAB}>
                 <ArchPanel doc={doc} onApply={editArch} />
               </TabsContent>
               <TabsContent value="services" className="mt-0 space-y-6 p-4">
