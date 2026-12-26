@@ -144,6 +144,22 @@ test('a hostile file is a problem or ignored, never a throw', () => {
   assert.equal(readTokens('\uFEFF{"color":{"accent":{"$value":"#0a6349"}}}').ok, true);
 });
 
+test('FR-022: no text of a hostile shadow, line height or other value reaches the page', () => {
+  const good = { color: '#000000', offsetX: 0, offsetY: 0, blur: 0, spread: 0 };
+  for (const bad of ['1;} body{display:none', '</style><script>alert(1)</script>', 'url(https://evil.example/x)', 'var(--x)', 'calc(1px)', '1.5 !important', ['1.5'], { toString: 'x' }, true, null]) {
+    for (const [name, $value] of [['font.line-height', bad], ['shadow.card', bad], ...Object.keys(good).map((part) => ['shadow.card', { ...good, [part]: bad }])]) problem(one(name, { $value }));
+  }
+  // What a good shadow carries beside its five parts is left behind.
+  assert.equal(value('shadow.card', { ...good, extra: 'url(https://evil.example/x)', color: { colorSpace: 'srgb', components: [0, 0, 0], hex: '</style>' } }), '0px 0px 0px 0px #000000ff');
+});
+
+test('a tokens file styles the drawn screens only, never the page around them', () => {
+  const [plain, own] = [drawPage(billing), drawPage(billing, { theme: readTokens(mock('billing.tokens.json')).theme })].map((page) => /<style>([\s\S]*)<\/style>/.exec(page)[1]);
+  const added = /\.gen--design \{ --t-[^{}]*\}/.exec(own)[0];
+  assert.equal(own.replace(added, ''), plain);
+  assert.doesNotMatch(plain.slice(plain.indexOf('\nbody {')), /--t-/);
+});
+
 test('FR-023: names left out stay plain, unused tokens are counted, and a misspelt one is named', () => {
   const t = read({ color: { accent: { $value: '#0a6349' }, acent: { $value: '#000000' } }, brand: { x: { $value: 1 }, y: { $value: 2 } } });
   assert.deepEqual(t.unused, { count: 3, names: ['color.acent'] });

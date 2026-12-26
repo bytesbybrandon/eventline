@@ -280,6 +280,7 @@ An engineer who has written scenarios as steps wants their values on the screens
   With a file it checks that file, and prints each value, where it came from, and the contrast of each pair; with `-o <tokens.json>` it writes the starter, and it MUST refuse to write over a file that exists.
 - **FR-045**: No text that readers see, such as the README, the docs or help, may say that a design tool is supported until a test reads a real export from it.
 - **FR-022**: Only values that passed FR-019 MUST reach the page, written out again by frontline and never copied through, so a tokens file can add no other style, script or network address.
+  A tokens file MUST style the drawn screens only, never the page or the app around them.
   Every text that comes from the model, such as a name, a message, an empty state, a flow's description or an example value, MUST be escaped wherever the design puts it, for a drawn screen as for the whole page.
 - **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them.
   Tokens frontline does not use MUST be counted, and the ones inside `color`, `font`, `radius`, `border`, `shadow`, `size` and `space` MUST be named, so a misspelt `color.acent` is seen.
