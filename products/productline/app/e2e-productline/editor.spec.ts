@@ -170,7 +170,7 @@ test.describe("completion", () => {
     // The drawing stood without that file; its search finds names now, with no reload.
     await modelText(page).fill("actor Member\nMember -> take(id)\n--[default]--> [taken { id }]\n");
     await search.fill("tak");
-    await expect(page.getByRole("listbox", { name: "Names" }).getByRole("option")).toHaveText(["take", "taken"]);
+    await expect(page.getByRole("listbox", { name: "Names" }).getByRole("option")).toHaveText(["taken", "take"]);
   });
 
   test("a closing character typed while the list is open is there once", async ({ page }) => {
