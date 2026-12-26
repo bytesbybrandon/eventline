@@ -1,7 +1,7 @@
-// The annotations of the front namespace, as data: what each goes on, how it is written, one sentence for it, and where its values come from
-// (spec 079 FR-024). front.js reads its names and places from here, and editors offer them. This file imports nothing, so an editor can load it alone.
-export const NAMESPACE = 'front';
+// The @front annotations as data, which front.js reads and an editor can offer (spec 079, "An extension's annotations"). This file imports nothing.
+// on: the kernel's kinds. form: what follows the name, with | where the value goes, '' when it takes nothing. values: fixed words, or where the words come from:
+// refusals (the command's codes) or text.
 export const ANNOTATIONS = [
-  { name: 'message', on: ['command'], form: '(|)', about: 'What a refused person reads, in words, for each refusal code.', values: 'refusals' },
-  { name: 'empty', on: ['view'], form: '("|")', about: 'What a person reads when the list has no rows.', values: 'text' },
-].map((a) => ({ namespace: NAMESPACE, ...a }));
+  { namespace: 'front', name: 'message', on: ['command'], form: '(|)', about: 'The words a person sees when the command refuses with this code.', values: 'refusals' },
+  { namespace: 'front', name: 'empty', on: ['view'], form: '("|")', about: 'The words a list shows when it has no rows.', values: 'text' },
+];

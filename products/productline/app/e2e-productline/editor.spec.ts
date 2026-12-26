@@ -159,12 +159,18 @@ test.describe("completion", () => {
     await expect(list(page)).toBeHidden();
     await expect(page.getByRole("alert")).toHaveText([]);
     await expect(page.getByText(/couldn't be loaded/)).toHaveCount(0);
+    const search = page.getByRole("combobox", { name: "Find a name" });
+    await expect(search).toBeVisible();
     await page.unroute(/\/completion-[^/]*\.js$/);
     await modelText(page).blur();
     await modelText(page).focus();
     await page.keyboard.press("Control+End");
     await page.keyboard.type("\nb");
     await expect(options(page)).toHaveText([/^boundary/]);
+    // The drawing stood without that file; its search finds names now, with no reload.
+    await modelText(page).fill("actor Member\nMember -> take(id)\n--[default]--> [taken { id }]\n");
+    await search.fill("tak");
+    await expect(page.getByRole("listbox", { name: "Names" }).getByRole("option")).toHaveText(["take", "taken"]);
   });
 
   test("a closing character typed while the list is open is there once", async ({ page }) => {

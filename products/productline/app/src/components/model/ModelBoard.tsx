@@ -8,7 +8,7 @@ import { NamePanel } from "@/components/model/NamePanel";
 import type { Places } from "@/components/model/use-places";
 import type { Profile } from "@/lib/model/findings";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
-import type { DrawingEngine, NamesFrom } from "@/lib/eventline-app";
+import { loadCompletion, type DrawingEngine, type NamesFrom } from "@/lib/eventline-app";
 import type { Box } from "@/lib/model/board-lines";
 import { diagramsOf, engineOptions, fileName, isEmpty, shownDiagram, type Diagram, type Drawable } from "@/lib/model/board-view";
 import { limit, STEP, zoomWords, type Zoom } from "@/lib/model/board-zoom";
@@ -128,7 +128,6 @@ function useRendered({ engine, model, kind, theme, loose, shown, links, profile 
 
 interface Props {
   engine: DrawingEngine;
-  namesFrom: NamesFrom;
   /** The last model of this project that was read. */
   model: Drawable | null;
   /** The parser's first error, while the text is ahead of that model. */
@@ -156,7 +155,7 @@ interface Props {
  * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the drawing, on the model and the choices
  */
-export function ModelBoard({ engine, namesFrom, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
+export function ModelBoard({ engine, model, error, v, places, badges, line, onOpen, onFind, onDrawn, onPress }: Props) {
   const { rows, shown } = places;
   const [loose, setLoose] = useChoice("looseEnds");
   const [light, setLight] = useChoice("lightBoard");
@@ -164,6 +163,10 @@ export function ModelBoard({ engine, namesFrom, model, error, v, places, badges,
   const kind = shownDiagram(v.diagram, model);
   const theme = light === "on" ? "light" : "dark";
   const { svg, refused, none } = useRendered({ engine, model, kind, theme, loose: loose === "on", shown, links: v.links, profile: v.profile });
+  // Search reads names with completion's own reader. Where that file did not load, the drawing still works, and focus on it asks again.
+  const [namesFrom, setNamesFrom] = useState<NamesFrom>(() => () => []);
+  const askNames = () => void loadCompletion().then((c) => setNamesFrom(() => c.namesFrom), () => {});
+  useEffect(askNames, []);
   const names = useMemo(() => (model ? namesOf(model, namesFrom(model)) : []), [model, namesFrom]);
   // With nothing drawn there is no box to select. The canvas reports the rest.
   useEffect(() => {
@@ -185,6 +188,7 @@ export function ModelBoard({ engine, namesFrom, model, error, v, places, badges,
         v.change({ diagram: d as Diagram, selected: null });
       }}
       className="mb"
+      onFocus={askNames}
     >
       <ContextBar rows={rows} shown={shown} names={names} onOpen={onOpen} onFind={onFind} onTold={places.setTold} />
       <div className="mb-bars">

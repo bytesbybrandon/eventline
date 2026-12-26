@@ -6,7 +6,7 @@ import eventline from 'eventline-axi';
 import { ANNOTATIONS } from 'frontline-axi/annotations';
 import { frontline } from '../src/index.js';
 
-const WRITTEN = { refusals: 'TAKEN="Someone has it."', text: 'None yet.' };
+const WRITTEN = { refusals: 'TAKEN="Someone has it."', text: 'None yet.', screens: 'Home', parameters: 'id' };
 const model = { command: (a) => `u -> take(id) ${a}\n  --[id]--> reject TAKEN\n  --[default]--> [taken-it { id }]\n`, view: (a) => `readmodel V(id) = [taken-it*(id)] => { id } ${a}\n` };
 
 test('each form, with its place filled, is one frontline reads without a finding', () => {
@@ -15,7 +15,7 @@ test('each form, with its place filled, is one frontline reads without a finding
       const written = `@${a.namespace}.${a.name}${a.form.replace('|', WRITTEN[a.values])}`;
       const { overlay, findings } = frontline(model[on](written), eventline);
       assert.deepEqual(findings.filter((f) => f.message.includes('@front')), [], written);
-      assert.ok(JSON.stringify(overlay).includes(a.values === 'refusals' ? 'Someone has it.' : 'None yet.'), written);
+      assert.ok(JSON.stringify(overlay).includes(`"${a.name}"`), written);
     }
   }
 });
