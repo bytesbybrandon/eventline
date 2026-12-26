@@ -78,6 +78,10 @@ test('the tabs count what the panel lists, and only that', () => {
     const ids = shown.drawn.map((s) => idOf(shown.drawn, s));
     assert.ok([...gapsByScreen(shown).keys()].every((k) => ids.includes(k)), f);
   }
+  // A typed id of a command on two stated screens is a gap on each.
+  const two = runFrontline(text.replace('part="Extend form")', 'part="Extend form") @trigger(type=ui, name="FrontDeskPage", part="Extend") @trigger(type=ui, name="RepairsPage", part="Extend")'));
+  assert.ok(two.counts.gaps >= 1);
+  assert.equal(total(two) + nowhere(two), gapCount(two));
   // Every gap of the tool library closed with its suggestion: the panel still lists the typed id, on one screen.
   let [now, seen] = [text, base];
   for (let g; (g = openGaps(seen)[0]);) {

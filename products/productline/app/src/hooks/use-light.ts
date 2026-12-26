@@ -17,6 +17,7 @@ interface Options {
   editor: React.RefObject<EditorHandle | null>;
 }
 
+const lineAt = (text: string, at: number) => text.slice(0, at).split("\n").length;
 const OPEN = ".board .one";
 
 /**
@@ -45,10 +46,13 @@ export function useLight({ text, shown, from, pending, target, editor }: Options
     if (at) setPart(at);
   };
   const read = (box: HTMLTextAreaElement) => {
-    const line = box.value.slice(0, box.selectionStart).split("\n").length;
+    const line = lineAt(box.value, box.selectionStart);
     setCaret(line);
     point(line);
   };
+
+  // An action can move the caret's line while the focus is elsewhere.
+  useEffect(() => setCaret((c) => c && lineAt(text, editor.current!.selection()[0])), [text, editor]);
 
   // Pointing at a part of the open screen.
   useEffect(() => {

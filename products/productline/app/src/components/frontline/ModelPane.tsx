@@ -103,9 +103,9 @@ function lineUnder(e: React.PointerEvent): number {
  * # Performance & Risk Budget
  * - Tier: P1 (holds the editor, which runs on every key)
  * - Complexity: O(l) per render where l = lines, plus the editor's
- * - Cyclomatic Complexity (CC): 10 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 11 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 80%
- * - CRAP Score: 10.0 at full coverage; threshold <= 15
+ * - CRAP Score: 11.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function ModelPane({ name, text, shown, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
@@ -121,7 +121,7 @@ export function ModelPane({ name, text, shown, from, pending, wrote, target, err
         <p className="note" id="model-note">Paste or edit an eventline model; frontline reads it as you type.</p>
         <p className="key"><span className="k k--ok" />on a screen <span className="k k--gap" />not covered</p>
         {/* The mock opens a screen by a click on its line; in an editor a click places the caret (spec 081 FR-022). */}
-        <button type="button" className="btn show" disabled={!place?.screen} title={place?.name} onClick={() => onShow(place!.screen!, place!.state!, { line: place!.line })}>
+        <button type="button" className="btn show" disabled={pane.hidden || !place?.screen} title={place?.name} onClick={() => onShow(place!.screen!, place!.state!, { line: place!.line })}>
           Show {place?.name ?? "this line's screen"}
         </button>
         {/* The editor says where the caret is for some keys only, so these listen around it. */}

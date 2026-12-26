@@ -66,6 +66,19 @@ test("a hidden model leaves the tab order, is remembered, and actions and Undo s
   await expect(handle(page)).toBeVisible();
 });
 
+test("a pane hidden with the caret in an element leaves the tab order too", async ({ page }) => {
+  await model(page).evaluate((box: HTMLTextAreaElement) => { box.focus(); const at = box.value.indexOf("openInvoice("); box.setSelectionRange(at, at); });
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: "Show InvoicesPage" })).toBeEnabled();
+  await page.getByRole("button", { name: "Hide model" }).click();
+  await expect(page.locator("#model-pane .show")).toBeDisabled();
+  await page.locator(".cover").getByRole("button", { name: /^Put it on InvoiceStatusScreen/ }).first().click();
+  await expect(page.locator("#cover-h")).toHaveText("5 gaps");
+  expect(await page.locator("#model-pane").evaluate((el) => [...el.querySelectorAll<HTMLElement>("button, a, input, textarea")].filter((x) => x.tabIndex >= 0 && !(x as HTMLButtonElement).disabled).length)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+});
+
 test("undo keys do nothing in full screen, and undo still works after it", async ({ page }) => {
   const text = await model(page).inputValue();
   await page.locator(".cover").getByRole("button", { name: /^Put it on InvoiceStatusScreen/ }).first().click();
