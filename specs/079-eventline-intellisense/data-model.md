@@ -6,6 +6,7 @@
 |---|---|---|
 | Start of a statement | templates; actors, services, events | actors and services as they are; the writer types `->` |
 | After `in` | boundaries | their keys |
+| After `policy Name =` | events | the name |
 | `on [`, a read model's sources | events; `#` offers the event's tags in a command's `on` | the name |
 | `from [` | read models | the name |
 | A branch's or rule's `[ ]`, scenario `given` and `then` | events | the name |

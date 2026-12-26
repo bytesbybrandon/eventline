@@ -207,5 +207,5 @@
     return edit(a, text.length - b, next.slice(a, next.length - b), Math.min(at + col, lineEnd(next, at)));
   }
 
-  return { INDENT: INDENT, inBlock: inBlock, replaceAll: replaceAll, onEnter: onEnter, onTab: onTab, onType: onType, onBackspace: onBackspace, matchBracket: matchBracket };
+  return { INDENT: INDENT, comments: comments, inBlock: inBlock, replaceAll: replaceAll, onEnter: onEnter, onTab: onTab, onType: onType, onBackspace: onBackspace, matchBracket: matchBracket };
 });

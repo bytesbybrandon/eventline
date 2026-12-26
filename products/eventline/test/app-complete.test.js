@@ -9,9 +9,10 @@ test('two typed characters suggest matching names and snippets', () => {
   assert.deepEqual(r.items.map((i) => i.label), ['visit-logged', 'view']);
   assert.deepEqual([r.from, r.to], [0, 2]);
 });
-test('one character suggests nothing unless forced', () => {
-  assert.equal(suggest({ text: 'v', caret: 1, names: [], forced: false }), null);
-  assert.ok(suggest({ text: 'v', caret: 1, names: [], forced: true }).items.length);
+test('one character opens the list in a known place, and an empty word only when forced', () => {
+  assert.deepEqual(suggest({ text: 'v', caret: 1, names: [], forced: false }).items.map((i) => i.label), ['view']);
+  assert.equal(suggest({ text: '', caret: 0, names: [], forced: false }), null);
+  assert.ok(suggest({ text: '', caret: 0, names: [], forced: true }).items.length);
 });
 test('hyphenated event names complete as one word', () => {
   const r = suggest({ text: 'on [item-ad', caret: 11, names: [{ label: 'item-added', kind: 'event' }], forced: false });
@@ -38,14 +39,14 @@ test('snippets report where the caret goes', () => {
   const sys = SNIPPETS.find((i) => i.label === 'system');
   assert.equal(sys.insert, 'system  {\n  external: name (role)\n}');
 });
-test('namesFrom lists each model name once', () => {
+test('namesFrom lists each model name once per kind', () => {
   assert.deepEqual(namesFrom(null), []);
   const model = {
     events: new Map([['a-b', {}]]),
     commands: [{ name: 'go' }, { name: 'go' }],
     views: [{ name: 'v' }], boundaries: [{ name: 'B' }], actors: [{ name: 'a-b' }],
   };
-  assert.deepEqual(namesFrom(model).map((n) => n.kind + ':' + n.label), ['event:a-b', 'command:go', 'read model:v', 'boundary:B']);
+  assert.deepEqual(namesFrom(model).map((n) => n.kind + ':' + n.label), ['event:a-b', 'command:go', 'read model:v', 'boundary:B', 'actor:a-b']);
 });
 test('readmodel has a snippet', () => {
   assert.ok(SNIPPETS.some((s) => s.label === 'readmodel'));
@@ -66,14 +67,14 @@ test('service has a snippet and declared services are offered as names', () => {
   assert.equal(s.insert, 'service  { team: name }', 'the service snippet suggests the one attribute with a meaning');
   assert.equal(s.caretOffset, 8);
   assert.equal(suggest({ text: 'serv', caret: 4, names: [], forced: false }).items[0].label, 'service');
-  assert.deepEqual(namesFrom({ services: [{ name: 'Billing' }] }), [{ label: 'Billing', kind: 'service' }]);
+  assert.deepEqual(namesFrom({ services: [{ name: 'Billing' }] }).map((n) => [n.label, n.kind]), [['Billing', 'service']]);
 });
 
-test('service kind: after kind: inside a service only the allowed values are offered, from one character', () => {
+test('service kind: after kind: inside a service only the allowed values are offered, at once', () => {
   const at = (text, forced) => suggest({ text, caret: text.length, names: [{ label: 'Billing', kind: 'service' }], forced });
   const labels = (r) => r && r.items.map((i) => [i.label, i.kind]);
   assert.deepEqual(labels(at('service Billing { kind: ', true)), [['api', 'service kind'], ['gateway', 'service kind'], ['scheduler', 'service kind'], ['worker', 'service kind']]);
-  assert.equal(at('service Billing { kind: ', false), null, 'nothing unforced with no prefix');
+  assert.equal(at('service Billing { kind: ', false).items.length, 4, 'a few fixed values open with no prefix');
   const s = at('service Billing { team: payments, kind: s', false);
   assert.deepEqual(labels(s), [['scheduler', 'service kind']], 'one character is enough, and no names or snippets');
   assert.deepEqual([s.from, s.to, s.items[0].insert, s.items[0].caretOffset], [40, 41, 'scheduler', 9]);
@@ -95,5 +96,5 @@ test('service kind: the values come from lib/keywords.js, not a copy', () => {
 test('nothing is offered inside an annotation name, namespaced or not', () => {
   const names = [{ label: 'policyX', kind: 'command' }];
   for (const text of ['user -> go() @arch.po', 'user -> go() @my-tool.po', 'user -> go() @po']) assert.equal(suggest({ text, caret: text.length, names, forced: true }), null, text);
-  assert.ok(suggest({ text: 'user -> go() po', caret: 15, names, forced: false }).items.length);
+  assert.equal(suggest({ text: 'user -> go() po', caret: 15, names, forced: false }), null, 'and no template where no statement can start');
 });

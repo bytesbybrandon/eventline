@@ -11,7 +11,7 @@
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(1) to attach; each key is O(L + N log N) through suggest and the editing functions, L = line length, N = names (derived by reading the code)
+   * - Complexity: O(1) to attach; each key is O(t + N log N) through namesAt, suggest and the editing functions, t = characters, N = names (derived by reading the code)
    * - Cyclomatic Complexity (CC): 1 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 1.0 measured; threshold <= 10
@@ -38,7 +38,7 @@
     textarea.setAttribute('aria-controls', id);
     textarea.setAttribute('aria-expanded', 'false');
 
-    var names = [];   // from the last parse that worked
+    var last = null;  // the last model that parsed, for names when nothing else gives them
     var result = null, active = 0, inserting = false;
     var escAt = 0;    // when Esc was pressed with the popup closed; a Tab soon after leaves the editor
 
@@ -94,9 +94,9 @@
 
     function open(forced) {
       if (textarea.readOnly || textarea.selectionStart !== textarea.selectionEnd) return close();
-      var model = getModel();
-      if (model) names = complete.namesFrom(model);
-      var r = complete.suggest({ text: textarea.value, caret: textarea.selectionStart, names: names, forced: forced });
+      last = getModel() || last;
+      var at = { text: textarea.value, caret: textarea.selectionStart, parse: root.eventline.parse, last: last };
+      var r = complete.suggest({ text: at.text, caret: at.caret, names: function () { return complete.namesAt(at); }, forced: forced });
       if (!r) return close();
       result = r; active = 0; paint();
     }
@@ -186,7 +186,7 @@
     textarea.addEventListener('mousedown', close);
     textarea.addEventListener('scroll', onScroll);
     textarea.addEventListener('compositionstart', close);
-    function forget() { names = []; close(); } // another model was opened; its names must not be offered
+    function forget() { last = null; close(); } // another model was opened; its names must not be offered
     textarea.addEventListener('eventline:replaced', forget);
     var MATCH_ON = ['keyup', 'mouseup', 'input', 'focus', 'select'];
     MATCH_ON.forEach(function (t) { textarea.addEventListener(t, paintMatch); });

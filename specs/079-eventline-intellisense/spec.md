@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft, for spec review together with [plan.md](plan.md)
+**Status**: Approved with [plan.md](plan.md) by the team lead, 2026-12-25
 
 **Input**: "Autocomplete and suggestions, intellisense, in eventline" (owner, 2026-12-25).
 
@@ -170,6 +170,7 @@ A finding with one safe fix has a button that makes it.
   The docs' annotation and keyword tables MUST be generated from it, MUST replace the sentences that say the same today, and a test MUST fail when they differ; the longer sections and the glossary stay, and the tables link to them.
 - **FR-012**: The checks for `@trigger`, `@query`, `@confidence`, `@hotspot` and `service` kinds, and the parser's for `@update` and `@split`, MUST read their allowed values from the table, with the same findings and messages as before.
 - **FR-013**: Help MUST be reachable by keyboard and by a visible button, MUST show nothing the table or the model does not hold, and MUST NOT move the caret.
+  F1 MUST be taken from the browser only while the editor has focus, and the button MUST work on a phone.
 
 ### Sharing
 
@@ -189,6 +190,7 @@ A finding with one safe fix has a button that makes it.
 
 - **FR-040**: The catalogue MUST say which rules have a fix, and what a check reports MUST NOT change.
 - **FR-041**: Each fix MUST be tested on its rule's bad example: applied, the finding is gone, no other appears, and the rest of the text is unchanged.
+  Where a fix would leave a text the parser refuses or a new finding, such as an `always-repeated` event that is alone in its branch, there MUST be no button.
 
 ## Success Criteria *(mandatory)*
 

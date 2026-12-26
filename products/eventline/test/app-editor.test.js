@@ -40,13 +40,14 @@ require('../site/app/editor.js');
 
 const MODEL = 'user -> addItem(cartId) in Cart(cartId)\n  --[default]--> [item-added { cartId }]\nuser -> removeItem(cartId) in Cart(cartId)\n  --[default]--> [item-removed { cartId }]\n';
 
-function setup(value = '', caret = value.length, model = parse(MODEL)) {
+function setup(value = '', caret = value.length, model = parse(MODEL), parseText = null) {
   const host = new El('div');
   const ta = new El('textarea');
   Object.assign(ta, { parentNode: host, value, readOnly: false, selectionStart: caret, selectionEnd: caret });
   ta.setSelectionRange = (s, e) => { ta.selectionStart = s; ta.selectionEnd = e; };
   ta.focus = () => { document.activeElement = ta; };
   ta.focus();
+  window.eventline = { parse: parseText || (() => model) }; // the names of the model, whatever the text says
   const ed = window.EventlineEditor.attach(ta, () => model);
   const pop = host.children[0];
   const key = (k, mods = {}) => {
@@ -183,4 +184,16 @@ test('typing opens the popup unless an input method is composing', () => {
   assert.equal(open(), false);
   ta.dispatch('input', {});
   assert.equal(open(), true);
+});
+
+test('a text that never parsed offers the names of its other statements, and another model\'s names are gone (spec 079 row 11)', () => {
+  const { ta, pop, key, open } = setup(`boundary Cart(cartId)\n${MODEL}user -> clearCart(cartId) in C`, undefined, null, parse);
+  key(' ', { ctrlKey: true });
+  assert.deepEqual(pop.children.map((li) => li.children[0]), ['Cart(cartId)']);
+  assert.equal(pop.children[0].children[1].textContent, 'boundary, line 1');
+  ta.dispatch('eventline:replaced');
+  ta.value = 'user -> clearCart(cartId) in C';
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  key(' ', { ctrlKey: true });
+  assert.equal(open(), false);
 });
