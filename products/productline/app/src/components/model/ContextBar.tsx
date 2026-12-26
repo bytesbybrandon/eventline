@@ -13,9 +13,9 @@ interface FinderProps {
  * # Performance & Risk Budget
  * - Tier: P2 (every key in the field)
  * - Complexity: O(N) where N = names of the model
- * - Cyclomatic Complexity (CC): 9 in the keys, measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 10 in the keys, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 9.0 at full coverage; threshold <= 25
+ * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function Finder({ names, onFind, onTold }: FinderProps) {
@@ -102,9 +102,9 @@ const PREFIX = "in:";
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(C) where C = contexts
- * - Cyclomatic Complexity (CC): 5 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function ContextBar({ rows, shown, onOpen, ...finder }: FinderProps & { rows: ContextRow[]; shown: Shown; onOpen: (context: Shown) => void }) {

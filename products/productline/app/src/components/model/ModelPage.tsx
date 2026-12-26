@@ -88,14 +88,14 @@ function Edge({ value, onChange, controls }: { value: number; onChange: (percent
 }
 
 /**
- * The Model page (spec 078 User Stories 1, 2 and 4): the text, the edge and the drawing, and what goes between the two.
+ * The Model page (spec 078 User Stories 1, 2, 4 and 5): the text, the edge and the drawing, and what goes between the two.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 11 measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts, drawing-lines.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 11.0 at full coverage; threshold <= 25
+ * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts and layout.spec.ts reach each branch; target >= 70%
+ * - CRAP Score: 13.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {

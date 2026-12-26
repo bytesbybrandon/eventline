@@ -39,9 +39,9 @@ export const isLarge = (rows: ContextRow[]) => contextsIn(rows).length > 1 && ro
  * # Performance & Risk Budget
  * - Tier: P1 (once per model read)
  * - Complexity: O(C) where C = contexts
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 7 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/contexts-view.test.ts; target >= 80%
- * - CRAP Score: 6.0 at full coverage; threshold <= 15
+ * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function shownIn(rows: ContextRow[], choice?: Choice): Shown {
@@ -88,9 +88,9 @@ const boxId = (list: Named[], x: Named) => (new Set(list.filter((y) => y.name ==
  * # Performance & Risk Budget
  * - Tier: P2 (once per name asked for)
  * - Complexity: O(S) where S = statements
- * - Cyclomatic Complexity (CC): 10 measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 9 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/contexts-view.test.ts; target >= 80%
- * - CRAP Score: 10.0 at full coverage; threshold <= 15
+ * - CRAP Score: 9.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function placeOf(model: Drawable, name: string, home: string, rows: ContextRow[]): Place | null {

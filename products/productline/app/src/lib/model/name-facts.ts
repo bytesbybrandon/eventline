@@ -57,9 +57,9 @@ function ofPolicies(ps: Policy[]): Fact[] {
  * # Performance & Risk Budget
  * - Tier: P2 (once per selection, while the panel is open)
  * - Complexity: O(S) where S = statements
- * - Cyclomatic Complexity (CC): 6 measured with ESLint's complexity rule; target <= 12
+ * - Cyclomatic Complexity (CC): 5 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/name-facts.test.ts; target >= 80%
- * - CRAP Score: 6.0 at full coverage; threshold <= 15
+ * - CRAP Score: 5.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function factsOf(m: Drawable, name: string, line?: number): Fact[] {

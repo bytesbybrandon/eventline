@@ -7,7 +7,7 @@
 PR A puts eventline's drawing beside the text in `products/productline/app`.
 The engine and the drawing pane load in one chunk after the page.
 Decisions are pure functions in `src/lib/model/`, the engine stays behind `src/lib/eventline-app.ts`, one hook holds the view, and the components render.
-PR B and PR C are outlined at the end and get their own detail when they start.
+PR B has its own part after PR A's; PR C and PR D are outlined at the end and get their own detail when they start.
 [research.md](research.md) holds the measurements and the choices; [parity.md](parity.md) holds the mock-to-page table and the differences from slice 1.
 
 ## Technical Context
@@ -127,9 +127,42 @@ Counted from the design; measured with ESLint before the pull request.
 About 1,000 lines of app code, 350 of unit tests and 450 of e2e in PR A, beside this spec.
 All of slice 2 in one pull request would be about twice that.
 
-## PR B, C and D in outline
+## PR B: large models and links
 
-- **PR B**: `src/lib/model/contexts-view.ts` (large or not, what to open on, what is drawn after an edit, neighbours, name matches), `ContextBar.tsx`, `ContextOverview.tsx`, `NamePanel.tsx` with its facts from `name-facts.ts`, links in `board-view.ts`, and a large fixture written by a script in the manner of `make-model-30k.mjs`.
+Measured on `598edf9`, 2026-12-25: `/` 271.82 kB from 270.40 kB, the drawing's chunk 67.93 kB from 65.18 kB.
+
+```text
+products/productline/app/
+├── src/lib/model/contexts-view.ts           large or not, what is drawn after an edit, a line's context, name matches, a name's place
+├── src/lib/model/name-facts.ts              what the model says about a name
+├── src/lib/model/board-view.ts              + the engine's options with a context or links, and where a link leads
+├── src/hooks/use-model-view.ts              + context, links and unfolded in the view
+├── src/components/model/use-places.ts       which part is drawn, and the ways to a context, a name or a link's target
+├── src/components/model/ContextBar.tsx      lazy: the Context list, the contexts beside, Find a name
+├── src/components/model/ContextOverview.tsx lazy: the cards
+├── src/components/model/NamePanel.tsx       lazy: the folding panel
+├── scripts/make-model-large.mjs             writes the 72 kB fixture from the mock's own generator
+└── e2e-productline/{contexts,links}.spec.ts
+```
+
+1. `use-places.ts` is beside the components and not in `src/hooks/`, so no build rule has to name it: `src/components/model` is already kept out of the other two builds.
+2. The choice is kept with the names of the contexts there were, so a context whose name is retyped is the one in its place, and a pasted model that shares none of them opens as a new one.
+3. A name's box id is worked out from the model, so asking for one needs no drawing first; after the drawing arrives, a box that is not in it is said to be missing.
+4. The engine writes a link inside its box. A box is a button here, which must not hold a link, so the badge is moved beside its box and pressing the box presses the badge.
+5. Links point at the names of the downloaded files, so they also work between downloads kept in one folder.
+6. The larger fixture of PR A has several contexts and more than 60 names, so the timing specs choose Everything first and still measure all of it.
+
+| Function | File | CC measured | Limit |
+|---|---|---|---|
+| `shownIn`, `placeOf`, `contextAt` | `contexts-view.ts` | 7, 9, 4 | 12 |
+| `factsOf` and its parts | `name-facts.ts` | 5, 3 | 12 |
+| `usePlaces`, its largest function | `use-places.ts` | 3, 6 | 15 |
+| `ModelBoard` | `ModelBoard.tsx` | 15 | 15 |
+| `ModelPage` | `ModelPage.tsx` | 13 | 15 |
+| Largest of `ContextBar`, `NamePanel`, `BoardCanvas` | | 10, 10, 9 | 15 |
+
+## PR C and D in outline
+
 - **PR C**: `src/lib/model/findings.ts` (order, counts, worst severity by line, findings by box, each rule's fix), `Findings.tsx` under the text, marks in the editor's margin and badges on the drawing.
 - **PR D, the mock's look**: the mock's colours, type, header and project heading, as token values and styles; A to C take colours only from tokens so D stays small.
 - B and C use the adapter, the hook and the pure files of PR A, and add no import of their own.

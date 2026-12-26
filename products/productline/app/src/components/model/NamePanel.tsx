@@ -19,9 +19,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(S) per selection while open, where S = statements
- * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 10 measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 10.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 export function NamePanel({ model, box, line, open, onFold }: Props) {

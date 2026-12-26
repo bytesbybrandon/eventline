@@ -15,9 +15,9 @@ const NO_ROWS: ContextRow[] = [];
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(M) per model read, where M = its size: the engine's contexts; O(B) per drawing where B = boxes
- * - Cyclomatic Complexity (CC): each function on its own: the hook 5, drawn 6, find 7, the rest at most 3; measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): each function on its own: the hook 3, find 6, go and arrive 5, the rest at most 4; measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's hooks; e2e contexts.spec.ts and links.spec.ts reach each branch; target >= 70%
- * - CRAP Score: at most 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: at most 6.0 at full coverage; threshold <= 25
  * - Caching: the contexts, on the model
  */
 export function usePlaces(engine: DrawingEngine | null, model: Drawable | null, v: ModelView) {

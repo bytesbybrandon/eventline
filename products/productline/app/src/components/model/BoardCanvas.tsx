@@ -66,9 +66,9 @@ function takeLinks(svg: SVGSVGElement) {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(E) where E = elements of the drawing
- * - Cyclomatic Complexity (CC): 7 measured with ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 3, and 9 in takeLinks, measured with ESLint's complexity rule; target <= 15
  * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing.spec.ts reaches each branch; target >= 70%
- * - CRAP Score: 7.0 at full coverage; threshold <= 25
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function read(text: string, seq: number): Drawn {
@@ -113,9 +113,9 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(E) per drawing, hover or selection, where E = its elements; O(1) per zoom step
- * - Cyclomatic Complexity (CC): each inner function on its own: the wheel 8, the keys 8, the reveal 7, the rest at most 8; measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing-lines.spec.ts and drawing-tools.spec.ts reach each branch; target >= 70%
- * - CRAP Score: at most 8.0 at full coverage; threshold <= 25
+ * - Cyclomatic Complexity (CC): each inner function on its own: the reveal 9, the wheel, the keys and the press 8, the rest at most 8; measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e drawing-lines.spec.ts, drawing-tools.spec.ts and links.spec.ts reach each branch; target >= 70%
+ * - CRAP Score: at most 9.0 at full coverage; threshold <= 25
  * - Caching: the drawing read, on its text
  */
 export function BoardCanvas(props: Props) {
