@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ProjectTab } from "@/hooks/use-project";
 import type { Diagram } from "@/lib/model/board-view";
 import type { Zoom } from "@/lib/model/board-zoom";
+import type { Choice } from "@/lib/model/contexts-view";
 import { sideOf } from "@/lib/model/side";
 import { prefKey, type Preference } from "@/lib/preferences";
 import { reportError } from "@/lib/report-error";
@@ -12,8 +13,14 @@ export interface View {
   selected: string | null;
   diagram: Diagram;
   zoom: Zoom;
+  /** The context, the overview or everything; undefined until a model decides. */
+  context?: Choice;
+  /** Links between the diagrams are drawn. */
+  links: boolean;
+  /** The panel under the drawing is open. */
+  unfolded: boolean;
 }
-const START: View = { selected: null, diagram: "eventmodel", zoom: 1 };
+const START: View = { selected: null, diagram: "eventmodel", zoom: 1, links: false, unfolded: false };
 
 export type ModelView = ReturnType<typeof useModelView>;
 

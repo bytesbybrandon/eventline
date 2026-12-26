@@ -96,7 +96,7 @@ test("the skip link goes to the text, and shows it when it is hidden", async ({ 
 test("the switch shows the Model or archline's workspace, with the same text and choices", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId("side-switch")).toHaveCount(0);
-  await page.getByRole("button", { name: "Light board" }).click();
+  await page.getByRole("button", { name: "Light drawing" }).click();
   await box(page, "cmd:refundInvoice").click();
   await addArchitecture(page).click();
   await expect(nodes(page).first()).toBeVisible();
@@ -107,7 +107,7 @@ test("the switch shows the Model or archline's workspace, with the same text and
   await expect(side(page, "Model")).toBeFocused();
   await expect(board(page)).toBeVisible();
   await expect(nodes(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Light board" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Light drawing" })).toHaveAttribute("aria-pressed", "true");
   expect(await selected(page)).toEqual(["cmd:refundInvoice"]);
   await expect(page.getByTestId("saved-state")).toHaveAttribute("data-state", "Saved");
 });

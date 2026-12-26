@@ -1,13 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { EditorHandle } from "@/components/model/ModelEditor";
+import { usePlaces } from "@/components/model/use-places";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
 import { useChoice, type ModelView } from "@/hooks/use-model-view";
 import type { ProjectTab } from "@/hooks/use-project";
 import { blockSpans, loadEngine } from "@/lib/eventline-app";
-import { boxAt, linesOf, litLines, renamed, type Box } from "@/lib/model/board-lines";
+import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
+import { contextAt, type Shown } from "@/lib/model/contexts-view";
 import { SPLIT, splitKey, splitOf } from "@/lib/model/split";
 import { reportError } from "@/lib/report-error";
 import "./model-page.css";
@@ -101,29 +103,31 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
   const editor = useRef<EditorHandle>(null);
   const [split, saveSplit] = useChoice("split");
   const [drawing, retry] = useDrawing();
-  const [boxes, setBoxes] = useState<Box[]>([]);
   const text = p.record.text;
   const model = p.names as Drawable | null;
+  const places = usePlaces(typeof drawing === "object" ? drawing.engine : null, model, v);
+  const { boxes, shown } = places;
   const percent = splitOf(split === null ? NaN : Number(split));
 
   const box = boxes.find((b) => b.id === v.selected);
   const ranges = useMemo(() => (box ? linesOf(box, p.namesText, blockSpans(p.namesText)) : []), [box, p.namesText]);
   const lit = useMemo(() => litLines(ranges, text, p.namesText), [ranges, text, p.namesText]);
 
-  // The box the caret is in, unless the text is ahead of the drawing (FR-022).
-  const atCaret = (among: Box[]) => {
-    const caret = editor.current?.caret() ?? null;
-    return caret === null || text !== p.namesText ? undefined : boxAt(among, text, caret, model?.actors);
-  };
+  // Where the caret is, unless the text is ahead of the drawing (FR-022).
+  const caretNow = () => (text === p.namesText ? (editor.current?.caret() ?? null) : null);
   const follow = () => {
-    const id = atCaret(boxes);
-    if (id !== undefined) v.change({ selected: id });
+    const caret = caretNow();
+    if (caret === null) return;
+    const id = boxAt(boxes, text, caret, model?.actors);
+    // A statement of another context is drawn there; the drawing then finds the box at the caret itself.
+    const there = shown && model ? contextAt(model, text.slice(0, caret).split("\n").length) : undefined;
+    if (there && there !== shown) places.open(there);
+    else v.change({ selected: id });
   };
   // A new drawing: the caret wins while the text has the focus, else the selected box is kept, under its new name too.
   const drawn = (now: Box[]) => {
-    const id = atCaret(now);
-    v.change({ selected: id !== undefined ? id : v.selected && renamed(boxes, now, v.selected) });
-    setBoxes(now);
+    const caret = caretNow();
+    places.drawn(now, caret === null ? undefined : boxAt(now, text, caret, model?.actors));
   };
   // The first line of a box that was just pressed, or of the selected one when the text comes back (FR-023).
   const [asked, setAsked] = useState(0);
@@ -133,6 +137,21 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     // Only when asked: typing moves the lines too, and must not scroll the text.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, textless]);
+
+  // A line of the text that was drawn, wherever it is now.
+  const showLine = (line?: number) => {
+    const now = line && litLines([[line, line]], text, p.namesText)[0];
+    if (now) editor.current?.reveal(now);
+  };
+  const open = (context: Shown) => {
+    places.open(context);
+    showLine(model?.contexts.find((c) => c.name === context)?.line);
+  };
+  const find = (name: string) => {
+    const { box: found, line } = places.find(name);
+    const lines = found ?? { id: "", kind: "event", label: name, lines: line ? [[line, line]] : [] };
+    showLine(linesOf(lines as Box, p.namesText, blockSpans(p.namesText))[0]?.[0]);
+  };
 
   return (
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
@@ -174,8 +193,13 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
             model={model}
             error={p.status.kind === "error" ? p.status.message : null}
             v={v}
+            places={places}
+            line={ranges[0]?.[0]}
+            onOpen={open}
+            onFind={find}
             onDrawn={drawn}
             onPress={(id) => {
+              places.setTold("");
               v.change({ selected: id });
               setAsked((n) => n + 1);
             }}

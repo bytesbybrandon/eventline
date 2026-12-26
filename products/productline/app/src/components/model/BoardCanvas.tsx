@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Box, Range } from "@/lib/model/board-lines";
 import { lineage, traceWords, type Arrow } from "@/lib/model/board-trace";
-import { safeHref } from "@/lib/model/board-view";
+import { linkedBox, safeHref, type Diagram } from "@/lib/model/board-view";
 import { limit, scaleFor, STEP, wheelAxis, type Zoom } from "@/lib/model/board-zoom";
 import "./board.css";
 
 const IDLE = "Point at a box to trace its lineage. Press it to find its lines.";
-const KEYS = "Diagram. Ctrl and scroll zoom, plus and minus zoom, zero fits width, 9 fits height, arrow keys scroll.";
+const KEYS = "Drawing. Ctrl and scroll zoom, plus and minus zoom, zero fits width, 9 fits height, arrow keys scroll.";
 // A wheel's turns closer together than this are one gesture, which keeps to one axis.
 const GESTURE_MS = 150;
 const DRAG_PX = 3;
+const FLASH_MS = 1400;
 
 const boxOf = (t: EventTarget) => (t as Element).closest<SVGGElement>(".nd");
 const idOf = (el: SVGGElement) => el.dataset.of ?? el.dataset.id!;
@@ -20,6 +21,8 @@ interface Drawn {
   els: SVGGElement[];
   boxes: Map<string, Box>;
   arrows: (Arrow & { el: Element })[];
+  /** The link of a box, by the box's id in the SVG. */
+  links: Map<string, Element>;
 }
 
 const rangesOf = (lines = ""): Range[] => lines.split(",").filter(Boolean).map((r) => r.split("-").map(Number) as Range);
@@ -32,6 +35,29 @@ function asButton(el: SVGGElement) {
   el.setAttribute("tabindex", "0");
   el.setAttribute("role", "button");
   el.setAttribute("aria-label", `${el.dataset.of ? "repeat of " : ""}${el.dataset.kind} ${words}. Press Enter to find its lines in the editor.`);
+}
+
+/**
+ * The links of the boxes (spec 078 User Story 6). The engine puts each inside its box, twice: around it and as a badge.
+ * A box is a button here, which cannot hold a link, so the badge goes beside it and pressing the box presses the badge.
+ */
+function takeLinks(svg: SVGSVGElement) {
+  const links = new Map<string, Element>();
+  for (const a of svg.querySelectorAll("a")) {
+    const box = boxOf(a);
+    const href = a.getAttribute("href") ?? "";
+    if (!a.classList.contains("lnk-badge")) a.replaceWith(...[...a.childNodes].filter((n) => n.nodeName !== "title"));
+    else if (!box || !safeHref(href)) a.remove();
+    else {
+      box.after(a);
+      links.set(box.dataset.id!, a);
+      a.setAttribute("aria-label", a.querySelector("title")?.textContent ?? "Open");
+      if (linkedBox(href)) continue;
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener");
+    }
+  }
+  return links;
 }
 
 /**
@@ -49,9 +75,7 @@ function read(text: string, seq: number): Drawn {
   const own = text.replace(/(id="|url\(#)(arr|t|d)([")])/g, `$1b${seq}-$2$3`).replace('aria-labelledby="t d"', `aria-labelledby="b${seq}-t b${seq}-d"`);
   const svg = document.importNode(new DOMParser().parseFromString(own, "image/svg+xml").documentElement, true) as unknown as SVGSVGElement;
   svg.setAttribute("role", "group"); // an image cannot hold buttons
-  for (const a of svg.querySelectorAll("a")) {
-    for (const at of ["href", "xlink:href"]) if (!safeHref(a.getAttribute(at) ?? "")) a.removeAttribute(at);
-  }
+  const links = takeLinks(svg);
   const els = [...svg.querySelectorAll<SVGGElement>(".nd")];
   const boxes = new Map<string, Box>();
   const repeats = new Map<string, string>();
@@ -65,7 +89,7 @@ function read(text: string, seq: number): Drawn {
     const { from, to } = el.dataset as Record<string, string>;
     return { el, from: repeats.get(from) ?? from, to: repeats.get(to) ?? to };
   });
-  return { svg, els, boxes, arrows };
+  return { svg, els, boxes, arrows, links };
 }
 let seq = 0;
 
@@ -78,6 +102,8 @@ interface Props {
   onScale: (scale: number) => void;
   onDrawn: (boxes: Box[]) => void;
   onPress: (id: string | null) => void;
+  /** A link to a box of another diagram was followed. */
+  onLink: (diagram: Diagram, node: string | null) => void;
 }
 
 /**
@@ -129,6 +155,7 @@ export function BoardCanvas(props: Props) {
       el.classList.toggle("is-on", !!lit?.boxes.has(idOf(el)));
       el.classList.toggle("is-sel", idOf(el) === selected);
       el.setAttribute("aria-pressed", String(idOf(el) === selected));
+      drawn.links.get(el.dataset.id!)?.classList.toggle("is-on", !!lit?.boxes.has(idOf(el)));
     }
     for (const a of drawn.arrows) a.el.classList.toggle("is-on", !!lit?.arrows.has(a));
   }, [traced, selected, drawn]);
@@ -176,7 +203,13 @@ export function BoardCanvas(props: Props) {
     const pressed = byPress.current;
     byPress.current = false;
     const el = pane.current!;
-    const box = drawn.els.find((n) => n.dataset.id === selected);
+    // A link or a name can lead to a group, which is no box to select, so it flashes.
+    const group = [...drawn.svg.querySelectorAll<SVGGElement>(".gp")].find((n) => n.dataset.id === selected);
+    if (group) {
+      group.classList.add("is-flash");
+      setTimeout(() => group.classList.remove("is-flash"), FLASH_MS);
+    }
+    const box = drawn.els.find((n) => n.dataset.id === selected) ?? group;
     if (!box || pressed) return;
     const [r, b] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
     if (r.left < b.left || r.right > b.right) el.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
@@ -281,7 +314,16 @@ export function BoardCanvas(props: Props) {
         onPointerCancel={endDrag}
         onClick={(ev) => {
           if (suppress.current) return;
+          const badge = (ev.target as Element).closest(".lnk-badge");
           const box = boxOf(ev.target);
+          const link = box && drawn.links.get(box.dataset.id!);
+          if (badge) {
+            const to = linkedBox(badge.getAttribute("href")!);
+            if (!to) return; // the browser opens it
+            ev.preventDefault();
+            return props.onLink(to.diagram, to.node);
+          }
+          if (link) return void link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
           press(!box || idOf(box) === selected ? null : idOf(box));
         }}
       />
