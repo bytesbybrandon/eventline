@@ -19,16 +19,26 @@ export const OVERVIEW = null;
 export const EVERYTHING = "";
 export type Shown = string | null;
 
-/** The reader's last choice, with the contexts there were then, to follow one whose name is retyped. */
+/** The reader's last choice, with the contexts there were then, to follow one whose name is retyped, and the names, to tell another model. */
 export interface Choice {
   shown: Shown;
   among: string[];
+  names: string[];
 }
 
 const LARGE = 60;
 /** The contexts the engine can draw by themselves. */
 export const contextsIn = (rows: ContextRow[]) => rows.filter((r) => r.role).map((r) => r.name);
 export const titleOf = (name: string, rows: ContextRow[]) => (contextsIn(rows).includes(name) ? name : "Outside any context");
+
+/** The names of the statements, as often as each is written. */
+export const statementNames = (model: Drawable) => [...model.commands, ...model.views].map((s) => s.name).concat([...model.events.keys()]);
+
+/** Whether a text read now is the one that was being edited: at least half of its names were there. Another one was pasted over it otherwise. */
+function isSame(was: string[], now: string[]): boolean {
+  const had = new Set(was);
+  return now.filter((name) => had.has(name)).length * 2 >= now.length;
+}
 
 /** A model that opens on its overview (spec D8). */
 export const isLarge = (rows: ContextRow[]) => contextsIn(rows).length > 1 && rows.reduce((n, r) => n + r.commands + r.readmodels + r.events, 0) > LARGE;
@@ -38,18 +48,17 @@ export const isLarge = (rows: ContextRow[]) => contextsIn(rows).length > 1 && ro
  *
  * # Performance & Risk Budget
  * - Tier: P1 (once per model read)
- * - Complexity: O(C) where C = contexts
+ * - Complexity: O(C + S) where C, S = contexts and statements
  * - Cyclomatic Complexity (CC): 8 measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: every branch in test/contexts-view.test.ts; target >= 80%
  * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function shownIn(rows: ContextRow[], choice?: Choice): Shown {
+export function shownIn(rows: ContextRow[], names: string[], choice?: Choice): Shown {
   const now = contextsIn(rows);
   if (now.length < 2) return EVERYTHING;
   const opens = isLarge(rows) ? OVERVIEW : EVERYTHING;
-  // With none of the contexts there were, it is another model: one pasted over the first, say.
-  if (!choice?.among.some((name) => now.includes(name))) return opens;
+  if (!choice || !isSame(choice.names, names)) return opens;
   if (!choice.shown || now.includes(choice.shown)) return choice.shown;
   return choice.among.length === now.length ? now[choice.among.indexOf(choice.shown)] : opens;
 }

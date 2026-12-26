@@ -85,6 +85,20 @@ Tests come before the code they check.
 - [ ] T040 docs-steward in maintain mode, plan hash sent first
 - [ ] T041 Walk pull request B's rows in `parity.md`, with pictures beside the mock (FR-062)
 
+## Phase 9: User Story 7 (PR C)
+
+**Goal**: what eventline's checks find, how to fix it, and where it is.
+**Independent test**: compare the list with `eventline-axi validate` for each profile.
+
+- [ ] T042 [P] Tests, then `src/lib/model/findings.ts` (FR-050, FR-052)
+- [ ] T043 [US7] `src/components/model/use-findings.ts` and `Findings.tsx`, with each rule's fix and docs link (FR-051, FR-053)
+- [ ] T044 [US7] The marks in `FindingMarks.tsx` and the badges in `BoardCanvas.tsx` (FR-052)
+- [ ] T045 [US7] From a finding to its lines and box in `use-places.ts`
+- [ ] T046 Tests, then another model pasted over the last opens as a new one, in `contexts-view.ts` (FR-041)
+- [ ] T047 `e2e-productline/findings.spec.ts`, and axe and the five widths with the findings open (FR-061)
+- [ ] T048 docs-steward in maintain mode, plan hash sent first
+- [ ] T049 Walk pull request C's rows in `parity.md` (FR-062)
+
 ## Dependencies
 
 Phase 2 blocks every story.

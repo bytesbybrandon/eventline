@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { EditorHandle } from "@/components/model/ModelEditor";
+import { useFindings } from "@/components/model/use-findings";
 import { usePlaces } from "@/components/model/use-places";
 import { ModelPanel } from "@/components/productline/ModelPanel";
 import { SideSwitch } from "@/components/productline/SideSwitch";
@@ -9,13 +10,14 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { blockSpans, loadEngine } from "@/lib/eventline-app";
 import { boxAt, linesOf, litLines, type Box } from "@/lib/model/board-lines";
 import type { Drawable } from "@/lib/model/board-view";
+import { foundIn, marksOf, type Finding } from "@/lib/model/findings";
 import { contextAt, EVERYTHING, type Shown } from "@/lib/model/contexts-view";
 import { SPLIT, splitKey, splitOf } from "@/lib/model/split";
 import { reportError } from "@/lib/report-error";
 import "./model-page.css";
 
 // The drawing and eventline's engine, once per page and after it (spec 078 FR-003); after a failure, again when asked.
-const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), loadEngine()]).then(([m, engine]) => ({ Board: m.ModelBoard, engine }));
+const fetchDrawing = () => Promise.all([import("@/components/model/ModelBoard"), import("@/components/model/Findings"), loadEngine()]).then(([m, f, engine]) => ({ Board: m.ModelBoard, Findings: f.Findings, engine }));
 type Drawing = Awaited<ReturnType<typeof fetchDrawing>>;
 let loaded: Drawing | null = null;
 
@@ -88,14 +90,14 @@ function Edge({ value, onChange, controls }: { value: number; onChange: (percent
 }
 
 /**
- * The Model page (spec 078 User Stories 1, 2, 4 and 5): the text, the edge and the drawing, and what goes between the two.
+ * The Model page (spec 078 User Stories 1, 2, 4, 5 and 7): the text, the edge and the drawing, and what goes between the two.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view)
  * - Complexity: O(T) per key while a box is selected, where T = text length: its lines are followed to where they are now
- * - Cyclomatic Complexity (CC): 13 measured with ESLint's complexity rule; target <= 15
- * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts and layout.spec.ts reach each branch; target >= 70%
- * - CRAP Score: 13.0 at full coverage; threshold <= 25
+ * - Cyclomatic Complexity (CC): 14 measured with ESLint's complexity rule; target <= 15
+ * - Branch Coverage: not measured by node --test, which does not run the app's TSX; e2e contexts.spec.ts, drawing.spec.ts, drawing-lines.spec.ts, findings.spec.ts and layout.spec.ts reach each branch; target >= 70%
+ * - CRAP Score: 14.0 at full coverage; threshold <= 25
  * - Caching: the selected box's lines, on the drawing and the text
  */
 export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelView; textless: boolean; onHide: (hide: boolean) => void }) {
@@ -105,13 +107,23 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
   const [drawing, retry] = useDrawing();
   const text = p.record.text;
   const model = p.names as Drawable | null;
-  const places = usePlaces(typeof drawing === "object" ? drawing.engine : null, model, v);
-  const { boxes, shown } = places;
+  const engine = typeof drawing === "object" ? drawing.engine : null;
+  const places = usePlaces(engine, model, v);
+  const { boxes, shown, pointed } = places;
   const percent = splitOf(split === null ? NaN : Number(split));
 
   const box = boxes.find((b) => b.id === v.selected);
-  const ranges = useMemo(() => (box ? linesOf(box, p.namesText, blockSpans(p.namesText)) : []), [box, p.namesText]);
+  const ranges = useMemo(() => {
+    if (pointed?.text === p.namesText) return [pointed.range];
+    return box ? linesOf(box, p.namesText, blockSpans(p.namesText)) : [];
+  }, [pointed, box, p.namesText]);
   const lit = useMemo(() => litLines(ranges, text, p.namesText), [ranges, text, p.namesText]);
+
+  // The checks' findings, while the text parses; until then only the parser's own error is marked.
+  const waits = p.status.kind === "error";
+  const { checked, findings } = useFindings(engine, model, v.profile, waits);
+  const found = useMemo(() => marksOf(findings, text, p.namesText), [findings, text, p.namesText]);
+  const badges = useMemo(() => foundIn(boxes, findings), [boxes, findings]);
 
   // Where the caret is, unless the text is ahead of the drawing (FR-022).
   const caretNow = () => (text === p.namesText ? (editor.current?.caret() ?? null) : null);
@@ -122,7 +134,7 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     // A statement of another context is drawn there; the drawing then finds the box at the caret itself.
     const there = shown !== EVERYTHING && model ? contextAt(model, text.slice(0, caret).split("\n").length) : undefined;
     if (there && there !== shown) places.open(there);
-    else v.change({ selected: id });
+    else places.select(id);
   };
   // A new drawing: the caret wins while the text has the focus, else the selected box is kept, under its new name too.
   const drawn = (now: Box[]) => {
@@ -143,6 +155,11 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     const now = line && litLines([[line, line]], text, p.namesText)[0];
     if (now) editor.current?.reveal(now);
   };
+  const point = (f: Finding) => {
+    places.point(f, p.namesText);
+    showLine(f.line!);
+    document.getElementById("model")!.scrollIntoView(); // on a phone the list is far below the text
+  };
   const open = (context: Shown) => {
     places.open(context);
     showLine(model?.contexts.find((c) => c.name === context)?.line);
@@ -157,7 +174,11 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
     <div className="model-page" data-text={textless ? "hidden" : "shown"} style={{ "--mp-text": `${percent}%` } as React.CSSProperties}>
       <section id="model" tabIndex={-1} aria-label="The model's text" className="mp-text" hidden={textless}>
         <div id={textId} className="mp-fill">
-          <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={typeof drawing === "object"} />
+          <ModelPanel p={p} editor={editor} lit={lit} litName={box?.label.replace(/\(.*/, "")} onCaret={follow} drawn={!!engine} found={found}>
+            {typeof drawing === "object" && (
+              <drawing.Findings engine={drawing.engine} findings={checked} waits={waits} profile={v.profile} onProfile={(profile) => v.change({ profile })} onPoint={point} />
+            )}
+          </ModelPanel>
         </div>
       </section>
       {!textless && <Edge value={percent} onChange={(n) => saveSplit(String(n))} controls="model" />}
@@ -194,13 +215,13 @@ export function ModelPage({ p, v, textless, onHide }: { p: ProjectTab; v: ModelV
             error={p.status.kind === "error" ? p.status.message : null}
             v={v}
             places={places}
+            badges={badges}
             line={ranges[0]?.[0]}
             onOpen={open}
             onFind={find}
             onDrawn={drawn}
             onPress={(id) => {
-              places.setTold("");
-              v.change({ selected: id });
+              places.select(id);
               setAsked((n) => n + 1);
             }}
           />

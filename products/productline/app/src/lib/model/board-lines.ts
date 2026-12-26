@@ -50,9 +50,15 @@ function eventAt(boxes: Box[], text: string, caret: number): string | null {
   return boxes.find((b) => b.id === `evt:${word}`)?.id ?? null;
 }
 
+/** The smallest statement around a line, if the drawing has it. A processor wins over an implied read model on the same lines. */
+export function statementAt(boxes: Box[], n: number): string | null {
+  const size = (b: Box) => Math.min(...b.lines.filter((r) => inside(n, [r])).map(([from, to]) => to - from));
+  const around = boxes.filter((b) => b.kind !== "actor" && b.kind !== "external" && inside(n, b.lines));
+  return around.reduce<Box | null>((a, b) => (!a || size(b) < size(a) || (size(b) === size(a) && b.kind === "policy") ? b : a), null)?.id ?? null;
+}
+
 /**
  * The box at the caret: an event on its name, an actor on the line that declares it, else the smallest statement around it.
- * A processor wins over an implied read model on the same lines.
  *
  * # Performance & Risk Budget
  * - Tier: P1
@@ -66,10 +72,8 @@ export function boxAt(boxes: Box[], text: string, caret: number, actors: { name:
   const event = eventAt(boxes, text, caret);
   if (event) return event;
   const n = lineAt(text, caret);
-  const size = (b: Box) => Math.min(...b.lines.filter((r) => inside(n, [r])).map(([from, to]) => to - from));
-  const around = boxes.filter((b) => b.kind !== "actor" && b.kind !== "external" && inside(n, b.lines));
-  const best = around.reduce<Box | null>((a, b) => (!a || size(b) < size(a) || (size(b) === size(a) && b.kind === "policy") ? b : a), null);
-  if (best) return best.id;
+  const best = statementAt(boxes, n);
+  if (best) return best;
   const actor = actors.find((a) => a.line === n)?.name;
   return (actor && boxes.find((b) => b.kind === "actor" && b.label === actor)?.id) || null;
 }
