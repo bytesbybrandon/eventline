@@ -1,30 +1,16 @@
 {
   "schemaVersion": 1,
-  "plan_hash": "d98ecd4ce661bced00c86098a72d8edd806091b116c032eee653a520d80ac198",
-  "source_fingerprint": "ce66a21b0cb31567f66d0867bedc5e400203645f0594121a69a9e234e0545e29",
-  "checkpoint_hash": "ba7d698ba49facffeba8c92f832aeeb2e47f251cfc7fab59dd3fdc7c47901c35",
+  "plan_hash": "1ad77ab40568c43043b27c48a7bcb616f30965d590b9b7734678df4f207c3141",
+  "source_fingerprint": "c4dbe4fb23c2fe4f4f9fa9e54f9caa76a099e7ac4b9ec068849799a02bd56768",
+  "checkpoint_hash": "9d24ac7461ac82e84ccfc8f3b7fcfc0567e74e02517f7a12e128a76f1886b7f5",
   "status": "verified",
   "operations": [
     {
       "id": "OP-001",
       "type": "edit",
-      "path": "products/frontline/README.md",
+      "path": "products/productline/app/PERFORMANCE-STANDARDS.md",
       "status": "completed",
-      "output_hash": "38f38364a751662ed2f0292dcea7ae98ce001761608d8d005169eb106751d324"
-    },
-    {
-      "id": "OP-002",
-      "type": "edit",
-      "path": "products/frontline/PERFORMANCE-STANDARDS.md",
-      "status": "completed",
-      "output_hash": "c453cbdb0359b71d9c2817e929b02032067b6953a41398f196bfe43836824c83"
-    },
-    {
-      "id": "OP-003",
-      "type": "edit",
-      "path": "specs/068-frontline/contract.md",
-      "status": "completed",
-      "output_hash": "98e3f3470bdc056ed0447b7479a449072890c54224014c84812385212cad661b"
+      "output_hash": "cd7170d9afede5e48fb699ddb4dd8d834e413b7f14699300d924c0de6bf08e83"
     }
   ]
 }
