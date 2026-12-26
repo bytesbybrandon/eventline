@@ -8,9 +8,11 @@ The owner decided on 2026-12-25 that frontline keeps its own saved models, apart
 
 ## The idea
 
-Every model a person makes is kept from the first letter, and nothing ever replaces it.
-New, Open and a dropped file each add a model beside the others, so there is no unsaved work to lose and no question to answer.
+The request asked for undo or a warning before unsaved work is replaced.
+This spec goes one step further: a person's work is kept from their first change, and opening something else never replaces it.
+New, Open and a dropped file each add a model beside the others, so a warning is needed only when the browser cannot keep the text.
 An example stays as it ships: the first change to it makes a copy, and the copy is what changes.
+The text stays in spec 074's editor, the one productline uses.
 
 ## Layout
 
@@ -35,10 +37,11 @@ The name box and Download go above the model text.
 ## What was measured first
 
 1. **An empty model parses.** It has no screens and one gap, "The model has no flow, so the prototype has no path".
-2. **A 20-line starter works.** It draws one screen, NotesPage, with no errors, and leaves two gaps that the coverage panel can close: a refusal with no message and a list with no empty text.
-3. **The engine is fast enough for big files.** 96 kB took 31 ms and 386 kB took 123 ms. Drawing the page was not timed at that size.
-4. **A file dropped on the model text reaches the page**, in Chromium.
-5. **Browsers keep about 5 MB for a site.** The tool library is 4.7 kB, so that is hundreds of models.
+2. **A 20-line starter works.** It draws one screen, NotesPage, with no errors, and leaves two gaps that the coverage panel can close: a refusal with no message and a list with no empty text. Both were closed with the panel's own code.
+3. **Big files work, and then get slow.** After the wait for typing to stop, the page showed 80 screens from 48 kB in 0.1 s, 160 from 97 kB in 0.2 s, 320 from 194 kB in 0.5 s, and 640 from 389 kB in 2.9 s. Nothing larger was timed.
+4. **The page can take a file dropped on the model text**, and the text stays as it was. Tried on today's app in Chromium with a drop made by a script, not by hand.
+5. **Browsers keep about 5 MB for an address, and all our apps share one.** eventline's, archline's and productline's saved work counts against the same 5 MB. The tool library is 4.7 kB, so there is room for hundreds of models, but only for a few of 1 MB.
+6. **eventline's app already keeps models safely**, and its store and session code work under frontline's own keys. A trial kept a copy only after a change, kept both texts when two tabs met, put a deleted model back, and left eventline's keys as they were.
 
 ## User Scenarios & Testing
 
@@ -46,7 +49,7 @@ The name box and Download go above the model text.
 
 **Independent Test**: press New model, change a line, reload, and find the model open as it was left.
 
-1. **Given** any model is open, **When** the visitor presses New model, **Then** the starter opens as "untitled", its name is selected so they can type over it, and the model that was open is still in the menu.
+1. **Given** any model is open, **When** the visitor presses New model, **Then** the starter opens, named Notes after its system, its name is selected so they can type over it, and the model that was open is still in the menu.
 2. **Given** a new model, **When** they clear the text, **Then** the page says how to begin, and does not show an error.
 3. **Given** a kept model, **When** they reload or come back another day, **Then** it opens with its name, its text and the screen that was open.
 
@@ -71,7 +74,8 @@ The name box and Download go above the model text.
 **Independent Test**: change one letter in billing, reload, and see "billing copy" open with the change and billing as it ships.
 
 1. **Given** an example, **When** the visitor types or uses an action in the coverage panel, **Then** a copy named "billing copy" is kept and open, the caret stays where it was, and Undo still works.
-2. **Given** the landing page's edited tool library, **When** the visitor opens it in the app, **Then** it is kept the same way, as "tool-library copy", so the words they wrote are safe.
+2. **Given** an example they changed before, **When** they open the example again, **Then** it is as it ships, and their copy is in the menu. Changing the example again makes a second copy.
+3. **Given** the landing page's edited tool library, **When** the visitor opens it in the app, **Then** it is kept the same way, as "tool-library copy", so the words they wrote are safe.
 
 ### User Story 5 - Delete, and take it back (Priority: P2)
 
@@ -80,23 +84,24 @@ The name box and Download go above the model text.
 
 ### Edge cases
 
-- Storage is blocked or full: the page says that this model is not kept and offers Download. Only then does opening another model, or leaving the page, ask first.
-- The same model is open in two tabs, and both change it: the tab that saves second keeps its text as a new model and says so, so neither text is lost.
-- The model is deleted in another tab while it is open here: the next change here keeps it again.
+- Storage is blocked or full: the page says that this model is not kept and offers Download. Then, and in the two cases above, opening another model or leaving the page asks first.
+- The same model is open in two tabs, and only one changes it: the other tab follows.
+- Both change it at once: the second tab says so and offers "Keep mine", which keeps the other text as a second model, and "Load the other". This is what eventline's app does.
+- The model is deleted in another tab while it is open here: the page says so and offers "Save as a new model".
 - Two models have the same name: allowed. The menu shows when each was changed.
-- The name is empty: it becomes "untitled". Characters a file name cannot hold are replaced in the downloaded file's name only.
+- The name is emptied: the model takes the name of its system again, or "Untitled". Characters a file name cannot hold are replaced in the downloaded file's name only.
 - An address names a model this browser does not have, such as a link sent to someone else: the tool library opens and the page says that the model is kept only in the browser that made it.
 - A dragged selection of text, not a file, is left to the editor.
 
 ## Requirements
 
 - **FR-001**: The top bar MUST have one menu, named after the open model, in place of the example buttons. It holds New model, Open a .dsl file, the kept models with the last changed first, and the examples. The open one MUST be marked.
-- **FR-002**: New model MUST open the starter in this spec's plan. A test MUST pin its one screen, its two gaps and no errors.
+- **FR-002**: New model MUST open the starter in this spec's plan, and keep it from its first change or its first name. A test MUST pin its one screen, its two gaps and no errors.
 - **FR-003**: Open MUST take one or more `.dsl` or `.txt` files, and a drop anywhere on the page MUST do the same. While a file is over the page, the page MUST say what a drop does.
-- **FR-004**: A file MUST be refused when it is empty, over 1 MB, or not UTF-8 text, as eventline's app does. Windows line ends become plain ones.
+- **FR-004**: A file MUST be refused when it is empty, over 1 MB, or not UTF-8 text, by the same rule as eventline's app. Windows line ends become plain ones.
 - **FR-005**: The model pane MUST have a box for the name and a Download button. On an example the name is read-only.
 - **FR-006**: Each change MUST be kept in this browser within half a second, and at once when the page is hidden or closed.
-- **FR-007**: The first change to an example MUST make a copy and leave the example as it ships.
+- **FR-007**: The first change to an example MUST make a copy and leave the example as it ships. This replaces spec 081's FR-016, which kept an example's edits until the page closed.
 - **FR-008**: The address MUST name the open model, so a reload returns to it. The addresses of the examples MUST keep working, as the landing page and the docs page use them.
 - **FR-009**: Opening `/app/` with no model named MUST open the model that was open last, or the tool library.
 - **FR-010**: Delete MUST take effect at once and offer Undo, until the next model is opened or the page closes.
@@ -129,5 +134,5 @@ The name box and Download go above the model text.
 Each has a recommendation, and the spec is written with it.
 
 1. **Does a new model start with a small working example or empty?** Recommended: the starter, because an empty page shows no screens and the starter shows one, with two gaps to close. Clearing it is one select-all and one key.
-2. **Does changing an example make a copy by itself?** Recommended: yes. The other choice is to ask first, which stops a person at their first letter.
+2. **Does changing an example make a copy by itself?** Recommended: yes. It means that everyone who tries one fix on an example leaves a small copy in their own browser, and trying it again leaves another. The other choice is to throw the edits away on leaving, with a "Keep a copy" button, which is tidier but loses work when the button is missed.
 3. **Is Undo enough for Delete, with no question first?** Recommended: yes, as for the coverage actions. Undo ends when the next model opens or the page closes.
