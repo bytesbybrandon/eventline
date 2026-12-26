@@ -49,7 +49,9 @@ These follow from the brief's mapping table and from eventline's rule that a dia
 8. Each `reject CODE` branch draws an error state on every screen that offers that command, showing the code, the guard text as the reason, and the written message or a "no message" flag.
 9. `@update(async)` draws a "not caught up yet" state on the read model block.
 10. Who sees a screen is the union of the actors of its commands, without the declared services and workers, which are not people; eventline matches actors without regard to case, so `user` is the declared `User` (LANGUAGE.md line 1246).
-11. Movement between screens comes only from a `flow`; the prototype walks its steps in order.
+11. Movement between screens comes only from a `flow`, whose steps the prototype walks in order, from `@front.opens` on a list, and from the navigation among one person's screens.
+    It named the flow alone until [spec 080](../080-frontline-flow-design/spec.md) (FR-030), because the mock opens a tool from its card and the owner decided on 2026-12-25 to build everything the mock shows.
+    frontline never infers a link from key names that match.
 12. Commands run by a worker or policy, commands whose actor is a declared `service` or `worker`, and triggers of type endpoint, cli or agent, get no screen.
     A name declared both as an actor and as a service or worker is an actor, and a command with a ui trigger still gets the screen that trigger names.
 13. Anything the model leaves unsaid is drawn in the marked gap style and listed, never filled in.

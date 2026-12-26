@@ -1,18 +1,18 @@
 // A model's flows as the stops a person makes on frontline's screens (spec 080 FR-001 to FR-006), worked out from frontline()'s result.
-import { successOf } from './screens.js';
+import { keysOf, successOf } from './screens.js';
 
 const idOf = (kind, context, name) => `${kind} ${context || ''} ${name}`;
 const listIn = (map, key) => map.get(key) || map.set(key, []).get(key);
 
 // Built once per call: the blocks that define each element, the screens each block is on, those screens' order, the fields each declared event has, and the declared workers.
-function indexOf({ model, screens }) {
+function indexOf({ model, screens, overlay }) {
   const blocks = new Map();
   for (const [kind, els] of [['view', model.views], ['command', model.commands], ['policy', model.policies]]) {
     for (const el of els) listIn(blocks, idOf(kind, el.context, el.name)).push(el);
   }
   const on = new Map();
   for (const s of screens) for (const p of s.parts) listIn(on, idOf(p.kind, p.line, p.name)).push(s);
-  return { blocks, on, order: new Map(screens.map((s, i) => [s, i])), declared: new Map(model.declarations.map((d) => [d.name, d.fields])), workers: new Set(model.workers.map((w) => w.name.toLowerCase())) };
+  return { overlay, blocks, on, order: new Map(screens.map((s, i) => [s, i])), declared: new Map(model.declarations.map((d) => [d.name, d.fields])), workers: new Set(model.workers.map((w) => w.name.toLowerCase())) };
 }
 
 const eventsOf = (kind, el) => {
@@ -62,8 +62,8 @@ function grouped(steps) {
 }
 
 // FR-006: the read models a stop shows whose id, or key with no type, nothing before them gives.
-function unopened({ name, line, els: [el] }, known) {
-  const missing = el.paramDefs.filter((p) => !p.optional && (!p.type || p.type === 'id') && !known.has(p.name)).map((p) => p.name);
+function unopened({ name, line, els: [el] }, known, { overlay }) {
+  const missing = keysOf(overlay, el).filter((key) => !known.has(key));
   return missing.length ? [{ text: `which ${name} to open is not stated: nothing before it gives ${missing.join(' or ')}`, line }] : [];
 }
 
@@ -92,7 +92,7 @@ function stopOf(group, { here, first, known }, index) {
   const pressed = screen && steps.find((s) => s.kind === 'command');
   const seen = screen ? steps.filter((s) => s.kind === 'view') : [];
   for (const step of steps) {
-    if (!first && seen.includes(step)) gaps.push(...unopened(step, known));
+    if (!first && seen.includes(step)) gaps.push(...unopened(step, known, index));
     for (const el of step.els) for (const name of gives(step.kind, el, index)) known.add(name);
   }
   const events = steps.flatMap((s) => s.els.flatMap((el) => eventsOf(s.kind, el)));

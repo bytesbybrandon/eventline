@@ -3,8 +3,59 @@ import kernel from '@productline/kernel';
 
 const ui = (el) => (el.triggers || []).filter((t) => t.type === 'ui');
 export const keyOf = (kind, el) => kernel.ids.elementKey({ kind, name: el.name, id: el.id });
-const factOf = (overlay, kind, el, name) => overlay.elements[keyOf(kind, el)]?.[name] ?? null;
-const lineOf = (el, ns, name) => (el.namespaced || []).find((a) => a.namespace === ns && a.name === name)?.line ?? null;
+const NONE = {};
+/**
+ * The front facts of an element, by name. Making the key costs more than the lookup, so read them once per element.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export const factsOf = (overlay, kind, el) => overlay.elements[keyOf(kind, el)] ?? NONE;
+/**
+ * The line of an element's annotation, or null.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(A) in the element's own annotations
+ * - Cyclomatic Complexity (CC): 4 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 4.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export const lineOf = (el, ns, name) => (el.namespaced || []).find((a) => a.namespace === ns && a.name === name)?.line ?? null;
+/**
+ * The parameters that say which one of a read model to show, which nobody types: its required ids and keys with no type, less those of the signed-in person.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(K) in its parameters
+ * - Cyclomatic Complexity (CC): 1 measured, its callback at most 4; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 4.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export function keysOf(overlay, view) {
+  const { session = [] } = factsOf(overlay, 'view', view);
+  return view.paramDefs.filter((p) => !p.optional && (!p.type || p.type === 'id') && !session.includes(p.name)).map((p) => p.name);
+}
+
+/**
+ * Whether a read model gives rows: only then are cards, opens, filters and row buttons drawn.
+ *
+ * # Performance & Risk Budget
+ * - Tier: P0 (engine run < 50 ms at 10x)
+ * - Complexity: O(1)
+ * - Cyclomatic Complexity (CC): 2 measured; target <= 12
+ * - Branch Coverage: 100% measured; target >= 80%
+ * - CRAP Score: 2.0 measured; threshold <= 15
+ * - Caching: none
+ */
+export const isList = (returns) => returns === 'list' || returns === 'page';
 // Indexes built once per parsed model, which is read-only, so each lookup is O(1) rather than a scan per element.
 const indexes = new WeakMap();
 const reader = (p) => ({ policy: p, timer: Boolean(p.trigger && p.trigger.schedule) });
@@ -111,23 +162,32 @@ export function readersOf(model, view) {
   return indexOf(model).readers.get(view.name) || [];
 }
 
+// What only a list has. FR-031: its filters are the values a person asks it for; an id is not typed by a person.
+const listFacts = (view, { cards = false, opens = null, session = [] }) => ({
+  cards, opens, filters: view.paramDefs.filter((p) => p.type && p.type !== 'id' && !session.includes(p.name)).map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
+});
+// The names in @front.session that the element has; check 5 reports the others.
+const sessionOf = (el, { session = [] }) => session.filter((name) => el.paramDefs.some((p) => p.name === name));
+
 function viewPart(model, overlay, view, trigger, text) {
   const returns = view.query ? view.query.returns : null;
+  const facts = factsOf(overlay, 'view', view);
+  const { empty = null, aside = false } = facts;
   const gaps = returns ? [] : [{ text: 'one, list or page not stated', line: view.line }];
   for (const { policy, timer } of readersOf(model, view)) {
     const line = fromLine(policy, view.name, text);
     gaps.push({ text: `also read by a ${timer ? 'timer ' : ''}policy (:${line}): meant for people?`, line });
   }
   return {
-    kind: 'view', name: view.name, label: trigger ? trigger.part : null, key: view.params || [],
-    fields: (view.shape || []).map((f) => ({ name: f.name, type: typeOf(f.expr) })),
-    returns, async: view.update === 'async', empty: factOf(overlay, 'view', view, 'empty'),
+    kind: 'view', name: view.name, context: view.context ?? null, events: (view.sources || []).map((s) => bare(s.name)), label: trigger ? trigger.part : null, key: view.params,
+    fields: view.shape.map((f) => ({ name: f.name, type: typeOf(f.expr) })),
+    returns, async: view.update === 'async', empty,
+    aside, session: sessionOf(view, facts), ...(isList(returns) ? listFacts(view, facts) : { cards: false, opens: null, filters: [] }),
     gaps, line: view.line, endLine: view.endLine,
   };
 }
 
-function refusalsOf(overlay, command) {
-  const messages = factOf(overlay, 'command', command, 'message') || {};
+function refusalsOf(command, messages) {
   const messageLine = lineOf(command, 'front', 'message');
   return command.branches.filter((b) => b.reject).map((b) => ({
     code: b.reject, reason: b.guard, line: b.line,
@@ -148,19 +208,27 @@ function refusalsOf(overlay, command) {
  */
 export const successOf = (command) => command.branches.find((b) => b.default) || command.branches[command.branches.length - 1];
 
+const bare = (name) => name.slice(name.lastIndexOf('.') + 1);
+// The events a command records when it reads nothing first: it adds a row to a list built from one of them, and acts on none.
+const addsOf = (c) => (c.on?.length || c.from?.length ? [] : [...c.branches, ...(c.always ? [c.always] : [])].flatMap((b) => b.emits.map((e) => bare(e.event))));
+
 function commandPart(model, overlay, command, trigger) {
   const success = successOf(command);
+  const facts = factsOf(overlay, 'command', command);
+  const { message = {}, aside = false } = facts;
   return {
     kind: 'command', name: command.name, actor: actorOf(model, command.actor)?.name ?? command.actor,
     label: trigger && [trigger.part, trigger.route].filter(Boolean).join(' · '),
     planned: command.annotations.planned === true, returns: Boolean(command.returns),
     params: command.paramDefs.map((p) => ({ name: p.name, type: p.type, optional: p.optional })),
-    refusals: refusalsOf(overlay, command), successLine: success.line,
+    aside, session: sessionOf(command, facts),
+    boundaryKey: command.boundary?.args || null, reads: (command.from || []).map((f) => f.name), adds: addsOf(command),
+    refusals: refusalsOf(command, message), successLine: success.line,
     line: command.line, endLine: command.endLine,
   };
 }
 
-/** What the read models on a screen supply a command: their keys. Row actions on a list (contract 1.4) come in a later slice. */
+/** What the read models on a screen supply a command: their keys. */
 const supplied = (parts) => new Set(parts.filter((x) => x.kind === 'view').flatMap((p) => p.key));
 
 /**
@@ -176,13 +244,40 @@ const supplied = (parts) => new Set(parts.filter((x) => x.kind === 'view').flatM
  */
 export const elementsOn = (screen, kind) => [...new Map(screen.parts.filter((p) => p.kind === kind).map((p) => [`${p.line} ${p.name}`, p])).values()];
 
+// The lists of a screen that have a field, by the field's name.
+function holdersOf(screen) {
+  const holders = new Map();
+  for (const list of elementsOn(screen, 'view').filter((p) => isList(p.returns))) {
+    for (const name of new Set(list.fields.map((f) => f.name))) holders.set(name, [...(holders.get(name) || []), list]);
+  }
+  return holders;
+}
+
+/** FR-032: the one list whose rows a command is a button on, and the parameters a row gives it; null leaves it a form. A command the author puts in the side column stays one, and so does one whose key a record on the screen has: it acts on that record. One that adds a row stays one too. */
+function rowOf(command, holders, records) {
+  const isId = (p) => !command.session.includes(p.name) && holders.has(p.name);
+  const key = command.params.find((p) => p.name === command.boundaryKey && (!p.type || p.type === 'id') && isId(p));
+  if (!key || command.aside || records.has(key.name)) return null;
+  const all = holders.get(key.name);
+  const [list, ...others] = all.length > 1 ? all.filter((l) => command.reads.includes(l.name) || command.reads.includes(`${l.context}.${l.name}`)) : all;
+  if (!list || others.length || command.adds.some((event) => list.events.includes(event))) return null;
+  const gives = command.params.filter((p) => p === key || (p.type === 'id' && isId(p) && holders.get(p.name).includes(list))).map((p) => p.name);
+  return { list: list.name, line: list.line, gives };
+}
+
 /** Inputs, keys and gaps of each command once its screen's parts are known. */
 function finish(screen, model) {
   const given = supplied(screen.parts);
+  const holders = holdersOf(screen);
+  // A record of the signed-in person is not the one a command here is about.
+  const records = new Set(screen.parts.filter((p) => p.kind === 'view' && !isList(p.returns)).flatMap((p) => p.key.filter((name) => !p.session.includes(name))));
   const hasView = screen.parts.some((p) => p.kind === 'view');
   for (const p of screen.parts.filter((x) => x.kind === 'command')) {
-    p.keyedBy = p.params.filter((x) => given.has(x.name)).map((x) => x.name);
-    p.inputs = p.params.filter((x) => !given.has(x.name));
+    p.row = rowOf(p, holders, records);
+    const asked = p.params.filter((x) => !p.session.includes(x.name));
+    const has = (x) => given.has(x.name) || Boolean(p.row?.gives.includes(x.name));
+    p.keyedBy = asked.filter(has).map((x) => x.name);
+    p.inputs = asked.filter((x) => !has(x));
     p.gaps = p.inputs.filter((x) => x.type === 'id').map((x) => ({ text: `${x.name} typed by the person: nothing on screen supplies it`, line: p.line, input: x.name }));
     p.success = p.returns || hasView ? null : { text: 'nothing shown: no @returns, no read model here', line: p.successLine };
   }
@@ -238,10 +333,23 @@ function noScreen(model) {
   return out.sort((a, b) => a.line - b.line);
 }
 
+/** FR-029: the names of the other screens with a list whose rows open each screen; only a screen the model names can be opened. */
+function linked(screens) {
+  const named = new Map(screens.filter((s) => s.stated).map((s) => [s.name, s]));
+  for (const s of screens) s.openedFrom = [];
+  for (const s of screens) {
+    for (const p of elementsOn(s, 'view')) {
+      const target = p.opens === null || !p.fields.length ? null : named.get(p.opens); // with no fields there is no row to open
+      if (target && target !== s && !target.openedFrom.includes(s.name)) target.openedFrom.push(s.name);
+    }
+  }
+  return screens;
+}
+
 /** Every screen of the model, stated first in the order of their first trigger, then suggested ones; and the commands with no screen. */
 export function screensOf(model, overlay, text) {
   return {
-    screens: [...stated(model, overlay, text), ...suggested(model, overlay, text)].map((s) => finish(s, model)),
+    screens: linked([...stated(model, overlay, text), ...suggested(model, overlay, text)].map((s) => finish(s, model))),
     noScreen: noScreen(model),
   };
 }

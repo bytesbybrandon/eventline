@@ -56,10 +56,13 @@ function viewStates(p) {
   return `<div class="states">${out.join('')}</div>`;
 }
 
+const note = (text, names) => (names.length ? `<div class="cite">${text} ${names.map(esc).join(', ')}</div>` : '');
+const fromPerson = (p) => note('from the signed-in person:', p.session);
+
 function viewPart(p) {
   const name = `${esc(p.name)}(${p.key.map(esc).join(', ')})`;
   const head = p.label ? `${esc(p.label)} · ${name}` : name;
-  return `<div class="part"><div class="pname">${head}</div>${fields(p)}${viewStates(p)}${p.gaps.map((g) => gap(g.text, g.line)).join('')} ${cite(p.line, p.endLine)}</div>`;
+  return `<div class="part"><div class="pname">${head}</div>${fromPerson(p)}${fields(p)}${viewStates(p)}${p.gaps.map((g) => gap(g.text, g.line)).join('')} ${cite(p.line, p.endLine)}</div>`;
 }
 
 function refusal(r, stated) {
@@ -72,7 +75,7 @@ function refusal(r, stated) {
 function commandPart(p, stated) {
   const input = (x) => `<div class="input">${esc(x.name)} <i>${x.optional ? 'optional, ' : ''}${esc(x.type || 'type not stated')}</i></div>`;
   const head = `<div class="pname">${esc(p.label || p.name)}${p.planned ? tag('planned') : ''}</div>`;
-  const keyed = p.keyedBy.length ? `<div class="cite">keyed by ${p.keyedBy.map(esc).join(', ')}</div>` : '';
+  const keyed = note('on each row of', p.row ? [p.row.list] : []) + note('keyed by', p.keyedBy) + fromPerson(p);
   const states = [...p.refusals.map((r) => refusal(r, stated)), ...(p.success ? [state('succeeded', `${gap(p.success.text)} ${cite(p.success.line)}`)] : [])];
   return `<div class="part">${head}${p.inputs.map(input).join('')}<span class="btn">${esc(p.name)}</span>${keyed}${p.gaps.map((g) => gap(g.text)).join('')}`
     + `${states.length ? `<div class="states">${states.join('')}</div>` : ''} ${cite(p.line, p.endLine)}</div>`;
