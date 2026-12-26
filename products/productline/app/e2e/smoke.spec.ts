@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { ROUTES } from "../src/routes";
 
@@ -37,7 +38,9 @@ test("the base path renders the app, with its own fonts and no request to anothe
   await expect(link).toHaveCount(1);
   const icon = new URL((await link.getAttribute("href"))!, page.url());
   expect(icon.pathname.startsWith(new URL(baseURL!).pathname)).toBe(true);
-  expect((await page.request.get(icon.href)).status()).toBe(200);
+  const served = await page.request.get(icon.href);
+  expect(served.status()).toBe(200);
+  expect(await served.text()).toBe(fs.readFileSync(new URL("../public/favicon.svg", import.meta.url), "utf8"));
   expect(foreign).toEqual([]);
   expect(notFound).toEqual([]);
 });

@@ -1,0 +1,162 @@
+/* The landing page (spec 076 FR-012), from the design mock on origin/chore/dev-all-products at 243b26f:
+   specs/068-frontline/mocks/landing.css, without the wireframe and full design slider, which nothing can feed.
+   Red film covers whatever is not settled yet; use-peeling.ts folds it back. Everything is below .landing, because the
+   app's page shares the document with this one. */
+.landing {
+  --pad: clamp(1.25rem, 4vw, 4rem);
+  overflow-x: clip;
+
+  h1, h2 { font-weight: 780; letter-spacing: -0.045em; line-height: 0.92; text-wrap: balance; }
+  main h2 { font-size: clamp(2.6rem, 6vw, 6rem); }
+  h2:focus { outline: none; }
+
+  .head { position: absolute; inset: 0 0 auto; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; padding: 0.9rem var(--pad); }
+  .head nav { display: flex; gap: 1.5rem; margin-left: auto; }
+  .head nav a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+  .head nav a:hover { text-decoration: underline; }
+  @media (prefers-reduced-motion: no-preference) { .head a { transition: color 150ms, border-color 150ms; } }
+  .head .is-on-film { color: #fff; border-color: #fff; }
+  .head .is-on-film path + path { fill: currentColor; }
+  .head .btn.is-on-film:hover { background: #fff; color: var(--film); }
+  .is-on-film:focus-visible, .film :focus-visible { outline-color: #fff; }
+
+  /* ---------- the film ---------- */
+
+  .film, .flap, .cast { position: absolute; inset: 0; }
+  .film--cut, .flap, .film--gleam, .cast { pointer-events: none; }
+  .film--cut, .film--say { clip-path: var(--kept, none); }
+  /* Multiplying is what makes it film: ink under it stays visible, and white letters are holes. */
+  .film--cut, .film--flap { background: var(--film); color: #fff; }
+  .film--cut, .flap { mix-blend-mode: multiply; }
+  .flap { filter: drop-shadow(0 0.5rem 1.1rem rgb(40 0 8 / 0.6)); }
+  .film--flap, .film--gleam { clip-path: var(--loose, polygon(0 0)); transform: var(--turn); transform-origin: 0 0; }
+  .flap, .film--gleam, .cast { opacity: calc((1 - var(--k, 1)) * 5); }
+  .film--gleam { background: linear-gradient(var(--lean), rgb(60 0 10 / 0.35) var(--at), rgb(255 255 255 / 0.5) calc(var(--at) + 1.6rem), rgb(255 255 255 / 0.12) calc(var(--at) + 5rem), rgb(255 255 255 / 0) calc(var(--at) + 11rem)); }
+  .cast { background: linear-gradient(var(--lean), transparent var(--at), rgb(22 25 27 / 0.32) var(--at), transparent calc(var(--at) + 3.5rem)); }
+
+  /* ---------- the first screen ---------- */
+
+  .peel { position: relative; isolation: isolate; min-height: 100svh; overflow: clip; }
+  .shout { position: absolute; top: clamp(4.8rem, 11svh, 7.5rem); left: calc(var(--pad) - 0.04em); max-width: none; font-size: min(19.5vw, 19svh); font-weight: 800; font-stretch: 75%; letter-spacing: -0.045em; line-height: 0.84; white-space: nowrap; }
+  .shout span { display: block; }
+  .film--veil { clip-path: var(--kept, none); background: var(--film); opacity: 0.7; pointer-events: none; } /* leaves a faint trace of the screen in this sheet; 1 hides it */
+  .film--say { height: 100svh; color: #fff; }
+  .say__foot { position: absolute; inset: auto var(--pad) clamp(1.5rem, 5svh, 3.5rem); display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 2.5rem; }
+  .say__foot p { max-width: 27rem; font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.4; font-weight: 500; }
+  .btn--sheet { min-height: 3.5rem; padding: 0 1.8rem; border-color: #fff; background: #fff; color: var(--ink); font-size: 1.125rem; }
+
+  .bench { display: grid; gap: 2.5rem; padding: 6.5rem var(--pad) 3.5rem; }
+  .ask { display: grid; gap: 1.2rem; align-content: center; opacity: calc((var(--k, 0) - 0.35) * 4); }
+  .ask__line { font: 600 0.9375rem/1.5 var(--mono); }
+  .ask h2 { font-size: clamp(2.3rem, 3.9vw, 4.2rem); }
+  .ask > p { max-width: 29rem; }
+  .ask form { display: grid; gap: 0.5rem; margin-top: 0.4rem; }
+  .ask label { font-weight: 650; }
+  .ask textarea { width: 100%; padding: 0.8rem 1rem; border: 2px solid var(--ink); border-radius: 0; background: var(--sheet); color: var(--ink); font: 500 clamp(1.15rem, 1.5vw, 1.4rem)/1.35 var(--sans); caret-color: var(--film); resize: none; }
+  .ask__do { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.3rem; }
+  .easel { position: relative; order: -1; min-width: 0; } /* first in one column, so the screen is what the film uncovers */
+  .scrap { position: absolute; z-index: 2; }
+
+  /* ---------- the other gaps ---------- */
+
+  .wall { position: relative; isolation: isolate; padding: clamp(4.5rem, 10vw, 9rem) 0 0; overflow: clip; }
+  .wall__say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); align-items: end; padding: 0 var(--pad); margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+  .wall__say p { max-width: 32rem; font-size: 1.1875rem; }
+  .tiles { display: grid; gap: 3px; list-style: none; }
+  .tile { position: relative; z-index: 1; display: grid; min-height: clamp(22rem, 48svh, 32rem); background: var(--sheet); }
+  .tile.is-moving { z-index: 2; }
+  .tile .film--say { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; padding: 1.6rem var(--pad) 2rem; border: 0; background: none; color: #fff; text-align: left; cursor: pointer; }
+  .tile .film--say:focus-visible { outline: 4px solid #fff; outline-offset: -10px; }
+  .tile__line { font: 600 0.9375rem/1.5 var(--mono); }
+  .tile .film--say b { margin-block: auto 1rem; font-size: clamp(2.1rem, 4vw, 4rem); font-weight: 780; letter-spacing: -0.045em; line-height: 0.95; overflow-wrap: anywhere; }
+  .tile__why { max-width: 27rem; }
+  .tile__under { display: grid; align-content: center; min-width: 0; padding: 2rem var(--pad); opacity: calc(var(--k, 0) * 5 - 0.6); }
+  .tile__under:focus { outline: none; }
+  .tile__fix { font-weight: 650; }
+  .tile__code { display: block; align-self: start; margin-top: 0.5rem; padding-left: 0.8rem; border-left: 5px solid var(--guide); overflow-wrap: anywhere; }
+  .tile__under .sheet { align-self: start; margin-top: 1.4rem; }
+  .tile .gen { padding: 1.1rem; }
+
+  /* ---------- the end ---------- */
+
+  .last { background: var(--sheet); }
+  .last__top { position: relative; isolation: isolate; display: grid; align-items: center; padding: clamp(3rem, 9vw, 8rem) var(--pad); overflow: clip; }
+  .last h2 { font-size: min(17.5vw, 19rem); font-weight: 800; font-stretch: 75%; line-height: 0.82; }
+  .strips { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .strip { position: relative; mix-blend-mode: multiply; }
+  .last__go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 2.2rem var(--pad); border-block: 1px solid var(--ink); }
+  .last__go p { max-width: 34rem; font-size: clamp(1.25rem, 2vw, 1.7rem); font-weight: 600; line-height: 1.3; }
+  .last__go .btn { min-height: 3.5rem; padding: 0 1.8rem; font-size: 1.125rem; }
+  .btn--film { border-color: var(--film); background: var(--film); color: #fff; }
+  .btn--film:hover { border-color: #97091f; background: #97091f; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 4rem); padding: 2.5rem var(--pad) 4rem; }
+  .facts dt { font-weight: 700; }
+
+  .tally { position: fixed; right: 1rem; bottom: 1rem; z-index: 8; min-height: 3rem; padding: 0 1.2rem; border: 2px solid #fff; background: var(--film); color: #fff; font-weight: 650; cursor: pointer; }
+  .tally:hover { background: #97091f; }
+
+  /* ---------- sizes ---------- */
+
+  @media (min-width: 60rem) {
+    .shout { font-size: min(14.5vw, 24svh); font-stretch: 100%; }
+    .bench { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
+    .easel { order: 0; }
+    /* All four side by side, so none of them waits below the fold. */
+    /* The outer two are wider by the page margin, so what they hold is as wide as in the inner two. */
+    .tiles { --edge: calc(var(--pad) - 1.5rem); --outer: calc((100% - 9px - 2 * var(--edge)) / 4 + var(--edge)); grid-template-columns: var(--outer) repeat(2, minmax(0, 1fr)) var(--outer); }
+    .tile .film--say, .tile__under { padding-inline: 1.5rem; }
+    .tile:first-child :is(.film--say, .tile__under) { padding-left: var(--pad); }
+    .tile:last-child :is(.film--say, .tile__under) { padding-right: var(--pad); }
+    .tile .film--say b { min-height: 3lh; font-size: clamp(1.45rem, 2.5vw, 3rem); line-height: 1; }
+    .tile__why { min-height: 3lh; }
+    /* The four share their rows: space, heading, code, screen, space. */
+    .tiles { grid-template-rows: minmax(1.5rem, 1fr) repeat(3, auto) minmax(1.5rem, 2fr); row-gap: 0; min-height: clamp(22rem, 48svh, 32rem); }
+    .tile, .tile__under { grid-row: 1 / -1; grid-template-rows: subgrid; min-height: 0; }
+    .tile__under { padding-block: 0; }
+    .tile__fix { grid-row: 2; }
+    .tile__code { grid-row: 3; }
+    .tile__under .sheet { grid-row: 4; }
+    /* Inside the screens, the first field starts at the same distance below each heading. */
+    .tile .g-head { flex-direction: column; align-items: stretch; gap: var(--t-space); }
+    .tile .g-detail { margin-top: var(--t-space) !important; }
+    .tile .g-table tbody tr:first-child { padding-top: 0; border-top: 0; }
+  }
+  /* With room for the whole bench, the stage stays put and scrolling peels the film. use-peeling.ts uses the same query. */
+  @media (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
+    .act { height: 300svh; }
+    .peel { position: sticky; top: 0; height: 100svh; }
+    .bench { height: 100%; padding-block: 3rem; }
+    .ask { padding-bottom: 6rem; } /* room for .ask__kept */
+    .ask h2 { font-size: min(clamp(2.3rem, 3.9vw, 4.2rem), 6.3vh); }
+    .ask form { position: relative; }
+    .ask__kept { position: absolute; top: 100%; } /* below the form, so the question does not move as the line grows */
+    .easel__screen { position: absolute; inset: 0; width: 58rem; height: fit-content; margin: auto; }
+    .easel__screen .gen { min-height: 43rem; }
+    /* The wall stays put too, and scrolling pulls its sheets off one by one. */
+    .wall { height: 300svh; padding: 0; }
+    .wall__pin { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; padding-top: clamp(1.5rem, 5svh, 3.5rem); }
+    .wall__say { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
+    .wall__say h2 { font-size: min(4.6vw, 10svh); }
+    .tiles { min-height: 0; }
+  }
+  @media (min-width: 60rem) and (max-width: 75rem) {
+    .tile__why { min-height: 4lh; }
+  }
+  @media (max-width: 59.99rem) {
+    .easel__screen .g-part--one { display: none; } /* the form is what the question is about */
+    .wall__say, .facts { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 35rem) {
+    .head nav { display: none; } /* the same links are in the footer */
+    .head .btn { margin-left: auto; }
+  }
+
+  /* ---------- this page's own parts, in the mock's values ---------- */
+  .is-off > :is(.film, .cast, .flap) { visibility: hidden; } /* a sheet that is all the way off is not over anything */
+  .ask__kept { margin-top: 0.7rem; font-size: 0.9375rem; }
+  .ask__kept code { display: block; margin-top: 0.3rem; padding-left: 0.8rem; border-left: 5px solid var(--guide); overflow-wrap: anywhere; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; padding: 2rem var(--pad); border-top: 1px solid var(--ink); font-size: 0.9375rem; }
+  .foot p { max-width: 44rem; }
+  .foot a { text-decoration: underline; }
+  .foot__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
+}

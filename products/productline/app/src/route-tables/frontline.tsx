@@ -1,6 +1,10 @@
+import { lazy } from "react";
 import { Routes, Route } from "react-router-dom";
-import Frontline from "@/pages/Frontline";
+import FrontlineLanding from "@/pages/FrontlineLanding";
 import FrontlineNotFound from "@/pages/FrontlineNotFound";
+
+// The app loads when it is opened, so the landing page stays light (spec 076 FR-002).
+const Frontline = lazy(() => import("@/pages/Frontline"));
 
 /**
  * frontline's routes and their pages; vite.config.ts points @/route-table here in frontline's build (spec 075 FR-003).
@@ -16,7 +20,8 @@ import FrontlineNotFound from "@/pages/FrontlineNotFound";
  */
 export const RouteTable = () => (
   <Routes>
-    <Route path="/" element={<Frontline />} />
+    <Route path="/" element={<FrontlineLanding />} />
+    <Route path="/app" element={<Frontline />} />
     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE, and to FRONTLINE_ROUTES in src/routes.ts */}
     <Route path="*" element={<FrontlineNotFound />} />
   </Routes>

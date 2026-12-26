@@ -23,6 +23,15 @@ const FRONTLINE_ONLY = [
   src("lib/frontline.ts"),
   src("lib/frontline-view.ts"),
   src("styles/frontline.css"),
+  src("pages/FrontlineLanding.tsx"),
+  src("hooks/use-answers.ts"),
+  src("icons/frontline.svg"),
+  src("hooks/use-kept-model.ts"),
+  src("hooks/use-message.ts"),
+  src("hooks/use-peeling.ts"),
+  src("lib/frontline-film.ts"),
+  src("lib/frontline-gaps.ts"),
+  src("styles/frontline-landing.css"),
   frontlineEngine,
 ];
 
@@ -114,12 +123,27 @@ function moduleGraphCheck(mode: string): Plugin {
   };
 }
 
-// frontline's build starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004), and has its own title.
+// index.html is archline's; the other builds swap what is not theirs, before any script runs (spec 076 FR-018, FR-024).
+// frontline's build also starts from its own entry, so archline's engine in main.tsx stays out of it (spec 075 FR-004).
+const SWAPS: Record<string, [string | RegExp, string][]> = {
+  productline: [
+    ["<title>archline</title>", "<title>productline</title>"],
+    ["/favicon.svg", "/src/icons/productline.svg"],
+  ],
+  frontline: [
+    ["<title>archline</title>", "<title>frontline</title>"],
+    ["/favicon.svg", "/src/icons/frontline.svg"],
+    ["/src/main.tsx", "/src/frontline-main.tsx"],
+    [/(<meta name="description" content=")[^"]*/, "$1frontline turns an eventline model into screens and covers in red whatever they leave out."],
+  ],
+};
 // "pre", so the swap happens before Vite reads the entry from the page.
-function frontlineEntry(): Plugin {
+function pageSwaps(build: string): Plugin {
   return {
-    name: "frontline-entry",
-    transformIndexHtml: { order: "pre", handler: (html) => html.replace("/src/main.tsx", "/src/frontline-main.tsx").replace("<title>archline</title>", "<title>frontline</title>") },
+    name: "page-swaps",
+    transformIndexHtml: { order: "pre", handler: (html) => (SWAPS[build] ?? []).reduce((page, [from, to]) => page.replace(from, to), html) },
+    // public/ is shared, so archline's icon was copied into this build too.
+    writeBundle: ({ dir }) => { if (SWAPS[build]) fs.rmSync(path.join(dir!, "favicon.svg")); },
   };
 }
 
@@ -176,7 +200,7 @@ export default defineConfig(({ mode }) => {
     define: { __ARCHLINE_BASE__: JSON.stringify(pages.archline), __EVENTLINE_BASE__: JSON.stringify(pages.root) },
     // The manifest lets scripts/check-route-weights.mjs follow each route's chunks (spec 010 SC-007).
     build: { manifest: true, outDir },
-    plugins: [...(build === "frontline" ? [frontlineEntry()] : []), react(), routeCopies(routes), moduleGraphCheck(build)],
+    plugins: [pageSwaps(build), react(), routeCopies(routes), moduleGraphCheck(build)],
     // The kept files are UMD: prebundled, the dev server reads them as CommonJS, as the build does (spec 074 FR-003).
     optimizeDeps: { include: Object.keys(KEPT) },
     resolve: {

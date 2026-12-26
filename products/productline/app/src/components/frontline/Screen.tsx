@@ -107,7 +107,7 @@ const Table = ({ p }: { p: ViewPart }) => (
   </table>
 );
 
-const PartBox = ({ p, state, pending }: { p: Part; state: string; pending: boolean }) => (
+export const PartBox = ({ p, state, pending }: { p: Part; state: string; pending: boolean }) => (
   <section className={`g-part g-part--${p.kind === "command" ? "form" : p.returns ?? "one"}${pending ? " is-pending" : ""}`}>
     {pending && <p className="f-tag">Suggested, not in the model</p>}
     {p.kind === "command" ? <Form p={p} state={state} /> : <View p={p} state={state} />}
