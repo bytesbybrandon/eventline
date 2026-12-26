@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, us
 import { CompletionList } from "./CompletionList";
 import { blockSpans, matchBracket, namesFrom, onBackspace, onEnter, onTab, onType, suggest, type Edit, type Suggestion } from "@/lib/eventline-app";
 import { paint } from "@/lib/model/highlight";
+import { splitName } from "@/lib/model/board-lines";
 import "./model-editor.css";
 
 /** What the Model panel asks of the editor: one whole-text edit, such as Format, as one undo step (spec 074 FR-050). */
@@ -9,6 +10,10 @@ export interface EditorHandle {
   apply: (e: Edit) => void;
   /** The selection as it was last, kept while focus is on another control. */
   selection: () => [number, number];
+  /** Where the caret is, or null while the focus is elsewhere (spec 078 FR-022). */
+  caret: () => number | null;
+  /** Scrolls a line into view, when it is not. */
+  reveal: (line: number) => void;
 }
 
 interface Props {
@@ -24,6 +29,11 @@ interface Props {
   onType: (text: string) => void;
   onLeave: () => void;
   handle: React.Ref<EditorHandle>;
+  /** The lines of the selected box, and its name, marked in them (spec 078 FR-023). */
+  lit?: number[];
+  litName?: string;
+  /** The reader moved the caret, by click or by key. */
+  onCaret?: () => void;
 }
 
 const ESC_TAB_MS = 1500;
@@ -31,6 +41,7 @@ const MOVES = /^(Arrow(Left|Right)|Home|End|PageUp|PageDown)$/;
 const OPENERS = "{[(\"}])";
 type Key = React.KeyboardEvent<HTMLTextAreaElement>;
 const modified = (ev: Key) => ev.ctrlKey || ev.altKey || ev.metaKey;
+const lineTop = (n: number) => `calc(var(--me-pad) + ${n - 1} * var(--me-line))`;
 const ctrlOnly = (ev: Key) => ev.ctrlKey && !ev.altKey && !ev.metaKey;
 
 /**
@@ -62,7 +73,7 @@ function helpFor(ev: Key, ta: HTMLTextAreaElement): Edit | null {
  * - Tier: P1 (every key: the highlight is the whole text again, research R3; SC-002 is 50 ms at 30 kB)
  * - Complexity: O(T) per key where T = text length, the highlight; O(L + N log N) for a suggestion
  * - Cyclomatic Complexity (CC): each inner function on its own: onKeyDown 12, listKey 8, openList 3, accept 1,
- *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, measured with ESLint's complexity rule; target <= 12
+ *   applyEdit 5, placeList 6, paintMatch 3 and 5 in its loop, measureAt 1, reveal 3, measured with ESLint's complexity rule; target <= 12
  * - Branch Coverage: not measured by node --test; e2e editor.spec.ts reaches each branch; target >= 70%
  * - CRAP Score: at most 12.0 at full coverage; threshold <= 15
  * - Caching: the highlight is memoised on the text
@@ -82,6 +93,8 @@ export function ModelEditor(p: Props) {
   const escAt = useRef(0);
   const names = useMemo(() => (p.names ? namesFrom(p.names) : []), [p.names]);
   const html = useMemo(() => paint(p.text, blockSpans(p.text)) + "\n", [p.text]);
+
+  const rows = useMemo(() => p.text.split("\n"), [p.text]);
 
   const close = useCallback(() => setList(null), []);
 
@@ -129,6 +142,13 @@ export function ModelEditor(p: Props) {
       applyEdit(e, true);
     },
     selection: () => [ta.current!.selectionStart, ta.current!.selectionEnd],
+    caret: () => (document.activeElement === ta.current ? ta.current!.selectionStart : null),
+    reveal: (line: number) => {
+      const t = ta.current!;
+      const lh = parseFloat(getComputedStyle(t).lineHeight);
+      const top = (line - 1) * lh;
+      if (top < t.scrollTop || top + 2 * lh > t.scrollTop + t.clientHeight) t.scrollTop = top - t.clientHeight / 4;
+    },
   }));
 
   // The keys of an open list (FR-032); false lets the key reach the text.
@@ -224,17 +244,23 @@ export function ModelEditor(p: Props) {
 
   return (
     <div className="model-editor">
-      <div className="me-hl" aria-hidden="true">
-        <div ref={hl} dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
+      {/* Before the text, so a mark lies under it: the error's colour is opaque. */}
       <div className="me-marks" aria-hidden="true">
         <div ref={marks}>
+          {p.lit?.map((n) => (
+            <div key={n} className="me-lit" data-testid="lit-line" data-line={n} style={{ top: lineTop(n) }}>
+              {splitName(rows[n - 1] ?? "", p.litName ?? "").map(([part, named], i) => (named ? <mark key={i}>{part}</mark> : part))}
+            </div>
+          ))}
           {p.errorLine && (
-            <span className="me-err" data-testid="error-mark" style={{ top: `calc(var(--me-pad) + ${p.errorLine - 1} * var(--me-line))` }}>
+            <span className="me-err" data-testid="error-mark" style={{ top: lineTop(p.errorLine) }}>
               !
             </span>
           )}
         </div>
+      </div>
+      <div className="me-hl" aria-hidden="true">
+        <div ref={hl} dangerouslySetInnerHTML={{ __html: html }} />
       </div>
       <div ref={probe} className="me-probe" aria-hidden="true" />
       <textarea
@@ -263,9 +289,11 @@ export function ModelEditor(p: Props) {
         onKeyUp={(e) => {
           if (list && MOVES.test(e.key)) close();
           paintMatch();
+          if (MOVES.test(e.key)) p.onCaret?.();
         }}
         onMouseDown={close}
         onMouseUp={paintMatch}
+        onClick={p.onCaret}
         onSelect={paintMatch}
         onFocus={paintMatch}
         onBlur={() => {

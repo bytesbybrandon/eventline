@@ -1,0 +1,27 @@
+/* eventline's drawing (spec 078): the engine draws it in its own colours; the marks on it are tokens. */
+.board {
+  --board-mark: var(--al-pencil);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--input));
+  background: hsl(var(--muted));
+}
+.board.is-light { --board-mark: var(--al-pencil-ink); }
+.board.is-drag { cursor: grabbing; user-select: none; }
+.board:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.board svg { display: block; max-width: none; }
+.board .nd { cursor: pointer; outline: none; }
+.board .nd.is-sel > rect { stroke: var(--board-mark); stroke-width: 3.5; }
+.board .nd:focus-visible { filter: drop-shadow(0 0 4px var(--board-mark)); }
+.board .nd:focus-visible > rect { stroke: var(--board-mark); }
+.board .nd, .board .ed { transition: opacity 200ms ease-out; }
+.board .is-tracing .nd:not(.is-on), .board .is-tracing .ed:not(.is-on) { opacity: 0.14; }
+.board .is-tracing .ed.is-on path { stroke: var(--board-mark); stroke-width: 2.4; }
+.board-trace { min-height: 1.25rem; padding-top: 0.375rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .board .nd, .board .ed { transition: none; }
+}

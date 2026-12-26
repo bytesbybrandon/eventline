@@ -21,7 +21,7 @@ test("Architecture added on text that does not parse says it is behind, with the
 });
 
 test("a refused .arch text keeps the Model open and says why", async ({ page }) => {
-  await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: "arch 1\nbogus line\n" } } })], "#project=a");
+  await seed(page, [record("a", billing, { project: { v: 1, architecture: { on: true, rev: 1, text: "arch 1\nbogus line\n" } } })], "#project=a&side=architecture");
   await expect(modelText(page)).toHaveValue(billing);
   await expect(page.getByTestId("arch-refused")).toContainText("is not an archline statement");
 });

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { modelText, withArchitecture } from "./helpers";
+import { board, box, modelText, withArchitecture } from "./helpers";
 
 // WCAG 2.2 A and AA as far as axe checks it, on the Model alone and on the workspace (spec 071 SC-005), with the
 // rule archline's suite leaves out for diagram nodes, whose separate SVG texts axe joins without a space.
@@ -15,8 +15,17 @@ async function violations(page: Page, where: string) {
 
 test("the Model alone has no axe violation", async ({ page }) => {
   await page.goto("./");
-  await expect(modelText(page)).toBeVisible();
+  await expect(board(page)).toBeVisible();
   expect(await violations(page, "Model alone")).toEqual([]);
+  // With a box selected, so its lines are marked and the rest is dimmed, on the light board too, and while the text is behind.
+  await box(page, "cmd:addItem").click();
+  await expect(page.getByTestId("lit-line").first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await violations(page, "selected")).toEqual([]);
+  await page.getByRole("button", { name: "Light board" }).click();
+  await modelText(page).fill("User -> \n");
+  await expect(page.getByTestId("board-status")).not.toBeEmpty();
+  expect(await violations(page, "light and behind")).toEqual([]);
 });
 
 test("the workspace with the Model tab has no axe violation", async ({ page }) => {

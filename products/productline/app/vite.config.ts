@@ -66,6 +66,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("route-tables/productline.tsx"),
     src("pages/Project.tsx"),
     src("hooks/use-project.ts"),
+    src("hooks/use-model-view.ts"),
     src("lib/project.ts"),
     src("lib/project-store.ts"),
     src("lib/eventline-app.ts"),
@@ -90,6 +91,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("lib/project-store.ts"),
     // spec 074's model aspect and eventline's kept app logic.
     src("hooks/use-project.ts"),
+    src("hooks/use-model-view.ts"),
     src("lib/eventline-app.ts"),
     src("lib/model"),
     src("components/model"),
