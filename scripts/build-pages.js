@@ -1,6 +1,6 @@
 'use strict';
 
-/* Assembles what GitHub Pages serves at `site` from pages.json: the products page on top,
+/* Assembles what GitHub Pages serves at `site` from pages.json: the products page on top with productline's icon from the app's sources,
  * products/eventline/site/ in the folder `root` names below `site`, the built docs site under its docs/,
  * archline's built app in the folder `archline` names below `site`, productline's in the folder `productline` names,
  * and frontline's in the folder `frontline` names.
@@ -32,6 +32,7 @@ function layout({ site, root, archline, productline, frontline }) {
   if ([dir, app, pl].includes(fl)) throw new Error(`pages.json frontline ${frontline} must not be the same folder as root, archline or productline`);
   return [
     ['pages', '.'],
+    ['products/productline/app/src/icons/productline.svg', 'productline.svg'],
     ['products/eventline/site', dir],
     ['docs-site/dist', `${dir}/docs`],
     ['products/productline/app/dist', app],
