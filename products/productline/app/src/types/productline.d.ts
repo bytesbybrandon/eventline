@@ -66,6 +66,7 @@ declare module "productline-project" {
     duplicate(id: string): WriteResult;
     remove(id: string): { ok: true; restore: () => WriteResult } | Failure;
     write(base: ProjectRecord, next: ProjectRecord): WriteResult;
+    lost(base: ProjectRecord): Part[];
     apply(from: ProjectRecord, to: ProjectRecord): WriteResult;
     keepMine(next: ProjectRecord): WriteResult;
     loadTheirs(id: string): OpenResult;

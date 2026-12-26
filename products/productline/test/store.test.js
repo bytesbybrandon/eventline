@@ -70,6 +70,23 @@ test('US6.3 and FR-025: both tabs changing one text is a conflict; keepMine save
   assert.deepStrictEqual(store.loadTheirs(on.id).record, kept.record);
 });
 
+test('two tabs saving in the same instant: the overwritten text is a conflict in either part, and keepMine keeps both', () => {
+  const { storage, store, on } = setup();
+  const mine = store.write(on, withArch({ ...on, text: billing + '\n// mine' }, { text: DEFAULT_ARCH + '# mine\n' })).record;
+  assert.deepStrictEqual(store.lost(mine), []);
+  // The other tab read the project before that save, so it wrote the same revisions.
+  const over = (change) => storage.setItem('eventline.app.v1.model.' + mine.id, JSON.stringify(change));
+  over(withArch(mine, { text: DEFAULT_ARCH + '# theirs\n' }));
+  assert.deepStrictEqual(store.lost(mine), ['architecture']);
+  over({ ...mine, text: billing + '\n// theirs' });
+  assert.deepStrictEqual(store.lost(mine), ['model']);
+  // Typing on, or moving a box, never writes over the other text.
+  assert.equal(store.write(mine, { ...mine, text: billing + '\n// mine 2' }).reason, 'conflict');
+  assert.equal(store.write(mine, withArch(mine, { positions: { a: { x: 1, y: 1 } } })).reason, 'conflict');
+  assert.equal(store.keepMine(mine).record.text, billing + '\n// mine');
+  assert.ok(store.records().some((m) => m.name.endsWith(' (other tab)') && m.text === billing + '\n// theirs'));
+});
+
 test('the same change in both tabs is no conflict; a user name wins; a followed name follows the text', () => {
   const { store, on } = setup();
   store.write(on, { ...on, text: 'system Same {}' });

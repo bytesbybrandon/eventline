@@ -100,7 +100,7 @@ The name box and Download go above the model text.
 - **FR-001**: The top bar MUST have one menu, named after the open model, in place of the example buttons. It holds New model, Open a .dsl file, the kept models with the last changed first, and the examples. The open one MUST be marked.
 - **FR-002**: New model MUST open the starter in this spec's plan, and keep it from its first change or its first name. A test MUST pin its one screen, its two gaps and no errors.
 - **FR-003**: Open MUST take one or more `.dsl` or `.txt` files, and a drop anywhere on the page MUST do the same. While a file is over the page, the page MUST say what a drop does.
-- **FR-004**: A file MUST be refused when it is empty, over 400 kB, not UTF-8 text, or neither a `.dsl` nor a `.txt` file. eventline's app takes up to 1 MB, but at that size typing here stops for seconds (measurement 3). Windows line ends become plain ones.
+- **FR-004**: A file MUST be refused when it is empty, over 400 kB, not UTF-8 text, or neither a `.dsl` nor a `.txt` file. eventline's app takes up to 1 MB, but at that size typing here stops for seconds (measurement 3). A text pasted or typed over the limit MUST be kept, and MUST NOT be drawn or stop the page: the page says why and offers Download. Windows line ends become plain ones.
 - **FR-005**: The model pane MUST have a box for the name and a Download button. On an example the name is read-only.
 - **FR-006**: Each change MUST be kept in this browser within half a second, and at once when the page is hidden or closed.
 - **FR-007**: The first change to an example MUST make a copy and leave the example as it ships. This replaces spec 081's FR-016, which kept an example's edits until the page closed. The copy MUST be kept only while its text differs from the example's: when the two are the same again and the person has not named the copy, it is dropped and the example is shown, with the caret and the browser's undo as they were.
@@ -108,7 +108,7 @@ The name box and Download go above the model text.
 - **FR-009**: Opening `/app/` with no model named MUST open the model that was open last, or the tool library.
 - **FR-010**: Delete MUST take effect at once and offer Undo, until another model is deleted or the page closes. Opening another model MUST NOT take the offer away.
 - **FR-011**: Models MUST be kept under frontline's own storage keys. frontline MUST NOT read or write archline's or productline's.
-- **FR-012**: No text may be lost without the visitor asking for it, in every edge case above.
+- **FR-012**: No text may be lost without the visitor asking for it, in every edge case above. The browser's Back and Forward MUST ask too when a text is not kept. After New model and Delete, the focus MUST move before the press ends, so that no words typed next land in the wrong box.
 - **FR-013**: Nothing MUST leave the browser.
 - **FR-014**: The docs page and READMEs MUST say how to start, open and download a model, and that models are kept only in this browser.
 - **FR-015**: Each control MUST work by keyboard, and axe MUST report no serious or critical finding with the menu open.
