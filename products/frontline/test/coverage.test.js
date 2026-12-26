@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { frontline, frontExtension, countsOf, checkRows, tally } from '../src/index.js';
-import { fromLine } from '../src/screens.js';
+import { elementsOn, fromLine } from '../src/screens.js';
 import { parse, check, fixture, golden, renamed, here } from './helpers.js';
 
 const run = (text, file) => frontline(text, { parse, check, file, out: file.replace(/\.dsl$/, '.frontline.html') });
@@ -140,4 +140,18 @@ ${ui('C', 'Top')}${ui('C', 'Bottom')}`, 'm.dsl');
   assert.deepEqual(item(out, 'list-without-empty').entries.map((e) => e.screen), ['C']);
   assert.equal(out.otherGaps.filter((g) => g.id === 'typed-input').length, 2);
   assert.equal(out.screens[0].parts.length, 2, 'the drawn screen keeps both parts');
+});
+
+test('two elements that share a name or a line on one screen each keep their findings', () => {
+  const pay = (context) => `context ${context} {
+  Ann -> pay(x: id)
+    @trigger(type=ui, name="A")
+    --[late]--> reject LATE
+    --[default]--> [paid { x }]
+}
+`;
+  const codes = (text) => item(run(text, 'm.dsl'), 'unmessaged-refusal').entries.map((e) => e.code);
+  assert.deepEqual(codes(`actor Ann\n${pay('One')}${pay('Two')}`), ['LATE', 'LATE']);
+  const parts = [{ kind: 'command', name: 'a', line: 1 }, { kind: 'command', name: 'b', line: 1 }];
+  assert.deepEqual(elementsOn({ parts }, 'command'), parts);
 });

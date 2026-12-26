@@ -227,11 +227,11 @@ function noScreen(model) {
       if (r.command) out.push({ name: r.command.name, by: [r.worker, p.trigger && p.trigger.schedule].filter(Boolean).join(', '), line: p.line, endLine: p.endLine });
     }
   }
+  // A component's command that a policy also runs is already listed, with the policy.
+  const listed = new Set(out.map((n) => n.name));
   for (const c of model.commands.filter((x) => (x.triggers || []).length && !ui(x).length)) {
     out.push({ name: c.name, by: [...new Set(c.triggers.map((t) => t.type))].join(', '), line: c.line, endLine: c.endLine });
   }
-  // A component's command that a policy also runs is already listed, with the policy.
-  const listed = new Set(out.map((n) => n.name));
   for (const c of model.commands.filter((x) => x.actor && !x.triggers.length && isComponent(model, x.actor) && !listed.has(x.name))) {
     out.push({ name: c.name, by: c.actor, line: c.line, endLine: c.endLine });
   }

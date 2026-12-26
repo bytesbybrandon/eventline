@@ -71,9 +71,9 @@ test('FR-004: a step is named as the flow writes it', () => {
   assert.deepEqual(texts(stop), ['no screen: nowhere.act does not lead to one element of the model']);
 });
 
-test('FR-004: a declared worker\'s step has no screen and names the worker', () => {
-  const [stop] = small('worker mailer { concurrency: 4 }\nmailer -> remind(x: id)\n  --[default]--> [reminded { x }]', 'remind');
-  assert.deepEqual([stop.screen, texts(stop)], [null, ['no screen: the worker mailer runs remind']]);
+test('FR-004: a declared worker\'s step has no screen and names the worker, in any case', () => {
+  const [stop] = small('worker Mailer { concurrency: 4 }\nMAILER -> remind(x: id)\n  --[default]--> [reminded { x }]', 'remind');
+  assert.deepEqual([stop.screen, texts(stop)], [null, ['no screen: the worker MAILER runs remind']]);
 });
 
 test('US1.5: a stop only a suggested screen offers names it as suggested, and a name written with its context is found', () => {
