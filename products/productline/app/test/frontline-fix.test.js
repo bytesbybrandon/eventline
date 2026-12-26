@@ -128,6 +128,14 @@ test('a suggestion is written whole, in one step, and says what it uncovered (FR
   assert.match(wordsAfter(r, { put: '' }), /^Wrote 2 lines\. 7 gaps before, 5 now\. 1 new gap: ALREADY_REFUNDED on InvoiceStatusScreen has no message/);
 });
 
+test('a suggestion whose first places do not all hold is still written, one line at a time', () => {
+  const text = `${BASE}  P -> go(\n    x: text\n  )\n    --[default]--> [went { x }]\n  readmodel V(x: text) = [went(x)] => {\n    x: text\n  }\n}\n`;
+  const seen = runFrontline(text);
+  const r = settle(text, seen, openGaps(seen).find((g) => g.element === 'V'), { put: '' });
+  assert.equal(r.wrote, 2);
+  assert.deepEqual(runFrontline(r.text).drawn.map((s) => [s.stated, s.parts.length]), [[true, 2]]);
+});
+
 test('when one part of a suggestion has no safe place, nothing is written and every line is shown', () => {
   const text = `${BASE}  P -> go(x: text) --[default]--> [went { x }]\n  readmodel V(x: text) = [went(x)] => {\n    x: text\n  }\n}\n`;
   const seen = runFrontline(text);

@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
 import { runFrontline, FILE } from '../src/lib/frontline.ts';
+import { openGaps } from '../src/lib/frontline-gaps.ts';
 import { idOf, statesOf, gapsOn, readAddress, writeAddress } from '../src/lib/frontline-view.ts';
 
 const require = createRequire(import.meta.url);
@@ -28,9 +29,12 @@ for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
     const r = frontline(text, { parse: cliEventline.parse, check: cliEventline.check, file: FILE });
     const got = runFrontline(text);
     assert.equal(got.ok, true);
-    assert.deepEqual(got, {
+    // The model is the parser's own, which the editor's completion reads.
+    assert.deepEqual(got.model.commands.map((c) => [c.name, c.line]), r.model.commands.map((c) => [c.name, c.line]));
+    assert.equal(openGaps(got).length, got.counts.coverage, 'a gap in the panel for each coverage finding it counts');
+    assert.deepEqual({ ...got, model: null }, {
       ok: true, counts: countsOf(r), ...screenRows(r), findings: findingRows(r), html: r.html,
-      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null, model: got.model,
+      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null, model: null,
     });
   });
 }

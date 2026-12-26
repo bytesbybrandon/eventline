@@ -18,10 +18,26 @@ interface Options {
   onShow: (screen: string | null, state?: string) => void;
 }
 
+const box = () => document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!;
+const LARGE = 4000;
+
+/**
+ * A change that spans much of the text, as when a suggestion's parts are far apart, still one step of the browser's undo.
+ * Chromium's insertText, which the editor uses, takes 640 ms for 1,000 lines, and this 11 ms. False when the browser does not do it.
+ */
+function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, next: string): boolean {
+  if (insert.length < LARGE) return false;
+  box().focus();
+  box().setSelectionRange(from, to);
+  // The parser drops the first newline in a pre, so it gets one to drop.
+  document.execCommand("insertHTML", false, `<pre>\n${insert.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`);
+  return box().value === next;
+}
+
 // The new line in the middle of the editor. Lines do not wrap there, so a line's place is its number times the line height.
 function scrollTo(line: number) {
-  const box = document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!;
-  box.scrollTop = (line - 0.5) * parseFloat(getComputedStyle(box).lineHeight) - box.clientHeight / 2;
+  const text = box();
+  text.scrollTop = (line - 0.5) * parseFloat(getComputedStyle(text).lineHeight) - text.clientHeight / 2;
 }
 
 /**
@@ -30,7 +46,7 @@ function scrollTo(line: number) {
  * # Performance & Risk Budget
  * - Tier: P1 (runs once per press; spec 081 FR-027 is 300 ms on the 10x model)
  * - Complexity: O(1) per render, settle's per press
- * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its write 2, act 7, undo 2 and type 2; target <= 12
+ * - Cyclomatic Complexity (CC): 1 measured by ESLint's complexity rule, its write 3, act 7, undo 2 and type 2; target <= 12
  * - Branch Coverage: e2e-frontline only; the decisions are in frontline-fix.ts, under node --test; target >= 80%
  * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
@@ -47,7 +63,7 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
     const change = changeBetween(text, next);
     const caret = change.from + change.insert.length;
     writing.current = true;
-    editor.current!.apply({ ...change, selStart: caret, selEnd: caret });
+    if (!insertLarge(change, next)) editor.current!.apply({ ...change, selStart: caret, selEnd: caret });
     writing.current = false;
     // The editor has already sent the same text through type, unless the browser refused its edit.
     setText(next, false);

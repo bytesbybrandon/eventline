@@ -157,8 +157,24 @@ for (const width of [1150, 390]) {
     expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(500);
     await expect(page.locator(".cover :focus")).toBeInViewport();
     await expect(said(page)).toBeInViewport();
+    // The message sticks to the top of the panel and never covers the control that took the focus.
+    const [message, focused] = await Promise.all([page.locator(".did").boundingBox(), page.locator(".cover :focus").boundingBox()]);
+    expect(focused!.y).toBeGreaterThanOrEqual(message!.y + message!.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude("iframe").analyze();
     expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}`))).toEqual([]);
   });
 }
+
+test("the editor offers the model's own names, under the caret", async ({ page }) => {
+  await open(page, "billing", "7 gaps");
+  await model(page).press("Control+End");
+  await page.keyboard.type("// Invoice\nOverdue");
+  const list = page.getByRole("listbox");
+  await expect(list.getByRole("option", { name: /OverdueInvoices/ })).toBeVisible();
+  const [box, pane] = await Promise.all([list.boundingBox(), model(page).boundingBox()]);
+  expect(box!.y).toBeGreaterThan(pane!.y);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(pane!.y + pane!.height + 1);
+  await page.keyboard.press("Enter");
+  await expect(model(page)).toHaveValue(/OverdueInvoices$/);
+});

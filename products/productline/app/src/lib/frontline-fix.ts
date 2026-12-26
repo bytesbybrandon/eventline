@@ -64,26 +64,42 @@ function factsOf(shown: Shown): Set<string> {
 }
 
 /**
- * Whether an edit did what its gap asked and nothing else (spec 081 FR-003): the gap is gone, no error is new, and every fact is still
+ * Whether the edits did what their gaps asked and nothing else (spec 081 FR-003): the gaps are gone, no error is new, and every fact is still
  * read the same. Words and leftovers may not open or close any other finding.
  *
  * # Performance & Risk Budget
  * - Tier: P1 (runs a few times per press)
- * - Complexity: O(f * f + p) where f, p = findings and parts
- * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 12
+ * - Complexity: O(k * g + f * f + p) where k, g, f, p = steps, gaps, findings and parts
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: from test/frontline-fix.test.js, 94% of the file; target >= 80%
- * - CRAP Score: 7.0 at full coverage; threshold <= 15
+ * - CRAP Score: 8.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-function accepts(was: Shown, now: Shown, gap: Gap, moved: (line: number) => number, hidden: string | null): boolean {
-  if (openGaps(now).some((g) => g.rule === gap.rule && g.name === gap.name && g.line === moved(gap.line))) return false;
+function accepts(was: Shown, now: Shown, steps: Step[], moved: (line: number) => number): boolean {
+  const open = new Set(openGaps(now).map((g) => `${g.key} ${g.line}`));
+  if (steps.some(({ gap }) => open.has(`${gap.key} ${moved(gap.line)}`))) return false;
   if (now.counts.errors > was.counts.errors) return false;
   const facts = factsOf(now);
   // A read model that no one reads is on no screen, so its own empty text is the one fact that may go.
-  if ([...factsOf(was)].some((f) => !facts.has(f) && !(hidden && f.startsWith(`empty ${hidden} `)))) return false;
+  const [{ gap, add }] = steps;
+  const hidden = add === "@projection" ? `empty ${gap.element} ` : null;
+  if ([...factsOf(was)].some((f) => !facts.has(f) && !(hidden && f.startsWith(hidden)))) return false;
   if (gap.rule === "unoffered-command" || gap.rule === "unshown-read-model") return true;
   const [before, after] = [findingsOf(was), findingsOf(now)];
   return !without(after, before).length && without(before, after).every((f) => f.startsWith(`coverage ${gap.rule} `) && f.includes(gap.name));
+}
+
+interface Written { text: string; seen: Shown; line: number }
+
+/** The text with one edit for each step, when the engine accepts it, and its first changed line. The edits are all of one sort. */
+function tryEdits(text: string, seen: Shown, steps: Step[], edits: Edit[]): Written | null {
+  const next = edited(text, edits);
+  const now = next === text ? null : runFrontline(next);
+  if (!now?.ok) return null;
+  const each = (next.split("\n").length - text.split("\n").length) / edits.length; // a line added, rewritten or gone
+  const moved = (line: number) => line + each * edits.filter((e) => e.line < line).length;
+  const top = edits.reduce((a, b) => (b.line < a.line ? b : a));
+  return accepts(seen, now, steps, moved) ? { text: next, seen: now, line: top.add ? top.line + 1 : top.line } : null;
 }
 
 /** The places to try for a line, in order: after each line of a command, where one can fall inside its parameters or a comment. */
@@ -95,27 +111,19 @@ function placesFor(text: string, seen: Shown, { gap, add }: Step): Edit[] {
   return Array.from({ length: part.endLine - part.line + 1 }, (_, i) => ({ ...first, line: part.line + i }));
 }
 
-/**
- * One line written: the first place in the element that the engine accepts, or null when there is none.
- *
- * # Performance & Risk Budget
- * - Tier: P1 (runs once per part of a press; spec 081 FR-027 is 300 ms on the 10x model)
- * - Complexity: O(l * n) where l, n = the element's lines and the model's size
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 12
- * - Branch Coverage: from test/frontline-fix.test.js, 94% of the file; target >= 80%
- * - CRAP Score: 8.0 at full coverage; threshold <= 15
- * - Caching: none
- */
-function write(text: string, seen: Shown, step: Step): { text: string; seen: Shown; line: number } | null {
-  const { gap, add } = step;
+/** One line written: the first place in the element that the engine accepts, or null when there is none. */
+function write(text: string, seen: Shown, step: Step): Written | null {
   for (const e of placesFor(text, seen, step)) {
-    const next = edited(text, [e]);
-    const shift = next.split("\n").length - text.split("\n").length;
-    const now = next === text ? null : runFrontline(next);
-    const moved = (line: number) => (line > e.line ? line + shift : line);
-    if (now?.ok && accepts(seen, now, gap, moved, add === "@projection" ? gap.element : null)) return { text: next, seen: now, line: e.add ? e.line + 1 : e.line };
+    const done = tryEdits(text, seen, [step], [e]);
+    if (done) return done;
   }
   return null;
+}
+
+/** Every line of a suggestion at its first place, judged once: the usual case, and one engine run however many parts it has. */
+function writeAll(text: string, seen: Shown, steps: Step[]): Written | null {
+  const first = steps.flatMap((s) => placesFor(text, seen, s).slice(0, 1));
+  return first.length === steps.length && steps.length > 1 ? tryEdits(text, seen, steps, first) : null;
 }
 
 /**
@@ -123,17 +131,18 @@ function write(text: string, seen: Shown, step: Step): { text: string; seen: Sho
  *
  * # Performance & Risk Budget
  * - Tier: P1 (runs once per press; spec 081 FR-027 is 300 ms on the 10x model)
- * - Complexity: O(k * l * n) where k, l, n = parts written, lines of an element and the model's size
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 12
+ * - Complexity: O(n), the engine's, when each line's first place holds; at worst O(k * l * n) where k, l, n = parts written, lines of an element and the model's size
+ * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule; target <= 12
  * - Branch Coverage: from test/frontline-fix.test.js, 94% of the file; target >= 80%
- * - CRAP Score: 5.0 at full coverage; threshold <= 15
+ * - CRAP Score: 7.0 at full coverage; threshold <= 15
  * - Caching: none
  */
 export function settle(text: string, seen: Shown, gap: Gap, ask: Ask): Settled {
   const steps = stepsFor(text, seen, gap, ask);
-  let now = { text, seen, line: 0 };
-  // From the bottom up, so the lines the engine gave for the parts above still hold.
-  for (const step of [...steps].sort((a, b) => b.gap.line - a.gap.line)) {
+  const whole = writeAll(text, seen, steps);
+  let now: Written = whole ?? { text, seen, line: 0 };
+  // One by one when that fails, each at the first place that holds. From the bottom up, so the lines the engine gave for the parts above still hold.
+  for (const step of whole ? [] : [...steps].sort((a, b) => b.gap.line - a.gap.line)) {
     const next = write(now.text, now.seen, step);
     if (!next) return { ok: false, copy: steps.map((s) => copyOf(text, seen, s)) };
     now = next;
