@@ -22,7 +22,7 @@ The logic stays in the file eventline's app and productline's editor already sha
 
 ## What a writer sees
 
-"Before" is what today's completion returned for these texts on 2026-12-25, run against `main`.
+"Before" is what `main` did with these texts on 2026-12-25, run and not guessed.
 `|` is the caret.
 The model declares `Member`, `Billing`, `Loan`, `tool-reserved`, `MyLoans` and `reserveTool`, whose refusal is `LOAN_LIMIT`.
 
@@ -53,7 +53,7 @@ The model declares `Member`, `Billing`, `Loan`, `tool-reserved`, `MyLoans` and `
 | D6 | When the text does not parse, names come from the text with the statement at the caret left out, and then from the last text that parsed | Measured over the shipped examples: cut at 1,313 caret positions, the text parses at 18.5% of them, and at 98.9% once that statement is left out (research R1) |
 | D7 | Extension annotations are given to completion by the app that hosts the editor | eventline must not know another product's annotations (open question 1) |
 | D8 | Help at the caret opens with F1 or an "Explain" button; hovering is left out | The key and the button work for keyboard, touch and mouse; hover works for mouse only and would cover the text |
-| D9 | A quick fix is offered only when there is one safe edit; two rules have one to start with | Most findings have several right answers |
+| D9 | A quick fix is offered only when the finding has one right edit; two rules qualify to start with | Most have several: an undeclared actor can be declared or listed as an external system, so it gets no button |
 | D10 | Coverage gaps of frontline (`unmessaged-refusal` and the others) get no quick fix here | frontline's own work covers them |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -130,12 +130,12 @@ Someone reading a model puts the caret on a word and asks what it is.
 
 A finding with one safe fix has a button that makes it.
 
-**Independent Test**: In eventline's app, check a model with `@slcie("x")` and an undeclared actor, and press each fix.
+**Independent Test**: In eventline's app, check a model with `@slcie("x")` and a branch that repeats an `always` event, and press each fix.
 
 **Acceptance Scenarios**:
 
 1. **Given** `unknown-annotation` with a near name, **Then** its fix replaces the name.
-2. **Given** `unknown-actor`, **Then** its fix adds `actor Name` at the top level.
+2. **Given** `always-repeated`, **Then** its fix removes that event from the branch, since the `always` edge already records it.
 3. **Given** a fix was applied, **Then** the finding is gone, no new one appears, and one undo takes it back.
 4. **Given** any other rule, or no near name, **Then** there is no button.
 
@@ -153,7 +153,8 @@ A finding with one safe fix has a button that makes it.
 ### Suggestions
 
 - **FR-001**: Completion MUST decide the caret's place from the text alone and offer only the kinds [data-model.md](data-model.md) lists for that place.
-- **FR-002**: Every suggestion MUST leave the text acceptable to the parser: with it inserted and its placeholders filled, a text that parsed before the word was removed MUST parse, and MUST have no `error` finding it did not have before.
+- **FR-002**: Every suggestion MUST leave the text acceptable to the parser: with it inserted and its placeholders filled, a text that parsed before the word was removed MUST parse.
+  Its kind MUST be one the place lists, and it MUST bring no new finding of the rules that report a wrong kind of name: `on-facts`, `from-facts`, `view-from-view`, `unknown-boundary`, `unknown-context`, `flow-step`, `unknown-await` and `scenario-unknown-event`.
 - **FR-003**: Keywords, annotation names and fixed values MUST come from the table the parser's package owns; completion MUST NOT hold its own list.
 - **FR-004**: A keyword, annotation or value added to that table MUST be offered with no change to completion.
 - **FR-005**: Lists of at most eight MUST be kept for names; annotations and fixed values MUST all be offered, in a list that scrolls.
@@ -164,7 +165,8 @@ A finding with one safe fix has a button that makes it.
 ### Explanations and help
 
 - **FR-010**: Each suggestion MUST say its kind and its explanation: for a keyword or annotation the table's sentence, for a name where it is declared, for a field whose it is.
-- **FR-011**: The docs' annotation table MUST be generated from the same table, and a test MUST fail when they differ.
+- **FR-011**: The table MUST be the only place a one-sentence explanation of a keyword or annotation is written.
+  The docs' annotation and keyword tables MUST be generated from it, MUST replace the sentences that say the same today, and a test MUST fail when they differ; the longer sections and the glossary stay, and the tables link to them.
 - **FR-012**: The checks for `@trigger`, `@query`, `@confidence`, `@hotspot` and `service` kinds, and the parser's for `@update` and `@split`, MUST read their allowed values from the table, with the same findings and messages as before.
 - **FR-013**: Help MUST be reachable by keyboard and by a visible button, MUST show nothing the table or the model does not hold, and MUST NOT move the caret.
 
@@ -186,7 +188,7 @@ A finding with one safe fix has a button that makes it.
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: For every example model and every word in a known place, replacing the word with each suggestion gives a text that parses, with no new error finding.
+- **SC-001**: For every example model and every word in a known place, replacing the word with each suggestion gives a text that parses, with a kind the place lists and no new finding of the rules FR-002 names.
 - **SC-002**: With each example cut at every place a word or bracket ends, the names of the other statements are available at 98% of the places or more (98.9% in the experiment).
 - **SC-003**: One suggestion takes under 10 ms at 26 kB with a text that does not parse, and the whole edit loop stays under 50 ms at 30 kB.
 - **SC-004**: Someone can write a boundary, a command with a refusal, and a list read model with a screen without opening the docs, tried once in each app before the release.

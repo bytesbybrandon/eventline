@@ -14,14 +14,16 @@ Each example model was cut at the caret, dropping the rest of the line, at 1,313
 The other 14 are the opening lines of a context, whose closing brace is then left alone, and a policy with two rules cut in the second.
 A context's opening line can be handled by leaving its braces in place; the rest falls back to the last text that parsed.
 Finding the statement, blanking it and parsing again took 2.4 ms (95th percentile 3.0) at 26.7 kB.
+At 121 kB the parse that fails took 5.6 ms and the one that follows 7.0 ms (95th percentile 10.2 and 10.1), without finding the statement.
 
 Rejected: a scan for names by pattern, which would be a second grammar; making the parser recover from errors, which changes a P0 file for a gain this already gives.
 
 ## R2: what the parser refuses
 
 Each of the 30 annotations was parsed in 13 places, with a value and bare.
-The parser accepts any annotation in almost any place, so "it parses" does not mean "it belongs": the table needs its own `on`, taken from what the rules, the diagrams and the docs read.
-It refuses:
+The parser accepts any annotation in almost any place, so "it parses" does not mean "it belongs", and neither does "no error finding": an actor among an event's fields brings no finding at all, and an event in `from [` only a warning.
+The table needs its own `on`, taken from what the rules, the diagrams and the docs read.
+It refuses, each case run:
 
 - `@id` and every namespaced annotation on a fact, a source or a recorded event;
 - `@id`, `@append`, `@conflict`, `@returns`, `@awaits`, `@update`, `@tags` and `@split` written bare where they are read, so each is inserted with a value;
@@ -51,7 +53,8 @@ It bundles `complete.js` and the word table from the workspace, and the parser f
 | 50x | 121,234 | 6.05 | 9.92 | 136.03 | 136.68 | 23.34 |
 
 `suggest` measures 12 paths today against a limit of 8.
-Neither the bench nor the measured-functions check covers `site/app/`, so PR A adds a completion column to the bench and measures `site/app/complete.js`.
+Neither the bench nor the measured-functions check covers `site/app/`.
+`scripts/measure.js` takes `site/app/complete.js` as it is, so PR A adds that file to the package's measured paths and a completion column to the bench.
 
 ## R5: does a new release have to be published?
 

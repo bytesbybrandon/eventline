@@ -36,12 +36,12 @@
 | `once` | may be written once on a statement |
 
 All but `read` and `recorded` are the kernel's own names for what an extension's annotation goes on, so an extension entry has the same shape plus its namespace.
-`KEYWORDS` entries gain `about`.
+`KEYWORDS` entries gain `about`; the templates' text stays in completion.
 `ANNOTATIONS`, the list of names the library exports, stays and is made from the table.
 
 ## Proposed sentences
 
-These become the docs' annotation table, so they are reviewed here.
+These become the docs' annotation and keyword tables, so they are reviewed here.
 
 | Annotation | Goes on | Sentence |
 |---|---|---|
@@ -75,3 +75,27 @@ These become the docs' annotation table, so they are reviewed here.
 | `@time` | boundary | How time windows are measured here. |
 | `@trigger` | command, read model | The screen, endpoint, command line or agent that reaches this. |
 | `@update` | read model | Whether it is updated in the same write as its events, or after it. |
+
+| Keyword | Sentence |
+|---|---|
+| `system` | The system being modelled, and what is outside it. |
+| `context` | A part of the model with its own names. |
+| `actor` | Someone who starts commands. |
+| `service` | A component, inside the system or outside it. |
+| `worker` | A processor that policies run. |
+| `boundary` | The scope in which a decision stays consistent. |
+| `readmodel`, `view` | Data folded from events: what a screen shows or a query returns. |
+| `scenario` | An example of what the command or read model above it does. |
+| `policy` | A named reaction: when something happens, a worker runs a command or records events. |
+| `event` | An event and its fields, declared once. |
+| `every` | A policy that runs at an interval. |
+| `cron` | A policy that runs at set times. |
+| `extension` | Facts for another tool, which eventline keeps and does not read. |
+| `flow` | Steps that together make one complete idea, across contexts. |
+| `from` | A policy that starts whenever a read model changes. |
+
+## What the generated tables replace in LANGUAGE.md
+
+In "Notes and annotations", the one-line explanations of `@append`, `@conflict`, `@returns`, `@update`, `@position`, `@awaits`, `@split`, `@planned`, `@slice`, `@story` and `@state`, and the sentence that lists all 30 names.
+What only that prose says, such as where a note is shown and what a slice holds, stays.
+The glossary defines the terms at length and does not change.
