@@ -770,7 +770,7 @@
     ['keyup', 'click', 'focus'].forEach((t) => pgEl.text.addEventListener(t, followCaret));
 
     /* zoom and pan: the board scrolls inside its panel; zoom resizes the svg around the pointer */
-    const zoom = { mode: 'fit-height', scale: 1 };
+    const zoom = { mode: 'fit-width', scale: 1 };
     const fitWidthBtn = $('#pg-fit-width') || $('#pg-fit');
     const fitHeightBtn = $('#pg-fit-height');
     const zoomOut = $('#pg-zv');
