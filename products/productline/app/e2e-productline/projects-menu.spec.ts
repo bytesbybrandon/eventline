@@ -172,6 +172,20 @@ test("deleting the open project opens an empty one, and Undo reopens it with foc
   await expect(page).toHaveURL(/#project=a$/);
 });
 
+test("deleting the open project while its Architecture shows offers Undo too, which brings it back", async ({ page }) => {
+  const id = await withArchitecture(page);
+  await burstWritten(page, id, billing);
+  const before = await stored(page, id);
+  await openProjects(page);
+  await page.getByTestId("projects-list").getByRole("menuitem", { name: /^Delete / }).first().click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(modelText(page)).toHaveValue("");
+  expect(await stored(page, id)).toBeNull();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  expect(await stored(page, id)).toEqual(before);
+  await expect(modelText(page).first()).toHaveValue(billing);
+});
+
 test("deleting while a burst is under way that conflicts shows the dialog and deletes nothing", async ({ page }) => {
   await seed(page, three, "#project=a");
   await modelText(page).fill("system Alpha {}\n// here\n");
