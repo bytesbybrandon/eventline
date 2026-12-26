@@ -59,7 +59,7 @@ test("the drawing opens at full size, and each control and key changes it", asyn
   await expect(zoom(page)).toHaveText("100%");
   await button(page, "Fit width").click();
   s = await size(page);
-  expect(Math.abs(s.w - (s.pane[0] - 24))).toBeLessThan(2);
+  expect(s.scale).toBeCloseTo(0.55, 2); // as wide as the pane would be too small to read
   await button(page, "Fit height").click();
   s = await size(page);
   expect(Math.abs(s.h - (s.pane[1] - 24))).toBeLessThan(2);
@@ -77,6 +77,53 @@ test("the drawing opens at full size, and each control and key changes it", asyn
   await expect(zoom(page)).toHaveText("300%");
   for (let i = 0; i < 16; i++) await button(page, "Zoom out").click();
   await expect(zoom(page)).toHaveText("20%");
+});
+
+// The engine puts a command's events under each other, and commands beside each other.
+const tall = `context Big {\n  User -> go(id)\n${Array.from({ length: 25 }, (_, i) => `    --[default]--> [happened${i} { id }]`).join("\n")}\n}\n`;
+const wide = `context Big {\n${Array.from({ length: 25 }, (_, i) => `  User -> go${i}(id)\n    --[default]--> [went${i} { id }]`).join("\n")}\n}\n`;
+const place = (page: Page) => board(page).evaluate((el) => ({ left: el.scrollLeft, top: el.scrollTop, across: el.scrollWidth > el.clientWidth + 1, down: el.scrollHeight > el.clientHeight + 1, page: document.documentElement.scrollWidth - innerWidth }));
+
+for (const width of [1280, 390]) {
+  test(`Fit width and Fit height never draw smaller than 55%, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [name, text, least] of [["wide", wide, "Fit width"], ["tall", tall, "Fit height"]] as const) {
+      await open(page, text);
+      for (const mode of ["Fit width", "Fit height"]) {
+        await board(page).evaluate((el) => el.scrollTo(200, 200));
+        await button(page, mode).click();
+        const s = await size(page);
+        await expect(zoom(page)).toHaveText(`${mode} ${Math.round(s.scale * 100)}%`); // the number is the drawn size
+        expect(s.scale, `${name}, ${mode}`).toBeGreaterThanOrEqual(0.549);
+        const at = await place(page);
+        expect([at.left, at.top, at.page]).toEqual([0, 0, 0]);
+        if (mode === least) {
+          expect(s.scale).toBeCloseTo(0.55, 2);
+          expect(mode === "Fit width" ? at.across : at.down).toBe(true);
+        } else if (name === "tall") {
+          if (width === 390) expect(s.scale).toBeCloseTo(0.55, 2); // too wide for a phone
+          else expect(Math.abs(s.w - (s.pane[0] - 24))).toBeLessThan(2); // a tall drawing fills the width
+        }
+      }
+      await button(page, "Fit width").click();
+      const from = (await size(page)).scale;
+      await button(page, "Zoom out").click();
+      expect((await size(page)).scale).toBeCloseTo(from / 1.25, 2); // minus still goes smaller
+      await button(page, "Fit").click();
+      const whole = await size(page);
+      expect(whole.w).toBeLessThanOrEqual(whole.pane[0]);
+      expect(whole.h).toBeLessThanOrEqual(whole.pane[1]);
+    }
+  });
+}
+
+test("typing keeps the place in a drawing at Fit width", async ({ page }) => {
+  await open(page, wide);
+  await button(page, "Fit width").click();
+  await board(page).evaluate((el) => el.scrollTo(300, 0));
+  await modelText(page).fill(wide.replace("go3(id)", "go3(id, more)"));
+  await expect(board(page)).toContainText("more");
+  expect((await place(page)).left).toBe(300);
 });
 
 test("the selected box is in view after Fit is pressed again", async ({ page }) => {
