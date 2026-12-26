@@ -9,6 +9,7 @@
 const Model = require('../model');
 const { BY_ID } = require('./catalogue');
 const { idCoverage } = require('./ids');
+const { ANNOTATION_TABLE } = require('../keywords');
 const { acceptRule, canAccept } = require('@productline/kernel/diagnostics');
 
 const issue = (rule, message, line) => ({ severity: BY_ID.get(rule).severity, rule, message, line: line || '' });
@@ -361,8 +362,7 @@ function hints(model) {
   return out;
 }
 
-const KINDS = ['question', 'assumption', 'request'];
-const CATEGORIES = ['action', 'data', 'next', 'rule', 'example', 'view', 'who', 'time'];
+const { kind: KINDS, category: CATEGORIES, status: STATUSES } = ANNOTATION_TABLE.hotspot.values;
 const asList = (x) => [].concat(x || []).filter((v) => v !== undefined);
 const text = (h) => (h && typeof h === 'object' ? (h._ && h._[0]) || '' : typeof h === 'string' ? h : '');
 /* Everything that can carry @hotspot or @accept: [{ item, line }]. */
@@ -374,7 +374,7 @@ const whom = (c) => (c.trigger ? (c.name ? Model.policyName(c) : `"${Model.polic
 function hotspotProblem(h) {
   const q = text(h).trim();
   const o = h && typeof h === 'object' ? h : {};
-  return !q ? 'has no question' : o.kind && !KINDS.includes(o.kind) ? `has kind "${o.kind}", which is not one of ${KINDS.join(', ')}` : o.category && !CATEGORIES.includes(o.category) ? `has category "${o.category}", which is not one of ${CATEGORIES.join(', ')}` : o.status && !['open', 'resolved'].includes(o.status) ? `has status "${o.status}", which is not open or resolved` : o.kind === 'request' && !o.concerns ? 'is a request, which says what must change with concerns="..."' : o.kind !== 'request' && o.concerns ? 'has concerns, which only a request has' : null;
+  return !q ? 'has no question' : o.kind && !KINDS.includes(o.kind) ? `has kind "${o.kind}", which is not one of ${KINDS.join(', ')}` : o.category && !CATEGORIES.includes(o.category) ? `has category "${o.category}", which is not one of ${CATEGORIES.join(', ')}` : o.status && !STATUSES.includes(o.status) ? `has status "${o.status}", which is not open or resolved` : o.kind === 'request' && !o.concerns ? 'is a request, which says what must change with concerns="..."' : o.kind !== 'request' && o.concerns ? 'has concerns, which only a request has' : null;
 }
 /**
  * Reports malformed @hotspot annotations (core); open ones are hotspot-open, in the eventmodeling set (#161).

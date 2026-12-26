@@ -84,14 +84,28 @@
       else textarea.setAttribute('aria-activedescendant', id + '-' + active);
     }
 
+    function part(cls, text) {
+      var el = document.createElement('span');
+      el.className = cls; el.textContent = text;
+      return el;
+    }
+
     function paint() {
       pop.replaceChildren();
       result.items.forEach(function (it, i) {
         var li = document.createElement('li');
         li.id = id + '-' + i; li.setAttribute('role', 'option');
-        var kind = document.createElement('span');
-        kind.className = 'ap-pop__kind'; kind.textContent = it.kind;
-        li.append(it.label, kind);
+        var name = part('ap-pop__name', it.label), kind = part('ap-pop__kind', it.kind);
+        name.id = li.id + '-name'; kind.id = li.id + '-kind';
+        li.append(name, kind);
+        if (it.about) {
+          // shown for the active option only; named apart, so it is the option's description and not part of its name
+          var about = part('ap-pop__about', it.about);
+          about.id = li.id + '-about';
+          li.setAttribute('aria-labelledby', name.id + ' ' + kind.id);
+          li.setAttribute('aria-describedby', about.id);
+          li.append(about);
+        }
         li.addEventListener('mousedown', function (ev) { ev.preventDefault(); accept(i); });
         pop.append(li);
       });
@@ -105,7 +119,7 @@
       if (textarea.readOnly || textarea.selectionStart !== textarea.selectionEnd) return close();
       last = getModel() || last;
       var at = { text: textarea.value, caret: textarea.selectionStart, parse: root.eventline.parse, last: last };
-      var r = complete.suggest({ text: at.text, caret: at.caret, names: function () { return complete.namesAt(at); }, forced: forced });
+      var r = complete.suggest({ text: at.text, caret: at.caret, names: function () { return complete.namesAt(at); }, forced: forced, about: root.eventline.EXPLANATIONS, rules: root.eventline.RULES });
       if (!r) return close();
       result = r; active = r.fresh ? -1 : 0; paint();
     }
@@ -119,11 +133,13 @@
       document.execCommand('insertText', false, it.insert); // keeps the browser's undo stack, and fires input for the app to save
       textarea.setSelectionRange(from + it.caretOffset, from + it.caretOffset);
       inserting = false;
+      if (/\W$/.test(it.insert.slice(0, it.caretOffset))) open(false); // the caret stands inside its brackets, where words may be known
     }
 
     function move(d) {
       active = active < 0 && d < 0 ? result.items.length - 1 : (active + d + result.items.length) % result.items.length;
       mark();
+      place(); // a sentence may take a second line
       pop.children[active].scrollIntoView({ block: 'nearest' });
     }
 
@@ -151,7 +167,7 @@
       return null;
     }
 
-    // The keys of an open list; false lets the key reach the text.
+    // The keys of an open list; false lets the editing help and the text have the key.
     function listKey(ev) {
       var takes = (ev.key === 'Tab' || ev.key === 'Enter') && !(ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey);
       if (takes && ev.key === 'Enter' && active < 0) { close(); return false; } // the word may be a new name: Enter is the text's
@@ -159,7 +175,7 @@
       else if (ev.key === 'ArrowUp') move(-1);
       else if (takes) accept(Math.max(active, 0));
       else if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
-      else return true;
+      else return false; // brackets, quotes and Backspace keep their help while the list is open
       ev.preventDefault();
       return true;
     }

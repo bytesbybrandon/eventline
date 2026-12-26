@@ -22,6 +22,9 @@
 | `kind:` in a service | service kinds | the value |
 | After `@` | annotations for the statement, fact or recorded event | the accepted form |
 | In an annotation | its keys, then the values of a key | the value |
+| In `@awaits`, `@append`, `@returns` | the commands that return a position; the tags, aliases and events the command reads and its boundary; the events it records | the name |
+| `@accept(rule="` | the rules, where the app passes them | the rule, its title as the sentence |
+| `@trigger(type=ui, name="`, `@slice("` | the screens or slices the model names already | the name; Enter keeps a new one |
 | Where a name is declared, free text, comments | nothing | |
 
 `always` is offered in a command's guard only, when it has no `always` edge; `default` only when the command has no default branch.

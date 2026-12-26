@@ -1,34 +1,12 @@
 # eventline language reference
 
-The notation in full: the four primitives, how they map to Event Modeling, how to introduce a model, the validation checklist and the normative grammar.
-Worked models are in [EXAMPLES.md](./EXAMPLES.md).
+The notation in full: the four primitives, how they map to Event Modeling, the validation checklist and the normative grammar.
+Worked models are in [EXAMPLES.md](./EXAMPLES.md), and how to use one in an interview is in [INTERVIEW_SIMULATION.md](./INTERVIEW_SIMULATION.md).
 Terms are defined in [GLOSSARY.md](./GLOSSARY.md).
 
 ---
 
-## 1. Event Model vs Domain Model in System Design
-
-In classical system design interviews, candidates often get bogged down in static "Domain Models" (class diagrams, ER diagrams, aggregate boundaries, tables).
-
-An **Event Model (`eventmodeling.org`)** is fundamentally superior for system design:
-
-1. **Focus on Timeline & State Over Time:** Models how data changes across commands and events, not static snapshots.
-2. **Pure Deciders & Invariants:** Replaces vague service logic with pure functions `(Given State, Command) -> [New Events]`.
-3. **Explicit Concurrency & Partitions:** Dynamic Consistency Boundaries (DCB) scope transactions via keys (`userId`, `window`) instead of global locks.
-4. **Guaranteed CQRS:** Read models are deterministic projections from events, making caching and query optimization trivial to reason about.
-
----
-
-## 2. The Interview Delivery Script
-
-Never introduce it as an academic DSL.
-Frame it naturally as a structured event model:
-
-> *"Before drawing infrastructure boxes, I like to write a quick event model to nail down our state transitions, business invariants, concurrency boundaries, and read projections."*
-
----
-
-## 3. Core Grammar: The 4 Primitives
+## 1. Core Grammar: The 4 Primitives
 
 Every system design problem decomposes into four fundamental building blocks.
 
@@ -67,7 +45,6 @@ Examples:
 - **Guard as Transition:** Put the predicate on the edge, not as a detached statement block (`--[count > limit]-->`).
 - **Explicit Fallback:** Use `--[default]-->` for the final happy path.
   Never leave a branch implicit.
-  A command with an `always` edge needs no default, because its `always` events are recorded when no guarded branch matches.
 - **Branch Order:** Branches are tried in order, and the first one whose guard matches runs.
   A command block has at most one `--[default]-->`, and it is the last branch (`duplicate-default`, `default-not-last`).
   A guard is never empty (`empty-guard`), and one block never repeats a guard (`duplicate-guard`).
@@ -216,15 +193,12 @@ A command's write knows its result at once: which branch ran and which events it
 
 ```eventline
 actor user
-event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
-event pair-matched { swiperId, targetId }
+boundary Pair(pair)
 
-user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+user -> swipeRight(swiperId, targetId) in Pair(sorted(swiperId, targetId))
   @returns(Match { swiperId, targetId } from pair-matched | swiped-right)
-  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
-  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
-  --[count(today) >= 100]--> reject DAILY_LIMIT
-  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  on [swiped-right*(targetId, swiperId) as theirs]
+  --[count(theirs) > 0]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
   --[default]--> [swiped-right { swiperId, targetId }]
 ```
 
@@ -249,16 +223,13 @@ A read model updated by a projector, after the write, can lag behind it, so a ca
 
 ```eventline
 actor user
-event swiped-right { swiperId, targetId } @tags(pair: sorted(swiperId, targetId), swiper: swiperId)
-event pair-matched { swiperId, targetId }
+boundary Pair(pair)
 
-user -> swipeRight(swiperId, targetId) @append(#pair) @conflict(retry=3)
+user -> swipeRight(swiperId, targetId) in Pair(sorted(swiperId, targetId))
   @returns(Match { swiperId, targetId } from pair-matched | swiped-right) @position
   @trigger(type=endpoint, name="SwipeApi", route="POST /swipes")
-  @accept(rule="guard-outside-append", reason="The daily limit may overshoot by a few swipes")
-  on [swiped-right*(#pair: sorted(swiperId, targetId)) as pairSwipes, swiped-right*(#swiper: swiperId, window: 1d) as today]
-  --[count(today) >= 100]--> reject DAILY_LIMIT
-  --[liked(pairSwipes, targetId)]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
+  on [swiped-right*(targetId, swiperId) as theirs]
+  --[count(theirs) > 0]--> [swiped-right { swiperId, targetId }, pair-matched { swiperId, targetId }]
   --[default]--> [swiped-right { swiperId, targetId }]
 
 readmodel Matches(swiperId) = [pair-matched*(swiperId)] => { targetId } @query(returns=list)
@@ -275,7 +246,6 @@ The swiper gets the match and a position from `POST /swipes`, passes the positio
 
 `@strong` on a read keeps meaning "current up to every write committed before the read", and only a read model updated inline, in the write's transaction, provides it.
 A position wait does not: it makes the read current up to the caller's own write, not other callers' writes.
-It is how a caller reads its own write from a read model updated after the write.
 
 `unknown-await` is an error for an awaited name that is no command, or whose command does not state `@position` or can record nothing.
 `unrelated-await` warns when the read model folds none of the events that command records, because the projection never moves for that write.
@@ -341,7 +311,7 @@ Inline gives read-after-write consistency at the cost of slower writes; async ke
 What a read asks for, against the mode:
 
 - `@strong` means the read must see every committed write; an inline read model provides that, and an async one does not.
-- Waiting for a position the command returned gives read-your-own-writes, a separate and weaker guarantee that does not satisfy `@strong`.
+- Waiting for a position, as in [Read your own writes](#read-your-own-writes), does not satisfy `@strong`.
 - `@eventual` accepts any lag, so every mode provides it.
 - `@fresh<10s>` accepts lag up to its bound; an async read model's lag is not modeled, so the bound is not checked.
 
@@ -356,11 +326,9 @@ The `views` listing ends the read model's annotations with `update inline` or `u
 
 ### Primitive 3: Policies (Reactors / Sagas / Automations)
 
-An event-driven trigger.
 When a domain event occurs, an asynchronous worker or service reacts by evaluating a guard and then emitting the next step in the event flow.
 
 A policy may emit either a command or a domain event.
-In most operational workflows, the policy resolves to a command, which then becomes the next decider input.
 
 ```text
 // fragment: placeholders
@@ -368,7 +336,7 @@ event-name { payload }
 --[Guard]--> Worker/Service -> NextCommand()
 ```
 
-The DSL also supports explicit model and confidence semantics in event metadata:
+A guard can name the model that scores it, and a recorded event can say how certain it is:
 
 ```text
 // fragment: placeholders
@@ -426,21 +394,11 @@ When they bind it with different keys, such as `in Order(id)` and `in Order(othe
 Keys are compared as written, with spaces collapsed, so `sorted(a,b)` and `sorted(a, b)` count as different.
 A command name written in several blocks with different bindings lists each of them, joined by ` | `, and the list is cut at a whole binding with ` | …` past 60 characters.
 
-```text
-boundary BoundaryName(userId, window)
-```
-
 Boundary metadata can formalize the partition and time model:
 
 ```text
 boundary BoundaryName(userId, window)
   @time(window="fixed:1m", source="clock.wall", clockSkewBudget="<250ms")
-```
-
-**Example:**
-
-```text
-boundary UserRateLimit(userId, currentMinute)
 ```
 
 #### Split choice
@@ -470,7 +428,7 @@ On a read model, an event or a policy, `@split` stays a free annotation that not
 
 ---
 
-## 4. 1:1 Mapping to Event Modeling (`eventmodeling.org`)
+## 2. 1:1 Mapping to Event Modeling (`eventmodeling.org`)
 
 This DSL completely covers all four canonical slice patterns from Event Modeling:
 
@@ -483,37 +441,20 @@ This DSL completely covers all four canonical slice patterns from Event Modeling
 
 ---
 
-## 5. The 4-Step Interview Transition Framework
-
-```
-[System Context] --> Step 0: Actors & External Dependencies
-[Functional Reqs]  -->  Step 1: Commands & Events (Event Model)
-[Scale Math / QPS] -->  Step 2: Tag Boundaries (DCB Partitioning)
-[Latency Budgets]  -->  Step 3: Read Models & Storage Annotations (Hot Caches)
-[Availability SLA] -->  Step 4: Policies & Sagas (Async Offloading)
-```
-
----
-
-## 6. Actors & System Context (Step 0)
+## 3. Actors & System Context (Step 0)
 
 Before modeling commands, declare your actors and system context.
 
 **Actors** are the people, and the outside programs acting like people, that issue commands: `actor User { auth: session }`.
-**Services** are components inside your own system that issue commands or run policies: `service Billing { kind: api }`.
-**Workers** are the processors policies name, declared when the model has something to say about one: `worker notification-worker { concurrency: 4 }`; see [Workers](#workers).
-A service's `kind` is one of the [service kinds](./ACTORS.md#syntax): `api`, `worker`, `scheduler` or `gateway`.
 **Externals** are outside systems you depend on, or that push events into yours, listed in the `system` block's `external:` list.
-See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, and [Services](./ACTORS.md#services) for what declaring one changes.
+See [Actor, service or external](./ACTORS.md#actor-service-or-external) for how to choose, [Services](./ACTORS.md#services) for what declaring one changes, and [Workers](#workers) for the processors that policies name.
 
 **System Context** is the top-level block that names external dependencies, data classification and constraints.
 See [SYSTEM-CONTEXT.md](./SYSTEM-CONTEXT.md).
 
-These declarations make the "who can do what" and "what happens if X fails" questions impossible to ignore.
-
 ---
 
-## 7. DSL Validation Checklist
+## 4. DSL Validation Checklist
 
 Use this quick pass before you call a model complete.
 
@@ -532,7 +473,7 @@ Use this quick pass before you call a model complete.
 
 ---
 
-## 8. Normative Extension Grammar
+## 5. Normative Extension Grammar
 
 Use this section as parser-level reference for extension syntax.
 
@@ -623,10 +564,32 @@ Normative rules:
 
 ---
 
-## 9. Contexts, Refusals, Timers, Notes and Types
+## 6. Contexts, Refusals, Timers, Notes and Types
 
 These constructs are all optional.
 A model without them still parses and means what it did before.
+
+These words start a statement:
+
+<!-- keywords: written by scripts/build-words-doc.js -->
+| Keyword | What it states |
+| :--- | :--- |
+| `system` | The system being modelled, and what is outside it. |
+| `context` | A part of the model with its own names. |
+| `actor` | Someone who starts commands. |
+| `service` | A component, inside the system or outside it. |
+| `worker` | A processor that policies run. |
+| `boundary` | The scope in which a decision stays consistent. |
+| `readmodel`, `view` | Data folded from events: what a screen shows or a query returns. |
+| `scenario` | An example of what the command or read model above it does. |
+| `policy` | A named reaction: when something happens, a worker runs a command or records events. |
+| `event` | An event and its fields, declared once. |
+| `every` | A policy that runs at an interval. |
+| `cron` | A policy that runs at set times. |
+| `extension` | Facts for another tool, which eventline keeps and does not read. |
+| `flow` | Steps that together make one complete idea, across contexts. |
+| `from` | A policy that starts whenever a read model changes. |
+<!-- end keywords -->
 
 ### Contexts
 
@@ -837,18 +800,10 @@ A declaration changes four things:
 
 Worker names in policies match a declaration exactly; only `worker-kind-conflict` compares names without regard to case.
 A policy that runs a declared service, such as `mailer` under `service Mailer`, counts as running a declared worker.
-Write `service Mailer { kind: worker }` when the worker is a component of its own that the context diagram should show, and `worker mailer` when it is a processor name with facts about it; see [Services](./ACTORS.md#services).
+See [Services](./ACTORS.md#services) for when to declare a service instead.
 
 Only `worker` followed by a name on the same line is a declaration.
-These keep their old meaning, a policy on an event named `worker`:
-
-| Text | Meaning |
-|---|---|
-| `worker -> x -> cmd()` | a policy on an event called `worker` |
-| `worker { a } -> x -> cmd(a)` | the same, with a payload |
-| `worker @planned -> x -> cmd()` or `worker --[g]--> [y-done]` | a policy on an event called `worker` |
-| `worker from [View] -> x -> cmd()` | a policy on `worker` reading a read model |
-| `worker notification-worker` | a worker declaration |
+`worker -> ...`, `worker { a } -> ...`, `worker @planned -> ...`, `worker --[g]--> ...` and `worker from [View] -> ...` are still policies on an event named `worker`.
 
 ### Predefined events
 
@@ -956,19 +911,48 @@ user -> postTweet(content: text) @note("the retry is safe because the id is a cl
 
 `@note("...")` attaches free text to a command, read model, policy, boundary, actor, service, worker or context.
 Use it for what the notation does not model, such as which screen or endpoint starts a command.
-`@append(...)` and `@conflict(...)` on a command state its append condition and what it does on a conflict; see [Append conditions](#append-conditions).
-`@returns(...)` on a command says what its caller receives; see [Responses](#responses).
-`@update(inline)` or `@update(async)` on a read model says how it keeps up with its events; see [Update modes](#update-modes).
-`@position` on a command and `@awaits(...)` on a read model describe read-your-own-writes; see [Read your own writes](#read-your-own-writes).
-`@split(refuse)` or `@split(accept)` on a boundary, or on a command with no boundary, says what its writes do when regions lose contact; see [Split choice](#split-choice).
 Notes can repeat, and diagrams show them as tooltips.
-Other useful annotations on commands, read models and policies are `@planned` for decided but not built, `@slice("name")` and `@story("...")` for tools that track slices, and `@state(...)` for state-backed work.
 A slice has one command, which can record several events, and one read model it defines.
 A slice may read any number of read models that other slices define.
 `validate --profile eventmodeling` hints when one `@slice` name holds several read models, and warns when it holds several commands; the [rules reference](./RULES.md) explains each.
 
-eventline knows these annotations: `@accept`, `@append`, `@awaits`, `@confidence`, `@conflict`, `@correlate`, `@dedupe`, `@description`, `@eventual`, `@fresh`, `@hotspot`, `@id`, `@link`, `@note`, `@optional`, `@planned`, `@position`, `@projection`, `@query`, `@returns`, `@slice`, `@source`, `@split`, `@state`, `@story`, `@strong`, `@tags`, `@time`, `@trigger` and `@update`.
-The library exports the list as `ANNOTATIONS`.
+eventline knows these annotations, and the library exports their names as `ANNOTATIONS`:
+
+<!-- annotations: written by scripts/build-words-doc.js -->
+| Annotation | Goes on | What it is for |
+| :--- | :--- | :--- |
+| [`@accept`](#accepting-a-finding-and-open-questions) | command, read model, policy, boundary, worker | The team keeps what a rule reports here, and why. |
+| [`@append`](#append-conditions) | command | What the write is checked against: a tag, an alias, an event or the boundary. |
+| [`@awaits`](#read-your-own-writes) | read model | A query can carry the position of these commands' writes, and waits until the read model has reached it. |
+| `@confidence` | recorded event | How certain this recording is. |
+| [`@conflict`](#append-conditions) | command | What the command does when its write fails: try again, or fail. |
+| [`@correlate`](#outside-facts-deduplication-and-correlation-keys) | command, read model, policy | The field that ties an outside fact to something in this system. |
+| [`@dedupe`](#outside-facts-deduplication-and-correlation-keys) | command, read model, policy | The field that tells a repeat of an outside fact from a new one. |
+| `@description` | command, read model | Free text about the element. |
+| `@eventual` | read in `from` | Any lag is acceptable for this read. |
+| `@fresh` | read in `from` | The read may lag by at most this long. |
+| [`@hotspot`](#accepting-a-finding-and-open-questions) | command, read model, policy, boundary | A question the model does not answer yet. |
+| [`@id`](#stable-ids) | command, read model, policy, boundary, event declaration, context, actor, service, worker | A stable name, so a tool finds the element again after a rename. |
+| [`@link`](#linking-diagrams) | command, read model, policy, boundary | What this box opens: another diagram, or an address. |
+| `@note` | command, read model, policy, boundary, actor, service, worker, context | Free text that diagrams show as a tooltip. |
+| `@optional` | read in `from` | The read may find nothing the first time. |
+| `@planned` | command, read model, policy | Decided, but not built. |
+| [`@position`](#read-your-own-writes) | command | The write returns its position in the store. |
+| [`@projection`](#read-models-and-screens) | read model | Other parts of the model read it, and no screen shows it. |
+| [`@query`](#reading-a-read-model) | read model | How the read model is read, and whether it gives one row, a list or a page. |
+| [`@returns`](#responses) | command | What the caller receives from the write. |
+| `@slice` | command, read model, policy | The unit of delivery this belongs to. |
+| [`@source`](#translation-source) | command | The outside system this command translates from. |
+| [`@split`](#split-choice) | boundary, command | What writes do while regions cannot reach each other. |
+| `@state` | command, read model, policy | Work backed by stored state. |
+| `@story` | command, read model, policy | The story this belongs to, for tools that track slices. |
+| `@strong` | read in `from` | The read must see every committed write. |
+| [`@tags`](#tags) | event declaration | The tags a query can find this event by. |
+| `@time` | boundary | How time windows are measured here. |
+| [`@trigger`](#triggers) | command, read model | The screen, endpoint, command line or agent that reaches this. |
+| [`@update`](#update-modes) | read model | Whether it is updated in the same write as its events, or after it. |
+<!-- end annotations -->
+
 Any other name on an element is kept and draws an [`unknown-annotation`](./RULES.md#unknown-annotation) warning with the nearest known name, so a typo such as `@slcie` does not pass silently.
 The warning does not fail `validate`.
 
@@ -1280,8 +1264,6 @@ These are plain attributes or annotations that tools can rely on.
   `validate` does not check them yet.
 - `language: 1.2` in the `system` block records which version of the language wrote the file.
   A tool can refuse a file that names a newer one than it knows.
-- `@description("...")` on a command or read model holds free text.
-  Events have no place for one.
 
 ---
 
