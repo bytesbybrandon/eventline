@@ -4,6 +4,7 @@ import { frontline, countsOf, screenRows, findingRows } from "frontline-axi";
 import type { Counts, CopyRow, CoverageItem, FindingRow, NoScreenRow, Screen, ScreenRow } from "frontline-axi";
 import eventline from "eventline-axi";
 
+export { RULES } from "frontline-axi";
 export type { CommandPart, Counts, CopyRow, CoverageItem, FindingRow, NoScreenRow, Part, Refusal, Screen, ScreenRow, ViewPart } from "frontline-axi";
 
 export interface Shown {

@@ -15,10 +15,9 @@ No dependency is added.
 
 ## Route weight
 
-Measured with a stub page that had the real imports, the mock's styles and 8 kB of text: `/docs` 184.15 kB, `/` 183.11 kB, `/app` 189.05 kB.
-The stub's text repeats itself, so it compresses better than real text will; expect `/docs` at 185 to 190 kB, against the ceiling of 200 kB.
-If it does not fit, the text is trimmed; the ceiling stays.
-In that same run archline's and productline's builds were byte for byte the builds of `main`.
+Measured on the finished page: `/docs` 185.95 kB, `/` 183.10 kB, `/app` 188.95 kB, against 182.97 kB and 188.89 kB for `/` and `/app` before.
+It fits the ceiling of 200 kB, so the text was not trimmed and the landing page stays in the entry.
+archline's and productline's builds were byte for byte the builds of `main`.
 
 ## Files
 
@@ -28,6 +27,7 @@ Under `products/productline/app/` unless noted.
 |---|---|
 | `src/pages/FrontlineDocs.tsx` | New: the page |
 | `src/components/frontline/docs/Example.tsx` | New: one finding with its lines before and after |
+| `src/components/frontline/MarkIcon.tsx` | New: the mark, which three headers now share |
 | `src/lib/frontline-docs.ts`, `test/frontline-docs.test.js` | New: the example of a gap, and the tests of the examples and notes |
 | `src/styles/frontline-docs.css` | New, from the mock's `docs.css` |
 | `e2e-frontline/docs.spec.ts` | New: load, reload, anchors, links, phone widths, axe |

@@ -1,6 +1,6 @@
 # Feature Specification: frontline's docs page
 
-**Branch**: `feat/frontline-docs` | **Created**: 2026-12-25 | **Status**: Draft
+**Branch**: `feat/frontline-docs` | **Created**: 2026-12-25 | **Status**: Approved by the team lead on 2026-12-25 with [plan.md](./plan.md)
 
 **Input**: A docs page for frontline, from the design mock's docs page, that covers only what `frontline-axi` 0.1.1 and the live site do today.
 The "Docs" links of the landing page and the app then open it.

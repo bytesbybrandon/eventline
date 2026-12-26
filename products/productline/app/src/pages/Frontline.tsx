@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useKeptModel } from "@/hooks/use-kept-model";
 import { runFrontline, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsOn, readAddress, statesOf, writeAddress, type Address, type Size } from "@/lib/frontline-view";
+import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
@@ -221,9 +222,10 @@ const Frontline = () => {
       <a className="skip" href="#stage">Skip to the screens</a>
       <header className="top" inert={full}>
         <Link className="mark" to="/">
-          <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M1 1h24v18H1z" fill="none" stroke="currentColor" strokeWidth="2" /><path className="mark__film" d="M15 2h9v16h-9z" /></svg>
+          <MarkIcon />
           frontline
         </Link>
+        <Link className="top__docs" to="/docs/">Docs</Link>
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <Pick legend="Example model" name="model" values={MODELS.map((m) => [m, `${m}.dsl`])} value={ui.model} onPick={pick} />
       </header>
