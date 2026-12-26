@@ -47,8 +47,10 @@ function mergeArchitecture(b, n, s) {
   return keepShape(a, s);
 }
 
-// Both tabs changed one text, to different texts; the stored rev shows the other tab's change.
-const clash = (b, n, s) => n.text !== b.text && s.rev !== b.rev && n.text !== s.text;
+// Storage has no lock, so two tabs that save in the same instant write the same rev. The one overwritten shows by its text only.
+const overwritten = (b, s) => s.rev === b.rev && s.text !== b.text;
+// Both tabs changed one text, to different texts; the stored rev, or the text under the same rev, shows the other tab's change.
+const clash = (b, n, s) => n.text !== s.text && ((n.text !== b.text && s.rev !== b.rev) || overwritten(b, s));
 
 function conflicts(b, n, s) {
   const parts = [];
@@ -183,6 +185,11 @@ export function createProjectStore(storage, deps) {
       const parts = conflicts(base, next, stored);
       if (parts.length) return { ok: false, reason: 'conflict', parts, current: stored };
       return put(merge(base, next, stored));
+    },
+    // The parts of `base`, this tab's last save, whose text another tab saved over in the same instant.
+    lost(base) {
+      const stored = get(base.id);
+      return stored ? conflicts(base, base, stored) : [];
     },
     // Undo and redo: the change from `from` to `to`, applied onto the stored record. No conflict check, because a text
     // change from another tab clears the undo list (FR-023); other parts merge as in write.

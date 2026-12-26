@@ -138,11 +138,16 @@
       else if (result.reason === 'deleted') markDeleted();
       else set({ status: 'failed', theirs: null });
     }
+    // Storage has no lock, so two tabs saving in the same instant write the same revision. The one overwritten shows by its text only.
+    function overwritten(current) {
+      return !!current && current.rev === rev && current.text !== baseText;
+    }
     function autosave() {
       cancelAutosave = null;
-      settle(state.id === null
-        ? store.create({ name: draftName, text: state.text })
-        : store.save(state.id, state.text, rev));
+      if (state.id === null) return settle(store.create({ name: draftName, text: state.text }));
+      var current = store.get(state.id);
+      if (overwritten(current)) return markConflict(current);
+      settle(store.save(state.id, state.text, rev));
     }
     function flush() {
       if (!cancelAutosave) return;
@@ -194,6 +199,7 @@
       if (state.id === null) return;
       var current = store.get(state.id);
       if (!current) return markDeleted();
+      if (overwritten(current)) return markConflict(current);
       if (current.rev === rev && state.status !== 'deleted') {
         return set({ name: current.name, readOnly: isReadOnly(current) });
       }
@@ -207,6 +213,7 @@
       var copy = store.create({ name: current.name + ' (other tab)', text: current.text });
       if (!copy.ok) return set({ status: 'failed', theirs: current });
       rev = current.rev; // the other version is safe now, so a failed overwrite retries as an ordinary save
+      baseText = current.text;
       settle(store.overwrite(state.id, state.text));
     }
     function loadTheirs() {
