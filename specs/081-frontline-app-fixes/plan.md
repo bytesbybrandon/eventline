@@ -7,7 +7,7 @@
 1. **One pure function decides an edit.** `settle(text, seen, gap, answer)` in `src/lib/frontline-gaps.ts` returns the new text, or the line to copy and why. It finds the element by the gap's line, not its name, so equal names and codes are told apart.
 2. **The engine judges the edit.** For a new annotation, `settle` tries the place after each line of the element, from the first, and keeps the first one that passes FR-003. For a code in an existing `@front.message(...)`, it edits that annotation, and offers the line to copy when the annotation runs over several lines. The tries are bounded by the element's lines, and they run only on a press.
 3. **The landing page keeps its answers map** and calls the same writer, so there is one place that writes annotations.
-4. **Edits reach the text through the editor's `apply`**, as the smallest changed range. That gives one browser undo step and keeps the scroll position. The Undo button applies the reverse of the last change the same way.
+4. **Edits reach the text through the editor's `apply`**, as the smallest changed range. That gives one browser undo step. The Undo button applies the reverse of the last change the same way.
 5. **The shared editor is used as it is.** `src/components/model`, `src/lib/model`, `src/lib/eventline-app.ts` and eventline's `site/app` leave the frontline build's forbidden list; productline's store, panels and pages stay on it. The editor gets a new key per example, so one model's undo never reaches another's.
 6. **The hidden pane is clipped**, with `aria-hidden` and its text box out of the tab order, because `display: none` and `inert` damage undo.
 7. **The width and the hidden state** use `prefKey` in local storage, as the drawers do.
