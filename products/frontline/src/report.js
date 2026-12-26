@@ -89,7 +89,7 @@ export function otherGaps(model, screens, overlay) {
   for (const s of stated) {
     for (const p of elementsOn(s, 'command')) for (const g of p.gaps) out.push({ id: 'typed-input', message: `${g.input} is typed in by the person, since nothing on the screen supplies it`, line: g.line });
   }
-  out.push(...layoutGaps(model, overlay));
+  for (const g of layoutGaps(model, overlay)) out.push(g);
   const seen = new Set(stated.flatMap((s) => s.actors.map((a) => a.name)));
   for (const a of (model.actors || []).filter((x) => !seen.has(x.name))) out.push({ id: 'actor-without-screen', message: `${a.name} has no screen`, line: a.line });
   if (!(model.flows || []).length) out.push({ id: 'no-flow', message: 'The model has no flow, so the prototype has no path', line: null });

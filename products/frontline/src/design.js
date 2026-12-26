@@ -85,7 +85,7 @@ function list(p, o) {
   // An id is left out when the row has a name to go by.
   const named = p.fields.some((f) => f.name === 'name');
   const fields = p.fields.filter((f) => !named || f.name === 'name' || f.type !== 'id');
-  const { first, acts } = o.rows.get(p.line);
+  const { first, acts } = o.rows.get(listId(p.name, p.line));
   const target = p.opens ? o.links.named.get(p.opens) : null;
   const errors = first === p ? acts.map((a) => refused(a, o.state)).join('') : '';
   const value = (f, i) => opened(bar(f.type), i, target, o.to);
@@ -147,18 +147,27 @@ function entries(screens, opens) {
   return kept;
 }
 
+// Whose navigation each screen is in: the people it states. One that states no one is with the people whose screens rows join it to, else with the others like it.
+function usersOf(screens, joined) {
+  const people = new Map(screens.filter((s) => s.actors.length).map((s) => [s, peopleOf(s)]));
+  for (const start of screens) {
+    if (people.has(start)) continue;
+    const group = new Set([start]);
+    const found = new Set();
+    for (const s of group) for (const other of joined(s)) if (other.actors.length) peopleOf(other).forEach((who) => found.add(who)); else group.add(other);
+    for (const s of group) people.set(s, found.size ? [...found] : [null]);
+  }
+  return people;
+}
+
 function indexOf(r) {
   const named = new Map(r.screens.filter((s) => s.stated).map((s) => [s.name, s]));
   const opens = opensOf(r.screens, named);
-  // A screen no one is said to use belongs to the people whose screens its rows open, else with the others like it.
-  const people = new Map(r.screens.map((s) => [s, peopleOf(s).length ? peopleOf(s) : [...new Set(opens.get(s).flatMap(peopleOf))]]));
-  const used = new Map();
   const openers = new Map(r.screens.map((s) => [s, []]));
-  for (const s of r.screens) {
-    if (!people.get(s).length) people.set(s, [null]);
-    for (const who of people.get(s)) used.set(who, used.get(who) || []).get(who).push(s);
-    for (const target of opens.get(s)) openers.get(target).push(s);
-  }
+  for (const s of r.screens) for (const target of opens.get(s)) openers.get(target).push(s);
+  const people = usersOf(r.screens, (s) => [...opens.get(s), ...openers.get(s)]);
+  const used = new Map();
+  for (const s of r.screens) for (const who of people.get(s)) used.set(who, used.get(who) || []).get(who).push(s);
   for (const [who, screens] of used) used.set(who, entries(screens, opens));
   return { named, openers, people, used, at: new Map(r.screens.map((s, i) => [s, i])) };
 }
@@ -171,11 +180,12 @@ function linksOf(r, screen) {
   return { nav, named, from: openers.get(screen) };
 }
 
-// The commands on the rows of each list, by the list's line, each once; a list that is on the screen twice is acted on in the first.
+const listId = (name, line) => `${line} ${name}`;
+// The commands on the rows of each list, each once; a list that is on the screen twice is acted on in the first.
 function rowsOf(screen) {
   const on = new Map();
-  for (const p of screen.parts) if (isList(p.returns) && !on.has(p.line)) on.set(p.line, { first: p, acts: [] });
-  for (const a of elementsOn(screen, 'command')) if (a.row) on.get(a.row.line).acts.push(a);
+  for (const p of screen.parts) if (isList(p.returns) && !on.has(listId(p.name, p.line))) on.set(listId(p.name, p.line), { first: p, acts: [] });
+  for (const a of elementsOn(screen, 'command')) if (a.row) on.get(listId(a.row.list, a.row.line)).acts.push(a);
   return on;
 }
 

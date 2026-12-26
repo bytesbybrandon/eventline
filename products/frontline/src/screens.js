@@ -265,7 +265,8 @@ function rowOf(command, holders, records) {
 function finish(screen, model) {
   const given = supplied(screen.parts);
   const holders = holdersOf(screen);
-  const records = supplied(screen.parts.filter((p) => !isList(p.returns)));
+  // A record of the signed-in person is not the one a command here is about.
+  const records = new Set(screen.parts.filter((p) => p.kind === 'view' && !isList(p.returns)).flatMap((p) => p.key.filter((name) => !p.session.includes(name))));
   const hasView = screen.parts.some((p) => p.kind === 'view');
   for (const p of screen.parts.filter((x) => x.kind === 'command')) {
     p.row = rowOf(p, holders, records);
@@ -334,7 +335,7 @@ function linked(screens) {
   for (const s of screens) s.openedFrom = [];
   for (const s of screens) {
     for (const p of elementsOn(s, 'view')) {
-      const target = p.opens === null ? null : named.get(p.opens);
+      const target = p.opens === null || !p.fields.length ? null : named.get(p.opens); // with no fields there is no row to open
       if (target && target !== s && !target.openedFrom.includes(s.name)) target.openedFrom.push(s.name);
     }
   }

@@ -276,3 +276,23 @@ test('two lists with one name each have their own row buttons', () => {
   const r = small(`context A {\n${listOn('Items', 'P', '', 'toolId: id').replace('@query', '@id("a") @query')}}\ncontext B {\n${listOn('Items', 'P', '', 'x: text').replace('@query', '@id("b") @query')}}\n${doer('User', 'use', 'P')}`);
   assert.equal(all(draw(r, 'P'), /(>Use<\/button>)/g).length, 3);
 });
+
+test('two lists on one line keep their own row buttons, marked button and refusal', () => {
+  const pair = (fields) => small(`readmodel P1() = [e*] => { ${fields} } @query(returns=list) @trigger(type=ui, name="P") readmodel P2() = [e*] => { toolId: id } @query(returns=list) @trigger(type=ui, name="P")\n${doer('User', 'use', 'P')}`);
+  for (const fields of ['x: text', '']) {
+    const r = pair(fields);
+    const press = r.screens[0].parts.find((p) => p.kind === 'command');
+    assert.equal(all(draw(r, 'P'), /(>Use<\/button>)/g).length, 3);
+    assert.equal(all(draw(r, 'P', { press }), /(is-next)/g).length, 1);
+    assert.equal(all(draw(r, 'P', { state: 'reject:NO' }), /(NO has no message)/g).length, 1);
+  }
+});
+
+test('FR-029: a screen that states no one is in the navigation of the people whose screens rows join it to', () => {
+  const page = 'readmodel One() = [e] => { x: text }\n  @query(returns=one) @trigger(type=ui, name="T")\n';
+  const opened = small(listOn('As', 'A', 'T') + doer('User', 'a', 'A') + doer('User', 'h', 'Home') + page + listOn('Other', 'Reports'));
+  assert.deepEqual(nav(opened, 'T'), ['A', 'Home'], 'a page with no command, opened from a row');
+  assert.deepEqual(nav(opened, 'Reports'), ['Reports']);
+  const chain = small(listOn('Xs', 'X', 'Y') + listOn('Ys', 'Y', 'Z') + doer('User', 'z', 'Z') + doer('User', 'h', 'Home'));
+  for (const name of ['X', 'Y', 'Z', 'Home']) assert.deepEqual(nav(chain, name), ['X', 'Home'], name);
+});

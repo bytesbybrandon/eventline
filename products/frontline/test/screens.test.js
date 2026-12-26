@@ -235,3 +235,13 @@ test('FR-034: a value the signed-in person gives is theirs, also when the row ha
   const extend = part(byName(tools((t) => t.replace('part="Extend button")', 'part="Extend button") @front.session(reservationId)')), 'MyLoansPage'), 'extendLoan');
   assert.deepEqual([extend.row.gives, extend.keyedBy, extend.session, extend.inputs.map((i) => i.name)], [['toolId'], ['toolId'], ['reservationId'], ['dueOn']]);
 });
+
+test('FR-032: a record of the signed-in person does not take a command off the rows', () => {
+  const out = frontline(`system S {}\nactor Admin {}\nboundary Member(memberId)\nreadmodel Members() = [e*] => { memberId: id, name: text }\n  @query(returns=list) @trigger(type=ui, name="P")\nreadmodel Mine(memberId: id) = [e(memberId)] => { name: text }\n  @query(returns=one) @trigger(type=ui, name="P") @front.session(memberId)\nAdmin -> suspend(memberId: id) in Member(memberId)\n  @trigger(type=ui, name="P")\n  --[default]--> [e { memberId }]\n`, { parse, check });
+  assert.deepEqual(rowOn(out), [['suspend', 'Members', ['memberId']]]);
+});
+
+test('FR-029: a list with no fields has no row, so it opens nothing', () => {
+  const out = tools((t) => t.replace('toolId: id, name: text, category: text, deposit: number\n', '\n'));
+  assert.deepEqual(byName(out, 'ToolPage').openedFrom, []);
+});
