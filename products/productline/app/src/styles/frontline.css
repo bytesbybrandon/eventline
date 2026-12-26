@@ -82,12 +82,40 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.55rem 1.1rem; background: var(--sheet); border-bottom: 1px solid var(--ink); }
 .top .mark { margin-right: 0.5rem; }
 .top__docs { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 0.5rem; }
-/* The examples in one row are wider than a phone. */
-@media (max-width: 36rem) {
-  .top .pick { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .top .pick label:nth-of-type(odd) { border-left: 0; }
-  .top .pick label:nth-of-type(n + 3) { border-top: 1px solid var(--rule); }
+/* The models menu (spec 082). */
+.models { position: relative; min-width: 0; }
+.models__button { gap: 0.6rem; max-width: 18rem; font: 400 0.9375rem var(--mono); }
+.models__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu { position: absolute; z-index: 30; top: calc(100% + 0.4rem); left: 0; width: 23rem; max-height: calc(100dvh - 6rem); overflow: auto; padding: 0.9rem 1rem; background: var(--sheet); border: 1px solid var(--ink); border-radius: 2px; }
+.menu__acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.menu__acts .btn { padding: 0 0.8rem; font-size: 0.9375rem; }
+.menu p { margin-top: 0.5rem; font-size: 0.875rem; color: var(--soft); }
+.menu h2 { margin: 1rem 0 0.3rem; font-size: 0.9375rem; font-weight: 700; }
+.menu ul { margin: 0; padding: 0; }
+.menu li { display: flex; align-items: center; gap: 0.5rem; border-top: 1px solid var(--rule); list-style: none; }
+.menu li.is-open { padding-left: 0.7rem; box-shadow: inset 4px 0 var(--ink); }
+.menu__open { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.3rem 0; border: 0; background: none; font: 400 0.875rem/1.4 var(--mono); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.is-open .menu__open { font-weight: 600; }
+.menu__open small { display: block; font: 400 0.8125rem var(--sans); color: var(--soft); }
+.menu__delete { min-height: 2.75rem; padding: 0 0.2rem; border: 0; background: none; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.menu__open:hover, .menu__delete:hover { background: var(--guide); }
+@media (max-width: 44rem) {
+  .top { position: relative; }
+  .models { position: static; }
+  .models__button { max-width: 11rem; }
+  .menu { left: 1rem; right: 1rem; width: auto; }
 }
+.name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.4rem; margin-top: 0.6rem; }
+.name label { grid-column: 1 / -1; font-size: 0.875rem; color: var(--soft); }
+.name input { min-width: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 1px solid var(--soft); border-radius: 2px; background: #fff; font: 400 0.875rem var(--mono); }
+.name input:read-only { border-color: var(--rule); background: none; }
+.name .btn { padding: 0 0.8rem; }
+.dropping { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(124 198 228 / 0.7); outline: 4px dashed var(--guide-ink); outline-offset: -1rem; font-size: 2rem; font-weight: 700; text-align: center; pointer-events: none; }
+.blank { max-width: 34rem; font-size: 1.0625rem; }
+.kept p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; }
+.kept p + p { margin-top: 0.5rem; }
+.kept .btn { min-height: 2.25rem; padding: 0 0.8rem; border-color: var(--sheet); color: var(--sheet); font-size: 0.875rem; }
+.kept .btn:hover { color: var(--ink); }
 
 /* Only the app's page fills the window; the landing page scrolls (spec 076). On #root, because React puts the header and the panes there. */
 #root:has(> .work) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
@@ -129,7 +157,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .is-full .one .sheet { width: 100%; height: 100%; border: 0; }
 .is-full .view { width: 100%; height: 100%; transform: none; }
 .leave { position: absolute; right: 1.5rem; bottom: 1.5rem; z-index: 2; border-color: var(--sheet); }
-.is-full .say { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 21; max-width: calc(100% - 15rem); }
+.is-full .says { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 21; max-width: calc(100% - 15rem); }
 
 .all { display: grid; grid-template-columns: repeat(auto-fill, var(--thumb)); gap: 2.4rem 2rem; }
 .thumb { position: relative; }
@@ -140,8 +168,9 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .thumb:hover .open { text-decoration: underline; text-underline-offset: 0.25em; }
 .thumb:has(.open:focus-visible) { outline: 3px solid #1b86ad; outline-offset: 6px; }
 
-.say { position: sticky; bottom: 1rem; z-index: 3; width: fit-content; max-width: 100%; margin-top: 1rem; padding: 0.6rem 1rem; background: var(--ink); color: var(--sheet); font-size: 0.9375rem; }
-.say:empty { display: none; }
+.says { position: sticky; bottom: 1rem; z-index: 3; margin-top: 1rem; pointer-events: none; }
+.say, .kept { width: fit-content; max-width: 100%; margin-top: 0.4rem; pointer-events: auto; padding: 0.6rem 1rem; background: var(--ink); color: var(--sheet); font-size: 0.9375rem; }
+.say:empty, .kept:empty { display: none; }
 
 .cover { grid-area: cover; overflow: auto; padding: 1rem 0 2rem; background: var(--sheet); border-left: 1px solid var(--rule); }
 .cells { display: flex; gap: 2px; margin: 0.6rem 1rem 0.4rem; }

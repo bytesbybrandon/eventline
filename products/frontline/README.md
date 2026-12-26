@@ -23,11 +23,13 @@ In a clone of the productline repository, run `npm install` at the repository ro
 ## The landing page, the app and the docs
 
 The landing page covers five gaps in an example model written for it, [tool-library.dsl](../productline/app/src/examples/frontline/tool-library.dsl), and a gap clears when an answer in the model's text makes the engine stop reporting it.
-The app opens that model with the answers given on the landing page in the same browser tab.
+The app opens that model with the answers given on the landing page in the same browser tab, as a copy.
 
-In the app, pick an example or paste a model, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
+In the app, start a new model, open or drop a `.dsl` file, or pick an example, and it shows every screen at desktop, tablet and phone size, each screen's states, and what no line of the model covers in red.
 Beside the text, a blue mark means that a screen shows the line, and a red mark means that nothing covers it yet.
-The address keeps the example, the screen size, the open screen and its state, so a link opens the same view.
+Models are kept only in the browser that made them, apart from the models of eventline, archline and productline.
+The first change to an example makes a copy, and Download saves a model as a `.dsl` file, which is how it moves to another app or browser.
+The address keeps the model, the screen size, the open screen and its state, so a link to an example opens the same view anywhere, and a link to a model of your own opens it only in the browser that has it.
 The docs page takes the text of the checks and the output of `frontline-axi help` from this package, so a change here changes the page.
 All three are one build of the productline app in [products/productline/app/](../productline/app/), so they are FSL-1.1-MIT while the engine here stays MIT.
 They call the engine through one file, `src/lib/frontline.ts`, with the eventline-axi the CLI uses, and the app's tests check that the app shows what `frontline-axi` prints.

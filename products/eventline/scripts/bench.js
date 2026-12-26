@@ -1,6 +1,6 @@
 'use strict';
 
-/* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board and format (P1) at 1x, 10x and 50x
+/* Measures the budgets in PERFORMANCE-STANDARDS.md: parse, check, the board, completion and format (P1) at 1x, 10x and 50x
  * the twitter example, the large fixture whole and one context of it (#072), plus the gzip size of each browser bundle against its limit. Prints a table; never fails.
  * Run: node scripts/bench.js
  * Or:  node scripts/bench.js --write <file>   writes the 50x model to <file> (the input of the P1 diagram timing)
@@ -10,6 +10,7 @@ const path = require('path');
 const { parse, check, render } = require('../lib');
 const { format } = require('../lib/format');
 const { measure } = require('./bundle-sizes');
+const { suggest, namesAt } = require('../site/app/complete.js');
 
 const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'examples/twitter-pure.dsl'), 'utf8');
@@ -42,7 +43,9 @@ function ms(fn, runs) {
 
 // check and board columns include their own parse; the loop column is one parse, then check and board on that model.
 // format (P1, < 300 ms at 50x) includes its two parses.
-console.log('scale      bytes    parse ms  check ms  board ms  loop ms   format ms');
+// complete is one suggestion on a last line that does not parse, with its names: the key a writer waits for.
+const complete = (text) => suggest({ text, caret: text.length, names: () => namesAt({ text, caret: text.length, parse, last: null }) });
+console.log('scale      bytes    parse ms  check ms  board ms  loop ms   format ms complete ms');
 // The @link rows add one @link, which makes check build the diagram it names: the system context, then the board.
 // 50x-shared keeps the boundary names shared across copies, the model where a system diagram once went quadratic (#120);
 // each copy sits in its own context, because one scope defines a boundary once (#51).
@@ -54,7 +57,7 @@ for (const [n, label, extra, c] of [[1, '1x', '', copy], [10, '10x', '', copy], 
     const model = parse(text);
     check(model);
     render(model, 'eventmodel');
-  }, runs).padEnd(9), ms(() => format(text), runs)];
+  }, runs).padEnd(9), ms(() => format(text), runs).padEnd(9), ms(() => complete(`${text}\nuser -> probe(id) in U`), runs)];
   console.log(row.join(' '));
 }
 

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { pick } from "./models";
 
 // Spec 081: the corrective actions, their Undo and Ctrl+Z, on the examples and on a model typed from nothing.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -133,14 +134,15 @@ test("another example and back keeps the text, and one example's undo never reac
   await press(page, "Put it on InvoiceStatusScreen, 2 parts");
   await expect(count(page)).toHaveText("5 gaps");
   const mine = await model(page).inputValue();
-  await page.getByRole("radio", { name: "tool-library.dsl" }).check();
+  await pick(page, "tool-library");
   await expect(count(page)).toHaveText("5 gaps");
   await expect(page.locator("li.gap").filter({ hasText: "reportDamage" })).toHaveCount(1);
   const other = await model(page).inputValue();
   await model(page).focus();
   await page.keyboard.press("Control+z");
   await expect(model(page)).toHaveValue(other);
-  await page.getByRole("radio", { name: "billing.dsl" }).check();
+  await page.locator(".models__button").click();
+  await page.locator("#models-menu").getByRole("button", { name: /^billing copy/ }).click();
   await expect(model(page)).toHaveValue(mine);
 });
 
@@ -169,12 +171,12 @@ for (const width of [1150, 390]) {
 test("the editor offers the model's own names, under the caret", async ({ page }) => {
   await open(page, "billing", "7 gaps");
   await model(page).press("Control+End");
-  await page.keyboard.type("// Invoice\nOverdue");
+  await page.keyboard.type("// Invoice\nfrom [Overdue");
   const list = page.getByRole("listbox");
   await expect(list.getByRole("option", { name: /OverdueInvoices/ })).toBeVisible();
   const [box, pane] = await Promise.all([list.boundingBox(), model(page).boundingBox()]);
   expect(box!.y).toBeGreaterThan(pane!.y);
   expect(box!.y + box!.height).toBeLessThanOrEqual(pane!.y + pane!.height + 1);
   await page.keyboard.press("Enter");
-  await expect(model(page)).toHaveValue(/OverdueInvoices$/);
+  await expect(model(page)).toHaveValue(/from \[OverdueInvoices\]$/);
 });
