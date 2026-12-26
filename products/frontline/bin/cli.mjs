@@ -80,8 +80,11 @@ function parseArgsMessage(e) {
 const WRITES = { draw: 'wireframe', design: 'design' };
 // Two paths to one file, through links or another spelling too.
 function sameFile(a, b) {
-  const [x, y] = [a, b].map((f) => fs.statSync(f, { bigint: true, throwIfNoEntry: false }));
-  return path.resolve(a) === path.resolve(b) || Boolean(x && y && x.dev === y.dev && x.ino === y.ino);
+  if (path.resolve(a) === path.resolve(b)) return true;
+  try {
+    const [x, y] = [a, b].map((f) => fs.statSync(f, { bigint: true }));
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch { return false; } // One is missing or cannot be reached: reading or writing it says so.
 }
 // FR-010: draw and design need -o, and an -o that leads to a file they read would destroy it; any other existing file is overwritten.
 function guardOut(name, model, { out, tokens }) {

@@ -55,7 +55,8 @@ test('FR-019 and FR-042: a value in another form, or out of range, is refused wi
     ['font.body', 'Inter, sans-serif', '["Inter", "sans-serif"]'], ['font.body', [], '["Inter", "sans-serif"]'], ['font.body', 'x"; } body { display: none', '["Inter", "sans-serif"]'], ['font.body', '</style><script>', '["Inter", "sans-serif"]'],
     ['font.heading-weight', 'Bold', '600, from 1 to 1000'], ['font.heading-weight', 0, '600'], ['font.line-height', '1.5', '1.5, from 1 to 3'],
     ['shadow.card', '0 2px 8px #000', '"none" or {'], ['shadow.card', [{}], '"none" or {'], ['shadow.card', { inset: true }, '"none" or {'],
-    ['color.accent', { hex: '#0a6349' }, '"#0a6349"'],
+    ['color.accent', { components: [0, 0, 0], hex: '#0a6349' }, '"#0a6349"'], ['color.accent', { colorSpace: 'hsl', hex: '#0a6349' }, '"#0a6349"'],
+    ['color.accent', { colorSpace: 'hsl', components: [1, 2, 3], hex: ['#0a6349'] }, '"#0a6349"'],
   ]) {
     const message = problem(one(name, { $value: bad }));
     assert.ok(message.startsWith(`${name} cannot be `) && message.includes(`Write ${form}`), message);
@@ -95,7 +96,10 @@ test('FR-042: a wrong shadow names the part, and a wrong value behind an alias n
   const many = read(one('shadow.card', { $value: { ...good, color: 'red', offsetY: '3em', blur: -1, spread: undefined } }));
   assert.deepEqual([many.theme, many.problems.map((p) => p.message.split(/[:.] /)[0])], [null, ['shadow.card has a wrong offsetY', 'shadow.card has a wrong blur', 'shadow.card has no spread', 'shadow.card has a wrong color']]);
   assert.equal(value('shadow.card', { ...good, offsetX: '-200px', offsetY: -1, spread: '-4px' }), '-200px -1px 0px -4px #000000ff');
-  assert.match(shadow({ spread: -201 }), /from -200 to 200 px$/);
+  for (const part of ['offsetX', 'offsetY', 'spread']) for (const size of [-201, 201]) assert.match(shadow({ [part]: size }), /from -200 to 200 px$/);
+  const through = ($value) => problem(one('shadow.card', { $value: '{a.s}' }, { a: { s: { $value } } }));
+  assert.match(through({ ...good, blur: -1 }), /^shadow\.card points at a\.s, which has a wrong blur: /);
+  assert.match(through('soft'), /^shadow\.card points at a\.s, which cannot be "soft"/);
   assert.match(shadow({ inset: true }), /cannot be an inner shadow/);
   assert.equal(problem(one('color.accent', { $value: '{brand.x}' }, { brand: { x: { $value: 'red' } } })), 'color.accent points at brand.x, which cannot be "red". Write "#0a6349"');
 });
@@ -118,6 +122,8 @@ test('FR-041: inside such a group an alias is looked up in the group, then from 
     assert.deepEqual([t.problems, t.theme['color.accent']], [[], '#0a6349'], alias);
     assert.deepEqual(t.unused, { count: 3, names: ['theme.color.acent'] }, alias);
   }
+  const both = { brand: { g: { $value: '#111111' } }, theme: { color: { accent: { $value: '{brand.g}' } }, brand: { g: { $value: '#222222' } } } };
+  assert.equal(read(both).theme['color.accent'], '#222222', 'the group comes first');
   assert.match(problem({ $extends: '{x}', theme: { color: { accent: { $value: '#0a6349' } } } }), /uses \$extends/);
 });
 
@@ -141,10 +147,34 @@ test('a hostile file is a problem or ignored, never a throw', () => {
   assert.match(problem(`{"color":{"accent":{"$value":${deep}}}}`), /^color\.accent cannot be an object with a/);
   assert.equal(readTokens(`{"color":{"accent":{"$value":"#0a6349"}},"x":${deep}}`).unused.count, 1);
   assert.equal(readTokens('{"color":{"accent":{"$value":"#0a6349"}},"__proto__":{"color":{"text":{"$value":"red"}}}}').theme['color.text'], PLAIN['color.text']);
-  assert.match(problem(one('radius.card', { $value: `${'1'.repeat(100000)}x` })), /^radius\.card cannot be "1+\.\.\./);
-  assert.doesNotMatch(problem(one('color.accent', { $value: '{a\u001b[31m\u202e}' })), /[\u001b\u202e]/);
+  const bad = 'a\u001b\u202e\u2028\u2029';
+  const good = { accent: { $value: '#0a6349' } };
+  const token = ($value) => ({ [bad]: { $value } });
+  const own = read({ [bad]: { color: { ...good, ...token(1) } } });
+  assert.deepEqual([own.set, own.unused.names], ['a????', ['a????.color.a????']]);
+  for (const file of [one('color.accent', { $value: `{${bad}}` }), one('color.accent', { $value: `{${bad}}` }, token('red')), one('color.accent', { $value: `{${bad}}` }, token(`{${bad}}`)), { [bad]: { color: good }, b: { color: good } }, `{"color": ${bad}`]) {
+    const message = problem(file);
+    assert.ok(message.includes('?') && !/[\u001b\u202e\u2028\u2029]/.test(message), message);
+  }
   const loop = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`t${i}`, { $value: `{t${(i + 1) % 1000}}` }]));
-  assert.ok(problem(one('color.accent', { $value: '{t0}' }, loop)).length < 200);
+  assert.match(problem(one('color.accent', { $value: '{t0}' }, loop)), /loop of aliases: t0 > t1 > t2 > t3 > \.\.\. > t0\. /);
+  for (const [empty, count] of [[null, 1], [5, 1], ['abc', 1], [{ $value: 1 }, 1], [{}, 0]]) assert.equal(read({ color: good, '': empty }).unused.count, count);
+  assert.deepEqual(read({ '': { color: good } }).unused, { count: 0, names: [] });
+  assert.match(problem(`{"color": {\n${'"a": 1,\n'.repeat(99999)}"b" 2}}`), /line 100001 column 5/);
+});
+
+test('large files made to be slow are read in time', () => {
+  const started = performance.now();
+  const branches = (depth) => `${'{"t":1,"a":'.repeat(depth)}1${'}'.repeat(depth)}`;
+  const accent = '"accent":{"$value":"#0a6349"}';
+  assert.equal(readTokens(`{"color":{${accent},"x":${branches(60000)}}}`).unused.count, 60001);
+  assert.equal(read({ color: { accent: { $value: '#0a6349' }, ['k'.repeat(300000)]: Object.fromEntries(Array.from({ length: 60000 }, (_, i) => [`c${i}`, 1])) } }).unused.count, 60000);
+  assert.equal(readTokens(JSON.stringify({ radius: { card: { $value: `${'1'.repeat(200000)}x` } } })).ok, false);
+  // About 0.2 s; the slow forms these replace took 12 s or more, or ran out of memory.
+  assert.ok(performance.now() - started < 10000);
+});
+
+test('a byte order mark at the start is fine', () => {
   assert.equal(readTokens('\uFEFF{"color":{"accent":{"$value":"#0a6349"}}}').ok, true);
 });
 

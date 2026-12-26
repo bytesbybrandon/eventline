@@ -62,7 +62,7 @@ function opaque(v) {
   if (typeof v === 'string') return HEX.test(v) ? v.toLowerCase() : null;
   if (!isObject(v)) return null;
   const parts = Array.isArray(v.components) && v.components.length === 3 ? v.components : [null];
-  if (v.colorSpace !== 'srgb') return typeof v.colorSpace === 'string' && parts.length === 3 && HEX.test(v.hex) ? v.hex.toLowerCase() : null;
+  if (v.colorSpace !== 'srgb') return typeof v.colorSpace === 'string' && parts.length === 3 && typeof v.hex === 'string' ? opaque(v.hex) : null;
   return parts.every((c) => isNumber(c) && c >= 0 && c <= 1) ? `#${parts.map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('')}` : null;
 }
 const alphaOf = (v) => (isObject(v) && v.alpha !== undefined ? v.alpha : 1);
@@ -104,7 +104,8 @@ const NOT_READ = ['$ref', '$extends'];
 const FILE = '{ "color": { "accent": { "$value": "#0a6349" } } }';
 
 // Text from the file, safe to print: no control or direction characters, and never long.
-const cut = (text) => { const s = text.slice(0, 81).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '?'); return s.length > 80 ? `${s.slice(0, 77)}...` : s; };
+const clean = (text) => text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '?');
+const cut = (text) => { const s = clean(text.slice(0, 81)); return s.length > 80 ? `${s.slice(0, 77)}...` : s; };
 // An object is shown by its keys, so one nested too deep for JSON.stringify is still reported.
 const show = (v) => cut(isObject(v) ? `an object with ${Object.keys(v).join(', ') || 'no keys'}` : Array.isArray(v) ? `a list of ${v.length}` : JSON.stringify(v));
 
@@ -146,22 +147,22 @@ function faultOf(nodes, kind, type) {
  */
 function follow({ file, group, used }, start, kind) {
   const type = kind === 'shade' ? 'color' : kind;
-  const seen = new Set();
+  const seen = new Map();
   let value = start;
   let via = '';
   for (let alias; (alias = typeof value === 'string' && ALIAS.exec(value)?.[1]);) {
     const keys = alias.split('.');
     const path = [[...group, ...keys], keys].find((p) => has(file, p));
     if (!path) return { problem: `${via}points at ${cut(alias)}, which is not in the file. Write ${EXAMPLE[kind]}` };
-    const at = path.join('.');
-    if (seen.has(at)) return { problem: `is a loop of aliases: ${[...[...seen].slice(0, 4), at].map(cut).join(' > ')}. Write ${EXAMPLE[kind]}` };
-    seen.add(at);
-    used.add(at);
-    via = `points at ${cut(alias)}, which `;
     const nodes = nodesAt(file, path);
+    const node = nodes.at(-1);
+    if (seen.has(node)) return { problem: `is a loop of aliases: ${[...[...seen.values()].slice(0, 4), ...(seen.size > 4 ? ['...'] : []), cut(alias)].join(' > ')}. Write ${EXAMPLE[kind]}` };
+    seen.set(node, cut(alias));
+    used.add(node);
+    via = `points at ${cut(alias)}, which `;
     const fault = faultOf(nodes, kind, type);
     if (fault) return { problem: via + fault };
-    value = nodes.at(-1).$value;
+    value = node.$value;
   }
   return { value, via };
 }
@@ -192,26 +193,31 @@ function readShadow(source, value, via) {
 
 function readOne(source, [name, kind, , , range]) {
   const path = [...source.group, ...name.split('.')];
-  source.used.add(path.join('.'));
   const nodes = nodesAt(source.file, path);
+  source.used.add(nodes.at(-1));
   const problem = faultOf(nodes, kind, kind);
   if (problem) return { problem };
   return readValue(source, nodes.at(-1).$value, kind, range);
 }
 
-// Every token of the file that no name of frontline's leads to: how many, and those inside frontline's own groups by name.
-function unusedIn({ file, group, used }) {
-  const ours = [...GROUPS].map((g) => [...group, g, ''].join('.'));
-  const names = [];
-  let count = 0;
-  const todo = [[file, '']];
+// Every token under a group with its name, cut as it is built, so a deep file costs no more than a wide one.
+function* tokensIn(group, name) {
+  const todo = [[group, name]];
   while (todo.length) {
     const [node, at] = todo.pop();
-    if (at && (!isObject(node) || node.$value !== undefined)) {
-      if (used.has(at)) continue;
-      count += 1;
-      if (ours.some((g) => at.startsWith(g))) names.push(cut(at));
-    } else for (const k of Object.keys(node)) if (!k.startsWith('$')) todo.push([node[k], at ? `${at}.${k}` : k]);
+    if (node !== group && (!isObject(node) || node.$value !== undefined)) yield [node, at];
+    else for (const k of Object.keys(node)) if (!k.startsWith('$')) todo.push([node[k], `${at}${at && '.'}${k.slice(0, 81)}`.slice(0, 81)]);
+  }
+}
+
+// The tokens no name of frontline's leads to: how many in the file, and those inside frontline's own groups by name.
+function unusedIn({ file, group, used }) {
+  let count = 0;
+  for (const [node] of tokensIn(file, '')) if (!used.has(node)) count += 1;
+  const names = [];
+  for (const g of GROUPS) {
+    const own = nodesAt(file, [...group, g]).at(-1);
+    if (isObject(own)) for (const [node, at] of tokensIn(own, [...group, g].join('.').slice(0, 81))) if (!used.has(node)) names.push(cut(at));
   }
   return { count, names: names.sort() };
 }
@@ -232,7 +238,7 @@ const failed = (problems) => ({ ok: false, theme: null, rows: [], set: null, unu
  */
 export function readTokens(text) {
   let json;
-  try { json = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { return failed([{ name: null, message: `the file is not JSON: ${cut(e.message)}. Write it as ${FILE}` }]); }
+  try { json = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { return failed([{ name: null, message: `the file is not JSON: ${clean(e.message)}. Write it as ${FILE}` }]); }
   const file = isObject(json) ? json : {};
   const { group, problem } = groupOf(file);
   if (problem) return failed([{ name: null, message: problem }]);
