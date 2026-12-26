@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gapsByScreen } from "@/lib/frontline-fix";
 import { SIZES, idOf, type Size } from "@/lib/frontline-view";
 import type { Part, Shown } from "@/lib/frontline";
+import type { Theme } from "@/lib/frontline-design";
+import { Design } from "@/components/frontline/Design";
 import { Screen } from "@/components/frontline/Screen";
 
 // The board (spec 075 FR-009): every screen laid out at its device's size and scaled down to fit, never up, as the mock's fit() does.
@@ -47,6 +49,8 @@ interface Props {
   state: string;
   size: Size;
   full: boolean;
+  /** The full design's look, or null for the wireframe. */
+  design: { theme: Theme | null; base: string } | null;
   onOpen: (name: string) => void;
   onPress: (p: Part) => void;
   onLeave: () => void;
@@ -58,12 +62,12 @@ interface Props {
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule, its thumbnail callback 6; target <= 15
+ * - Cyclomatic Complexity (CC): 7 measured by ESLint's complexity rule, its thumbnail callback 6; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function Board({ shown, screen, state, size, full, onOpen, onPress, onLeave }: Props) {
+export function Board({ shown, screen, state, size, full, design, onOpen, onPress, onLeave }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState("");
   useLayoutEffect(() => {
@@ -73,7 +77,8 @@ export function Board({ shown, screen, state, size, full, onOpen, onPress, onLea
     const watch = new ResizeObserver(refit);
     watch.observe(board.closest(".stage")!);
     return () => watch.disconnect();
-  }, [size, full, screen, shown, state]);
+  }, [size, full, screen, shown, state, design]);
+  const level = design !== null;
   // Another screen starts at its top, and a chosen state scrolls to what it changed, as the mock's seekState() (spec 081 FR-024).
   useLayoutEffect(() => {
     ref.current!.closest(".stage")!.scrollTop = 0;
@@ -81,11 +86,14 @@ export function Board({ shown, screen, state, size, full, onOpen, onPress, onLea
   }, [screen]);
   useLayoutEffect(() => {
     if (state !== "normal") ref.current!.querySelector(".one [data-said]")?.scrollIntoView({ block: "nearest" });
-  }, [size, full, screen, state]);
+  }, [size, full, screen, state, level]);
   const id = (s: (typeof shown.drawn)[number]) => idOf(shown.drawn, s);
   const usedBy = (s: (typeof shown.drawn)[number]) => shown.screens[shown.drawn.indexOf(s)].used_by || "who reads it not stated";
   const open = shown.drawn.find((s) => id(s) === screen);
-  const draw = (s: (typeof shown.drawn)[number], st: string) => <Screen screen={s} all={shown.drawn} system={shown.system} state={st} coverage={shown.coverage} onGo={onOpen} onPress={onPress} />;
+  // Each screen's own address, so that a link of the design also opens in a new tab.
+  const base = design?.base;
+  const hrefs = useMemo(() => new Map(shown.result.screens.map((s, i) => [s, `${base}&screen=${encodeURIComponent(idOf(shown.drawn, shown.drawn[i]))}`])), [shown, base]);
+  const draw = (s: (typeof shown.drawn)[number], st: string) => design ? <Design shown={shown} at={shown.drawn.indexOf(s)} state={st} theme={design.theme} hrefs={hrefs} onGo={onOpen} onPress={onPress} /> : <Screen screen={s} all={shown.drawn} system={shown.system} state={st} coverage={shown.coverage} onGo={onOpen} onPress={onPress} />;
   if (!open) {
     const counts = gapsByScreen(shown);
     return (

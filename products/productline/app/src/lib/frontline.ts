@@ -1,11 +1,11 @@
 // The one adapter over frontline's engine (spec 075 FR-005): frontline() on eventline's parse and check, and the rows the CLI prints.
 // Plain, type-strippable TypeScript with no @/ import, so node --test runs it as the page does (test/frontline.test.js).
 import { frontline, countsOf, screenRows, findingRows } from "frontline-axi";
-import type { Counts, CopyRow, CoverageItem, FindingRow, NoScreenRow, Screen, ScreenRow } from "frontline-axi";
+import type { Counts, CopyRow, CoverageItem, FindingRow, NoScreenRow, Result, Screen, ScreenRow } from "frontline-axi";
 import eventline from "eventline-axi";
 
 export { RULES } from "frontline-axi";
-export type { CommandPart, Counts, CopyRow, CoverageItem, FindingRow, Input, NoScreenRow, Part, Refusal, Screen, ScreenRow, ViewPart } from "frontline-axi";
+export type { CommandPart, Counts, CopyRow, CoverageItem, FindingRow, Input, NoScreenRow, Part, Refusal, Screen, Screen as EngineScreen, ScreenRow, ViewPart } from "frontline-axi";
 
 export interface Shown {
   ok: true;
@@ -20,6 +20,8 @@ export interface Shown {
   system: string | null;
   /** The parsed model, for the names the editor's completion offers. */
   model: unknown;
+  /** The engine's own result, which the full design is drawn from; its screens are in the order of `drawn`. */
+  result: Result;
 }
 export type Run = Shown | { ok: false; message: string; line?: number };
 
@@ -43,7 +45,7 @@ export function runFrontline(text: string, run = frontline): Run {
   try {
     const r = run(text, { parse: eventline.parse, check: eventline.check, file: FILE });
     const { screens, copy, noScreen } = screenRows(r);
-    return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null, model: r.model };
+    return { ok: true, counts: countsOf(r), screens, copy, noScreen, findings: findingRows(r), html: r.html, drawn: plain(r.screens), coverage: plain(r.coverage), system: r.model.system?.name ?? null, model: r.model, result: r };
   } catch (e) {
     const err = e as { line?: unknown; message?: string };
     if (typeof err?.line === "number") return { ok: false, message: `parse failed: ${FILE}:${err.line}: ${err.message}`, line: err.line };

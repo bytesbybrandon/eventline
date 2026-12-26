@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import type { EditorHandle } from "@/components/model/ModelEditor";
@@ -6,11 +6,13 @@ import { useFixes } from "@/hooks/use-fixes";
 import { useBack } from "@/hooks/use-back";
 import { download, useModels } from "@/hooks/use-models";
 import type { Target } from "@/hooks/use-light";
+import { useLook, type Look } from "@/hooks/use-look";
 import { useModelPane } from "@/hooks/use-model-pane";
 import { runFrontline, type Part, type Screen, type Shown as Result } from "@/lib/frontline";
 import { gapsByScreen } from "@/lib/frontline-fix";
-import { idOf, readAddress, statesOf, wouldRecord, writeAddress, type Address, type Size } from "@/lib/frontline-view";
-import { MOST, NEW, type Models } from "@/lib/frontline-models";
+import { idOf, readAddress, statesOf, wouldRecord, writeAddress, type Address, type Level, type Size } from "@/lib/frontline-view";
+import { CSS, readTokens, setBy } from "@/lib/frontline-design";
+import { MOST, NEW, fileName, isTokens, type Models } from "@/lib/frontline-models";
 import { MarkIcon } from "@/components/frontline/MarkIcon";
 import { Board } from "@/components/frontline/Board";
 import { Coverage } from "@/components/frontline/Coverage";
@@ -18,6 +20,11 @@ import { DropFile } from "@/components/frontline/DropFile";
 import { ModelNotice } from "@/components/frontline/ModelNotice";
 import { ModelsMenu } from "@/components/frontline/ModelsMenu";
 import { ModelPane } from "@/components/frontline/ModelPane";
+import { Pick } from "@/components/frontline/Pick";
+import { WholePage } from "@/components/frontline/Design";
+import { LevelPick, TokensNotice } from "@/components/frontline/Tokens";
+import billingTokens from "@/examples/frontline/billing.tokens.json?raw";
+import toolLibraryTokens from "@/examples/frontline/tool-library.tokens.json?raw";
 import toolLibrary from "@/examples/frontline/tool-library.dsl?raw";
 import billing from "@/examples/frontline/billing.dsl?raw";
 import twitterPure from "@/examples/frontline/twitter-pure.dsl?raw";
@@ -27,23 +34,11 @@ import twitterUi from "@/examples/frontline/twitter-ui.dsl?raw";
 
 const EXAMPLES: Record<string, string> = { billing, "twitter-pure": twitterPure, "twitter-ui": twitterUi, "tool-library": toolLibrary };
 const MODELS = Object.keys(EXAMPLES);
-const PAGE = "Wireframe page";
+const TOKENS: Record<string, string> = { billing: billingTokens, "tool-library": toolLibraryTokens };
 const TOO_LARGE = { ok: false, message: "This model is too large to draw", line: undefined } as const;
 // The status line: the CLI's error, and that the screens shown are older when there are any; else what a pressed button would record.
 // ModelNotice says that a model is too large.
 const say = (error: string, kept: boolean, said: string) => (error === TOO_LARGE.message ? kept && "The screens are from the last version that was drawn." : error && kept ? `${error}. The screens are from the last version that parsed.` : error || said);
-
-const Pick = ({ legend, name, values, value, onPick }: { legend: string; name: string; values: [string, string][]; value: string; onPick: (v: string) => void }) => (
-  <fieldset className="pick">
-    <legend className="sr">{legend}</legend>
-    {values.map(([v, text]) => (
-      <label key={v}>
-        <input type="radio" name={name} value={v} checked={value === v} onChange={() => onPick(v)} />
-        {text}
-      </label>
-    ))}
-  </fieldset>
-);
 
 /**
  * Runs the engine on the text, at once for an example and 300 ms after typing stops, and keeps the last result that parsed.
@@ -128,14 +123,14 @@ interface Bar {
 }
 
 /**
- * The stage's tabs (All screens, one per screen with its gap count, Wireframe page), the size pick and Full screen.
+ * The stage's tabs (All screens, one per screen with its gap count, the engine's page), the size pick and Full screen.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule, its tab callback 4; target <= 15
+ * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule, its tab callback 4; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 5.0 at full coverage; threshold <= 25
+ * - CRAP Score: 6.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull }: Bar & { open: Screen | null; page: boolean; onPage: () => void; onSize: (s: Size) => void; onFull: () => void }) {
@@ -153,7 +148,7 @@ function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull 
                   </button>
                 );
               })}
-              <button type="button" aria-pressed={page} onClick={() => onPage()}>{PAGE}</button>
+              <button type="button" aria-pressed={page} onClick={() => onPage()}>{ui.level === "design" ? "Design page" : "Wireframe page"}</button>
             </div>
             <div className="sizes">
               <Pick legend="Screen size" name="size" values={[["desktop", "Desktop"], ["tablet", "Tablet"], ["phone", "Phone"]]} value={ui.size} onPick={(size) => onSize(size as Size)} />
@@ -169,12 +164,12 @@ function StageTop({ shown, open, page, ui, full, onShow, onPage, onSize, onFull 
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s) per render where s = screens
- * - Cyclomatic Complexity (CC): 6 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 6.0 at full coverage; threshold <= 25
+ * - CRAP Score: 8.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function StateBar({ shown, open, ui, full, error, onShow }: Bar & { open: Screen | null; error: string }) {
+function StateBar({ shown, open, ui, look, full, error, onShow }: Bar & { open: Screen | null; look: Look; error: string }) {
   const people = new Set(shown?.drawn.flatMap((s) => s.actors.map((a) => a.name)) ?? []).size;
   return (
           <div className="bar" inert={full}>
@@ -186,37 +181,40 @@ function StateBar({ shown, open, ui, full, error, onShow }: Bar & { open: Screen
                 ))}
               </>
             ) : (
-              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.` : error ? "No screens to show." : "Reading the model."}</span>
+              <span>{shown ? `${shown.drawn.length} screens for ${people} kinds of people. Open one to see its states.${ui.level === "design" && !look.theme ? " This is frontline's plain theme." : ""}` : error ? "No screens to show." : "Reading the model."}</span>
             )}
           </div>
   );
 }
 
 /**
- * What the stage shows once a model has parsed: the wireframe page or the board, faded while the text does not parse.
+ * What the stage shows once a model has parsed: the engine's page or the board, in either level, faded while the text does not parse.
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(1) per render, plus the board's
- * - Cyclomatic Complexity (CC): 4 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 5 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 4.0 at full coverage; threshold <= 25
+ * - CRAP Score: 5.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-function Shown({ shown, open, page, ui, full, error, onShow, onPress, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
+function Shown({ shown, open, page, ui, look, base, full, error, onShow, onPress, onLeave }: Bar & { shown: Result; open: Screen | null; page: boolean; look: Look; base: string; error: string; onPress: (p: Part) => void; onLeave: () => void }) {
+  const drawn = ui.level === "design";
+  const design = useMemo(() => (drawn ? { theme: look.theme, base } : null), [drawn, look.theme, base]);
   return (
     <div className={error ? "is-stale" : ""}>
+        {drawn && <style>{CSS}</style>}
         {page ? (
-          <iframe className="page" sandbox="" title="frontline's wireframe page of this model" srcDoc={shown.html} />
+          <WholePage shown={shown} design={drawn} theme={look.theme} />
         ) : (
-          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
+          <Board shown={shown} screen={open && ui.screen} state={ui.state} size={ui.size} full={full} design={design} onOpen={(n) => onShow(n)} onPress={onPress} onLeave={onLeave} />
         )}
     </div>
   );
 }
 
-/** The page's header: the way home and to the docs, the models, and the model pane's switch. */
-function Top({ models, full, pane, onLeave, onPick, onFiles, onDelete }: { models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
+/** The page's header: the way home and to the docs, the models, the model pane's switch, and the level of detail. */
+function Top({ models, full, pane, level, look, onLevel, onLeave, onPick, onFiles, onDelete }: { models: Models; full: boolean; pane: ReturnType<typeof useModelPane>; level: Level; look: Look; onLevel: (l: Level) => void; onLeave: (e: React.MouseEvent) => void; onPick: (at: string) => void; onFiles: (files: File[]) => void; onDelete: (id: string) => void }) {
   return (
     <>
       <a className="skip" href="#stage">Skip to the screens</a>
@@ -229,6 +227,7 @@ function Top({ models, full, pane, onLeave, onPick, onFiles, onDelete }: { model
         <h1 className="sr">frontline: the screens an eventline model states</h1>
         <ModelsMenu models={models} examples={MODELS} onPick={onPick} onFiles={onFiles} onDelete={onDelete} />
         <button type="button" className="btn" aria-controls="model-pane" onClick={() => pane.hide(!pane.hidden)}>{pane.hidden ? "Show model" : "Hide model"}</button>
+        <LevelPick level={level} look={look} models={models} onLevel={onLevel} onFiles={onFiles} />
       </header>
     </>
   );
@@ -247,8 +246,9 @@ function Top({ models, full, pane, onLeave, onPick, onFiles, onDelete }: { model
  */
 const Frontline = () => {
   const [ui, setUi] = useState<Address>(() => readAddress(location.search));
-  const models = useModels(EXAMPLES, ui.model);
+  const models = useModels(EXAMPLES, TOKENS, ui.model);
   const { at, name, text, key, example } = models.view;
+  const look = useLook(models.view.tokens);
   const [page, setPage] = useState(false);
   const [full, setFull] = useState(false);
   const [said, setSaid] = useState("");
@@ -283,13 +283,21 @@ const Frontline = () => {
   // The text on the page would be lost: it is not kept, or another tab holds another one (spec 082 FR-012).
   // A change is saved half a second later, so it is saved now to learn whether it can be.
   const sure = () => { models.flush(); return !models.atRisk() || confirm(`${name} is not kept with your last changes. Leave it anyway?`); };
-  useBack(sure);
+  useBack(sure, () => history.replaceState(history.state, "", writeAddress({ ...ui, model: at }) + location.hash));
   const swap = (open: () => void) => { if (!sure()) return false; const was = models.view.key; open(); if (models.view.key !== was) show(null); return true; };
   // The focus moves before the press ends (flushSync): a frame later, it would take the words of a person who already types elsewhere.
   const pick = (to: string) => { if (flushSync(() => swap(() => models.pick(to))) && to === NEW && !pane.hidden) document.querySelector<HTMLInputElement>("#model-name")!.select(); };
+  const setLevel = (level: Level) => setUi((u) => ({ ...u, level }));
   const files = async (chosen: File[]) => {
     const read = await Promise.all(chosen.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.slice(0, MOST + 1).arrayBuffer().catch(() => new ArrayBuffer(0))) })));
-    if (read.length) swap(() => models.add(read));
+    let took = false;
+    const add = () => { took = models.add(read); };
+    if (read.every(isTokens)) add(); // the model stays open
+    else swap(add);
+    if (!took) return;
+    look.setPlain(false);
+    setLevel("design");
+    setSaid(setBy(readTokens(models.view.tokens!)));
   };
   const drop = useRef(files);
   drop.current = files;
@@ -305,10 +313,10 @@ const Frontline = () => {
   };
   // Undo goes away with its message, so the focus goes to the menu.
   const restore = () => { if (swap(models.restore)) document.querySelector<HTMLElement>(".models__button")!.focus(); };
-  const save = () => download(name, text);
+  const save = () => download(fileName(name), text);
   return (
     <>
-      <Top models={models} full={full} pane={pane} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
+      <Top models={models} full={full} pane={pane} level={ui.level} look={look} onLevel={setLevel} onLeave={(e) => { if (!sure()) e.preventDefault(); }} onPick={pick} onFiles={onFiles} onDelete={remove} />
       {!full && <DropFile onFiles={onFiles} />}
       <main
         className={`work${full ? " is-full" : ""}${pane.hidden ? " no-model" : ""}`}
@@ -317,11 +325,11 @@ const Frontline = () => {
       >
         <section className="stage" id="stage" tabIndex={-1} aria-label="Screens">
           <StageTop shown={shown} open={open} page={page} ui={ui} full={full} onShow={show} onPage={() => setPage(true)} onSize={(size) => setUi((u) => ({ ...u, size }))} onFull={() => setFull(true)} />
-          <StateBar shown={shown} open={open && !page ? open : null} ui={ui} full={full} error={error} onShow={show} />
-          {shown && <Shown shown={shown} open={open} page={page} ui={ui} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
+          <StateBar shown={shown} open={open && !page ? open : null} ui={ui} look={look} full={full} error={error} onShow={show} />
+          {shown && <Shown shown={shown} open={open} page={page} ui={ui} look={look} base={writeAddress({ ...ui, model: at, screen: null, state: "normal" })} full={full} error={error} onShow={show} onPress={(p) => setSaid(wouldRecord(shown.model, p))} onLeave={leave} />}
           {text.trim() === "" && <p className="blank">This model is empty. Paste or type an eventline model beside this, open a .dsl file, or pick an example from the menu.</p>}
           <div className="says">
-            <ModelNotice models={models} onDownload={save} onRestore={restore} />
+            <ModelNotice models={models} onDownload={save} onRestore={restore}><TokensNotice models={models} /></ModelNotice>
             <p className="say" role="status">{say(error, shown !== null, said)}</p>
           </div>
         </section>

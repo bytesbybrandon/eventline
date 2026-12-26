@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { useMenu } from "@/hooks/use-menu";
 import { NEW, type Models } from "@/lib/frontline-models";
 
 const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -37,31 +38,11 @@ function Entry({ name, at, open, changed, onPick, onDelete }: { name: string; at
  * - Caching: none
  */
 export function ModelsMenu({ models, examples, onPick, onFiles, onDelete }: Props) {
-  const [on, setOn] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const { on, setOn, root, button, close } = useMenu();
   const file = useRef<HTMLInputElement>(null);
   const { at, name } = models.view;
-  useEffect(() => {
-    if (!on) return;
-    const out = (e: Event) => { if (!root.current!.contains(e.target as Node)) setOn(false); };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOn(false);
-      button.current!.focus();
-    };
-    document.addEventListener("pointerdown", out);
-    document.addEventListener("focusin", out);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", out);
-      document.removeEventListener("focusin", out);
-      document.removeEventListener("keydown", key);
-    };
-  }, [on]);
   const pick = (to: string) => {
-    setOn(false);
-    button.current!.focus();
+    close();
     onPick(to);
   };
   const kept = on ? models.list() : [];
@@ -88,9 +69,9 @@ export function ModelsMenu({ models, examples, onPick, onFiles, onDelete }: Prop
         <div className="menu" id="models-menu" role="group" aria-label="Models">
           <div className="menu__acts">
             <button type="button" className="btn btn--ink" onClick={() => pick(NEW)}>New model</button>
-            <button type="button" className="btn" onClick={() => { setOn(false); button.current!.focus(); file.current!.click(); }}>Open a .dsl file</button>
+            <button type="button" className="btn" onClick={() => { close(); file.current!.click(); }}>Open a .dsl file</button>
           </div>
-          <p>Or drop a .dsl file anywhere on the page.</p>
+          <p>Or drop a .dsl file anywhere on the page. A tokens .json file dropped there gives the open model its look.</p>
           <h2>Your models, kept in this browser</h2>
           {kept.length ? (
             <ul>{kept.map((m) => <Entry key={m.id} name={m.name} at={m.id} open={m.id === at} changed={m.updatedAt} onPick={pick} onDelete={() => { setOn(false); onDelete(m.id, m.name); }} />)}</ul>

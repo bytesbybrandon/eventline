@@ -37,5 +37,5 @@ export function DropFile({ onFiles }: { onFiles: (files: File[]) => void }) {
       removeEventListener("drop", drop);
     };
   }, [onFiles]);
-  return over ? <div className="dropping">Drop it to open it as a new model</div> : null;
+  return over ? <div className="dropping">Drop a .dsl file to open it as a new model, or a tokens .json file to draw this one in its look</div> : null;
 }

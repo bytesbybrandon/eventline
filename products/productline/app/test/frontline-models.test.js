@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { NEW, createModels, fileName, ownStorage, theirKey } from '../src/lib/frontline-models.ts';
+import { NEW, createModels, fileName, ownStorage, theirKey, tokenBox } from '../src/lib/frontline-models.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
 import { settle } from '../src/lib/frontline-fix.ts';
 import { runFrontline } from '../src/lib/frontline.ts';
+import { readTokens } from '../src/lib/frontline-design.ts';
 
 // From the repository root, for the workspace package's own files, as products/productline/test/helpers.js does.
 const require = createRequire(new URL('../../../../package.json', import.meta.url));
@@ -16,6 +17,8 @@ const { createStore, uuidv7, modelName } = require(path.join(eventline, 'site/ap
 const { createSession, acceptImport } = require(path.join(eventline, 'site/app/session.js'));
 const starter = fs.readFileSync(new URL('../src/examples/frontline/starter.dsl', import.meta.url), 'utf8');
 const examples = { billing: 'system Billing { }\n', 'tool-library': 'system ToolLibrary { }\n' };
+const look = (hex) => `{ "color": { "accent": { "$value": "${hex}" } } }`;
+const exampleTokens = { billing: look('#0a6349') };
 const bytes = (s) => new TextEncoder().encode(s);
 
 const browser = (start = {}) => {
@@ -34,7 +37,7 @@ function tab(box, at = null, landing = null) {
   const store = createStore(ownStorage(box), { now: () => ++clock, uuid: () => uuidv7(++clock, (n) => crypto.getRandomValues(new Uint8Array(n))) });
   let job = null;
   const m = createModels({
-    store, createSession, modelName, acceptImport, examples, starter,
+    store, createSession, modelName, acceptImport, examples, starter, exampleTokens, readTokens, tokens: tokenBox(box),
     schedule: (fn) => { job = fn; return () => { job = null; }; },
     takeLanding: () => { const was = landing; landing = null; return was; },
     onChange: () => {},
@@ -133,7 +136,7 @@ test('files become models, the first opens, and a refused one is named with its 
   const m = tab(browser());
   m.add([{ name: 'a.dsl', bytes: bytes('A\r\nB') }, { name: 'b.TXT', bytes: bytes('B') }, { name: 'e.dsl', bytes: bytes('') }, { name: 'p.png', bytes: bytes('x') }, { name: 'z.dsl', bytes: new Uint8Array([0, 1]) }, { name: 'big.dsl', bytes: new Uint8Array(400001).fill(65) }]);
   assert.deepEqual([m.view.name, m.view.text, m.names().sort()], ['a', 'A\nB', ['a', 'b']]);
-  assert.equal(m.view.said, '2 models were added. e.dsl was not opened, because it is empty. p.png was not opened, because it is not a .dsl or .txt file. z.dsl was not opened, because it is not text. big.dsl was not opened, because it is larger than 400 kB.');
+  assert.equal(m.view.said, '2 models were added. e.dsl was not opened, because it is empty. p.png was not opened, because it is not a .dsl, .txt or .json file. z.dsl was not opened, because it is not text. big.dsl was not opened, because it is larger than 400 kB.');
   const { at } = m.view;
   m.add([{ name: 'e.dsl', bytes: bytes('') }]);
   assert.equal(m.view.at, at);
@@ -213,4 +216,145 @@ test('an address this browser does not have opens an example and says why (FR-00
 test('a downloaded file has a name every system takes', () => {
   assert.equal(fileName('a/b: "c"?'), 'a-b- -c-.dsl');
   assert.equal(fileName('..'), 'model.dsl');
+});
+
+/* ---------- tokens files (spec 083) ---------- */
+
+const json = (text, name = 'brand.json') => ({ name, bytes: bytes(text) });
+const tokenKeys = (box) => [...box.all.keys()].filter((k) => k.includes('.tokens.'));
+
+test('a tokens file is kept with its model, byte for byte, and one opened on an example makes a copy (FR-010, FR-011)', () => {
+  const box = browser();
+  const m = tab(box, 'tool-library');
+  assert.equal(m.view.tokens, null);
+  const text = `\uFEFF${look('#112233')}\r\n`;
+  assert.equal(m.add([json(text)]), true);
+  assert.deepEqual([m.view.name, m.view.example, m.view.tokens, m.view.tokensKept], ['tool-library copy', false, text, true]);
+  const { at } = m.view;
+  assert.equal(tab(box, at).view.tokens, text);
+  // The text is the example's, and the copy stays for its tokens.
+  m.type('more');
+  m.type(examples['tool-library']);
+  m.flush();
+  assert.equal(m.view.at, at);
+  m.pick('billing');
+  assert.equal(m.view.tokens, exampleTokens.billing);
+  m.pick(at);
+  assert.equal(m.view.tokens, text);
+});
+
+test("a copy takes its example's own tokens, and goes when it has nothing of its own (FR-011, FR-012)", () => {
+  const box = browser();
+  const m = tab(box, 'billing');
+  assert.equal(m.view.tokens, exampleTokens.billing);
+  m.type('mine');
+  assert.equal(tab(box, m.view.at).view.tokens, exampleTokens.billing);
+  m.type(examples.billing);
+  assert.deepEqual([m.view.at, m.names(), tokenKeys(box)], ['billing', [], []]);
+  // Removing the example's own tokens makes a copy, and Undo leaves nothing behind.
+  m.setTokens(null);
+  assert.deepEqual([m.names(), m.view.tokens, m.view.tokensGone], [['billing copy'], null, true]);
+  assert.equal(tab(box, m.view.at).view.tokens, null);
+  m.undoTokens();
+  assert.deepEqual([m.view.at, m.view.tokens, m.names(), tokenKeys(box)], ['billing', exampleTokens.billing, [], []]);
+});
+
+test('Remove offers Undo until another model or file opens (FR-010)', () => {
+  const box = browser();
+  const m = tab(box, NEW);
+  m.add([json(look('#112233'))]);
+  const { at } = m.view;
+  m.setTokens(null);
+  assert.deepEqual(tokenKeys(box), []);
+  m.type('typed after');
+  m.undoTokens();
+  assert.equal(tab(box, at).view.tokens, look('#112233'));
+  m.setTokens(null);
+  m.pick('billing');
+  assert.equal(m.view.tokensGone, false);
+  m.undoTokens();
+  assert.equal(m.view.tokens, exampleTokens.billing);
+});
+
+test('a deleted model takes its tokens with it, and Undo brings both back (FR-010)', () => {
+  const box = browser();
+  const m = tab(box, NEW);
+  m.add([json(look('#112233'))]);
+  const { at } = m.view;
+  m.remove(at);
+  assert.deepEqual([tokenKeys(box), m.view.at], [[], 'tool-library']);
+  m.restore();
+  assert.deepEqual([m.view.at, m.view.tokens], [at, look('#112233')]);
+  m.pick('billing');
+  m.remove(at);
+  box.full = true;
+  m.restore();
+  assert.match(m.view.said, /no room/);
+  assert.deepEqual(m.names(), []);
+  box.full = false;
+  m.restore();
+  m.pick(at);
+  assert.equal(m.view.tokens, look('#112233'));
+});
+
+test('a wrong tokens file changes nothing and names every problem (FR-007, FR-008)', () => {
+  const box = browser();
+  const m = tab(box, 'billing');
+  const refused = (file) => { assert.equal(m.add([file]), false); assert.equal(m.view.tokens, exampleTokens.billing); return m.view.wrong; };
+  const two = refused(json('{ "color": { "accent": { "$value": "red" }, "text": { "$value": 3 } } }'));
+  assert.equal(two.file, 'brand.json');
+  assert.deepEqual(two.problems.map((p) => p.split(' ')[0]).sort(), ['color.accent', 'color.text']);
+  assert.match(refused(json('not json')).problems[0], /not JSON/);
+  assert.match(refused(json(' '.repeat(400_001))).problems[0], /400 kB/);
+  assert.match(refused({ name: 'x.json', bytes: new Uint8Array([0xff, 0xfe, 0x7b, 0]) }).problems[0], /not text/);
+  assert.deepEqual([m.names(), tokenKeys(box)], [[], []]);
+  m.add([json(look('#112233')), json(look('#445566'), 'b.json')]);
+  assert.match(m.view.said, /Drop one/);
+  assert.deepEqual([m.view.tokens, m.view.wrong], [exampleTokens.billing, null]);
+});
+
+test('a model and a tokens file dropped together belong together', () => {
+  const box = browser();
+  const m = tab(box, 'billing');
+  assert.equal(m.add([json(look('#112233')), { name: 'mine.dsl', bytes: bytes('system Mine { }') }]), true);
+  assert.deepEqual([m.view.name, m.view.tokens, m.names()], ['mine', look('#112233'), ['mine']]);
+  assert.equal(tab(box, m.view.at).view.tokens, look('#112233'));
+});
+
+test('two tabs: new tokens arrive at once, and a model deleted elsewhere keeps its tokens here (edge cases)', () => {
+  const box = browser();
+  const a = tab(box, NEW);
+  a.add([json(look('#112233'))]);
+  const { at } = a.view;
+  const b = tab(box, at);
+  a.add([json(look('#445566'))]);
+  b.elsewhere();
+  assert.equal(b.view.tokens, look('#445566'));
+  a.remove(at);
+  b.elsewhere();
+  assert.deepEqual([b.view.status, b.view.tokens], ['deleted', look('#445566')]);
+  b.setTokens(look('#778899'));
+  assert.deepEqual(tokenKeys(box), []);
+  b.saveAsNew();
+  assert.notEqual(b.view.at, at);
+  assert.equal(tab(box, b.view.at).view.tokens, look('#778899'));
+});
+
+test('with storage full the tokens are used and said not to be kept, and are kept when there is room (edge case)', () => {
+  const box = browser();
+  const m = tab(box, 'tool-library');
+  box.full = true;
+  m.add([json(look('#112233'))]);
+  assert.deepEqual([m.view.tokens, m.view.tokensKept, m.view.status], [look('#112233'), false, 'failed']);
+  box.full = false;
+  m.type('again');
+  m.wait();
+  assert.equal(m.view.tokensKept, true);
+  assert.equal(tab(box, m.view.at).view.tokens, look('#112233'));
+  // Another model's tokens are never written under this one.
+  const { at } = m.view;
+  m.pick('billing');
+  m.type('b');
+  assert.equal(tab(box, at).view.tokens, look('#112233'));
+  assert.equal(tab(box, m.view.at).view.tokens, exampleTokens.billing);
 });

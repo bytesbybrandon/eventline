@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 // The browser's Back and Forward between pages of the site, which happen without a beforeunload (spec 082 FR-012).
-let page: { path: string; at: number; sure: () => boolean } | null = null;
+let page: { path: string; at: number; sure: () => boolean; again: () => void } | null = null;
 
 // The router numbers its places in the history; a link to a part of the page adds one without a number.
 const numberOf = (state: unknown) => (state as { idx?: number } | null)?.idx;
@@ -11,8 +11,10 @@ const numberOf = (state: unknown) => (state as { idx?: number } | null)?.idx;
 addEventListener("popstate", (e) => {
   if (!page) return;
   const to = numberOf(e.state);
-  if (location.pathname === page.path) page.at = to ?? page.at;
-  else if (!page.sure()) {
+  if (location.pathname === page.path) {
+    page.at = to ?? page.at;
+    page.again();
+  } else if (!page.sure()) {
     // The address has changed by now, so go back to this page's place. The router never hears of either.
     e.stopImmediatePropagation();
     history.go(page.at - (to ?? 0) || 1);
@@ -20,7 +22,8 @@ addEventListener("popstate", (e) => {
 });
 
 /**
- * Asks `sure` before Back or Forward leaves this page for another one of the site; a No stays on it.
+ * Asks `sure` before Back or Forward leaves this page for another one of the site; a No stays on it. A move within the page, such as the skip
+ * link's, comes with the address of that time, so `again` writes the present one (spec 083 FR-014).
  *
  * # Performance & Risk Budget
  * - Tier: P2 (app view hook)
@@ -30,9 +33,9 @@ addEventListener("popstate", (e) => {
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function useBack(sure: () => boolean) {
+export function useBack(sure: () => boolean, again: () => void) {
   useEffect(() => {
-    page = { path: location.pathname, at: page?.at ?? numberOf(history.state) ?? 0, sure };
+    page = { path: location.pathname, at: page?.at ?? numberOf(history.state) ?? 0, sure, again };
   });
   useEffect(() => () => { page = null; }, []);
 }

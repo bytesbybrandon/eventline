@@ -1,6 +1,6 @@
 # Feature Specification: the full design and token files in frontline's app
 
-**Branch**: `feat/frontline-design-view` | **Created**: 2026-12-26 | **Status**: Draft, for review with [plan.md](./plan.md)
+**Branch**: `feat/frontline-design-view` | **Created**: 2026-12-26 | **Status**: Approved, with [plan.md](./plan.md)
 
 **Input**: The owner wants everything the mocks show, and token files that people can open, keep and remove in frontline's app.
 The team lead put the full design and the token files together in one pull request, because a tokens file has nothing to style in a wireframe.

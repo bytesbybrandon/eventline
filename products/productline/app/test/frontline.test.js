@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { frontline, countsOf, screenRows, findingRows } from 'frontline-axi';
 import { runFrontline, FILE } from '../src/lib/frontline.ts';
+import { STARTER, readTokens, setBy } from '../src/lib/frontline-design.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
 import { idOf, statesOf, inputFor, leftoversOf, readAddress, wouldRecord, writeAddress } from '../src/lib/frontline-view.ts';
 
@@ -32,9 +33,9 @@ for (const file of fs.readdirSync(fixtures).filter((f) => f.endsWith('.dsl'))) {
     // The model is the parser's own, which the editor's completion reads.
     assert.deepEqual(got.model.commands.map((c) => [c.name, c.line]), r.model.commands.map((c) => [c.name, c.line]));
     assert.equal(openGaps(got).length, got.counts.coverage, 'a gap in the panel for each coverage finding it counts');
-    assert.deepEqual({ ...got, model: null }, {
+    assert.deepEqual({ ...got, model: null, result: null }, {
       ok: true, counts: countsOf(r), ...screenRows(r), findings: findingRows(r), html: r.html,
-      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null, model: null,
+      drawn: strip(r.screens), coverage: strip(r.coverage), system: r.model.system?.name ?? null, model: null, result: null,
     });
   });
 }
@@ -101,10 +102,21 @@ test('a suggestion named like a stated screen has an id of its own', () => {
 
 test('the address keeps the example, the size, the screen and the state, and drops the defaults', () => {
   const models = ['billing', 'twitter-pure', 'twitter-ui'];
-  assert.deepEqual(readAddress(''), { model: null, screen: null, state: 'normal', size: 'desktop' });
-  assert.deepEqual(readAddress('?model=nope&size=huge'), { model: 'nope', screen: null, state: 'normal', size: 'desktop' });
-  const a = { model: 'twitter-ui', screen: 'TimelineScreen', state: 'empty:Timeline', size: 'phone' };
-  assert.equal(writeAddress(a), '?model=twitter-ui&size=phone&screen=TimelineScreen&state=empty%3ATimeline');
+  assert.deepEqual(readAddress(''), { model: null, level: 'wire', screen: null, state: 'normal', size: 'desktop' });
+  assert.deepEqual(readAddress('?model=nope&size=huge'), { model: 'nope', level: 'wire', screen: null, state: 'normal', size: 'desktop' });
+  const a = { model: 'twitter-ui', level: 'design', screen: 'TimelineScreen', state: 'empty:Timeline', size: 'phone' };
+  assert.equal(writeAddress(a), '?model=twitter-ui&level=design&size=phone&screen=TimelineScreen&state=empty%3ATimeline');
   assert.deepEqual(readAddress(writeAddress(a)), a);
-  assert.equal(writeAddress({ ...a, size: 'desktop', screen: null, state: 'normal' }), '?model=twitter-ui');
+  assert.equal(writeAddress({ ...a, level: 'wire', size: 'desktop', screen: null, state: 'normal' }), '?model=twitter-ui');
+});
+
+test("the examples' tokens files are the mock's, and one line says what a file sets (spec 083 FR-009, FR-012)", () => {
+  for (const name of ['billing', 'tool-library']) {
+    const own = fs.readFileSync(path.join(here, `../src/examples/frontline/${name}.tokens.json`), 'utf8');
+    assert.equal(own, fs.readFileSync(path.join(here, `../../../../specs/068-frontline/mocks/models/${name}.tokens.json`), 'utf8'));
+    assert.equal(setBy(readTokens(own)), 'tokens.json sets 18 of 29 names.');
+  }
+  assert.equal(setBy(readTokens(STARTER)), 'tokens.json sets 29 of 29 names.');
+  const pale = { color: { muted: { $value: '#eeeeee' }, danger: { $value: '#f9e9e9' }, brand: { $value: '#000000' } } };
+  assert.equal(setBy(readTokens(JSON.stringify(pale))), 'tokens.json sets 2 of 29 names, 1 not used, 3 colors changed for contrast.');
 });

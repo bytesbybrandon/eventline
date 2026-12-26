@@ -18,7 +18,7 @@ const SAYS: Record<string, string> = {
  * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ModelNotice({ models, onDownload, onRestore }: { models: Models; onDownload: () => void; onRestore: () => void }) {
+export function ModelNotice({ models, children, onDownload, onRestore }: { models: Models; children: React.ReactNode; onDownload: () => void; onRestore: () => void }) {
   const { status, gone, said, text } = models.view;
   return (
     <div className="kept" role="status">
@@ -36,6 +36,7 @@ export function ModelNotice({ models, onDownload, onRestore }: { models: Models;
       )}
       {said && <p>{said}</p>}
       {gone !== null && <p>Deleted {gone}. <button type="button" className="btn" id="undo-delete" onClick={onRestore}>Undo</button></p>}
+      {children}
     </div>
   );
 }

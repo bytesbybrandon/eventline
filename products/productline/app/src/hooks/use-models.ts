@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useKeptModel } from "@/hooks/use-kept-model";
-import { createModels, fileName, ownStorage, theirKey } from "@/lib/frontline-models";
+import { createModels, ownStorage, theirKey, tokenBox } from "@/lib/frontline-models";
 import { acceptImport, createSession, createStore, modelName, uuidv7 } from "@/lib/frontline-store";
+import { readTokens } from "@/lib/frontline-design";
 import starter from "@/examples/frontline/starter.dsl?raw";
 
 // Looked up on every call: a browser that blocks storage throws inside the store's own try, and the page says the model is not kept.
@@ -18,11 +19,11 @@ const schedule = (fn: () => void, ms: number) => {
   return () => clearTimeout(timer);
 };
 
-/** Saves a text as a file through the browser (spec 082 FR-005). */
-export function download(name: string, text: string) {
+/** Saves a text as a file of this name through the browser (spec 082 FR-005). */
+export function download(file: string, text: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  a.download = fileName(name);
+  a.download = file;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -39,13 +40,13 @@ export function download(name: string, text: string) {
  * - CRAP Score: 3.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function useModels(examples: Record<string, string>, at: string | null) {
+export function useModels(examples: Record<string, string>, exampleTokens: Record<string, string>, at: string | null) {
   const kept = useKeptModel();
   const [, draw] = useState({});
   const [models] = useState(() => {
     const store = createStore(ownStorage(box), { now: Date.now, uuid: () => uuidv7(Date.now(), (n) => crypto.getRandomValues(new Uint8Array(n))) });
     return createModels({
-      store, schedule, examples, starter, createSession, modelName, acceptImport,
+      store, schedule, examples, starter, createSession, modelName, acceptImport, exampleTokens, readTokens, tokens: tokenBox(box),
       takeLanding: () => {
         const text = kept.read();
         if (text !== null) kept.clear();

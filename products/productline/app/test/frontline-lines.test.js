@@ -72,7 +72,7 @@ test('the lines the actions wrote are followed through more actions (FR-019)', (
 test('the tabs count what the panel lists, and only that', () => {
   const total = (shown) => [...gapsByScreen(shown).values()].reduce((a, b) => a + b, 0);
   const nowhere = (shown) => shown.findings.filter((f) => f.kind === 'gap' && f.rule !== 'typed-input').length;
-  for (const f of fs.readdirSync(dir)) {
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.dsl'))) {
     const shown = runFrontline(read(f));
     assert.equal(total(shown) + nowhere(shown), gapCount(shown), f);
     const ids = shown.drawn.map((s) => idOf(shown.drawn, s));
