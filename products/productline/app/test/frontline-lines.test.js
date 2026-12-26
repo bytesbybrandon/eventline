@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runFrontline } from '../src/lib/frontline.ts';
-import { idOf } from '../src/lib/frontline-view.ts';
+import { idOf, statesOf } from '../src/lib/frontline-view.ts';
 import { openGaps } from '../src/lib/frontline-gaps.ts';
 import { gapCount, gapsByScreen, settle } from '../src/lib/frontline-fix.ts';
 import { elementAt, marksOf, placeAt, runsOf, sameElement, wroteLines } from '../src/lib/frontline-lines.ts';
@@ -90,4 +90,20 @@ test('the tabs count what the panel lists, and only that', () => {
   }
   assert.equal(gapCount(seen), 1);
   assert.deepEqual([...gapsByScreen(seen)].filter(([, n]) => n), [['ReportDamageScreen', 1]]);
+});
+
+test('an element that two triggers put on one screen has each state and each gap once', () => {
+  const twice = (a, b) => `    @trigger(type=ui, name="P", part="${a}")\n    @trigger(type=ui, name="P", part="${b}")\n`;
+  const seen = runFrontline(`system S {\n}\nactor Ann { auth: session }\ncontext C {\n  boundary T(id)\n  Ann -> doIt(otherId: id, words: text) in T(otherId)\n${twice('Top', 'Bottom')}    --[bad]--> reject BAD\n    --[default]--> [done-it { otherId }]\n  readmodel L(id: id) = [done-it*(id)] => { otherId: id }\n    @query(returns=list)\n${twice('A', 'B')}}\n`);
+  assert.equal(seen.ok, true, seen.message);
+  assert.equal(new Set(seen.drawn[0].parts.map((p) => `${p.kind}:${p.name}:${p.label}`)).size, 4);
+  assert.deepEqual(statesOf(seen.drawn[0]).map((s) => [s.id, s.gap]), [['normal', false], ['empty:L', true], ['reject:BAD', true]]);
+  assert.deepEqual([...gapsByScreen(seen)], [['P', 3]]); // BAD, L's empty text and the typed otherId
+});
+
+test('a refusal code that two commands share is one state, and a gap while either has no message', () => {
+  const go = (name, said) => `  Ann -> ${name}(id: id) in T(id)\n    @trigger(type=ui, name="P", part="${name}")\n${said}    --[bad]--> reject NO\n    --[default]--> [${name}-done { id }]\n`;
+  const seen = runFrontline(`system S {\n}\nactor Ann { auth: session }\ncontext C {\n  boundary T(id)\n${go('one', '')}${go('two', '    @front.message(NO="No.")\n')}}\n`);
+  assert.equal(seen.ok, true, seen.message);
+  assert.deepEqual(statesOf(seen.drawn[0]).map((s) => [s.id, s.gap]), [['normal', false], ['reject:NO', true]]);
 });
