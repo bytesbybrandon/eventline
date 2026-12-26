@@ -306,6 +306,8 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .model .model-editor { --me-pad: inherit; --me-line: inherit; --me-gutter: inherit; flex: 1; min-width: 0; border: 0; border-radius: 0; background: none; font: inherit; }
 .model .model-editor:focus-within { box-shadow: none; }
 /* The numbers, the marks and the bold lines lie under the editor, which is clear (spec 081 FR-018, FR-019). */
+.numbered.is-plain .me-hl, .numbered.is-plain .me-probe { display: none; }
+.numbered.is-plain textarea { color: var(--ink); }
 .lines { position: absolute; inset: 0; overflow: hidden; pointer-events: none; tab-size: 2; }
 .lines > div { position: absolute; inset: 0; }
 .lines i, .lines b { position: absolute; left: 0; right: 0; }
