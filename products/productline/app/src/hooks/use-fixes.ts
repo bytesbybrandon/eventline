@@ -34,12 +34,6 @@ function insertLarge({ from, to, insert }: ReturnType<typeof changeBetween>, nex
   return box().value === next;
 }
 
-// The new line in the middle of the editor. Lines do not wrap there, so a line's place is its number times the line height.
-function scrollTo(line: number) {
-  const text = box();
-  text.scrollTop = (line - 0.5) * parseFloat(getComputedStyle(text).lineHeight) - text.clientHeight / 2;
-}
-
 /**
  * The corrective actions and their Undo (spec 081 FR-001 to FR-009). Each goes through the editor as one step of the browser's undo.
  *
@@ -81,7 +75,7 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
     }
     const at = placeOf(shown, gap);
     write(r.text);
-    scrollTo(r.line);
+    editor.current!.reveal(r.line);
     setBefore((b) => [...b, text]);
     setNote({ says: wordsAfter(r, ask) });
     focusNext.current = index;

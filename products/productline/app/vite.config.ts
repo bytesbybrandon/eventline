@@ -69,6 +69,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("route-tables/productline.tsx"),
     src("pages/Project.tsx"),
     src("hooks/use-project.ts"),
+    src("hooks/use-model-view.ts"),
     src("lib/project.ts"),
     src("lib/project-store.ts"),
     src("lib/eventline-app.ts"),
@@ -91,8 +92,12 @@ export const FORBIDDEN: Record<string, string[]> = {
     src("lib/archline.ts"),
     src("lib/project.ts"),
     src("lib/project-store.ts"),
-    // productline's own parts. spec 074's editor and eventline's kept app logic are shared with frontline (spec 081 FR-012).
+    // productline's own parts, the drawing of spec 078 among them. spec 074's editor and eventline's kept app logic are shared with frontline (spec 081 FR-012).
     src("hooks/use-project.ts"),
+    src("hooks/use-model-view.ts"),
+    src("components/model/ModelPage.tsx"),
+    src("components/model/ModelBoard.tsx"),
+    src("components/model/BoardCanvas.tsx"),
     src("components/productline"),
     archlineEngine,
     store,

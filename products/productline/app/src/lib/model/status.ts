@@ -39,5 +39,5 @@ export function statusOf(text: string, parse: (text: string) => unknown): Status
   const n = [model.commands.length, model.events.size, model.views.length, model.policies.length];
   if (n.every((x) => x === 0)) return { kind: "empty", message: "Nothing to read yet. Add a command, an event, a read model or a policy.", model };
   const words = [plural(n[0], "command"), plural(n[1], "event"), plural(n[2], "read model"), plural(n[3], "policy")];
-  return { kind: "ok", message: words.join(", ") + ". Parsed in your browser.", model };
+  return { kind: "ok", message: words.join(", ") + ".", model };
 }

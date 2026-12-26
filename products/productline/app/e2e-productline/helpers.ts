@@ -28,10 +28,23 @@ export const rowNames = (page: Page) => page.getByTestId("project-row").evaluate
 export const nodes = (page: Page) => page.locator("[data-node-id]");
 export const nodeNamed = (page: Page, name: string) => nodes(page).filter({ hasText: name }).first();
 
+/** A first visit with its starter model cleared (spec 078 FR-018). */
+export async function blank(page: Page) {
+  await page.goto("./");
+  await modelText(page).fill("");
+  await expect(page.getByTestId("model-status")).toHaveAttribute("data-kind", "empty");
+}
+
+// The drawing beside the text (spec 078).
+export const board = (page: Page) => page.getByTestId("board");
+export const box = (page: Page, id: string) => board(page).locator(`.nd[data-id="${id}"]`);
+export const selected = (page: Page) => board(page).locator(".nd.is-sel").evaluateAll((els) => els.map((e) => (e as SVGGElement).dataset.id));
+export const litLines = (page: Page) => page.getByTestId("lit-line").evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset.line)));
+
 /** The id in the address once the project is saved. */
 export async function projectId(page: Page) {
   await expect(page).toHaveURL(/#project=/);
-  return decodeURIComponent(new URL(page.url()).hash.slice("#project=".length));
+  return decodeURIComponent(/#project=([^&]+)/.exec(page.url())![1]);
 }
 
 /** The record the store saved for `id`. */
