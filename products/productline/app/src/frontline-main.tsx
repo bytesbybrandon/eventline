@@ -1,5 +1,6 @@
 // frontline's entry (spec 075 FR-004): main.tsx without archline's engine, which frontline's page does not use.
 // vite.config.ts puts it in index.html in frontline's build only.
+import "@/hooks/use-back"; // before the router
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { ErrorBoundary } from "@/components/ErrorBoundary";

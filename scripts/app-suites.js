@@ -51,6 +51,7 @@ const ONLY = {
     'src/hooks/use-light.ts',
     'src/hooks/use-fixes.ts',
     'src/hooks/use-model-pane.ts',
+    'src/hooks/use-back.ts',
     'src/lib/frontline-models.ts',
     'src/lib/frontline-store.ts',
     'src/hooks/use-models.ts',

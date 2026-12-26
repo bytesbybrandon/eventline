@@ -209,3 +209,101 @@ test("a change is kept when the visitor leaves at once", async ({ page }) => {
   await page.goto("./app/");
   await expect(model(page)).toHaveValue("system Two { }");
 });
+
+test("New and Delete move the focus in the same turn, so nothing typed next lands in the wrong box", async ({ page }) => {
+  await page.goto("./app/?model=billing");
+  const inTurn = (selector: string) => page.locator(selector).evaluate((b: HTMLElement) => {
+    b.click();
+    return document.activeElement!.id;
+  });
+  await menuButton(page).click();
+  expect(await inTurn("#models-menu .btn--ink")).toBe("model-name");
+  expect(await name(page).evaluate((i: HTMLInputElement) => i.value.slice(i.selectionStart!, i.selectionEnd!))).toBe("Notes");
+  await page.keyboard.type("Diary");
+  // The text is pressed right after New, before a frame is drawn.
+  await menuButton(page).click();
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>("#models-menu .btn--ink")!.click();
+    const text = document.querySelector<HTMLTextAreaElement>("[data-testid=model-text]")!;
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+  });
+  await page.keyboard.type("// first words");
+  await expect(model(page)).toHaveValue(/\/\/ first words$/);
+  await expect(name(page)).toHaveValue("Notes");
+  await menuButton(page).click();
+  expect(await inTurn("[aria-label=\"Delete Notes\"]")).toBe("undo-delete");
+});
+
+test("the Back button asks before it leaves a text that is not kept", async ({ page }) => {
+  await page.goto("./docs/");
+  await page.locator('a[href$="/app/"]').first().click();
+  await expect(model(page)).toBeVisible();
+  await fill(page);
+  await model(page).fill("system Precious { }");
+  const asked: string[] = [];
+  // At once: the save that fails has not run yet. Each No stays on the page, more than once.
+  for (let i = 0; i < 2; i++) {
+    page.once("dialog", (d) => { asked.push(d.type()); void d.dismiss(); });
+    await page.evaluate(() => history.back());
+    await expect.poll(() => asked.length).toBe(i + 1);
+    await expect(page).toHaveURL(/\/app\//);
+    await expect(model(page)).toHaveValue("system Precious { }");
+  }
+  page.once("dialog", (d) => { asked.push(d.type()); void d.accept(); });
+  await page.evaluate(() => history.back());
+  await expect(page).toHaveTitle("frontline docs");
+  expect(asked).toEqual(["confirm", "confirm", "confirm"]);
+});
+
+test("a kept text goes Back without a question", async ({ page }) => {
+  await page.goto("./docs/");
+  await page.locator('a[href$="/app/"]').first().click();
+  await model(page).fill("system Kept { }");
+  await page.evaluate(() => history.back());
+  await expect(page).toHaveTitle("frontline docs");
+  await page.goto("./app/");
+  await expect(model(page)).toHaveValue("system Kept { }");
+});
+
+test("a paste over 400 kB is kept and not drawn", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./app/?model=billing");
+  await expect(thumbs(page)).toHaveCount(3);
+  const big = `${LIBRARY}\n`.repeat(Math.ceil(988_000 / LIBRARY.length));
+  await page.evaluate((t) => navigator.clipboard.writeText(t), big);
+  await model(page).press("Control+a");
+  const from = Date.now();
+  await page.keyboard.press("Control+v");
+  await expect(notice(page)).toContainText("larger than 400 kB");
+  await expect(page.locator(".say")).toHaveText("The screens are from the last version that was drawn.");
+  await page.keyboard.type("x");
+  await expect(name(page)).not.toHaveAttribute("readonly");
+  // Half a minute and more before; the browser's own insertion is most of what is left.
+  expect(Date.now() - from).toBeLessThan(15_000);
+  const saved = page.waitForEvent("download");
+  await notice(page).getByRole("button", { name: "Download" }).click();
+  expect(fs.readFileSync(await (await saved).path(), "utf8")).toBe(`${big}x`);
+  await page.reload();
+  await expect(notice(page)).toContainText("larger than 400 kB");
+  await expect(page.locator(".bar")).toHaveText("No screens to show.");
+  await expect(page.locator(".say")).toBeEmpty();
+});
+
+test("undoing a paste over 400 kB draws the model again", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./app/?model=billing");
+  await expect(thumbs(page)).toHaveCount(3);
+  const ships = await model(page).inputValue();
+  await page.evaluate((t) => navigator.clipboard.writeText(t), "x".repeat(400_001));
+  await model(page).press("Control+a");
+  await page.keyboard.press("Control+v");
+  await expect(notice(page)).toContainText("larger than 400 kB");
+  await expect(async () => {
+    await page.keyboard.press("Control+z");
+    expect(await model(page).inputValue()).toBe(ships);
+  }).toPass();
+  await expect(notice(page)).toBeEmpty();
+  await expect(name(page)).toHaveValue("billing");
+  await expect(thumbs(page)).toHaveCount(3);
+});
