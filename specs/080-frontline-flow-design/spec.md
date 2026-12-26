@@ -122,7 +122,8 @@ A team has a `tokens.json` from its design tool and wants the design in its own 
 1. **Given** the mock's tool library tokens, **When** the design is drawn, **Then** every value in the file is used and no element moves to another screen or another place in the order.
 2. **Given** a file whose text on its accent colour is too faint to read, **When** the design is drawn, **Then** that text is drawn in black or white, whichever reads better, and the result names the pair, its contrast and the change.
 3. **Given** a file with a wrong value, **When** the design is drawn, **Then** nothing is written and every wrong token is named with what was expected.
-4. **Given** a file that sets only the accent colour, **When** the design is drawn, **Then** the rest stays plain, and the result lists which values are plain.
+4. **Given** the starter file, **When** a person changes its accent colour by hand and draws, **Then** the design uses that colour and everything else looks as it did.
+5. **Given** a file that sets only the accent colour, **When** the design is drawn, **Then** the rest stays plain, and the result lists which values are plain.
 
 ---
 
@@ -164,7 +165,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 - A command with `@trigger(type=cli)` in a flow: the stop has no screen and names the trigger's type.
 - Two flows, or a flow name given on the command line that the model lacks.
 - A command two lists on one screen could each supply: no row button is drawn, and it stays a form.
-- A tokens file that is not JSON, that uses a loop of aliases, a colour with transparency, a colour space other than sRGB without a hex value, or text that would break out of a style.
+- A tokens file that is not JSON, that uses a loop of aliases, a colour with transparency, a colour space other than sRGB without a hex value, a name with no `$value`, or text that would break out of a style.
 - A tokens file in which none of frontline's names appear.
 - A name that becomes empty once its ending is removed, such as a screen called `Page`.
 - A model with no screens at all.
@@ -229,18 +230,37 @@ An engineer who has written scenarios as steps wants their values on the screens
   | `font.heading-weight` | fontWeight |
   | `font.title-size`, `radius.control`, `radius.card`, `space.unit` | dimension |
 
-- **FR-019**: It MUST accept a value in the format's stable form (2025.10) and in the older short form the mock uses.
-  A colour is an sRGB object, any other colour object that carries a `hex`, or `#rrggbb`.
-  A size is `{ value, unit }` or a string, in `px` or `rem`, and not negative; a plain `number` is read as `px`, because Figma's documented example writes a radius that way.
-  A font is one name or a list, and a weight is a number from 1 to 1000 or one of the format's names; its kind may also be `number`, because Figma has no kind for a weight.
-- **FR-020**: A value MAY be an alias such as `{brand.green}`, so any tool's export can be pointed at frontline's names without renaming its tokens.
-  A `$type` MAY come from an enclosing group.
-  `$extends` and `$ref` are not read; where one stands in the way of a name, it is reported.
-- **FR-021**: Every problem MUST be reported in one run, each with its name, what was found and what was expected: not JSON, none of the 18 names present, a wrong kind or no `$type`, a value outside FR-019, a colour that is not opaque, an alias to nothing and a loop of aliases.
+- **FR-019**: It MUST accept each value in the standard's form (2025.10), and in a short form a person can write by hand, which is the one the mock's files use:
+
+  | Kind | The standard's form | Also accepted |
+  |---|---|---|
+  | color | an object with `colorSpace` and `components`: `srgb` is read from its components, any other space from its `hex` | `"#rrggbb"` |
+  | dimension | `{ "value": 16, "unit": "px" }`, in `px` or `rem` | `"16px"`, `"1rem"`, and a plain number, read as `px` |
+  | fontFamily | one name, or a list of names | nothing more |
+  | fontWeight | a number from 1 to 1000, or one of the standard's names, in its exact case | nothing more |
+
+  The "also accepted" column is frontline's own addition: the standard defines only the first form.
+  Sizes MUST NOT be negative, and a colour MUST be opaque.
+- **FR-020**: The kind of a token MUST come from its `$type`, its own or its nearest group's, and never from its value, as the standard says.
+  frontline adds one thing: at its own 18 names `$type` MAY be left out, because the name already says the kind.
+  A stated `$type` that differs is a problem, except that `number` is taken for a dimension or a weight.
+- **FR-021**: A value MAY be an alias in curly braces, such as `{brand.green}`, through any number of steps, so a tool's own names can be pointed at frontline's names.
+  An aliased token with a `$type` MUST have the kind the name needs.
+- **FR-041**: When none of the 18 names stands at the top of the file and exactly one top-level group holds some of them, that group MUST be read as the whole file, and the result MUST name it.
+  Penpot's documentation shows such a set name on top.
+  When several groups hold some, that is a problem that lists them.
+- **FR-042**: Every problem MUST be reported in one run, and each message MUST name the key, what was found there and what to write instead, with an example of the right form.
+  The problems are: not JSON; none of the 18 names present; a name with no `$value`, such as `"accent": "#0a6349"`; a wrong kind; a value in a form FR-019 does not list, such as `rgb(...)`, `#abc`, an eight-digit hex or `2em`; an alias to nothing, a loop of aliases; and `$ref` or `$extends` on the way to a name, which are part of the standard and which frontline says it does not read.
   Any problem means nothing is drawn, and the command exits 1.
+- **FR-043**: The engine MUST give a starter file, which is the plain theme written with all 18 names in the short form, and MUST write any set of the 18 values as such a file.
+  Reading back a file it wrote MUST give the same values.
+- **FR-044**: `frontline-axi tokens` MUST list the 18 names with their kinds and plain values.
+  With a file it checks that file, and prints each value, where it came from, and the contrast of each pair; with `-o <tokens.json>` it writes the starter, and it MUST refuse to write over a file that exists.
+- **FR-045**: No text that readers see, such as the README, the docs or help, may say that a design tool is supported until a test reads a real export from it.
 - **FR-022**: Only values that passed FR-019 MUST reach the page, written out again by frontline and never copied through, so a tokens file can add no other style, script or network address.
   Every text that comes from the model, such as a name, a message, an empty state, a flow's description or an example value, MUST be escaped wherever the design puts it, for a drawn screen as for the whole page.
-- **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them and count the tokens frontline did not use.
+- **FR-023**: Names the file leaves out MUST keep the plain theme's values, and the result MUST list them.
+  Tokens frontline does not use MUST be counted, and the ones inside `color`, `font`, `radius` and `space` MUST be named, so a misspelt `color.acent` is seen.
 - **FR-024**: The page MUST name the fonts and MUST NOT load them; the result says they show only where they are installed.
 - **FR-025**: Text MUST reach a contrast of 4.5 to 1 with what is behind it, for text and muted text on the canvas, for both on the surface, and for on-accent on accent, on-nav on nav and danger on danger-soft.
   A text colour that falls short on one of those MUST be drawn there in black or white, whichever contrasts more, and the result MUST name the pair, its contrast and the colour used.
@@ -281,7 +301,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **FR-037**: The engine MUST stay free of file and network access, and only the command line reads and writes files.
 - **FR-038**: What the engine and `frontline-axi` give today MUST stay the same, with these exceptions, each for the reason given:
   1. `check` gains a line after its first one and the JSON numbers of FR-010, and the home view gains two counts, because "N of M" is asked for.
-  2. `help` lists `play` and `design`, because they are new.
+  2. `help` lists `play`, `design` and `tokens`, because they are new.
   3. `screens -f json` gains fields on parts and screens, and loses none.
   4. An id that a row supplies is no longer reported as typed by a person, and the wireframe says it is keyed, because of FR-032 and contract 1.4; of the fixtures, only the wireframe of `twitter-ui.dsl` changes, in its HomeScreen part.
 - **FR-039**: The performance standards in `products/frontline/PERFORMANCE-STANDARDS.md` MUST hold, with rows added for playing the flows and for drawing the design page.
@@ -308,7 +328,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 
 ## Out of Scope
 
-- The app: its Play button, its coverage cells, the level switch, loading a tokens file, filtering rows as someone types, and writing front facts back into the model.
+- The app: its Play button, its coverage cells, the level switch, making, importing and editing a tokens file on the page, filtering rows as someone types, and writing front facts back into the model.
 - Reading `DESIGN.md`; the brief says it is shown as text, which only the app does.
 - The `.front` file beside the model; the new facts are written inline, as `message` and `empty` are today, and the kernel will read them the same way from the file.
 - Finding a check for a button whose command was renamed: frontline draws buttons from commands, so such a button cannot exist here.
@@ -319,8 +339,8 @@ An engineer who has written scenarios as steps wants their values on the screens
 
 ## Assumptions
 
-- The first design tool to test against is Figma, whose documented form FR-019 accepts.
-  This is owner question 1 below, and only user story 4 waits for it.
+- The first design tool to test against is Figma, whose help page documents importing the standard's form and exporting a collection's modes to JSON, without showing an exported file.
+  This is owner question 1 below, and nothing waits for it but the test on a real export.
 - The mock's rows are invented; this spec replaces them with examples from the model or grey bars.
 - A command a declared service starts is not a person's, as the fix now in review on `fix/frontline-service-actor` has it.
 
@@ -331,13 +351,15 @@ An engineer who has written scenarios as steps wants their values on the screens
 The clarify, checklist, analyze and converge steps are skipped: owner-approved lean run.
 
 - Q1, open, sent to the owner through the team lead: which design tool's export is tested first?
-  Recommended: Figma, in the format's stable form, and the mock's short form too.
+  Assumed until answered: Figma.
+- Decided by the owner, 2026-12-25: people can create and import token files in frontline's app, so the format can be written by hand from a starter (FR-019, FR-042 to FR-044); the app's side is not in this spec.
+- Agreed with the team lead, 2026-12-25: read the standard's form and the short form, use the mock's 18 names, reach other names by aliases, and name every form that is not read.
 - Taken from the mock and the team lead's instructions: the 18 token names, the plain theme's values, the label convention, and no brand without a tokens file.
 
 Proposed changes that need the owner's yes, because contract 068 or the mock says otherwise:
 
 1. **Rule 11 of the contract**: people also move between screens through `@front.opens` and the navigation, not only through a flow (FR-030).
-2. **Decision 4 of the contract**: `font.heading-weight` is read too, as in the mock, and a plain number is read as a size in `px` or as a weight (FR-018, FR-019).
+2. **Decision 4 of the contract**: `font.heading-weight` is read too, as in the mock, and a plain number is read as a size in `px` (FR-018, FR-019).
 3. **The mock's navigation**: the current screen is marked by weight and a bar, not by a tint, because the tint lowers the contrast of a brand's own colours.
 
 Choices with a fair alternative:
