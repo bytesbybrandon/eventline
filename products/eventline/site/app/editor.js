@@ -11,11 +11,11 @@
    *
    * # Performance & Risk Budget
    * - Tier: P0 (edit loop: parse + check + board < 50 ms at 30 kB)
-   * - Complexity: O(1) to attach; each key is O(L + N log N) through suggest and the editing functions, L = line length, N = names (derived by reading the code)
+   * - Complexity: O(1) to attach; each key is O(t + N log N) through namesAt, suggest and the editing functions, t = characters, N = names (derived by reading the code)
    * - Cyclomatic Complexity (CC): 1 measured; target <= 8
    * - Branch Coverage: 100% measured; target >= 90%
    * - CRAP Score: 1.0 measured; threshold <= 10
-   * - Largest nested function: CC 22 measured (branch cov 100%, CRAP 22.0), `function onKey(ev)`
+   * - Largest nested function: CC 14 measured with ESLint's complexity rule, `function onKey(ev)`
    * - Caching: none
    */
   function attach(textarea, getModel) {
@@ -38,7 +38,7 @@
     textarea.setAttribute('aria-controls', id);
     textarea.setAttribute('aria-expanded', 'false');
 
-    var names = [];   // from the last parse that worked
+    var last = null;  // the last model that parsed, for names when nothing else gives them
     var result = null, active = 0, inserting = false;
     var escAt = 0;    // when Esc was pressed with the popup closed; a Tab soon after leaves the editor
 
@@ -74,12 +74,21 @@
       pop.style.top = Math.max(4, Math.min(y, maxY)) + 'px';
     }
 
+    // Shows the active option. With none active (-1, where the word may be a new name) no option is announced, and the one Tab takes is outlined.
+    function mark() {
+      Array.prototype.forEach.call(pop.children, function (li, i) {
+        li.setAttribute('aria-selected', String(i === active));
+        li.className = active < 0 && !i ? 'ap-pop__tab' : '';
+      });
+      if (active < 0) textarea.removeAttribute('aria-activedescendant');
+      else textarea.setAttribute('aria-activedescendant', id + '-' + active);
+    }
+
     function paint() {
       pop.replaceChildren();
       result.items.forEach(function (it, i) {
         var li = document.createElement('li');
         li.id = id + '-' + i; li.setAttribute('role', 'option');
-        li.setAttribute('aria-selected', String(i === active));
         var kind = document.createElement('span');
         kind.className = 'ap-pop__kind'; kind.textContent = it.kind;
         li.append(it.label, kind);
@@ -88,17 +97,17 @@
       });
       pop.hidden = false;
       textarea.setAttribute('aria-expanded', 'true');
-      textarea.setAttribute('aria-activedescendant', id + '-' + active);
+      mark();
       place();
     }
 
     function open(forced) {
       if (textarea.readOnly || textarea.selectionStart !== textarea.selectionEnd) return close();
-      var model = getModel();
-      if (model) names = complete.namesFrom(model);
-      var r = complete.suggest({ text: textarea.value, caret: textarea.selectionStart, names: names, forced: forced });
+      last = getModel() || last;
+      var at = { text: textarea.value, caret: textarea.selectionStart, parse: root.eventline.parse, last: last };
+      var r = complete.suggest({ text: at.text, caret: at.caret, names: function () { return complete.namesAt(at); }, forced: forced });
       if (!r) return close();
-      result = r; active = 0; paint();
+      result = r; active = r.fresh ? -1 : 0; paint();
     }
 
     function accept(i) {
@@ -113,9 +122,8 @@
     }
 
     function move(d) {
-      active = (active + d + result.items.length) % result.items.length;
-      Array.prototype.forEach.call(pop.children, function (li, i) { li.setAttribute('aria-selected', String(i === active)); });
-      textarea.setAttribute('aria-activedescendant', id + '-' + active);
+      active = active < 0 && d < 0 ? result.items.length - 1 : (active + d + result.items.length) % result.items.length;
+      mark();
       pop.children[active].scrollIntoView({ block: 'nearest' });
     }
 
@@ -143,16 +151,23 @@
       return null;
     }
 
+    // The keys of an open list; false lets the key reach the text.
+    function listKey(ev) {
+      var takes = (ev.key === 'Tab' || ev.key === 'Enter') && !(ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey);
+      if (takes && ev.key === 'Enter' && active < 0) { close(); return false; } // the word may be a new name: Enter is the text's
+      if (ev.key === 'ArrowDown') move(1);
+      else if (ev.key === 'ArrowUp') move(-1);
+      else if (takes) accept(Math.max(active, 0));
+      else if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+      else return true;
+      ev.preventDefault();
+      return true;
+    }
+
     function onKey(ev) {
       if (ev.isComposing || ev.keyCode === 229) return; // an IME is using the keys
       if (ev.key === ' ' && ev.ctrlKey && !ev.altKey && !ev.metaKey) { ev.preventDefault(); return open(true); }
-      if (result) {
-        if (ev.key === 'ArrowDown') { ev.preventDefault(); move(1); }
-        else if (ev.key === 'ArrowUp') { ev.preventDefault(); move(-1); }
-        else if ((ev.key === 'Tab' || ev.key === 'Enter') && !ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { ev.preventDefault(); accept(active); }
-        else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); }
-        return;
-      }
+      if (result && listKey(ev)) return;
       if (ev.key === 'Shift') return; // Shift+Tab presses Shift first
       var escaped = Date.now() - escAt < 1500;
       escAt = ev.key === 'Escape' ? Date.now() : 0;
@@ -186,7 +201,7 @@
     textarea.addEventListener('mousedown', close);
     textarea.addEventListener('scroll', onScroll);
     textarea.addEventListener('compositionstart', close);
-    function forget() { names = []; close(); } // another model was opened; its names must not be offered
+    function forget() { last = null; close(); } // another model was opened; its names must not be offered
     textarea.addEventListener('eventline:replaced', forget);
     var MATCH_ON = ['keyup', 'mouseup', 'input', 'focus', 'select'];
     MATCH_ON.forEach(function (t) { textarea.addEventListener(t, paintMatch); });

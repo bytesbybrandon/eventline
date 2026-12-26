@@ -26,7 +26,7 @@ test('measure: each file is held to the tier its package gives it, and CRAP foll
 });
 
 test('measure: a package names its source type, default paths and allowed offenders', () => {
-  assert.deepEqual([eventline.type, eventline.paths], ['commonjs', ['lib', 'scripts']]);
+  assert.deepEqual([eventline.type, eventline.paths], ['commonjs', ['lib', 'scripts', 'site/app/complete.js']]);
   assert.deepEqual([archline.type, archline.paths], ['module', ['src', 'bin', 'scripts']]);
   for (const [key, entry] of Object.entries(eventline.allow)) assert.match(entry.why, /^specs\/067 batch B\d+ \(/, `${key} names no batch of specs/067`);
 });
