@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft, waiting for spec review
+**Status**: Spec and plan approved by the team lead on 2026-12-25
 
 **Input**: The owner decided on 2026-12-25 to build everything in frontline's mocks that was left out to keep the first version small.
 This spec is the engine's side, `products/frontline` (`frontline-axi`, MIT): what the mock's app and landing page show and the engine cannot give yet.
@@ -80,7 +80,7 @@ An engineer with a model that declares a flow wants to see the order in which pe
 
 ### User Story 2 - See how much is covered (Priority: P2)
 
-An engineer wants to see progress, such as "22 of 27 checks pass" for the tool library example, instead of only the list of what is missing.
+An engineer wants to see progress, such as "18 of 23 checks pass" for the tool library example, instead of only the list of what is missing.
 
 **Why this priority**: it is small, and the mock's coverage panel is built around it.
 
@@ -88,8 +88,8 @@ An engineer wants to see progress, such as "22 of 27 checks pass" for the tool l
 
 **Acceptance Scenarios**:
 
-1. **Given** the tool library example, **When** it is checked, **Then** the result says 22 of 27 checks pass, and its five findings are the other five.
-2. **Given** `billing.dsl` with the message for `AMOUNT_INVALID` written, **When** it is checked, **Then** 3 of 6 pass where 1 of 5 did: the refusal has its message, and the code the message names is itself checked against the model.
+1. **Given** the tool library example, **When** it is checked, **Then** the result says 18 of 23 checks pass, and its five findings are the other five.
+2. **Given** `billing.dsl` with the message for `AMOUNT_INVALID` written, **When** it is checked, **Then** 2 of 5 pass where 1 of 5 did: closing a gap never makes the total grow.
 
 ---
 
@@ -198,10 +198,10 @@ An engineer who has written scenarios as steps wants their values on the screens
   | A read model meant for people that no screen shows | every read model not marked `@projection`, and any on a screen; "cannot tell" counts as not passing |
   | A refusal code with no message | every refusal of a command, on each stated screen that offers it |
   | A list with no empty state | every list or page, on each stated screen that shows it |
-  | A screen element that names something the model no longer has | every name a front fact uses |
+  | A screen element that names something the model no longer has | every name a front fact uses; a name the model has is found but not counted, and a name it lacks counts as not passing |
 
-- **FR-009**: On every model, checks looked at minus checks passed MUST equal the number of coverage findings the engine reports.
-- **FR-010**: `check` MUST print "N of M checks pass" for everything looked at, its JSON MUST carry both numbers for each of the five, and `check --all` MUST also list the passing checks.
+- **FR-009**: On every model, checks counted minus checks passed MUST equal the number of coverage findings the engine reports.
+- **FR-010**: `check` MUST print "N of M checks pass" for everything counted, its JSON MUST carry both numbers for each of the five, and `check --all` MUST also list the passing checks, and the names front facts use that the model has, marked as not counted.
   The home view's counts MUST carry both numbers.
   `check -f text` stays the contract's report, word for word.
 
@@ -274,7 +274,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 - **FR-029**: `@front.opens("<screen>")` on a list read model MUST make each row open that screen, and that screen MUST show a link back to each screen that opens it.
   A screen opened this way is left out of the navigation, as in the mock.
 - **FR-030**: Movement between screens MUST come only from a flow, from `@front.opens` and from the navigation among one person's screens.
-  This is a proposed change to contract 068's rule 11, which names the flow alone.
+  This changes contract 068's rule 11, which names the flow alone.
   frontline MUST NOT infer a link from matching key names.
 - **FR-031**: A list's key whose type is stated and is not `id` MUST be drawn as a filter above it, since the model says the list is asked for by that value; an id is not typed by a person, so it is not a filter.
 - **FR-032**: A command MUST be drawn as a button on each row of a list on its screen when the parameter that names its boundary is an id, or has no stated type, and is a field of that list.
@@ -311,14 +311,14 @@ An engineer who has written scenarios as steps wants their values on the screens
 
 - **Flow**: a name, a description, its stops, and how many steps, screens and people it has.
 - **Stop**: one place in a flow, as FR-001 lists it.
-- **Check**: one thing one of the five checks looked at, and whether it passed.
+- **Check**: one thing one of the five checks looked at, whether it passed, and whether it is counted.
 - **Theme**: the 18 values used, each with where it came from: the tokens file, the plain theme, or the contrast rule.
 - **Front fact**: an annotation in the `front` namespace; this spec adds `cards`, `aside`, `opens` and `session` to `message` and `empty`.
 
 ## Success Criteria
 
 - **SC-001**: On the tool library example and `twitter-ui.dsl`, the stops match user story 1 exactly.
-- **SC-002**: FR-009 holds on every fixture and on every example model in the repository.
+- **SC-002**: FR-009 holds on every fixture and on every example model in the repository; `billing.dsl` gives 1 of 5, `billing-front.dsl` 2 of 5 and the tool library example 18 of 23.
 - **SC-003**: The recorded reports and wireframes of the five fixtures stay the same byte for byte, except for the one part FR-038 names.
 - **SC-004**: With the network off, every screen, state and stop of the tool library's design page can be reached by clicking, from the keyboard too, and an accessibility scan finds no serious problem with the plain theme and with each of the mock's two token files.
 - **SC-005**: A set of hostile and broken token files each give the expected message and write nothing, and a model whose names, messages, flow description and examples hold markup is drawn with that markup shown as text.
@@ -340,7 +340,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 ## Assumptions
 
 - The first design tool to test against is Figma, whose help page documents importing the standard's form and exporting a collection's modes to JSON, without showing an exported file.
-  This is owner question 1 below, and nothing waits for it but the test on a real export.
+  This is owner question 1 below, and it is asked together with the change to decision 4, which the tokens pull request waits for.
 - The mock's rows are invented; this spec replaces them with examples from the model or grey bars.
 - A command a declared service starts is not a person's, as the fix now in review on `fix/frontline-service-actor` has it.
 
@@ -356,13 +356,16 @@ The clarify, checklist, analyze and converge steps are skipped: owner-approved l
 - Agreed with the team lead, 2026-12-25: read the standard's form and the short form, use the mock's 18 names, reach other names by aliases, and name every form that is not read.
 - Taken from the mock and the team lead's instructions: the 18 token names, the plain theme's values, the label convention, and no brand without a tokens file.
 
-Proposed changes that need the owner's yes, because contract 068 or the mock says otherwise:
+Changes to what contract 068 or the mock says:
 
 1. **Rule 11 of the contract**: people also move between screens through `@front.opens` and the navigation, not only through a flow (FR-030).
+   Approved by the team lead on 2026-12-25, because the mock shows it and the owner decided that day to build everything the mocks show.
 2. **Decision 4 of the contract**: `font.heading-weight` is read too, as in the mock, and a plain number is read as a size in `px` (FR-018, FR-019).
+   Open, with the owner beside Q1, since the contract keeps its section 8 for the owner; only the tokens pull request waits for it.
 3. **The mock's navigation**: the current screen is marked by weight and a bar, not by a tint, because the tint lowers the contrast of a brand's own colours.
+   Approved by the team lead on 2026-12-25.
 
-Choices with a fair alternative:
+Choices settled by the team lead on 2026-12-25:
 
-4. **Faint brand text** is drawn in black or white and the change is named (FR-025); the alternative is to refuse such a file.
-5. **A written message is two checks**, that the refusal has one and that the code it names exists (FR-008); the mock counts the second only when it fails, so its totals are lower.
+4. **Faint brand text** is drawn in black or white and the change is named (FR-025).
+5. **A name that is found is not counted** (FR-008): a stale name counts only while it is stale, as in the mock, so writing a missing message does not make the total grow.

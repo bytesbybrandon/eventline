@@ -2,7 +2,7 @@
 
 **Branch**: `feat/frontline-engine-design` for the spec and the first pull request, then one branch per pull request | **Date**: 2026-12-25 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft, waiting for review with the spec
+**Status**: Approved by the team lead on 2026-12-25
 
 ## Summary
 
@@ -16,7 +16,7 @@ The design drawing gets its own entry, `frontline-axi/design`, so the app's land
 - **Storage**: none; `bin/` reads the model and the tokens file and writes the page.
 - **Testing**: `node --test`, test first; `npm run measure`; `scripts/bench.js`; Playwright and axe, already at the root, for the design page with the network off.
 - **Budgets**: engine run under 5, 30 and 150 ms at 1, 10 and 50 times; CC at most 12, CRAP at most 15, branch coverage at least 80%; the app's `/` route under 200 kB.
-- **Checked in scratch before planning**: the counting rule of FR-008 meets FR-009 on all six fixtures, the seven example models and both tool libraries; the row rule of FR-032 finds `likeTweet` on the Timeline, and in the mock's tool library exactly the five row buttons the mock has, with no others; the mock's two token files and the plain theme pass every pair of FR-025, the lowest at 5.89 to 1.
+- **Checked in scratch before planning**: the counting rule of FR-008 meets FR-009 on the fixtures, the example models and both tool libraries; the row rule of FR-032 finds `likeTweet` on the Timeline, and in the mock's tool library exactly the five row buttons the mock has, with no others; the mock's two token files and the plain theme pass every pair of FR-025, the lowest at 5.89 to 1.
 
 ## Constitution and architecture check
 
@@ -61,7 +61,7 @@ flowsOf(r)
 // [{ name, description, line, endLine, steps, screens, people: [name],
 //    stops: [{ screen, stated, who: [name], sees: [view], press, records: [event], steps: [name], gaps: [{ text, line }] }] }]
 
-r.coverage[i].passed          // the same shape as entries
+r.coverage[i].passed          // the same shape as entries; stale-front-fact gives found instead, which no count uses
 
 // from 'frontline-axi/design'
 readTokens(text)              // { ok, theme, rows: [{ name, kind, value, from }], set, unused, contrast, problems: [{ name, message }] }
@@ -125,11 +125,11 @@ Everything they cause is worked out in `screens.js`, once per screen, from the i
 | 1 | Flow play: `flowsOf`, `play` (FR-001 to FR-007) | shows a flow's path, its missing screens and its missing keys | nothing |
 | 2 | Passing checks: `passed`, "N of M", `check --all` (FR-008 to FR-010) | shows progress | nothing |
 | 3 | The full design in the plain theme: labels, states, navigation and a flow to click through (FR-011 to FR-017, FR-026) | a prototype to click and share | 1 |
-| 4 | The brand: reading, checking and writing tokens, the starter, contrast, `--tokens` (FR-018 to FR-025, FR-041 to FR-045) | the prototype in the team's own look | 3 |
+| 4 | The brand: reading, checking and writing tokens, the starter, contrast, `--tokens` (FR-018 to FR-025, FR-041 to FR-045) | the prototype in the team's own look | 3, the owner on Q1 and decision 4 |
 | 5 | Layout facts, filters, row buttons, session values and links (FR-027 to FR-034, FR-038 item 4) | screens arranged and joined as meant | 3 |
 | 6 | Examples from scenarios (FR-035, FR-036) | real values in place of bars | 3 |
 
-1 and 2 do not depend on each other, and neither do 4, 5 and 6.
+1 and 2 do not depend on each other, so 2 does not wait for the review of 1, and neither do 4, 5 and 6.
 Each one carries its README and docs text through docs-steward, bench and route weights from before and after, and a release note in its body; versions are set at merge.
 The app's docs page prints `frontline-axi help`, so it changes with pull requests 1, 3 and 4 and needs no edit in the app.
 
@@ -138,7 +138,7 @@ The app's docs page prints `frontline-axi help`, so it changes with pull request
 `fix/frontline-service-actor` changes `src/coverage.js` and `src/screens.js` and adds who counts as a person.
 Pull request 1 starts after it merges, so stops and passing checks use its rule rather than a second one.
 That branch also edits `specs/068-frontline/contract.md`.
-If the owner agrees to the changes to rule 11 and decision 4, pull request 5 and pull request 4 each make their edit there, after it has merged.
+Pull request 5 edits rule 11 there, giving the mock and the owner's decision to build all of it as the reason; pull request 4 edits decision 4 once the owner agrees.
 Nothing in `products/productline/app` is edited here, and its type declarations grow when the app starts using the new functions.
 
 ## What pins today's output
@@ -152,7 +152,7 @@ Nothing in `products/productline/app` is edited here, and its type declarations 
 
 | Risk | What is done |
 |---|---|
-| The design page gets large, since each state and stop is a drawn screen | measured in pull request 3 at 1, 10 and 50 times; it is not on the engine run |
+| The design page gets large, since each state and stop is a drawn screen | measured in pull request 3 at 1, 10 and 50 times, and the numbers go to the team lead before anything is cut; it is not on the engine run |
 | Class names shared with the app's wireframe styles | every rule in `CSS` starts with `.gen--design` |
 | No real Figma export at hand | the fixture is Figma's own documented example, pointed at the 18 names, until the owner gives one, and no text claims support for a tool before that; Penpot is free to run, so its export can be checked first |
 | The `twitter-ui.dsl` wireframe golden has no update path by design | pull request 5 records that one file again by hand and shows the changed part |
