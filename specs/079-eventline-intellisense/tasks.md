@@ -18,7 +18,7 @@
 - [x] T018 [US2] The sentences in their own file, loaded after productline's page, with the main script's growth measured before anything is cut (FR-014, SC-006)
 - [x] T010 [US2] The places after `@` and in an annotation, with FR-022's list and FR-023's names from the model
 - [x] T011 [US2] Explanations in eventline's app (FR-010, FR-030)
-- [ ] T012 [US2] The generated docs tables, LANGUAGE.md shorter than before (FR-011)
+- [x] T012 [US2] The generated docs tables, LANGUAGE.md shorter than before (FR-011)
 
 ## PR C: productline (User Story 3)
 
