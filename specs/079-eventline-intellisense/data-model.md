@@ -1,0 +1,77 @@
+# Data model: completion places and the word table
+
+## Places
+
+| Place | Offers | Written with |
+|---|---|---|
+| Start of a statement | templates; actors, services, events | actors and services as they are; the writer types `->` |
+| After `in` | boundaries | their keys |
+| `on [`, a read model's sources | events; `#` offers the event's tags in a command's `on` | the name |
+| `from [` | read models | the name |
+| A branch's or rule's `[ ]`, scenario `given` and `then` | events | the name |
+| An event's `{ }` | that event's fields, then the command's parameters | the name |
+| Fact arguments, boundary arguments | the command's parameters, or the read model's | the name |
+| A guard | aliases and events the command reads, parameters, `default`, `always` where allowed | `count(name)` for a `*` fact |
+| After `reject` | codes used in the model | the code |
+| After a policy's `->` | workers and services | the name |
+| After a policy's second `->` | commands | parameters |
+| `flow { }` steps | commands, read models, named policies | the name |
+| `publishes:` in a context | events recorded in that context | the name |
+| After `:` in parameters | the usual types, then types the model uses | the type |
+| `kind:` in a service | service kinds | the value |
+| After `@` | annotations for the statement, fact or recorded event | the accepted form |
+| In an annotation | its keys, then the values of a key | the value |
+| Where a name is declared, free text, comments | nothing | |
+
+`always` is offered in a command's guard only, when it has no `always` edge; `default` only when the command has no default branch.
+
+## One entry of the annotation table
+
+| Field | Meaning |
+|---|---|
+| `on` | what it goes on: command, view, policy, boundary, event, actor, service, worker, context, `read` (a fact in `from`) or `recorded` (an event where it is recorded) |
+| `form` | the shortest form the parser accepts, with the caret's position |
+| `about` | one sentence: what it is for |
+| `values` | the allowed words of each key, or of the bare value |
+| `once` | may be written once on a statement |
+
+The first four kinds are also the kernel's names for what an extension's annotation goes on, so an extension entry has the same shape plus its namespace.
+`KEYWORDS` entries gain `about`.
+`ANNOTATIONS`, the list of names the library exports, stays and is made from the table.
+
+## Proposed sentences
+
+These become the docs' annotation table, so they are reviewed here.
+
+| Annotation | Goes on | Sentence |
+|---|---|---|
+| `@accept` | command, read model, policy, boundary, worker | The team keeps what a rule reports here, and why. |
+| `@append` | command | What the write is checked against: a tag, an alias, an event or the boundary. |
+| `@awaits` | read model | A query can carry the position of these commands' writes, and waits until the read model has reached it. |
+| `@confidence` | recorded event | How certain this recording is. |
+| `@conflict` | command | What the command does when its write fails: try again, or fail. |
+| `@correlate` | command, read model, policy | The field that ties an outside fact to something in this system. |
+| `@dedupe` | command, read model, policy | The field that tells a repeat of an outside fact from a new one. |
+| `@description` | command, read model | Free text about the element. |
+| `@eventual` | read in `from` | Any lag is acceptable for this read. |
+| `@fresh` | read in `from` | The read may lag by at most this long. |
+| `@hotspot` | command, read model, policy, boundary | A question the model does not answer yet. |
+| `@id` | any declaration | A stable name, so a tool finds the element again after a rename. |
+| `@link` | command, read model, policy, boundary | What this box opens: another diagram, or an address. |
+| `@note` | command, read model, policy, boundary, actor, service, worker, context | Free text that diagrams show as a tooltip. |
+| `@optional` | read in `from` | The read may find nothing the first time. |
+| `@planned` | command, read model, policy | Decided, but not built. |
+| `@position` | command | The write returns its position in the store. |
+| `@projection` | read model | Other parts of the model read it, and no screen shows it. |
+| `@query` | read model | How the read model is read, and whether it gives one row, a list or a page. |
+| `@returns` | command | What the caller receives from the write. |
+| `@slice` | command, read model, policy | The unit of delivery this belongs to. |
+| `@source` | command | The outside system this command translates from. |
+| `@split` | boundary, or a command with none | What writes do while regions cannot reach each other. |
+| `@state` | command, read model, policy | Work backed by stored state. |
+| `@story` | command, read model, policy | The story this belongs to, for tools that track slices. |
+| `@strong` | read in `from` | The read must see every committed write. |
+| `@tags` | event declaration with fields | The tags a query can find this event by. |
+| `@time` | boundary | How time windows are measured here. |
+| `@trigger` | command, read model | The screen, endpoint, command line or agent that reaches this. |
+| `@update` | read model | Whether it is updated in the same write as its events, or after it. |
