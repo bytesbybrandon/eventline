@@ -1,4 +1,6 @@
 // Which drawing of the model is asked of the engine (spec 078 FR-012, FR-015, FR-017).
+import type { Profile } from "./findings.ts";
+
 export type Diagram = "eventmodel" | "context" | "contextmap" | "flow";
 export type Theme = "dark" | "light";
 
@@ -73,9 +75,9 @@ export function linkedBox(href: string): { diagram: Diagram; node: string | null
 }
 
 /** The engine's options for the reader's choices. It draws no links in one context, so a context turns them off (FR-043). */
-export const engineOptions = (looseEnds: boolean, context: string | null, links: boolean) => ({
+export const engineOptions = (looseEnds: boolean, context: string | null, links: boolean, profile: Profile) => ({
   showUnused: looseEnds,
-  profile: "core",
+  profile,
   ...(context ? { context } : links && { links, href: hrefFor }),
 });
 

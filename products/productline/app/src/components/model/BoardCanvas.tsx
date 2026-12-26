@@ -94,6 +94,29 @@ function read(text: string, seq: number): Drawn {
 }
 let seq = 0;
 
+/** Puts the number of its findings on a box, with their messages, as eventline's playground does (spec 078 User Story 7). */
+function addBadge(el: SVGGElement, messages: string[]) {
+  const part = (name: string, attributes: Record<string, string | number>, words = "") => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, String(v));
+    e.textContent = words;
+    return e;
+  };
+  const { x, y } = (el.firstElementChild as SVGGraphicsElement).getBBox();
+  const g = part("g", { class: "found-badge" });
+  const [label, count] = [el.getAttribute("aria-label")!, messages.length > 9 ? "9+" : String(messages.length)];
+  g.append(" ", part("title", {}, messages.join("\n")), part("circle", { cx: x + 2, cy: y + 2, r: 8 }), part("text", { x: x + 2, y: y + 5.5 }, count));
+  el.append(g);
+  // The number is on the box, so it is in its name, after the words before it.
+  el.setAttribute("aria-label", label.replace(". Press Enter", ` ${count} ${messages.length === 1 ? "finding" : "findings"}. Press Enter`));
+  el.setAttribute("aria-description", messages.join(". "));
+  return () => {
+    g.remove();
+    el.setAttribute("aria-label", label);
+    el.removeAttribute("aria-description");
+  };
+}
+
 interface Props {
   svg: string;
   light: boolean;
@@ -105,6 +128,8 @@ interface Props {
   onPress: (id: string | null) => void;
   /** A link to a box of another diagram was followed. */
   onLink: (diagram: Diagram, node: string | null) => void;
+  /** The messages of the findings on each box that has some, by its id. */
+  badges: Map<string, string[]>;
 }
 
 /**
@@ -175,6 +200,13 @@ export function BoardCanvas(props: Props) {
     // The size has its own effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawn]);
+
+  // The findings come after the drawing, and again when the checks change.
+  const { badges } = props;
+  useLayoutEffect(() => {
+    const undo = drawn.els.filter((el) => badges.has(idOf(el))).map((el) => addBadge(el, badges.get(idOf(el))!));
+    return () => undo.forEach((u) => u());
+  }, [drawn, badges]);
 
   // A new size keeps the point under the pointer, or the middle of the pane, where it is.
   useLayoutEffect(() => {

@@ -8,13 +8,15 @@ import type { ProjectTab } from "@/hooks/use-project";
 import { formatEdit } from "@/lib/eventline-app";
 import { cn } from "@/lib/utils";
 
-interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "onCaret"> {
+interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "litName" | "onCaret" | "found"> {
   p: ProjectTab;
   className?: string;
   /** The editor, for the drawing beside it (spec 078 FR-024). */
   editor?: React.RefObject<EditorHandle | null>;
   /** The model is drawn beside the text. */
   drawn?: boolean;
+  /** What stands under the status line. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -29,7 +31,7 @@ interface Props extends Pick<React.ComponentProps<typeof ModelEditor>, "lit" | "
  * - CRAP Score: 7.0 at full coverage; threshold <= 25
  * - Caching: none
  */
-export function ModelPanel({ p, className, editor: given, drawn, ...marks }: Props) {
+export function ModelPanel({ p, className, editor: given, drawn, children, ...marks }: Props) {
   const statusId = useId();
   const own = useRef<EditorHandle>(null);
   const editor = given ?? own;
@@ -55,6 +57,7 @@ export function ModelPanel({ p, className, editor: given, drawn, ...marks }: Pro
         {...marks}
       />
       <StatusLine id={statusId} status={p.status} drawn={drawn} readOnly={p.readOnly} onFormat={format} />
+      {children}
 
       {!p.readOnly && !p.unreadable && (
         p.on ? (
