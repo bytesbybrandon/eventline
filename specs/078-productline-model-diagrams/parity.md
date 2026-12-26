@@ -1,39 +1,109 @@
 # Parity and mocks: the Model aspect, slice 2
 
-## 1. From the mock to the page
+## 1. From the mock to the page, control by control
 
-The mock is `specs/069-productline/mocks/app` at `243b26f`.
-"Built" means its layout and behaviour; colours and type stay the placeholder's (spec D7).
+The mock is `specs/069-productline/mocks/app` at `243b26f`; every control and every handler in its scripts has a row.
+Colours and type stay the placeholder's (spec D7).
 
-| # | In the mock | On the page | PR | Why it differs or is left out |
-|---|---|---|---|---|
-| M01 | Text left, drawing right, both the height of the window | Built | A | |
-| M02 | An edge to drag, arrow keys, double click to reset | Built, and kept in this browser | A | eventline keeps it too |
-| M03 | "Hide DSL" and "Show DSL" | Built, as "Hide text" and "Show text" | A | Plain words; the header already names the project |
-| M04 | Drawing above the text on a phone, pinned while the text scrolls | Built, not pinned | A | Pinned at 46% of the height it leaves few lines above a phone's keyboard |
-| M05 | The event model, dark | Built, with the other three diagrams | A | The mock draws one of eventline's four |
-| M06 | Opens at full size, "Fit" shows all of it | Changed: opens at Fit height; Fit height and Fit width | A | eventline's controls; the mock's README names the missing zoom as a gap |
-| M07 | Fitting never enlarges a small drawing beyond 125% | Built | A | |
-| M08 | Pressing a box marks and shows its lines; the caret selects the box | Built | A | |
-| M09 | The marked lines stay on their text while it does not parse | Changed: no lines are marked until it parses | A | It needs a line-by-line comparison of two texts; the marks return within a pause of the text parsing |
-| M10 | "Behind" over the last good drawing | Built | A | |
-| M11 | A box at the bottom with the selected name and its kind | Changed: a line under the drawing that also says what feeds and reads it | A | eventline's trace line holds more |
-| M12 | "Model" and its question as a heading above the drawing | Changed: the switch is the heading when there are two sides | A | Alone, the page has one drawing and needs no heading |
-| M13 | Model, Architecture and Screens as sides to press | Built as a two-way switch above the drawing | A | Screens is lane C4 and adds its side then |
-| M14 | The overview of a large model as cards | Built | B | |
-| M15 | The Context list with Overview and Everything | Built | B | |
-| M16 | "Outside any context" in the list | Changed: a card that opens Everything | B | The engine draws no part for it (`UNKNOWN_CONTEXT`) |
-| M17 | "Uses events from" and "Used by" beside the list | Built, on phones too, under the list | B | The mock leaves them out on a phone for lack of room |
-| M18 | Find a name, with its own list | Built | B | |
-| M19 | Drawing one context by filtering the model | Changed: the engine's own option | B | Spec 072 rejected the filter |
-| M20 | A large model is over 60 names with several contexts | Built | B | |
-| M21 | The Room, and "Full drawing" to leave it | Left out | | Needs a layout engine of its own that the mock says is untried on large models; no slice holds it yet |
-| M22 | The three sides unfolded under the drawing, with warnings that need two aspects | Left out | | Needs Architecture and Screens beside the Model; no slice holds it yet |
-| M23 | One selection across the Model, `.arch` and Architecture | Left out | | archline's workspace holds its own selection and must not change here |
-| M24 | `billing.arch` beside `billing.dsl`, following as you type | Left out | | archline's Arch tab does this job, with Apply |
-| M25 | "Large model", "Start again", "Docs" | Left out | | Props of the mock; projects come from the menu |
+- **A**, **B**, **C**: in this spec, in that pull request.
+- **Today**: productline's page already has it.
+- **Slice 4** (the sides together) and **slice 5** (the Room): later slices this spec names for the first time, under "Later slices" in [spec.md](spec.md).
+- **C4**: the lane that builds the Screens aspect.
+- **Not buildable today**: with the reason.
 
-The mock has no checks, no links between diagrams, no loose ends, no light board and no SVG download; those come from eventline's app, below.
+### Frame and text
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M01 | Text left, drawing right, both the height of the window | A | Same |
+| M02 | The edge: drag, Left and Right by 2%, Home, End, double click to reset; starts at 38% | A | Same, with eventline's limits of 20% and 70% and Shift for steps of 10%; the width survives a reload |
+| M03 | "Hide DSL" and "Show DSL"; showing it scrolls to the selected lines | A | Same, as "Hide text" and "Show text"; the choice survives a reload |
+| M04 | On a phone, the drawing above the text at 46% of the window's height, pinned while the text scrolls | A | Same; the text starts right under it, in view without scrolling |
+| M05 | "Skip to the model" goes to the text and shows it when hidden | A | Same |
+| M06 | The project's name as a heading; "Not saved" | Today | The header's project menu and saved state |
+| M07 | The mark links home | Today | Same |
+| M08 | `billing.dsl` and `billing.arch` as two texts to switch between | Slice 4 | Today `.arch` is the workspace's Arch tab, on the Architecture side |
+| M09 | "Large model", "Start again" | Left out | They load the mock's examples; projects come from the menu |
+| M10 | "Docs" | Not buildable today | productline has no docs page to link to |
+
+### The Model's drawing
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M11 | Heading "Model" with "What does it do?" | A | Same |
+| M12 | The event model | A | Same, with eventline's other three diagrams as tabs |
+| M13 | Opens at full size and scrolls; the selected box is brought into view | A | Same |
+| M14 | "Fit" shows all of it, never above 125%, and pressing it again goes back | A | Same, beside eventline's Fit width, Fit height and zoom, which the mock's README names as missing |
+| M15 | "Behind" over the last good drawing, with the reason | A | Same |
+| M16 | A box at the bottom with the selected name and its kind | A | One line that also says what feeds and reads it, as eventline's does |
+| M17 | Scroll position kept while typing | A | Same |
+
+### Lighting, from either side
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M18 | Pressing a box lights all of its lines and scrolls to them; an event lights every line that writes it, an actor the lines where it acts | A | Same |
+| M19 | The name itself is marked inside its lit lines | A | Same |
+| M20 | Clicking in the text, or moving by key, selects the event under the caret or else the block, a policy's worker or an actor | A | Same, except that a policy selects its own box, as in eventline, where the drawing has one |
+| M21 | Lit lines stay on their text while it cannot be read; the caret selects nothing then | A | Same |
+| M22 | A selected name that is retyped stays selected | A | Same |
+| M23 | A part of Architecture lights the lines of all its names, one more strongly, and pressing again goes to the next | Slice 4 | archline's workspace keeps its own selection and gives no way to read or set it; opening one changes archline's build, which this lane must not |
+| M24 | The selection lights lines in `.arch`, and a click there selects | Slice 4 | As M23 |
+| M25 | Pressing a name on a screen selects it | C4 | Needs Screens |
+
+### Large models
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M26 | The overview as cards, for more than 60 names in several contexts | B | Same; the count is in spec D8 |
+| M27 | The Context list: Overview, each context, Everything; the text scrolls to the context | B | Same |
+| M28 | "Outside any context" drawn by itself | Not buildable today | The engine refuses to draw it (`UNKNOWN_CONTEXT`); its card opens Everything |
+| M29 | "Uses events from" and "Used by" as buttons; left out on a phone | B | Same |
+| M30 | Find a name: 8 names, those that start with the letters first, arrows, Enter takes the first, Escape closes, "No name has it" | B | Same |
+| M31 | Selecting a name of another context goes there | B | Same |
+| M32 | A context that is renamed stays drawn | B | Same |
+| M33 | One context by filtering the model | B | Same to the reader, but with the engine's own option; spec 072 rejected the filter |
+| M34 | Architecture and Screens narrowed to the context too | Slice 4, C4 | As M23, and needs Screens |
+
+### The sides and their corrective actions
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M35 | Model, Architecture and Screens to press, one drawn at a time | A | A Model and Architecture switch above the drawing, not under it: `canvasNotice`, above the canvas, is the only place the workspace gives productline; Screens joins with C4 |
+| M36 | A project opens on Model | A | Same; until now it opened on Architecture when that was on |
+| M37 | The panel under the drawing that folds down to its headings | B | Same, with the Model's part; slice 4 adds Architecture's |
+| M38 | The Model's part: its line, what it records, refuses, is built from, and what follows | B | Same |
+| M39 | Architecture's part: what stands for the name | Slice 4 | archline's engine can say it; it needs its place beside M40 to M42 |
+| M40 | **Fix:** "Cache it for 5 minutes" and "Remove the cache" on a read model | Slice 4 | Today the workspace's own cache control does it |
+| M41 | **Fix:** "remove it" on a cache line whose name is gone | Slice 4 | Today the page names the line, and the reader removes it in the Arch tab |
+| M42 | **Fix:** "change it" on another line whose name is gone goes to that line | Slice 4 | As M41 |
+| M43 | "2 to check" on a folded heading and on `.arch` | Slice 4 | Counts M41, M42 and M44 |
+| M44 | A cached read model whose screen does not say it can be old | Not buildable today | Needs Architecture and Screens together, so after C4 |
+| M45 | "Suggested for" a screen | C4 | Needs Screens |
+| M46 | "Hide from project" and "Add Architecture" | Today | Under the text; Hide moves to its side in slice 4 |
+
+### Architecture and Screens
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M47 | Communication, persistence, topology, Animate, legend | Today | The workspace's own |
+| M48 | Drag, wheel, pinch, minus, plus and Fit | Today | The workspace's own |
+| M49 | **Fix:** each problem in `.arch` goes to its line | Today | The Arch tab's list of problems |
+| M50 | "Add a line" with examples | Today | The Arch tab's reference, whose Add puts an example in the text; the examples do not use this model's names |
+| M51 | The drawing follows `.arch` as you type | Slice 4 | Today the Arch tab has Apply, which is archline's code |
+| M52 | All of the Screens controls | C4 | Needs Screens |
+
+### The Room
+
+| # | In the mock | When | On the page, and why where it differs |
+|---|---|---|---|
+| M53 | "Full drawing" and "Room", minus and plus, wheel, dragging to turn, pressing a block | Slice 5 | Buildable, but its placing rules have not been tried on a large model, as the mock's README says, and two of its three walls need slice 4 and C4 |
+
+**What this says about fixes:** the mock's Model side has none; all of its fixes are Architecture's (M40 to M42, M49).
+eventline's engine has one in words for each of its 92 rules, which neither eventline's app nor the mock shows, so pull request C puts it beside each finding (spec FR-053).
+A button that makes the change is not buildable today, because the engine gives the words and not an edit.
+
+The mock has no links between diagrams, loose ends, light board, SVG download or checks of the Model; those come from eventline's app, below.
 
 ## 2. From eventline's app to the page
 
@@ -47,7 +117,7 @@ The walk columns are filled before each pull request's merge ask.
 | P03 | The drawing follows 140 ms after the last key | `setText` | A | same | | |
 | P04 | A text that does not parse clears the drawing | `clearBoard` | A | different: the last good drawing of the project stays (D4) | | |
 | P05 | An empty model says how to start | `drawBoard` | A | same | | |
-| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | same, and fitting stops at 125% (M07) | | |
+| P06 | Fit height at first; Fit width, minus, plus, percent, 20% to 300% | `applyZoom`, `zoomTo` | A | different: opens at full size, and Fit shows all of it, never above 125% (M13, M14); the rest is the same | | |
 | P07 | Ctrl and wheel zooms at the pointer; a wheel scrolls one axis once the drawing has focus | `wheel` listener | A | same | | |
 | P08 | Keys `+`, `-`, `0`, `9` | `keydown` listener | A | same | | |
 | P09 | A mouse drags a zoomed drawing without selecting | `endPan`, `panMoved` | A | same | | |
@@ -60,20 +130,21 @@ The walk columns are filled before each pull request's merge ask.
 | P16 | Light board, kept in this browser | `app.js` `THEME_KEY` | A | same, under productline's own key | | |
 | P17 | Download the diagram as SVG, named after it | `#pg-svg` | A | same | | |
 | P18 | The starter model on a first visit | `START`, `app.js` | A | same | | |
-| P19 | Editor, Split and Board, Alt+1 to Alt+3, kept for the session | `app.js` `LAYOUTS` | A | different: Hide text (D6) | | |
+| P19 | Editor, Split and Board, Alt+1 to Alt+3, kept for the session | `app.js` `LAYOUTS` | A | different on purpose: one Hide text button and the edge, and no Alt+1 to Alt+3 (D6) | | |
 | P20 | The split handle, 20% to 70%, arrows, Shift with arrows for bigger steps, Home, End, double click | `app.js` `setSplit` | A | same, starting at the mock's 38% and not 41% | | |
-| P21 | A narrow window shows only the text at first | `app.js` `paintLayout` | A | different: the drawing is above the text (M04) | | |
+| P21 | A narrow window shows only the text at first | `app.js` `paintLayout` | A | different: the drawing is above the text, at under half the height (M04) | | |
 | P22 | A diagram file that does not load is said, with no loop; an edit does not retry it | `loadDiagrams` | A | different: one chunk for everything, and a "Try again" button | | |
 | P23 | "Parsed and drawn in your browser." | `drawBoard` | A | same once the drawing is up | | |
 | P24 | Links between diagrams, with the target selected or flashed | `goTo`, `drawBoard` | B | same, except the browser's back button, which needs the view in the address (slice 3) | | |
 | P25 | Unsafe addresses lose their link; web addresses open in a new tab | `safeHref` | A | same | | |
 | P26 | Four profiles | `.pg__check` | C | same | | |
-| P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same | | |
+| P27 | Findings worst first, eight and then all, with category, line and why | `paintIssueList` | C | same, and each says how to fix it (FR-053) | | |
 | P28 | A mark for each line, the worst severity's glyph | `paintMarks` | C | same | | |
 | P29 | A badge for each box with errors or warnings | `paintBadges` | C | same | | |
 | P30 | From a finding to its lines and box | `focusIssue` | C | same | | |
+| P33 | Nothing shows what a box records or refuses in words | | B | different: the folding panel (M37, M38) | | |
 | P31 | The address holds the diagram, box, links and profile | `app.js` `addressHash` | | later: slice 3 | | |
-| P32 | No context list | | B | different: M14 to M20 | | |
+| P32 | No context list | | B | different: M26 to M34 | | |
 
 ## 3. Where slice 1 differs from the latest mocks
 
@@ -83,7 +154,9 @@ The walk columns are filled before each pull request's merge ask.
 | S2 | Nothing marks the lines of what is selected | Marked, with a bar at the edge | PR A |
 | S3 | No way to hide the text | "Hide DSL" | PR A |
 | S4 | archline's paper colours | Navy, with yellow events | Waits for the owner's design (spec 074) |
-| S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | Waits for the owner's design; `.arch` stays archline's tab |
+| S5 | The project's name is in the header's menu | A large heading, with `billing.dsl` and `billing.arch` beside it | Waits for the owner's design; `.arch` beside `.dsl` is slice 4 |
 | S6 | eventline's highlighter | Marks only names the model has | Kept: spec 074 FR-021 is parity with eventline |
-| S7 | "Hide Architecture" is under the text | "Hide from project" is on the side itself | Kept until the sides are built (M22) |
+| S9 | A project with Architecture opens on Architecture | Opens on Model | PR A (M36) |
+| S10 | Switching between Model and Architecture is not possible; the text is in archline's drawer | Sides to press | PR A (M35) |
+| S7 | "Hide Architecture" is under the text | "Hide from project" is on the side itself | Kept until slice 4 (M46) |
 | S8 | A status line with counts, Format, completion, projects menu, saved state, undo | None | Kept: the mock says it has none of them |

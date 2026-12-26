@@ -14,7 +14,7 @@ PR B and PR C are outlined at the end and get their own detail when they start.
 
 **Language/Version**: TypeScript and TSX (React 19, Vite 8); Node 22.24 in CI.
 **Primary Dependencies**: `eventline-axi` 1.30.0, already pinned; no new dependency.
-**Storage**: three display choices in `localStorage` under `productline.v1.ui.*`; no change to projects.
+**Storage**: four display choices in `localStorage` under `productline.v1.ui.*`; no change to projects.
 **Testing**: `node --test` for the pure functions; Playwright and axe in `e2e-productline`, on its own ports 4233 and 4234.
 **Performance Goals**: SC-001 300 ms from key to drawing; spec 074's two budgets unchanged.
 **Constraints**: `/` under 285 kB; archline's and frontline's builds byte-identical; CC 12 in `src/lib` and `src/hooks`, 15 in components, no raised entry.
@@ -52,17 +52,18 @@ Decision: load it lazily (spec D1), with the chunk's own limit of 80 kB for all 
 products/productline/app/
 ├── src/lib/eventline-app.ts                 + loadEngine(): one dynamic import of eventline-axi, kept; safe to retry
 ├── src/lib/model/board-view.ts              which diagrams a model has, the engine's options, the download's name
-├── src/lib/model/board-lines.ts             lines of a box, box at the caret
+├── src/lib/model/board-lines.ts             lines of a box, box at the caret, lines followed while the text is behind, the box after a rename
 ├── src/lib/model/board-trace.ts             boxes and arrows by element, what is lit, the trace line's words
 ├── src/lib/model/board-zoom.ts              scale for a mode, the scroll that keeps a point still, the wheel's axis
 ├── src/lib/model/starter.ts                 eventline's starter model, and which draft a page without a project opens
-├── src/lib/preferences.ts                   + "looseEnds", "lightBoard", "split" (types only, so no other build changes)
+├── src/lib/preferences.ts                   + "looseEnds", "lightBoard", "split", "textHidden" (types only, so no other build changes)
 ├── src/hooks/use-model-view.ts              the view choices, the engine's load state, the selection between text and drawing
-├── src/hooks/use-project.ts                 the starter draft on a first visit
+├── src/lib/model/side.ts                    the project and side in an address, and which side to show
+├── src/hooks/use-project.ts                 the starter draft on a first visit; the side read from and written to the address
 ├── src/components/model/ModelPage.tsx       two panes, the edge, Hide text, the drawing pane loaded lazily
 ├── src/components/model/ModelBoard.tsx      lazy: tabs, tools, the drawing, the trace line, notices
 ├── src/components/model/BoardCanvas.tsx     lazy: the SVG, tracing, zoom, drag and keys on one element
-├── src/components/model/ModelEditor.tsx     marked lines, the caret reported, reveal
+├── src/components/model/ModelEditor.tsx     marked lines and name, the caret reported, reveal, the project's undo until something is typed
 ├── src/components/model/*.css               all new styles
 ├── src/components/productline/SideSwitch.tsx   Model and Architecture
 ├── src/pages/Project.tsx                    which side is shown; ModelPage in place of the 48rem column
@@ -85,10 +86,13 @@ Tailwind reads all of `src/`, so a class no other file uses would change archlin
 3. `ModelBoard` calls `render` when those arguments change, never in response to selection, hover or zoom.
 4. `BoardCanvas` parses the SVG as an SVG document, drops unsafe addresses, and puts it on the page; tracing and selection set classes on it through `board-trace.ts`.
 5. Pressing a box gives its lines to the editor through the hook; the editor's caret gives a box to the drawing the same way.
-   While the text is behind, neither happens.
+   While the text is behind, the marked lines move with their text and the caret selects nothing, as in the mock.
 6. `pl:board` is marked on the first frame after a new drawing, as `pl:painted` is for the text.
-7. `Project.tsx` keeps which side is shown.
+7. The address says which side is shown, and `Project.tsx` shows it.
    Architecture is `Workspace` exactly as today, with the switch and today's notices in its `canvasNotice` place.
+
+8. The project's undo list lives in `use-project`, above both sides, so it survives the switch; the editor sends Ctrl+Z there until its first input event, and to the browser after that.
+   This is about ten lines in the editor and needs nothing in archline's files.
 
 ## Complexity estimates
 
@@ -97,7 +101,9 @@ Counted from the design; measured with ESLint before the pull request.
 | Function | File | CC | Limit |
 |---|---|---|---|
 | `diagramsOf`, `engineOptions`, `fileName` | `board-view.ts` | 4, 4, 1 | 12 |
-| `linesOf`, `boxAt`, `eventAt` | `board-lines.ts` | 6, 9, 5 | 12 |
+| `linesOf`, `boxAt`, `eventAt`, `lineBefore`, `renamed` | `board-lines.ts` | 6, 9, 5, 7, 6 | 12 |
+| `readAddress`, `writeAddress`, `sideOf` | `side.ts` | 4, 2, 3 | 12 |
+| `projectUndo`, a key helper beside `helpFor` | `ModelEditor.tsx` | 7 | 15 |
 | `indexBoxes`, `lineage`, `traceWords` | `board-trace.ts` | 4, 6, 8 | 12 |
 | `scaleFor`, `zoomAt`, `wheelAxis` | `board-zoom.ts` | 5, 3, 9 | 12 |
 | `loadEngine` | `eventline-app.ts` | 2 | 12 |
@@ -116,16 +122,17 @@ Counted from the design; measured with ESLint before the pull request.
 - **One model, many calls**: `render` for all four diagrams leaves the cached model deep-equal to a fresh parse, on every example; this guards FR-006 (it held on 2026-12-25, research R3).
 - **e2e**: one spec per scenario of User Stories 1 to 4 and the edge cases of PR A, with the chunk blocked for scenario 6, axe on both themes, and the five widths of FR-034.
 - **Existing specs that change**: those that open a first visit and expect an empty text, and those that measure the 48rem column; each is listed in the pull request.
+  With D11, a spec that opens a saved project with Architecture on asks for `&side=architecture`.
 
 ## Size
 
-About 900 lines of app code, 300 of unit tests and 400 of e2e in PR A, beside this spec.
+About 1,000 lines of app code, 350 of unit tests and 450 of e2e in PR A, beside this spec.
 All of slice 2 in one pull request would be about twice that.
 
 ## PR B and PR C in outline
 
-- **PR B**: `src/lib/model/contexts-view.ts` (large or not, what to open on, what is drawn after an edit, neighbours, name matches), `ContextBar.tsx`, `ContextOverview.tsx`, links in `board-view.ts`, and a large fixture written by a script in the manner of `make-model-30k.mjs`.
-- **PR C**: `src/lib/model/findings.ts` (order, counts, worst severity by line, findings by box), `Findings.tsx` under the text, marks in the editor's margin and badges on the drawing.
+- **PR B**: `src/lib/model/contexts-view.ts` (large or not, what to open on, what is drawn after an edit, neighbours, name matches), `ContextBar.tsx`, `ContextOverview.tsx`, `NamePanel.tsx` with its facts from `name-facts.ts`, links in `board-view.ts`, and a large fixture written by a script in the manner of `make-model-30k.mjs`.
+- **PR C**: `src/lib/model/findings.ts` (order, counts, worst severity by line, findings by box, each rule's fix), `Findings.tsx` under the text, marks in the editor's margin and badges on the drawing.
 - Both use the adapter, the hook and the pure files of PR A, and add no import of their own.
 
 ## Risks
