@@ -1,7 +1,9 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { EditorHandle } from "@/components/model/ModelEditor";
 import type { Shown } from "@/lib/frontline";
 import type { Gap } from "@/lib/frontline-gaps";
+import type { Target } from "@/hooks/use-light";
+import { wroteLines } from "@/lib/frontline-lines";
 import { changeBetween, placeOf, settle, wordsAfter, type Ask, type Copy } from "@/lib/frontline-fix";
 
 /** What the panel says after a press, and the lines to copy under the gap they are for when nothing was written. */
@@ -15,7 +17,7 @@ interface Options {
   shown: Shown | null;
   editor: React.RefObject<EditorHandle | null>;
   setText: (text: string, typed: boolean) => void;
-  onShow: (screen: string | null, state?: string) => void;
+  onShow: (screen: string | null, state?: string, at?: Target) => void;
 }
 
 const box = () => document.querySelector<HTMLTextAreaElement>("#model-pane textarea")!;
@@ -51,6 +53,10 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
   const [note, setNote] = useState<Note | null>(null);
   const focusNext = useRef<FocusNext | null>(null);
   const writing = useRef(false);
+  const wrote = useMemo(() => {
+    const steps = [...before, text].map((t) => t.split("\n"));
+    return steps.slice(1).reduce<number[]>((lines, now, i) => wroteLines(steps[i], now, lines), []);
+  }, [before, text]);
 
   const write = (next: string) => {
     const [had, y] = [document.activeElement as HTMLElement | null, window.scrollY];
@@ -79,8 +85,9 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
     setBefore((b) => [...b, text]);
     setNote({ says: wordsAfter(r, ask) });
     focusNext.current = index;
-    if ("put" in ask) onShow(ask.put || r.screen!);
-    else if (!("projection" in ask) && at.screen) onShow(at.screen, at.state);
+    const to = { line: r.line, stay: true };
+    if ("put" in ask) onShow(ask.put || r.screen!, "normal", to);
+    else if (!("projection" in ask) && at.screen) onShow(at.screen, at.state, to);
   };
 
   const undo = () => {
@@ -99,6 +106,6 @@ export function useFixes({ text, shown, editor, setText, onShow }: Options) {
     clear();
     setText(next, true);
   };
-  return { note, canUndo: before.length > 0, focusNext, act, undo, type, clear };
+  return { note, wrote, canUndo: before.length > 0, focusNext, act, undo, type, clear };
 }
 export type Fixes = ReturnType<typeof useFixes>;

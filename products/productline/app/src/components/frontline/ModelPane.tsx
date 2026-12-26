@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ModelEditor, type EditorHandle } from "@/components/model/ModelEditor";
+import { ModelLines } from "@/components/frontline/ModelLines";
+import { useLight, type Target } from "@/hooks/use-light";
+import type { Shown } from "@/lib/frontline";
 import { MIN_WIDTH, maxWidth, type useModelPane } from "@/hooks/use-model-pane";
 
 // The model beside the screens (spec 081): spec 074's editor as it is, dressed by frontline.css, and the handle that sizes its pane.
@@ -71,12 +74,26 @@ interface Props {
   /** The example, so that each has its own editor and its own undo. */
   name: string;
   text: string;
-  model: unknown;
+  shown: Shown | null;
+  /** The text `shown` was read from, and whether a newer one is still to be read. */
+  from: string;
+  pending: boolean;
+  /** The lines the actions wrote. */
+  wrote: number[];
+  target: Target;
   errorLine?: number;
   pane: Pane;
   off: boolean;
   onType: (text: string) => void;
-  handle: React.Ref<EditorHandle>;
+  onShow: (screen: string, state: string, at: Target) => void;
+  handle: React.RefObject<EditorHandle | null>;
+}
+
+/** The line of the text the pointer is on. */
+function lineUnder(e: React.PointerEvent): number {
+  const box = e.target as HTMLElement;
+  const { lineHeight, paddingTop } = getComputedStyle(box);
+  return Math.floor((e.clientY - box.getBoundingClientRect().top - parseFloat(paddingTop) + box.scrollTop) / parseFloat(lineHeight)) + 1;
 }
 
 /**
@@ -85,34 +102,45 @@ interface Props {
  *
  * # Performance & Risk Budget
  * - Tier: P1 (holds the editor, which runs on every key)
- * - Complexity: O(1) per render, plus the editor's
- * - Cyclomatic Complexity (CC): 4 measured by ESLint's complexity rule; target <= 15
+ * - Complexity: O(l) per render where l = lines, plus the editor's
+ * - Cyclomatic Complexity (CC): 10 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 80%
- * - CRAP Score: 4.0 at full coverage; threshold <= 15
+ * - CRAP Score: 10.0 at full coverage; threshold <= 15
  * - Caching: none
  */
-export function ModelPane({ name, text, model, errorLine, pane, off, onType, handle }: Props) {
+export function ModelPane({ name, text, shown, from, pending, wrote, target, errorLine, pane, off, onType, onShow, handle }: Props) {
   const el = useRef<HTMLElement>(null);
   const size = useRef(() => Math.round(el.current!.getBoundingClientRect().width)).current;
   useEffect(() => { el.current!.querySelector("textarea")!.tabIndex = pane.hidden ? -1 : 0; }, [pane.hidden, name]);
+  const { count, runs, lit, place, point, read } = useLight({ text, shown, from, pending, target, editor: handle });
+  const caret = (e: React.SyntheticEvent) => { if (e.target instanceof HTMLTextAreaElement) read(e.target); };
   return (
     <>
       <section ref={el} className="model" id="model-pane" aria-labelledby="model-h" aria-hidden={pane.hidden || undefined} inert={off}>
         <h2 id="model-h">Model</h2>
         <p className="note" id="model-note">Paste or edit an eventline model; frontline reads it as you type.</p>
-        <ModelEditor
-          key={name}
-          text={text}
-          readOnly={false}
-          names={model}
-          errorLine={errorLine}
-          describedBy="model-note"
-          autoFocus={false}
-          onFocused={() => {}}
-          onType={onType}
-          onLeave={() => {}}
-          handle={handle}
-        />
+        <p className="key"><span className="k k--ok" />on a screen <span className="k k--gap" />not covered</p>
+        {/* The mock opens a screen by a click on its line; in an editor a click places the caret (spec 081 FR-022). */}
+        <button type="button" className="btn show" disabled={!place?.screen} title={place?.name} onClick={() => onShow(place!.screen!, place!.state!, { line: place!.line })}>
+          Show {place?.name ?? "this line's screen"}
+        </button>
+        {/* The editor says where the caret is for some keys only, so these listen around it. */}
+        <div key={name} className="numbered" onKeyUp={caret} onClick={caret} onFocus={caret} onPointerMove={(e) => { if (e.target instanceof HTMLTextAreaElement) point(lineUnder(e)); }}>
+          <ModelLines text={text} count={count} runs={runs} wrote={wrote} />
+          <ModelEditor
+            text={text}
+            readOnly={false}
+            names={shown?.model ?? null}
+            errorLine={errorLine}
+            describedBy="model-note"
+            autoFocus={false}
+            onFocused={() => {}}
+            onType={onType}
+            onLeave={() => {}}
+            handle={handle}
+            lit={lit}
+          />
+        </div>
       </section>
       {!pane.hidden && !off && <Handle pane={pane} size={size} />}
     </>

@@ -11,27 +11,33 @@ interface Props { gap: Gap; shown: Shown; off: boolean; about: string; onAsk: (a
  * # Performance & Risk Budget
  * - Tier: P2 (app view, as site/)
  * - Complexity: O(s * p) per render where s, p = screens and parts
- * - Cyclomatic Complexity (CC): 8 measured by ESLint's complexity rule; target <= 15
+ * - Cyclomatic Complexity (CC): 9 measured by ESLint's complexity rule; target <= 15
  * - Branch Coverage: e2e-frontline only; not measured by node --test, which does not run the app's TSX; target >= 70%
- * - CRAP Score: 8.0 at full coverage; threshold <= 25
+ * - CRAP Score: 9.0 at full coverage; threshold <= 25
  * - Caching: none
  */
 function Place({ gap, shown, off, about, onAsk }: Props) {
   const stated = shown.drawn.filter((s) => s.stated).map((s) => s.name);
   const [picked, setPicked] = useState("");
   const screen = suggestionFor(shown.drawn, gap);
-  const others = screen?.parts.filter((p) => p.name !== gap.element).map((p) => p.name) ?? [];
+  const parts = screen?.parts ?? [];
   const to = stated.includes(picked) ? picked : stated[0];
   return (
     <>
       <div className="fixes">
         {screen && (
           <button type="button" className="btn" aria-disabled={off} aria-describedby={about} onClick={() => onAsk({ put: "" })}>
-            Put it on {screen.name}{others.length > 0 && `, with ${others.join(", ")}`}
+            Put it on {screen.name}{parts.length > 1 && `, ${parts.length} parts`}
           </button>
         )}
         {gap.kind === "view" && <button type="button" className="btn" aria-disabled={off} aria-describedby={about} onClick={() => onAsk({ projection: true })}>No one reads it</button>}
       </div>
+      {parts.length > 1 && (
+        <details className="parts">
+          <summary>The {parts.length} parts it writes</summary>
+          <ul>{parts.map((p) => <li key={`${p.kind}:${p.line}`}><code>{p.name}</code></li>)}</ul>
+        </details>
+      )}
       {to && (
         <form className="other" onSubmit={(e) => { e.preventDefault(); onAsk({ put: to }); }}>
           <label>
