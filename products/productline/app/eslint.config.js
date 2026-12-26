@@ -28,6 +28,17 @@ const keptOnly = {
   message: "Only src/lib/eventline-app.ts imports eventline's kept app logic. Import from @/lib/eventline-app.",
 };
 const keptAdapter = "src/lib/eventline-app.ts";
+// eventline's whole engine: frontline's page holds it, productline loads it after the page (spec 078 FR-002).
+const drawingOnly = {
+  name: "eventline-axi",
+  message: "Only src/lib/frontline.ts imports eventline-axi; the drawing loads it with loadEngine from @/lib/eventline-app.",
+};
+// no-restricted-imports does not see import(), so each engine is named here too (spec 078 FR-002).
+const engineImport = (names) => ({
+  selector: `ImportExpression > Literal[value=/^(${names})/]`,
+  message: "Load an engine through its adapter in src/lib.",
+});
+const lazyEngine = engineImport("(archline|frontline|eventline)-axi|productline-project|eventline-app");
 // The adapters of the two packages: each imports its own package and not the other (spec 071 research R10).
 const engineAdapters = ["src/lib/archline.ts", "src/lib/engine.ts"];
 const storeAdapters = ["src/lib/project.ts", "src/lib/project-store.ts"];
@@ -72,15 +83,15 @@ export default tseslint.config(
     // Flat config replaces a rule's options per block, so there is one block per group of files (spec 071 research R10).
     files: ["src/**/*.{ts,tsx}"],
     ignores: [...engineAdapters, ...storeAdapters, ...frontlineAdapters, keptAdapter],
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
   },
   {
     files: engineAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [storeOnly, frontlineOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [storeOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
   },
   {
     files: storeAdapters,
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, frontlineOnly], patterns: [keptOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, frontlineOnly, drawingOnly], patterns: [keptOnly] }] },
   },
   {
     files: frontlineAdapters,
@@ -88,18 +99,18 @@ export default tseslint.config(
   },
   {
     files: [keptAdapter],
-    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly] }] },
   },
   {
     // Flat config replaces a rule's options per block, so the blocks below repeat the href rules.
     files: ["src/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...hrefRules] },
+    rules: { "no-restricted-syntax": ["error", ...hrefRules, lazyEngine] },
   },
   {
     files: ["src/{components,pages,docs}/**/*.{ts,tsx}"],
     ignores: ["src/components/ui/**"],
     rules: {
-      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly], patterns: [adapters, keptOnly] }],
+      "no-restricted-imports": ["error", { paths: [engineOnly, storeOnly, frontlineOnly, drawingOnly], patterns: [adapters, keptOnly] }],
       "no-restricted-syntax": [
         "error",
         { selector: "ExportAllDeclaration", message: "Name what is exported." },
@@ -107,12 +118,24 @@ export default tseslint.config(
         ...inText("\\b(bg|text|border|divide|ring|outline|fill|stroke)-(white|black)\\b", "Use a colour token, such as foreground."),
         ...inText("-\\[[^\\]]*\\dpx", "Use the scale, or name the size in tailwind.config.ts."),
         ...hrefRules,
+        lazyEngine,
       ],
     },
   },
   {
     files: ["src/lib/**/*.ts", "src/hooks/**/*.ts"],
-    rules: { "no-restricted-syntax": ["error", { selector: "ExportAllDeclaration", message: "Name what is exported." }, ...hrefRules] },
+    rules: { "no-restricted-syntax": ["error", { selector: "ExportAllDeclaration", message: "Name what is exported." }, ...hrefRules, lazyEngine] },
+  },
+  {
+    files: [keptAdapter],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "ExportAllDeclaration", message: "Name what is exported." },
+        ...hrefRules,
+        engineImport("(archline|frontline)-axi|productline-project"),
+      ],
+    },
   },
   // PERFORMANCE-STANDARDS.md: each folder's CC limit, then the files over it today, each held at its highest CC so it cannot grow.
   { files: ["src/**/*.{ts,tsx}"], rules: { complexity: ["error", 15] } },
