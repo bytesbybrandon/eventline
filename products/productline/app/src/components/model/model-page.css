@@ -71,6 +71,7 @@ select.mb-field { max-width: 12rem; }
 .mf li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); line-height: 1.5; }
 .mf-glyph { font-weight: 700; }
 .mf li[data-severity="error"] .mf-glyph { color: var(--al-error); }
+.mf li[data-severity="warn"] .mf-glyph { color: var(--al-trace); }
 .mf-more { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; color: hsl(var(--muted-foreground)); }
 .mf-more button, .mf-more a, .mf-all { min-width: 1.5rem; min-height: 1.5rem; color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 0.2em; }
 .mf-more a { line-height: 1.5rem; }
