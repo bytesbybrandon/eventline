@@ -59,7 +59,7 @@ test("nothing of a project stays when another one opens, even one that cannot be
 
 test("an empty model says how to start", async ({ page }) => {
   await blank(page);
-  await expect(page.getByText("Write a command and the board appears.")).toBeVisible();
+  await expect(page.getByText("The drawing appears here.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download SVG" })).toBeDisabled();
 });
 

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import eventline from "eventline-axi";
-import { DIAGRAMS, diagramsOf, engineOptions, fileName, isEmpty, safeHref, shownDiagram } from "../src/lib/model/board-view.ts";
+import { DIAGRAMS, diagramsOf, engineOptions, fileName, isEmpty, linkedBox, safeHref, shownDiagram } from "../src/lib/model/board-view.ts";
 
 const root = new URL("../../../eventline/", import.meta.url);
 const playground = fs.readFileSync(new URL("site/playground.js", root), "utf8");
@@ -21,10 +21,22 @@ test("the four diagrams are the engine's, in its order, with eventline's reasons
 });
 
 test("options and file names are eventline's", () => {
-  assert.deepEqual(engineOptions(true), { showUnused: true, profile: "core" });
+  assert.deepEqual(engineOptions(true, "", false), { showUnused: true, profile: "core" });
   assert.deepEqual(DIAGRAMS.map((d) => fileName(d.kind)), ["event-model.svg", "context.svg", "context-map.svg", "flow.svg"]);
   assert.ok(isEmpty(ev.parse("system A {}\n")));
   assert.ok(!isEmpty(ev.parse("A -> open(id)\n  --[default]--> [opened { id }]\n")));
+});
+
+test("one context and links exclude each other, as the engine asks", () => {
+  assert.deepEqual(engineOptions(false, "A", true), { showUnused: false, profile: "core", context: "A" });
+  assert.equal(engineOptions(false, "", true).links, true);
+  const m = ev.parse("context A {\n  U -> a(id)\n    @link(url=\"https://example.com/a\")\n    --[default]--> [a-done { id }]\n}\ncontext B {\n  U -> b(id)\n    --[default]--> [b-done { id }]\n}\nflow F { b, b-done }\n");
+  for (const links of [true, false]) for (const context of ["A", ""]) ev.render(m, "eventmodel", "svg", "dark", engineOptions(false, context, links));
+  const hrefs = [...ev.render(m, "eventmodel", "svg", "dark", engineOptions(false, "", true)).matchAll(/class="lnk-badge" href="([^"]*)"/g)].map((x) => x[1]);
+  assert.deepEqual(hrefs.map(linkedBox).map((to) => to?.node), ["actor:u", undefined, "actor:u", "flow:F:1"]);
+  assert.ok(hrefs.every(safeHref) && hrefs.includes("https://example.com/a"));
+  assert.deepEqual(linkedBox("./context-map.svg"), { diagram: "contextmap", node: null });
+  assert.equal(linkedBox("#d=flow"), null);
 });
 
 test("safeHref is eventline's rule", () => {
