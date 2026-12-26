@@ -25,16 +25,60 @@ test("the page opens dark, and the keyboard switches it on both sides", async ({
   await expect(page.locator("#diagram-region")).toHaveCSS("background-color", PAPER);
 });
 
-test("the chosen mode is on the page before the app runs", async ({ page }) => {
+for (const [chosen, back] of [["dark", NAVY], ["light", PAPER]] as const) {
+  test(`a reload in ${chosen} mode never shows the other one`, async ({ page }) => {
+    // Every frame's colour, from before the page's own first line.
+    await page.addInitScript(() => {
+      const seen = ((window as unknown as { seen: string[] }).seen = [] as string[]);
+      const look = () => {
+        if (document.body) seen.push(getComputedStyle(document.body).backgroundColor);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.goto("./");
+    await toLight(page).click();
+    if (chosen === "dark") await toDark(page).click();
+    await page.reload();
+    await expect(board(page)).toBeVisible();
+    expect(await page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)])).toEqual([back]);
+    // The mode is there even when the app never runs.
+    await page.route("**/*.js", (route) => route.abort());
+    await page.reload();
+    await expect(page.locator("#root")).toBeEmpty();
+    expect(await paper(page)).toBe(back);
+  });
+}
+
+test("a second tab keeps its mode until it is loaded again, and can still switch", async ({ page, context }) => {
   await page.goto("./");
+  const other = await context.newPage();
+  await other.goto("./");
   await toLight(page).click();
-  await page.route("**/*.js", (route) => route.abort());
+  expect(await paper(other)).toBe(NAVY);
+  await toLight(other).click();
+  await toDark(other).click();
   await page.reload();
-  await expect(page.locator("#root")).toBeEmpty();
-  expect(await paper(page)).toBe(PAPER);
-  await page.unroute("**/*.js");
+  await expect(toLight(page)).toBeVisible();
+  expect(await paper(page)).toBe(NAVY);
+});
+
+test("a drawing made light before the switch stays light in both modes", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Light drawing" }).click();
+  await expect.poll(() => drawn(page)).toBe("#ffffff");
+  for (const to of [toLight, toDark]) {
+    await to(page).click();
+    await expect.poll(() => drawn(page)).toBe("#ffffff");
+  }
   await page.reload();
-  await expect(toDark(page)).toBeVisible();
+  await expect.poll(() => drawn(page)).toBe("#ffffff");
+});
+
+test("a name the bar cuts is whole in the button's name and its tooltip", async ({ page }) => {
+  await withArchitecture(page);
+  const menu = page.getByRole("button", { name: "Projects, open: BillingPlatform" });
+  await expect(menu).toHaveAttribute("title", "BillingPlatform");
 });
 
 test("the drawing follows the mode until Light drawing is pressed", async ({ page }) => {

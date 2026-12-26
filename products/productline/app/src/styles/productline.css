@@ -92,7 +92,7 @@ html :is(#diagram-region, aside.right-0) {
   --ring: 218 78% 37%;
   --on-edge: #15171c;
 
-  --al-trace: #b45309;
+  --al-trace: #a84c08; /* theme.css has #b45309, which is 4.4:1 on a part just added */
   --al-trace-bg: #fff4dd;
   --al-added: #1f7a52;
   --al-added-bg: #e3f4ec;

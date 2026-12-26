@@ -119,6 +119,7 @@ export function ProjectsMenu({ name, rows, actions: given }: { name: string; row
           variant="ghost"
           className="h-9 min-w-12 max-w-[12rem] gap-1 rounded-xl px-2 font-mono text-sm font-semibold max-xs:h-8 max-xs:px-1"
           aria-label={`Projects, open: ${name}`}
+          title={name}
           data-testid="projects-menu"
         >
           <span className="truncate" data-testid="project-name">
