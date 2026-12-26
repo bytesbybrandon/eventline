@@ -162,7 +162,7 @@ export function BoardCanvas(props: Props) {
   });
 
   // A chosen size does not ask for the pane's, which would lay the page out.
-  const scaleNow = () => (typeof zoom === "number" ? zoom : scaleFor(zoom, { w: size.width, h: size.height }, { w: pane.current!.clientWidth, h: pane.current!.clientHeight }));
+  const scaleNow = () => (typeof zoom === "number" ? zoom : scaleFor(zoom, { w: size.width, h: size.height }, { w: pane.current!.offsetWidth, h: pane.current!.offsetHeight }));
   const resize = () => {
     const next = scaleNow();
     drawn.svg.style.width = `${size.width * next}px`;
@@ -250,6 +250,13 @@ export function BoardCanvas(props: Props) {
     // Not for a new drawing: its scroll stays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, fitted]);
+
+  // Fit width and Fit height start at the drawing's top left corner. Not for a new drawing: its scroll stays.
+  const asked = useRef(zoom);
+  useLayoutEffect(() => {
+    if (asked.current !== zoom && (zoom === "width" || zoom === "height")) pane.current!.scrollTo(0, 0);
+    asked.current = zoom;
+  }, [zoom]);
 
   // React listens to the wheel passively, and this one takes the scroll over: one axis at a time once the drawing has the focus.
   const onWheel = (ev: WheelEvent) => {
