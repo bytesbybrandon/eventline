@@ -125,7 +125,7 @@ Everything they cause is worked out in `screens.js`, once per screen, from the i
 | 1 | Flow play: `flowsOf`, `play` (FR-001 to FR-007) | shows a flow's path, its missing screens and its missing keys | nothing |
 | 2 | Passing checks: `passed`, "N of M", `check --all` (FR-008 to FR-010) | shows progress | nothing |
 | 3 | The full design in the plain theme: labels, states, navigation and a flow to click through (FR-011 to FR-017, FR-026) | a prototype to click and share | 1 |
-| 4 | The brand: reading, checking and writing tokens, the starter, contrast, `--tokens` (FR-018 to FR-025, FR-041 to FR-045) | the prototype in the team's own look | 3, the owner on Q1 and decision 4 |
+| 4 | The brand: reading, checking and writing tokens, the starter, contrast, `--tokens` (FR-018 to FR-025, FR-041 to FR-045) | the prototype in the team's own look | 3; its release waits for the owner on decision 4 |
 | 5 | Layout facts, filters, row buttons, session values and links (FR-027 to FR-034, FR-038 item 4) | screens arranged and joined as meant | 3 |
 | 6 | Examples from scenarios (FR-035, FR-036) | real values in place of bars | 3 |
 
@@ -139,6 +139,8 @@ The app's docs page prints `frontline-axi help`, so it changes with pull request
 Pull request 1 starts after it merges, so stops and passing checks use its rule rather than a second one.
 That branch also edits `specs/068-frontline/contract.md`.
 Pull request 5 edits rule 11 there, giving the mock and the owner's decision to build all of it as the reason; pull request 4 edits decision 4 once the owner agrees.
+Reading the weight and plain numbers is one entry in the table of names and one line in the size reader, so either comes out without touching the rest.
+The names and forms of the front annotations move to a data file that spec 079 creates; pull request 5 adds its four entries there, or creates the file in that shape if it comes first.
 Nothing in `products/productline/app` is edited here, and its type declarations grow when the app starts using the new functions.
 
 ## What pins today's output

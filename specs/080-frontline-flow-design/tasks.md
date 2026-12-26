@@ -39,7 +39,7 @@ Every phase is one pull request and ends the same way (E):
 - [ ] T018 The page's size and time at 1, 10 and 50 times; send them to the team lead before cutting anything if the page is large; bench row and budget.
 - [ ] T019 A route weight run shows the landing page does not load `src/design.js`; then E.
 
-## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3 and the owner's answers
+## Phase 4: The brand (FR-018 to FR-025, FR-041 to FR-045), after phase 3; its release waits for the owner on decision 4
 
 - [ ] T020 `test/tokens.test.js`: the mock's two files; the standard's form; each accepted short form; aliases, a loop, a missing target; `$type` from a group, left out, and wrong; a set name on top, and two; every problem of FR-042 with its message; style-breaking text; a round trip of `writeTokens`.
 - [ ] T021 `src/tokens.js`: `readTokens`, `writeTokens` and the contrast rule, from one table of names.
@@ -51,7 +51,7 @@ Every phase is one pull request and ends the same way (E):
 
 - [ ] T025 `test/front.test.js`: `cards`, `aside`, `opens` and `session`, well and badly formed; a stale screen and a stale parameter under check 5; the new other gaps.
 - [ ] T026 `test/screens.test.js`: the row rule on `twitter-ui.dsl` and on a copy of the mock's tool library as a fixture; two lists that could both supply; filters by key type; `openedFrom`; session values not typed.
-- [ ] T027 `src/front.js`, `src/screens.js`, `src/coverage.js` and `src/report.js`.
+- [ ] T027 The four entries in the annotation data file of spec 079, `src/front.js`, `src/screens.js`, `src/coverage.js` and `src/report.js`.
 - [ ] T028 `src/design.js`: cards, the side column, filters, row buttons, row links and back links.
 - [ ] T029 The `twitter-ui.dsl` wireframe golden recorded once by hand, its changed part shown in the pull request; the other goldens show no diff.
 - [ ] T030 Contract 068, rule 11, with the mock and the owner's decision to build all of it as the reason; then E.

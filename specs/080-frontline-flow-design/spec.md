@@ -333,6 +333,7 @@ An engineer who has written scenarios as steps wants their values on the screens
 - The `.front` file beside the model; the new facts are written inline, as `message` and `empty` are today, and the kernel will read them the same way from the file.
 - Finding a check for a button whose command was renamed: frontline draws buttons from commands, so such a button cannot exist here.
 - Units and currencies, and a way to write a label by hand.
+- Writing a tokens file in the standard's own form, which a design tool that reads only that form would need; a follow-up if someone wants to take a file made in the app into such a tool.
 - Dark mode, more than one theme in a run, and loading fonts.
 - Rows that change as a flow is played, such as a pickup that leaves the list once it is handed over.
 - React or other production code.
@@ -340,7 +341,8 @@ An engineer who has written scenarios as steps wants their values on the screens
 ## Assumptions
 
 - The first design tool to test against is Figma, whose help page documents importing the standard's form and exporting a collection's modes to JSON, without showing an exported file.
-  This is owner question 1 below, and it is asked together with the change to decision 4, which the tokens pull request waits for.
+  This is owner question 1 below, and nothing waits for it but the test on a real export.
+  The page is [Modes for variables](https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables), read on 2026-12-25.
 - The mock's rows are invented; this spec replaces them with examples from the model or grey bars.
 - A command a declared service starts is not a person's, as the fix now in review on `fix/frontline-service-actor` has it.
 
@@ -361,7 +363,7 @@ Changes to what contract 068 or the mock says:
 1. **Rule 11 of the contract**: people also move between screens through `@front.opens` and the navigation, not only through a flow (FR-030).
    Approved by the team lead on 2026-12-25, because the mock shows it and the owner decided that day to build everything the mocks show.
 2. **Decision 4 of the contract**: `font.heading-weight` is read too, as in the mock, and a plain number is read as a size in `px` (FR-018, FR-019).
-   Open, with the owner beside Q1, since the contract keeps its section 8 for the owner; only the tokens pull request waits for it.
+   Open, with the owner beside Q1, since the contract keeps its section 8 for the owner; it is built as written and kept easy to take out, and only the release of the tokens pull request waits for the answer.
 3. **The mock's navigation**: the current screen is marked by weight and a bar, not by a tint, because the tint lowers the contrast of a brand's own colours.
    Approved by the team lead on 2026-12-25.
 
